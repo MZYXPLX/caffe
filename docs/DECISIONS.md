@@ -15,6 +15,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
 | D6 | Visual direction: the owner's neon isometric night map, with each café as a glowing glass hut. Earlier directions (Kashi tiles, sketch, pixel art, 2.5D road) are dropped. | Oct 2026 |
 | D7 | "Caffe app design" is the design canvas carried forward. | Oct 2026 |
+| D21 | Tech stack: Expo React Native with TypeScript, React Native Skia for the map, Supabase (Postgres and PostGIS), Expo push, Next.js admin, Sentry and PostHog. SMS provider stays open (D20). | 9 Dec 2026 |
 | D8 | Communities and events are part of Phase 1, not a later phase. Each community has its own page, and a café hosting an event shows the community's mark over its hut. | 8 Dec 2026 |
 
 ## Defaults awaiting confirmation
@@ -22,7 +23,6 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
 | D20 | SMS provider | Not chosen: a local SMS gateway or WhatsApp OTP, compared on cost and delivery | M0 |
-| D21 | Tech stack | Expo React Native with TypeScript, React Native Skia for the map, Supabase (Postgres and PostGIS), Expo push, Next.js admin, Sentry and PostHog | M0 |
 | D22 | "At the café" radius | 150 m | M5 |
 | D23 | Drinks per scan | 6 per scan (per-café setting). The canvas stepper goes to 10. | M4 |
 | D24 | XP per drink | 10 XP per drink, at most 3 drinks and 2 check-ins per café per day; +40 for a first visit to a new café | M3 |

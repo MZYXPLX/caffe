@@ -7,14 +7,14 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 ## Where we are
 
 - **Phase:** Phase 1 planning and design are done. No app code exists yet.
-- **Current milestone:** M0 Setup and decisions, not started.
+- **Current milestone:** M0 Setup and decisions, in progress (M0a prompted).
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
 
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
-| None yet. Next: M0a, the app scaffold and CI. | none | none | not prompted |
+| M0a: Expo app scaffold and CI building a debug Android APK | `m0a-app-scaffold` | 9 Dec 2026 | prompted |
 
 States: prompted, in review, accepted, rejected.
 
@@ -27,9 +27,9 @@ States: prompted, in review, accepted, rejected.
 
 ## Next
 
-1. Owner reviews the defaults in `DECISIONS.md` and confirms or changes them, starting with those needed by M0 to M2 (SMS provider, drinks per scan).
+1. Owner reviews the remaining defaults in `DECISIONS.md`, starting with D20 (SMS provider, needed for M0b accounts and M2 sign-in). D21 is confirmed.
 2. Fix the canvas loose ends listed below in Claude Design, then re-export `design/canvas/`.
-3. Start M0: accounts, repo layout for the app, Expo project, environments, CI.
+3. M0a (in progress): app scaffold and CI. Then M0b: owner creates accounts (Apple, Google Play, Expo, Supabase, SMS); wire EAS and Supabase environments; install on a test phone to pass the M0 exit check.
 
 ## Known issues
 
