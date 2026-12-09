@@ -44,7 +44,7 @@ npm run format      # rewrite files with Prettier
 `.github/workflows/app-ci.yml` runs on every push and pull request that touches `app/`:
 
 1. Lint, typecheck and test.
-2. `npx expo prebuild --platform android`, then `./gradlew assembleDebug`.
+2. `npx expo prebuild --platform android`, then `./gradlew assembleDebug` for arm64-v8a only (current Android phones; it will not install on an x86_64 emulator).
 
 The debug APK is uploaded as the workflow artifact `caffe-dev-debug-apk`. Open the run in the repository's Actions tab and download it from the Artifacts section at the bottom of the run summary. It is kept for 14 days. No Expo account, signing keys or secrets are used.
 
