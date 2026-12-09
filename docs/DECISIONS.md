@@ -27,6 +27,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
+| D42 | Production app id | Not chosen. Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging` as placeholders. The production id is permanent once uploaded to Google Play, so choose it (ideally from the owned domain) before the first Play upload | M6 |
 | D25 | Map | Stylised isometric layout built from real coordinates; walk times from a routing service | M7 |
 | D26 | Café pricing | Free for the first cohort; no billing in Phase 1 | Pilot |
 | D27 | Communities as a fifth tab | Five tabs: Home, Explore, Communities, Wallet, Leaderboard. The canvas already uses this. | M9 |
