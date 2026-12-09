@@ -238,11 +238,21 @@ Product decisions live in `docs/DECISIONS.md`. Anything marked "default" there i
 
 ## Keeping this repo current
 
-Several sessions and people work from this repo, so the record has to stay true.
+Several sessions and people work from this repo, so the record has to stay true. Work is run by a project manager (PM) session that hands one task at a time to a short worker session, then verifies the result. Any fresh session must be able to pick up from the repo alone.
 
-- **End of every session:** update `docs/STATUS.md`, add an entry at the top of `docs/SESSIONS.md`, and commit.
+### Worker sessions
+
+- **Branch:** work on a branch named after the task, for example `m0-setup` or `m3a-schema-ledgers`. Never commit to `main`. Push the branch and open a pull request. Only the project owner approves merges.
+- **End of every session:** add an entry at the top of `docs/SESSIONS.md` on your branch with what you did, what is left, and exactly where you stopped (branch, last commit, the next step).
+- **Hands off:** do not edit `docs/STATUS.md`, `docs/MILESTONES.md` or `docs/DECISIONS.md`. Only the PM does. If you find a decision is needed or a doc is wrong, say so in your pull request and your `SESSIONS.md` entry.
+
+### PM sessions
+
+- **A task is prompted, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
 - **A decision is made or changed:** update `docs/DECISIONS.md`, and this file or the build spec if a rule changes.
-- **A milestone exit check passes:** tick it in `docs/MILESTONES.md` with the date.
+- **A milestone exit check passes and the owner accepts:** tick it in `docs/MILESTONES.md` with the date.
+
+### Anyone
 - **The canvas changes:** re-export its `project/` files into `design/canvas/` and note the canvas version in `design/README.md`.
 - **A rule changes:** change it here and in `spec/index.html` in the same commit, so they never disagree.
 - Move anything superseded into `archive/` with a line in `archive/README.md`; do not delete history.

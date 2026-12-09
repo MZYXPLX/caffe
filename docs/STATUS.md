@@ -2,13 +2,21 @@
 
 Last updated: 9 Dec 2026
 
-Keep this page short and true. Rewrite it at the end of every session; history goes in `SESSIONS.md`.
+Keep this page short and true. Only the PM session edits it; workers log their work in `SESSIONS.md`.
 
 ## Where we are
 
 - **Phase:** Phase 1 planning and design are done. No app code exists yet.
 - **Current milestone:** M0 Setup and decisions, not started.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
+
+## Current task
+
+| Task | Branch | Prompt issued | State |
+|---|---|---|---|
+| None yet. Next: M0a, the app scaffold and CI. | none | none | not prompted |
+
+States: prompted, in review, accepted, rejected.
 
 ## Done
 
