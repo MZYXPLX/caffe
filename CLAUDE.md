@@ -73,6 +73,7 @@ There are two ways in.
 - Staff scan the customer; customers never scan the café.
 - Each code window is accepted once. A repeat scan returns the first result.
 - Max drinks per scan: 20 (per-café setting), so one scan covers a group order. A full card turns into a reward and the rest of the drinks go on a new card.
+- Group orders: the barista either scans the payer for all the drinks, or scans each friend who has the app for their own drinks. There is no in-app shared order.
 - "Check in" is the main action only within 150 m of the café. Elsewhere the main action is "Route".
 
 ### Rewards

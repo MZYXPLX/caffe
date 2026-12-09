@@ -15,6 +15,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
 | D6 | Visual direction: the owner's neon isometric night map, with each café as a glowing glass hut. Earlier directions (Kashi tiles, sketch, pixel art, 2.5D road) are dropped. | Oct 2026 |
 | D7 | "Caffe app design" is the design canvas carried forward. | Oct 2026 |
+| D40 | Group orders: the payer is scanned for all the drinks, or each friend with the app is scanned for their own. No shared-order feature in Phase 1. | 10 Dec 2026 |
 | D23 | Drinks per scan: up to 20 by default, set per café, so one scan covers a group order. Scans over 10 drinks are flagged for the Caffe team. XP still counts only 3 drinks per café per day (D24). | 10 Dec 2026 |
 | D24 | XP per drink: 10 XP per drink, at most 3 drinks and 2 check-ins per café per day count toward XP; +40 XP for a first visit to a new café. | 10 Dec 2026 |
 | D22 | "At the café" radius: 150 m. Within it the main action is Check in; elsewhere it is Route. | 10 Dec 2026 |
@@ -41,6 +42,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D37 | Bingo rows on punch cards | Not in Phase 1; possibly a per-café option later | After launch |
 | D38 | Light theme | Planned, not built | After launch |
 | D39 | Paid event tickets | Not in Phase 1 | After launch |
+| D41 | Shared orders in the app | Not in Phase 1; a payer passing punches to friends could come later | After launch |
 
 ## Rejected or superseded
 
