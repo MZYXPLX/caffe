@@ -14,7 +14,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
-| M0a: Expo app scaffold and CI building a debug Android APK | `m0a-app-scaffold` ([PR #1](https://github.com/MZYXPLX/caffe/pull/1)) | 9 Dec 2026 | accepted 10 Dec 2026; owner to merge |
+| M0a: Expo app scaffold and CI building a debug Android APK | `m0a-app-scaffold` ([PR #1](https://github.com/MZYXPLX/caffe/pull/1)) | 9 Dec 2026 | accepted and merged 10 Dec 2026 |
 
 States: prompted, in review, accepted, rejected.
 
@@ -56,7 +56,6 @@ Keep this to the few risks that could change the plan. If one does, record the r
 
 ## Blocked on the owner
 
-- Merging PR #1 (M0a), now accepted with CI green.
 - Creating the M0b accounts.
 - Adding collaborators to the GitHub repo.
 - Whether to delete the unused "CafeXP" canvas and the empty "Kaafi Design System" artifact on claude.ai.
