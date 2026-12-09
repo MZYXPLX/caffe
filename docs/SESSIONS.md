@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 9 Dec 2026 · Claude Code · worker (M0a)
+Changed: Added the Expo app scaffold in `app/` (SDK 58, TypeScript strict, Expo Router, placeholder screen using the `bg` and `text` tokens from `app/src/theme/colors.ts`), dev, staging and prod via `APP_ENV` in `app.config.ts`, `.env.example` with empty placeholder keys, ESLint with Prettier, `tsc`, Jest with jest-expo and one smoke test, Node 24 pinned, and `.github/workflows/app-ci.yml` that runs the checks, then `expo prebuild` and `assembleDebug`, and uploads the debug APK.
+Decided: Nothing new. Open item for the PM: the app id is the placeholder `com.caffe.dev` for all three environments until store accounts exist (M0b).
+Next: Owner reviews the M0a pull request. Stopped on branch `m0a-app-scaffold`; see the PR for the last commit and CI run. Next step after merge is M0b.
+
 ## 9 Dec 2026 · Claude Code · project owner
 Changed: Made the repo self-contained for other sessions and people. Moved `CLAUDE.md` to the root, added `README.md`, `docs/` (status, milestones, decisions, this log), a snapshot of the design canvas in `design/canvas/`, and moved superseded files to `archive/`.
 Decided: Nothing new.
