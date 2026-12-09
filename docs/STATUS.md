@@ -57,5 +57,5 @@ Keep this to the few risks that could change the plan. If one does, record the r
 ## Blocked on the owner
 
 - Creating the M0b accounts.
-- Adding collaborators to the GitHub repo.
+- Collaborators: hadihssn invited with write access on 10 Dec 2026. Add others as needed.
 - Whether to delete the unused "CafeXP" canvas and the empty "Kaafi Design System" artifact on claude.ai.
