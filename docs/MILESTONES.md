@@ -18,6 +18,7 @@ Weeks count from the start of M0. Overlapping milestones (for example the pilot 
   *Exit: a counter-added customer redeems a reward end to end.*
 - [ ] **M6 Pilot release** (weeks 8 to 11): test tracks, 3 to 5 pilot cafés, analytics, weekly fixes.
   *Exit: pilot cafés scan most orders for two straight weeks.*
+  When the pilot starts, create `docs/PILOT.md` and update it weekly: scans per day, median scan time and repeat visits per café, plus café feedback and the fixes it led to. Use café names only; no customer data or staff contact details.
 - [ ] **M7 Explore map** (weeks 8 to 10): Skia map, hut states, labels, route, clusters, empty states, peek sheet, café page, list and search.
   *Exit: the map runs at 60 fps with 40 huts on a mid-range phone.*
 - [ ] **M8 Reviews and ranking** (weeks 10 to 11): write and edit, all reviews, replies, reports, ranking job.
