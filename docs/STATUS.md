@@ -6,15 +6,15 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 
 ## Where we are
 
-- **Phase:** Phase 1 planning and design are done. No app code exists yet.
-- **Current milestone:** M0 Setup and decisions, in progress (M0a in review).
+- **Phase:** Phase 1 build has started. The app scaffold (M0a) exists in `app/`, with CI building a debug Android APK.
+- **Current milestone:** M0 Setup and decisions, in progress. M0a accepted; M0b next.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
 
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
-| M0a: Expo app scaffold and CI building a debug Android APK | `m0a-app-scaffold` ([PR #1](https://github.com/MZYXPLX/caffe/pull/1)) | 9 Dec 2026 | in review |
+| M0a: Expo app scaffold and CI building a debug Android APK | `m0a-app-scaffold` ([PR #1](https://github.com/MZYXPLX/caffe/pull/1)) | 9 Dec 2026 | accepted 10 Dec 2026; owner to merge |
 
 States: prompted, in review, accepted, rejected.
 
@@ -24,12 +24,13 @@ States: prompted, in review, accepted, rejected.
 - Design canvas "Caffe app design" covers every Phase 1 screen, including communities and events. Snapshot in `design/canvas/`.
 - Build spec rebuilt to match the canvas, with the full communities flow.
 - 16-milestone plan, about 25 weeks.
+- M0a: Expo app scaffold (SDK 58, TypeScript strict, Expo Router), dev, staging and prod environments, lint, typecheck, tests, and CI that builds a debug APK for arm64-v8a. Accepted 10 Dec 2026.
 
 ## Next
 
 1. Owner reviews the remaining defaults in `DECISIONS.md`, starting with D20 (SMS provider, needed for M0b accounts and M2 sign-in). D21 is confirmed.
 2. Fix the canvas loose ends listed below in Claude Design, then re-export `design/canvas/`.
-3. M0a (in progress): app scaffold and CI. Then M0b: owner creates accounts (Apple, Google Play, Expo, Supabase, SMS); wire EAS and Supabase environments; install on a test phone to pass the M0 exit check.
+3. M0b: owner creates accounts (Expo, Supabase and Google Play first; Apple and SMS can follow). A worker then wires EAS builds and Supabase environments, gives each environment its own app id, and the owner installs the app on a test phone to pass the M0 exit check.
 
 ## Known issues
 
@@ -38,6 +39,10 @@ States: prompted, in review, accepted, rejected.
 - **Hard-coded colour.** `CafeSheet.dc.html` uses `#F2B66D` directly instead of the caution token.
 - **Example data.** The community board on the canvas lists Margin Notes events at Grove Coffee and Oakline, while its page says it meets at Juniper. Invented data only; no rule is affected.
 - **File name.** The people leaderboard board is stored as `Club.dc.html`. The name is internal; "club" must not appear in app copy.
+
+- **App id placeholder.** All three environments use `com.caffe.dev`. Set real, per-environment ids in M0b; this needs the domain or brand id from the owner.
+- **Expo template leftovers.** `app/AGENTS.md` is Expo template text with em dashes and refers to `app.json`. Delete it in M1 and move its one useful rule (read the versioned Expo docs) into CLAUDE.md. The app icons and splash are still Expo template images; replace before launch.
+- **Debug APK is arm64 only.** It will not install on an x86_64 emulator. Kept that way on purpose to stay within CI disk and time.
 
 ## Risks
 
@@ -49,5 +54,7 @@ Keep this to the few risks that could change the plan. If one does, record the r
 
 ## Blocked on the owner
 
+- Merging PR #1 (M0a), now accepted with CI green.
+- Creating the M0b accounts.
 - Adding collaborators to the GitHub repo.
 - Whether to delete the unused "CafeXP" canvas and the empty "Kaafi Design System" artifact on claude.ai.
