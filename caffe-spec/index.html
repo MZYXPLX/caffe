@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caffe Build Spec</title>
+<meta name="claude:search" content="A product and build specification for Caffe, a café loyalty, ranking and leaderboard app for Lahore. It shows live phone mockups of every main screen on a dark isometric map theme, then the design tokens, business rules, data model, API, tech stack and build milestones a developer needs. Also known as a PRD, app spec or design handoff document.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Lora:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a handoff document a developer builds from, dense but calm
+   IDEA the app's own design canvas printed as a spec book: the app's night map is the paper
+   PICTURE a row of live phone screens built from the app's tokens, the café map leading
+   COLOUR app ground #090C10, surfaces #161C22, pink punches, cyan cafés, lime leaderboard, orange action
+   TYPE Lora for headings (the app's serif) + Atkinson Hyperlegible Next for text
+   LAYOUT title and summary across the top, three phones beneath; below, sections with text beside screens; phone: stacked */
+:root{color-scheme:dark;--bg:#090C10;--s1:#161C22;--s2:#242C31;--line:#384048;--ink:#F3F5F6;--mute:#8B96A0;--pink:#FF7ABF;--cyan:#74E4DF;--lime:#DAF77F;--act:#BD4B2D;--caution:#F2B66D;--danger:#FF8F8F}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible Next",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lora,Georgia,serif;font-weight:500;line-height:1.1;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:12px}
+h3{font-size:20px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--cyan)}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;color:var(--ink);max-width:70ch}
+.mute{color:var(--mute)}
+.small{font-size:14px;color:var(--mute)}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1240px;margin:0 auto}
+nav.toc a{flex:none;color:var(--mute);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:10px}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--ink);background:var(--s1)}
+.scroll{overflow-x:auto}
+.hero{border-bottom:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px;margin:20px 0 28px}
+.fact{background:var(--s1);border-radius:16px;padding:14px 16px}
+.fact b{display:block;font-size:14px;font-weight:600}
+.fact span{font-size:14px;color:var(--mute)}
+.fact.p b{color:var(--pink)}.fact.c b{color:var(--cyan)}.fact.l b{color:var(--lime)}.fact.o b{color:#ff9a7d}.fact.w b{color:var(--ink)}.fact.w{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.row{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 16px}
+.row>figure{scroll-snap-align:start}
+figure{margin:0;flex:none;display:flex;flex-direction:column;gap:10px;width:304px}
+figcaption{font-size:14px;color:var(--mute)}
+figcaption b{color:var(--ink);font-weight:600;display:block}
+.sec{border-bottom:1px solid var(--line)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+ul.rules{margin:0 0 12px;padding-left:20px;max-width:68ch}
+ul.rules li{margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td code,p code,li code{font-size:14px;background:var(--s2);padding:1px 5px;border-radius:6px;overflow-wrap:anywhere}
+.sw{display:inline-block;width:18px;height:18px;border-radius:6px;vertical-align:-4px;margin-right:8px;border:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:16px}
+.card{background:var(--s1);border-radius:20px;padding:18px}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:8px 0 20px}
+.step{flex:1 1 150px;background:var(--s1);border-radius:16px;padding:12px 14px;font-size:14px;border-top:3px solid var(--c,var(--line))}
+.step b{display:block;font-size:15px;margin-bottom:2px}
+.ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px}
+.ms .card h3{font-size:18px}
+.ms .card .wk{color:var(--lime);font-size:14px;font-weight:600}
+.check li{list-style:none;position:relative;padding-left:28px}
+.check li::before{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border:1.5px solid var(--mute);border-radius:4px}
+.open td:first-child{color:var(--caution);font-weight:600;white-space:nowrap}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}}
+/* phone mockups: built at 390 x 844, shown at 78% */
+.ph{width:304px;height:658px;border-radius:40px;background:#000;padding:0;position:relative;overflow:hidden;box-shadow:0 0 0 2px #2a3138,0 0 0 9px #11151a}
+.scr{position:absolute;left:0;top:0;width:390px;height:844px;transform:scale(.7795);transform-origin:0 0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4;overflow:hidden}
+.sb{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:15px;font-weight:600}
+.pad{padding:0 20px}
+.hd{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 20px}
+.t1{font-family:Lora,serif;font-size:34px;line-height:40px}
+.t2{font-family:Lora,serif;font-size:30px;line-height:36px}
+.t3{font-family:Lora,serif;font-size:20px;line-height:26px}
+.m{color:var(--mute);font-size:14px}
+.box{background:var(--s1);border-radius:24px;padding:16px}
+.inner{background:var(--s2);border-radius:16px;padding:12px 14px}
+.btn{height:56px;border-radius:16px;background:var(--act);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}
+.btn2{height:48px;border-radius:16px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.chip{display:inline-block;padding:4px 10px;border-radius:10px;font-size:13px;font-weight:600}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:12px;height:12px;border-radius:50%;border:1px solid var(--line)}
+.dots i.on{background:var(--pink);border-color:var(--pink)}
+.tab{position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--s1);border-top:1px solid var(--line);display:flex;padding:8px 8px 22px}
+.tab div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mute);white-space:nowrap}
+.mk{width:44px;height:44px;border-radius:50%;background:#090C10;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:Lora,serif;font-size:16px;flex:none}
+.tab div.on{color:var(--ink);font-weight:600}
+.tab div.on svg{stroke:var(--act)}
+.col{display:flex;flex-direction:column;gap:14px}
+.lrow{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--s1);border-radius:18px}
+.av{width:40px;height:40px;border-radius:50%;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex:none}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cells div{aspect-ratio:1;border-radius:18px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center}
+.cells div.on{background:var(--pink);border:0}
+.staffband{background:var(--act);color:#fff;font-weight:600;padding:12px 20px;display:flex;justify-content:space-between;font-size:15px}
+.field{height:56px;border-radius:16px;background:var(--s2);border:1px solid var(--line);display:flex;align-items:center;padding:0 16px;font-size:18px;gap:12px}
+.otp{display:flex;gap:10px}
+.otp div{flex:1;height:60px;border-radius:14px;background:var(--s2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600}
+.otp div.cur{border-color:var(--ink)}
+.bar{height:8px;border-radius:4px;background:var(--s2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+@media (prefers-reduced-motion:no-preference){.route{animation:dash 1.6s linear infinite}}
+@keyframes dash{to{stroke-dashoffset:-28}}
+</style>
+</head>
+<body>
+<nav class="toc" aria-label="Sections"><div class="scroll">
+<a href="#product">Product</a><a href="#screens">Screens</a><a href="#flows">Flows</a><a href="#design">Design system</a><a href="#rules">Rules</a><a href="#data">Data model</a><a href="#api">API</a><a href="#stack">Stack</a><a href="#plan">Build plan</a><a href="#open">Open decisions</a>
+</div></nav>
+
+<header class="band hero" id="top"><div class="wrap">
+<h1>Caffe build spec</h1>
+<p class="lead" style="margin-top:14px">Caffe gives every partner café in Lahore its own digital punch card, ranks cafés by reviews from verified visitors, runs a monthly city leaderboard of XP, and puts the city's communities and their café events on the same map. Phase 1 ships an Android and iOS app for customers, with a staff mode for the café counter. This page is the single reference to build it from: what each screen shows, the rules behind it, the data and the plan.</p>
+<div class="facts">
+<div class="fact p"><b>Punch cards</b><span>One card per café. The café sets the size and the reward.</span></div>
+<div class="fact c"><b>Café rankings</b><span>Only verified visitors can review. Ranked per neighbourhood and city.</span></div>
+<div class="fact l"><b>Leaderboard</b><span>XP from coffees and challenges, in monthly seasons. Never spent.</span></div>
+<div class="fact w"><b>Communities</b><span>Book circles, runners, game nights. Their events glow on the café's hut.</span></div>
+<div class="fact o"><b>Staff mode</b><span>The barista scans the customer's code. Two taps from scan to done.</span></div>
+</div>
+<div class="row" id="heroRow" aria-label="Key screens"></div>
+<p class="small">All cafés, people, ratings and reviews on this page are invented examples. The screens are rebuilt from the "Caffe app design" canvas and follow its tokens.</p>
+</div></header>
+
+<section class="band sec" id="product"><div class="wrap split">
+<div>
+<h2>What we are building</h2>
+<p>A phone app for café culture in Lahore. It is dark first, built around an isometric night map where each partner café is a glowing glass hut. Customers are added at the counter: the café enters their mobile number, they get an SMS link, sign in with a one-time code, and their first punch is already on the card.</p>
+<p>Communities are the reason many people will open the app the first time. A book circle, a run crew or a game night has its own page, posts events at partner cafés, and its mark sits on top of the host café's hut on the map. Members can join from a community's invite link as well as at the counter, and every event attendance is verified by the same barista scan as a drink.</p>
+<p class="small">Out of scope for Phase 1: POS integration, payments or ordering, paid event tickets, in-app chat, events at non-partner venues, paid café tiers, a self-serve café dashboard, Urdu, and a light theme (planned, not built).</p>
+</div>
+<div class="grid2">
+<div class="card"><h3>Customers</h3><p class="small" style="margin:0">See nearby cafés on the map, check in to earn punches and XP, redeem rewards, review cafés they visited, and follow their season rank and challenges.</p></div>
+<div class="card"><h3>Baristas</h3><p class="small" style="margin:0">Use staff mode on the café's counter phone: scan a code, set the drinks, confirm. Redeem rewards, add new customers, undo a mistake within 10 minutes.</p></div>
+<div class="card"><h3>Café owners</h3><p class="small" style="margin:0">Onboarded one by one by the Caffe team, who set up their card rules, staff accounts, photos and hours. Owners reply to reviews from staff mode.</p></div>
+<div class="card"><h3>Community organisers</h3><p class="small" style="margin:0">Approved one by one by the Caffe team. They edit their community page, propose events at partner cafés, post announcements and share an invite link. They never mark attendance; baristas do.</p></div>
+<div class="card"><h3>The Caffe team</h3><p class="small" style="margin:0">An internal admin to add cafés and communities, approve organisers, set challenges and seasons, review flagged activity and moderate reported reviews and events.</p></div>
+</div>
+</div></section>
+
+<section class="band sec" id="screens"><div class="wrap">
+<h2>Screens</h2>
+<p>Five tabs: Home, Explore, Communities, Wallet, Leaderboard. Staff mode replaces them on a café's counter phone. Scroll each row sideways.</p>
+<div id="groups"></div>
+</div></section>
+
+<section class="band sec" id="flows"><div class="wrap">
+<h2>Core flows</h2>
+<h3>Joining at the counter</h3>
+<div class="flow">
+<div class="step" style="--c:var(--act)"><b>Barista offers a card</b>Staff mode, Add customer, enters +92 number.</div>
+<div class="step" style="--c:var(--act)"><b>SMS link sent</b>"Grove Coffee gave you a punch card."</div>
+<div class="step" style="--c:var(--pink)"><b>Customer signs in</b>Phone number, then a 6-digit code.</div>
+<div class="step" style="--c:var(--pink)"><b>Card waiting</b>First punch already added for today's drink.</div>
+</div>
+<h3>Checking in</h3>
+<div class="flow">
+<div class="step" style="--c:var(--pink)"><b>Customer opens the pass</b>From Home or the café sheet, only when at the café.</div>
+<div class="step" style="--c:var(--act)"><b>Barista scans</b>The code changes every 30 seconds.</div>
+<div class="step" style="--c:var(--act)"><b>Sets drinks, confirms</b>Stepper, then "Add 2 punches".</div>
+<div class="step" style="--c:var(--lime)"><b>One visit is recorded</b>Punches, XP, challenge progress, review unlocked.</div>
+<div class="step" style="--c:var(--pink)"><b>Customer sees success</b>Push and in-app: "2 punches added at Grove Coffee".</div>
+</div>
+<h3>Redeeming a reward</h3>
+<div class="flow">
+<div class="step" style="--c:var(--pink)"><b>Card fills</b>Notification: "Your free drink at Grove is ready."</div>
+<div class="step" style="--c:var(--pink)"><b>Customer shows the pass</b>Same code as check-in.</div>
+<div class="step" style="--c:var(--act)"><b>Barista sees "Reward ready"</b>Taps "Redeem free drink", or "Save it for later".</div>
+<div class="step" style="--c:var(--pink)"><b>New card starts</b>Any drinks in the same order punch the new card.</div>
+</div>
+<h2 style="margin-top:40px" id="community-flow">The communities flow</h2>
+<p>End to end, from a community being approved to its attendance counting on the board. White steps belong to the community and its members, orange to the café counter, pink to punches, lime to XP.</p>
+<h3>1. A community is set up</h3>
+<div class="flow">
+<div class="step" style="--c:var(--ink)"><b>Organiser applies</b>Outside the app, to the Caffe team. Name, what they do, where they meet, the WhatsApp group.</div>
+<div class="step" style="--c:var(--ink)"><b>Caffe team approves</b>Admin creates the community, uploads the mark (or uses initials) and assigns 1 to 3 organisers.</div>
+<div class="step" style="--c:var(--ink)"><b>Page goes live</b>Listed in Communities, Discover. The organiser sees the Organiser label and Propose an event.</div>
+<div class="step" style="--c:var(--ink)"><b>Invite link created</b>One link per community, plus a door QR per event. The organiser shares it in their own groups.</div>
+</div>
+<h3>2. An event is booked</h3>
+<div class="flow">
+<div class="step" style="--c:var(--ink)"><b>Organiser proposes</b>Title, description, partner café, date and times, capacity (4 to 60), open or approval, repeats, note to the café.</div>
+<div class="step" style="--c:var(--act)"><b>Café gets a request</b>Push to the café's staff. Staff mode shows the request with an "answer by" time 48 hours out.</div>
+<div class="step" style="--c:var(--act)"><b>Café accepts and sets a perk</b>None or Double punch. Declining or letting it lapse notifies the organiser; the request shows Declined.</div>
+<div class="step" style="--c:var(--ink)"><b>Event is live</b>Mark appears over the café's hut. Members and followers get "New event from Margin Notes".</div>
+</div>
+<h3>3. People find it and say they are going</h3>
+<div class="flow">
+<div class="step" style="--c:var(--ink)"><b>Find it</b>Explore with Events on, the Communities tab, the community page, Home's next event row, or an invite link.</div>
+<div class="step" style="--c:var(--ink)"><b>Open the event</b>Capacity, perk in pink, who is going (only people who chose to show their name).</div>
+<div class="step" style="--c:var(--ink)"><b>Tap the one button</b>Going, Join waitlist when full, or Request to join for approval events. Seven states in total, shown above.</div>
+<div class="step" style="--c:var(--ink)"><b>Reminder</b>Push 3 hours before: "Margin Notes at Juniper, 9 pm. Show your code at the counter."</div>
+</div>
+<h3>4. Joining from an invite link</h3>
+<div class="flow">
+<div class="step" style="--c:var(--ink)"><b>Tap the link</b>Opens the app, or the store first; after install the link still lands on the community.</div>
+<div class="step" style="--c:var(--pink)"><b>Sign in</b>"Margin Notes invited you to Caffe". Phone number, then the 6-digit code.</div>
+<div class="step" style="--c:var(--ink)"><b>Already a member</b>Community page with a welcome line and Going ready on the next event. No punch card yet; that starts at the first scan.</div>
+</div>
+<h3>5. At the event</h3>
+<div class="flow">
+<div class="step" style="--c:var(--act)"><b>Event strip appears</b>From 30 minutes before the start until the end, staff mode at the host café shows "Margin Notes is on now" and the check-in count.</div>
+<div class="step" style="--c:var(--act)"><b>Barista scans the pass</b>Going, walk-in (while places are left) or, when full and not on the list, a normal visit only.</div>
+<div class="step" style="--c:var(--act)"><b>Drinks and confirm</b>"Check in, add 2 punches", or "Check in without a drink". Two taps.</div>
+<div class="step" style="--c:var(--pink)"><b>Punches</b>Per drink, doubled if the café set the perk. A full card makes a reward as usual.</div>
+<div class="step" style="--c:var(--lime)"><b>XP and attendance</b>+30 for the event once, +10 per drink within the daily caps. One attendance for the community's season.</div>
+</div>
+<h3>6. After the event</h3>
+<div class="flow">
+<div class="step" style="--c:var(--ink)"><b>Event closes</b>Status done. The past events list shows the verified count, for example "22 attended".</div>
+<div class="step" style="--c:var(--ink)"><b>Organiser follows up</b>Photos and an announcement, pushed to members and followers.</div>
+<div class="step" style="--c:var(--lime)"><b>Community board</b>Attendances add to the season total. Ranks update with the people board.</div>
+<div class="step" style="--c:var(--ink)"><b>Repeats</b>A weekly or monthly event creates the next one, which goes to the café as a new request.</div>
+</div>
+<h3>Event and RSVP states</h3>
+<div class="grid2">
+<div class="card"><h3>Event</h3><ul class="rules small">
+<li><b>requested</b> to <b>confirmed</b> when the café accepts, <b>declined</b> when it says no, <b>lapsed</b> after 48 hours.</li>
+<li><b>confirmed</b> to <b>cancelled</b> by an organiser or the café, with a push to everyone going or waiting.</li>
+<li><b>confirmed</b> to <b>done</b> at the end time. Attendance can no longer be added.</li>
+<li>Changing the time or café after confirmation sends it back to the café as a new request.</li>
+</ul></div>
+<div class="card"><h3>RSVP</h3><ul class="rules small">
+<li><b>going</b> while places are left; <b>waitlist</b> when full, in order of joining.</li>
+<li>When someone cancels, the first person on the waitlist becomes <b>going</b> and gets a push.</li>
+<li><b>pending</b> for approval events until an organiser approves (<b>going</b>) or declines.</li>
+<li>Anyone can cancel until the start. Walk-ins get an attendance without an RSVP.</li>
+</ul></div>
+</div>
+</div>
+</div></section>
+
+<section class="band sec" id="design"><div class="wrap">
+<h2>Design system</h2>
+<p>Dark only for Phase 1. Every colour on every screen comes from these tokens. Each accent means one thing and is never used for another.</p>
+<div class="split">
+<div class="scroll"><table class="stack"><thead><tr><th>Token</th><th>Value</th><th>Use</th></tr></thead><tbody id="tok"></tbody></table></div>
+<div class="col" style="gap:20px">
+<div class="card"><h3>Type</h3><p style="font-family:Lora,serif;font-size:34px;line-height:40px;margin:0 0 6px">Explore cafés</p><p class="small">Lora 500. Screen headline 34/40, café name 30/36, section title 20/26.</p><p style="font-size:16px;margin:12px 0 4px">Body 16/24, small 14/20, labels 13/18.</p><p class="small">Atkinson Hyperlegible Next 400, 600 and 700. Tabular figures for numbers in columns, codes and timers.</p></div>
+<div class="card"><h3>Shape and space</h3><ul class="rules small"><li>Cards and sheets 24px radius, inner boxes 16px, buttons 16px, chips and map labels 10px. No pills.</li><li>Cards have no border; the surface fill separates them. Borders only on inputs, secondary buttons, the reward-ready card and your own leaderboard row.</li><li>4px spacing grid. Screen gutter 20px. Tap targets 48px, 56px in staff mode.</li><li>Icons: 1.5px outline set (Lucide style), 24px, 20px inline.</li></ul></div>
+<div class="card"><h3>Communities</h3><ul class="rules small"><li>No new accent colour. A community is shown by its own mark inside a 2px white (text) ring, on bg.</li><li>On the map the mark floats above the host café's hut: full brightness when the event is today, 50% when it is later this week.</li><li>Until a community supplies its mark, show its initials in Lora inside the ring.</li></ul></div>
+<div class="card"><h3>Copy</h3><ul class="rules small"><li>Words: café, punch card, punches, reward, check in, XP, challenge, season, leaderboard, community, event, going, organiser. Never "points" or "club" in app copy; a community's own name is kept as the organiser wrote it.</li><li>British spelling, sentence case. No emoji, em dashes or exclamation marks.</li><li>Formats: +92 300 1234567, Rs 650, 31 Oct, Open until 6 pm, 4 min walk.</li></ul></div>
+</div>
+</div>
+</div></section>
+
+<section class="band sec" id="rules"><div class="wrap">
+<h2>Business rules</h2>
+<p>Defaults below are what the screens assume. Values marked "default" are settings the Caffe team can change per café or per season.</p>
+<div class="grid2">
+<div class="card"><h3 style="color:var(--pink)">Punch cards</h3><ul class="rules small">
+<li>One card per customer per café brand. A chain's locations share one card.</li>
+<li>The café sets slots (6 to 12) and the reward text. Grove: 6 punches = 1 free drink.</li>
+<li>One drink = one punch. Max drinks per scan: 6 (default).</li>
+<li>A full card creates one reward. Unused rewards expire after 90 days (default), with a notice 7 days before.</li>
+<li>Rewards are redeemed only at the café that gave them.</li>
+</ul></div>
+<div class="card"><h3 style="color:var(--lime)">XP and the leaderboard</h3><ul class="rules small">
+<li>10 XP per drink, at most 3 drinks and 2 check-ins per café per day count for XP (default).</li>
+<li>+40 XP for a first visit to a new café.</li>
+<li>Challenges award their stated XP once, when completed.</li>
+<li>Seasons run calendar months, city by city. Ties go to whoever reached the total first.</li>
+<li>Customers can hide from public boards in Profile; they keep their XP.</li>
+</ul></div>
+<div class="card"><h3 style="color:var(--cyan)">Reviews and ranking</h3><ul class="rules small">
+<li>A customer can review a café within 30 days of a verified visit. One review per café, editable after later visits.</li>
+<li>Overall 1 to 5 stars, plus coffee, atmosphere and service, up to 3 tags, up to 600 characters.</li>
+<li>Score = (C × m + Σ w·r) ÷ (C + Σ w), with m the city average, C = 10, w a weight that halves every 12 months.</li>
+<li>Ranked once a café has 5 reviews; "New" before that. Rank is never paid for.</li>
+<li>Cafés can reply and report. Only the Caffe team removes reviews.</li>
+</ul></div>
+<div class="card"><h3 style="color:#ff9a7d">Check-in and trust</h3><ul class="rules small">
+<li>The pass is a TOTP-style code from a per-device secret, 30-second window, works offline.</li>
+<li>Each code window can be scanned once; a repeat scan returns the first result.</li>
+<li>"Check in" shows only within 150m of the café (default); elsewhere the main action is Route.</li>
+<li>Staff cannot earn punches or XP at, or review, their own café.</li>
+<li>Undo last punch within 10 minutes, with confirmation. Flags for review: one barista punching the same few customers, review bursts.</li>
+</ul></div>
+<div class="card"><h3>Communities</h3><ul class="rules small">
+<li>Created by the Caffe team after approving an organiser. One to three organisers or co-hosts per community.</li>
+<li>Customers follow (get event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name.</li>
+<li>Announcements from organisers only. No in-app chat; a community can link its WhatsApp group.</li>
+<li>A community ranks on the season's community board by verified attendances at its events, not by member count. Ties go to whoever reached the total first.</li>
+</ul></div>
+<div class="card"><h3>Events</h3><ul class="rules small">
+<li>Only at partner cafés. The organiser proposes; the café accepts or declines in staff mode within 48 hours, or the request lapses.</li>
+<li>Capacity is required, 4 to 60 people. When full, new RSVPs join a waitlist and move up automatically, with a push.</li>
+<li>RSVP can be open or need organiser approval (for women-only or 18+ events). Recurring events repeat weekly or monthly.</li>
+<li>Attendance counts only from a barista scan at the host café, from 30 minutes before the start to the end. Drinks can be 0. Walk-ins count if there is room.</li>
+<li>+30 XP per event attended (default), once per event, at most 2 events a day. Organisers and the café's staff earn no attendance XP at their own events.</li>
+<li>Cafés can offer an event perk, such as a double punch for attendees. Caffe never sets it.</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band sec" id="data"><div class="wrap">
+<h2>Data model</h2>
+<p>Postgres. Punches and XP are append-only ledgers; balances are sums, cached on the card and season rows. One visit record feeds both.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Table</th><th>Key fields</th><th>Notes</th></tr></thead><tbody id="tables"></tbody></table></div>
+</div></section>
+
+<section class="band sec" id="api"><div class="wrap">
+<h2>API</h2>
+<p>Every action that changes punches, rewards or XP runs on the server in one transaction. The app never writes them directly.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Endpoint</th><th>Who</th><th>Does</th></tr></thead><tbody id="eps"></tbody></table></div>
+<h3 style="margin-top:24px">Notifications</h3>
+<p class="small">Punches added, reward ready, reward expiring in 7 days, challenge complete, season ends in 2 days, a café replied to your review. For communities: new event from a community you follow, event reminder 3 hours before, waitlist spot opened, event changed or cancelled, organiser announcement. For cafés: event request waiting. No marketing pushes in Phase 1.</p>
+</div></section>
+
+<section class="band sec" id="stack"><div class="wrap split">
+<div>
+<h2>Tech stack</h2>
+<p>Chosen for one small team shipping to Android first, with iOS from the same code.</p>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>Part</th><th>Choice</th><th>Why</th></tr></thead><tbody id="stk"></tbody></table></div>
+</div></section>
+
+<section class="band sec" id="plan"><div class="wrap">
+<h2>Build plan</h2>
+<p>Sixteen milestones from an empty repo to a finished, stable Phase 1: about 25 weeks for one experienced developer, less with two. Loyalty ships first so 3 to 5 pilot cafés can use it while the rest is built; communities follow straight after reviews and are piloted with 2 real communities at pilot cafés before launch. Each milestone is done only when its exit check passes.</p>
+<div class="fig" style="min-height:0;margin:8px 0 20px"><div class="scroll"><div id="gantt" style="min-width:720px"></div></div></div>
+<div class="ms" id="ms"></div>
+<h3 style="margin-top:28px">Phase 1 is 100% complete when</h3>
+<ul class="rules small">
+<li>Every screen on this page is built, matches the design tokens and works at 360px wide and with the largest system font.</li>
+<li>All business rules above are enforced on the server and covered by tests.</li>
+<li>The app is live on Google Play and the App Store, with 20 or more cafés active in Lahore and 8 or more communities each running at least one event a month.</li>
+<li>Four weeks after launch: crash-free sessions above 99.5%, median scan-to-done under 5 seconds, no open critical bugs.</li>
+</ul>
+<h3 style="margin-top:28px">Before launch</h3>
+<ul class="rules check small">
+<li>Custom domain, app icons and favicon</li>
+<li>Privacy policy and terms, linked in sign-in and Profile</li>
+<li>No "Made with AI" or template credits left in the app or site</li>
+<li>Store listings with real screenshots, no stock or AI photos</li>
+<li>20 or more cafés signed in the launch area</li>
+<li>8 or more communities approved, each with an event booked in the first month</li>
+<li>Every screen checked at 360px wide and with the largest system font</li>
+</ul>
+</div></section>
+
+<section class="band" id="open"><div class="wrap">
+<h2>Open decisions</h2>
+<p>Settle these before the milestone that needs them.</p>
+<div class="scroll"><table class="stack open"><thead><tr><th>Decision</th><th>Default in this spec</th><th>Needed by</th></tr></thead><tbody id="opn"></tbody></table></div>
+<footer style="margin-top:32px">Caffe build spec, based on the "Caffe app design" canvas. Example content is invented.</footer>
+</div></section>
+
+<script>
+{
+const ic={
+home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+map:'M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13',
+wallet:'M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v2a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6M21 13v4',
+board:'M4 20V12M10 20V6M16 20v-5M21 20H3',
+bell:'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
+scan:'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10',
+route:'M3 11l19-9-9 19-2-8z',
+back:'m15 18-6-6 6-6',
+close:'M18 6 6 18M6 6l12 12',
+star:'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z',
+cup:'M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4ZM6 2v2M10 2v2M14 2v2',
+gift:'M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5',
+plus:'M12 5v14M5 12h14',minus:'M5 12h14',chev:'m9 18 6-6-6-6',
+users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+calendar:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+check:'M20 6 9 17l-5-5',
+share:'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13'
+};
+const I=(n,c='#F3F5F6',s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ic[n]}"/></svg>`;
+const SB='<div class="sb"><span>9:41</span><span style="font-size:13px">5G 82%</span></div>';
+const tabs=a=>`<div class="tab">${[['home','Home'],['map','Explore'],['users','Communities'],['wallet','Wallet'],['board','Leaderboard']].map(([k,l])=>`<div class="${k===a?'on':''}">${I(k,k===a?'#BD4B2D':'#8B96A0',24)}${l}</div>`).join('')}</div>`;
+const dots=(n,t)=>`<span class="dots">${Array.from({length:t},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
+// isometric hut, base centre at x,y
+const hut=(x,y,c,k=1)=>{const a=40*k,b=20*k,h=50*k;return `<g><ellipse cx="${x}" cy="${y+3}" rx="${a*1.7}" ry="${b*1.7}" fill="${c}" opacity=".12"/><path d="M${x} ${y-b-6} L${x+a+10} ${y} L${x} ${y+b+6} L${x-a-10} ${y}Z" fill="none" stroke="${c}" opacity=".5"/><path d="M${x-a} ${y} L${x} ${y+b} L${x} ${y+b-h} L${x-a} ${y-h}Z" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="1.5"/><path d="M${x} ${y+b} L${x+a} ${y} L${x+a} ${y-h} L${x} ${y+b-h}Z" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="1.5"/>${[.3,.6].map(f=>`<path d="M${x-a+a*f} ${y+b*f-6}v${-h+14}M${x+a*f} ${y+b-b*f-6}v${-h+14}" stroke="${c}" opacity=".7"/>`).join('')}<path d="M${x} ${y-b-h} L${x+a} ${y-h} L${x} ${y+b-h} L${x-a} ${y-h}Z" fill="${c}" stroke="${c}" stroke-width="1.5"/><g transform="translate(${x-8*k} ${y-h-9*k}) scale(${.65*k})" stroke="#090C10" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="${ic.cup}"/></g></g>`};
+const lab=(x,y,t,c,f)=>{const w=t.length*7.4+26;return `<g><rect x="${x-w/2}" y="${y-30}" width="${w}" height="30" rx="8" fill="${f?c:'#090C10'}" stroke="${c}" stroke-width="1.5"/><text x="${x}" y="${y-10}" text-anchor="middle" font-size="13" font-weight="600" fill="${f?'#090C10':c}" font-family="Atkinson Hyperlegible Next">${t}</text></g>`};
+// community mark: initials in Lora inside a white ring, used until the community supplies its own
+const mk=(t,s=44)=>`<span class="mk" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.36)}px">${t}</span>`;
+const badge=(x,y,t,o)=>`<g opacity="${o}"><path d="M${x} ${y+20}V${y+28}" stroke="#F3F5F6" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="20" fill="#090C10" stroke="#F3F5F6" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" fill="#F3F5F6" font-family="Lora,serif">${t}</text></g>`;
+const mapSvg=(h=420,sel=true,ev=false)=>{const g=(i,j)=>[195+(i-j)*58,190+(i+j)*29];let l='';for(let i=-7;i<=7;i++){const[a,b]=g(i,-7),[c,d]=g(i,7),[e,f]=g(-7,i),[p,q]=g(7,i);l+=`<path d="M${a} ${b}L${c} ${d}M${e} ${f}L${p} ${q}"/>`}
+const tiles=[[-2,1],[1,2],[-3,-2],[2,-3],[0,-1]].map(([i,j])=>{const p=[g(i,j),g(i+1,j),g(i+1,j+1),g(i,j+1)];return `<path d="M${p.map(z=>z.join(' ')).join('L')}Z" fill="#141E26"/>`}).join('');
+const[gx,gy]=g(1,-1),[jx,jy]=g(-2,-1),[nx,ny]=g(1,2),[ux,uy]=g(-1,2),[kx,ky]=g(-1,-1);
+return `<svg width="390" height="${h}" viewBox="0 0 390 ${h}" aria-hidden="true"><g transform="translate(0 ${ev?56:0})">${tiles}<g stroke="#384048" stroke-width="1">${l}</g>${sel?`<path class="route" d="M${ux} ${uy}L${kx} ${ky}L${gx} ${gy}" stroke="#FF7ABF" stroke-width="3" stroke-dasharray="9 5" fill="none"/><ellipse cx="${gx}" cy="${gy+3}" rx="66" ry="33" fill="none" stroke="#FF7ABF" stroke-width="2" stroke-dasharray="7 5"/>`:''}<circle cx="${ux}" cy="${uy}" r="16" fill="#161C22"/><circle cx="${ux}" cy="${uy}" r="6" fill="#fff"/><text x="${ux}" y="${uy+32}" text-anchor="middle" font-size="12" fill="#8B96A0" font-family="Atkinson Hyperlegible Next">You are here</text>${hut(jx,jy,'#74E4DF')}${hut(gx,gy,'#FF7ABF')}${hut(nx,ny,'#DAF77F')}${lab(jx,jy-72,ev===true?'Juniper · tonight':'Juniper · 7 min','#74E4DF')}${lab(gx,gy-72,ev==='three'?'Grove · tonight':'Grove Coffee · 4 min','#FF7ABF',sel)}${lab(nx,ny-72,ev===true?'Nightjar · Tue':'Nightjar · 12 min','#DAF77F')}${ev===true?badge(jx,jy-128,'MN',1)+badge(nx,ny-124,'TB',.5):ev==='three'?badge(gx-40,gy-128,'OV',1)+badge(gx+4,gy-128,'SD',1)+`<g><circle cx="${gx+40}" cy="${gy-128}" r="16" fill="#161C22" stroke="#F3F5F6" stroke-width="1.5"/><text x="${gx+40}" y="${gy-123}" text-anchor="middle" font-size="13" fill="#F3F5F6" font-family="Atkinson Hyperlegible Next">+1</text></g>`:''}</g></svg>`};
+const qr=()=>{let s=7,o='';const r=()=>(s=s*16807%2147483647)/2147483647;const n=25;const fin=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3"/>`;for(let y=0;y<n;y++)for(let x=0;x<n;x++){if((x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16))continue;if(r()>.52)o+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}return `<svg width="220" height="220" viewBox="-2 -2 29 29" shape-rendering="crispEdges" style="background:#fff;border-radius:12px"><g fill="#090C10">${o}${fin(0,0)}${fin(18,0)}${fin(0,18)}</g></svg>`};
+
+const S={};
+S.explore=()=>`${SB}<div class="hd"><span style="display:flex;gap:10px;align-items:center">${I('cup')}Explore cafés</span>${I('bell')}</div><div class="pad" style="display:flex;gap:8px;margin-top:4px"><span class="chip" style="background:#F3F5F6;color:#090C10">Open now</span><span class="chip" style="background:#161C22">My cards</span></div><div style="margin-top:6px">${mapSvg(400)}</div><div style="position:absolute;left:12px;right:12px;bottom:96px" class="box"><div style="width:36px;height:4px;border-radius:2px;background:#384048;margin:0 auto 12px"></div><div style="display:flex;justify-content:space-between;align-items:center"><span class="t2">Grove Coffee</span><span class="chip" style="background:#29342D;color:#61B8B2">Open</span></div><div style="margin-top:6px;font-size:15px"><span style="color:#74E4DF">4.6 (128) · #2 in Gulberg</span> · 4 min walk</div><div class="m">Open until 6 pm</div><div style="display:flex;align-items:center;gap:10px;margin:12px 0">${dots(4,6)}<span style="color:#FF7ABF;font-size:14px">4 of 6</span></div><div class="btn">${I('route','#fff',20)}Route</div></div>${tabs('map')}`;
+S.cafe=()=>`${SB}<div class="hd">${I('back')}<b style="font-size:16px">Grove Coffee</b><span style="width:22px"></span></div><div class="pad col"><div style="height:190px;border-radius:16px;background:#242C31;border:1px dashed #384048;display:flex;align-items:center;justify-content:center" class="m">Photo 1 of 3 · supplied by Grove</div><div style="display:flex;justify-content:space-between;align-items:center"><span class="t2">Grove Coffee</span><span class="chip" style="background:#29342D;color:#61B8B2">Open</span></div><p class="m" style="margin:0;font-size:15px">Single-origin coffee, a quiet upstairs room with plug points, and a good oat flat white.</p><div style="font-size:15px">18-B MM Alam Road, Gulberg III · 4 min walk<br>Today 7:30 am to 6 pm</div><div class="box"><div class="t3" style="margin-bottom:8px">Your punch card</div><div class="inner" style="font-size:14px"><b style="color:#FF7ABF">6 punches = 1 free drink</b><br>Punches can only be redeemed at Grove.</div><div style="display:flex;gap:10px;align-items:center;margin-top:12px">${dots(4,6)}<span style="color:#FF7ABF;font-size:14px">4 of 6 · 2 more for a drink</span></div></div><div class="box" style="display:flex;gap:14px;align-items:center"><span class="t1" style="color:#74E4DF">4.6</span><span><b>#2 in Gulberg · #14 in Lahore</b><br><span class="m">128 reviews from verified visits</span></span></div></div><div style="position:absolute;left:0;right:0;bottom:84px;padding:12px 20px;background:#090C10;border-top:1px solid #384048"><div class="btn">${I('route','#fff',20)}Route</div></div>${tabs('map')}`;
+S.pass=()=>`${SB}<div class="hd">${I('close')}<b style="font-size:16px">Check in at Grove Coffee</b><span style="width:22px"></span></div><div class="pad col" style="align-items:center;text-align:center;margin-top:8px"><span class="t2">Show this to the barista</span><span class="m">Your code changes every 30 seconds.</span><div class="box" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px">${qr()}<div style="width:100%"><div class="bar"><i style="width:60%;background:#FF7ABF"></i></div><div style="display:flex;justify-content:space-between;font-size:14px;margin-top:8px"><span class="m">New code in</span><b>0:18</b></div></div></div><div class="inner" style="width:100%;text-align:left;font-size:14px"><div style="display:flex;justify-content:space-between"><b>Ayesha Rana</b><span style="color:#FF7ABF">Grove card 4 of 6</span></div>Each drink adds 1 punch and 10 XP.</div><span class="m" style="font-size:13px">Screen brightness is turned up while this code shows.</span></div>`;
+S.success=()=>`${SB}<div class="pad col" style="align-items:center;text-align:center;margin-top:20px"><svg width="200" height="150" viewBox="0 0 200 150" aria-hidden="true">${hut(100,110,'#FF7ABF',1.5)}</svg><span class="t2">2 punches added at Grove Coffee</span><span class="m">Confirmed by Bilal at the counter · 8:14 pm</span><div class="box" style="width:100%;text-align:left"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><b>Grove Coffee</b><span style="color:#FF7ABF;font-size:14px">6 of 6</span></div><div class="cells">${Array.from({length:6},()=>`<div class="on">${I('cup','#090C10',28)}</div>`).join('')}</div></div><div class="lrow" style="width:100%;border:1px solid #FF7ABF">${I('gift','#FF7ABF')}<span style="text-align:left"><b>1 free drink ready</b><br><span class="m">Show your code next time</span></span></div><div class="lrow" style="width:100%"><span style="color:#DAF77F;font-weight:700">+20 XP</span><span class="m" style="text-align:left">910 XP this season · 10 XP behind #46</span></div><div class="btn" style="width:100%">Done</div></div>`;
+S.home=()=>`${SB}<div class="hd"><span class="av">AR</span>${I('bell')}</div><div class="pad col"><div><div class="t1">Evening, Ayesha.</div><div class="m">Gulberg III · Thursday 29 Oct</div></div><div class="box col" style="gap:12px"><div><b>You are at Grove Coffee</b><div class="m">Your card is on 4 of 6 punches.</div></div><div class="btn">${I('scan','#fff',20)}Check in at Grove</div></div><div class="t3">Rewards ready</div><div class="lrow" style="border:1px solid #FF7ABF"><span style="width:40px;height:40px;border-radius:14px;background:#FF7ABF;display:flex;align-items:center;justify-content:center">${I('gift','#090C10',20)}</span><span style="flex:1"><b>1 free drink at Lantern</b><br><span class="m">9 min walk</span></span>${I('chev','#FF7ABF',20)}</div><div class="t3">Your next event</div><div class="lrow">${mk('MN',40)}<span style="flex:1"><b style="font-size:15px">October read, open discussion</b><br><span class="m">Margin Notes · Juniper · tonight 9 pm</span></span>${I('chev','#8B96A0',20)}</div><div class="t3">Your cards</div><div style="display:flex;gap:12px">${[['Grove Coffee',4,6],['Lantern',8,8]].map(([n,a,t])=>`<div class="box" style="width:160px;flex:none"><div style="font-family:Lora,serif;font-size:18px;margin-bottom:10px">${n}</div>${dots(a,t)}<div style="color:#FF7ABF;font-size:14px;margin-top:8px">${a===t?'Reward ready':a+' of '+t}</div></div>`).join('')}</div><div class="box" style="display:flex;gap:14px;align-items:center"><span class="t1" style="color:#DAF77F">#47</span><span><b>890 XP in Lahore</b><br><span style="color:#DAF77F;font-size:14px">30 XP behind #46 · 2 days left</span></span></div></div>${tabs('home')}`;
+S.first=()=>`${SB}<div class="hd"><span class="av">HJ</span>${I('bell')}</div><div class="pad col"><div><div class="t1">Welcome, Hira.</div><div class="m">Gulberg III · Thursday 29 Oct</div></div><div class="t3">Your cards</div><div class="box"><div style="font-family:Lora,serif;font-size:20px;margin-bottom:10px">Grove Coffee</div>${dots(1,6)}<div style="color:#FF7ABF;font-size:14px;margin-top:8px">1 of 6 punches</div></div><div class="inner" style="font-size:15px">Your first reward is 5 punches away at Grove Coffee.</div><div class="t3">Try a challenge</div><div class="box col" style="gap:10px"><div style="display:flex;justify-content:space-between;gap:10px"><b>Visit 3 different cafés this month</b><span class="chip" style="border:1px solid #DAF77F;color:#DAF77F">+100 XP</span></div><div class="btn2">Start</div></div><div class="box"><b>The October leaderboard</b><div class="m">Check in once more to join it.</div></div></div>${tabs('home')}`;
+S.wallet=()=>`${SB}<div class="pad col" style="margin-top:8px"><div class="t1">Wallet</div><div class="m">4 cards · 1 reward ready</div>${[['Lantern','Model Town',8,8],['Grove Coffee','Gulberg III',4,6],['Oakline','DHA Phase 5',3,10],['Juniper','Gulberg III',1,8]].map(([n,a,p,t])=>`<div class="box" style="${p===t?'border:1px solid #FF7ABF':''};display:flex;gap:12px;align-items:center"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">${hut(28,42,'#FF7ABF',.6)}</svg><div style="flex:1"><div style="display:flex;justify-content:space-between"><span style="font-family:Lora,serif;font-size:20px">${n}</span><span class="m">${a}</span></div><div style="display:flex;gap:10px;align-items:center;margin-top:8px">${dots(p,t)}</div><div style="color:#FF7ABF;font-size:14px;margin-top:6px">${p===t?'Reward ready: 1 free drink':p+' of '+t+' punches'}</div></div></div>`).join('')}</div>${tabs('wallet')}`;
+S.card=()=>`${SB}<div class="hd">${I('back')}<b style="font-size:16px">Grove Coffee card</b><span style="width:22px"></span></div><div class="pad col"><div style="display:flex;align-items:center;gap:12px"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">${hut(32,48,'#FF7ABF',.7)}</svg><div><div class="t2">Grove Coffee</div><div class="m">Gulberg III · member since 3 Sep</div></div></div><div class="box"><div class="cells">${Array.from({length:6},(_,i)=>`<div class="${i<4?'on':''}">${i<4?I('cup','#090C10',30):''}</div>`).join('')}</div><div style="color:#FF7ABF;font-size:15px;font-weight:600;margin-top:14px">2 more punches for a free drink</div></div><div class="inner" style="font-size:14px"><b style="color:#FF7ABF">6 punches = 1 free drink</b><br>Punches can only be redeemed at Grove.</div><div class="t3">History</div>${[['2 punches','24 Oct, 8:40 am · by Bilal','+2'],['Free drink redeemed','12 Oct, 5:15 pm','Used'],['1 punch','3 Sep · joined at the counter','+1']].map(([a,b,c])=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #384048"><span><b style="font-size:15px">${a}</b><br><span class="m">${b}</span></span><span style="color:#FF7ABF">${c}</span></div>`).join('')}</div>`;
+S.board=()=>`${SB}<div class="pad col" style="margin-top:8px"><div class="t1">Leaderboard</div><div class="m">October season · Lahore · ends 31 Oct</div>${seg(['People','Communities','Challenges'],'People')}<svg width="350" height="190" viewBox="0 0 350 190" aria-hidden="true">${[[175,150,1.15,'HB','#1','2,480'],[70,165,.95,'MS','#2','2,315'],[280,170,.9,'UT','#3','2,190']].map(([x,y,k,n,r,xp])=>`${hut(x,y,'#DAF77F',k)}<text x="${x}" y="${y+40}" text-anchor="middle" fill="#DAF77F" font-size="15" font-weight="700" font-family="Atkinson Hyperlegible Next">${r} ${n}</text><text x="${x}" y="${y-70*k}" text-anchor="middle" fill="#F3F5F6" font-size="13" font-family="Atkinson Hyperlegible Next">${xp}</text>`).join('')}</svg><div class="m" style="text-align:center">42 others</div>${[['#46','FM','Fatima Malik','Garden Town · 19 cafés','920',0],['#47','AR','Ayesha Rana (you)','30 XP behind #46','890',1],['#48','SC','Saad Chaudhry','Cantt · 15 cafés','875',0]].map(([r,i,n,m,x,y])=>`<div class="lrow" style="${y?'border:1px solid #DAF77F;background:#1D2414':''}"><b style="width:36px;color:${y?'#DAF77F':'#8B96A0'}">${r}</b><span class="av">${i}</span><span style="flex:1"><b style="font-size:15px">${n}</b><br><span class="m" style="${y?'color:#DAF77F':''}">${m}</span></span><b style="color:#DAF77F">${x}</b></div>`).join('')}</div>${tabs('board')}`;
+S.challenge=()=>`${SB}<div class="hd">${I('back')}<b style="font-size:16px">Challenge</b><span style="width:22px"></span></div><div class="pad col"><span class="chip" style="border:1px solid #DAF77F;color:#DAF77F;align-self:flex-start">+150 XP</span><div class="t2">Visit cafés in 5 neighbourhoods this month</div><div class="m">Ends 31 Oct · 3 days left</div><div class="box"><div style="display:flex;gap:8px">${[1,1,1,0,0].map(o=>`<span style="flex:1;height:14px;border-radius:6px;${o?'background:#DAF77F':'border:1.5px solid #384048'}"></span>`).join('')}</div><div style="margin-top:10px;font-weight:600">3 of 5 neighbourhoods</div></div><div class="t3">Counted so far</div>${[['Gulberg III','Grove Coffee, 24 Oct'],['Model Town','Lantern, 18 Oct'],['DHA Phase 5','Oakline, 9 Oct']].map(([a,b])=>`<div class="lrow"><span style="width:10px;height:10px;border-radius:50%;background:#DAF77F"></span><span><b style="font-size:15px">${a}</b><br><span class="m">${b}</span></span></div>`).join('')}<div class="t3">Still to visit</div><div class="m" style="font-size:15px">Johar Town, Garden Town, Cantt, Walled City. Lime huts on the map count toward this challenge.</div></div>${tabs('board')}`;
+S.review=()=>`${SB}<div class="hd">${I('close')}<b style="font-size:16px">Review Grove Coffee</b><span style="width:22px"></span></div><div class="pad col"><div class="m">Verified visit on 29 Oct</div><div class="t3">Overall</div><div style="display:flex;gap:6px">${[1,1,1,1,0].map(o=>`<svg width="40" height="40" viewBox="0 0 24 24" fill="${o?'#74E4DF':'none'}" stroke="${o?'#74E4DF':'#384048'}" stroke-width="1.5"><path d="${ic.star}"/></svg>`).join('')}</div>${[['Coffee',5],['Atmosphere',4],['Service',4]].map(([n,v])=>`<div style="display:flex;align-items:center;gap:12px;font-size:15px"><span style="width:96px">${n}</span><span style="display:flex;gap:6px">${[1,2,3,4,5].map(i=>`<i style="width:14px;height:14px;border-radius:50%;${i<=v?'background:#74E4DF':'border:1px solid #384048'}"></i>`).join('')}</span></div>`).join('')}<div class="t3">What stood out</div><div style="display:flex;gap:8px;flex-wrap:wrap">${['Good for work','Quiet mornings','Plug points'].map((t,i)=>`<span class="chip" style="${i<2?'background:#74E4DF;color:#090C10':'border:1px solid #384048'}">${t}</span>`).join('')}</div><div class="inner" style="font-size:15px;min-height:96px">Quiet upstairs before 10 and the new plug points help. The oat flat white is the reason I keep coming back.</div><div class="m">Grove Coffee can reply, but cannot edit or remove your review.</div><div class="btn">Post review</div></div>`;
+S.phone=()=>`${SB}<div class="pad col" style="margin-top:40px"><span class="t1">Grove Coffee gave you a punch card</span><span class="m" style="font-size:16px">Sign in with the number you gave at the counter.</span><label style="font-weight:600;margin-top:12px">Mobile number</label><div class="field"><span style="color:#8B96A0">+92</span><span>300 1234567</span></div><span class="m">We'll send a 6-digit code by SMS.</span><div style="flex:1;min-height:260px"></div><div class="btn">Send code</div><span class="m" style="text-align:center;font-size:13px">By continuing you agree to the terms and privacy policy.</span></div>`;
+S.code=()=>`${SB}<div class="hd">${I('back')}<span></span><span></span></div><div class="pad col" style="margin-top:12px"><span class="t1">Enter your code</span><span class="m" style="font-size:16px">Sent to +92 300 1234567</span><div class="otp" style="margin-top:12px">${['4','8','1','','',''].map((d,i)=>`<div class="${i===3?'cur':''}">${d}</div>`).join('')}</div><span class="m">You can ask for a new code in 0:42</span><div class="inner" style="margin-top:20px;font-size:15px"><b style="color:#FF7ABF">Your Grove Coffee card is ready</b><br>1 punch already added for today's drink.</div></div>`;
+S.staff=()=>`${SB}<div class="staffband"><span>Staff mode</span><span>Grove Coffee</span></div><div class="pad col" style="margin-top:16px"><div style="display:flex;gap:14px;align-items:center"><span class="av" style="width:56px;height:56px;font-size:18px">AR</span><span><b style="font-size:20px">Ayesha Rana</b><br><span class="m">+92 300 ••• 4567 · member since 3 Sep</span></span></div><div class="box"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>Grove card</b><span style="color:#FF7ABF">4 of 6</span></div>${dots(4,6)}</div><div class="t3" style="text-align:center">Drinks in this order</div><div style="display:flex;align-items:center;justify-content:center;gap:28px"><span style="width:64px;height:64px;border-radius:18px;border:1px solid #384048;display:flex;align-items:center;justify-content:center">${I('minus','#F3F5F6',28)}</span><span style="font-family:Lora,serif;font-size:56px">2</span><span style="width:64px;height:64px;border-radius:18px;border:1px solid #384048;display:flex;align-items:center;justify-content:center">${I('plus','#F3F5F6',28)}</span></div><div class="inner" style="font-size:15px;text-align:center">Card will be full. Ayesha's next drink is free.<br><span style="color:#DAF77F">+20 XP</span></div><div class="btn" style="height:64px;font-size:18px">Add 2 punches</div><div class="btn2" style="height:56px">Cancel</div></div>`;
+S.add=()=>`${SB}<div class="staffband"><span>Staff mode</span><span>Grove Coffee</span></div><div class="pad col" style="margin-top:20px"><span class="t2">Add a customer</span><span class="m" style="font-size:15px">They get an SMS link to their Grove card, with today's punches already on it.</span><label style="font-weight:600">Customer's mobile number</label><div class="field" style="height:64px"><span style="color:#8B96A0">+92</span><span>321 7654321</span></div><label style="font-weight:600">Drinks in this order</label><div style="display:flex;gap:10px">${[1,2,3].map(n=>`<span class="btn2" style="flex:1;height:56px;${n===1?'background:#F3F5F6;color:#090C10;border:0':''}">${n}</span>`).join('')}</div><div style="flex:1;min-height:150px"></div><div class="btn" style="height:64px;font-size:18px">Send invite</div><span class="m" style="text-align:center">Ask first. Only add numbers the customer gave you.</span></div>`;
+const W={};
+const goingBar=(p,c='#F3F5F6')=>`<div class="bar"><i style="width:${p}%;background:${c}"></i></div>`;
+const stepper=n=>`<div style="display:flex;align-items:center;justify-content:center;gap:28px"><span style="width:64px;height:64px;border-radius:18px;border:1px solid #384048;display:flex;align-items:center;justify-content:center">${I('minus','#F3F5F6',28)}</span><span style="font-family:Lora,serif;font-size:56px">${n}</span><span style="width:64px;height:64px;border-radius:18px;border:1px solid #384048;display:flex;align-items:center;justify-content:center">${I('plus','#F3F5F6',28)}</span></div>`;
+const seg=(items,on)=>`<div style="display:flex;gap:2px;padding:3px;border:1px solid #384048;border-radius:14px">${items.map(t=>`<span style="flex:1;text-align:center;padding:9px 4px;border-radius:11px;font-size:14px;${t===on?'background:#161C22;box-shadow:inset 0 0 0 1px #384048;font-weight:600':'color:#8B96A0'}">${t}</span>`).join('')}</div>`;
+const handle='<div style="width:36px;height:4px;border-radius:2px;background:#384048;margin:0 auto 12px"></div>';
+const staffBand='<div class="staffband"><span>Staff mode · Juniper</span><span></span></div>';
+const exShell=(ev,sheet)=>`${SB}<div class="hd"><span style="display:flex;gap:10px;align-items:center">${I('cup')}Explore cafés</span>${I('bell')}</div><div class="pad" style="display:flex;gap:8px;margin-top:4px"><span class="chip" style="background:#161C22">Open now</span><span class="chip" style="background:#161C22">My cards</span><span class="chip" style="background:#F3F5F6;color:#090C10">Events</span></div><div style="margin-top:6px">${mapSvg(400,false,ev)}</div><div style="position:absolute;left:12px;right:12px;bottom:96px" class="box">${handle}${sheet}</div>${tabs('map')}`;
+S.exploreEv=()=>exShell(true,`<div style="display:flex;gap:12px;align-items:center">${mk('MN')}<span style="flex:1"><b style="font-size:17px">Margin Notes at Juniper</b><br><span class="m">Book circle · tonight 9 to 11 pm</span></span></div><div style="margin-top:12px;font-size:15px">October read, open discussion. Come along whether or not you finished the book.</div><div style="display:flex;justify-content:space-between;margin:12px 0 6px;font-size:14px"><span>14 of 20 going</span><span style="color:#74E4DF">Juniper · 7 min walk</span></div><div style="margin-bottom:14px">${goingBar(70)}</div><div class="btn">Going</div>`);
+S.exploreEv3=()=>exShell('three',`<b style="font-size:17px">3 events at Grove Coffee tonight</b><div style="color:#74E4DF;font-size:14px;margin:2px 0 10px">Grove Coffee · 4 min walk</div>${[['OV','Open Verse','Poetry · 7 to 9 pm','11 going'],['SD','Second Draft','Writing · 8 to 10 pm','9 of 12']].map(([a,n,w,g],i)=>`<div style="display:flex;gap:12px;align-items:center;padding:10px 0;${i?'border-top:1px solid #384048':''}">${mk(a,36)}<span style="flex:1"><b style="font-size:15px">${n}</b><br><span class="m">${w}</span></span><span class="m">${g}</span></div>`).join('')}<div class="btn2" style="margin-top:8px">Show all 3 events</div>`);
+S.exploreEv0=()=>exShell('none',`<div class="t3">No events near you this week</div><div class="m" style="font-size:15px;margin:6px 0 14px">Follow a community to hear first.</div><div class="btn2">Browse communities</div>`);
+const comTab=isNew=>{const chips=['All','Books','Running','Games','Writing','Poetry'].map((t,i)=>`<span class="chip" style="flex:none;${i?'background:#242C31':'background:#F3F5F6;color:#090C10'}">${t}</span>`).join('');
+const disc=isNew?[['SD','Second Draft','Writing · meets at Lantern','Every other Sunday'],['OV','Open Verse','Poetry · meets at Grove Coffee','First Friday of the month'],['TB','Tuesday Boards','Board games · meets at Nightjar','Every Tuesday'],['MN','Margin Notes','Book circle · meets at Juniper','Last Thursday of the month'],['NS','Night Shift Runners','Run crew · meets at Oakline','Every Saturday, 6 am']]:[['SD','Second Draft','Writing · meets at Lantern','Every other Sunday'],['TB','Tuesday Boards','Board games · meets at Nightjar','Every Tuesday']];
+return `${SB}<div class="pad col" style="margin-top:8px"><div class="t1">Communities</div><div class="m">Lahore · groups that meet at partner cafés</div><div style="display:flex;gap:8px;overflow:hidden">${chips}</div><div class="t3">This week</div><div class="box" style="padding:4px 16px">${[['MN','Margin Notes','Tonight 9 pm · Juniper','14 of 20',''],['TB','Tuesday Boards','Tue 7 pm · Nightjar','Waitlist','#F2B66D'],['NS','Night Shift Runners','Sat 6 am · Oakline','31 going','']].map(([a,n,w,g,c],i)=>`<div style="display:flex;gap:12px;align-items:center;padding:12px 0;${i?'border-top:1px solid #384048':''}">${mk(a,40)}<span style="flex:1;min-width:0"><b style="font-size:15px">${n}</b><br><span class="m">${w}</span></span><span style="font-size:14px;${c?'color:'+c:''}">${g}</span></div>`).join('')}</div><div class="t3">Your communities</div>${isNew?`<div class="inner" style="font-size:15px">You have not joined a community yet. Join one below and its events will show here and on the map.</div>`:`<div style="display:flex;gap:12px;overflow:hidden">${[['MN','Margin Notes','Next: tonight, 9 pm'],['NS','Night Shift Runners','Next: Sat 31 Oct'],['OV','Open Verse','Next: Fri 6 Nov']].map(([a,n,x])=>`<div class="box" style="width:150px;flex:none">${mk(a,40)}<div style="font-weight:600;margin-top:10px;font-size:15px">${n}</div><div class="m">${x}</div></div>`).join('')}</div>`}<div class="t3">Discover</div>${disc.map(([a,n,w,g])=>`<div class="box" style="display:flex;gap:12px;align-items:center">${mk(a)}<span style="flex:1"><b>${n}</b><br><span class="m">${w}<br>${g}</span></span>${I('chev','#8B96A0',20)}</div>`).join('')}</div>${tabs('users')}`};
+S.communities=()=>comTab(false);
+S.communitiesNew=()=>comTab(true);
+const comPage=st=>{const visitor=st==='visitor',org=st==='organiser';
+return `${SB}<div class="hd">${I('back')}<b style="font-size:16px">Community</b>${I('share')}</div><div class="pad col">${st==='welcome'?`<div class="inner" style="font-size:15px;box-shadow:inset 0 0 0 1px #F3F5F6">You joined Margin Notes. Its next event is below, ready for you to say you are going.</div>`:''}<div style="display:flex;gap:16px;align-items:center">${mk('MN',72)}<div><div class="t2">Margin Notes</div><div class="m">Book circle · Gulberg</div>${org?'<span class="chip" style="border:1px solid #F3F5F6;margin-top:6px">Organiser</span>':''}</div></div><p style="margin:0;font-size:15px">We read one book a month and meet on the last Thursday at Juniper to talk it through. Finished, half-read or just curious, you are welcome. Spare copies go round the group.</p>${visitor?`<div style="display:flex;gap:10px"><div class="btn" style="flex:1">Join</div><div class="btn2" style="flex:1;height:56px">WhatsApp group</div></div>`:`<div style="display:flex;gap:10px"><div class="btn2" style="flex:1;height:56px;gap:8px">${I('check','#F3F5F6',20)}Joined</div><div class="btn2" style="flex:1;height:56px">WhatsApp group</div></div><div style="display:flex;justify-content:space-between;font-size:14px"><span class="m">Event alerts on</span><span style="text-decoration:underline">Change</span></div>`}${org?'<div class="btn2" style="height:56px">Propose an event</div>':''}<div class="m">Hosted by Zara Iqbal and Omar Siddiqui · 86 members</div><div class="t3">Next event</div><div class="box"><b>October read, open discussion</b><div class="m" style="margin-top:4px">Thu 29 Oct · 9 to 11 pm · <span style="color:#74E4DF">Juniper</span></div><div style="display:flex;justify-content:space-between;margin:12px 0 6px;font-size:14px"><span>14 of 20 going</span><span style="color:#FF7ABF">Double punch</span></div>${goingBar(70)}<div style="display:flex;gap:10px;margin-top:14px"><div class="${visitor?'btn2':'btn'}" style="flex:1;height:48px">Going</div><div class="btn2" style="flex:1">See the event</div></div></div><div class="t3">Meets at</div>${[['Juniper','Gulberg III · 7 min walk','4.7'],['Grove Coffee','Gulberg III · 4 min walk','4.6']].map(([n,a,r])=>`<div class="lrow"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">${hut(20,30,'#74E4DF',.4)}</svg><span style="flex:1"><b style="font-size:15px">${n}</b><br><span class="m">${a}</span></span><span style="color:#74E4DF">${r}</span></div>`).join('')}<div class="t3">Past events</div><div class="box" style="padding:4px 16px">${[['24 Sep','Juniper','22'],['27 Aug','Grove Coffee','18'],['30 Jul','Juniper','19']].map(([d,c,n],i)=>`<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:15px;${i?'border-top:1px solid #384048':''}"><span>${d} · ${c}</span><span class="m">${n} attended</span></div>`).join('')}</div><div style="display:flex;gap:8px">${[1,2,3].map(()=>`<div style="flex:1;height:96px;border-radius:16px;background:#242C31;border:1px dashed #384048;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font-size:12px;color:#8B96A0">Photo supplied by the community</div>`).join('')}</div><div class="t3">Announcements</div><div class="box"><div class="m">Zara Iqbal, organiser · 22 Oct</div><div style="font-size:15px;margin-top:6px">October's book is on the shelf by the window at Juniper if you want to borrow a copy. We will pick November's book at the end of Thursday's meet.</div></div></div>${tabs('users')}`};
+S.community=()=>comPage('visitor');
+S.communityJoined=()=>comPage('joined');
+S.communityOrg=()=>comPage('organiser');
+S.communityWelcome=()=>comPage('welcome');
+const rsvp={
+going:`<div class="btn">Going</div>`,
+goingDone:`<div style="display:flex;gap:10px;align-items:center;font-weight:600">${I('check','#F3F5F6',20)}You are going</div><div class="btn2" style="margin-top:10px">Cancel</div>`,
+full:`<div style="font-size:14px">All 20 places are taken. If someone cancels, the first person on the waitlist gets the place.</div><div class="btn" style="margin-top:10px">Join waitlist</div>`,
+waitlisted:`<div style="font-weight:600;color:#F2B66D">You are 3rd on the waitlist</div><div class="btn2" style="margin-top:10px">Leave waitlist</div>`,
+request:`<div style="font-size:14px">This event is women-only, so the organisers approve each request before you are added.</div><div class="btn" style="margin-top:10px">Request to join</div>`,
+requested:`<div style="font-weight:600">Request sent</div><div class="m" style="margin-top:4px">Zara or Omar will answer before the event. You will get a push either way.</div>`,
+cancelled:`<div style="font-weight:600;color:#FF8F8F">Event cancelled</div><div class="m" style="margin-top:4px">Zara Iqbal cancelled this event on 27 Oct. Nothing else is needed from you.</div>`};
+S.event=()=>`${SB}<div class="hd">${I('close')}<b style="font-size:16px">Event</b>${I('share')}</div><div class="pad col"><div style="display:flex;gap:12px;align-items:center">${mk('MN',40)}<span><b>Margin Notes</b> <span class="m">· Book circle</span></span></div><div class="t2">October read, open discussion</div><div class="box col" style="gap:10px;font-size:15px"><div style="display:flex;gap:12px;align-items:center">${I('calendar','#8B96A0',20)}<span>Thursday 29 Oct · 9 to 11 pm</span></div><div style="display:flex;gap:12px;align-items:center">${I('map','#74E4DF',20)}<span><span style="color:#74E4DF">Juniper</span>, Gulberg III · 7 min walk</span></div><div style="display:flex;gap:12px;align-items:center">${I('users','#8B96A0',20)}<span>14 of 20 going · open to all</span></div></div><p style="margin:0;font-size:15px">We are talking about October's book, start to finish. No need to have read all of it, and no need to speak if you would rather listen. Juniper keeps the upstairs tables free for us from 9.</p><div class="inner" style="font-size:14px"><b style="color:#FF7ABF">Double punch at Juniper.</b> Each drink you order at this event adds 2 punches to your Juniper card.</div><div class="t3">Who is going</div><div style="display:flex;align-items:center;gap:8px">${['ZI','OS','FM','SC'].map(a=>`<span class="av" style="width:36px;height:36px;font-size:13px">${a}</span>`).join('')}<span class="m">and 10 others going</span></div><div class="m" style="font-size:13px">Only members who chose to show their name appear here.</div>${rsvp.going}<span class="m" style="text-align:center;font-size:13px">At the event, show your check-in code to the barista.</span></div>`;
+S.checkinEvent=()=>`${SB}<div class="pad col" style="align-items:center;text-align:center;margin-top:16px"><svg width="220" height="150" viewBox="0 0 220 150" aria-hidden="true">${hut(110,112,'#74E4DF',1.4)}${badge(178,40,'MN',1)}</svg><span class="t2">Checked in to Margin Notes at Juniper</span><span class="m">Confirmed at the counter · 9:12 pm</span><div class="box" style="width:100%;text-align:left"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><b>Juniper</b><span style="color:#FF7ABF;font-size:14px">5 of 8 punches</span></div><div class="cells" style="grid-template-columns:repeat(4,1fr);gap:8px">${Array.from({length:8},(_,i)=>`<div class="${i<5?'on':''}" style="${i>=3&&i<5?'box-shadow:0 0 0 3px #090C10,0 0 0 5px #FF7ABF':''}">${i<5?I('cup','#090C10',22):''}</div>`).join('')}</div><div style="font-size:14px;margin-top:12px">2 punches for 1 drink, double punch at this event. 3 more for a free drink.</div></div><div class="lrow" style="width:100%"><span style="color:#DAF77F;font-weight:700">+40 XP</span><span class="m" style="text-align:left">30 for the event, 10 for your drink</span></div><span class="m">Counts toward Margin Notes on the community board.</span><div class="btn" style="width:100%">See my Juniper card</div><div class="btn2" style="width:100%">Back to the event</div></div>`;
+const staffEvent=st=>{const full=st==='full';const line=st==='going'?'Going · Juniper card 3 of 8':st==='walkin'?'Walk-in · 6 places left':'Not on the list · Juniper card 3 of 8';
+return `${SB}${staffBand}<div class="lrow" style="margin:12px 20px 0;border:1px solid #F3F5F6">${mk('MN',40)}<span style="flex:1"><b style="font-size:15px">Margin Notes is on now</b><br><span class="m">9 of 14 going checked in · 2 walk-ins</span></span></div><div class="pad col" style="margin-top:16px"><div style="display:flex;gap:14px;align-items:center"><span class="av" style="width:56px;height:56px;font-size:18px">HJ</span><span><b style="font-size:20px">Hira Javed</b><br><span class="m">${line}</span></span></div>${full?`<div class="inner" style="font-size:15px;color:#F2B66D">Event is full. Add their drinks as a normal visit.</div>`:''}<div class="t3" style="text-align:center">Drinks in this order</div>${stepper(1)}<div class="inner" style="font-size:15px;text-align:center">${full?'A normal visit. Hira is not checked in to the event.':'Checks Hira in to Margin Notes.'}<br><span style="color:#FF7ABF">${full?'1 punch':'2 punches (double punch)'}</span> · <span style="color:#DAF77F">${full?'+10 XP':'+40 XP'}</span></div><div class="btn" style="height:64px;font-size:18px">${full?'Add 1 punch':'Check in, add 2 punches'}</div><div class="btn2" style="height:56px">${full?'Cancel':'Check in without a drink'}</div></div>`};
+S.staffEv=()=>staffEvent('going');
+S.staffEvWalk=()=>staffEvent('walkin');
+S.staffEvFull=()=>staffEvent('full');
+S.staffReq=()=>`${SB}${staffBand}<div class="pad col" style="margin-top:20px"><span class="t2">Event request</span><span class="m" style="font-size:15px">Answer by Sat 24 Oct, 6 pm, or the request lapses.</span><div class="box col" style="gap:12px"><div style="display:flex;gap:12px;align-items:center">${mk('MN')}<span><b>Margin Notes</b><br><span class="m">Book circle · 11 past events at partner cafés</span></span></div><div style="font-size:15px"><b>October read, open discussion</b><br>Thu 29 Oct · 9 to 11 pm<br>Up to 20 people · open to all</div><div class="inner" style="font-size:14px"><span class="m">Note from Zara Iqbal, organiser</span><br>Corner tables upstairs if possible. Most people order one drink, some stay for a second.</div></div><label style="font-weight:600">Event perk for attendees (optional)</label><div style="display:flex;gap:10px"><span class="btn2" style="flex:1;height:56px">None</span><span class="btn2" style="flex:1;height:56px;border:2px solid #FF7ABF;color:#FF7ABF">Double punch</span></div><span class="m">Each drink ordered at the event adds 2 punches to the Juniper card.</span><div class="btn" style="height:64px;font-size:18px">Accept event</div><div class="btn2" style="height:56px">Decline</div></div>`;
+S.boardCom=()=>`${SB}<div class="pad col" style="margin-top:8px"><div class="t1">Leaderboard</div><div class="m">October season</div>${seg(['People','Communities','Challenges'],'Communities')}<div class="m">Ranked by verified attendances at events this season.</div>${[['NS','Night Shift Runners','9 events · Oakline, Grove Coffee',212,1],['TB','Tuesday Boards','8 events · Nightjar',168,0],['OV','Open Verse','5 events · Lantern, Grove Coffee',94,1],['MN','Margin Notes','4 events · Juniper, Grove Coffee',61,1],['SD','Second Draft','3 events · Lantern',38,0]].map(([i,n,m,x,y],k)=>`<div class="lrow" style="${y?'border:2px solid #DAF77F;background:#242C31':'border:1px solid #384048'}"><b style="width:28px;color:${y?'#DAF77F':'#8B96A0'}">#${k+1}</b>${mk(i,40)}<span style="flex:1;min-width:0"><b style="font-size:15px;font-weight:${y?600:400}">${n}${y?' (yours)':''}</b><br><span class="m">${m}</span></span><span style="text-align:right"><b style="color:#DAF77F">${x}</b><br><span class="m">attended</span></span></div>`).join('')}<div class="m" style="font-size:13px">An attendance counts when a member checks in at the host café while the event is on.</div></div>${tabs('board')}`;
+S.invite=()=>`${SB}<div class="pad col" style="margin-top:40px">${mk('MN',72)}<span class="t1">Margin Notes invited you to Caffe</span><span class="m" style="font-size:16px">Sign in with your mobile number to join.</span><label style="font-weight:600;margin-top:12px">Mobile number</label><div class="field"><span style="color:#8B96A0">+92</span><span>300 1234567</span></div><span class="m">10 digits, starting with 3. The +92 is added for you. We will send a 6-digit code by SMS.</span><div style="flex:1;min-height:200px"></div><div class="btn">Send code</div><span class="m" style="text-align:center;font-size:13px">By continuing you agree to the terms and privacy policy.</span></div>`;
+const fld=(l,v,h=56)=>`<label style="font-weight:600">${l}</label><div class="field" style="height:${h}px;font-size:16px;align-items:${h>56?'flex-start;padding-top:14px':'center'}">${v}</div>`;
+S.propose=()=>`${SB}<div class="hd">${I('close')}<b style="font-size:16px">Propose an event</b><span style="width:22px"></span></div><div class="pad col"><div class="m">Margin Notes · you are an organiser</div>${fld('Title','November read, first half')}${fld('Description','We cover the first half of November\'s book. Bring your notes, or just come and listen.',104)}<label style="font-weight:600">Host café</label><span class="m" style="margin-top:-8px">Partner cafés only. The café accepts or declines.</span><div class="box" style="padding:4px 16px">${[['Juniper','Gulberg III · 7 min walk'],['Grove Coffee','Gulberg III · 4 min walk'],['Lantern','Gulberg III · 9 min walk'],['Nightjar','Gulberg II · 12 min walk'],['Oakline','Gulberg III · 10 min walk']].map(([n,a],i)=>`<div style="display:flex;gap:12px;align-items:center;padding:10px 0;${i?'border-top:1px solid #384048':''}"><span style="width:22px;height:22px;border-radius:50%;border:2px solid ${i?'#384048':'#F3F5F6'};display:flex;align-items:center;justify-content:center">${i?'':'<i style="width:10px;height:10px;border-radius:50%;background:#F3F5F6"></i>'}</span><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">${hut(20,30,'#74E4DF',.4)}</svg><span style="flex:1"><b style="font-size:15px">${n}</b><br><span class="m">${a}</span></span></div>`).join('')}</div><div style="display:flex;gap:10px">${[['Date','Thu 26 Nov'],['Starts','9 pm'],['Ends','11 pm']].map(([l,v])=>`<div style="flex:1;display:flex;flex-direction:column;gap:6px"><label style="font-weight:600">${l}</label><div class="field" style="font-size:16px;padding:0 12px">${v}</div></div>`).join('')}</div><label style="font-weight:600">Capacity</label><div style="display:flex;align-items:center;gap:16px"><span class="btn2" style="width:48px;padding:0">${I('minus','#F3F5F6',20)}</span><b style="font-size:18px">20 people</b><span class="btn2" style="width:48px;padding:0">${I('plus','#F3F5F6',20)}</span></div><label style="font-weight:600">Who can come</label>${seg(['Open to all','Approval needed'],'Open to all')}<label style="font-weight:600">Repeats</label>${seg(['No','Weekly','Monthly'],'No')}${fld('Note to the café','Corner tables upstairs if possible. Most people order one drink, some stay for a second.',96)}<div class="btn">Send to Juniper</div><span class="m" style="text-align:center">Juniper has 48 hours to accept. You will get a push either way.</span><div class="t3">Your requests</div><div class="box" style="padding:4px 16px">${[['Book swap evening','Juniper · Sat 14 Nov','Waiting for Juniper','#F2B66D','#242C31'],['October read, open discussion','Juniper · Thu 29 Oct','Accepted','#61B8B2','#29342D'],['Late reading night','Nightjar · Fri 16 Oct','Declined','#FF8F8F','#242C31']].map(([t,m,s,c,b],i)=>`<div style="display:flex;gap:10px;align-items:center;padding:12px 0;${i?'border-top:1px solid #384048':''}"><span style="flex:1"><b style="font-size:15px">${t}</b><br><span class="m">${m}</span></span><span class="chip" style="background:${b};color:${c}">${s}</span></div>`).join('')}</div></div>`;
+W.rsvp=()=>`<div style="display:grid;grid-template-columns:repeat(4,220px);gap:14px">${[['going','1 Default'],['goingDone','2 After saying going'],['full','3 Event full'],['waitlisted','4 On the waitlist'],['request','5 Approval needed'],['requested','6 Request sent'],['cancelled','7 Event cancelled']].map(([k,l])=>`<div><div class="small" style="margin-bottom:6px">${l}</div><div class="box" style="font-size:15px;min-height:130px">${rsvp[k]}</div></div>`).join('')}</div>`;
+
+const G=[
+['Explore and cafés','The map is the main screen. Tapping a hut opens a short sheet; swiping up opens the full page. "Route" is the main action unless the customer is at the café.',[['explore','Explore map, Grove selected','Peek sheet keeps the map in view. Huts: pink where you hold a card, lime where a visit counts toward a challenge, cyan for the rest.'],['cafe','Full café page','Photos come from the café. Ratings and rank are cyan. The sticky button is Route here, Check in when you are inside.']]],
+['Communities: discover','Three ways to find an event: the Events filter on Explore, the Communities tab, and an invite link from an organiser.',[['exploreEv','Explore, Events on','Marks float over the host café: full brightness tonight, 50% later this week. Tapping a mark opens the event in the peek sheet.'],['exploreEv3','Explore, several events at one café','Two marks side by side, then a +1. The sheet lists the café\'s events tonight.'],['exploreEv0','Explore, no events this week','Points to the Communities tab instead of an empty map.'],['communities','Communities tab','This week, your communities, then Discover. Waitlist status in caution.',null,1100],['communitiesNew','Communities tab, nothing joined','A new user sees one line of help and the full Discover list.',null,1300]]],
+['Communities: the community','A community page for a visitor, a member, an organiser, and someone who just arrived from an invite link.',[['community','Community page, visitor','Join and the WhatsApp link, next event, cafés it meets at, past events with real attendance, photos and announcements.',null,1420],['communityJoined','Joined, alerts on','Top of the page. Join becomes Joined. Event alerts can be changed here.'],['communityOrg','Organiser view','Top of the page. An Organiser label and Propose an event.'],['communityWelcome','Arrived from an invite','Top of the page. After the code the person is already a member, with Going ready on the next event.']]],
+['Communities: the event','The event page and every state of its one button.',[['event','Event page','When, where, how full, the café\'s perk in pink, and only the people who chose to show their name.',null,880],['W:rsvp','RSVP button, all seven states','Only one shows at a time. Full events open a waitlist that moves up on its own; approval events (women-only, 18+) send a request to the organisers.'],['checkinEvent','Check-in success at an event','Double punch shown on the card, XP split into event and drink, and a line saying it counts for the community.',null,900]]],
+['Communities: organisers and joining','Organisers propose events from the app. New people can join straight from a community\'s link.',[['propose','Propose an event','Partner cafés only, capacity, who can come, repeats, a note to the café, and the status of past requests.',null,1760],['invite','Sign in from an invite','Same phone and code flow as the counter, framed by the community that sent the link.']]],
+['Check in','Opened from Home or the café sheet when the customer is at the café.',[['pass','Check-in pass','Rotating code, timer bar, what this visit earns.'],['success','Check-in success','The café hut lights up. One reward per full card, XP shown separately in lime.']]],
+['Home','A summary of what matters now, with a separate first-day version so nothing is ever empty.',[['home','Home','Check-in card appears only at a café. Rewards, your next event, cards and season rank below.',null,960],['first','Home, first day','A new customer with one punch sees one goal, one challenge to start and how to join the leaderboard.']]],
+['Wallet','Every punch card the customer holds, each with its café hut.',[['wallet','Wallet','Full cards rise to the top with a pink edge.'],['card','Card detail','Identical slots, no special cells. History shows who punched and when.']]],
+['Leaderboard and challenges','Lime throughout. A switch for People, Communities and Challenges.',[['board','Season leaderboard, people','Top three, then your row with one either side, and the gap to the next place.'],['boardCom','Community board','Ranked by verified attendances this season, never members. Your communities have the lime outline.',null,900],['challenge','Challenge detail','Progress cells and exactly what has counted so far.']]],
+['Reviews','Only after a verified visit, within 30 days.',[['review','Write a review','Overall stars, three sub-ratings as dots, tags and text.']]],
+['Sign in','From the SMS link the café triggered at the counter.',[['phone','Phone number','Fixed +92 prefix; accepts a pasted 03xx number.'],['code','One-time code','One input drawn as six cells so SMS autofill works.']]],
+['Staff mode','On the café counter phone. Orange band, 56px targets, no tab bar.',[['staff','Scan result','Stepper sets drinks; the button repeats the count. Reward state swaps in "Redeem free drink".'],['add','Add customer','Sends the SMS invite with today\'s punches attached.'],['staffEv','Scan during an event, on the list','The event strip shows while an event is on. One scan checks the customer in and adds any drinks.'],['staffEvWalk','Scan during an event, walk-in','Walk-ins count while there is room.'],['staffEvFull','Event full, normal visit','No attendance, no event XP; drinks punch as usual.'],['staffReq','Event request','Accept or decline within 48 hours, and choose a perk for attendees.']]]
+];
+const fig=([k,t,d,_,h=844])=>k.startsWith('W:')?`<figure style="width:auto"><div class="card" style="background:#000;border-radius:28px;box-shadow:0 0 0 2px #2a3138">${W[k.slice(2)]()}</div><figcaption style="max-width:640px"><b>${t}</b>${d}</figcaption></figure>`:`<figure><div class="ph" style="height:${Math.round(h*.7795)}px"><div class="scr" style="height:${h}px">${S[k]()}</div></div><figcaption><b>${t}</b>${d}</figcaption></figure>`;
+const byKey=k=>G.flatMap(g=>g[2]).find(s=>s[0]===k);
+document.getElementById('heroRow').innerHTML=['explore','exploreEv','event','staffEv'].map(byKey).map(s=>fig([s[0],s[1],s[2]])).join('');
+document.getElementById('groups').innerHTML=G.map(([h,d,list])=>`<div style="margin-top:28px"><h3>${h}</h3><p class="small">${d}</p><div class="row" style="align-items:flex-start">${list.map(fig).join('')}</div></div>`).join('');
+
+const T=[['bg','#090C10','Screens and the map'],['surface','#161C22','Cards, sheets, tab bar'],['surface-inner','#242C31','Boxes inside cards, inputs'],['line','#384048','Map grid, dividers, input edges'],['text','#F3F5F6','Main text'],['text-muted','#8B96A0','Secondary text (5.7:1 on surface)'],['pink','#FF7ABF','Punch cards, rewards, the route to a café'],['cyan','#74E4DF','Cafés, ratings, ranks, reviews'],['lime','#DAF77F','XP, leaderboard, challenges'],['action','#BD4B2D','The one primary button and the active tab, white text'],['caution','#F2B66D','Closing soon, reward expiring'],['danger','#FF8F8F','Errors and destructive actions'],['open','#61B8B2','"Open" chip text on #29342D']];
+document.getElementById('tok').innerHTML=T.map(([n,v,u])=>`<tr><td data-l="Token"><code>${n}</code></td><td data-l="Value"><span class="sw" style="background:${v}"></span>${v}</td><td data-l="Use">${u}</td></tr>`).join('');
+
+const D=[['users','id, phone, name, photo, home_area, hide_from_board, created_at','Phone is the identity. One account per number.'],['brands','id, name, card_slots, reward_text, max_drinks_per_scan','Owns the punch card rules; a chain shares one card.'],['cafes','id, brand_id, name, address, geo (PostGIS), area, hours, photos, status','One row per location. Ranked per location.'],['cafe_staff','user_id, cafe_id, role (owner, barista), pin','Staff cannot earn at their own café.'],['devices','id, user_id, totp_secret, push_token','Secret generates the rotating pass offline.'],['visits','id, user_id, cafe_id, staff_id, drinks, event_id, code_window, created_at','The verified event. Unique on (user_id, code_window). Drinks 0 to 6; 0 only with an event_id.'],['punch_ledger','id, user_id, brand_id, delta, reason, visit_id, staff_id','Append-only. Reasons: visit, redeem, undo, transfer, expiry.'],['cards','user_id, brand_id, punches, rewards_ready','Cached balances from the ledger.'],['rewards','id, user_id, brand_id, created_at, expires_at, redeemed_at, staff_id','One per full card.'],['xp_ledger','id, user_id, season_id, city, delta, source, source_id','Append-only. Unique on (source, source_id).'],['seasons, season_totals','season: id, city, starts_at, ends_at. totals: user_id, season_id, xp, reached_at','Leaderboard read model.'],['challenges, challenge_progress','template, params (json), xp_reward, starts_at, ends_at. progress: user_id, challenge_id, count, completed_at','Templates: visits, distinct cafés, distinct areas, reviews, time of day.'],['reviews, review_replies','user_id, cafe_id, visit_id, overall, coffee, atmosphere, service, tags, text, status','One per user per café, editable.'],['cafe_scores','cafe_id, score, review_count, area_rank, city_rank, computed_at','Recomputed on each review and nightly.'],['communities','id, name, slug, mark, about, tags, area, whatsapp_url, status','Created by the Caffe team. Status: active, paused, removed.'],['community_roles','user_id, community_id, role (organiser, co_host)','One to three per community.'],['community_members','user_id, community_id, kind (follow, member), show_name, joined_via','joined_via: invite, event, app. Lists hidden unless show_name.'],['invites','code, community_id, event_id, created_by, uses','Share links and door QR codes; survive an app install.'],['events','id, community_id, cafe_id, title, about, starts_at, ends_at, capacity, rsvp_mode, audience, recurrence, perk, status','Status: requested, confirmed, declined, lapsed, cancelled, done.'],['event_rsvps','event_id, user_id, status (going, waitlist, pending, cancelled), position, created_at','Waitlist moves up by position.'],['event_attendance','event_id, user_id, visit_id, staff_id','Unique on (event_id, user_id). Written in the same transaction as the visit.'],['community_season_totals','community_id, season_id, attendances, reached_at','Community board read model.'],['announcements','id, community_id, author_id, text, created_at','Pushed to members and followers.'],['flags','id, kind, subject, detail, status','For the admin review queue.']];
+document.getElementById('tables').innerHTML=D.map(([a,b,c])=>`<tr><td data-l="Table"><code>${a}</code></td><td data-l="Fields">${b}</td><td data-l="Notes">${c}</td></tr>`).join('');
+
+const E=[['POST /auth/otp, /auth/verify','Customer','Send and check the SMS code; registers the device secret.'],['GET /cafes?near=lat,lng','Customer','Huts for the map with rank, hours, your card and challenge flags.'],['GET /cafes/:id','Customer','Full café page.'],['POST /staff/scan','Staff','Validates the pass code, returns customer, card and reward state.'],['POST /staff/visits','Staff','Records a visit: punches, XP, challenges, review unlock and event attendance, in one transaction. Idempotent.'],['POST /staff/rewards/:id/redeem','Staff','Redeems a reward.'],['POST /staff/visits/:id/undo','Staff','Reverses a visit within 10 minutes.'],['POST /staff/customers','Staff','Adds a customer by phone and sends the SMS invite.'],['GET /me/home, /me/cards, /me/cards/:brand','Customer','Home summary, wallet and card detail.'],['GET /seasons/current/board','Customer','Top three, your row and neighbours.'],['GET /challenges, POST /challenges/:id/start','Customer','List, detail and joining.'],['POST /cafes/:id/reviews, PATCH /reviews/:id','Customer','Create or edit a review after a verified visit.'],['POST /reviews/:id/reply, /report','Staff','Café reply or report.'],['GET /communities, /communities/:id','Customer','List with interest filters; community page with next events.'],['POST /communities/:id/follow, /join, DELETE to leave','Customer','Follow or join; show-name setting.'],['GET /events?near=lat,lng&from=&to=','Customer','Event marks for the map and the Communities tab.'],['GET /events/:id, POST and DELETE /events/:id/rsvp','Customer','Event page; going, waitlist or request to join.'],['GET /join/:code','Anyone','Resolves an invite link; joins the community after sign-in.'],['POST /organiser/events, PATCH /organiser/events/:id','Organiser','Propose, edit or cancel an event; approve pending RSVPs.'],['POST /organiser/communities/:id/announcements','Organiser','Post an announcement and push it.'],['POST /staff/events/:id/accept, /decline','Staff','The host café answers an event request and sets any perk.'],['GET /seasons/current/communities','Customer','Community board.'],['PATCH /me','Customer','Profile, area, hide from board, delete account.']];
+document.getElementById('eps').innerHTML=E.map(([a,b,c])=>`<tr><td data-l="Endpoint"><code>${a}</code></td><td data-l="Who">${b}</td><td data-l="Does">${c}</td></tr>`).join('');
+
+const K=[['App','React Native with Expo, TypeScript','One codebase for Android and iOS; customer and staff modes in one app.'],['Map','React Native Skia drawing the isometric scene','Huts, routes and labels are custom drawing, not map tiles.'],['Backend','Supabase: Postgres with PostGIS, auth, storage','Transactions for ledgers, geo queries for "near me".'],['Server logic','Postgres functions and edge functions','Scan, visit, redeem and undo run server-side only.'],['SMS','A Pakistani SMS gateway or WhatsApp Business API','Phone OTP and café invites.'],['Push','Expo notifications','Punches, rewards, challenges, season end, events and announcements.'],['Links','App links and universal links with deferred deep linking','A community invite still lands on the right page when the app is installed after the tap.'],['Admin','Small Next.js web app','Add cafés, communities, organisers, staff, challenges, seasons; review flags.'],['Monitoring','Sentry and PostHog','Crashes and product analytics.']];
+document.getElementById('stk').innerHTML=K.map(([a,b,c])=>`<tr><td data-l="Part"><b>${a}</b></td><td data-l="Choice">${b}</td><td data-l="Why">${c}</td></tr>`).join('');
+
+const M=[
+['M0 Setup and decisions',1,1,'Accounts (Apple, Google Play, Supabase, SMS provider), repo, Expo app, environments, CI. Settle the open decisions due at M0 and M1.','App builds on CI and installs on a test phone.'],
+['M1 Design system in code',2,2,'Tokens, fonts, icons, and components: buttons, chips, cards, sheet, tab bar, mini punch row, hut, QR, inputs, stepper.','A component gallery screen matches the tokens table.'],
+['M2 Accounts and cafés',3,3,'Phone OTP sign-in, profile, device secret, brands, cafés, staff roles, admin to add cafés and staff.','A barista account and a customer account sign in on two phones.'],
+['M3 Loyalty backend',4,5,'Visits, punch ledger, cards, rewards, XP ledger, scan, visit, redeem, undo and add-customer endpoints, all in transactions with idempotency.','Tests cover every punch, reward and undo rule; repeat scans never double count.'],
+['M4 Staff mode',5,6,'Scanner, scan result with stepper, reward ready and redeem, add customer, undo with confirmation, staff band and 56px targets.','A barista completes scan to done in two taps on a mid-range Android phone.'],
+['M5 Customer loyalty',6,7,'Sign-in from the SMS link, check-in pass with rotating code, success, expired code, wallet, card detail, reward ready, push for punches and rewards.','A customer added at the counter sees their card and redeems a reward end to end.'],
+['M6 Pilot release',8,11,'Internal testing track and TestFlight, 3 to 5 pilot cafés, analytics on scans per day, scan time and repeat visits, weekly fixes.','Pilot cafés scan most orders for two straight weeks.'],
+['M7 Explore map',8,10,'Skia isometric map from real coordinates, hut states and colours, labels, route, clusters, location off, nothing open, peek sheet, full café page, list and search.','Map stays smooth at 60 fps with 40 huts on a mid-range phone.'],
+['M8 Reviews and ranking',10,11,'Write and edit review after a verified visit, all reviews, café replies and reports, ranking job, New state under 5 reviews.','Ranks recompute correctly against a test data set.'],
+['M9 Communities and events',12,14,'Communities, organiser roles, follow and join, invite links with deferred deep links, events with capacity, waitlist, approval RSVPs and recurrence, café accept and perks in staff mode, event check-in on the scan, attendance XP, map marks and Events filter, Communities tab, community and event pages, announcements and pushes.','Two real communities run events at pilot cafés with every attendance scanned, and a new member joins from an invite link end to end.'],
+['M10 Leaderboard and challenges',15,16,'XP caps, seasons and rollover, people board with podium and your row, community board, challenge templates including events attended and communities tried, past seasons, hide from board.','A full test season rolls over with correct ranks for people and communities.'],
+['M11 Home and profile',17,17,'Home with next event, first-day Home, notifications list and settings, profile, my communities, data export, account deletion.','No Home section is ever empty for a new or returning customer.'],
+['M12 Admin and trust',17,18,'Admin web app: cafés, communities, organiser approval, staff, challenges, seasons, flag queue, review and event moderation; attendance and review flags.','The team can onboard a café or a community in under 30 minutes without a developer.'],
+['M13 Hardening',19,20,'Performance on low-end Android, accessibility pass, offline pass, security review, load test of scans at a 40-person event, crash reporting.','No critical or high issues open; crash-free above 99.5% in testing.'],
+['M14 Launch',21,21,'Store listings and screenshots, privacy policy, terms, domain and icons, launch checklist, 20 or more cafés and 8 or more communities signed, first month of events booked.','Public on Google Play and the App Store.'],
+['M15 Stabilise',22,25,'Fix launch bugs, watch metrics, tune XP, event rules and challenges, plan Phase 2.','The four-week completion targets above are met.']];
+document.getElementById('ms').innerHTML=M.map(([a,s,e,c,x])=>`<div class="card"><h3>${a}</h3><div class="wk">${s===e?'Week '+s:'Weeks '+s+' to '+e}</div><p class="small" style="margin:8px 0 6px">${c}</p><p class="small" style="margin:0;color:var(--ink)"><b>Done when:</b> ${x}</p></div>`).join('');
+const gc=n=>{const k=+n.match(/^M(\d+)/)[1];return [6,14,15].includes(k)?'var(--act)':k>=3&&k<=5?'var(--pink)':k===7||k===8?'var(--cyan)':k===9?'var(--ink)':k===10?'var(--lime)':'#8B96A0'};
+document.getElementById('gantt').innerHTML=`<div style="display:grid;grid-template-columns:200px repeat(25,1fr);gap:4px 2px;font-size:13px;align-items:center"><span></span>${Array.from({length:25},(_,i)=>`<span class="mute" style="text-align:center">${i+1}</span>`).join('')}${M.map(([a,s,e])=>`<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${a}</span><span style="grid-column:${s+1} / ${e+2};height:14px;border-radius:5px;background:${gc(a)}"></span>`).join('')}</div><p class="small" style="margin-top:8px">Weeks. Grey: setup and shared work. Pink: loyalty. Cyan: explore and reviews. White: communities and events. Lime: leaderboard. Orange: pilot, launch and stabilising.</p>`;
+
+const O=[['Real map or stylised layout','Stylised isometric layout from real coordinates; walk times come from a real routing service.','M2'],['XP per drink or per visit','10 XP per drink with daily caps.','M3'],['"At the café" radius','150 metres.','M1'],['Do cafés pay at launch','Free for the first cohort; no billing in Phase 1.','Pilot'],['Bingo rows on cards','Not in Phase 1; possible per-café option later.','After launch'],['Light theme','Tokens planned, not built.','After launch'],['SMS provider','Choose between a local SMS gateway and WhatsApp OTP on cost and delivery.','M0'],['Communities as a fifth tab','Five tabs: Home, Explore, Communities, Wallet, Leaderboard. The alternative is a Cafés and Communities switch inside Explore.','M9'],['Event attendance XP','+30 XP per event, at most 2 events a day.','M9'],['Who creates communities','The Caffe team, after approving an organiser. No self-serve creation in Phase 1.','M9'],['Who creates events','Organisers propose; the host café accepts within 48 hours.','M9'],['Community board measure','Verified attendances this season, not members.','M10'],['Drinks per scan','The canvas stepper goes to 10; the rule is 6 per scan (per-café setting). The spec keeps 6 until you decide.','M4'],['Paid event tickets','Not in Phase 1. Entry is free; attendees pay for their own orders.','After launch']];
+document.getElementById('opn').innerHTML=O.map(([a,b,c])=>`<tr><td data-l="Decision">${a}</td><td data-l="Default">${b}</td><td data-l="Needed by">${c}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
