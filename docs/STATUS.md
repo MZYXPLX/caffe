@@ -1,20 +1,20 @@
 # Status
 
-Last updated: 9 Dec 2026
+Last updated: 10 Dec 2026
 
 Keep this page short and true. Only the PM session edits it; workers log their work in `SESSIONS.md`.
 
 ## Where we are
 
 - **Phase:** Phase 1 planning and design are done. No app code exists yet.
-- **Current milestone:** M0 Setup and decisions, in progress (M0a prompted).
+- **Current milestone:** M0 Setup and decisions, in progress (M0a in review).
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
 
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
-| M0a: Expo app scaffold and CI building a debug Android APK | `m0a-app-scaffold` | 9 Dec 2026 | prompted |
+| M0a: Expo app scaffold and CI building a debug Android APK | `m0a-app-scaffold` ([PR #1](https://github.com/MZYXPLX/caffe/pull/1)) | 9 Dec 2026 | in review |
 
 States: prompted, in review, accepted, rejected.
 
