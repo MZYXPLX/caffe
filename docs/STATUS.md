@@ -57,5 +57,5 @@ Keep this to the few risks that could change the plan. If one does, record the r
 ## Blocked on the owner
 
 - Creating the M0b accounts.
-- Collaborators: hadihssn invited with write access on 10 Dec 2026. Add others as needed.
+- Collaborators: hadihssn invited with write access on 10 Dec 2026. Add others as needed. Main is not protected (needs GitHub Pro; owner chose the free plan), so "only the owner merges" is by agreement: collaborators must not merge.
 - Whether to delete the unused "CafeXP" canvas and the empty "Kaafi Design System" artifact on claude.ai.
