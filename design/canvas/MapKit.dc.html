@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map, punch card and pass components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}</style>
+</helmet>
+<div style="width: 1440px; height: 2080px; box-sizing: border-box; padding: 72px 64px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 32px;">
+  <header style="display: flex; flex-direction: column; gap: 8px;">
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 56px; line-height: 64px;">Map, punch card and pass</h1>
+    <p style="margin: 0; max-width: 820px; font-size: 16px; line-height: 24px; color: #8B96A0;">Hut colour follows meaning: pink where you hold a punch card, lime where a café counts toward an active challenge, cyan for every other café. Pink wins when both apply, with a lime diamond on the label.</p>
+  </header>
+
+  <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
+    <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Map hut · every colour and state</h2>
+    <div style="display: grid; grid-template-columns: 120px repeat(5, minmax(0, 1fr)); gap: 12px; align-items: center;">
+      <span></span>
+      <span style="font-size: 13px; color: #8B96A0;">Open</span><span style="font-size: 13px; color: #8B96A0;">Selected</span><span style="font-size: 13px; color: #8B96A0;">Closed</span><span style="font-size: 13px; color: #8B96A0;">Reward ready</span><span style="font-size: 13px; color: #8B96A0;">Cluster</span>
+      <sc-for list="{{hutRows}}" as="row" hint-placeholder-count="3">
+        <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: {{row.color}};">{{row.label}}</span>
+        <sc-for list="{{row.cells}}" as="cell" hint-placeholder-count="5">
+          <div style="height: 150px; border-radius: 16px; background: #090C10; border: 1px solid #384048; display: flex; align-items: center; justify-content: center; opacity: {{cell.show}};">
+            <dc-import name="Hut" tone="{{cell.tone}}" state="{{cell.state}}" selected="{{cell.selected}}" cluster="{{cell.cluster}}" width="96" hint-size="96px,101px"></dc-import>
+          </div>
+        </sc-for>
+      </sc-for>
+    </div>
+    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Reward ready only applies to pink huts. Closed: glass dims to 4%, light strips and halo turn off. Selected adds a dashed ring at the base. Cluster adds floor lines; its label carries the count.</p>
+  </section>
+
+  <div style="display: grid; grid-template-columns: 3fr 2fr; gap: 24px;">
+    <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Map label · outlined and filled</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, max-content); gap: 14px 20px; align-items: center; font-size: 13px; line-height: 18px;">
+        <span style="padding: 4px 10px; border: 1px solid #74E4DF; border-radius: 10px; color: #74E4DF;">Juniper · 7 min</span>
+        <span style="padding: 4px 10px; border: 1px solid #DAF77F; border-radius: 10px; color: #DAF77F;">Nightjar · 12 min</span>
+        <span style="padding: 4px 10px; border: 1px solid #FF7ABF; border-radius: 10px; color: #FF7ABF;"><span style="display: inline-block; width: 7px; height: 7px; background: #DAF77F; transform: rotate(45deg); margin-right: 8px; vertical-align: 1px;"></span>Grove Coffee · 4 min</span>
+        <span style="padding: 4px 10px; border: 1px solid #74E4DF; border-radius: 10px; background: #74E4DF; color: #090C10; font-weight: 600;">Juniper</span>
+        <span style="padding: 4px 10px; border: 1px solid #DAF77F; border-radius: 10px; background: #DAF77F; color: #090C10; font-weight: 600;">Nightjar</span>
+        <span style="padding: 4px 10px; border: 1px solid #FF7ABF; border-radius: 10px; background: #FF7ABF; color: #090C10; font-weight: 600;"><span style="display: inline-block; width: 7px; height: 7px; background: #DAF77F; border: 1px solid #090C10; transform: rotate(45deg); margin-right: 8px;"></span>Grove Coffee</span>
+        <span style="padding: 4px 10px; border: 1px solid #384048; border-radius: 10px; color: #8B96A0;">Saltbox · Closed · opens 8 am</span>
+        <span style="padding: 4px 10px; border: 1px solid #FF7ABF; border-radius: 10px; color: #FF7ABF;">Gulberg III · 6 cafés</span>
+        <span style="padding: 4px 10px; border: 1px solid #FF7ABF; border-radius: 10px; color: #FF7ABF;">Grove Coffee</span>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Row 1: unselected, outlined, with walk time. Row 2: selected, filled, name only, dark text. Row 3: closed, cluster count, and location off (no walk time). Label sits 6px above the hut's top face, background #090C10 so lines never cross the text.</p>
+    </section>
+
+    <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Route and "You are here"</h2>
+      <div style="position: relative; height: 200px; border-radius: 16px; overflow: hidden; background: #090C10; border: 1px solid #384048;">
+        <svg width="100%" height="200" viewBox="0 0 460 200" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0;" aria-hidden="true">
+          <defs><pattern id="kitIso" width="96" height="48" patternUnits="userSpaceOnUse"><path d="M0 24L48 0L96 24L48 48Z" fill="none" stroke="#384048" stroke-opacity="0.6"></path></pattern></defs>
+          <rect width="460" height="200" fill="url(#kitIso)"></rect>
+          <polyline points="96,168 192,120 144,96 240,48" fill="none" stroke="#FF7ABF" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          <ellipse cx="240" cy="48" rx="26" ry="12" fill="none" stroke="#FF7ABF" stroke-width="1.5" stroke-dasharray="4 4"></ellipse>
+        </svg>
+        <div style="position: absolute; left: 21%; top: 168px; transform: translate(-50%, -8px); display: flex; flex-direction: column; align-items: center; gap: 4px;">
+          <div style="width: 28px; height: 16px; border-radius: 50%; background: #242C31; border: 1px solid #384048; display: flex; align-items: center; justify-content: center;"><div style="width: 8px; height: 8px; border-radius: 50%; background: #F3F5F6;"></div></div>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Route: pink, 2px, dash 3 gap 6, round caps, follows the grid's two street directions. Draws from you to the café in 400 ms. "You are here": a dark ellipse on the ground plane with an 8px text-colour dot, label in 12px muted below at street zoom.</p>
+    </section>
+  </div>
+
+  <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
+    <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Bottom sheet · peek, half, full</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;">
+      <sc-for list="{{sheets}}" as="s" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="position: relative; height: 420px; border-radius: 24px; overflow: hidden; background: #090C10; border: 1px solid #384048;">
+            <svg width="100%" height="420" style="position: absolute; inset: 0;" aria-hidden="true"><rect width="100%" height="420" fill="url(#kitIso)"></rect></svg>
+            <div style="position: absolute; left: 10px; right: 10px; bottom: 10px; height: {{s.h}}px; box-sizing: border-box; padding: 10px 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 8px;">
+              <span style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #384048;"></span>
+              <span style="font-family: Lora, Georgia, serif; font-size: 22px; line-height: 28px;">Grove Coffee</span>
+              <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">{{s.content}}</span>
+            </div>
+          </div>
+          <span style="font-size: 14px; line-height: 20px;"><span style="font-weight: 600;">{{s.name}}</span> <span style="color: #8B96A0;">{{s.note}}</span></span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: 3fr 2fr; gap: 24px;">
+    <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Punch grid · with bingo rows</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;">
+        <sc-for list="{{grids}}" as="g" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <span style="font-size: 13px; color: #8B96A0;">{{g.label}}</span>
+            <div style="padding: 10px; background: #161C22; border: 1px solid {{g.border}}; border-radius: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
+              <sc-for list="{{g.cells}}" as="c" hint-placeholder-count="6">
+                <span style="height: 40px; box-sizing: border-box; border-radius: 12px; background: {{c.bg}}; border: 1px {{c.style}} {{c.border}};"></span>
+              </sc-for>
+            </div>
+            <span style="font-size: 13px; line-height: 18px; color: {{g.noteColor}};">{{g.note}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Punched cells fill pink with dark text. A completed row gets a dashed pink outline; once its drink is redeemed the cells turn outlined. New punches land one cell at a time, 240 ms each, with a 2px text-colour ring for the rest of the screen. Cell size never drops below 48px on the card detail.</p>
+    </section>
+
+    <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">QR pass · with timer</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
+        <div style="padding: 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px;">
+          <div style="transform: scale(0.8); transform-origin: top center; height: 192px;"><dc-import name="QR" seed="7" hint-size="240px,240px"></dc-import></div>
+          <div style="width: 100%; height: 6px; border-radius: 3px; background: #242C31;"><div style="width: 60%; height: 100%; border-radius: 3px; background: #FF7ABF;"></div></div>
+          <span style="align-self: stretch; display: flex; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums;"><span style="color: #8B96A0;">New code in</span><span style="font-weight: 600;">0:18</span></span>
+        </div>
+        <div style="padding: 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px;">
+          <div style="position: relative; transform: scale(0.8); transform-origin: top center; height: 192px;">
+            <dc-import name="QR" seed="7" dim="{{yes}}" hint-size="240px,240px"></dc-import>
+            <span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 20px; font-size: 16px; line-height: 22px; font-weight: 600;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FF8F8F" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5M12 16.5h.01"></path></svg>This code has expired. Tap to show a new one.</span>
+          </div>
+          <div style="width: 100%; height: 6px; border-radius: 3px; background: #242C31;"></div>
+          <span style="align-self: stretch; display: flex; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums;"><span style="color: #FF8F8F;">Expired</span><span style="font-weight: 600;">0:00</span></span>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">The code sits on white with a 16px quiet zone so any scanner reads it. Timer bar is pink because it belongs to check in. Screen brightness goes up while it shows.</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const row = (tone, label, color) => ({
+      label, color,
+      cells: [
+        { tone, state: 'open', selected: false, cluster: false, show: 1 },
+        { tone, state: 'open', selected: true, cluster: false, show: 1 },
+        { tone, state: 'closed', selected: false, cluster: false, show: 1 },
+        { tone, state: 'reward', selected: false, cluster: false, show: tone === 'pink' ? 1 : 0.15 },
+        { tone, state: 'open', selected: false, cluster: true, show: 1 }
+      ]
+    });
+    const P = { bg: '#FF7ABF', border: '#FF7ABF', style: 'solid' };
+    const E = { bg: '#242C31', border: '#384048', style: 'solid' };
+    const R = { bg: '#242C31', border: '#FF7ABF', style: 'solid' };
+    return {
+      yes: true,
+      hutRows: [row('pink', 'Pink · your card', '#FF7ABF'), row('lime', 'Lime · challenge', '#DAF77F'), row('cyan', 'Cyan · any café', '#74E4DF')],
+      sheets: [
+        { name: 'Peek', note: '· 112px, sits above the tab bar, map stays usable', h: 112, content: '4 min walk · Open until 6 pm · 6-punch card' },
+        { name: 'Half', note: '· 70% of the screen, map visible above', h: 290, content: 'Photos, status, details, card rules and the check-in button.' },
+        { name: 'Full', note: '· the full café page, map hidden', h: 398, content: 'Hours, your card, rating and rank, reviews.' }
+      ],
+      grids: [
+        { label: 'Empty', cells: [E, E, E, E, E, E], border: '#384048', note: '0 of 6', noteColor: '#8B96A0' },
+        { label: 'In progress', cells: [R, R, R, P, E, E], border: '#384048', note: '4 of 6 · row 1 redeemed', noteColor: '#FF7ABF' },
+        { label: 'Row complete', cells: [P, P, P, P, E, E], border: '#FF7ABF', note: 'Bingo drink ready', noteColor: '#FF7ABF' },
+        { label: 'Reward ready', cells: [P, P, P, P, P, P], border: '#FF7ABF', note: 'Full · standard drink ready', noteColor: '#FF7ABF' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

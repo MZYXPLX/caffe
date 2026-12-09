@@ -1,0 +1,37 @@
+# Status
+
+Last updated: 9 Dec 2026
+
+Keep this page short and true. Rewrite it at the end of every session; history goes in `SESSIONS.md`.
+
+## Where we are
+
+- **Phase:** Phase 1 planning and design are done. No app code exists yet.
+- **Current milestone:** M0 Setup and decisions, not started.
+- **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
+
+## Done
+
+- Product scope, rules and architecture written up in `CLAUDE.md` and `spec/index.html`.
+- Design canvas "Caffe app design" covers every Phase 1 screen, including communities and events. Snapshot in `design/canvas/`.
+- Build spec rebuilt to match the canvas, with the full communities flow.
+- 16-milestone plan, about 25 weeks.
+
+## Next
+
+1. Owner reviews the defaults in `DECISIONS.md` and confirms or changes them, starting with those needed by M0 to M2 (SMS provider, drinks per scan).
+2. Fix the canvas loose ends listed below in Claude Design, then re-export `design/canvas/`.
+3. Start M0: accounts, repo layout for the app, Expo project, environments, CI.
+
+## Known issues
+
+- **Bingo remnants in the canvas.** Bingo rows were removed from Phase 1, but "bingo" still appears in `Components`, `MapKit`, `Notifications`, `RewardReady`, `SignInWelcome` and `StaffScanResult`. Build from the rules, not those strings.
+- **Drinks per scan.** The canvas staff stepper goes to 10; the rule is 6. See `DECISIONS.md`.
+- **Hard-coded colour.** `CafeSheet.dc.html` uses `#F2B66D` directly instead of the caution token.
+- **Example data.** The community board on the canvas lists Margin Notes events at Grove Coffee and Oakline, while its page says it meets at Juniper. Invented data only; no rule is affected.
+- **File name.** The people leaderboard board is stored as `Club.dc.html`. The name is internal; "club" must not appear in app copy.
+
+## Blocked on the owner
+
+- Adding collaborators to the GitHub repo.
+- Whether to delete the unused "CafeXP" canvas and the empty "Kaafi Design System" artifact on claude.ai.

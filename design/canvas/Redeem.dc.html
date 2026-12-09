@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Redeem reward</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; box-sizing: border-box; padding: 44px 20px 32px; display: flex; flex-direction: column; gap: 20px;">
+  <header style="height: 48px; margin: 0 -12px; display: flex; align-items: center; justify-content: space-between;">
+    <a href="RewardReady.dc.html" aria-label="Close" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+    </a>
+    <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Redeem at Grove Coffee</span>
+    <span style="width: 48px;"></span>
+  </header>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; margin-top: 8px;">
+    <span style="padding: 4px 10px; border-radius: 10px; background: #FF7ABF; color: #090C10; font-size: 13px; line-height: 18px; font-weight: 600;">1 standard drink</span>
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Show this to the barista</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">They scan it to give you your drink. Your card starts again at 0 of 6.</p>
+  </div>
+
+  <section aria-label="Redeem code" style="padding: 24px 20px 20px; background: #161C22; border: 2px solid #FF7ABF; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px;">
+    <dc-import name="QR" seed="21" hint-size="240px,240px"></dc-import>
+    <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; font-variant-numeric: tabular-nums;">
+      <span style="display: flex; flex-direction: column;">
+        <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Or read out this code</span>
+        <span style="font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: 4px;">4821</span>
+      </span>
+      <span style="display: flex; flex-direction: column; align-items: flex-end;">
+        <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Changes in</span>
+        <span style="font-size: 16px; line-height: 24px; font-weight: 600;">0:24</span>
+      </span>
+    </div>
+  </section>
+
+  <div style="flex: 1;"></div>
+  <a href="RewardReady.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Not now, keep my reward</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

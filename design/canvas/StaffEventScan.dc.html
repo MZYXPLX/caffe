@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff mode, scan during an event</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column;">
+  <div style="box-sizing: border-box; height: 100px; padding: 44px 8px 0 20px; background: #BD4B2D; display: flex; align-items: center; justify-content: space-between;">
+    <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #FFFFFF;">Staff mode · Juniper</span>
+    <a href="StaffScanner.dc.html" aria-label="Cancel and scan again" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+    </a>
+  </div>
+
+  <div style="flex: 1; box-sizing: border-box; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px;">
+    <div style="padding: 12px 14px; border-radius: 16px; border: 1px solid #F3F5F6; display: flex; align-items: center; gap: 12px;">
+      <dc-import name="CommunityMark" initials="MN" size="40" hint-size="40px,40px"></dc-import>
+      <span style="display: flex; flex-direction: column;">
+        <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Margin Notes is on now</span>
+        <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">9 of 14 going checked in · 2 walk-ins</span>
+      </span>
+    </div>
+
+    <section aria-label="Customer" style="padding: 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; align-items: center; gap: 14px;">
+      <span style="width: 56px; height: 56px; flex-shrink: 0; border-radius: 50%; background: #242C31; border: 1px solid #384048; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600;">HJ</span>
+      <span style="display: flex; flex-direction: column;">
+        <span style="font-family: Lora, Georgia, serif; font-size: 30px; line-height: 36px;">Hira Javed</span>
+        <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">{{customerLine}}</span>
+      </span>
+    </section>
+
+    <sc-if value="{{isFull}}" hint-placeholder-val="{{false}}">
+      <div role="status" style="padding: 14px 16px; border-radius: 16px; background: #242C31; display: flex; align-items: flex-start; gap: 12px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B66D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+        <span style="font-size: 16px; line-height: 24px;"><span style="font-weight: 600;">Event is full.</span> Add their drinks as a normal visit.</span>
+      </div>
+    </sc-if>
+
+    <section aria-label="Drinks" style="display: flex; flex-direction: column; gap: 10px;">
+      <span id="evDrinksLabel" style="font-size: 16px; line-height: 24px; font-weight: 600;">Drinks in this order</span>
+      <div role="group" aria-labelledby="evDrinksLabel" style="display: flex; align-items: center; justify-content: space-between; padding: 8px; border-radius: 24px; background: #161C22; border: 1px solid #384048;">
+        <button type="button" aria-label="One fewer drink" onClick="{{less}}" disabled="{{atMin}}" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; background: #242C31; opacity: {{lessOpacity}}; cursor: pointer;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+        </button>
+        <span aria-live="polite" style="font-family: Lora, Georgia, serif; font-size: 34px; line-height: 40px; font-variant-numeric: tabular-nums;">{{drinks}}</span>
+        <button type="button" aria-label="One more drink" onClick="{{more}}" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; background: #242C31; cursor: pointer;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+      </div>
+    </section>
+
+    <div style="padding: 14px 16px; border-radius: 16px; background: #242C31; display: flex; flex-direction: column; gap: 4px; font-size: 16px; line-height: 24px; font-variant-numeric: tabular-nums;">
+      <span>{{summaryLead}}</span>
+      <span style="color: #FF7ABF; font-weight: 600;">{{punchLine}}</span>
+      <span style="color: #DAF77F; font-weight: 600;">{{xpLine}}</span>
+    </div>
+
+    <div style="flex: 1;"></div>
+
+    <a href="StaffUndo.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #BD4B2D; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">{{primaryLabel}}</a>
+    <a href="{{secondaryHref}}" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">{{secondaryLabel}}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["going","walkin","full"],"default":"going"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { drinks: 1 };
+  }
+  renderVals() {
+    const st = this.props.state ?? 'going';
+    const full = st === 'full';
+    const n = this.state.drinks;
+    const punches = full ? n : n * 2;
+    const p = (k) => k + ' ' + (k === 1 ? 'punch' : 'punches');
+    return {
+      isFull: full,
+      drinks: n,
+      atMin: n <= 1,
+      lessOpacity: n <= 1 ? 0.4 : 1,
+      less: () => this.setState({ drinks: Math.max(1, n - 1) }),
+      more: () => this.setState({ drinks: Math.min(10, n + 1) }),
+      customerLine: st === 'going' ? 'Going · Juniper card 3 of 8' : (st === 'walkin' ? 'Walk-in · 6 places left' : 'Not on the list · Juniper card 3 of 8'),
+      summaryLead: full ? 'A normal visit. Hira is not checked in to the event.' : 'Checks Hira in to Margin Notes.',
+      punchLine: full ? p(punches) : p(punches) + ' (double punch)',
+      xpLine: '+' + (full ? n * 10 : 30 + n * 10) + ' XP',
+      primaryLabel: full ? 'Add ' + p(punches) : 'Check in, add ' + p(punches),
+      secondaryLabel: full ? 'Cancel' : 'Check in without a drink',
+      secondaryHref: full ? 'StaffScanner.dc.html' : 'StaffUndo.dc.html'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map hut</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: {{w}}px; height: {{h}}px;">
+  <div style="position: absolute; left: 6%; top: 60%; width: 88%; height: 32%; border-radius: 50%; background: {{c}}; opacity: {{haloOpacity}}; filter: blur({{blur}}px);"></div>
+  <svg width="100%" height="100%" viewBox="-6 0 112 118" style="position: absolute; inset: 0; overflow: visible;" aria-hidden="true">
+    <polygon points="3,88 50,64.5 97,88 50,111.5" fill="{{plate}}" fill-opacity="0.55" stroke="{{c}}" stroke-opacity="{{baseStroke}}" stroke-width="1.2" stroke-linejoin="round"></polygon>
+    <ellipse cx="50" cy="90" rx="53" ry="25" fill="none" stroke="{{c}}" stroke-width="1.6" stroke-dasharray="4 4" opacity="{{ring}}"></ellipse>
+    <g stroke="{{c}}" stroke-width="1" opacity="{{backOpacity}}" fill="none">
+      <line x1="50" y1="22.5" x2="50" y2="62.5"></line>
+      <polyline points="15,80 50,62.5 85,80"></polyline>
+    </g>
+    <polygon points="15,40 50,57.5 50,97.5 15,80" fill="{{c}}" fill-opacity="{{faceL}}" stroke="{{c}}" stroke-opacity="{{edge}}" stroke-width="1.4" stroke-linejoin="round"></polygon>
+    <polygon points="50,57.5 85,40 85,80 50,97.5" fill="{{c}}" fill-opacity="{{faceR}}" stroke="{{c}}" stroke-opacity="{{edge}}" stroke-width="1.4" stroke-linejoin="round"></polygon>
+    <g stroke="{{c}}" stroke-width="2" stroke-linecap="round" opacity="{{strips}}">
+      <line x1="24" y1="47.5" x2="24" y2="81.5"></line>
+      <line x1="33" y1="52" x2="33" y2="86"></line>
+      <line x1="42" y1="56.5" x2="42" y2="90.5"></line>
+      <line x1="58" y1="56.5" x2="58" y2="90.5"></line>
+      <line x1="67" y1="52" x2="67" y2="86"></line>
+      <line x1="76" y1="47.5" x2="76" y2="81.5"></line>
+    </g>
+    <g stroke="{{c}}" stroke-width="1.2" opacity="{{stack}}" fill="none">
+      <polyline points="15,53.3 50,70.8 85,53.3"></polyline>
+      <polyline points="15,66.6 50,84.1 85,66.6"></polyline>
+    </g>
+    <polygon points="15,40 50,22.5 85,40 50,57.5" fill="{{c}}" fill-opacity="{{top}}" stroke="{{c}}" stroke-opacity="{{edge}}" stroke-width="1.4" stroke-linejoin="round"></polygon>
+    <g fill="none" stroke="{{cupColor}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="{{cup}}">
+      <path d="M42 36.5h13v4.5a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5z"></path>
+      <path d="M55 38h1.5a2.3 2.3 0 0 1 0 4.6H55"></path>
+      <path d="M45.5 30.5v2.5M48.5 29.5v3.5M51.5 30.5v2.5"></path>
+    </g>
+    <path d="M90 2l2.2 6.3 6.3 2.2-6.3 2.2L90 19l-2.2-6.3-6.3-2.2 6.3-2.2z" fill="{{sparkleColor}}" opacity="{{sparkle}}"></path>
+  </svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tone":{"editor":"enum","options":["pink","lime","cyan"],"default":"pink"},"state":{"editor":"enum","options":["open","closed","reward"],"default":"open"},"selected":{"editor":"boolean","default":false},"cluster":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"width":{"editor":"int","min":40,"max":200,"default":96},"$preview":{"width":112,"height":118}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const light = (this.props.theme ?? 'dark') === 'light';
+    const tones = light
+      ? { pink: '#B3206B', lime: '#4A6600', cyan: '#0A6B65' }
+      : { pink: '#FF7ABF', lime: '#DAF77F', cyan: '#74E4DF' };
+    const tone = this.props.tone ?? 'pink';
+    const state = this.props.state ?? 'open';
+    const yes = (v) => v === true || v === 'true';
+    const closed = state === 'closed';
+    const w = Number(this.props.width ?? 96);
+    return {
+      c: tones[tone] || tones.pink,
+      w: w,
+      h: Math.round(w * 118 / 112),
+      blur: Math.round(w / 8),
+      plate: light ? '#F6F2EC' : '#090C10',
+      cupColor: light ? '#FFFFFF' : '#090C10',
+      sparkleColor: tones.pink,
+      haloOpacity: closed ? 0 : (light ? 0.18 : 0.3),
+      baseStroke: closed ? 0.25 : 0.7,
+      ring: yes(this.props.selected) ? 1 : 0,
+      backOpacity: closed ? 0.12 : 0.3,
+      faceL: closed ? 0.04 : (light ? 0.08 : 0.14),
+      faceR: closed ? 0.06 : (light ? 0.14 : 0.22),
+      edge: closed ? 0.35 : 1,
+      strips: closed ? 0 : 0.85,
+      stack: yes(this.props.cluster) ? (closed ? 0.35 : 0.9) : 0,
+      top: closed ? 0.25 : 1,
+      cup: closed ? 0.55 : 1,
+      sparkle: state === 'reward' ? 1 : 0
+    };
+  }
+}
+</script>
+</body>
+</html>

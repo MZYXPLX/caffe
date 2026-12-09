@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Explore map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+
+  <header style="position: absolute; left: 20px; right: 8px; top: 44px; height: 48px; display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><path d="M6 2v2M10 2v2M14 2v2"></path></svg>
+      <span style="font-size: 18px; line-height: 24px;">Explore cafés</span>
+    </div>
+    <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+    </a>
+  </header>
+
+  <div style="position: absolute; left: 20px; right: 20px; top: 104px; display: flex; flex-direction: column; gap: 8px;">
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px; max-width: 280px;">Find your kind of coffee.</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">{{sub}}</p>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 8px; top: 222px; display: flex; align-items: center; gap: 8px;">
+    <button type="button" aria-pressed="true" style="min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer;"><span style="display: block; padding: 10px 12px; border-radius: 10px; background: #F3F5F6; color: #090C10; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap;">Open now</span></button>
+    <button type="button" aria-pressed="false" style="min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer;"><span style="display: block; padding: 10px 12px; border-radius: 10px; background: #242C31; color: #F3F5F6; font-size: 13px; line-height: 18px; white-space: nowrap;">My cards</span></button>
+    <a href="ExploreEvents.dc.html" aria-label="Events, show events on the map" style="min-height: 48px; display: flex; align-items: center; text-decoration: none;"><span style="display: block; padding: 10px 12px; border-radius: 10px; background: #242C31; color: #F3F5F6; font-size: 13px; line-height: 18px; white-space: nowrap;">Events</span></a>
+    <div style="flex: 1;"></div>
+    <a href="ExploreList.dc.html" aria-label="Show as a ranked list" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+    </a>
+    <button type="button" aria-label="{{locateLabel}}" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 16px; cursor: pointer;">
+      <sc-if value="{{hasLocation}}" hint-placeholder-val="{{true}}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+      </sc-if>
+      <sc-if value="{{noLocation}}" hint-placeholder-val="{{false}}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4 4l16 16"></path></svg>
+      </sc-if>
+    </button>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 276px; width: 390px; height: 420px;">
+    <dc-import name="Map" state="{{state}}" hint-size="390px,420px"></dc-import>
+  </div>
+
+  <section aria-label="Café details" style="position: absolute; left: 16px; right: 16px; bottom: 100px; box-sizing: border-box; padding: 10px 20px 18px; background: #161C22; border: 1px solid #384048; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 6px;">
+    <div style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #384048; margin-bottom: 8px;"></div>
+
+    <sc-if value="{{isSelected}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Grove Coffee</h2>
+        <a href="CafeSheet.dc.html" aria-label="Open Grove Coffee" style="width: 48px; height: 48px; margin-right: -12px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7ABF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+        </a>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">4 min walk · Open until 6 pm · 6-punch card</p>
+      <a href="CafeSheet.dc.html" style="font-size: 13px; line-height: 18px; color: #FF7ABF; font-weight: 600; text-decoration: none;">Swipe up to get to know this café</a>
+    </sc-if>
+
+    <sc-if value="{{isDefault}}" hint-placeholder-val="{{false}}">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">3 cafés within a 15 min walk</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Tap a café on the map to see its punch card, hours and route. Pink means you already hold a punch card there.</p>
+    </sc-if>
+
+    <sc-if value="{{isClusters}}" hint-placeholder-val="{{false}}">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">13 cafés in view</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Nearby cafés are grouped at this zoom. Pinch in, or tap a group to zoom to it.</p>
+    </sc-if>
+
+    <sc-if value="{{isNothing}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"></path></svg>
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Nothing is open nearby</h2>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Every café within a 20 min walk has closed for the night. Grove opens first, at 7:30 am.</p>
+      <button type="button" style="margin-top: 8px; min-height: 48px; border: 1px solid #384048; background: transparent; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; cursor: pointer;">Show open cafés across Lahore</button>
+    </sc-if>
+
+    <sc-if value="{{noLocation}}" hint-placeholder-val="{{false}}">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"></path><path d="M12.5 21.8a1 1 0 0 1-1 0C9.5 20.2 4 15 4 10a8 8 0 0 1 1.2-4.2"></path><path d="M8.3 3a8 8 0 0 1 11.7 7c0 1.6-.6 3.3-1.4 4.8"></path></svg>
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Location is off</h2>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Turn it on to see walk times and the route to each café. Until then, you are browsing Gulberg III.</p>
+      <button type="button" style="margin-top: 8px; min-height: 56px; border: 0; background: #BD4B2D; border-radius: 16px; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Turn on location</button>
+    </sc-if>
+  </section>
+
+  <div style="position: absolute; left: 0; bottom: 0;">
+    <dc-import name="TabBar" active="explore" hint-size="390px,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["default","selected","clusters","nothing","nolocation"],"default":"default"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.state ?? 'default';
+    const subs = {
+      default: 'Gulberg III · 3 cafés nearby',
+      selected: 'Gulberg III · 3 cafés nearby',
+      clusters: 'Lahore · 13 cafés in view',
+      nothing: 'Gulberg III · 3:10 am',
+      nolocation: 'Gulberg III · location is off'
+    };
+    return {
+      state: st,
+      sub: subs[st] || subs.default,
+      isSelected: st === 'selected',
+      isDefault: st === 'default',
+      isClusters: st === 'clusters',
+      isNothing: st === 'nothing',
+      noLocation: st === 'nolocation',
+      hasLocation: st !== 'nolocation',
+      locateLabel: st === 'nolocation' ? 'Location is off. Turn on location' : 'Centre on my location'
+    };
+  }
+}
+</script>
+</body>
+</html>

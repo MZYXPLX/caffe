@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Map scene</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 420px; overflow: hidden; background: {{p.bg}}; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+
+  <sc-if value="{{street}}" hint-placeholder-val="{{true}}">
+    <svg width="390" height="420" viewBox="0 0 390 420" style="position: absolute; inset: 0;" aria-hidden="true">
+      <defs>
+        <pattern id="{{patternId}}" width="96" height="48" patternUnits="userSpaceOnUse">
+          <path d="M0 24L48 0L96 24L48 48Z" fill="none" stroke="{{p.line}}" stroke-opacity="0.6" stroke-width="1"></path>
+        </pattern>
+      </defs>
+      <rect width="390" height="420" fill="{{patternUrl}}"></rect>
+      <g fill="{{p.tile}}" stroke="{{p.line}}" stroke-opacity="0.5" stroke-width="1">
+        <polygon points="14,24 48,7 82,24 48,41"></polygon>
+        <polygon points="206,72 240,55 274,72 240,89"></polygon>
+        <polygon points="302,72 336,55 370,72 336,89"></polygon>
+        <polygon points="110,216 144,199 178,216 144,233"></polygon>
+        <polygon points="350,288 384,271 418,288 384,305"></polygon>
+        <polygon points="-34,288 0,271 34,288 0,305"></polygon>
+        <polygon points="158,384 192,367 226,384 192,401"></polygon>
+        <polygon points="302,408 336,391 370,408 336,425"></polygon>
+      </g>
+    </svg>
+  </sc-if>
+
+  <sc-if value="{{zoomedOut}}" hint-placeholder-val="{{false}}">
+    <svg width="390" height="420" viewBox="0 0 390 420" style="position: absolute; inset: 0;" aria-hidden="true">
+      <defs>
+        <pattern id="caffeIsoCity" width="48" height="24" patternUnits="userSpaceOnUse">
+          <path d="M0 12L24 0L48 12L24 24Z" fill="none" stroke="{{p.line}}" stroke-opacity="0.5" stroke-width="1"></path>
+        </pattern>
+      </defs>
+      <rect width="390" height="420" fill="url(#caffeIsoCity)"></rect>
+      <g fill="{{p.tile}}" stroke="{{p.line}}" stroke-opacity="0.5" stroke-width="1">
+        <polygon points="7,48 24,39.5 41,48 24,56.5"></polygon>
+        <polygon points="247,48 264,39.5 281,48 264,56.5"></polygon>
+        <polygon points="103,168 120,159.5 137,168 120,176.5"></polygon>
+        <polygon points="343,192 360,183.5 377,192 360,200.5"></polygon>
+        <polygon points="199,264 216,255.5 233,264 216,272.5"></polygon>
+        <polygon points="7,336 24,327.5 41,336 24,344.5"></polygon>
+        <polygon points="295,384 312,375.5 329,384 312,392.5"></polygon>
+      </g>
+      <g font-family="'Atkinson Hyperlegible Next', system-ui, sans-serif" font-size="12" fill="{{p.muted}}">
+        <text x="250" y="110">Garden Town</text>
+        <text x="20" y="400">Johar Town</text>
+      </g>
+    </svg>
+  </sc-if>
+
+  <sc-if value="{{showRoute}}" hint-placeholder-val="{{false}}">
+    <svg width="390" height="420" viewBox="0 0 390 420" style="position: absolute; inset: 0;" aria-hidden="true">
+      <polyline points="96,336 48,312 264,204 192,168" fill="none" stroke="{{p.pink}}" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" stroke-linejoin="round"></polyline>
+    </svg>
+  </sc-if>
+
+  <sc-if value="{{street}}" hint-placeholder-val="{{true}}">
+    <div style="position: absolute; left: 0; top: 45px;"><dc-import name="Hut" tone="cyan" state="closed" theme="{{theme}}" width="96" hint-size="96px,101px"></dc-import></div>
+    <div style="position: absolute; left: 48px; top: 165px;"><dc-import name="Hut" tone="cyan" state="{{juniperState}}" selected="{{juniperSelected}}" theme="{{theme}}" width="96" hint-size="96px,101px"></dc-import></div>
+    <div style="position: absolute; left: 144px; top: 69px;"><dc-import name="Hut" tone="pink" state="{{groveState}}" selected="{{groveSelected}}" theme="{{theme}}" width="96" hint-size="96px,101px"></dc-import></div>
+    <div style="position: absolute; left: 288px; top: 141px;"><dc-import name="Hut" tone="pink" state="{{lanternState}}" theme="{{theme}}" width="96" hint-size="96px,101px"></dc-import></div>
+    <div style="position: absolute; left: 240px; top: 261px;"><dc-import name="Hut" tone="lime" state="{{nightjarState}}" theme="{{theme}}" width="96" hint-size="96px,101px"></dc-import></div>
+  </sc-if>
+
+  <sc-if value="{{labelsDefault}}" hint-placeholder-val="{{true}}">
+    <div style="position: absolute; left: 6px; top: 24px; white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Saltbox · Closed · opens 8 am</div>
+    <a href="ExploreSelected.dc.html" style="position: absolute; left: 192px; top: 54px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.bg}}; color: {{p.pink}}; font-size: 13px; line-height: 18px; text-decoration: none;"><span style="display: inline-block; width: 7px; height: 7px; background: {{p.lime}}; transform: rotate(45deg); margin-right: 8px; vertical-align: 1px;"></span>Grove Coffee · 4 min</a>
+    <div style="position: absolute; left: 96px; top: 150px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.cyan}}; border-radius: 10px; background: {{p.bg}}; color: {{p.cyan}}; font-size: 13px; line-height: 18px;">Juniper · 7 min</div>
+    <div style="position: absolute; left: 330px; top: 126px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.bg}}; color: {{p.pink}}; font-size: 13px; line-height: 18px;">Lantern · 9 min</div>
+    <div style="position: absolute; left: 288px; top: 246px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.lime}}; border-radius: 10px; background: {{p.bg}}; color: {{p.lime}}; font-size: 13px; line-height: 18px;">Nightjar · 12 min</div>
+  </sc-if>
+
+  <sc-if value="{{labelsSelected}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 6px; top: 24px; white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Saltbox · Closed · opens 8 am</div>
+    <div style="position: absolute; left: 192px; top: 54px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.pink}}; color: {{p.onFill}}; font-size: 13px; line-height: 18px; font-weight: 600;"><span style="display: inline-block; width: 7px; height: 7px; background: {{p.lime}}; border: 1px solid {{p.onFill}}; transform: rotate(45deg); margin-right: 8px; vertical-align: 0px;"></span>Grove Coffee</div>
+    <div style="position: absolute; left: 96px; top: 150px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.cyan}}; border-radius: 10px; background: {{p.bg}}; color: {{p.cyan}}; font-size: 13px; line-height: 18px;">Juniper · 7 min</div>
+    <div style="position: absolute; left: 330px; top: 126px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.bg}}; color: {{p.pink}}; font-size: 13px; line-height: 18px;">Lantern · 9 min</div>
+    <div style="position: absolute; left: 288px; top: 246px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.lime}}; border-radius: 10px; background: {{p.bg}}; color: {{p.lime}}; font-size: 13px; line-height: 18px;">Nightjar · 12 min</div>
+  </sc-if>
+
+  <sc-if value="{{labelsClosed}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 6px; top: 24px; white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Saltbox · Closed · opens 8 am</div>
+    <div style="position: absolute; left: 200px; top: 54px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Grove · Closed · opens 7:30 am</div>
+    <div style="position: absolute; left: 96px; top: 150px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Closed · opens 9 am</div>
+    <div style="position: absolute; left: 316px; top: 126px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Closed · opens 8 am</div>
+    <div style="position: absolute; left: 288px; top: 246px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Closed · opens 4 pm</div>
+  </sc-if>
+
+  <sc-if value="{{labelsNoLocation}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 6px; top: 24px; white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Saltbox · Closed · opens 8 am</div>
+    <div style="position: absolute; left: 192px; top: 54px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.bg}}; color: {{p.pink}}; font-size: 13px; line-height: 18px;"><span style="display: inline-block; width: 7px; height: 7px; background: {{p.lime}}; transform: rotate(45deg); margin-right: 8px; vertical-align: 1px;"></span>Grove Coffee</div>
+    <div style="position: absolute; left: 96px; top: 150px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.cyan}}; border-radius: 10px; background: {{p.bg}}; color: {{p.cyan}}; font-size: 13px; line-height: 18px;">Juniper</div>
+    <div style="position: absolute; left: 330px; top: 126px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.bg}}; color: {{p.pink}}; font-size: 13px; line-height: 18px;">Lantern</div>
+    <div style="position: absolute; left: 288px; top: 246px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.lime}}; border-radius: 10px; background: {{p.bg}}; color: {{p.lime}}; font-size: 13px; line-height: 18px;">Nightjar</div>
+  </sc-if>
+
+  <sc-if value="{{labelsEvents}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 6px; top: 24px; white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Saltbox</div>
+    <div style="position: absolute; left: 192px; top: 54px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.bg}}; color: {{p.pink}}; font-size: 13px; line-height: 18px;"><span style="display: inline-block; width: 7px; height: 7px; background: {{p.lime}}; transform: rotate(45deg); margin-right: 8px; vertical-align: 1px;"></span>Grove Coffee</div>
+    <div style="position: absolute; left: 112px; top: 150px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.cyan}}; border-radius: 10px; background: {{p.cyan}}; color: {{p.onFill}}; font-size: 13px; line-height: 18px; font-weight: 600;">Juniper · tonight</div>
+    <div style="position: absolute; left: 330px; top: 126px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.bg}}; color: {{p.pink}}; font-size: 13px; line-height: 18px;">Lantern</div>
+    <div style="position: absolute; left: 270px; top: 246px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.lime}}; border-radius: 10px; background: {{p.bg}}; color: {{p.lime}}; font-size: 13px; line-height: 18px;">Nightjar · Tue</div>
+  </sc-if>
+
+  <sc-if value="{{labelsEventsTwo}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 6px; top: 24px; white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.line}}; border-radius: 10px; background: {{p.bg}}; color: {{p.muted}}; font-size: 13px; line-height: 18px;">Saltbox</div>
+    <div style="position: absolute; left: 192px; top: 54px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.pink}}; color: {{p.onFill}}; font-size: 13px; line-height: 18px; font-weight: 600;">Grove Coffee · tonight</div>
+    <div style="position: absolute; left: 112px; top: 150px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.cyan}}; border-radius: 10px; background: {{p.bg}}; color: {{p.cyan}}; font-size: 13px; line-height: 18px;">Juniper · Sat</div>
+    <div style="position: absolute; left: 330px; top: 126px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.bg}}; color: {{p.pink}}; font-size: 13px; line-height: 18px;">Lantern</div>
+    <div style="position: absolute; left: 288px; top: 246px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.lime}}; border-radius: 10px; background: {{p.bg}}; color: {{p.lime}}; font-size: 13px; line-height: 18px;">Nightjar</div>
+  </sc-if>
+
+  <sc-if value="{{zoomedOut}}" hint-placeholder-val="{{false}}">
+    <div style="position: absolute; left: 312px; top: 58px;"><dc-import name="Hut" tone="cyan" state="open" theme="{{theme}}" width="48" hint-size="48px,51px"></dc-import></div>
+    <div style="position: absolute; left: 24px; top: 82px;"><dc-import name="Hut" tone="pink" state="reward" theme="{{theme}}" width="48" hint-size="48px,51px"></dc-import></div>
+    <div style="position: absolute; left: 156px; top: 87px;"><dc-import name="Hut" tone="pink" state="open" cluster="{{true}}" theme="{{theme}}" width="72" hint-size="72px,76px"></dc-import></div>
+    <div style="position: absolute; left: 60px; top: 207px;"><dc-import name="Hut" tone="cyan" state="open" cluster="{{true}}" theme="{{theme}}" width="72" hint-size="72px,76px"></dc-import></div>
+    <div style="position: absolute; left: 276px; top: 219px;"><dc-import name="Hut" tone="lime" state="open" cluster="{{true}}" theme="{{theme}}" width="72" hint-size="72px,76px"></dc-import></div>
+    <div style="position: absolute; left: 24px; top: 322px;"><dc-import name="Hut" tone="cyan" state="closed" theme="{{theme}}" width="48" hint-size="48px,51px"></dc-import></div>
+    <div style="position: absolute; left: 216px; top: 322px;"><dc-import name="Hut" tone="pink" state="open" theme="{{theme}}" width="48" hint-size="48px,51px"></dc-import></div>
+    <div style="position: absolute; left: 192px; top: 66px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.pink}}; border-radius: 10px; background: {{p.bg}}; color: {{p.pink}}; font-size: 13px; line-height: 18px;"><span style="display: inline-block; width: 7px; height: 7px; background: {{p.lime}}; transform: rotate(45deg); margin-right: 8px; vertical-align: 1px;"></span>Gulberg III · 6 cafés</div>
+    <div style="position: absolute; left: 96px; top: 186px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.cyan}}; border-radius: 10px; background: {{p.bg}}; color: {{p.cyan}}; font-size: 13px; line-height: 18px;">Model Town · 4 cafés</div>
+    <div style="position: absolute; left: 306px; top: 198px; transform: translateX(-50%); white-space: nowrap; padding: 4px 10px; border: 1px solid {{p.lime}}; border-radius: 10px; background: {{p.bg}}; color: {{p.lime}}; font-size: 13px; line-height: 18px;">DHA Phase 5 · 3 cafés</div>
+  </sc-if>
+
+  <sc-if value="{{showYou}}" hint-placeholder-val="{{true}}">
+    <div style="position: absolute; left: {{youX}}px; top: {{youY}}px; width: 120px; margin-left: -60px; margin-top: -8px; display: flex; flex-direction: column; align-items: center; gap: 4px;">
+      <div style="width: 28px; height: 16px; border-radius: 50%; background: {{p.inner}}; border: 1px solid {{p.line}}; display: flex; align-items: center; justify-content: center;"><div style="width: 8px; height: 8px; border-radius: 50%; background: {{p.text}};"></div></div>
+      <span style="font-size: 12px; line-height: 16px; color: {{p.muted}};">You are here</span>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["default","selected","clusters","nothing","nolocation","events","eventsTwo","eventsNone"],"default":"selected"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":390,"height":420}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.state ?? 'selected';
+    const theme = this.props.theme ?? 'dark';
+    const light = theme === 'light';
+    const p = light
+      ? { bg: '#F6F2EC', tile: '#ECE5DA', line: '#D6CDBF', inner: '#EFE9E0', text: '#1B1E22', muted: '#5C646E', pink: '#B3206B', cyan: '#0A6B65', lime: '#4A6600', onFill: '#FFFFFF' }
+      : { bg: '#090C10', tile: '#141E26', line: '#384048', inner: '#242C31', text: '#F3F5F6', muted: '#8B96A0', pink: '#FF7ABF', cyan: '#74E4DF', lime: '#DAF77F', onFill: '#090C10' };
+    const nothing = st === 'nothing';
+    const zoomedOut = st === 'clusters';
+    const patternId = light ? 'caffeIsoStreetLight' : 'caffeIsoStreet';
+    return {
+      p, theme,
+      patternId,
+      patternUrl: 'url(#' + patternId + ')',
+      street: !zoomedOut,
+      zoomedOut: zoomedOut,
+      showRoute: st === 'selected',
+      groveSelected: st === 'selected',
+      juniperSelected: st === 'events',
+      labelsEvents: st === 'events',
+      labelsEventsTwo: st === 'eventsTwo',
+      groveState: nothing ? 'closed' : 'open',
+      juniperState: nothing ? 'closed' : 'open',
+      lanternState: nothing ? 'closed' : 'reward',
+      nightjarState: nothing ? 'closed' : 'open',
+      labelsDefault: st === 'default',
+      labelsSelected: st === 'selected',
+      labelsClosed: nothing,
+      labelsNoLocation: st === 'nolocation' || st === 'eventsNone',
+      showYou: st !== 'nolocation',
+      youX: zoomedOut ? 168 : 96,
+      youY: zoomedOut ? 324 : 336
+    };
+  }
+}
+</script>
+</body>
+</html>

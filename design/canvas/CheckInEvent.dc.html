@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check in success at an event</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; box-sizing: border-box; padding: 92px 20px 32px; display: flex; flex-direction: column; gap: 20px;">
+  <div role="status" style="display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 4px;" aria-hidden="true">
+      <dc-import name="Hut" tone="cyan" state="open" width="56" hint-size="56px,59px"></dc-import>
+      <dc-import name="CommunityMark" initials="MN" size="44" hint-size="44px,44px"></dc-import>
+    </div>
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Checked in to Margin Notes at Juniper</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Confirmed at the counter · 9:12 pm</p>
+  </div>
+
+  <section aria-label="Juniper punch card, 5 of 8" style="padding: 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: baseline;">
+      <span style="font-family: Lora, Georgia, serif; font-size: 20px; line-height: 26px;">Juniper</span>
+      <span style="font-size: 14px; line-height: 20px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">5 of 8 punches</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;" aria-hidden="true">
+      <sc-for list="{{cells}}" as="c" hint-placeholder-count="8">
+        <span style="height: 40px; box-sizing: border-box; border-radius: 16px; background: {{c.bg}}; border: 1px solid {{c.border}}; outline: {{c.outline}}; outline-offset: 2px; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600;">{{c.text}}</span>
+      </sc-for>
+    </div>
+    <span style="font-size: 14px; line-height: 20px; color: #FF7ABF; font-variant-numeric: tabular-nums;">2 punches for 1 drink, double punch at this event. 3 more for a free drink.</span>
+  </section>
+
+  <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #242C31;">
+    <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #DAF77F; font-variant-numeric: tabular-nums; white-space: nowrap;">+40 XP</span>
+    <span style="flex: 1; font-size: 14px; line-height: 20px; color: #DAF77F; font-variant-numeric: tabular-nums;">30 for the event, 10 for your drink</span>
+  </div>
+
+  <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Counts toward Margin Notes on the community board.</p>
+
+  <div style="flex: 1;"></div>
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <a href="CardDetail.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">See my Juniper card</a>
+    <a href="EventPage.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Back to the event</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const cells = Array.from({ length: 8 }, (_, i) => {
+      if (i < 3) return { bg: '#FF7ABF', border: '#FF7ABF', outline: 'none', text: '' };
+      if (i < 5) return { bg: '#FF7ABF', border: '#FF7ABF', outline: '2px solid #F3F5F6', text: 'Now' };
+      return { bg: '#242C31', border: '#384048', outline: 'none', text: '' };
+    });
+    return { cells };
+  }
+}
+</script>
+</body>
+</html>

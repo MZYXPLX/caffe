@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Caffe design tokens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#090C10}
+button,input,textarea{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1680px; box-sizing: border-box; padding: 72px 80px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 48px;">
+
+  <header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px;">
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 10px; color: #8B96A0; font-size: 14px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg>
+        <span>Caffe · Phase 1 · dark-first, phone-first</span>
+      </div>
+      <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 56px; line-height: 64px;">Design tokens</h1>
+      <p style="margin: 0; max-width: 720px; font-size: 16px; line-height: 24px; color: #8B96A0;">Colour, type, spacing, radius, elevation and motion for every Caffe screen. Each neon colour carries one meaning, and orange is kept for the one primary action on a screen.</p>
+    </div>
+    <div style="display: flex; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #FF7ABF; border-radius: 10px; color: #FF7ABF; font-size: 13px; line-height: 18px;">Pink · punch cards and rewards</div>
+      <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #74E4DF; border-radius: 10px; color: #74E4DF; font-size: 13px; line-height: 18px;">Cyan · cafés, ratings and reviews</div>
+      <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #DAF77F; border-radius: 10px; color: #DAF77F; font-size: 13px; line-height: 18px;">Lime · XP, leaderboard and challenges</div>
+    </div>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 20px;">
+    <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Colour</h2>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px;">
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #090C10; border: 1px solid #384048;"></div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">background</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#090C10 · screens, map</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #141E26; border: 1px solid #384048;"></div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">map-tile</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#141E26 · scattered tiles</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #161C22; border: 1px solid #384048;"></div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">surface</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#161C22 · cards, sheets, tab bar</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #242C31; border: 1px solid #384048;"></div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">surface-inner</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#242C31 · boxes in cards, inputs</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #384048;"></div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">line</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#384048 · grid, borders, dividers</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #F3F5F6;"></div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">text</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#F3F5F6 · 15.7:1 on surface</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #8B96A0;"></div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">text-muted</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#8B96A0 · 5.7:1 surface, 4.8:1 inner</div></div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #FF7ABF; display: flex; align-items: flex-end; padding: 10px 12px; box-sizing: border-box; color: #090C10; font-size: 13px; font-weight: 600;">Aa 8.2:1</div><div style="font-size: 14px; line-height: 20px; font-weight: 600; color: #FF7ABF;">pink</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#FF7ABF · punch cards, punches and rewards only</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #74E4DF; display: flex; align-items: flex-end; padding: 10px 12px; box-sizing: border-box; color: #090C10; font-size: 13px; font-weight: 600;">Aa 12.9:1</div><div style="font-size: 14px; line-height: 20px; font-weight: 600; color: #74E4DF;">cyan</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#74E4DF · cafés, ratings and reviews only</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #DAF77F; display: flex; align-items: flex-end; padding: 10px 12px; box-sizing: border-box; color: #090C10; font-size: 13px; font-weight: 600;">Aa 16.4:1</div><div style="font-size: 14px; line-height: 20px; font-weight: 600; color: #DAF77F;">lime</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#DAF77F · XP, leaderboard and challenges only</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #BD4B2D; display: flex; align-items: flex-end; padding: 10px 12px; box-sizing: border-box; color: #FFFFFF; font-size: 13px; font-weight: 600;">Aa 5.0:1</div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">action</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#BD4B2D · the one primary button, active tab icon</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #29342D; display: flex; align-items: flex-end; padding: 10px 12px; box-sizing: border-box; color: #61B8B2; font-size: 13px; font-weight: 600;">Open 5.6:1</div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">open</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#61B8B2 on #29342D · Open chip</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #3A2E1F; display: flex; align-items: flex-end; padding: 10px 12px; box-sizing: border-box; color: #F2B66D; font-size: 13px; font-weight: 600;">Closing 7.4:1</div><div style="font-size: 14px; line-height: 20px; font-weight: 600;">closing (added)</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#F2B66D on #3A2E1F · Closing soon chip</div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 88px; border-radius: 16px; background: #161C22; border: 1px solid #FF8F8F; display: flex; align-items: flex-end; padding: 10px 12px; box-sizing: border-box; color: #FF8F8F; font-size: 13px; font-weight: 600;">Error 7.9:1</div><div style="font-size: 14px; line-height: 20px; font-weight: 600; color: #FF8F8F;">danger</div><div style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">#FF8F8F · errors, destructive, always icon plus words</div></div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;">
+      <div style="padding: 16px 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">scrim (added)</span> · #090C10 at 72% behind dialogs in staff mode. The only translucent colour outside the map glass.</div>
+      <div style="padding: 16px 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">On neon fills</span> · text and icons are #090C10. White text sits only on action.</div>
+      <div style="padding: 16px 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">Glow</span> · only the halo under a hut and the light strips inside its glass. No gradients anywhere.</div>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px;">
+    <section style="display: flex; flex-direction: column; gap: 20px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Type</h2>
+      <div style="display: flex; flex-direction: column; gap: 0; background: #161C22; border: 1px solid #384048; border-radius: 24px; overflow: hidden;">
+        <div style="display: flex; align-items: baseline; gap: 24px; padding: 18px 24px; border-bottom: 1px solid #384048;"><span style="width: 150px; flex-shrink: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Headline · Lora 34/40</span><span style="font-family: Lora, Georgia, serif; font-size: 34px; line-height: 40px;">Find your kind of coffee.</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px; padding: 18px 24px; border-bottom: 1px solid #384048;"><span style="width: 150px; flex-shrink: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Café name · Lora 30/36</span><span style="font-family: Lora, Georgia, serif; font-size: 30px; line-height: 36px;">Grove Coffee</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px; padding: 18px 24px; border-bottom: 1px solid #384048;"><span style="width: 150px; flex-shrink: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Section · Lora 20/26</span><span style="font-family: Lora, Georgia, serif; font-size: 20px; line-height: 26px;">Your cards</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px; padding: 18px 24px; border-bottom: 1px solid #384048;"><span style="width: 150px; flex-shrink: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Body · Atkinson Next 16/24</span><span style="font-size: 16px; line-height: 24px;">The flat white is consistent and the upstairs room stays quiet until about 9.</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px; padding: 18px 24px; border-bottom: 1px solid #384048;"><span style="width: 150px; flex-shrink: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Small · 14/20</span><span style="font-size: 14px; line-height: 20px; color: #8B96A0;">4 min walk · Open until 6 pm · 6-punch card</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px; padding: 18px 24px; border-bottom: 1px solid #384048;"><span style="width: 150px; flex-shrink: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Label · 13/18</span><span style="font-size: 13px; line-height: 18px;">Open now · My cards · Events · Juniper · 7 min</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px; padding: 18px 24px;"><span style="width: 150px; flex-shrink: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Tabular figures</span><span style="font-size: 16px; line-height: 24px; font-variant-numeric: tabular-nums;">2,480 XP · 0:18 · 4821 · Rs 650</span></div>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Weights: Lora 500 for headings. Atkinson Hyperlegible Next 400 body, 600 for labels on buttons and names in rows. Sentence case everywhere.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 20px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Spacing</h2>
+      <div style="display: flex; align-items: flex-end; gap: 20px; padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px;">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><div style="width: 4px; height: 4px; background: #F3F5F6;"></div><span style="font-size: 13px; color: #8B96A0;">4</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><div style="width: 8px; height: 8px; background: #F3F5F6;"></div><span style="font-size: 13px; color: #8B96A0;">8</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><div style="width: 12px; height: 12px; background: #F3F5F6;"></div><span style="font-size: 13px; color: #8B96A0;">12</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><div style="width: 16px; height: 16px; background: #F3F5F6;"></div><span style="font-size: 13px; color: #8B96A0;">16</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><div style="width: 20px; height: 20px; background: #F3F5F6;"></div><span style="font-size: 13px; color: #8B96A0;">20</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><div style="width: 24px; height: 24px; background: #F3F5F6;"></div><span style="font-size: 13px; color: #8B96A0;">24</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><div style="width: 32px; height: 32px; background: #F3F5F6;"></div><span style="font-size: 13px; color: #8B96A0;">32</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><div style="width: 40px; height: 40px; background: #F3F5F6;"></div><span style="font-size: 13px; color: #8B96A0;">40</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;"><div style="width: 56px; height: 56px; background: #F3F5F6;"></div><span style="font-size: 13px; color: #8B96A0;">56</span></div>
+        <div style="flex: 1; font-size: 14px; line-height: 20px; color: #8B96A0;">Screen gutter 20 (16 at 360 wide). Card padding 16 to 20. Gap between sections 24. Tap targets 48, staff mode 56.</div>
+      </div>
+
+      <h2 style="margin: 8px 0 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Radius</h2>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px;">
+        <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 72px; border: 1px solid #384048; background: #161C22; border-radius: 24px;"></div><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">24 · cards, sheets</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 72px; background: #242C31; border-radius: 16px;"></div><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">16 · boxes in cards</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 72px; background: #BD4B2D; border-radius: 16px;"></div><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">16 · buttons, never pills</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 72px; border: 1px dashed #384048; background: #242C31; border-radius: 16px;"></div><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">16 · photos</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><div style="height: 72px; border: 1px solid #74E4DF; border-radius: 10px;"></div><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">10 · chips, map labels</span></div>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px;">
+    <section style="display: flex; flex-direction: column; gap: 20px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Elevation</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 24px; background: #090C10; border: 1px solid #384048; border-radius: 24px;">
+        <div style="display: flex; flex-direction: column; gap: 10px;"><div style="height: 88px; background: #090C10; border: 1px dashed #384048; border-radius: 16px;"></div><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">0 · background and map</span></div>
+        <div style="display: flex; flex-direction: column; gap: 10px;"><div style="height: 88px; background: #161C22; border: 1px solid #384048; border-radius: 24px;"></div><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">1 · card: surface plus 1px line</span></div>
+        <div style="display: flex; flex-direction: column; gap: 10px;"><div style="height: 88px; background: #161C22; border: 1px solid #384048; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5);"></div><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">2 · sheet over map: shadow 0 -12 32, black 50%</span></div>
+        <div style="display: flex; flex-direction: column; gap: 10px;"><div style="height: 88px; background: rgba(9,12,16,0.72); border-radius: 16px; display: flex; align-items: center; justify-content: center;"><div style="width: 70%; height: 50px; background: #161C22; border: 1px solid #384048; border-radius: 24px;"></div></div><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">3 · dialog on scrim</span></div>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Depth comes from surface steps and the 1px line, not from shadow. The single shadow keeps a sheet readable where it overlaps glowing huts.</p>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 20px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Motion</h2>
+      <div style="display: flex; flex-direction: column; background: #161C22; border: 1px solid #384048; border-radius: 24px; overflow: hidden; font-size: 14px; line-height: 20px;">
+        <div style="display: flex; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 1px solid #384048;"><span>Sheet snap between peek, half, full</span><span style="color: #8B96A0; font-variant-numeric: tabular-nums;">280 ms · ease out</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 1px solid #384048;"><span>Map eases to centre the selected hut</span><span style="color: #8B96A0; font-variant-numeric: tabular-nums;">320 ms · ease in out</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 1px solid #384048;"><span>Route draws from you to the café</span><span style="color: #8B96A0; font-variant-numeric: tabular-nums;">400 ms · linear</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 1px solid #384048;"><span>Punch lands on the card, one cell at a time</span><span style="color: #8B96A0; font-variant-numeric: tabular-nums;">240 ms each · 80 ms stagger</span></div>
+        <div style="display: flex; justify-content: space-between; gap: 16px; padding: 14px 24px;"><span>Reduced motion</span><span style="color: #8B96A0;">Cuts and 120 ms fades only. Route appears whole.</span></div>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">No confetti, scroll-triggered animation, parallax or cursor effects.</p>
+    </section>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 20px;">
+    <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Words</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; font-size: 14px; line-height: 20px;">
+      <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 600;">Always</span><span style="color: #8B96A0;">café, punch card, punches, reward, check in, XP, challenge, season, leaderboard, community, event, going, waitlist, organiser, host café. Communities have no colour of their own: a community is shown by its mark, Lora initials in a 2px white ring. British spelling, sentence case, digits: 6 punches, #2 in Gulberg, +20 XP.</span></div>
+      <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 600;">Formats</span><span style="color: #8B96A0; font-variant-numeric: tabular-nums;">+92 300 1234567 · Rs 650 · 31 Oct · Open until 6 pm · Today 7:30 am to 6 pm · 1.2 km · 4 min walk</span></div>
+      <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 8px;"><span style="font-weight: 600;">Never</span><span style="color: #8B96A0;">"points", "club", em dashes, emoji, exclamation marks, hype words, game slang. Errors say what happened and what to do next.</span></div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1680}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

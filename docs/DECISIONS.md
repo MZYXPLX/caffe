@@ -1,0 +1,52 @@
+# Decisions
+
+Every product decision, newest changes at the top of each table. **Confirmed** means the project owner chose it. **Default** means it is a working assumption proposed during planning: build on it only after the owner confirms, or when the milestone that needs it arrives and the owner has been asked.
+
+To change a decision, edit its row (status, date, what was decided) and, if it changes a rule, update `CLAUDE.md` and `spec/index.html` in the same commit.
+
+## Confirmed
+
+| ID | Decision | Confirmed |
+|---|---|---|
+| D1 | The app is called Caffe (working name). English only; no Urdu version for now. | Oct 2026 |
+| D2 | Launch city is Lahore. | Oct 2026 |
+| D3 | Phase 1: per-café punch cards, café ranking from reviews, and a user leaderboard of XP from coffees and challenges, kept separate from punches. | Oct 2026 |
+| D4 | Cafés are onboarded one by one by the Caffe team. | Oct 2026 |
+| D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
+| D6 | Visual direction: the owner's neon isometric night map, with each café as a glowing glass hut. Earlier directions (Kashi tiles, sketch, pixel art, 2.5D road) are dropped. | Oct 2026 |
+| D7 | "Caffe app design" is the design canvas carried forward. | Oct 2026 |
+| D8 | Communities and events are part of Phase 1, not a later phase. Each community has its own page, and a café hosting an event shows the community's mark over its hut. | 8 Dec 2026 |
+
+## Defaults awaiting confirmation
+
+| ID | Decision | Default | Needed by |
+|---|---|---|---|
+| D20 | SMS provider | Not chosen: a local SMS gateway or WhatsApp OTP, compared on cost and delivery | M0 |
+| D21 | Tech stack | Expo React Native with TypeScript, React Native Skia for the map, Supabase (Postgres and PostGIS), Expo push, Next.js admin, Sentry and PostHog | M0 |
+| D22 | "At the café" radius | 150 m | M5 |
+| D23 | Drinks per scan | 6 per scan (per-café setting). The canvas stepper goes to 10. | M4 |
+| D24 | XP per drink | 10 XP per drink, at most 3 drinks and 2 check-ins per café per day; +40 for a first visit to a new café | M3 |
+| D25 | Map | Stylised isometric layout built from real coordinates; walk times from a routing service | M7 |
+| D26 | Café pricing | Free for the first cohort; no billing in Phase 1 | Pilot |
+| D27 | Communities as a fifth tab | Five tabs: Home, Explore, Communities, Wallet, Leaderboard. The canvas already uses this. | M9 |
+| D28 | Second way to join | Customers can also join from a community's invite link, not only at the counter | M9 |
+| D29 | Who creates communities | The Caffe team, after approving an organiser; no self-serve creation | M9 |
+| D30 | Who creates events | Organisers propose; the host café accepts within 48 hours or the request lapses | M9 |
+| D31 | Event attendance XP | +30 per event, once per event, at most 2 events a day | M9 |
+| D32 | Changing a confirmed event | A new time or café sends it back to the café as a new request | M9 |
+| D33 | Cancelling an RSVP | Allowed until the event starts | M9 |
+| D34 | Community colour | No new accent; the community's mark in a white ring | M9 |
+| D35 | Community chat | None in the app; link the community's WhatsApp group | M9 |
+| D36 | Community board measure | Verified attendances this season, never member count | M10 |
+| D37 | Bingo rows on punch cards | Not in Phase 1; possibly a per-café option later | After launch |
+| D38 | Light theme | Planned, not built | After launch |
+| D39 | Paid event tickets | Not in Phase 1 | After launch |
+
+## Rejected or superseded
+
+| ID | Decision | Why |
+|---|---|---|
+| D90 | Name "Kaafi" | Replaced by Caffe. |
+| D91 | Kashi tile, sketch, pixel-art and 2.5D road directions | Replaced by the neon isometric map (D6). |
+| D92 | "CafeXP" canvas | Not carried forward (D7). |
+| D93 | Four tabs (Home, Explore, Wallet, Leaderboard) | Communities tab added (D27). |

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mini punch row</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="{{aria}}" style="display: flex; align-items: center; gap: 10px; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div style="display: flex; flex-wrap: wrap; gap: 6px; max-width: 138px;">
+    <sc-for list="{{dots}}" as="d" hint-placeholder-count="6">
+      <span style="width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: {{d.bg}}; border: 1px solid {{d.border}};"></span>
+    </sc-for>
+  </div>
+  <span style="font-size: 14px; line-height: 20px; color: {{pink}}; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;">{{label}}</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"have":{"editor":"int","min":0,"max":20,"default":4},"total":{"editor":"int","min":1,"max":20,"default":6},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":240,"height":40}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const light = (this.props.theme ?? 'dark') === 'light';
+    const pink = light ? '#B3206B' : '#FF7ABF';
+    const line = light ? '#D6CDBF' : '#384048';
+    const total = Math.max(1, Number(this.props.total ?? 6));
+    const have = Math.min(total, Math.max(0, Number(this.props.have ?? 4)));
+    const full = have >= total;
+    return {
+      pink,
+      label: full ? 'Reward ready' : have + ' of ' + total,
+      aria: full ? 'Card full, reward ready' : have + ' of ' + total + ' punches',
+      dots: Array.from({ length: total }, (_, i) => i < have
+        ? { bg: pink, border: pink }
+        : { bg: 'transparent', border: line })
+    };
+  }
+}
+</script>
+</body>
+</html>

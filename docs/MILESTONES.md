@@ -1,0 +1,58 @@
+# Milestones
+
+Sixteen milestones, about 25 weeks for one developer. A milestone is done only when its exit check passes. When it does, tick the box and add the date, for example `- [x] **M0 ...** (done 12 Jan 2027)`.
+
+Weeks count from the start of M0. Overlapping milestones (for example the pilot and the map) run in parallel.
+
+- [ ] **M0 Setup and decisions** (week 1): accounts (Apple, Google Play, Supabase, SMS provider), repo, Expo app, environments, CI. Settle the decisions due at M0 to M2.
+  *Exit: the app builds on CI and installs on a test phone.*
+- [ ] **M1 Design system in code** (week 2): tokens, fonts, icons, and core components (button, chip, card, sheet, tab bar, mini punch row, hut, community mark, QR, inputs, stepper).
+  *Exit: a gallery screen matches the tokens.*
+- [ ] **M2 Accounts and cafés** (week 3): phone OTP, profile, device secret, brands, cafés, staff roles, admin to add cafés and staff.
+  *Exit: a barista and a customer sign in on two phones.*
+- [ ] **M3 Loyalty backend** (weeks 4 to 5): visits, ledgers, cards, rewards, XP, and the scan, visit, redeem, undo and add-customer endpoints, all transactional and idempotent.
+  *Exit: tests cover every punch, reward and undo rule; repeat scans never double count.*
+- [ ] **M4 Staff mode** (weeks 5 to 6): scanner, scan result with stepper, redeem, add customer, undo with confirmation.
+  *Exit: scan to done takes two taps on a mid-range Android phone.*
+- [ ] **M5 Customer loyalty** (weeks 6 to 7): sign-in from the SMS link, pass, success, expired code, wallet, card detail, reward ready, pushes.
+  *Exit: a counter-added customer redeems a reward end to end.*
+- [ ] **M6 Pilot release** (weeks 8 to 11): test tracks, 3 to 5 pilot cafés, analytics, weekly fixes.
+  *Exit: pilot cafés scan most orders for two straight weeks.*
+- [ ] **M7 Explore map** (weeks 8 to 10): Skia map, hut states, labels, route, clusters, empty states, peek sheet, café page, list and search.
+  *Exit: the map runs at 60 fps with 40 huts on a mid-range phone.*
+- [ ] **M8 Reviews and ranking** (weeks 10 to 11): write and edit, all reviews, replies, reports, ranking job.
+  *Exit: ranks match a test data set.*
+- [ ] **M9 Communities and events** (weeks 12 to 14): communities, organiser roles, follow and join, invite links with deferred deep links, events with capacity, waitlist, approval RSVPs and recurrence, café accept and perks in staff mode, event check-in on the scan, attendance XP, map marks and Events filter, Communities tab, community and event pages, announcements and pushes.
+  *Exit: two real communities run events at pilot cafés with every attendance scanned, and a new member joins from an invite link end to end.*
+- [ ] **M10 Leaderboard and challenges** (weeks 15 to 16): XP caps, seasons and rollover, people board, community board, challenges (including events attended and communities tried), past seasons, hide from board.
+  *Exit: a test season rolls over correctly for people and communities.*
+- [ ] **M11 Home and profile** (week 17): Home with next event, first-day Home, notifications, profile, my communities, data export, account deletion.
+  *Exit: no Home section is ever empty for a new or returning customer.*
+- [ ] **M12 Admin and trust** (weeks 17 to 18): admin web app, organiser approval, flag queue, review and event moderation, attendance flags.
+  *Exit: the team onboards a café or a community in under 30 minutes without a developer.*
+- [ ] **M13 Hardening** (weeks 19 to 20): low-end Android performance, accessibility, offline, security review, load test including a 40-person event.
+  *Exit: no critical or high issues are open; crash-free above 99.5% in testing.*
+- [ ] **M14 Launch** (week 21): store listings, privacy policy, terms, domain, icons and favicon, no "Made with AI" tags, 20 or more cafés and 8 or more communities signed, first month of events booked.
+  *Exit: the app is public on Google Play and the App Store.*
+- [ ] **M15 Stabilise** (weeks 22 to 25): launch fixes, metric review, tune XP, event rules and challenges.
+  *Exit: the Phase 1 completion targets below are met.*
+
+## Phase 1 is complete
+
+Four weeks after launch, when all of these hold:
+
+- [ ] Crash-free sessions above 99.5%
+- [ ] Median scan-to-done under 5 seconds
+- [ ] No open critical bugs
+- [ ] Every screen in the design canvas and the build spec is built
+- [ ] 8 or more communities each run at least one event a month
+
+## Before launch
+
+- [ ] Custom domain, app icons and favicon
+- [ ] Privacy policy and terms, linked in sign-in and Profile
+- [ ] No "Made with AI" or template credits left in the app or site
+- [ ] Store listings with real screenshots, no stock or AI photos
+- [ ] 20 or more cafés signed in the launch area
+- [ ] 8 or more communities approved, each with an event booked in the first month
+- [ ] Every screen checked at 360px wide and with the largest system font

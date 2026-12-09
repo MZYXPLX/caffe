@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leaderboard, people</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div style="box-sizing: border-box; padding: 44px 20px 0; display: flex; flex-direction: column; gap: 16px;">
+    <header style="height: 48px; display: flex; align-items: center; justify-content: space-between; margin-right: -12px;">
+      <span style="font-size: 18px; line-height: 24px;">Leaderboard</span>
+      <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+      </a>
+    </header>
+
+    <dc-import name="LeaderboardSwitch" active="people" hint-size="350px,48px"></dc-import>
+
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">October season</h1>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Lahore · ends 31 Oct · 2 days left</p>
+      </div>
+      <a href="PastSeasons.dc.html" style="min-height: 48px; display: flex; align-items: flex-end; padding-bottom: 2px; box-sizing: border-box; color: #F3F5F6; font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: none; white-space: nowrap;">Past seasons</a>
+    </div>
+
+    <section aria-label="Top three" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end;">
+      <div style="padding: 14px 8px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;">
+        <span style="font-size: 13px; line-height: 18px; color: #DAF77F; font-weight: 600;">#2</span>
+        <span style="width: 44px; height: 44px; border-radius: 50%; background: #242C31; border: 1px solid #DAF77F; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">MS</span>
+        <span style="font-size: 13px; line-height: 18px; font-weight: 600;">Mahnoor Sheikh</span>
+        <span style="font-size: 13px; line-height: 18px; color: #DAF77F; font-variant-numeric: tabular-nums;">2,315 XP</span>
+      </div>
+      <div style="padding: 20px 8px 14px; background: #161C22; border: 1px solid #DAF77F; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;">
+        <span style="font-size: 13px; line-height: 18px; color: #DAF77F; font-weight: 600;">#1</span>
+        <span style="width: 52px; height: 52px; border-radius: 50%; background: #DAF77F; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600;">HB</span>
+        <span style="font-size: 13px; line-height: 18px; font-weight: 600;">Hamza Butt</span>
+        <span style="font-size: 13px; line-height: 18px; color: #DAF77F; font-variant-numeric: tabular-nums;">2,480 XP</span>
+      </div>
+      <div style="padding: 14px 8px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;">
+        <span style="font-size: 13px; line-height: 18px; color: #DAF77F; font-weight: 600;">#3</span>
+        <span style="width: 44px; height: 44px; border-radius: 50%; background: #242C31; border: 1px solid #DAF77F; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">UT</span>
+        <span style="font-size: 13px; line-height: 18px; font-weight: 600;">Usman Tariq</span>
+        <span style="font-size: 13px; line-height: 18px; color: #DAF77F; font-variant-numeric: tabular-nums;">2,190 XP</span>
+      </div>
+    </section>
+
+    <section aria-label="Your position" style="display: flex; flex-direction: column; gap: 8px;">
+      <div style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #8B96A0; font-size: 13px; line-height: 18px;" aria-hidden="true"><span style="flex: 1; height: 1px; background: #384048;"></span>42 others<span style="flex: 1; height: 1px; background: #384048;"></span></div>
+      <ol start="46" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums;">
+        <li style="min-height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border-radius: 16px; background: #161C22; border: 1px solid #384048;">
+          <span style="width: 32px; font-size: 14px; color: #8B96A0;">#46</span>
+          <span style="width: 32px; height: 32px; border-radius: 50%; background: #242C31; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600;">FM</span>
+          <span style="flex: 1; font-size: 14px;">Fatima Malik</span>
+          <span style="font-size: 14px; color: #DAF77F;">920 XP</span>
+        </li>
+        <li aria-current="true" style="min-height: 60px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border-radius: 16px; background: #242C31; border: 2px solid #DAF77F;">
+          <span style="width: 32px; font-size: 14px; font-weight: 600; color: #DAF77F;">#47</span>
+          <span style="width: 32px; height: 32px; border-radius: 50%; background: #DAF77F; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600;">AR</span>
+          <span style="flex: 1; display: flex; flex-direction: column;"><span style="font-size: 14px; font-weight: 600;">Ayesha Rana (you)</span><span style="font-size: 13px; line-height: 18px; color: #DAF77F;">30 XP behind #46</span></span>
+          <span style="font-size: 14px; font-weight: 600; color: #DAF77F;">890 XP</span>
+        </li>
+        <li style="min-height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border-radius: 16px; background: #161C22; border: 1px solid #384048;">
+          <span style="width: 32px; font-size: 14px; color: #8B96A0;">#48</span>
+          <span style="width: 32px; height: 32px; border-radius: 50%; background: #242C31; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600;">SC</span>
+          <span style="flex: 1; font-size: 14px;">Saad Chaudhry</span>
+          <span style="font-size: 14px; color: #DAF77F;">875 XP</span>
+        </li>
+      </ol>
+    </section>
+
+    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">XP comes from coffees at partner cafés and from challenges. It shows your standing only and is never spent.</p>
+  </div>
+  <div style="position: absolute; left: 0; bottom: 0;">
+    <dc-import name="TabBar" active="club" hint-size="390px,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

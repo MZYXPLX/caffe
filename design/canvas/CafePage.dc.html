@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grove Coffee, full café page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1760px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div style="box-sizing: border-box; padding: 44px 0 200px; display: flex; flex-direction: column; gap: 24px;">
+
+    <header style="height: 48px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between;">
+      <a href="CafeSheet.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      </a>
+      <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Grove Coffee</span>
+      <button type="button" aria-label="Share café" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"></path></svg>
+      </button>
+    </header>
+
+    <div style="display: flex; gap: 12px; padding-left: 20px; overflow: hidden;" aria-label="Photos, 3">
+      <div style="width: 300px; height: 210px; flex-shrink: 0; border-radius: 16px; background: #242C31; border: 1px dashed #384048; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 16 5-5 4 4 3-3 6 6"></path><path d="M15.5 9.5h.01"></path></svg>
+        <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Photo 1 of 3 · counter and bar</span>
+        <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Supplied by Grove</span>
+      </div>
+      <div style="width: 300px; height: 210px; flex-shrink: 0; border-radius: 16px; background: #242C31; border: 1px dashed #384048; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+        <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Photo 2 of 3 · upstairs room</span>
+      </div>
+    </div>
+
+    <div style="padding: 0 20px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Grove Coffee</h1>
+        <span style="padding: 4px 10px; border-radius: 10px; background: #29342D; color: #61B8B2; font-size: 13px; line-height: 18px; font-weight: 600;">Open</span>
+      </div>
+      <p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">A cosy corner for slow mornings, single-origin coffee and a really good oat flat white. Quiet upstairs room with plug sockets.</p>
+      <div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 20px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          <span>18-B MM Alam Road, Gulberg III · 4 min walk</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#74E4DF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          <span>Today 7:30 am to 6 pm</span>
+        </div>
+      </div>
+      <button type="button" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #384048; border-radius: 16px; background: transparent; color: #F3F5F6; font-size: 14px; font-weight: 600;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"></path></svg>Call Grove
+      </button>
+    </div>
+
+    <section style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Opening hours</h2>
+      <div style="padding: 4px 16px; background: #161C22; border-radius: 24px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #384048;"><span style="font-weight: 600;">Monday to Thursday</span><span>7:30 am to 6 pm</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #384048;"><span style="color: #8B96A0;">Friday</span><span style="color: #8B96A0;">7:30 am to 12 pm, 2 pm to 8 pm</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0;"><span style="color: #8B96A0;">Saturday and Sunday</span><span style="color: #8B96A0;">9 am to 8 pm</span></div>
+      </div>
+    </section>
+
+    <section style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Grove's punch card</h2>
+        <a href="CardDetail.dc.html" style="min-height: 48px; display: flex; align-items: center; color: #F3F5F6; font-size: 14px; font-weight: 600; text-decoration: none;">Open my card</a>
+      </div>
+      <div style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; gap: 14px;">
+        <div style="padding: 12px 14px; border-radius: 16px; background: #242C31; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 14px; line-height: 20px; font-weight: 600;">6 punches = 1 free drink</span>
+          <span style="font-size: 14px; line-height: 20px;">Punches can only be redeemed at Grove.</span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+          <span style="font-size: 14px; line-height: 20px;">Your card</span>
+          <dc-import name="MiniPunchRow" have="4" total="6" hint-size="140px,20px"></dc-import>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Rating and rank</h2>
+      <div style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <span style="font-family: Lora, Georgia, serif; font-size: 34px; line-height: 40px; color: #74E4DF; font-variant-numeric: tabular-nums;">4.6</span>
+          <span style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums;">#2 in Gulberg · #14 in Lahore</span>
+            <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">128 reviews from verified visits</span>
+          </span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">
+          <div style="display: flex; align-items: center; gap: 12px;"><span style="width: 90px;">Coffee</span><span style="flex: 1; height: 6px; border-radius: 3px; background: #242C31; display: block;"><span style="display: block; width: 96%; height: 100%; border-radius: 3px; background: #74E4DF;"></span></span><span style="width: 28px; text-align: right;">4.8</span></div>
+          <div style="display: flex; align-items: center; gap: 12px;"><span style="width: 90px;">Atmosphere</span><span style="flex: 1; height: 6px; border-radius: 3px; background: #242C31; display: block;"><span style="display: block; width: 90%; height: 100%; border-radius: 3px; background: #74E4DF;"></span></span><span style="width: 28px; text-align: right;">4.5</span></div>
+          <div style="display: flex; align-items: center; gap: 12px;"><span style="width: 90px;">Service</span><span style="flex: 1; height: 6px; border-radius: 3px; background: #242C31; display: block;"><span style="display: block; width: 88%; height: 100%; border-radius: 3px; background: #74E4DF;"></span></span><span style="width: 28px; text-align: right;">4.4</span></div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <span style="padding: 4px 10px; border-radius: 10px; background: #242C31; font-size: 13px; line-height: 18px;">Good for work · 41</span>
+          <span style="padding: 4px 10px; border-radius: 10px; background: #242C31; font-size: 13px; line-height: 18px;">Quiet mornings · 33</span>
+          <span style="padding: 4px 10px; border-radius: 10px; background: #242C31; font-size: 13px; line-height: 18px;">Plug sockets · 20</span>
+        </div>
+      </div>
+    </section>
+
+    <section style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Reviews</h2>
+      <article style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="width: 40px; height: 40px; border-radius: 50%; background: #242C31; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">ZQ</span>
+          <span style="flex: 1; display: flex; flex-direction: column;">
+            <span style="font-size: 14px; line-height: 20px; font-weight: 600;">Zainab Qureshi</span>
+            <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Verified visit · 24 Oct</span>
+          </span>
+          <span style="display: flex; align-items: center; gap: 4px; color: #74E4DF; font-size: 14px; font-weight: 600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="#74E4DF" stroke="#74E4DF" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"></path></svg>5</span>
+        </div>
+        <p style="margin: 0; font-size: 16px; line-height: 24px;">The flat white is consistent and the upstairs room stays quiet until about 9. It gets loud after that, so come early if you need to work.</p>
+        <div style="padding: 12px 14px; border-radius: 16px; background: #242C31; display: flex; flex-direction: column; gap: 4px;">
+          <span style="font-size: 13px; line-height: 18px; color: #74E4DF; font-weight: 600;">Reply from Grove Coffee</span>
+          <span style="font-size: 14px; line-height: 20px;">Thank you, Zainab. We have added more plug sockets upstairs this month.</span>
+        </div>
+      </article>
+      <article style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <span style="width: 40px; height: 40px; border-radius: 50%; background: #242C31; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">BA</span>
+          <span style="flex: 1; display: flex; flex-direction: column;">
+            <span style="font-size: 14px; line-height: 20px; font-weight: 600;">Bilal Ahmed</span>
+            <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Verified visit · 19 Oct</span>
+          </span>
+          <span style="display: flex; align-items: center; gap: 4px; color: #74E4DF; font-size: 14px; font-weight: 600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="#74E4DF" stroke="#74E4DF" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"></path></svg>4</span>
+        </div>
+        <p style="margin: 0; font-size: 16px; line-height: 24px;">Good pour-over and fair prices, Rs 650 for a large latte. Parking on MM Alam Road is hard after 5.</p>
+      </article>
+      <a href="Reviews.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">See all 128 reviews</a>
+    </section>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 84px; padding: 12px 20px; background: #090C10; border-top: 1px solid #384048;">
+    <a href="ExploreSelected.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; background: #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8z"></path></svg>
+      Route · 4 min walk
+    </a>
+  </div>
+  <div style="position: absolute; left: 0; bottom: 0;">
+    <dc-import name="TabBar" active="explore" hint-size="390px,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Write a review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,textarea{font:inherit;color:inherit}textarea:focus{outline:none}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1100px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div style="box-sizing: border-box; padding: 44px 20px 120px; display: flex; flex-direction: column; gap: 24px;">
+    <header style="height: 48px; margin: 0 -12px; display: flex; align-items: center; justify-content: space-between;">
+      <a href="Reviews.dc.html" aria-label="Close" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </a>
+      <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Review Grove Coffee</span>
+      <span style="width: 48px;"></span>
+    </header>
+
+    <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #242C31;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#74E4DF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+      <span style="font-size: 14px; line-height: 20px;">Verified visit on 29 Oct</span>
+    </div>
+
+    <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px;">
+      <legend style="font-family: Lora, Georgia, serif; font-size: 20px; line-height: 26px; margin-bottom: 8px;">Overall</legend>
+      <div style="display: flex; gap: 4px; margin-left: -6px;">
+        <sc-for list="{{overallStars}}" as="s" hint-placeholder-count="5">
+          <button type="button" aria-label="{{s.label}}" aria-pressed="{{s.pressed}}" onClick="{{s.pick}}" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 16px; cursor: pointer;">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="{{s.fill}}" stroke="{{s.stroke}}" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+      <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">{{overallWord}}</span>
+    </fieldset>
+
+    <section style="display: flex; flex-direction: column; gap: 4px;">
+      <sc-for list="{{aspects}}" as="a" hint-placeholder-count="3">
+        <div role="group" aria-label="{{a.name}}" style="display: flex; align-items: center; justify-content: space-between;">
+          <span style="font-size: 16px; line-height: 24px;">{{a.name}}</span>
+          <span style="display: flex;">
+            <sc-for list="{{a.stars}}" as="s" hint-placeholder-count="5">
+              <button type="button" aria-label="{{s.label}}" aria-pressed="{{s.pressed}}" onClick="{{s.pick}}" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 16px; cursor: pointer;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="{{s.fill}}" stroke="{{s.stroke}}" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"></path></svg>
+              </button>
+            </sc-for>
+          </span>
+        </div>
+      </sc-for>
+    </section>
+
+    <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px;">
+      <legend style="font-family: Lora, Georgia, serif; font-size: 20px; line-height: 26px; margin-bottom: 8px;">What stood out</legend>
+      <div style="display: flex; flex-wrap: wrap; gap: 0 8px;">
+        <sc-for list="{{tags}}" as="t" hint-placeholder-count="6">
+          <button type="button" aria-pressed="{{t.pressed}}" onClick="{{t.toggle}}" style="min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer;">
+            <span style="display: block; padding: 9px 14px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: {{t.color}}; font-size: 13px; line-height: 18px; font-weight: {{t.weight}};">{{t.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </fieldset>
+
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <label for="reviewText" style="font-family: Lora, Georgia, serif; font-size: 20px; line-height: 26px;">Your review</label>
+      <textarea id="reviewText" rows="5" aria-describedby="reviewCount" style="box-sizing: border-box; width: 100%; padding: 14px; border-radius: 16px; border: 1px solid #384048; background: #242C31; font-size: 16px; line-height: 24px; resize: none;">Quiet upstairs before 10 and the new plug sockets help. The oat flat white is the reason I keep coming back.</textarea>
+      <span id="reviewCount" style="align-self: flex-end; font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">108 of 600</span>
+    </div>
+
+    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Your name and photo show with your review. Grove Coffee can reply, but cannot edit or remove it.</p>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 32px; background: #090C10; border-top: 1px solid #384048;">
+    <a href="Reviews.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">Post review</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { overall: 4, coffee: 5, atmosphere: 4, service: 4, picked: { 'Good for work': true, 'Plug sockets': true } };
+  }
+  starsFor(key, value, word) {
+    return [1, 2, 3, 4, 5].map((n) => ({
+      label: n + ' of 5' + (word ? ' for ' + word : ''),
+      pressed: n === value ? 'true' : 'false',
+      fill: n <= value ? '#74E4DF' : 'none',
+      stroke: n <= value ? '#74E4DF' : '#8B96A0',
+      pick: () => this.setState({ [key]: n })
+    }));
+  }
+  renderVals() {
+    const words = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+    const tagNames = ['Good for work', 'Quiet', 'Plug sockets', 'Friendly staff', 'Good value', 'Busy at night'];
+    const picked = this.state.picked;
+    return {
+      overallStars: this.starsFor('overall', this.state.overall, ''),
+      overallWord: this.state.overall + ' of 5 · ' + words[this.state.overall],
+      aspects: [
+        { name: 'Coffee', stars: this.starsFor('coffee', this.state.coffee, 'coffee') },
+        { name: 'Atmosphere', stars: this.starsFor('atmosphere', this.state.atmosphere, 'atmosphere') },
+        { name: 'Service', stars: this.starsFor('service', this.state.service, 'service') }
+      ],
+      tags: tagNames.map((label) => {
+        const on = !!picked[label];
+        return {
+          label,
+          pressed: on ? 'true' : 'false',
+          bg: on ? '#74E4DF' : 'transparent',
+          color: on ? '#090C10' : '#F3F5F6',
+          border: on ? '#74E4DF' : '#384048',
+          weight: on ? 600 : 400,
+          toggle: () => this.setState({ picked: { ...picked, [label]: !on } })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

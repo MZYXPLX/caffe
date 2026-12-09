@@ -1,14 +1,24 @@
 # Caffe
 
-This file explains the Caffe app to Claude. Read it before working on any part of the project. Put it at the root of the app's repository so Claude Code loads it automatically.
+This is the brief for every Claude Code session on this project, whoever is running it. Read it, then read `docs/STATUS.md` before doing anything else. Everything a session needs is in this repo; nothing depends on one person's machine or account.
 
-## References
+## Where things are
 
-- **Build spec**, with screen mockups, rules, data model, API and plan: https://claude.ai/artifact/DZpRYHnd25kfqv4bAUw89w
-- **Design canvas**, the source of truth for screens: "Caffe app design", https://claude.ai/artifact/B4hXrP5aoYevBfoXSZATru
-- **Promo video project:** `C:\Claude Shenanigans\Render Engine`, scene `scenes/caffe`.
+| Path | What it is |
+|---|---|
+| `CLAUDE.md` | This brief: product, rules, architecture, design rules. |
+| `docs/STATUS.md` | Where the project is right now and what is next. Read first. |
+| `docs/MILESTONES.md` | The 16-milestone plan with exit checks and progress ticks. |
+| `docs/DECISIONS.md` | Every product decision, confirmed or still a default. |
+| `docs/SESSIONS.md` | One entry per working session, newest first. |
+| `spec/index.html` | The build spec: screen mockups, flows, rules, data model, API, plan. Open it in a browser. |
+| `design/canvas/` | A snapshot of the "Caffe app design" canvas from Claude Design: the source of truth for how screens look. |
+| `design/prompts/` | Prompts sent to Claude Design, kept so the canvas can be rebuilt or extended. |
+| `archive/` | Superseded material. Do not build from it. |
 
-When this file and the canvas disagree on how something looks, the canvas wins. When they disagree on a rule, this file wins; flag the conflict to the user.
+When the design canvas and this file disagree on how something looks, the canvas wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner.
+
+Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the canvas is at https://claude.ai/artifact/B4hXrP5aoYevBfoXSZATru. A promo video project lives only on the owner's machine and is not part of this repo.
 
 ## The product
 
@@ -207,24 +217,7 @@ Text contrast is at least 4.5:1. Every screen must work at 360px wide and with t
 
 ## Development plan
 
-Sixteen milestones, about 25 weeks for one developer. A milestone is done only when its exit check passes. Tick boxes as work lands.
-
-- [ ] **M0 Setup and decisions** (week 1): accounts, repo, Expo app, environments, CI. *Done when the app builds on CI and installs on a test phone.*
-- [ ] **M1 Design system in code** (week 2): tokens, fonts, icons, and core components (button, chip, card, sheet, tab bar, mini punch row, hut, community mark, QR, inputs, stepper). *Done when a gallery screen matches the tokens.*
-- [ ] **M2 Accounts and cafés** (week 3): phone OTP, profile, device secret, brands, cafés, staff roles, admin to add cafés and staff. *Done when a barista and a customer sign in on two phones.*
-- [ ] **M3 Loyalty backend** (weeks 4 to 5): visits, ledgers, cards, rewards, XP, and the scan, visit, redeem, undo and add-customer endpoints, all transactional and idempotent. *Done when tests cover every punch, reward and undo rule.*
-- [ ] **M4 Staff mode** (weeks 5 to 6): scanner, scan result with stepper, redeem, add customer, undo with confirmation. *Done when scan to done takes two taps on a mid-range Android phone.*
-- [ ] **M5 Customer loyalty** (weeks 6 to 7): sign-in from the SMS link, pass, success, expired code, wallet, card detail, reward ready, pushes. *Done when a counter-added customer redeems a reward end to end.*
-- [ ] **M6 Pilot release** (weeks 8 to 11): test tracks, 3 to 5 pilot cafés, analytics, weekly fixes. *Done when pilot cafés scan most orders for two weeks.*
-- [ ] **M7 Explore map** (weeks 8 to 10): Skia map, hut states, labels, route, clusters, empty states, peek sheet, café page, list and search. *Done when the map runs at 60 fps with 40 huts on a mid-range phone.*
-- [ ] **M8 Reviews and ranking** (weeks 10 to 11): write and edit, all reviews, replies, reports, ranking job. *Done when ranks match a test data set.*
-- [ ] **M9 Communities and events** (weeks 12 to 14): communities, organiser roles, follow and join, invite links with deferred deep links, events with capacity, waitlist, approval RSVPs and recurrence, café accept and perks in staff mode, event check-in on the scan, attendance XP, map marks and Events filter, Communities tab, community and event pages, announcements and pushes. *Done when two real communities run events at pilot cafés with every attendance scanned, and a new member joins from an invite link end to end.*
-- [ ] **M10 Leaderboard and challenges** (weeks 15 to 16): XP caps, seasons and rollover, people board, community board, challenges (including events attended and communities tried), past seasons, hide from board. *Done when a test season rolls over correctly for people and communities.*
-- [ ] **M11 Home and profile** (week 17): Home with next event, first-day Home, notifications, profile, my communities, data export, account deletion. *Done when no Home section is ever empty.*
-- [ ] **M12 Admin and trust** (weeks 17 to 18): admin web app, organiser approval, flag queue, review and event moderation, attendance flags. *Done when the team onboards a café or a community in under 30 minutes without a developer.*
-- [ ] **M13 Hardening** (weeks 19 to 20): low-end Android performance, accessibility, offline, security review, load test including a 40-person event. *Done when no critical or high issues are open.*
-- [ ] **M14 Launch** (week 21): store listings, privacy policy, terms, domain, icons and favicon, no "Made with AI" tags, 20 or more cafés and 8 or more communities signed, first month of events booked. *Done when the app is public on both stores.*
-- [ ] **M15 Stabilise** (weeks 22 to 25): launch fixes, metric review, tune XP, event rules and challenges. *Done when the completion targets below are met.*
+Sixteen milestones, about 25 weeks for one developer: setup, design system in code, accounts and cafés, loyalty backend, staff mode, customer loyalty, pilot, explore map, reviews and ranking, communities and events, leaderboard and challenges, home and profile, admin and trust, hardening, launch, stabilise. The full list with exit checks and progress is in `docs/MILESTONES.md`. A milestone is done only when its exit check passes.
 
 **Phase 1 is complete** four weeks after launch, when all five of these hold:
 - crash-free sessions above 99.5%;
@@ -233,29 +226,23 @@ Sixteen milestones, about 25 weeks for one developer. A milestone is done only w
 - every screen in the design canvas and the build spec is built;
 - 8 or more communities each run at least one event a month.
 
-## Open decisions
+## Decisions
 
-Ask the user before assuming otherwise.
+Product decisions live in `docs/DECISIONS.md`. Anything marked "default" there is a working assumption, not a confirmed choice: ask the project owner before building something that depends on it, and record the answer.
 
-| Decision | Default until decided | Needed by |
-|---|---|---|
-| Map | Stylised isometric map built from real coordinates; walk times from a routing service | M7 |
-| XP | 10 XP per drink with the caps above, not per visit | M9 |
-| "At the café" radius | 150 m | M5 |
-| Café pricing | Free for the first cohort; no billing in Phase 1 | Pilot |
-| Bingo rows on punch cards | Removed from Phase 1; possibly a per-café option later | After launch |
-| Light theme | Planned, not built | After launch |
-| SMS provider | Not chosen | M2 |
-| Communities as a fifth tab | Five tabs; the alternative is a Cafés and Communities switch inside Explore | M9 |
-| Event attendance XP | +30 per event, at most 2 events a day | M9 |
-| Who creates communities | The Caffe team, after approving an organiser | M9 |
-| Who creates events | Organisers propose; the host café accepts within 48 hours | M9 |
-| Community board measure | Verified attendances, not members | M10 |
-| Drinks per scan | The canvas stepper goes to 10; the rule stays 6 per scan (per-café setting) | M4 |
-| Paid event tickets | Not in Phase 1 | After launch |
+## Working with the project owner
 
-## Working with the user
+- The owner plans in Claude Design. Ideas and discussion come first; write a prompt or build only when asked.
+- Their style rules (the "Never" list above) apply to every screen, page and piece of copy.
+- All example cafés, communities and people in designs are invented. Never attach made-up ratings to real Lahore businesses, and never commit real customer or café data to this repo.
 
-- They plan in Claude Design. Ideas and discussion come first; write a prompt or build only when asked.
-- Their style rules (the "no vibe-coded look" list above) apply to every screen, page and piece of copy.
-- All example cafés, communities and people in designs are invented. Never attach made-up ratings to real Lahore businesses.
+## Keeping this repo current
+
+Several sessions and people work from this repo, so the record has to stay true.
+
+- **End of every session:** update `docs/STATUS.md`, add an entry at the top of `docs/SESSIONS.md`, and commit.
+- **A decision is made or changed:** update `docs/DECISIONS.md`, and this file or the build spec if a rule changes.
+- **A milestone exit check passes:** tick it in `docs/MILESTONES.md` with the date.
+- **The canvas changes:** re-export its `project/` files into `design/canvas/` and note the canvas version in `design/README.md`.
+- **A rule changes:** change it here and in `spec/index.html` in the same commit, so they never disagree.
+- Move anything superseded into `archive/` with a line in `archive/README.md`; do not delete history.
