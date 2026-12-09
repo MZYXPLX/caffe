@@ -28,14 +28,14 @@ States: prompted, in review, accepted, rejected.
 
 ## Next
 
-1. Owner settles D23 (drinks per scan, needed by M3 and M4). D20, D21, D22 and D24 are confirmed.
+1. Defaults needed up to M8 are all confirmed (D20 to D24). Next to settle: D25 (map, M7) and D26 (café pricing, pilot).
 2. Fix the canvas loose ends listed below in Claude Design, then re-export `design/canvas/`.
 3. M0b: owner creates accounts (Expo, Supabase and Google Play first; Apple and SMS can follow). A worker then wires EAS builds and Supabase environments, gives each environment its own app id, and the owner installs the app on a test phone to pass the M0 exit check.
 
 ## Known issues
 
 - **Bingo remnants in the canvas.** Bingo rows were removed from Phase 1, but "bingo" still appears in `Components`, `MapKit`, `Notifications`, `RewardReady`, `SignInWelcome` and `StaffScanResult`. Build from the rules, not those strings.
-- **Drinks per scan.** The canvas staff stepper goes to 10; the rule is 6. See `DECISIONS.md`.
+- **Drinks per scan.** The canvas staff stepper goes to 10; the rule is now up to 20 (D23). Build the stepper to the café limit; update the canvas when it is next edited.
 - **Hard-coded colour.** `CafeSheet.dc.html` uses `#F2B66D` directly instead of the caution token.
 - **Example data.** The community board on the canvas lists Margin Notes events at Grove Coffee and Oakline, while its page says it meets at Juniper. Invented data only; no rule is affected.
 - **File name.** The people leaderboard board is stored as `Club.dc.html`. The name is internal; "club" must not appear in app copy.

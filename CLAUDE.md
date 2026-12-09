@@ -72,7 +72,7 @@ There are two ways in.
 - The pass is a TOTP-style code from a per-device secret, with a 30-second window, and works offline.
 - Staff scan the customer; customers never scan the café.
 - Each code window is accepted once. A repeat scan returns the first result.
-- Max drinks per scan: 6 (per-café setting).
+- Max drinks per scan: 20 (per-café setting), so one scan covers a group order. A full card turns into a reward and the rest of the drinks go on a new card.
 - "Check in" is the main action only within 150 m of the café. Elsewhere the main action is "Route".
 
 ### Rewards
@@ -100,7 +100,7 @@ There are two ways in.
 
 ### Trust
 - Staff cannot earn punches or XP at their own café, or review it.
-- Flag patterns such as one barista punching the same few customers, or bursts of reviews.
+- Flag patterns such as one barista punching the same few customers, any scan of more than 10 drinks, or bursts of reviews.
 
 ### Communities
 - Created by the Caffe team after approving an organiser. One to three organisers or co-hosts each.

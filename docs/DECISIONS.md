@@ -15,6 +15,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
 | D6 | Visual direction: the owner's neon isometric night map, with each café as a glowing glass hut. Earlier directions (Kashi tiles, sketch, pixel art, 2.5D road) are dropped. | Oct 2026 |
 | D7 | "Caffe app design" is the design canvas carried forward. | Oct 2026 |
+| D23 | Drinks per scan: up to 20 by default, set per café, so one scan covers a group order. Scans over 10 drinks are flagged for the Caffe team. XP still counts only 3 drinks per café per day (D24). | 10 Dec 2026 |
 | D24 | XP per drink: 10 XP per drink, at most 3 drinks and 2 check-ins per café per day count toward XP; +40 XP for a first visit to a new café. | 10 Dec 2026 |
 | D22 | "At the café" radius: 150 m. Within it the main action is Check in; elsewhere it is Route. | 10 Dec 2026 |
 | D20 | Sign-in codes and counter invite links go by WhatsApp first (WhatsApp Business API), with a Pakistani SMS gateway as fallback. Specific providers chosen in M2. | 10 Dec 2026 |
@@ -25,7 +26,6 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
-| D23 | Drinks per scan | 6 per scan (per-café setting). The canvas stepper goes to 10. | M4 |
 | D25 | Map | Stylised isometric layout built from real coordinates; walk times from a routing service | M7 |
 | D26 | Café pricing | Free for the first cohort; no billing in Phase 1 | Pilot |
 | D27 | Communities as a fifth tab | Five tabs: Home, Explore, Communities, Wallet, Leaderboard. The canvas already uses this. | M9 |
