@@ -130,7 +130,7 @@ Every change to punches, rewards, XP or attendance runs in one database transact
 | App | React Native with Expo, TypeScript. Customer and staff modes in one app. |
 | Map | React Native Skia drawing an isometric scene from real coordinates. Huts, routes and labels are custom drawing, not map tiles. |
 | Backend | Supabase: Postgres with PostGIS, auth, storage. Server logic in Postgres functions and edge functions. |
-| SMS | A Pakistani SMS gateway or WhatsApp Business API (not decided). |
+| SMS | WhatsApp Business API first for sign-in codes and counter invite links, with a Pakistani SMS gateway as fallback (D20). Specific providers are chosen in M2. |
 | Push | Expo notifications. |
 | Links | App links and universal links with deferred deep linking, for community invites. |
 | Admin | A small Next.js web app. |

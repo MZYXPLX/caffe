@@ -15,17 +15,17 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
 | D6 | Visual direction: the owner's neon isometric night map, with each café as a glowing glass hut. Earlier directions (Kashi tiles, sketch, pixel art, 2.5D road) are dropped. | Oct 2026 |
 | D7 | "Caffe app design" is the design canvas carried forward. | Oct 2026 |
-| D21 | Tech stack: Expo React Native with TypeScript, React Native Skia for the map, Supabase (Postgres and PostGIS), Expo push, Next.js admin, Sentry and PostHog. SMS provider stays open (D20). | 9 Dec 2026 |
+| D24 | XP per drink: 10 XP per drink, at most 3 drinks and 2 check-ins per café per day count toward XP; +40 XP for a first visit to a new café. | 10 Dec 2026 |
+| D22 | "At the café" radius: 150 m. Within it the main action is Check in; elsewhere it is Route. | 10 Dec 2026 |
+| D20 | Sign-in codes and counter invite links go by WhatsApp first (WhatsApp Business API), with a Pakistani SMS gateway as fallback. Specific providers chosen in M2. | 10 Dec 2026 |
+| D21 | Tech stack: Expo React Native with TypeScript, React Native Skia for the map, Supabase (Postgres and PostGIS), Expo push, Next.js admin, Sentry and PostHog. Messaging channel: see D20. | 9 Dec 2026 |
 | D8 | Communities and events are part of Phase 1, not a later phase. Each community has its own page, and a café hosting an event shows the community's mark over its hut. | 8 Dec 2026 |
 
 ## Defaults awaiting confirmation
 
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
-| D20 | SMS provider | Not chosen: a local SMS gateway or WhatsApp OTP, compared on cost and delivery | M0 |
-| D22 | "At the café" radius | 150 m | M5 |
 | D23 | Drinks per scan | 6 per scan (per-café setting). The canvas stepper goes to 10. | M4 |
-| D24 | XP per drink | 10 XP per drink, at most 3 drinks and 2 check-ins per café per day; +40 for a first visit to a new café | M3 |
 | D25 | Map | Stylised isometric layout built from real coordinates; walk times from a routing service | M7 |
 | D26 | Café pricing | Free for the first cohort; no billing in Phase 1 | Pilot |
 | D27 | Communities as a fifth tab | Five tabs: Home, Explore, Communities, Wallet, Leaderboard. The canvas already uses this. | M9 |

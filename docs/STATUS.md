@@ -28,7 +28,7 @@ States: prompted, in review, accepted, rejected.
 
 ## Next
 
-1. Owner reviews the remaining defaults in `DECISIONS.md`, starting with D20 (SMS provider, needed for M0b accounts and M2 sign-in). D21 is confirmed.
+1. Owner settles D23 (drinks per scan, needed by M3 and M4). D20, D21, D22 and D24 are confirmed.
 2. Fix the canvas loose ends listed below in Claude Design, then re-export `design/canvas/`.
 3. M0b: owner creates accounts (Expo, Supabase and Google Play first; Apple and SMS can follow). A worker then wires EAS builds and Supabase environments, gives each environment its own app id, and the owner installs the app on a test phone to pass the M0 exit check.
 
@@ -44,11 +44,13 @@ States: prompted, in review, accepted, rejected.
 - **Expo template leftovers.** `app/AGENTS.md` is Expo template text with em dashes and refers to `app.json`. Delete it in M1 and move its one useful rule (read the versioned Expo docs) into CLAUDE.md. The app icons and splash are still Expo template images; replace before launch.
 - **Debug APK is arm64 only.** It will not install on an x86_64 emulator. Kept that way on purpose to stay within CI disk and time.
 
+- **Sign-in copy names SMS.** The canvas and spec sign-in and invite screens say codes and links come "by SMS". With D20 they can arrive by WhatsApp; make the copy channel-neutral when M2 and M5 build those screens.
+
 ## Risks
 
 Keep this to the few risks that could change the plan. If one does, record the response in `DECISIONS.md` and remove it here.
 
-- **SMS delivery and cost.** Sign-in and counter invites depend on OTP SMS reaching Pakistani numbers quickly and cheaply. Provider not chosen yet (D20).
+- **Code and invite delivery.** Sign-in and counter invites go by WhatsApp first with SMS fallback (D20). WhatsApp Business API needs a verified Meta business account and approved message templates, which can take weeks: the owner should start this before M2.
 - **Café adoption at the counter.** The loyalty loop only works if baristas scan most orders during busy hours. The pilot (M6) tests this.
 - **Organiser follow-through.** Communities are the main draw; launch needs 8 or more running at least one event a month.
 
