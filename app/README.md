@@ -14,11 +14,21 @@ npm ci
 ## Run locally
 
 ```sh
-cp .env.example .env.local   # optional for now, all keys are placeholders
+cp .env.example .env.local   # then fill in the Supabase values, see "Environment values"
 npm start                    # Expo dev server; press a for Android, w for web
 ```
 
-`APP_ENV` picks the environment: `dev` (default), `staging` or `prod`. It is read in `app.config.ts` and changes the app name and `extra.appEnv`. For example:
+`APP_ENV` picks the environment: `dev` (default), `staging` or `prod`. It is read in `app.config.ts` and sets the app name, the Android package and iOS bundle id, and `extra.appEnv`:
+
+| APP_ENV   | App name      | App id                                         |
+| --------- | ------------- | ---------------------------------------------- |
+| `dev`     | Caffe dev     | `com.caffeapp.dev`                             |
+| `staging` | Caffe staging | `com.caffeapp.staging`                         |
+| `prod`    | Caffe         | `com.caffeapp` (placeholder, D42 is undecided) |
+
+Different ids mean all three can be installed on one phone. Do not upload a `prod` build to Google Play or the App Store until D42 is decided: the id is permanent once uploaded.
+
+In dev and staging the home screen shows a small line under "Caffe" with the environment and whether Supabase answered, for example "dev · server reachable". Production shows nothing extra. For example:
 
 ```sh
 APP_ENV=staging npx expo config --type public
@@ -29,6 +39,59 @@ To build and run a native debug build on a connected device or emulator (needs A
 ```sh
 npx expo run:android
 ```
+
+## Environment values
+
+The app reads two public values: `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the project's publishable key). `src/lib/supabase.ts` throws a clear error naming any that are missing. They are never committed.
+
+- **Local work:** `app/.env.local` (git-ignored). Copy `.env.example` and paste the values from the Supabase dashboard of `caffe-dev` (Project Settings, API keys).
+- **EAS builds:** EAS environment variables on the `@mzyxplx/caffe` project, set for the `development` and `preview` environments. View or change them on expo.dev (Project, Environment variables) or with `npx eas-cli env:list --environment development`.
+- Never put the secret or service role key in the app. It belongs only in server code (edge functions, from M3).
+
+Both `development` and `preview` point at `caffe-dev` for now. Staging and production Supabase projects come later.
+
+## EAS builds
+
+The app is linked to the EAS project `@mzyxplx/caffe` (id in `app.config.ts`). Profiles in `eas.json`:
+
+| Profile       | APP_ENV   | Output             | Use                                                                     |
+| ------------- | --------- | ------------------ | ----------------------------------------------------------------------- |
+| `development` | `dev`     | Android APK        | Development client. Loads JavaScript from `npm start` on your computer. |
+| `preview`     | `staging` | Android APK        | Standalone build to install on test phones. Needs no computer running.  |
+| `production`  | `prod`    | Android app bundle | Defined only. Do not build or upload until D42 is decided.              |
+
+Log in once with `npx eas-cli login` (each person uses their own Expo account, added to the project). Then, in `app/`:
+
+```sh
+npx eas-cli build --platform android --profile preview       # installable test build
+npx eas-cli build --platform android --profile development   # development client
+```
+
+When the build finishes, EAS prints a link and a QR code. Open it on the Android phone, download the APK and install it (allow installs from the browser if Android asks). Builds are listed at https://expo.dev/accounts/mzyxplx/projects/caffe/builds.
+
+To use the development client: install it, run `npm start` in `app/` on a computer on the same Wi-Fi, and scan the QR code from the app's launcher. Its Supabase values come from `app/.env.local` on that computer.
+
+Signing keys are generated and kept by EAS. CI does not run EAS; it still builds its own debug APK.
+
+## Supabase
+
+The `supabase/` folder at the repo root holds the Supabase CLI config and migrations. The dev project is `caffe-dev` (region ap-south-1, Mumbai). Staging and production projects are not created yet.
+
+Install the [Supabase CLI](https://supabase.com/docs/guides/cli), log in with `supabase login`, then link once from the repo root (the project ref is in the dashboard URL of `caffe-dev`):
+
+```sh
+supabase link --project-ref <caffe-dev project ref>
+```
+
+Migrations:
+
+```sh
+supabase migration new <name>          # creates supabase/migrations/<timestamp>_<name>.sql
+supabase db push --linked              # applies new migrations to the linked project
+supabase migration list --linked       # shows which migrations are applied
+```
+
+The first migration enables PostGIS in the `extensions` schema. Schema changes go only through migrations, never by hand in the dashboard.
 
 ## Checks
 
@@ -54,6 +117,10 @@ The debug APK is uploaded as the workflow artifact `caffe-dev-debug-apk`. Open t
 | --------------------- | ------------------------------------------------------------------------------- |
 | `src/app/`            | Expo Router routes. Every file is a screen; `_layout.tsx` files are navigators. |
 | `src/theme/colors.ts` | Colour tokens. Components import colours from here, never hard-code them.       |
+| `src/lib/supabase.ts` | The Supabase client and the server health check.                                |
+| `src/lib/appEnv.ts`   | Reads the build's environment (dev, staging or prod).                           |
+| `src/components/`     | Shared components.                                                              |
+| `eas.json`            | EAS build profiles.                                                             |
 | `__tests__/`          | Jest tests.                                                                     |
 | `app.config.ts`       | Expo config and environment selection.                                          |
 
