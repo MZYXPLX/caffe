@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import type { AppEnv } from '../lib/appEnv';
 import { checkServer, type ServerStatus } from '../lib/supabase';
-import { colors } from '../theme/colors';
+import { space } from '../theme';
+import { Text } from './ui';
 
 type Status = ServerStatus | 'checking';
 
@@ -31,14 +32,15 @@ export function EnvStatus({ appEnv }: { appEnv: AppEnv }) {
 
   if (appEnv === 'prod') return null;
 
-  return <Text style={styles.line}>{`${appEnv} · ${LABELS[status]}`}</Text>;
+  return (
+    <Text variant="small" color="textMuted" style={styles.line}>
+      {`${appEnv} · ${LABELS[status]}`}
+    </Text>
+  );
 }
 
 const styles = StyleSheet.create({
   line: {
-    marginTop: 8,
-    color: colors.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
+    marginTop: space[2],
   },
 });

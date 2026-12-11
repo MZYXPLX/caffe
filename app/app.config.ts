@@ -65,7 +65,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['expo-router'],
+  plugins: [
+    'expo-router',
+    'expo-font',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: BG,
+        image: './assets/splash-icon.png',
+        imageWidth: 200,
+      },
+    ],
+  ],
   experiments: {
     typedRoutes: true,
   },

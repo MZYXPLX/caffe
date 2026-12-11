@@ -1,0 +1,126 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { borderWidth, colors, radii, space, tapTarget, type ColorToken } from '../../theme';
+import { focusRingStyle, useFocusRing } from './focus';
+import { Text } from './Text';
+
+export type FilterChipProps = {
+  label: string;
+  selected: boolean;
+  onPress?: () => void;
+  /** neutral: Explore filters. cyan: review tags, which describe cafés. */
+  tone?: 'neutral' | 'cyan';
+  disabled?: boolean;
+  /** Gallery only: show the focus ring without keyboard focus. */
+  previewState?: 'focus';
+  testID?: string;
+};
+
+/**
+ * A filter chip that turns on and off. The visible chip is 38 tall inside a 48 tap area.
+ * Radius 10.
+ */
+export function FilterChip({
+  label,
+  selected,
+  onPress,
+  tone = 'neutral',
+  disabled = false,
+  previewState,
+  testID,
+}: FilterChipProps) {
+  const { focused, focusHandlers } = useFocusRing();
+  const onFill: ColorToken = tone === 'cyan' ? 'cyan' : 'text';
+  const showFocus = !disabled && (focused || previewState === 'focus');
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      {...focusHandlers}
+      style={styles.target}
+    >
+      <View
+        testID={testID ? `${testID}-visual` : undefined}
+        style={[
+          styles.chip,
+          { backgroundColor: colors[selected ? onFill : 'surfaceInner'] },
+          showFocus ? focusRingStyle() : null,
+        ]}
+      >
+        <Text
+          variant="label"
+          weight={selected ? 'semibold' : 'regular'}
+          color={selected ? 'onNeon' : disabled ? 'textMuted' : 'text'}
+        >
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export type CafeStatus = 'open' | 'closingSoon' | 'closed' | 'new';
+
+const STATUS: Record<
+  CafeStatus,
+  { label: string; text: ColorToken; fill?: ColorToken; border: ColorToken }
+> = {
+  open: { label: 'Open', text: 'open', fill: 'openBg', border: 'openBg' },
+  closingSoon: { label: 'Closing soon', text: 'caution', fill: 'cautionBg', border: 'cautionBg' },
+  closed: { label: 'Closed', text: 'textMuted', fill: 'surfaceInner', border: 'line' },
+  new: { label: 'New', text: 'cyan', border: 'cyan' },
+};
+
+export type StatusChipProps = {
+  status: CafeStatus;
+  /** Override the words, for example "Open until 6 pm". Defaults to the status name. */
+  label?: string;
+  testID?: string;
+};
+
+/** Café status chip: Open, Closing soon, Closed, or New (fewer than 5 reviews). Radius 10. */
+export function StatusChip({ status, label, testID }: StatusChipProps) {
+  const look = STATUS[status];
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={label ?? look.label}
+      style={[
+        styles.status,
+        { borderColor: colors[look.border] },
+        look.fill ? { backgroundColor: colors[look.fill] } : null,
+      ]}
+    >
+      <Text variant="label" weight="semibold" color={look.text}>
+        {label ?? look.label}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  target: {
+    minHeight: tapTarget.regular,
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  chip: {
+    paddingVertical: 10,
+    paddingHorizontal: space[4],
+    borderRadius: radii.chip,
+  },
+  status: {
+    alignSelf: 'flex-start',
+    paddingVertical: 3,
+    paddingHorizontal: 9,
+    borderWidth: borderWidth.hairline,
+    borderRadius: radii.chip,
+  },
+});

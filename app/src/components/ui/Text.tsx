@@ -1,0 +1,69 @@
+import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
+
+import {
+  bodyFamilyFor,
+  colors,
+  HEADING_VARIANTS,
+  tabularNums,
+  typeScale,
+  type ColorToken,
+  type FontWeight,
+  type TypeVariant,
+} from '../../theme';
+
+export type TextProps = RNTextProps & {
+  variant?: TypeVariant;
+  color?: ColorToken;
+  /** Body variants only. Headings are always Lora 500. */
+  weight?: FontWeight;
+  /** Tabular figures, for numbers in columns, codes and timers. */
+  tabular?: boolean;
+};
+
+/**
+ * Text in the Caffe type scale. Scales with the system font size; never give it a fixed
+ * height, so the largest font does not clip.
+ */
+export function Text({
+  variant = 'body',
+  color = 'text',
+  weight = 'regular',
+  tabular = false,
+  style,
+  ...rest
+}: TextProps) {
+  const isHeading = HEADING_VARIANTS.includes(variant);
+  const scale = typeScale[variant];
+  return (
+    <RNText
+      accessibilityRole={isHeading ? 'header' : undefined}
+      {...rest}
+      style={[
+        scale,
+        { color: colors[color] },
+        isHeading ? null : { fontFamily: bodyFamilyFor[weight] },
+        tabular ? tabularNums : null,
+        style,
+      ]}
+    />
+  );
+}
+
+type HeadingProps = Omit<TextProps, 'variant' | 'weight'> & {
+  level?: 'headline' | 'cafeName' | 'section';
+};
+
+/** Lora 500 heading. `level` picks headline 34/40, café name 30/36 or section title 20/26. */
+export function Heading({ level = 'headline', ...rest }: HeadingProps) {
+  return <Text variant={level} {...rest} />;
+}
+
+/** Body text, 16/24, or small 14/20 with `small`. */
+export function Body({ small = false, ...rest }: Omit<TextProps, 'variant'> & { small?: boolean }) {
+  return <Text variant={small ? 'small' : 'body'} {...rest} />;
+}
+
+/** Label text, 13/18. */
+export function Label(props: Omit<TextProps, 'variant'>) {
+  return <Text variant="label" {...props} />;
+}

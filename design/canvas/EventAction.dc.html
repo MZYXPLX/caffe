@@ -14,7 +14,7 @@
 <div style="width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
 
   <sc-if value="{{isGoing}}" hint-placeholder-val="{{true}}">
-    <button type="button" onClick="{{rsvp}}" style="min-height: 56px; border: 0; border-radius: 16px; background: #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Going</button>
+    <button type="button" onClick="{{rsvp}}" style="min-height: 56px; border-radius: 16px; background: #BD4B2D; border: 1px solid #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Going</button>
   </sc-if>
 
   <sc-if value="{{isGoingDone}}" hint-placeholder-val="{{false}}">
@@ -27,7 +27,7 @@
 
   <sc-if value="{{isFull}}" hint-placeholder-val="{{false}}">
     <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">All 20 places are taken. If someone cancels, the first person on the waitlist gets the place.</span>
-    <button type="button" onClick="{{joinWaitlist}}" style="min-height: 56px; border: 0; border-radius: 16px; background: #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Join waitlist</button>
+    <button type="button" onClick="{{joinWaitlist}}" style="min-height: 56px; border-radius: 16px; background: #BD4B2D; border: 1px solid #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Join waitlist</button>
   </sc-if>
 
   <sc-if value="{{isWaitlisted}}" hint-placeholder-val="{{false}}">
@@ -40,7 +40,7 @@
 
   <sc-if value="{{isRequest}}" hint-placeholder-val="{{false}}">
     <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">This event is women-only, so the organisers approve each request before you are added.</span>
-    <button type="button" onClick="{{request}}" style="min-height: 56px; border: 0; border-radius: 16px; background: #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Request to join</button>
+    <button type="button" onClick="{{request}}" style="min-height: 56px; border-radius: 16px; background: #BD4B2D; border: 1px solid #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Request to join</button>
   </sc-if>
 
   <sc-if value="{{isRequested}}" hint-placeholder-val="{{false}}">

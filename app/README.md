@@ -111,15 +111,35 @@ npm run format      # rewrite files with Prettier
 
 The debug APK is uploaded as the workflow artifact `caffe-dev-debug-apk`. Open the run in the repository's Actions tab and download it from the Artifacts section at the bottom of the run summary. It is kept for 14 days. No Expo account, signing keys or secrets are used.
 
+## Design system
+
+Tokens and components follow the root `CLAUDE.md` ("Design rules") and the canvas boards in `design/canvas/` (`Main.dc.html` for tokens, `Components.dc.html` for components).
+
+- **Tokens** live in `src/theme/`: `colors.ts` (every colour), `layout.ts` (4px spacing scale, gutter, radii, tap targets, button heights, icon sizes, focus ring), `typography.ts` (font families and the type scale) and `fonts.ts` (font files). Import from `src/theme`.
+- **No colour literals outside `src/theme/`.** A test (`__tests__/theme.test.ts`) fails if any file in `src/` writes a hex or rgba colour elsewhere, or a radius above 24.
+- **Fonts:** Lora 500 and Atkinson Hyperlegible Next 400, 600 and 700 from the `@expo-google-fonts` packages (SIL Open Font License 1.1, licence files in each package). They load in `src/app/_layout.tsx`; the splash screen stays up until they are ready. Each weight is its own family, so set `weight` on `Text`, never `fontWeight`.
+- **Icons:** `lucide-react-native` drawn with `react-native-svg`. Always use the `Icon` component, which fixes the 1.5px stroke and takes a colour token.
+- **Components** live in `src/components/ui/` and are exported from `src/components/ui`: `Text`, `Heading`, `Body`, `Label`, `Icon`, `Button`, `FilterChip`, `StatusChip`, `Card`, `InnerBox`, `TextField`, `PhoneField`.
+- Text scales with the system font. Never give text or a control a fixed height: use `minHeight` and padding.
+
+### Component gallery
+
+The gallery shows every component in every state. It exists only in dev and staging builds; in production the route sends you home.
+
+- In the app: run `npm start`, open the app, and tap "Open the component gallery" on the home screen.
+- On the web: run `npm run web` and open http://localhost:8081/gallery. To check a 360 wide screen, set the browser's device toolbar to 360 wide.
+
 ## Layout
 
 | Path                  | What it is                                                                      |
 | --------------------- | ------------------------------------------------------------------------------- |
 | `src/app/`            | Expo Router routes. Every file is a screen; `_layout.tsx` files are navigators. |
-| `src/theme/colors.ts` | Colour tokens. Components import colours from here, never hard-code them.       |
+| `src/theme/`          | Design tokens: colours, spacing, radii, sizes, type scale and fonts.            |
 | `src/lib/supabase.ts` | The Supabase client and the server health check.                                |
 | `src/lib/appEnv.ts`   | Reads the build's environment (dev, staging or prod).                           |
-| `src/components/`     | Shared components.                                                              |
+| `src/components/ui/`  | Design system components: text, icon, button, chips, card, text fields.         |
+| `src/components/`     | Other shared components.                                                        |
+| `src/app/gallery.tsx` | Component gallery (dev and staging only).                                       |
 | `eas.json`            | EAS build profiles.                                                             |
 | `__tests__/`          | Jest tests.                                                                     |
 | `app.config.ts`       | Expo config and environment selection.                                          |
