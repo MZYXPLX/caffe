@@ -1,0 +1,156 @@
+import type { LucideIcon } from 'lucide-react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import {
+  borderWidth,
+  buttonHeight,
+  colors,
+  PRESSED_SCALE,
+  radii,
+  space,
+  type ColorToken,
+} from '../../theme';
+import { focusRingStyle, useFocusRing, type PreviewState } from './focus';
+import { Icon } from './Icon';
+import { Text } from './Text';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive';
+export type ButtonSize = keyof typeof buttonHeight;
+
+export type ButtonProps = {
+  label: string;
+  onPress?: () => void;
+  /** primary: the one main action on a screen. Use at most one per screen. */
+  variant?: ButtonVariant;
+  /** regular 56, compact 48 (list actions, quiet buttons), staff 64. */
+  size?: ButtonSize;
+  disabled?: boolean;
+  /** An icon before the label. Destructive buttons should carry one (icon plus words). */
+  icon?: LucideIcon;
+  accessibilityHint?: string;
+  /** Gallery only: show the pressed or focus look without touching the button. */
+  previewState?: PreviewState;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+};
+
+type Look = {
+  background?: ColorToken;
+  border?: ColorToken;
+  dashed?: boolean;
+  content: ColorToken;
+};
+
+function lookFor(variant: ButtonVariant, disabled: boolean, pressed: boolean): Look {
+  if (disabled) {
+    switch (variant) {
+      case 'primary':
+        return { background: 'surfaceInner', content: 'textMuted' };
+      case 'quiet':
+        return { content: 'textMuted' };
+      default:
+        return { border: 'line', dashed: true, content: 'textMuted' };
+    }
+  }
+  switch (variant) {
+    case 'primary':
+      return { background: 'action', content: 'onAction' };
+    case 'secondary':
+      return { background: pressed ? 'surfaceInner' : undefined, border: 'line', content: 'text' };
+    case 'quiet':
+      return { background: pressed ? 'surfaceInner' : undefined, content: 'text' };
+    case 'destructive':
+      return {
+        background: pressed ? 'surfaceInner' : undefined,
+        border: 'danger',
+        content: 'danger',
+      };
+  }
+}
+
+/** Caffe button. Radius 16, never pill-shaped. Minimum height 48, 56 or 64 by size. */
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  size = variant === 'quiet' ? 'compact' : 'regular',
+  disabled = false,
+  icon,
+  accessibilityHint,
+  previewState,
+  style,
+  testID,
+}: ButtonProps) {
+  const { focused, focusHandlers } = useFocusRing();
+  const minHeight = buttonHeight[size];
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      {...focusHandlers}
+      style={({ pressed: touching }) => {
+        const pressed = !disabled && (touching || previewState === 'pressed');
+        const look = lookFor(variant, disabled, pressed);
+        const showFocus = !disabled && (focused || previewState === 'focus');
+        return [
+          styles.base,
+          { minHeight },
+          look.background ? { backgroundColor: colors[look.background] } : null,
+          look.border
+            ? {
+                borderWidth: borderWidth.hairline,
+                borderColor: colors[look.border],
+                borderStyle: look.dashed ? 'dashed' : 'solid',
+              }
+            : null,
+          pressed && variant !== 'quiet' ? { transform: [{ scale: PRESSED_SCALE }] } : null,
+          showFocus ? focusRingStyle() : null,
+          style,
+        ];
+      }}
+    >
+      {({ pressed: touching }) => {
+        const pressed = !disabled && (touching || previewState === 'pressed');
+        const look = lookFor(variant, disabled, pressed);
+        return (
+          <>
+            {pressed && variant === 'primary' ? (
+              <View pointerEvents="none" style={styles.pressedOverlay} />
+            ) : null}
+            {icon ? <Icon icon={icon} size="inline" color={look.content} /> : null}
+            <Text weight="semibold" color={look.content} style={styles.label}>
+              {label}
+            </Text>
+          </>
+        );
+      }}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    paddingHorizontal: space[5],
+    paddingVertical: space[3],
+    borderRadius: radii.button,
+  },
+  pressedOverlay: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radii.button,
+    backgroundColor: colors.pressedOverlay,
+  },
+  label: {
+    flexShrink: 1,
+    textAlign: 'center',
+  },
+});
