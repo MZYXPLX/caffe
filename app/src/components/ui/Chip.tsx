@@ -1,14 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import {
-  borderWidth,
-  colors,
-  focusRing,
-  radii,
-  space,
-  tapTarget,
-  type ColorToken,
-} from '../../theme';
+import { borderWidth, colors, radii, space, tapTarget, type ColorToken } from '../../theme';
 import { focusRingStyle, useFocusRing } from './focus';
 import { Text } from './Text';
 
@@ -57,7 +49,7 @@ export function FilterChip({
         style={[
           styles.chip,
           { backgroundColor: colors[selected ? onFill : 'surfaceInner'] },
-          showFocus ? focusRingStyle(focusRing.chipOffset) : null,
+          showFocus ? focusRingStyle() : null,
         ]}
       >
         <Text

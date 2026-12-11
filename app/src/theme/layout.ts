@@ -71,11 +71,13 @@ export const borderWidth = {
   strong: 2,
 } as const;
 
-/** Keyboard focus: a 2px ring in the text colour, 3px out from buttons and 2px out from chips. */
+/**
+ * Keyboard focus: a 2px ring in the text colour, drawn directly on the outer edge with no gap.
+ * The owner chose this over the canvas, which shows the ring 3px out (12 Dec 2026).
+ */
 export const focusRing = {
   width: 2,
-  offset: 3,
-  chipOffset: 2,
+  offset: 0,
   color: 'text',
 } as const;
 

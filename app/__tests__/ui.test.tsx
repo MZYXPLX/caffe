@@ -170,12 +170,12 @@ describe('Button', () => {
     expect(screen.getByRole('button')).toHaveStyle({ transform: [{ scale: 0.98 }] });
   });
 
-  it('shows a 2px text-colour focus ring 3px out', async () => {
+  it('shows a 2px text-colour focus ring on the edge, with no gap', async () => {
     await render(<Button label="Go" previewState="focus" />);
     expect(screen.getByRole('button')).toHaveStyle({
       outlineWidth: 2,
       outlineColor: colors.text,
-      outlineOffset: 3,
+      outlineOffset: 0,
     });
   });
 
@@ -228,12 +228,12 @@ describe('FilterChip', () => {
     expect(screen.getByRole('button', { name: 'My cards' })).toBeDisabled();
   });
 
-  it('shows a focus ring 2px out', async () => {
+  it('shows a focus ring on the edge, with no gap', async () => {
     await render(<FilterChip label="Events" selected={false} previewState="focus" testID="chip" />);
     expect(screen.getByTestId('chip-visual')).toHaveStyle({
       outlineWidth: 2,
       outlineColor: colors.text,
-      outlineOffset: 2,
+      outlineOffset: 0,
     });
   });
 });
