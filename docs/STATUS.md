@@ -1,20 +1,20 @@
 # Status
 
-Last updated: 10 Dec 2026
+Last updated: 12 Dec 2026
 
 Keep this page short and true. Only the PM session edits it; workers log their work in `SESSIONS.md`.
 
 ## Where we are
 
 - **Phase:** Phase 1 build has started. The app scaffold (M0a) exists in `app/`, with CI building a debug Android APK.
-- **Current milestone:** M0 Setup and decisions, in progress. M0a merged; M0b prompted.
+- **Current milestone:** M0 Setup and decisions, in progress. M0a merged; M0b in review.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
 
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
-| M0b: EAS builds, Supabase dev project, per-environment app ids, install on a test phone | `m0b-eas-supabase` | 10 Dec 2026 | prompted |
+| M0b: EAS builds, Supabase dev project, per-environment app ids, install on a test phone | `m0b-eas-supabase` ([PR #2](https://github.com/MZYXPLX/caffe/pull/2)) | 10 Dec 2026 | in review |
 
 States: prompted, in review, accepted, rejected.
 
