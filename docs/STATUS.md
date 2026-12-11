@@ -7,14 +7,14 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 ## Where we are
 
 - **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M1 Design system in code, not started.
+- **Current milestone:** M1 Design system in code, in progress (M1a prompted).
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
 
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
-| None yet. Next: M1a, tokens, fonts, icons and the basic components. | none | none | not prompted |
+| M1a: tokens, fonts, icons, button, chips, card, input, starter gallery | `m1a-tokens-basics` | 12 Dec 2026 | prompted |
 
 States: prompted, in review, accepted, rejected.
 
@@ -43,7 +43,7 @@ States: prompted, in review, accepted, rejected.
 
 - **Production app id.** Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging`; prod `com.caffeapp` is a placeholder until D42, which is needed before the first Play upload (M6).
 - **Staging uses the dev database.** Only `caffe-dev` exists. Create staging and production Supabase projects before the pilot (M6).
-- **Expo template leftovers.** `app/AGENTS.md` is Expo template text with em dashes and refers to `app.json`. Delete it in M1 and move its one useful rule (read the versioned Expo docs) into CLAUDE.md. The app icons and splash are still Expo template images; replace before launch.
+- **Expo template leftovers.** `app/AGENTS.md` is Expo template text with em dashes and refers to `app.json`. Its one useful rule is now in CLAUDE.md (Architecture); M1a deletes the file. The app icons and splash are still Expo template images; replace before launch.
 - **Debug APK is arm64 only.** It will not install on an x86_64 emulator. Kept that way on purpose to stay within CI disk and time.
 
 - **Sign-in copy names SMS.** The canvas and spec sign-in and invite screens say codes and links come "by SMS". With D20 they can arrive by WhatsApp; make the copy channel-neutral when M2 and M5 build those screens.

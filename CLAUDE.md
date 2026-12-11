@@ -137,6 +137,8 @@ Every change to punches, rewards, XP or attendance runs in one database transact
 | Admin | A small Next.js web app. |
 | Monitoring | Sentry and PostHog. |
 
+Expo changes between SDK versions. Before using an Expo, EAS or React Native API, check the SDK version in `app/package.json` and read the matching docs at `https://docs.expo.dev/versions/v<major>.0.0/` rather than relying on memory. Add packages with `npx expo install`.
+
 ### Data model
 
 - `users`, `devices` (TOTP secret, push token)
