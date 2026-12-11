@@ -20,8 +20,19 @@ const NAMES: Record<AppEnv, string> = {
   prod: 'Caffe',
 };
 
-// Placeholder identifier until the store accounts exist (M0b). Open item in the M0a pull request.
-const APP_ID = 'com.caffe.dev';
+// Android package and iOS bundle id per environment, so all three can sit on one phone.
+// prod is a PLACEHOLDER: D42 (production app id) is undecided. Do not upload a prod build to
+// Google Play or the App Store with this id; the id is permanent once uploaded.
+const APP_IDS: Record<AppEnv, string> = {
+  dev: 'com.caffeapp.dev',
+  staging: 'com.caffeapp.staging',
+  prod: 'com.caffeapp',
+};
+
+const APP_ID = APP_IDS[appEnv];
+
+// EAS project on the owner's Expo account. Not a secret.
+const EAS_PROJECT_ID = 'fedb606a-eb6a-480b-a343-263047b62a05';
 
 // Same value as `bg` in src/theme/colors.ts. Native config cannot import the theme module.
 const BG = '#090C10';
@@ -30,6 +41,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: NAMES[appEnv],
   slug: 'caffe',
+  owner: 'mzyxplx',
   scheme: 'caffe',
   version: '0.1.0',
   orientation: 'portrait',
@@ -59,5 +71,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     appEnv,
+    eas: {
+      projectId: EAS_PROJECT_ID,
+    },
   },
 });
