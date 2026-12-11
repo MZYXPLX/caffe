@@ -166,7 +166,7 @@ The app is dark only in Phase 1: an isometric night map where each café is a gl
 | line | `#384048` | Map grid, dividers, input edges |
 | text | `#F3F5F6` | Main text |
 | text-muted | `#8B96A0` | Secondary text |
-| pink | `#FF7ABF` | Punch cards, rewards, the route to a café, and the check-in pass timer. Nothing else. |
+| pink | `#FF7ABF` | Punch cards, rewards, the walking route to a café, and the check-in pass timer. Nothing else. |
 | cyan | `#74E4DF` | Cafés, ratings, ranks, reviews. Nothing else. |
 | lime | `#DAF77F` | XP, leaderboard, challenges. Nothing else. |
 | action | `#BD4B2D` | The one primary button on a screen (white text), the active tab's icon and the staff mode band |
@@ -189,8 +189,8 @@ Pink means you hold a card there, lime means the café counts toward an active c
 - Use tabular figures for numbers in columns, codes and timers.
 
 ### Shape and space
-- **Radii:** cards and sheets 24px, inner boxes 16px, buttons 16px, chips 10px. Nothing pill-shaped.
-- **Borders:** cards, list rows, inputs and secondary buttons have a 1px `line` border. A card can take its accent colour as a 1px or 2px border to show state, such as the reward-ready card, your own leaderboard row or an active challenge.
+- **Radii:** cards and sheets 24px, inner boxes 16px, buttons 16px, chips 10px. Small parts: toggles 14, the segment inside a switch 13, icon tiles 12, progress bars and the sheet handle 2 to 4. Nothing pill-shaped.
+- **Borders:** check-in, leaderboard, list and staff cards have a 1px `line` border; Home, café, community and event cards have none. Inputs and secondary buttons have a 1px `line` border. A card can take its accent colour as its border to show state, such as the reward-ready card, your own leaderboard row or an active challenge.
 - **Spacing:** a 4px grid with a 20px screen gutter, 16px on screens 360px wide or narrower.
 - **Tap targets:** at least 48px, and 56px in staff mode.
 - **Icons:** a 1.5px outline set, Lucide style.

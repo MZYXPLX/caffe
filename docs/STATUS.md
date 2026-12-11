@@ -7,14 +7,14 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 ## Where we are
 
 - **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M1 Design system in code, in progress (M1a in review).
+- **Current milestone:** M1 Design system in code, in progress (M1a merged, M1b next).
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
 
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
-| M1a: tokens, fonts, icons, button, chips, card, input, starter gallery | `m1a-tokens-basics` ([PR #3](https://github.com/MZYXPLX/caffe/pull/3)) | 12 Dec 2026 | in review |
+| M1a: tokens, fonts, icons, button, chips, card, input, starter gallery | `m1a-tokens-basics` ([PR #3](https://github.com/MZYXPLX/caffe/pull/3)) | 12 Dec 2026 | accepted, merged 12 Dec 2026 |
 
 States: prompted, in review, accepted, rejected.
 
@@ -26,12 +26,13 @@ States: prompted, in review, accepted, rejected.
 - 16-milestone plan, about 25 weeks.
 - M0a: Expo app scaffold (SDK 58, TypeScript strict, Expo Router), dev, staging and prod environments, lint, typecheck, tests, and CI that builds a debug APK for arm64-v8a. Accepted 10 Dec 2026.
 - M0b: per-environment app ids, EAS project and build profiles, Supabase `caffe-dev` (Mumbai) with PostGIS, Supabase client and a dev and staging status line. Owner installed the staging build and saw "server reachable". Accepted and merged 12 Dec 2026. **M0 done.**
+- M1a: colour, spacing and type tokens, Lora and Atkinson fonts, Lucide icons, button, chip, card and input, and a starter gallery at `/gallery` (dev and staging only). Canvas re-exported (version `1797029525-7739`) and design rules matched to it (D43). Accepted and merged 12 Dec 2026.
 
 ## Next
 
 1. Defaults needed up to M8 are all confirmed (D20 to D24). Next to settle: D25 (map, M7) and D26 (café pricing, pilot).
 2. Fix the canvas loose ends listed below in Claude Design, then re-export `design/canvas/`.
-3. M1 in two steps: M1a tokens, fonts, icons and basic components (button, chip, card, input); M1b sheet, tab bar, mini punch row, hut, community mark, QR, stepper and the gallery screen (M1 exit check). M1a also deletes `app/AGENTS.md`.
+3. M1b: sheet, tab bar, mini punch row, hut, community mark, QR, stepper and the full gallery (M1 exit check). Include the on-phone largest-font check and a fix for long headline words breaking at 200% text on 360px wide.
 
 ## Known issues
 
