@@ -7,14 +7,14 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 ## Where we are
 
 - **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M1 Design system in code, in progress (M1a prompted).
+- **Current milestone:** M1 Design system in code, in progress (M1a in review).
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
 
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
-| M1a: tokens, fonts, icons, button, chips, card, input, starter gallery | `m1a-tokens-basics` | 12 Dec 2026 | prompted |
+| M1a: tokens, fonts, icons, button, chips, card, input, starter gallery | `m1a-tokens-basics` ([PR #3](https://github.com/MZYXPLX/caffe/pull/3)) | 12 Dec 2026 | in review |
 
 States: prompted, in review, accepted, rejected.
 
