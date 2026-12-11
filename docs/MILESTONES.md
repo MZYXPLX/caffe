@@ -4,7 +4,7 @@ Sixteen milestones, about 25 weeks for one developer. A milestone is done only w
 
 Weeks count from the start of M0. Overlapping milestones (for example the pilot and the map) run in parallel.
 
-- [ ] **M0 Setup and decisions** (week 1): accounts (Apple, Google Play, Supabase, SMS provider), repo, Expo app, environments, CI. Settle the decisions due at M0 to M2.
+- [x] **M0 Setup and decisions** (done 12 Dec 2026) (week 1): accounts (Apple, Google Play, Supabase, SMS provider), repo, Expo app, environments, CI. Settle the decisions due at M0 to M2.
   *Exit: the app builds on CI and installs on a test phone.*
 - [ ] **M1 Design system in code** (week 2): tokens, fonts, icons, and core components (button, chip, card, sheet, tab bar, mini punch row, hut, community mark, QR, inputs, stepper).
   *Exit: a gallery screen matches the tokens.*

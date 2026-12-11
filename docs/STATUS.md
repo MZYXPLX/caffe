@@ -6,15 +6,15 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 
 ## Where we are
 
-- **Phase:** Phase 1 build has started. The app scaffold (M0a) exists in `app/`, with CI building a debug Android APK.
-- **Current milestone:** M0 Setup and decisions, in progress. M0a merged; M0b in review.
+- **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
+- **Current milestone:** M1 Design system in code, not started.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
 
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
-| M0b: EAS builds, Supabase dev project, per-environment app ids, install on a test phone | `m0b-eas-supabase` ([PR #2](https://github.com/MZYXPLX/caffe/pull/2)) | 10 Dec 2026 | in review |
+| None yet. Next: M1a, tokens, fonts, icons and the basic components. | none | none | not prompted |
 
 States: prompted, in review, accepted, rejected.
 
@@ -25,12 +25,13 @@ States: prompted, in review, accepted, rejected.
 - Build spec rebuilt to match the canvas, with the full communities flow.
 - 16-milestone plan, about 25 weeks.
 - M0a: Expo app scaffold (SDK 58, TypeScript strict, Expo Router), dev, staging and prod environments, lint, typecheck, tests, and CI that builds a debug APK for arm64-v8a. Accepted 10 Dec 2026.
+- M0b: per-environment app ids, EAS project and build profiles, Supabase `caffe-dev` (Mumbai) with PostGIS, Supabase client and a dev and staging status line. Owner installed the staging build and saw "server reachable". Accepted and merged 12 Dec 2026. **M0 done.**
 
 ## Next
 
 1. Defaults needed up to M8 are all confirmed (D20 to D24). Next to settle: D25 (map, M7) and D26 (café pricing, pilot).
 2. Fix the canvas loose ends listed below in Claude Design, then re-export `design/canvas/`.
-3. M0b: owner creates accounts (Expo, Supabase and Google Play first; Apple and SMS can follow). A worker then wires EAS builds and Supabase environments, gives each environment its own app id, and the owner installs the app on a test phone to pass the M0 exit check.
+3. M1 in two steps: M1a tokens, fonts, icons and basic components (button, chip, card, input); M1b sheet, tab bar, mini punch row, hut, community mark, QR, stepper and the gallery screen (M1 exit check). M1a also deletes `app/AGENTS.md`.
 
 ## Known issues
 
@@ -40,7 +41,8 @@ States: prompted, in review, accepted, rejected.
 - **Example data.** The community board on the canvas lists Margin Notes events at Grove Coffee and Oakline, while its page says it meets at Juniper. Invented data only; no rule is affected.
 - **File name.** The people leaderboard board is stored as `Club.dc.html`. The name is internal; "club" must not appear in app copy.
 
-- **App id placeholder.** All three environments use `com.caffe.dev`. Set real, per-environment ids in M0b; this needs the domain or brand id from the owner.
+- **Production app id.** Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging`; prod `com.caffeapp` is a placeholder until D42, which is needed before the first Play upload (M6).
+- **Staging uses the dev database.** Only `caffe-dev` exists. Create staging and production Supabase projects before the pilot (M6).
 - **Expo template leftovers.** `app/AGENTS.md` is Expo template text with em dashes and refers to `app.json`. Delete it in M1 and move its one useful rule (read the versioned Expo docs) into CLAUDE.md. The app icons and splash are still Expo template images; replace before launch.
 - **Debug APK is arm64 only.** It will not install on an x86_64 emulator. Kept that way on purpose to stay within CI disk and time.
 
@@ -56,6 +58,6 @@ Keep this to the few risks that could change the plan. If one does, record the r
 
 ## Blocked on the owner
 
-- Creating the M0b accounts.
+- Google Play Console account ($25, needed by M6), Apple Developer account (later), Meta business verification for WhatsApp (needed by M2).
 - Collaborators: hadihssn invited with write access on 10 Dec 2026. Add others as needed. Main is not protected (needs GitHub Pro; owner chose the free plan), so "only the owner merges" is by agreement: collaborators must not merge.
 - Whether to delete the unused "CafeXP" canvas and the empty "Kaafi Design System" artifact on claude.ai.
