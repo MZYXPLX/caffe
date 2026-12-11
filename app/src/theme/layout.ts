@@ -72,12 +72,15 @@ export const borderWidth = {
 } as const;
 
 /**
- * Keyboard focus: a 2px ring in the text colour, drawn directly on the outer edge with no gap.
- * The owner chose this over the canvas, which shows the ring 3px out (12 Dec 2026).
+ * Keyboard focus: a 2px ring drawn on the edge with no gap (canvas Components, 12 Dec 2026).
+ * On a bordered control it sits over the 1px border; on a borderless one it starts at the edge.
+ * Text colour, except on destructive buttons, where the canvas draws it in danger.
  */
 export const focusRing = {
   width: 2,
   offset: 0,
+  /** Over a 1px border. */
+  onBorderOffset: -1,
   color: 'text',
 } as const;
 

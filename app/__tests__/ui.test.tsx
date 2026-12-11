@@ -170,13 +170,47 @@ describe('Button', () => {
     expect(screen.getByRole('button')).toHaveStyle({ transform: [{ scale: 0.98 }] });
   });
 
-  it('shows a 2px text-colour focus ring on the edge, with no gap', async () => {
-    await render(<Button label="Go" previewState="focus" />);
+  it('draws the focus ring over the 1px border on bordered buttons, with no gap', async () => {
+    await render(
+      <>
+        <Button label="Primary" previewState="focus" />
+        <Button label="Secondary" variant="secondary" previewState="focus" />
+      </>,
+    );
+    for (const name of ['Primary', 'Secondary']) {
+      expect(screen.getByRole('button', { name })).toHaveStyle({
+        outlineWidth: 2,
+        outlineColor: colors.text,
+        outlineOffset: -1,
+      });
+    }
+  });
+
+  it('starts the focus ring at the edge of a quiet button', async () => {
+    await render(<Button label="Go" variant="quiet" previewState="focus" />);
+    expect(screen.getByRole('button')).toHaveStyle({ outlineWidth: 2, outlineOffset: 0 });
+  });
+
+  it('draws the destructive focus ring in danger', async () => {
+    await render(<Button label="Delete my data" variant="destructive" previewState="focus" />);
     expect(screen.getByRole('button')).toHaveStyle({
-      outlineWidth: 2,
-      outlineColor: colors.text,
-      outlineOffset: 0,
+      outlineColor: colors.danger,
+      outlineOffset: -1,
     });
+  });
+
+  it('borders the primary button 1px in its own colour, not when disabled', async () => {
+    await render(
+      <>
+        <Button label="Primary" />
+        <Button label="Off" disabled />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Primary' })).toHaveStyle({
+      borderWidth: 1,
+      borderColor: colors.action,
+    });
+    expect(flat(screen.getByRole('button', { name: 'Off' })).borderWidth).toBeUndefined();
   });
 
   it('shows the focus ring on keyboard focus', async () => {

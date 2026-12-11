@@ -54,7 +54,8 @@ function lookFor(variant: ButtonVariant, disabled: boolean, pressed: boolean): L
   }
   switch (variant) {
     case 'primary':
-      return { background: 'action', content: 'onAction' };
+      // Bordered in its own colour so it matches the bordered secondary buttons (canvas).
+      return { background: 'action', border: 'action', content: 'onAction' };
     case 'secondary':
       return { background: pressed ? 'surfaceInner' : undefined, border: 'line', content: 'text' };
     case 'quiet':
@@ -110,7 +111,12 @@ export function Button({
               }
             : null,
           pressed && variant !== 'quiet' ? { transform: [{ scale: PRESSED_SCALE }] } : null,
-          showFocus ? focusRingStyle() : null,
+          showFocus
+            ? focusRingStyle({
+                onBorder: Boolean(look.border),
+                color: variant === 'destructive' ? 'danger' : 'text',
+              })
+            : null,
           style,
         ];
       }}

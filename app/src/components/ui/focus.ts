@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ViewStyle } from 'react-native';
 
-import { colors, focusRing } from '../../theme';
+import { colors, focusRing, type ColorToken } from '../../theme';
 
 /** Shown on a component while the gallery wants to show a state it cannot hold on its own. */
 export type PreviewState = 'pressed' | 'focus';
@@ -18,12 +18,15 @@ export function useFocusRing() {
   };
 }
 
-/** The 2px text-colour ring. */
-export function focusRingStyle(offset: number = focusRing.offset): ViewStyle {
+/** The 2px focus ring. Pass `onBorder` for controls with a 1px border, so the ring covers it. */
+export function focusRingStyle({
+  onBorder = false,
+  color = focusRing.color,
+}: { onBorder?: boolean; color?: ColorToken } = {}): ViewStyle {
   return {
     outlineWidth: focusRing.width,
     outlineStyle: 'solid',
-    outlineColor: colors[focusRing.color],
-    outlineOffset: offset,
+    outlineColor: colors[color],
+    outlineOffset: onBorder ? focusRing.onBorderOffset : focusRing.offset,
   };
 }
