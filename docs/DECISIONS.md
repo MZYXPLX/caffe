@@ -15,6 +15,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
 | D6 | Visual direction: the owner's neon isometric night map, with each café as a glowing glass hut. Earlier directions (Kashi tiles, sketch, pixel art, 2.5D road) are dropped. | Oct 2026 |
 | D7 | "Caffe app design" is the design canvas carried forward. | Oct 2026 |
+| D43 | Design rules in CLAUDE.md and the spec follow the design canvas: cards and list rows have a 1px line border (accent border for state); pink also marks the check-in pass timer; orange also marks the staff band; the active tab is an orange icon with a white label, not filled; extra type sizes 18, 22 and 24; gutter 16px at 360px wide or narrower. | 12 Dec 2026 |
 | D40 | Group orders: the payer is scanned for all the drinks, or each friend with the app is scanned for their own. No shared-order feature in Phase 1. | 10 Dec 2026 |
 | D23 | Drinks per scan: up to 20 by default, set per café, so one scan covers a group order. Scans over 10 drinks are flagged for the Caffe team. XP still counts only 3 drinks per café per day (D24). | 10 Dec 2026 |
 | D24 | XP per drink: 10 XP per drink, at most 3 drinks and 2 check-ins per café per day count toward XP; +40 XP for a first visit to a new café. | 10 Dec 2026 |

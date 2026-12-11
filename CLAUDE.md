@@ -166,10 +166,10 @@ The app is dark only in Phase 1: an isometric night map where each café is a gl
 | line | `#384048` | Map grid, dividers, input edges |
 | text | `#F3F5F6` | Main text |
 | text-muted | `#8B96A0` | Secondary text |
-| pink | `#FF7ABF` | Punch cards, rewards, the route to a café. Nothing else. |
+| pink | `#FF7ABF` | Punch cards, rewards, the route to a café, and the check-in pass timer. Nothing else. |
 | cyan | `#74E4DF` | Cafés, ratings, ranks, reviews. Nothing else. |
 | lime | `#DAF77F` | XP, leaderboard, challenges. Nothing else. |
-| action | `#BD4B2D` | The one primary button on a screen and the active tab, with white text |
+| action | `#BD4B2D` | The one primary button on a screen (white text), the active tab's icon and the staff mode band |
 | caution | `#F2B66D` | Closing soon, reward expiring |
 | danger | `#FF8F8F` | Errors and destructive actions |
 | open | `#61B8B2` on `#29342D` | The "Open" chip |
@@ -185,17 +185,18 @@ Pink means you hold a card there, lime means the café counts toward an active c
 ### Type
 - **Lora 500** for headings: screen headline 34/40, café name 30/36, section title 20/26.
 - **Atkinson Hyperlegible Next** for everything else: body 16/24, small 14/20, labels 13/18.
+- **Extra sizes from the design canvas:** top bar title 18/24, codes and profile initials 24, stepper numbers and map café labels 22/28, tab labels 12.
 - Use tabular figures for numbers in columns, codes and timers.
 
 ### Shape and space
 - **Radii:** cards and sheets 24px, inner boxes 16px, buttons 16px, chips 10px. Nothing pill-shaped.
-- **Borders:** cards have no border, except inputs, secondary buttons, the reward-ready card and your own leaderboard row.
-- **Spacing:** a 4px grid with a 20px screen gutter.
+- **Borders:** cards, list rows, inputs and secondary buttons have a 1px `line` border. A card can take its accent colour as a 1px or 2px border to show state, such as the reward-ready card, your own leaderboard row or an active challenge.
+- **Spacing:** a 4px grid with a 20px screen gutter, 16px on screens 360px wide or narrower.
 - **Tap targets:** at least 48px, and 56px in staff mode.
 - **Icons:** a 1.5px outline set, Lucide style.
 
 ### Navigation
-- **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px.
+- **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon is `action` orange and its label is `text` white at weight 600. Inactive tabs are `text-muted`.
 - **Explore filters:** Open now, My cards, Events.
 - **Leaderboard switch:** People, Communities, Challenges.
 - **Staff mode** has no tab bar and an orange band showing "Staff mode" and the café name.
@@ -256,6 +257,6 @@ Several sessions and people work from this repo, so the record has to stay true.
 - **A milestone exit check passes and the owner accepts:** tick it in `docs/MILESTONES.md` with the date.
 
 ### Anyone
-- **The canvas changes:** re-export its `project/` files into `design/canvas/` and note the canvas version in `design/README.md`.
+- **The canvas changes:** re-export its `project/` files into `design/canvas/` and note the canvas version in `design/README.md`. Then compare the canvas with the design rules here (colours and their meanings, borders, type sizes, spacing, navigation) and update the rules in the same commit before the next task starts.
 - **A rule changes:** change it here and in `spec/index.html` in the same commit, so they never disagree.
 - Move anything superseded into `archive/` with a line in `archive/README.md`; do not delete history.
