@@ -18,7 +18,7 @@
   </header>
 
   <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 20px;">
-    <div style="display: flex; justify-content: space-between; align-items: baseline;"><h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Buttons</h2><span style="font-size: 13px; color: #8B96A0;">Height 56 (48 for secondary actions in lists, 64 in staff mode) · radius 16 · label 16/600</span></div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline;"><h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Buttons</h2><span style="font-size: 13px; color: #8B96A0;">Height 56 (48 for quiet buttons and secondary actions in lists, 64 in staff mode) · radius 16 · label 16/600</span></div>
     <div style="display: grid; grid-template-columns: 140px repeat(4, minmax(0, 1fr)); gap: 16px; align-items: center; font-size: 13px; color: #8B96A0;">
       <span></span><span>Default</span><span>Pressed</span><span>Focus</span><span>Disabled</span>
       <span style="color: #F3F5F6; font-weight: 600;">Primary</span>
@@ -42,7 +42,7 @@
       <button type="button" style="min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #FF8F8F; border-radius: 16px; background: transparent; outline: 2px solid #FF8F8F; outline-offset: -1px; color: #FF8F8F; font-size: 16px; font-weight: 600;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF8F8F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Delete my data</button>
       <button type="button" disabled="" style="min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px dashed #384048; border-radius: 16px; background: transparent; color: #8B96A0; font-size: 16px; font-weight: 600;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Delete my data</button>
     </div>
-    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">One primary per screen, filled with action and bordered 1px in the same colour so it matches the height of bordered secondary buttons. Pressed darkens by the background colour at 22% and scales to 98%. Focus is a 2px ring in the text colour, drawn on the button edge over its border, with no gap.</p>
+    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">One primary per screen, filled with action and bordered 1px in the same colour so it matches the height of bordered secondary buttons. Pressed: the primary darkens by the background colour at 22% and scales to 98%; secondary and destructive fill with surface-inner and scale to 98%; quiet fills with surface-inner. Focus is a 2px ring on the button edge, over the border, with no gap: text #F3F5F6 on most buttons, danger #FF8F8F on destructive ones. Disabled: the primary turns surface-inner with muted text; secondary and destructive get a dashed line border.</p>
   </section>
 
   <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;">
@@ -143,7 +143,7 @@
       <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Toast</h2>
       <div role="status" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #161C22; border: 1px solid #FF7ABF;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF7ABF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span style="font-size: 14px; line-height: 20px; font-weight: 600;">2 punches added at Grove Coffee</span></div>
       <div role="alert" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #161C22; border: 1px solid #FF8F8F;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8F8F" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5M12 16.5h.01"></path></svg><span style="flex: 1; font-size: 14px; line-height: 20px;">No connection. Punches will be added when you are back online.</span></div>
-      <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Sits 16 above the tab bar, 4 seconds. Border takes the feature colour.</span>
+      <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Sits 16 above the tab bar, 4 seconds. Border takes the feature colour, or danger for errors.</span>
     </section>
   </div>
 
@@ -219,7 +219,7 @@
         <div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-size: 13px; color: #8B96A0;">Tab bar · Wallet active</span><dc-import name="TabBar" active="wallet" hint-size="390px,84px"></dc-import></div>
         <div style="display: flex; flex-direction: column; gap: 6px;"><span style="font-size: 13px; color: #8B96A0;">Tab bar · Leaderboard active</span><dc-import name="TabBar" active="leaderboard" hint-size="390px,84px"></dc-import></div>
       </div>
-      <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Active tab: icon in action orange (3.5:1, a graphic) with the label in text colour at 600, so the label keeps 4.5:1. Inactive tabs are text-muted.</span>
+      <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Active tab: icon in action orange (3.4:1, a graphic) with the label in text colour at 600, so the label keeps 4.5:1. Inactive tabs are text-muted.</span>
     </section>
 
     <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 12px;">

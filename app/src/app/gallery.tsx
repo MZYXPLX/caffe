@@ -111,10 +111,10 @@ const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'line', use: 'Grid, input edges' },
   { token: 'text', use: 'Main text' },
   { token: 'textMuted', use: 'Secondary text' },
-  { token: 'pink', use: 'Punch cards, rewards' },
+  { token: 'pink', use: 'Punch cards, rewards, check-in timer, route' },
   { token: 'cyan', use: 'Cafés, ratings, reviews' },
-  { token: 'lime', use: 'XP, leaderboard' },
-  { token: 'action', use: 'One primary button' },
+  { token: 'lime', use: 'XP, leaderboard, challenges' },
+  { token: 'action', use: 'Primary button, active tab, staff band' },
   { token: 'caution', use: 'Closing soon' },
   { token: 'cautionBg', use: 'Closing soon chip fill' },
   { token: 'danger', use: 'Errors, destructive' },
@@ -236,7 +236,7 @@ function Buttons() {
   return (
     <Section
       title="Buttons"
-      note="Height 56, 48 for quiet and list actions, 64 in staff mode. Radius 16. One primary per screen."
+      note="Height 56, 48 for quiet buttons and secondary actions in lists, 64 in staff mode. Radius 16. One primary per screen."
     >
       {BUTTONS.map(({ variant, label, disabledLabel }) => {
         const icon = variant === 'destructive' ? Trash2 : undefined;
@@ -324,7 +324,7 @@ function Cards() {
   return (
     <Section
       title="Card and inner box"
-      note="Card: surface, radius 24, no border. Inner box: radius 16."
+      note="Card: surface, radius 24. Check-in, leaderboard, list and staff cards add a 1px line; Home, café, community and event cards have none. Inner box: radius 16."
     >
       <Card>
         <Heading level="section">Grove Coffee</Heading>
@@ -345,6 +345,9 @@ function Cards() {
       </Card>
       <Card padding="compact">
         <Body>Compact card, 16 padding.</Body>
+      </Card>
+      <Card bordered>
+        <Body>Bordered card, for check-in, leaderboard, list and staff cards.</Body>
       </Card>
     </Section>
   );

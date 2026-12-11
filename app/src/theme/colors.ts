@@ -2,10 +2,11 @@
 // (design/canvas/Main.dc.html). Every colour in the app comes from here; nothing else in
 // src/ may write a colour literal.
 //
-// Each accent means one thing only:
-//   pink  punch cards, punches, rewards, the route to a café
-//   cyan  cafés, ratings, ranks, reviews
-//   lime  XP, leaderboard, challenges
+// Each accent means one thing only (canvas "Design tokens"):
+//   pink    punch cards, punches, rewards, the check-in timer and the walking route
+//   cyan    cafés, ratings, ranks, reviews
+//   lime    XP, leaderboard, challenges
+//   action  the one primary button, the active tab icon, the staff mode band
 // Punches and XP are separate currencies: never swap their colours.
 export const colors = {
   /** Screens and the map. */
@@ -24,14 +25,14 @@ export const colors = {
   /** Secondary text. 5.7:1 on surface, 4.8:1 on surface-inner. */
   textMuted: '#8B96A0',
 
-  /** Punch cards, punches, rewards, the route to a café. Nothing else. */
+  /** Punch cards, punches, rewards, the check-in timer and the walking route. Nothing else. */
   pink: '#FF7ABF',
-  /** Cafés, ratings, ranks, reviews. Nothing else. */
+  /** Cafés, ratings, ranks, reviews. Nothing else. 13.0:1 for bg text on a cyan fill. */
   cyan: '#74E4DF',
   /** XP, leaderboard, challenges. Nothing else. */
   lime: '#DAF77F',
 
-  /** The one primary button on a screen and the active tab. */
+  /** The one primary button on a screen, the active tab icon and the staff mode band. */
   action: '#BD4B2D',
   /** Text and icons on `action`. 5.0:1. */
   onAction: '#FFFFFF',
@@ -40,13 +41,13 @@ export const colors = {
 
   /** Closing soon, reward expiring. */
   caution: '#F2B66D',
-  /** Fill behind `caution` text in the Closing soon chip (canvas "closing", added). 7.4:1. */
+  /** Fill behind `caution` text in the Closing soon chip (canvas "closing", added). 7.3:1. */
   cautionBg: '#3A2E1F',
-  /** Errors and destructive actions. Always icon plus words. */
+  /** Errors and destructive actions. Always icon plus words. 8.9:1 on surface. */
   danger: '#FF8F8F',
   /** Text of the Open chip. */
   open: '#61B8B2',
-  /** Fill of the Open chip. 5.6:1 with `open`. */
+  /** Fill of the Open chip. 5.5:1 with `open`. */
   openBg: '#29342D',
 
   /** bg at 72% behind dialogs in staff mode (canvas "scrim", added). */

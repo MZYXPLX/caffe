@@ -308,6 +308,11 @@ describe('Card and InnerBox', () => {
     expect(screen.getByText('Inside')).toBeOnTheScreen();
   });
 
+  it('bordered card adds a 1px line', async () => {
+    await render(<Card testID="card" bordered />);
+    expect(screen.getByTestId('card')).toHaveStyle({ borderWidth: 1, borderColor: colors.line });
+  });
+
   it('inner box is surface-inner, radius 16, no border', async () => {
     await render(<InnerBox testID="box" />);
     const style = flat(screen.getByTestId('box'));

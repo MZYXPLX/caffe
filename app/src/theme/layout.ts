@@ -36,6 +36,15 @@ export const radii = {
   button: 16,
   /** Chips and map labels. */
   chip: 10,
+  /** Toggles. */
+  toggle: 14,
+  /** The segment inside a switch. */
+  switchSegment: 13,
+  /** Icon tiles. */
+  iconTile: 12,
+  /** Progress bars and the sheet handle: 2 to 4 on the canvas, by the bar's thickness. */
+  bar: 4,
+  barThin: 2,
 } as const;
 
 export const MAX_RADIUS = radii.card;
