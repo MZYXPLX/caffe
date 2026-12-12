@@ -95,3 +95,90 @@ export const focusRing = {
 
 /** Pressed buttons scale to 98% (canvas). */
 export const PRESSED_SCALE = 0.98;
+
+/**
+ * Round parts (punch dots, community marks) are circles, not pills: a circle's radius is half
+ * its size. Use this rather than a radius literal.
+ */
+export function circle(size: number): number {
+  return size / 2;
+}
+
+/** Opacity steps used on the canvas. */
+export const opacity = {
+  /** A disabled stepper button (canvas Components, Stepper). */
+  disabled: 0.4,
+  /** A community mark for an event later this week (canvas CommunityMark, "dim"). */
+  later: 0.5,
+  /** An expired check-in code (canvas QR, "dim"). */
+  expired: 0.12,
+} as const;
+
+/** The one shadow: a sheet over the map, 0 -12 32, black at 50% (canvas tokens, Elevation). */
+export const sheetShadow = '0px -12px 32px rgba(0, 0, 0, 0.5)';
+
+/** Bottom sheet sizes from the canvas (CafeSheet, MapKit). */
+export const sheet = {
+  /** The peek shows about 40% of the screen with the map still visible above it. */
+  peekFraction: 0.4,
+  /** Gap kept above the sheet when it is fully open. */
+  fullTopGap: 8,
+  handleWidth: 36,
+  handleHeight: 4,
+  /** Visible area around the handle (canvas 64 by 20); the touch area is extended to 48. */
+  handleAreaWidth: 64,
+  handleAreaHeight: 20,
+  /** Snap animation, 280 ms ease out (canvas tokens, Motion). */
+  snapMs: 280,
+} as const;
+
+/** Punch dots in the mini punch row: 12 across, 6 apart (canvas MiniPunchRow). */
+export const punchDot = {
+  size: 12,
+  gap: 6,
+  /** Wraps after 8 dots, so a 12-slot card shows as 8 and 4. */
+  maxRowWidth: 138,
+} as const;
+
+/** Community mark sizes on the canvas: 32 floating on the map, 40 in lists, 72 on a page. */
+export const communityMarkSize = {
+  map: 32,
+  list: 40,
+  page: 72,
+} as const;
+
+/** Tab bar: tabs at least 56 tall (canvas TabBar). */
+export const tabBar = {
+  tabMinHeight: 56,
+  paddingTop: 6,
+  /**
+   * Labels stay at 12 at every system font size, as iOS and Android tab bars do: five words
+   * like "Communities" only just fit in 72 per tab on a 360 screen. The icon and the tab's
+   * spoken name carry the meaning.
+   */
+  maxLabelScale: 1,
+  /** A hair tighter, so "Communities" at 600 (72.8 wide) fits a 72 tab at 360. */
+  labelLetterSpacing: -0.1,
+} as const;
+
+/** Staff band: 56 tall under the status bar (canvas Components, Navigation). */
+export const STAFF_BAND_HEIGHT = 56;
+
+/** Check-in pass timer bar: 6 tall, radius 3 (canvas CheckInPass). */
+export const timerBar = {
+  height: 6,
+  radius: 3,
+} as const;
+
+/** Glass hut: drawn at 96 wide by default, height 118/112 of the width (canvas Hut). */
+export const hut = {
+  defaultWidth: 96,
+  aspect: 118 / 112,
+} as const;
+
+/**
+ * Lora headlines (34) and café names (30) stop growing at 150% of their size. A single word cannot wrap at a word
+ * boundary, so at 200% a long word in a 34px headline is wider than a 360 screen and would
+ * break mid-word. Section titles and body text still scale fully.
+ */
+export const HEADING_MAX_FONT_SCALE = 1.5;

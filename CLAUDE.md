@@ -45,10 +45,16 @@ Punches and XP come from the same visit but are separate currencies. Never merge
 ### Who uses it
 
 - **Customers:** see cafés on a map, check in, collect punches, redeem rewards, review cafés, follow their season rank and challenges, and join communities and go to their events.
-- **Baristas:** use staff mode on the café's counter phone.
+- **Baristas:** use staff mode on the café's shared counter phone (D44).
+  - The counter phone is signed in once for the café by its owner. At the start of a shift a barista taps their name and enters their 4-digit PIN; the phone locks back to the name list at the end of the shift or after idle time. Every punch records the barista who gave it.
   - Scan the customer's code, set the number of drinks and confirm. That is two taps.
   - Redeem rewards and add new customers by phone number.
   - Undo the last punch within 10 minutes.
+  - A barista's PIN unlocks counter jobs only, never owner actions.
+- **Café owners:** one role, `owner`, with the same counter jobs plus owner actions: accept or decline event requests, set event perks, reply to and report reviews, and see the café's numbers.
+  - From their own phone, signed in with their own +92 number, in a "Manage café" area. No PIN.
+  - On the counter phone, with their own PIN.
+  - In Phase 1 the Caffe team adds and removes owners and baristas and sets PINs.
 - **Community organisers:** approved one by one by the Caffe team. They edit the community page, propose events, post announcements and share invite links. They never mark attendance.
 - **The Caffe team:** onboards cafés and communities one by one through an internal admin. There is no self-serve café sign-up in Phase 1.
 
@@ -142,7 +148,7 @@ Expo changes between SDK versions. Before using an Expo, EAS or React Native API
 ### Data model
 
 - `users`, `devices` (TOTP secret, push token)
-- `brands` (card slots, reward text, max drinks per scan), `cafes` (location, area, hours, photos), `cafe_staff`
+- `brands` (card slots, reward text, max drinks per scan), `cafes` (location, area, hours, photos), `cafe_staff` (role `owner` or `barista`, display name, hashed 4-digit PIN kept server-side, optional link to the person's own account)
 - `visits`: the verified event, unique on `(user_id, code_window)`; has `event_id`; drinks may be 0 only with an event
 - Append-only ledgers:
   - `punch_ledger`, with cached totals in `cards`;

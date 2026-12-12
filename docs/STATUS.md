@@ -7,7 +7,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 ## Where we are
 
 - **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M1 Design system in code, in progress (M1a merged, M1b in review).
+- **Current milestone:** M2 Accounts and cafés, in progress (M2a in review). M1 done 12 Dec 2026.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
@@ -15,7 +15,8 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | Task | Branch | Prompt issued | State |
 |---|---|---|---|
 | M1a: tokens, fonts, icons, button, chips, card, input, starter gallery | `m1a-tokens-basics` ([PR #3](https://github.com/MZYXPLX/caffe/pull/3)) | 12 Dec 2026 | accepted, merged 12 Dec 2026 |
-| M1b: sheet, tab bar, mini punch row, hut, community mark, QR, stepper, full gallery (M1 exit check) | `m1b-components-gallery` ([PR #5](https://github.com/MZYXPLX/caffe/pull/5)) | 12 Dec 2026 | in review |
+| M1b: sheet, tab bar, mini punch row, hut, community mark, QR, stepper, full gallery (M1 exit check) | `m1b-components-gallery` ([PR #5](https://github.com/MZYXPLX/caffe/pull/5)) | 12 Dec 2026 | accepted, merged 12 Dec 2026 |
+| M2a: schema for users, devices, brands, cafés, café staff and admins, with row-level security and tests | `m2a-accounts-schema` ([PR #6](https://github.com/MZYXPLX/caffe/pull/6)) | 12 Dec 2026 | in review |
 
 States: prompted, in review, accepted, rejected.
 
@@ -28,14 +29,18 @@ States: prompted, in review, accepted, rejected.
 - M0a: Expo app scaffold (SDK 58, TypeScript strict, Expo Router), dev, staging and prod environments, lint, typecheck, tests, and CI that builds a debug APK for arm64-v8a. Accepted 10 Dec 2026.
 - M0b: per-environment app ids, EAS project and build profiles, Supabase `caffe-dev` (Mumbai) with PostGIS, Supabase client and a dev and staging status line. Owner installed the staging build and saw "server reachable". Accepted and merged 12 Dec 2026. **M0 done.**
 - M1a: colour, spacing and type tokens, Lora and Atkinson fonts, Lucide icons, button, chip, card and input, and a starter gallery at `/gallery` (dev and staging only). Canvas re-exported (version `1797029525-7739`) and design rules matched to it (D43). Accepted and merged 12 Dec 2026, with a follow-up ([PR #4](https://github.com/MZYXPLX/caffe/pull/4): type sizes 18, 22, 24 and accent card borders) merged the same day.
+- M1b: sheet, tab bar and staff band, mini punch row, Skia hut, community mark, QR with timer, drinks stepper, full gallery. CI Android build fixed for Skia (swap, capped Gradle and CMake). Owner checked the gallery on a phone at the largest font: minor UI points, to fix later. Accepted and merged 12 Dec 2026. **M1 done.**
 
 ## Next
 
 1. Defaults needed up to M8 are all confirmed (D20 to D24). Next to settle: D25 (map, M7) and D26 (café pricing, pilot).
 2. Fix the canvas loose ends listed below in Claude Design, then re-export `design/canvas/`.
-3. M1b: sheet, tab bar, mini punch row, hut, community mark, QR, stepper and the full gallery (M1 exit check). Include the on-phone largest-font check and a fix for long headline words breaking at 200% text on 360px wide.
+3. M2 Accounts and cafés, in steps. WhatsApp is the primary channel for sign-in codes (D20); M2 builds on the Meta test number while business verification waits for the final business name.
 
 ## Known issues
+
+- **Stepper number size.** Rule says 22/28, canvas draws Lora 34/40. Built at 22; owner deferred minor UI points from the M1b phone check to later. Settle before M4 (staff mode).
+- **Minor UI points from the M1b phone check.** Owner noted small things to change later; ask for the list before M4.
 
 - **Bingo remnants in the canvas.** Bingo rows were removed from Phase 1, but "bingo" still appears in `Components`, `MapKit`, `Notifications`, `RewardReady`, `SignInWelcome` and `StaffScanResult`. Build from the rules, not those strings.
 - **Drinks per scan.** The canvas staff stepper goes to 10; the rule is now up to 20 (D23). Build the stepper to the café limit; update the canvas when it is next edited.
@@ -54,12 +59,12 @@ States: prompted, in review, accepted, rejected.
 
 Keep this to the few risks that could change the plan. If one does, record the response in `DECISIONS.md` and remove it here.
 
-- **Code and invite delivery.** Sign-in and counter invites go by WhatsApp first with SMS fallback (D20). WhatsApp Business API needs a verified Meta business account and approved message templates, which can take weeks: the owner should start this before M2.
+- **Code and invite delivery.** Sign-in and counter invites go by WhatsApp first with SMS fallback (D20). WhatsApp Business API needs a verified Meta business account and approved message templates, which can take weeks. Status 12 Dec 2026: Meta business portfolio created under the temporary name "Caffe"; verification not started because the business name is not final (verifying then renaming can force re-verification). M2 uses the Meta WhatsApp test number (up to 5 recipients), which needs no verification. Verification must pass before the pilot (M6).
 - **Café adoption at the counter.** The loyalty loop only works if baristas scan most orders during busy hours. The pilot (M6) tests this.
 - **Organiser follow-through.** Communities are the main draw; launch needs 8 or more running at least one event a month.
 
 ## Blocked on the owner
 
-- Google Play Console account ($25, needed by M6), Apple Developer account (later), Meta business verification for WhatsApp (needed by M2).
+- Google Play Console account ($25, needed by M6), Apple Developer account (later), Meta business verification for WhatsApp (needed by M6; waits on the final business name). WhatsApp app with test number on developers.facebook.com (needed by M2, owner setting it up 12 Dec 2026).
 - Collaborators: hadihssn invited with write access on 10 Dec 2026. Add others as needed. Main is not protected (needs GitHub Pro; owner chose the free plan), so "only the owner merges" is by agreement: collaborators must not merge.
 - Whether to delete the unused "CafeXP" canvas and the empty "Kaafi Design System" artifact on claude.ai.

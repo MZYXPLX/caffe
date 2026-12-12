@@ -1,4 +1,5 @@
-// Component gallery: every M1a component in every state. Dev and staging builds only.
+// Component gallery: every M1 token and component in every state (M1 exit check).
+// Dev and staging builds only.
 // All names and numbers here are invented examples.
 import { Redirect } from 'expo-router';
 import {
@@ -12,8 +13,8 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -30,9 +31,21 @@ import {
   StatusChip,
   Text,
   TextField,
+  TextScalePreviewContext,
   type ButtonVariant,
   type CafeStatus,
 } from '../components/ui';
+import {
+  CheckInCodes,
+  CommunityMarks,
+  Huts,
+  Navigation,
+  PunchRows,
+  SheetDemo,
+  Steppers,
+} from '../components/gallery/ComponentSections';
+import { Section, StateLabel } from '../components/gallery/shared';
+import { Borders, Radii, Spacing } from '../components/gallery/TokenSections';
 import { getAppEnv } from '../lib/appEnv';
 import {
   colors,
@@ -49,61 +62,76 @@ export default function GalleryScreen() {
   return <Gallery />;
 }
 
+/** Web only: open /gallery?text=200 to start with the 200% text preview on. */
+function initialTextScale(): number {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return 1;
+  return new URLSearchParams(window.location.search).get('text') === '200' ? 2 : 1;
+}
+
 function Gallery() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const gutter = screenGutter(width);
+  const [textScale, setTextScale] = useState(initialTextScale);
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingHorizontal: gutter,
-          paddingTop: insets.top + space[6],
-          paddingBottom: insets.bottom + space[10],
-        },
-      ]}
-    >
-      <View style={styles.intro}>
-        <Heading>Component gallery</Heading>
-        <Body color="textMuted">
-          Dev and staging builds only. Tokens and basic components in every state.
-        </Body>
-      </View>
-      <Colours />
-      <TypeScale />
-      <Icons />
-      <Buttons />
-      <Chips />
-      <Cards />
-      <Inputs />
-    </ScrollView>
+    <TextScalePreviewContext.Provider value={textScale}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingHorizontal: gutter,
+            paddingTop: insets.top + space[6],
+            paddingBottom: insets.bottom + space[10],
+          },
+        ]}
+      >
+        <View style={styles.intro}>
+          <Heading>Component gallery</Heading>
+          <Body color="textMuted">
+            Dev and staging builds only. Every token and component in every state.
+          </Body>
+          {Platform.OS === 'web' ? (
+            <View style={styles.chipRow}>
+              <FilterChip
+                label="Text 100%"
+                selected={textScale === 1}
+                onPress={() => setTextScale(1)}
+              />
+              <FilterChip
+                label="Text 200%"
+                selected={textScale === 2}
+                onPress={() => setTextScale(2)}
+              />
+            </View>
+          ) : null}
+        </View>
+        <Colours />
+        <TypeScale />
+        <Spacing />
+        <Radii />
+        <Borders />
+        <Icons />
+        <Buttons />
+        <Chips />
+        <Cards />
+        <Inputs />
+        <Navigation />
+        <SheetDemo />
+        <PunchRows />
+        <Huts />
+        <CommunityMarks />
+        <CheckInCodes />
+        <Steppers />
+      </ScrollView>
+    </TextScalePreviewContext.Provider>
   );
-}
-
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Heading level="section">{title}</Heading>
-      {note ? (
-        <Body small color="textMuted">
-          {note}
-        </Body>
-      ) : null}
-      {children}
-    </View>
-  );
-}
-
-function StateLabel({ children }: { children: string }) {
-  return <Label color="textMuted">{children}</Label>;
 }
 
 // Colours ------------------------------------------------------------------------------------
 
-const SWATCHES: { token: ColorToken; use: string }[] = [
+export const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'bg', use: 'Screens, map' },
   { token: 'mapTile', use: 'Map tiles' },
   { token: 'surface', use: 'Cards, sheets, tab bar' },
@@ -120,7 +148,13 @@ const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'danger', use: 'Errors, destructive' },
   { token: 'open', use: 'Open chip text' },
   { token: 'openBg', use: 'Open chip fill' },
+  { token: 'onAction', use: 'Text on action' },
+  { token: 'onNeon', use: 'Text on neon fills' },
   { token: 'scrim', use: 'Behind staff dialogs' },
+  { token: 'pressedOverlay', use: 'Over a pressed primary button' },
+  { token: 'shadow', use: 'Sheet shadow, at 50%' },
+  { token: 'qrLight', use: 'QR code tile' },
+  { token: 'qrDark', use: 'QR code modules' },
 ];
 
 function Colours() {

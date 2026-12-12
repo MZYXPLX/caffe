@@ -1,0 +1,122 @@
+import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+
+import { borderWidth, circle, colors, communityMarkSize, opacity, tapTarget } from '../../theme';
+import { Text } from './Text';
+
+export type CommunityMarkSize = keyof typeof communityMarkSize;
+
+export type CommunityMarkProps = {
+  /** The community's name, as written. Read out by screen readers. */
+  name: string;
+  /** The community's own mark. Until it supplies one, its initials show in Lora. */
+  source?: ImageSourcePropType;
+  /** map 32 (floating over a hut), list 40, page 72. */
+  size?: CommunityMarkSize;
+  /**
+   * Floating over the host café's hut: `today` at full brightness, `thisWeek` at 50%.
+   * Leave out when the mark is not on the map.
+   */
+  event?: 'today' | 'thisWeek';
+  /** Extra words for screen readers, for example "at Grove Coffee, tonight". */
+  accessibilityHint?: string;
+  /** Makes the mark tappable, inside a 48 tap area. */
+  onPress?: () => void;
+  testID?: string;
+};
+
+const SMALL_WORDS = new Set(['and', 'of', 'the', 'a', 'an', 'at', 'for']);
+
+/** Up to two initials from the community's name: "Margin Notes" gives "MN". */
+export function communityInitials(name: string): string {
+  const words = name.split(/\s+/).filter(Boolean);
+  const main = words.filter((w) => !SMALL_WORDS.has(w.toLowerCase()));
+  const picked = (main.length > 0 ? main : words).slice(0, 2);
+  return picked.map((w) => w[0]?.toUpperCase() ?? '').join('');
+}
+
+/**
+ * A community's mark inside a 2px text-coloured ring on bg. Communities have no accent colour
+ * of their own (CLAUDE.md "Communities").
+ */
+export function CommunityMark({
+  name,
+  source,
+  size = 'list',
+  event,
+  accessibilityHint,
+  onPress,
+  testID,
+}: CommunityMarkProps) {
+  const px = communityMarkSize[size];
+  const fontSize = Math.max(11, Math.round(px * 0.38));
+  const label =
+    event === undefined ? name : `${name}, event ${event === 'today' ? 'today' : 'this week'}`;
+
+  const mark = (
+    <View
+      testID={testID}
+      accessible={!onPress}
+      accessibilityRole={onPress ? undefined : 'image'}
+      accessibilityLabel={onPress ? undefined : label}
+      accessibilityHint={onPress ? undefined : accessibilityHint}
+      style={[
+        styles.ring,
+        {
+          width: px,
+          height: px,
+          borderRadius: circle(px),
+          opacity: event === 'thisWeek' ? opacity.later : 1,
+        },
+      ]}
+    >
+      {source ? (
+        <Image
+          source={source}
+          accessibilityIgnoresInvertColors
+          style={{ width: px, height: px, borderRadius: circle(px) }}
+        />
+      ) : (
+        <Text
+          variant="section"
+          accessibilityRole="none"
+          maxFontSizeMultiplier={1}
+          numberOfLines={1}
+          style={{ fontSize, lineHeight: fontSize * 1.1, letterSpacing: 0.5 }}
+        >
+          {communityInitials(name)}
+        </Text>
+      )}
+    </View>
+  );
+
+  if (!onPress) return mark;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      onPress={onPress}
+      style={styles.target}
+    >
+      {mark}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  ring: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: borderWidth.strong,
+    borderColor: colors.text,
+    backgroundColor: colors.bg,
+  },
+  target: {
+    minWidth: tapTarget.regular,
+    minHeight: tapTarget.regular,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+});
