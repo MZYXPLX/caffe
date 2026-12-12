@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 12 to 13 Dec 2026 · Claude Code · worker (brand name)
+Changed: Ran the brand name search with the owner: about 80 names screened for meaning, domains, app stores and trademarks. Added `docs/BRAND-NAME.md` with the pick, every check, the open items and the rejected names with reasons.
+Decided: The owner chose **Commotion** to replace the working name Caffe (D1). For the PM: record it in `DECISIONS.md` and link it to D42 (production app id from the owned domain, for example `com.getcommotion`). Also for the PM, from the same talk: the owner plans a stage 3 after communities, personal **beacons** ("anyone up for chess at Grove, 7 pm", people nearby respond, the host accepts), and a move abroad to cities where meeting people is expensive. Neither is in the plan or the decisions yet. Café pricing (D26) is still a default; the owner discussed café subscriptions, labelled brand sponsorship of challenges and later ticket fees, with users never paying to meet people.
+Next: Owner gets a trademark lawyer to clear Commotion (Pakistan, UK, US), registers getcommotion.com and getcommotion.app, and checks social handles. Renaming the app and docs from Caffe is a separate task. Stopped on branch `claude/brand-name-shortlist-c75cf2` after adding these two files; nothing committed yet.
+
 ## 12 Dec 2026 · Claude Code · worker (M1a fixup)
 Changed: Rechecked the merged M1a code against the new design rules on main (D43). Added the extra type sizes to the type scale: `topBar` 18/24 at 600, `stepper` 22/28, `code` 24/32 at 600, with a per-variant default weight in `Text`. `Card bordered` now also takes a colour token, so a card can show state with its accent border (reward-ready, your own leaderboard row). Gallery shows both; 63 tests.
 Decided: Nothing new. Everything else already matched: colours and their meanings, card borders by kind, small radii, 16px gutter at 360 or narrower, focus ring, buttons. The tab bar (active tab rule) comes in M1b.
