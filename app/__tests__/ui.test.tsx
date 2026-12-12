@@ -34,6 +34,31 @@ describe('Text', () => {
     expect(heading).toHaveStyle({ ...typeScale.headline, color: colors.text });
   });
 
+  it('renders the extra canvas sizes, at 600 where the canvas sets it', async () => {
+    await render(
+      <>
+        <Text variant="topBar">Leaderboard</Text>
+        <Text variant="stepper">3</Text>
+        <Text variant="code">4821</Text>
+      </>,
+    );
+    expect(screen.getByText('Leaderboard')).toHaveStyle({
+      fontSize: 18,
+      lineHeight: 24,
+      fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
+    });
+    expect(screen.getByText('3')).toHaveStyle({
+      fontSize: 22,
+      lineHeight: 28,
+      fontFamily: 'AtkinsonHyperlegibleNext_400Regular',
+    });
+    expect(screen.getByText('4821')).toHaveStyle({
+      fontSize: 24,
+      lineHeight: 32,
+      fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
+    });
+  });
+
   it('renders each heading level at its size', async () => {
     await render(
       <>
@@ -311,6 +336,11 @@ describe('Card and InnerBox', () => {
   it('bordered card adds a 1px line', async () => {
     await render(<Card testID="card" bordered />);
     expect(screen.getByTestId('card')).toHaveStyle({ borderWidth: 1, borderColor: colors.line });
+  });
+
+  it('a card can take its accent as its border', async () => {
+    await render(<Card testID="card" bordered="pink" />);
+    expect(screen.getByTestId('card')).toHaveStyle({ borderWidth: 1, borderColor: colors.pink });
   });
 
   it('inner box is surface-inner, radius 16, no border', async () => {

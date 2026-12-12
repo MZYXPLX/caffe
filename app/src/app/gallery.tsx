@@ -159,6 +159,9 @@ const TYPE_SAMPLES: { variant: TypeVariant; name: string; sample: string }[] = [
   { variant: 'small', name: 'Small', sample: '4 min walk · Open until 6 pm · 6-punch card' },
   { variant: 'label', name: 'Label', sample: 'Open now · My cards · Events' },
   { variant: 'tab', name: 'Tab label', sample: 'Home · Explore · Communities · Wallet' },
+  { variant: 'topBar', name: 'Top bar title', sample: 'Leaderboard' },
+  { variant: 'stepper', name: 'Stepper and map label', sample: 'Grove Coffee · 3' },
+  { variant: 'code', name: 'Code and initials', sample: '4821 · AR' },
 ];
 
 function TypeScale() {
@@ -171,7 +174,9 @@ function TypeScale() {
         {TYPE_SAMPLES.map(({ variant, name, sample }) => (
           <View key={variant} style={styles.typeRow}>
             <StateLabel>{`${name} · ${typeScale[variant].fontSize}/${typeScale[variant].lineHeight}`}</StateLabel>
-            <Text variant={variant}>{sample}</Text>
+            <Text variant={variant} tabular={variant === 'code'}>
+              {sample}
+            </Text>
           </View>
         ))}
         <View style={styles.typeRow}>
@@ -324,7 +329,7 @@ function Cards() {
   return (
     <Section
       title="Card and inner box"
-      note="Card: surface, radius 24. Check-in, leaderboard, list and staff cards add a 1px line; Home, café, community and event cards have none. Inner box: radius 16."
+      note="Card: surface, radius 24. Check-in, leaderboard, list and staff cards add a 1px line; Home, café, community and event cards have none. A card can take its accent as its border to show state. Inner box: radius 16."
     >
       <Card>
         <Heading level="section">Grove Coffee</Heading>
@@ -348,6 +353,9 @@ function Cards() {
       </Card>
       <Card bordered>
         <Body>Bordered card, for check-in, leaderboard, list and staff cards.</Body>
+      </Card>
+      <Card bordered="pink">
+        <Body>Accent border to show state, here a reward that is ready.</Body>
       </Card>
     </Section>
   );

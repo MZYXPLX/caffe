@@ -1,15 +1,17 @@
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
-import { borderWidth, colors, radii, space } from '../../theme';
+import { borderWidth, colors, radii, space, type ColorToken } from '../../theme';
 
 export type CardProps = ViewProps & {
   /** 16 or 20 (default). */
   padding?: 'compact' | 'regular';
   /**
-   * Adds a 1px line. The canvas uses it on check-in, leaderboard, list and staff cards;
-   * Home, café, community and event cards have none.
+   * Adds a 1px border. `true` draws it in `line`, for check-in, leaderboard, list and staff
+   * cards; Home, café, community and event cards have none. Pass a colour token to show state
+   * with the card's accent, such as `pink` on the reward-ready card or `lime` on your own
+   * leaderboard row.
    */
-  bordered?: boolean;
+  bordered?: boolean | ColorToken;
 };
 
 /** A card: surface fill, radius 24. No border unless `bordered`. */
@@ -20,7 +22,9 @@ export function Card({ padding = 'regular', bordered = false, style, ...rest }: 
       style={[
         styles.card,
         { padding: padding === 'compact' ? space[4] : space[5] },
-        bordered ? styles.bordered : null,
+        bordered
+          ? [styles.bordered, { borderColor: colors[bordered === true ? 'line' : bordered] }]
+          : null,
         style,
       ]}
     />
@@ -40,7 +44,6 @@ const styles = StyleSheet.create({
   },
   bordered: {
     borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
   },
   inner: {
     backgroundColor: colors.surfaceInner,
