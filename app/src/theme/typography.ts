@@ -38,9 +38,21 @@ export const typeScale = {
   label: { fontFamily: fontFamily.body, fontSize: 13, lineHeight: 18 },
   /** Tab labels, 12/16. */
   tab: { fontFamily: fontFamily.body, fontSize: 12, lineHeight: 16 },
+  /** Top bar title, 18/24 at 600 (canvas; CLAUDE.md "Extra sizes"). */
+  topBar: { fontFamily: fontFamily.bodySemibold, fontSize: 18, lineHeight: 24 },
+  /** Stepper numbers and map café labels, 22/28. */
+  stepper: { fontFamily: fontFamily.body, fontSize: 22, lineHeight: 28 },
+  /** Codes and profile initials, 24/32 at 600. Use with tabular figures for codes. */
+  code: { fontFamily: fontFamily.bodySemibold, fontSize: 24, lineHeight: 32 },
 } as const satisfies Record<string, Scale>;
 
 export type TypeVariant = keyof typeof typeScale;
+
+/** Weight a variant uses when none is given: the canvas sets 600 on these. */
+export const DEFAULT_WEIGHT: Partial<Record<TypeVariant, FontWeight>> = {
+  topBar: 'semibold',
+  code: 'semibold',
+};
 
 export const HEADING_VARIANTS: readonly TypeVariant[] = ['headline', 'cafeName', 'section'];
 

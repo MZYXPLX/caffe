@@ -3,6 +3,7 @@ import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 import {
   bodyFamilyFor,
   colors,
+  DEFAULT_WEIGHT,
   HEADING_VARIANTS,
   tabularNums,
   typeScale,
@@ -14,7 +15,7 @@ import {
 export type TextProps = RNTextProps & {
   variant?: TypeVariant;
   color?: ColorToken;
-  /** Body variants only. Headings are always Lora 500. */
+  /** Body variants only. Headings are always Lora 500. Defaults to the variant's weight. */
   weight?: FontWeight;
   /** Tabular figures, for numbers in columns, codes and timers. */
   tabular?: boolean;
@@ -27,7 +28,7 @@ export type TextProps = RNTextProps & {
 export function Text({
   variant = 'body',
   color = 'text',
-  weight = 'regular',
+  weight,
   tabular = false,
   style,
   ...rest
@@ -41,7 +42,9 @@ export function Text({
       style={[
         scale,
         { color: colors[color] },
-        isHeading ? null : { fontFamily: bodyFamilyFor[weight] },
+        isHeading
+          ? null
+          : { fontFamily: bodyFamilyFor[weight ?? DEFAULT_WEIGHT[variant] ?? 'regular'] },
         tabular ? tabularNums : null,
         style,
       ]}
