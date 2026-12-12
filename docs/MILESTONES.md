@@ -6,7 +6,7 @@ Weeks count from the start of M0. Overlapping milestones (for example the pilot 
 
 - [x] **M0 Setup and decisions** (done 12 Dec 2026) (week 1): accounts (Apple, Google Play, Supabase, SMS provider), repo, Expo app, environments, CI. Settle the decisions due at M0 to M2.
   *Exit: the app builds on CI and installs on a test phone.*
-- [ ] **M1 Design system in code** (week 2): tokens, fonts, icons, and core components (button, chip, card, sheet, tab bar, mini punch row, hut, community mark, QR, inputs, stepper).
+- [x] **M1 Design system in code** (done 12 Dec 2026) (week 2): tokens, fonts, icons, and core components (button, chip, card, sheet, tab bar, mini punch row, hut, community mark, QR, inputs, stepper).
   *Exit: a gallery screen matches the tokens.*
 - [ ] **M2 Accounts and cafés** (week 3): phone OTP, profile, device secret, brands, cafés, staff roles, admin to add cafés and staff.
   *Exit: a barista and a customer sign in on two phones.*
