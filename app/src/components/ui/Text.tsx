@@ -1,9 +1,10 @@
-import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
+import { Text as RNText, StyleSheet, type TextProps as RNTextProps } from 'react-native';
 
 import {
   bodyFamilyFor,
   colors,
   DEFAULT_WEIGHT,
+  HEADING_MAX_FONT_SCALE,
   HEADING_VARIANTS,
   tabularNums,
   typeScale,
@@ -11,6 +12,7 @@ import {
   type FontWeight,
   type TypeVariant,
 } from '../../theme';
+import { useTextScalePreview } from './textScale';
 
 export type TextProps = RNTextProps & {
   variant?: TypeVariant;
@@ -23,21 +25,28 @@ export type TextProps = RNTextProps & {
 
 /**
  * Text in the Caffe type scale. Scales with the system font size; never give it a fixed
- * height, so the largest font does not clip.
+ * height, so the largest font does not clip. Headlines and café names stop at 150% (see
+ * HEADING_MAX_FONT_SCALE) so long words do not break mid-word on a 360 screen.
  */
 export function Text({
   variant = 'body',
   color = 'text',
   weight,
   tabular = false,
+  maxFontSizeMultiplier,
   style,
   ...rest
 }: TextProps) {
   const isHeading = HEADING_VARIANTS.includes(variant);
   const scale = typeScale[variant];
+  const capped = variant === 'headline' || variant === 'cafeName';
+  const maxScale = maxFontSizeMultiplier ?? (capped ? HEADING_MAX_FONT_SCALE : undefined);
+  const preview = useTextScalePreview();
+  const previewScale = preview === 1 ? 1 : Math.min(preview, maxScale ?? preview);
   return (
     <RNText
       accessibilityRole={isHeading ? 'header' : undefined}
+      maxFontSizeMultiplier={maxScale}
       {...rest}
       style={[
         scale,
@@ -47,9 +56,18 @@ export function Text({
           : { fontFamily: bodyFamilyFor[weight ?? DEFAULT_WEIGHT[variant] ?? 'regular'] },
         tabular ? tabularNums : null,
         style,
+        previewScale === 1 ? null : scaled([scale, style], previewScale),
       ]}
     />
   );
+}
+
+function scaled(style: RNTextProps['style'], by: number) {
+  const { fontSize, lineHeight } = StyleSheet.flatten(style) ?? {};
+  return {
+    fontSize: fontSize === undefined ? undefined : fontSize * by,
+    lineHeight: lineHeight === undefined ? undefined : lineHeight * by,
+  };
 }
 
 type HeadingProps = Omit<TextProps, 'variant' | 'weight'> & {
