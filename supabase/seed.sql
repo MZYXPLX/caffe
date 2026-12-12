@@ -2,8 +2,9 @@
 -- Every brand and café here is invented. None is a real Lahore business; the coordinates are
 -- plausible points in the named neighbourhoods, not real addresses.
 --
--- No admin or barista is seeded: accounts come from Supabase Auth (phone sign-in arrives in M2b).
--- To make one locally, sign up a user, then see supabase/README.md.
+-- Staff at Grove Coffee (D44): one owner with their own account and two baristas who use only
+-- the shared counter phone and a PIN. No admin is seeded; see supabase/README.md to make one.
+-- Local PINs: Hina Saleem 1111, Bilal Ahmed 2222, Sana Javed 3333. Local only, never real.
 
 insert into public.brands (id, name, card_slots, reward_text, max_drinks_per_scan) values
   ('a0000000-0000-4000-8000-000000000001', 'Grove Coffee', 8, '8 punches = 1 free drink', 20),
@@ -54,3 +55,33 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{}',
     'draft'
   );
+
+-- The owner's account. A minimal auth.users row; the sign-up trigger creates public.users.
+-- The token columns are set to '' because Supabase Auth cannot read them as null.
+insert into auth.users (
+  instance_id, id, aud, role, phone, phone_confirmed_at, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  phone_change, phone_change_token, email_change_token_current, reauthentication_token
+) values (
+  '00000000-0000-0000-0000-000000000000', 'e0000000-0000-4000-8000-000000000001',
+  'authenticated', 'authenticated', '923000000101', now(), now(), now(),
+  '{"provider": "phone", "providers": ["phone"]}', '{}',
+  '', '', '', '', '', '', '', ''
+);
+
+update public.users set display_name = 'Hina Saleem'
+ where id = 'e0000000-0000-4000-8000-000000000001';
+
+insert into public.cafe_staff (id, cafe_id, user_id, display_name, role) values
+  ('f0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001',
+   'e0000000-0000-4000-8000-000000000001', 'Hina Saleem', 'owner'),
+  ('f0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001',
+   null, 'Bilal Ahmed', 'barista'),
+  ('f0000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000001',
+   null, 'Sana Javed', 'barista');
+
+insert into private.staff_pins (cafe_staff_id, pin_hash) values
+  ('f0000000-0000-4000-8000-000000000001', extensions.crypt('1111', extensions.gen_salt('bf'))),
+  ('f0000000-0000-4000-8000-000000000002', extensions.crypt('2222', extensions.gen_salt('bf'))),
+  ('f0000000-0000-4000-8000-000000000003', extensions.crypt('3333', extensions.gen_salt('bf')));

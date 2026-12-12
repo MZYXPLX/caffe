@@ -2,7 +2,7 @@
 -- Runs as the postgres role, so row-level security does not get in the way.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(57);
 
 -- Fixtures ------------------------------------------------------------------
 insert into auth.users (id, phone) values
@@ -79,20 +79,70 @@ select ok(exists (select 1 from pg_indexes where tablename = 'cafes' and indexna
   'cafes: location has a GiST index');
 
 -- cafe_staff --------------------------------------------------------------
-select lives_ok($$ insert into public.cafe_staff (cafe_id, user_id) values
-  ('c1000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222') $$,
-  'cafe_staff: a staff row can be added');
+select lives_ok($$ insert into public.cafe_staff (cafe_id, user_id, display_name) values
+  ('c1000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'Usman') $$,
+  'cafe_staff: a staff row with an account can be added');
 select is((select role::text from public.cafe_staff where user_id = '22222222-2222-4222-8222-222222222222'),
   'barista', 'cafe_staff: role defaults to barista');
-select throws_ok($$ insert into public.cafe_staff (cafe_id, user_id) values
-  ('c1000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222') $$,
-  '23505', null, 'cafe_staff: unique on (cafe_id, user_id)');
-select throws_ok($$ insert into public.cafe_staff (cafe_id, user_id, role) values
-  ('c1000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'owner') $$,
-  '22P02', null, 'cafe_staff: role outside barista, manager is rejected');
+select throws_ok($$ insert into public.cafe_staff (cafe_id, user_id, display_name) values
+  ('c1000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'Usman 2') $$,
+  '23505', null, 'cafe_staff: unique on (cafe_id, user_id) for staff with an account');
+select throws_ok($$ insert into public.cafe_staff (cafe_id, user_id, display_name, role) values
+  ('c1000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Ali', 'manager') $$,
+  '22P02', null, 'cafe_staff: role outside owner, barista is rejected');
 select throws_ok($$ update public.cafe_staff set removed_at = created_at - interval '1 day'
   where user_id = '22222222-2222-4222-8222-222222222222' $$,
   '23514', null, 'cafe_staff: removed_at before created_at is rejected');
+select lives_ok($$ insert into public.cafe_staff (id, cafe_id, display_name) values
+  ('f1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-000000000001', 'Bilal') $$,
+  'cafe_staff: a barista without an app account can be added');
+select lives_ok($$ insert into public.cafe_staff (cafe_id, display_name) values
+  ('c1000000-0000-4000-8000-000000000001', 'Sana') $$,
+  'cafe_staff: more than one barista without an account at a café');
+select throws_ok($$ insert into public.cafe_staff (cafe_id, display_name, role) values
+  ('c1000000-0000-4000-8000-000000000001', 'Hina', 'owner') $$,
+  '23514', null, 'cafe_staff: an owner must have an app account');
+select lives_ok($$ insert into public.cafe_staff (cafe_id, user_id, display_name, role) values
+  ('c1000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Hina', 'owner') $$,
+  'cafe_staff: an owner with an account can be added');
+select throws_ok($$ insert into public.cafe_staff (cafe_id) values ('c1000000-0000-4000-8000-000000000001') $$,
+  '23502', null, 'cafe_staff: display_name is required');
+select throws_ok($$ insert into public.cafe_staff (cafe_id, display_name) values
+  ('c1000000-0000-4000-8000-000000000001', '  ') $$,
+  '23514', null, 'cafe_staff: blank display_name is rejected');
+select throws_ok($$ insert into public.cafe_staff (cafe_id, display_name) values
+  ('c1000000-0000-4000-8000-000000000001', repeat('a', 41)) $$,
+  '23514', null, 'cafe_staff: display_name over 40 characters is rejected');
+select lives_ok($$ insert into public.cafe_staff (cafe_id, display_name) values
+  ('c1000000-0000-4000-8000-000000000001', repeat('a', 40)) $$,
+  'cafe_staff: display_name of 40 characters is allowed');
+select throws_ok($$ insert into public.cafe_staff (cafe_id, display_name) values
+  ('c1000000-0000-4000-8000-000000000001', 'bilal ') $$,
+  '23505', null, 'cafe_staff: two current staff at a café cannot share a name, whatever the case');
+select lives_ok($$ update public.cafe_staff set removed_at = now() where display_name = 'Sana';
+  insert into public.cafe_staff (cafe_id, display_name) values ('c1000000-0000-4000-8000-000000000001', 'Sana') $$,
+  'cafe_staff: a name can be reused once the earlier staff member is removed');
+
+-- staff PINs --------------------------------------------------------------
+select throws_ok($$ insert into private.staff_pins (cafe_staff_id, pin_hash)
+  values ('f1000000-0000-4000-8000-000000000001', '1234') $$,
+  '23514', null, 'staff_pins: a PIN stored in plain text is rejected');
+select lives_ok($$ insert into private.staff_pins (cafe_staff_id, pin_hash)
+  values ('f1000000-0000-4000-8000-000000000001', extensions.crypt('4821', extensions.gen_salt('bf'))) $$,
+  'staff_pins: a bcrypt hash is stored');
+select is(private.check_staff_pin('f1000000-0000-4000-8000-000000000001', '4821'), true,
+  'check_staff_pin: the right PIN matches');
+select is(private.check_staff_pin('f1000000-0000-4000-8000-000000000001', '4822'), false,
+  'check_staff_pin: a wrong PIN does not match');
+select is(private.check_staff_pin('f1000000-0000-4000-8000-000000000001', '48211'), false,
+  'check_staff_pin: a PIN that is not 4 digits does not match');
+select is(private.check_staff_pin('f1000000-0000-4000-8000-000000000001', null), false,
+  'check_staff_pin: no PIN does not match');
+select is(private.check_staff_pin(gen_random_uuid(), '4821'), false,
+  'check_staff_pin: an unknown staff member does not match');
+update public.cafe_staff set removed_at = now() where id = 'f1000000-0000-4000-8000-000000000001';
+select is(private.check_staff_pin('f1000000-0000-4000-8000-000000000001', '4821'), false,
+  'check_staff_pin: a removed staff member''s PIN no longer works');
 
 -- users -------------------------------------------------------------------
 select throws_ok($$ insert into auth.users (id, phone) values (gen_random_uuid(), '14155550100') $$,

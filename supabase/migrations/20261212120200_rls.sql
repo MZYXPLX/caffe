@@ -3,7 +3,7 @@
 -- Grants say which operations a role may try at all; policies say which rows. Grants are set
 -- explicitly here rather than relying on the project's default privileges.
 --   anon           someone using the app before signing in
---   authenticated  a signed-in customer, barista, manager or Caffe team member
+--   authenticated  a signed-in customer, café owner, barista with an account, or Caffe team member
 --   service_role   server code; bypasses RLS
 --
 -- Open item for the owner: anon can read live cafés and their brands, on the assumption that
@@ -107,6 +107,12 @@ create policy "cafes: admins manage"
 create policy "cafe_staff: read own rows"
   on public.cafe_staff for select to authenticated
   using (user_id = (select auth.uid()));
+
+-- Owners see who works at their café (names and roles; PINs are in private.staff_pins).
+-- Adding and removing staff stays with the Caffe team in Phase 1 (D44).
+create policy "cafe_staff: owners read current staff at their café"
+  on public.cafe_staff for select to authenticated
+  using (removed_at is null and public.is_owner_at(cafe_id));
 
 create policy "cafe_staff: admins manage"
   on public.cafe_staff for all to authenticated

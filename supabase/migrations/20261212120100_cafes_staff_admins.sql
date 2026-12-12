@@ -46,22 +46,34 @@ create index cafes_city_area_idx on public.cafes (city, area);
 alter table public.cafes enable row level security;
 
 -- ---------------------------------------------------------------------------
--- cafe_staff: who works the counter. A removed member keeps the row with removed_at set.
+-- cafe_staff: who works at a café (D44). Each café has one shared counter phone; a barista
+-- taps their name and a 4-digit PIN there, so a barista may have no app account of their own
+-- (user_id null). Owners always have their own account, for owner actions on their own phone.
+-- A removed member keeps the row with removed_at set.
 -- ---------------------------------------------------------------------------
-create type public.staff_role as enum ('barista', 'manager');
+create type public.staff_role as enum ('owner', 'barista');
 
 create table public.cafe_staff (
   id uuid primary key default gen_random_uuid(),
   cafe_id uuid not null references public.cafes (id) on delete cascade,
-  user_id uuid not null references public.users (id) on delete cascade,
+  -- The person's own app account, when they have one. Required for owners.
+  user_id uuid references public.users (id) on delete cascade,
+  -- The name shown in the counter phone's name list.
+  display_name text not null check (char_length(btrim(display_name)) between 1 and 40),
   role public.staff_role not null default 'barista',
   created_at timestamptz not null default now(),
   removed_at timestamptz,
-  unique (cafe_id, user_id),
+  constraint cafe_staff_owner_has_account check (role <> 'owner' or user_id is not null),
   check (removed_at is null or removed_at >= created_at)
 );
 
-create index cafe_staff_user_id_idx on public.cafe_staff (user_id);
+-- One row per person per café, for staff with an account.
+create unique index cafe_staff_cafe_user_key on public.cafe_staff (cafe_id, user_id)
+  where user_id is not null;
+-- Names in a café's counter list must be told apart, among current staff.
+create unique index cafe_staff_cafe_name_key on public.cafe_staff (cafe_id, lower(btrim(display_name)))
+  where removed_at is null;
+create index cafe_staff_user_id_idx on public.cafe_staff (user_id) where user_id is not null;
 
 alter table public.cafe_staff enable row level security;
 
@@ -92,7 +104,8 @@ as $$
   )
 $$;
 
--- True when the caller is current (not removed) staff at the café.
+-- True when the caller is current (not removed) staff at the café, by their own account.
+-- Rows without an account (PIN-only baristas) never match a signed-in user.
 create or replace function public.is_staff_at(p_cafe_id uuid)
 returns boolean
 language sql
@@ -104,12 +117,32 @@ as $$
     select 1
       from public.cafe_staff s
      where s.cafe_id = p_cafe_id
+       and s.user_id is not null
        and s.user_id = (select auth.uid())
        and s.removed_at is null
   )
 $$;
 
--- The cafés where the caller is current staff.
+-- True when the caller is a current owner of the café.
+create or replace function public.is_owner_at(p_cafe_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+      from public.cafe_staff s
+     where s.cafe_id = p_cafe_id
+       and s.user_id is not null
+       and s.user_id = (select auth.uid())
+       and s.role = 'owner'
+       and s.removed_at is null
+  )
+$$;
+
+-- The cafés where the caller is current staff, by their own account.
 create or replace function public.staff_cafe_ids()
 returns setof uuid
 language sql
@@ -119,13 +152,79 @@ set search_path = ''
 as $$
   select s.cafe_id
     from public.cafe_staff s
-   where s.user_id = (select auth.uid())
+   where s.user_id is not null
+     and s.user_id = (select auth.uid())
      and s.removed_at is null
 $$;
 
 revoke all on function public.is_admin() from public;
 revoke all on function public.is_staff_at(uuid) from public;
 revoke all on function public.staff_cafe_ids() from public;
+revoke all on function public.is_owner_at(uuid) from public;
 grant execute on function public.is_admin() to anon, authenticated, service_role;
 grant execute on function public.is_staff_at(uuid) to anon, authenticated, service_role;
+grant execute on function public.is_owner_at(uuid) to anon, authenticated, service_role;
 grant execute on function public.staff_cafe_ids() to anon, authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- Staff PINs (D44). A 4-digit PIN per staff row, stored only as a bcrypt hash in the private
+-- schema, which no client role can reach. The Caffe team sets PINs in Phase 1.
+-- Not yet built: lockout after repeated wrong PINs. M4 adds it with the counter flow.
+-- ---------------------------------------------------------------------------
+create table private.staff_pins (
+  cafe_staff_id uuid primary key references public.cafe_staff (id) on delete cascade,
+  pin_hash text not null check (pin_hash like '$2%'),
+  updated_at timestamptz not null default now()
+);
+
+alter table private.staff_pins enable row level security;
+revoke all on table private.staff_pins from public, anon, authenticated;
+
+-- Set or replace a staff member's PIN. Admins (or server code with the service role) only.
+create or replace function public.set_staff_pin(p_cafe_staff_id uuid, p_pin text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not (public.is_admin() or coalesce((select auth.role()), '') = 'service_role') then
+    raise exception 'only the Caffe team can set staff PINs' using errcode = '42501';
+  end if;
+  if p_pin is null or p_pin !~ '^[0-9]{4}$' then
+    raise exception 'a PIN is exactly 4 digits' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.cafe_staff s where s.id = p_cafe_staff_id) then
+    raise exception 'no such staff member' using errcode = 'P0002';
+  end if;
+
+  insert into private.staff_pins (cafe_staff_id, pin_hash, updated_at)
+  values (p_cafe_staff_id, extensions.crypt(p_pin, extensions.gen_salt('bf')), now())
+  on conflict (cafe_staff_id)
+    do update set pin_hash = excluded.pin_hash, updated_at = excluded.updated_at;
+end;
+$$;
+
+revoke all on function public.set_staff_pin(uuid, text) from public, anon;
+grant execute on function public.set_staff_pin(uuid, text) to authenticated, service_role;
+
+-- True when the PIN matches a current staff member's stored hash. For server functions only
+-- (the M4 counter flow); no client role can call it.
+create or replace function private.check_staff_pin(p_cafe_staff_id uuid, p_pin text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select p.pin_hash = extensions.crypt(p_pin, p.pin_hash)
+      from private.staff_pins p
+      join public.cafe_staff s on s.id = p.cafe_staff_id
+     where p.cafe_staff_id = p_cafe_staff_id
+       and s.removed_at is null
+       and p_pin ~ '^[0-9]{4}$'
+  ), false)
+$$;
+
+revoke all on function private.check_staff_pin(uuid, text) from public, anon, authenticated;

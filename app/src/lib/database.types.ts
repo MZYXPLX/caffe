@@ -73,26 +73,29 @@ export type Database = {
         Row: {
           cafe_id: string
           created_at: string
+          display_name: string
           id: string
           removed_at: string | null
           role: Database["public"]["Enums"]["staff_role"]
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           cafe_id: string
           created_at?: string
+          display_name: string
           id?: string
           removed_at?: string | null
           role?: Database["public"]["Enums"]["staff_role"]
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           cafe_id?: string
           created_at?: string
+          display_name?: string
           id?: string
           removed_at?: string | null
           role?: Database["public"]["Enums"]["staff_role"]
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -232,13 +235,18 @@ export type Database = {
     }
     Functions: {
       is_admin: { Args: never; Returns: boolean }
+      is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
+      set_staff_pin: {
+        Args: { p_cafe_staff_id: string; p_pin: string }
+        Returns: undefined
+      }
       staff_cafe_ids: { Args: never; Returns: string[] }
     }
     Enums: {
       cafe_status: "draft" | "live" | "paused"
       device_platform: "android" | "ios"
-      staff_role: "barista" | "manager"
+      staff_role: "owner" | "barista"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -368,7 +376,7 @@ export const Constants = {
     Enums: {
       cafe_status: ["draft", "live", "paused"],
       device_platform: ["android", "ios"],
-      staff_role: ["barista", "manager"],
+      staff_role: ["owner", "barista"],
     },
   },
 } as const
