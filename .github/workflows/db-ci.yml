@@ -1,0 +1,38 @@
+name: Database CI
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'supabase/**'
+      - 'app/src/lib/database.types.ts'
+      - '.github/workflows/db-ci.yml'
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'app/src/lib/database.types.ts'
+      - '.github/workflows/db-ci.yml'
+
+concurrency:
+  group: db-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Migrations, pgTAP tests and generated types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.115.0
+      # Starts Postgres only, applies every migration from scratch, then the seed.
+      - run: supabase db start
+      - run: supabase test db
+      - name: Generated types match the schema
+        run: |
+          supabase gen types typescript --local --schema public > /tmp/database.types.ts
+          diff -u app/src/lib/database.types.ts /tmp/database.types.ts || {
+            echo "app/src/lib/database.types.ts is out of date. Run: cd app && npm run db:types"
+            exit 1
+          }

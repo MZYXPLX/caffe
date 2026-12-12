@@ -5,3 +5,4 @@ ios/
 dist/
 coverage/
 expo-env.d.ts
+src/lib/database.types.ts

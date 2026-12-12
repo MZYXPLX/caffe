@@ -1,4 +1,10 @@
-import { checkServer, getSupabase, readSupabaseConfig } from '../src/lib/supabase';
+import {
+  checkServer,
+  getSupabase,
+  readSupabaseConfig,
+  type CafeStatus,
+  type DeviceRow,
+} from '../src/lib/supabase';
 
 const URL_VAR = 'EXPO_PUBLIC_SUPABASE_URL';
 const KEY_VAR = 'EXPO_PUBLIC_SUPABASE_ANON_KEY';
@@ -60,5 +66,20 @@ describe('Supabase client module', () => {
     await expect(checkServer()).resolves.toBe('unreachable');
     global.fetch = jest.fn().mockRejectedValue(new Error('offline'));
     await expect(checkServer()).resolves.toBe('unreachable');
+  });
+});
+
+describe('Typed Supabase client', () => {
+  it('builds queries against the generated database types', () => {
+    process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'test-key';
+    const live: CafeStatus = 'live';
+    const query = getSupabase().from('cafes').select('id, name, area, status').eq('status', live);
+    expect(query).toBeDefined();
+    // @ts-expect-error: tables that do not exist are a type error.
+    expect(getSupabase().from('not_a_table')).toBeDefined();
+    // The device secret is not a column of any table the app can see.
+    const deviceHasSecret: 'totp_secret' extends keyof DeviceRow ? true : false = false;
+    expect(deviceHasSecret).toBe(false);
   });
 });
