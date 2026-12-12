@@ -1,5 +1,22 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+import type { Database } from './database.types';
+
+// Generated from the database schema. Regenerate with `npm run db:types` after a migration.
+export type { Database } from './database.types';
+
+export type TypedSupabaseClient = SupabaseClient<Database>;
+
+// Row types for the tables the app reads.
+type PublicTables = Database['public']['Tables'];
+export type UserRow = PublicTables['users']['Row'];
+export type DeviceRow = PublicTables['devices']['Row'];
+export type BrandRow = PublicTables['brands']['Row'];
+export type CafeRow = PublicTables['cafes']['Row'];
+export type CafeStaffRow = PublicTables['cafe_staff']['Row'];
+export type CafeStatus = Database['public']['Enums']['cafe_status'];
+export type StaffRole = Database['public']['Enums']['staff_role'];
+
 export type SupabaseConfig = {
   url: string;
   anonKey: string;
@@ -27,13 +44,13 @@ export function readSupabaseConfig(): SupabaseConfig {
   return { url, anonKey };
 }
 
-let client: SupabaseClient | null = null;
+let client: TypedSupabaseClient | null = null;
 
 // The one Supabase client for the app, created on first use.
-export function getSupabase(): SupabaseClient {
+export function getSupabase(): TypedSupabaseClient {
   if (!client) {
     const { url, anonKey } = readSupabaseConfig();
-    client = createClient(url, anonKey, {
+    client = createClient<Database>(url, anonKey, {
       // No sign-in yet. M2 adds session storage when phone sign-in arrives.
       auth: { persistSession: false, autoRefreshToken: false },
     });

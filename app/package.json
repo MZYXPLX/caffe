@@ -48,7 +48,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "db:types": "npx supabase gen types typescript --local --schema public --workdir .. > src/lib/database.types.ts"
   },
   "private": true,
   "engines": {
