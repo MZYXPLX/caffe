@@ -26,7 +26,7 @@ States: prompted, in review, accepted, rejected.
 - 16-milestone plan, about 25 weeks.
 - M0a: Expo app scaffold (SDK 58, TypeScript strict, Expo Router), dev, staging and prod environments, lint, typecheck, tests, and CI that builds a debug APK for arm64-v8a. Accepted 10 Dec 2026.
 - M0b: per-environment app ids, EAS project and build profiles, Supabase `caffe-dev` (Mumbai) with PostGIS, Supabase client and a dev and staging status line. Owner installed the staging build and saw "server reachable". Accepted and merged 12 Dec 2026. **M0 done.**
-- M1a: colour, spacing and type tokens, Lora and Atkinson fonts, Lucide icons, button, chip, card and input, and a starter gallery at `/gallery` (dev and staging only). Canvas re-exported (version `1797029525-7739`) and design rules matched to it (D43). Accepted and merged 12 Dec 2026.
+- M1a: colour, spacing and type tokens, Lora and Atkinson fonts, Lucide icons, button, chip, card and input, and a starter gallery at `/gallery` (dev and staging only). Canvas re-exported (version `1797029525-7739`) and design rules matched to it (D43). Accepted and merged 12 Dec 2026, with a follow-up ([PR #4](https://github.com/MZYXPLX/caffe/pull/4): type sizes 18, 22, 24 and accent card borders) merged the same day.
 
 ## Next
 
