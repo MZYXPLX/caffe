@@ -43,3 +43,6 @@ yarn-error.*
 
 # test output
 coverage/
+
+# Skia on the web: copied from canvaskit-wasm by `npm run web`
+/public/canvaskit.wasm

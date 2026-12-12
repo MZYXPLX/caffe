@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import GalleryScreen from '../src/app/gallery';
 import { getAppEnv } from '../src/lib/appEnv';
+import { colors } from '../src/theme';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -26,7 +27,7 @@ function allText(node: unknown): string[] {
 }
 
 describe('Component gallery', () => {
-  it('shows every M1a component group in dev', async () => {
+  it('shows every M1 token and component group in dev', async () => {
     mockGetAppEnv.mockReturnValue('dev');
     await render(<GalleryScreen />);
     for (const title of [
@@ -37,11 +38,33 @@ describe('Component gallery', () => {
       'Chips',
       'Card and inner box',
       'Text inputs',
+      'Spacing',
+      'Radius',
+      'Borders',
+      'Tab bar and staff band',
+      'Sheet',
+      'Mini punch row',
+      'Hut',
+      'Community mark',
+      'QR code and timer',
+      'Stepper',
     ]) {
       expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
     }
     expect(screen.getAllByRole('button', { name: 'Check in at Grove' })).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Check in opens at 7:30 am' })).toBeDisabled();
+    expect(screen.getAllByRole('tab', { name: 'Communities' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('adjustable', { name: 'Drinks in this order' })).toHaveLength(4);
+  });
+
+  it('shows every colour token with its value', async () => {
+    mockGetAppEnv.mockReturnValue('dev');
+    await render(<GalleryScreen />);
+    const text = allText(screen.toJSON()).join('\n');
+    for (const [token, value] of Object.entries(colors)) {
+      expect(text).toContain(token);
+      expect(text).toContain(value);
+    }
   });
 
   it('follows the copy rules', async () => {

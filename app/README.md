@@ -119,29 +119,34 @@ Tokens and components follow the root `CLAUDE.md` ("Design rules") and the canva
 - **No colour literals outside `src/theme/`.** A test (`__tests__/theme.test.ts`) fails if any file in `src/` writes a hex or rgba colour elsewhere, or a radius above 24.
 - **Fonts:** Lora 500 and Atkinson Hyperlegible Next 400, 600 and 700 from the `@expo-google-fonts` packages (SIL Open Font License 1.1, licence files in each package). They load in `src/app/_layout.tsx`; the splash screen stays up until they are ready. Each weight is its own family, so set `weight` on `Text`, never `fontWeight`.
 - **Icons:** `lucide-react-native` drawn with `react-native-svg`. Always use the `Icon` component, which fixes the 1.5px stroke and takes a colour token.
-- **Components** live in `src/components/ui/` and are exported from `src/components/ui`: `Text`, `Heading`, `Body`, `Label`, `Icon`, `Button`, `FilterChip`, `StatusChip`, `Card`, `InnerBox`, `TextField`, `PhoneField`.
-- Text scales with the system font. Never give text or a control a fixed height: use `minHeight` and padding.
+- **Components** live in `src/components/ui/` and are exported from `src/components/ui`: `Text`, `Heading`, `Body`, `Label`, `Icon`, `Button`, `FilterChip`, `StatusChip`, `Card`, `InnerBox`, `TextField`, `PhoneField`, `Sheet`, `TabBar`, `StaffBand`, `MiniPunchRow`, `CommunityMark`, `QrCode`, `CodeTimer`, `CheckInCode`, `Stepper`.
+- **Hut:** `src/components/map/Hut.tsx`, the glass café hut drawn with React Native Skia (`@shopify/react-native-skia`). On the web Skia needs CanvasKit: `npm run web` copies `canvaskit.wasm` into `public/` (git-ignored), and the hut drawing loads after it. In Jest, `jest.setup.js` stands Skia's components in with plain elements.
+- **QR codes** are encoded with the `qrcode` package and drawn with `react-native-svg`.
+- Text scales with the system font. Never give text or a control a fixed height: use `minHeight` and padding. Headlines and café names stop at 150% so long words do not break mid-word; tab labels stay at 12.
 
 ### Component gallery
 
 The gallery shows every component in every state. It exists only in dev and staging builds; in production the route sends you home.
 
 - In the app: run `npm start`, open the app, and tap "Open the component gallery" on the home screen.
-- On the web: run `npm run web` and open http://localhost:8081/gallery. To check a 360 wide screen, set the browser's device toolbar to 360 wide.
+- On the web: run `npm run web` and open http://localhost:8081/gallery. To check a 360 wide screen, set the browser's device toolbar to 360 wide. The web has no system font size, so the gallery has a "Text 200%" switch (or open `/gallery?text=200`) that draws the Caffe text components at 200%, with the same caps a phone applies. Text inputs are not scaled by it; check those on a phone.
+- On a phone at the largest font: install the preview build (see "EAS builds"), set Android Settings, Display, Font size to the largest (and Display size larger if you want the worst case), then open Caffe staging and tap "Open the component gallery".
 
 ## Layout
 
-| Path                  | What it is                                                                      |
-| --------------------- | ------------------------------------------------------------------------------- |
-| `src/app/`            | Expo Router routes. Every file is a screen; `_layout.tsx` files are navigators. |
-| `src/theme/`          | Design tokens: colours, spacing, radii, sizes, type scale and fonts.            |
-| `src/lib/supabase.ts` | The Supabase client and the server health check.                                |
-| `src/lib/appEnv.ts`   | Reads the build's environment (dev, staging or prod).                           |
-| `src/components/ui/`  | Design system components: text, icon, button, chips, card, text fields.         |
-| `src/components/`     | Other shared components.                                                        |
-| `src/app/gallery.tsx` | Component gallery (dev and staging only).                                       |
-| `eas.json`            | EAS build profiles.                                                             |
-| `__tests__/`          | Jest tests.                                                                     |
-| `app.config.ts`       | Expo config and environment selection.                                          |
+| Path                      | What it is                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app/`                | Expo Router routes. Every file is a screen; `_layout.tsx` files are navigators.                                                                  |
+| `src/theme/`              | Design tokens: colours, spacing, radii, sizes, type scale and fonts.                                                                             |
+| `src/lib/supabase.ts`     | The Supabase client and the server health check.                                                                                                 |
+| `src/lib/appEnv.ts`       | Reads the build's environment (dev, staging or prod).                                                                                            |
+| `src/components/ui/`      | Design system components: text, icon, button, chips, card, text fields, sheet, tab bar, staff band, punch row, community mark, QR code, stepper. |
+| `src/components/map/`     | The Skia glass hut. The full map comes in M7.                                                                                                    |
+| `src/components/gallery/` | Sections of the component gallery.                                                                                                               |
+| `src/components/`         | Other shared components.                                                                                                                         |
+| `src/app/gallery.tsx`     | Component gallery (dev and staging only).                                                                                                        |
+| `eas.json`                | EAS build profiles.                                                                                                                              |
+| `__tests__/`              | Jest tests.                                                                                                                                      |
+| `app.config.ts`           | Expo config and environment selection.                                                                                                           |
 
 `android/` and `ios/` are generated by `expo prebuild` and are not committed.

@@ -54,8 +54,12 @@ export const colors = {
   scrim: 'rgba(9, 12, 16, 0.72)',
   /** bg at 22% laid over a pressed primary button (canvas Components, "Pressed"). */
   pressedOverlay: 'rgba(9, 12, 16, 0.22)',
-  /** The one shadow: a sheet over the map, black at 50% (used from M1b). */
+  /** The one shadow: a sheet over the map, black at 50% (see `sheetShadow` in layout.ts). */
   shadow: '#000000',
+  /** Light modules of a QR code, so scanners read it (canvas QR board, added). */
+  qrLight: '#FFFFFF',
+  /** Dark modules of a QR code: the bg colour (canvas QR board). */
+  qrDark: '#090C10',
 } as const;
 
 export type ColorToken = keyof typeof colors;
