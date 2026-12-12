@@ -77,7 +77,9 @@ jobs:
         working-directory: app/android
         run: |
           sed -i '/^org.gradle.jvmargs=/d; /^org.gradle.parallel=/d; /^org.gradle.workers.max=/d' gradle.properties
+          # The generated file may not end with a newline.
           {
+            echo
             echo 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g'
             echo 'org.gradle.parallel=false'
             echo 'org.gradle.workers.max=2'
