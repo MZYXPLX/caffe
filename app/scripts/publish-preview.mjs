@@ -1,0 +1,118 @@
+// Sends the committed JavaScript of this branch to the installed preview build (D52).
+// From app/:  npm run publish:preview -- "step 2: code countdown"
+// Add --check to run the checks without publishing. See docs/PREVIEWS.md.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const appDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2);
+const checkOnly = args.includes('--check');
+const step = args
+  .filter((arg) => arg !== '--check')
+  .join(' ')
+  .trim();
+
+function fail(message) {
+  console.error(`\n${message}`);
+  process.exit(1);
+}
+
+function git(...gitArgs) {
+  return execFileSync('git', gitArgs, { cwd: appDir, encoding: 'utf8' }).trim();
+}
+
+// The pushed branch name, which in a worktree can differ from the local one.
+function branchName() {
+  try {
+    return git('rev-parse', '--abbrev-ref', '@{upstream}').replace(/^[^/]+\//, '');
+  } catch {
+    return git('rev-parse', '--abbrev-ref', 'HEAD');
+  }
+}
+
+// The same as the preview build: APP_ENV here, and the Supabase values only from the EAS preview
+// environment. Local .env files are off.
+const env = { ...process.env, APP_ENV: 'staging', EXPO_NO_DOTENV: '1' };
+delete env.EXPO_PUBLIC_SUPABASE_URL;
+delete env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+
+function run(command, commandArgs, { capture = false } = {}) {
+  const result = spawnSync(process.execPath, [command, ...commandArgs], {
+    cwd: appDir,
+    env,
+    encoding: 'utf8',
+    stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
+  });
+  if (result.status !== 0) fail(`Stopped: ${commandArgs.join(' ')} failed.`);
+  return result.stdout;
+}
+
+if (!process.env.npm_execpath) fail('Run this with: npm run publish:preview -- "<step>"');
+const npx = join(dirname(process.env.npm_execpath), 'npx-cli.js');
+const eas = (easArgs, options) => run(npx, ['-y', 'eas-cli', ...easArgs], options);
+
+if (!checkOnly) {
+  if (!step) fail('Say which step this is: npm run publish:preview -- "step 2: code countdown"');
+  if (git('status', '--porcelain', '--', '.')) {
+    fail('Commit the changes in app/ first, so the update matches a commit.');
+  }
+  env.EXPO_PUBLIC_UPDATE_MESSAGE = `${branchName()}: ${step}`;
+}
+
+// An update only reaches a build with the same runtime version. Publishing a different one looks
+// like success and never arrives, so compare with the latest preview build first.
+const localRuntime = JSON.parse(
+  run(
+    join(appDir, 'node_modules', 'expo-updates', 'bin', 'cli.js'),
+    ['runtimeversion:resolve', '--platform', 'android', '--workflow', 'managed'],
+    { capture: true },
+  ),
+).runtimeVersion;
+
+const [build] = JSON.parse(
+  eas(
+    [
+      'build:list',
+      '--platform',
+      'android',
+      '--build-profile',
+      'preview',
+      '--status',
+      'finished',
+      '--limit',
+      '1',
+      '--json',
+      '--non-interactive',
+    ],
+    { capture: true },
+  ),
+);
+
+console.log(`This branch:          ${localRuntime}`);
+console.log(`Latest preview build: ${build?.runtimeVersion ?? 'no runtime version'}`);
+if (build?.runtimeVersion !== localRuntime) {
+  fail(
+    'The latest preview build cannot run this update: the native code or app config differs.\n' +
+      'Make a new preview build (docs/PREVIEWS.md, "When a new build is needed").',
+  );
+}
+console.log('The preview build can run this branch.');
+
+if (!checkOnly) {
+  eas([
+    'update',
+    '--channel',
+    'preview',
+    '--environment',
+    'preview',
+    '--platform',
+    'android',
+    '--message',
+    env.EXPO_PUBLIC_UPDATE_MESSAGE,
+    // The message and Supabase values are written into the bundle: never reuse a cached one.
+    '--clear-cache',
+    '--non-interactive',
+  ]);
+  console.log(`\nPublished "${env.EXPO_PUBLIC_UPDATE_MESSAGE}". See docs/PREVIEWS.md to check it.`);
+}

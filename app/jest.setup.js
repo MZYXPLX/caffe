@@ -18,6 +18,21 @@ jest.mock('@shopify/react-native-skia', () => {
   };
 });
 
+// expo-updates is native. Tests get a stand-in with updates switched off; a test switches them
+// on and says what is running by changing these fields. `__esModule` keeps those changes visible
+// through `import * as Updates`.
+jest.mock('expo-updates', () => ({
+  __esModule: true,
+  isEnabled: false,
+  isEmbeddedLaunch: true,
+  updateId: null,
+  createdAt: null,
+  useUpdates: jest.fn(() => ({ isUpdatePending: false })),
+  checkForUpdateAsync: jest.fn(async () => ({ isAvailable: false, isRollBackToEmbedded: false })),
+  fetchUpdateAsync: jest.fn(async () => ({ isNew: false, isRollBackToEmbedded: false })),
+  reloadAsync: jest.fn(async () => {}),
+}));
+
 // expo-secure-store needs the OS keystore. Tests get an in-memory stand-in; clear it with
 // require('expo-secure-store').__reset().
 jest.mock('expo-secure-store', () => {
