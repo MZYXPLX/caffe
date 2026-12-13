@@ -196,3 +196,72 @@ A café's shared counter phone works with no user session. An owner sets it up o
 - `counter_unlock(counter_secret, staff_id, pin)`: checks the PIN with `private.check_staff_pin()`. Returns a status: `ok` with a shift token (12 hours at most, kept as a digest in `private.staff_shifts`), `wrong_pin` with attempts left, `locked` with when it opens again, or `no_pin`. Five wrong PINs in a row lock that person for 5 minutes (`private.staff_pin_failures`). One open shift per phone: a new unlock ends the last.
 - `counter_shift(shift_token)` and `counter_lock(shift_token)`: who holds a live shift, and End shift. M3 and M4 staff actions take the shift token and resolve it with `private.live_shift()`, which also records who gave each punch.
 - Errors the app tells apart by SQLSTATE: `CF001` the phone is not (or no longer) a counter, `CF002` not on this café's current staff, `CF003` the shift has ended, expired, or its staff member or phone was removed.
+
+## Loyalty (M3)
+
+Migration `20261213150000_loyalty_visits.sql`. Every change to visits, punches, rewards and XP runs in one server transaction inside the functions below. No client role can write any of these tables.
+
+### The check-in pass (for M5)
+
+The customer's phone shows a QR code whose text is:
+
+```
+caffe1:<device_id>:<code>
+```
+
+- `device_id`: the UUID `register_device` returned for this phone, lower case.
+- `code`: the RFC 6238 TOTP of the secret `register_device` returned: HMAC-SHA1, 6 digits (keep leading zeros), 30 second steps from the Unix epoch. The secret is RFC 4648 base32 without padding; decode it to its 20 bytes for the HMAC key.
+- It works offline: the phone needs only its clock and the secret in secure storage. Show a new code every 30 seconds.
+- The server accepts the current step and one either side, for clock drift. A revoked device's passes are refused.
+- Test vectors for the app (RFC 6238, secret `GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ`, which is "12345678901234567890"): at 59 s the code is `287082`; at 1111111109 s `081804`; at 1111111111 s `050471`; at 1234567890 s `005924`; at 2000000000 s `279037`; at 20000000000 s `353130`.
+
+### Tables
+
+| Table | Holds | Clients read |
+|---|---|---|
+| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (for M9). Unique on `(user_id, code_window)`. | own; staff and owners with an account read their café's; admins all |
+| `punch_ledger` | Append-only. `+drinks` (`visit`) per visit, and `-slots` (`card_full`) for each card that filled, with its reward. | own; admins |
+| `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. | own; admins |
+| `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Ready while `redeemed_at` is null and `expires_at` is in the future. Redeem columns are for step 2. | own; admins |
+| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` keyed by the visit id, `first_visit` keyed by `<user_id>:<cafe_id>`. | own; admins |
+| `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
+| `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there. | anyone |
+| `flags` | For the Caffe team: `large_order` (more than 10 drinks). | admins |
+| `private.visit_results` | The first result of each visit, returned again for a repeat. | nobody |
+
+Ledger rows cannot be changed or deleted, even by the service role; corrections will be new rows (undo, step 2). Deleting an account removes its rows with it.
+
+### Counter functions
+
+Both are called by the counter phone as `anon` with the shift token from `counter_unlock`, like the M2c functions. Both return JSON with a `status`. Errors by SQLSTATE: `CF003` the shift has ended, expired, or its staff member or phone was removed; `22023` drinks missing or below 1.
+
+`staff_scan(shift_token, payload)` writes nothing.
+
+| status | Also returns |
+|---|---|
+| `ok` | `customer.display_name` (or "Caffe member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks` |
+| `invalid_pass` | `reason`: `format` (not a Caffe pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
+| `code_used` | This code was already recorded at another café. |
+
+`staff_record_visit(shift_token, payload, drinks)` records one visit in one transaction.
+
+| status | Meaning |
+|---|---|
+| `recorded` | `repeat` false, `visit_id`, `customer`, `drinks`, `punches_added`, `rewards_created` [`id`, `expires_at`], `card` (as in `staff_scan`, after the visit), `xp_added`, `xp` (`drinks`, `first_visit`) |
+| `recorded`, `repeat` true | The same code window again at this café: the first result unchanged, nothing written. |
+| `invalid_pass` | As for `staff_scan`. Nothing written. |
+| `code_used` | Recorded at another café already. Nothing written. |
+| `staff_here` | The customer is current staff at a café of this brand. Nothing written. |
+| `too_many_drinks` | More than the brand's `max_drinks_per_scan`, given as `max_drinks`. Nothing written. |
+
+Rules it applies:
+
+- **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards. Rewards can be redeemed at any café of the brand (D48).
+- **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 check-ins earn, and across them only 3 drinks. +40 for the first visit ever to a café, once. XP goes to the season of the café's city.
+- **Repeats:** a code window is one visit. The customer's lock makes parallel retries wait and then return the first result.
+- **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
+- **Trust:** a visit of more than 10 drinks adds an open `large_order` flag.
+
+### Hosted project (caffe-dev): for the PM
+
+After merge, push the migration with `npx supabase db push`. No seed or settings change.
