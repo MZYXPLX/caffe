@@ -30,6 +30,8 @@ export function dbErrorMessage(error: DbErrorLike): string {
       return 'That refers to something that no longer exists. Reload the page and try again.';
     case '42501':
       return 'Your account is not allowed to do that.';
+    case 'P0002':
+      return 'That no longer exists. Reload the page and try again.';
     case 'PGRST116':
       return 'Nothing was saved. It may have been removed, or your account is not allowed to change it.';
     default:

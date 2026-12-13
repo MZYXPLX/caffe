@@ -73,6 +73,12 @@ describe('dbErrorMessage', () => {
       dbErrorMessage({ code: '42501', message: 'new row violates row-level security policy' }),
     ).toBe('Your account is not allowed to do that.');
   });
+
+  it('explains a record that has gone, such as a counter phone', () => {
+    expect(dbErrorMessage({ code: 'P0002', message: 'no such counter phone' })).toMatch(
+      /no longer exists/,
+    );
+  });
 });
 
 describe('shared with the app', () => {

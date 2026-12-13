@@ -1,14 +1,15 @@
 // Profile basics (M2b): name, the two privacy switches and sign out. Photo, home area,
 // notifications and account deletion come in M11.
 import { useRouter, type Href } from 'expo-router';
-import { CircleAlert } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { ErrorLine } from '../components/ErrorLine';
 import { FormScreen } from '../components/FormScreen';
 import { SignInGate } from '../components/SignInGate';
-import { Body, Button, Card, Icon, Text, TextField, ToggleRow } from '../components/ui';
+import { Body, Button, Card, Heading, Text, TextField, ToggleRow } from '../components/ui';
 import { useAuth } from '../lib/auth';
+import { fetchOwnedCafes, type OwnedCafe } from '../lib/counter';
 import { formatE164 } from '../lib/phone';
 import {
   cleanDisplayName,
@@ -168,6 +169,7 @@ function ProfileEditor({
         onPress={onSave}
         disabled={!dirty || saving}
       />
+      <CounterSetupCard />
       <Button
         testID="sign-out"
         variant="secondary"
@@ -180,14 +182,39 @@ function ProfileEditor({
   );
 }
 
-function ErrorLine({ text }: { text: string }) {
+/** Owners only: make this phone the café's shared counter phone (D44). */
+function CounterSetupCard() {
+  const router = useRouter();
+  const { client, userId } = useAuth();
+  const [cafes, setCafes] = useState<OwnedCafe[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    if (!client || !userId) return;
+    fetchOwnedCafes(client, userId)
+      .then((list) => active && setCafes(list))
+      // Not an owner, or offline: the card stays hidden.
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [client, userId]);
+
+  if (cafes.length === 0) return null;
+  const names = cafes.map((cafe) => cafe.cafeName).join(', ');
   return (
-    <View style={styles.error} accessible accessibilityRole="alert" accessibilityLabel={text}>
-      <Icon icon={CircleAlert} size="small" color="danger" />
-      <Text variant="small" color="danger" style={styles.errorText}>
-        {text}
-      </Text>
-    </View>
+    <Card bordered style={styles.counterCard} testID="profile-counter">
+      <Heading level="section">Counter phone</Heading>
+      <Body small color="textMuted">
+        {`You own ${names}. Make this phone the café's shared counter phone: baristas unlock it with their name and PIN.`}
+      </Body>
+      <Button
+        testID="profile-counter-setup"
+        variant="secondary"
+        label="Set up this phone as the counter"
+        onPress={() => router.push('/counter-setup' as Href)}
+      />
+    </Card>
   );
 }
 
@@ -205,12 +232,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[8],
     alignItems: 'center',
   },
-  error: {
-    flexDirection: 'row',
-    gap: 6,
-    alignItems: 'flex-start',
-  },
-  errorText: {
-    flex: 1,
+  counterCard: {
+    gap: space[3],
   },
 });
