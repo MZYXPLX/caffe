@@ -9,9 +9,9 @@ import ProfileScreen from '../src/app/profile';
 import SignInCodeScreen from '../src/app/sign-in/code';
 import SignInPhoneScreen from '../src/app/sign-in/index';
 import { AuthProvider, useAuth } from '../src/lib/auth';
-import { authCopy, sendCodeError, verifyCodeError } from '../src/lib/authErrors';
+import { authCopy, sendCodeError, sendCodeWait, verifyCodeError } from '../src/lib/authErrors';
 import { getDeviceSecret, getStoredDevice } from '../src/lib/device';
-import { secondsLeft } from '../src/lib/otp';
+import { secondsLeft, waitSeconds } from '../src/lib/otp';
 import { formatE164, formatPkMobile, normalisePkMobile, pkMobileError } from '../src/lib/phone';
 import { getSecureItem, removeSecureItem, setSecureItem } from '../src/lib/secureStorage';
 import { fakeSession, fakeSupabase, TEST_PHONE } from '../testing/fakeSupabase';
@@ -147,7 +147,6 @@ describe('auth error copy', () => {
     expect(verifyCodeError({ code: 'otp_expired', status: 403 })).toBe(authCopy.wrongOrExpired);
     expect(verifyCodeError({ status: 429 })).toBe(authCopy.tooMany);
     expect(verifyCodeError({ name: 'AuthRetryableFetchError', status: 0 })).toBe(authCopy.network);
-    expect(sendCodeError({ code: 'over_sms_send_rate_limit', status: 429 })).toBe(authCopy.tooMany);
     expect(sendCodeError({ status: 500 })).toBe(authCopy.sendFailed);
   });
 });
@@ -439,5 +438,181 @@ describe('profile', () => {
       </AuthProvider>,
     );
     expect(await screen.findByText('Sign in to see your profile')).toBeOnTheScreen();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The reply caffe-dev gave to a second request inside a minute (14 Dec 2026).
+const tooSoon = (seconds: number) => ({
+  name: 'AuthApiError',
+  status: 429,
+  code: 'over_sms_send_rate_limit',
+  message: `For security purposes, you can only request this after ${seconds} seconds.`,
+});
+
+/** Moves the clock and its timers on. */
+async function pass(seconds: number) {
+  await act(async () => {
+    jest.advanceTimersByTime(seconds * 1000);
+  });
+}
+
+describe('rate limit reply', () => {
+  it('reads the number of seconds, and falls back to 60 without one', () => {
+    expect(waitSeconds(tooSoon(52).message)).toBe(52);
+    expect(waitSeconds('You can only request this after 1 second.')).toBe(1);
+    expect(waitSeconds(tooSoon(0).message)).toBe(1);
+    expect(waitSeconds('Request rate limit reached')).toBe(60);
+    expect(waitSeconds(undefined)).toBe(60);
+  });
+
+  it('is told by code and status, not by the message', () => {
+    expect(sendCodeWait(tooSoon(42))).toBe(42);
+    expect(sendCodeWait({ status: 429 })).toBe(60);
+    expect(sendCodeWait({ code: 'over_request_rate_limit' })).toBe(60);
+    expect(sendCodeWait({ status: 500, message: 'Try again after 30 seconds.' })).toBeNull();
+    expect(sendCodeWait({ name: 'AuthRetryableFetchError', status: 0 })).toBeNull();
+    expect(sendCodeError(tooSoon(42))).not.toBe(authCopy.tooMany);
+  });
+});
+
+describe('memory of sent codes', () => {
+  afterEach(() => jest.useRealTimers());
+
+  async function auth(fake = fakeSupabase()) {
+    const hook = await renderHook(() => useAuth(), {
+      wrapper: ({ children }) => <AuthProvider client={fake.client}>{children}</AuthProvider>,
+    });
+    return { hook, fake };
+  }
+
+  it('remembers each number for 60 seconds', async () => {
+    jest.useFakeTimers();
+    const { hook } = await auth();
+    const sentAt = Date.now();
+    await act(async () => {
+      await hook.result.current.sendCode(TEST_PHONE);
+    });
+    expect(hook.result.current.codeSentAt(TEST_PHONE)).toBe(sentAt);
+    expect(hook.result.current.codeSentAt('+923000000002')).toBeNull();
+    await pass(59);
+    expect(hook.result.current.codeSentAt(TEST_PHONE)).toBe(sentAt);
+    await pass(1);
+    expect(hook.result.current.codeSentAt(TEST_PHONE)).toBeNull();
+  });
+
+  it('does not count a refused send', async () => {
+    const { hook } = await auth(fakeSupabase({ sendError: tooSoon(42) }));
+    await act(async () => {
+      expect(await hook.result.current.sendCode(TEST_PHONE)).toMatchObject({
+        ok: false,
+        waitSeconds: 42,
+      });
+    });
+    expect(hook.result.current.codeSentAt(TEST_PHONE)).toBeNull();
+  });
+
+  it('forgets a code once it has signed the person in', async () => {
+    const { hook } = await auth();
+    await act(async () => {
+      await hook.result.current.sendCode(TEST_PHONE);
+      await hook.result.current.verifyCode(TEST_PHONE, '123456');
+    });
+    expect(hook.result.current.codeSentAt(TEST_PHONE)).toBeNull();
+  });
+});
+
+describe('waiting for a new code', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  async function phoneScreen(fake: ReturnType<typeof fakeSupabase>, number = '3000000001') {
+    await render(
+      <AuthProvider client={fake.client}>
+        <SignInPhoneScreen />
+      </AuthProvider>,
+    );
+    await fireEvent.changeText(screen.getByTestId('phone-input'), number);
+    await fireEvent.press(screen.getByTestId('send-code'));
+  }
+
+  it('phone screen: a second tap within a minute opens the code screen without asking', async () => {
+    const fake = fakeSupabase();
+    const sentAt = Date.now();
+    await phoneScreen(fake);
+    await pass(18);
+    await fireEvent.press(screen.getByTestId('send-code'));
+    expect(fake.auth.signInWithOtp).toHaveBeenCalledTimes(1);
+    expect(mockRouter.push).toHaveBeenCalledTimes(2);
+    expect(mockRouter.push).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        pathname: '/sign-in/code',
+        params: expect.objectContaining({ phone: TEST_PHONE, sentAt: String(sentAt) }),
+      }),
+    );
+    await pass(42);
+    await fireEvent.press(screen.getByTestId('send-code'));
+    expect(fake.auth.signInWithOtp).toHaveBeenCalledTimes(2);
+  });
+
+  it('phone screen: a refusal disables Send code and counts down to 0', async () => {
+    const fake = fakeSupabase({ sendError: tooSoon(42) });
+    await phoneScreen(fake);
+    expect(screen.getByTestId('send-code')).toBeDisabled();
+    expect(screen.getByText('You can ask for a new code in 0:42')).toBeOnTheScreen();
+    expect(screen.queryByText(authCopy.tooMany)).toBeNull();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    await pass(1);
+    expect(screen.getByText('You can ask for a new code in 0:41')).toBeOnTheScreen();
+    await pass(40);
+    expect(screen.getByText('You can ask for a new code in 0:01')).toBeOnTheScreen();
+    expect(screen.getByTestId('send-code')).toBeDisabled();
+    await pass(1);
+    expect(screen.queryByTestId('resend-wait')).toBeNull();
+    expect(screen.getByTestId('send-code')).toBeEnabled();
+  });
+
+  it('phone screen: the wait belongs to the number that was refused', async () => {
+    const fake = fakeSupabase({ sendError: tooSoon(42) });
+    await phoneScreen(fake);
+    await fireEvent.changeText(screen.getByTestId('phone-input'), '3000000002');
+    expect(screen.getByTestId('send-code')).toBeEnabled();
+    expect(screen.queryByTestId('resend-wait')).toBeNull();
+    await pass(2);
+    await fireEvent.changeText(screen.getByTestId('phone-input'), '3000000001');
+    expect(screen.getByTestId('send-code')).toBeDisabled();
+    expect(screen.getByText('You can ask for a new code in 0:40')).toBeOnTheScreen();
+  });
+
+  it('code screen: a refused new code counts down instead of an error', async () => {
+    const fake = fakeSupabase({ sendError: tooSoon(42) });
+    mockParams = { phone: TEST_PHONE, sentAt: String(Date.now() - 61_000) };
+    await render(
+      <AuthProvider client={fake.client}>
+        <SignInCodeScreen />
+      </AuthProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('resend-code'));
+    expect(screen.getByTestId('resend-code')).toBeDisabled();
+    expect(screen.getByText('You can ask for a new code in 0:42')).toBeOnTheScreen();
+    expect(screen.queryByText(authCopy.tooMany)).toBeNull();
+    await pass(41);
+    expect(screen.getByText('You can ask for a new code in 0:01')).toBeOnTheScreen();
+    await pass(1);
+    expect(screen.queryByTestId('resend-wait')).toBeNull();
+    expect(screen.getByTestId('resend-code')).toBeEnabled();
+  });
+
+  it('code screen: the countdown from the send time runs down to the button', async () => {
+    mockParams = { phone: TEST_PHONE, sentAt: String(Date.now() - 18_000) };
+    await render(
+      <AuthProvider client={fakeSupabase().client}>
+        <SignInCodeScreen />
+      </AuthProvider>,
+    );
+    expect(screen.getByText(/Resend in 0:42\./)).toBeOnTheScreen();
+    expect(screen.queryByTestId('resend-code')).toBeNull();
+    await pass(42);
+    expect(screen.getByTestId('resend-code')).toBeEnabled();
   });
 });

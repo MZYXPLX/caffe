@@ -1,6 +1,9 @@
 // Turns Supabase Auth errors into the copy people see. Decide by error.code, never by message.
+// The one thing read from a message is how long a rate limit lasts.
+import { waitSeconds } from './otp';
 
-type AuthErrorLike = { code?: string; status?: number; name?: string } | null | undefined;
+type AuthErrorLike =
+  { code?: string; status?: number; name?: string; message?: string } | null | undefined;
 
 export const authCopy = {
   network: 'Could not reach Caffe. Check your connection and try again.',
@@ -24,11 +27,16 @@ function isRateLimit(error: AuthErrorLike): boolean {
   );
 }
 
-/** Copy for a failed "Send code" or "Resend code". */
+/** Copy for a failed "Send code". A rate limit shows a countdown instead: see sendCodeWait. */
 export function sendCodeError(error: AuthErrorLike): string {
   if (isNetwork(error)) return authCopy.network;
-  if (isRateLimit(error)) return authCopy.tooMany;
   return authCopy.sendFailed;
+}
+
+/** Seconds to wait when a send was refused for asking too soon, otherwise null. */
+export function sendCodeWait(error: AuthErrorLike): number | null {
+  if (isNetwork(error) || !isRateLimit(error)) return null;
+  return waitSeconds(error?.message);
 }
 
 /** Copy for a failed "Verify and sign in". Auth uses otp_expired for wrong and old codes alike. */

@@ -5,18 +5,23 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { AppState } from 'react-native';
 
-import { authCopy, sendCodeError, verifyCodeError } from './authErrors';
+import { authCopy, sendCodeError, sendCodeWait, verifyCodeError } from './authErrors';
 import { ensureDeviceRegistered, revokeThisDevice } from './device';
+import { secondsLeft } from './otp';
 import { getSupabase, type TypedSupabaseClient } from './supabase';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
 
-export type AuthResult = { ok: true } | { ok: false; message: string };
+export type AuthResult =
+  | { ok: true }
+  /** `waitSeconds` is set when a send was refused for asking too soon. */
+  | { ok: false; message: string; waitSeconds?: number };
 
 export type AuthContextValue = {
   /** Null when Supabase is not configured in this build. */
@@ -27,6 +32,8 @@ export type AuthContextValue = {
   /** E.164, for example +923001234567. */
   phone: string | null;
   sendCode(phoneE164: string): Promise<AuthResult>;
+  /** When a code last went to this number, if it is too soon to ask for another. */
+  codeSentAt(phoneE164: string): number | null;
   verifyCode(phoneE164: string, code: string): Promise<AuthResult>;
   signOut(): Promise<void>;
 };
@@ -107,12 +114,24 @@ export function AuthProvider({ children, client: injected }: AuthProviderProps) 
     });
   }, [client, userId]);
 
+  // When a code last went to each number, for as long as the app runs.
+  const sentCodes = useRef(new Map<string, number>());
+  const codeSentAt = useCallback((phoneE164: string): number | null => {
+    const sentAt = sentCodes.current.get(phoneE164);
+    return sentAt !== undefined && secondsLeft(sentAt, Date.now()) > 0 ? sentAt : null;
+  }, []);
+
   const sendCode = useCallback(
     async (phoneE164: string): Promise<AuthResult> => {
       if (!client) return { ok: false, message: authCopy.unconfigured };
       try {
         const { error } = await client.auth.signInWithOtp({ phone: phoneE164 });
-        return error ? { ok: false, message: sendCodeError(error) } : { ok: true };
+        if (error) {
+          const waitSeconds = sendCodeWait(error) ?? undefined;
+          return { ok: false, message: sendCodeError(error), waitSeconds };
+        }
+        sentCodes.current.set(phoneE164, Date.now());
+        return { ok: true };
       } catch {
         return { ok: false, message: authCopy.network };
       }
@@ -130,7 +149,10 @@ export function AuthProvider({ children, client: injected }: AuthProviderProps) 
           token: code,
           type: 'sms',
         });
-        return error ? { ok: false, message: verifyCodeError(error) } : { ok: true };
+        if (error) return { ok: false, message: verifyCodeError(error) };
+        // That code is used up: signing in again must ask for a new one.
+        sentCodes.current.delete(phoneE164);
+        return { ok: true };
       } catch {
         return { ok: false, message: authCopy.network };
       }
@@ -158,10 +180,11 @@ export function AuthProvider({ children, client: injected }: AuthProviderProps) 
       userId,
       phone: phoneOf(session),
       sendCode,
+      codeSentAt,
       verifyCode,
       signOut,
     }),
-    [client, status, session, userId, sendCode, verifyCode, signOut],
+    [client, status, session, userId, sendCode, codeSentAt, verifyCode, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
