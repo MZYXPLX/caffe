@@ -248,11 +248,12 @@ Product decisions live in `docs/DECISIONS.md`. Anything marked "default" there i
 
 ## Keeping this repo current
 
-Several sessions and people work from this repo, so the record has to stay true. Work is run by a project manager (PM) session that hands one task at a time to a short worker session, then verifies the result. Any fresh session must be able to pick up from the repo alone.
+Several sessions and people work from this repo, so the record has to stay true. Work is run by a project manager (PM) session that runs one worker session at a time, steers it step by step (checking each reply before the next step), then verifies the result and merges it (D46). Any fresh session must be able to pick up from the repo alone.
 
 ### Worker sessions
 
-- **Branch:** work on a branch named after the task, for example `m0-setup` or `m3a-schema-ledgers`. Never commit to `main`. Push the branch and open a pull request. Only the project owner approves merges.
+- **Branch:** work on a branch named after the task, for example `m0-setup` or `m3a-schema-ledgers`. Never commit to `main`. Push the branch and open a pull request. The PM merges it after verifying it; never merge it yourself.
+- **Reports:** keep replies to the PM short and plain: what was done, what is left, what blocks you. No repetition; details go in the pull request. Wait for CI to finish and pass before reporting a step done.
 - **End of every session:** add an entry at the top of `docs/SESSIONS.md` on your branch with what you did, what is left, and exactly where you stopped (branch, last commit, the next step).
 - **Hands off:** do not edit `docs/STATUS.md`, `docs/MILESTONES.md` or `docs/DECISIONS.md`. Only the PM does. If you find a decision is needed or a doc is wrong, say so in your pull request and your `SESSIONS.md` entry.
 
@@ -260,7 +261,8 @@ Several sessions and people work from this repo, so the record has to stay true.
 
 - **A task is prompted, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
 - **A decision is made or changed:** update `docs/DECISIONS.md`, and this file or the build spec if a rule changes.
-- **A milestone exit check passes and the owner accepts:** tick it in `docs/MILESTONES.md` with the date.
+- **A task passes verification and CI is green:** merge it, then record it in `docs/STATUS.md`.
+- **A milestone exit check passes:** tick it in `docs/MILESTONES.md` with the date.
 
 ### Anyone
 - **The canvas changes:** re-export its `project/` files into `design/canvas/` and note the canvas version in `design/README.md`. Then compare the canvas with the design rules here (colours and their meanings, borders, type sizes, spacing, navigation) and update the rules in the same commit before the next task starts.
