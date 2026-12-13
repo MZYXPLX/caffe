@@ -379,6 +379,7 @@ export type Database = {
           delta: number
           id: number
           reason: string
+          reverses: number | null
           reward_id: string | null
           staff_id: string | null
           user_id: string
@@ -391,6 +392,7 @@ export type Database = {
           delta: number
           id?: never
           reason: string
+          reverses?: number | null
           reward_id?: string | null
           staff_id?: string | null
           user_id: string
@@ -403,6 +405,7 @@ export type Database = {
           delta?: number
           id?: never
           reason?: string
+          reverses?: number | null
           reward_id?: string | null
           staff_id?: string | null
           user_id?: string
@@ -421,6 +424,13 @@ export type Database = {
             columns: ["cafe_id"]
             isOneToOne: false
             referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "punch_ledger_reverses_fkey"
+            columns: ["reverses"]
+            isOneToOne: true
+            referencedRelation: "punch_ledger"
             referencedColumns: ["id"]
           },
           {
@@ -466,6 +476,7 @@ export type Database = {
           reward_text: string
           user_id: string
           visit_id: string | null
+          voided_at: string | null
         }
         Insert: {
           brand_id: string
@@ -479,6 +490,7 @@ export type Database = {
           reward_text: string
           user_id: string
           visit_id?: string | null
+          voided_at?: string | null
         }
         Update: {
           brand_id?: string
@@ -492,6 +504,7 @@ export type Database = {
           reward_text?: string
           user_id?: string
           visit_id?: string | null
+          voided_at?: string | null
         }
         Relationships: [
           {
@@ -635,6 +648,8 @@ export type Database = {
           event_id: string | null
           id: string
           staff_id: string
+          undone_at: string | null
+          undone_staff_id: string | null
           user_id: string
         }
         Insert: {
@@ -646,6 +661,8 @@ export type Database = {
           event_id?: string | null
           id?: string
           staff_id: string
+          undone_at?: string | null
+          undone_staff_id?: string | null
           user_id: string
         }
         Update: {
@@ -657,6 +674,8 @@ export type Database = {
           event_id?: string | null
           id?: string
           staff_id?: string
+          undone_at?: string | null
+          undone_staff_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -677,6 +696,13 @@ export type Database = {
           {
             foreignKeyName: "visits_staff_id_fkey"
             columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "cafe_staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visits_undone_staff_id_fkey"
+            columns: ["undone_staff_id"]
             isOneToOne: false
             referencedRelation: "cafe_staff"
             referencedColumns: ["id"]
@@ -823,8 +849,16 @@ export type Database = {
         Args: { p_drinks: number; p_payload: string; p_shift_token: string }
         Returns: Json
       }
+      staff_redeem_reward: {
+        Args: { p_payload: string; p_reward_id: string; p_shift_token: string }
+        Returns: Json
+      }
       staff_scan: {
         Args: { p_payload: string; p_shift_token: string }
+        Returns: Json
+      }
+      staff_undo_visit: {
+        Args: { p_shift_token: string; p_visit_id: string }
         Returns: Json
       }
     }

@@ -1,12 +1,12 @@
--- M3 step 1: the loyalty core. Visits, the punch and XP ledgers with their cached totals,
--- rewards, seasons and flags; the check-in pass check; and the two counter functions that scan
--- a pass and record a visit.
+-- M3: the loyalty core. Visits, the punch and XP ledgers with their cached totals, rewards,
+-- seasons and flags; the check-in pass check; and the counter functions that scan a pass,
+-- record a visit, redeem a reward and undo a visit.
 --
 -- Every write to these tables happens in the security definer functions below, in one
 -- transaction. No client role can insert, update or delete any of them.
 --
--- The counter phone calls staff_scan and staff_record_visit as anon, authorised only by its
--- shift token (M2c). Errors by SQLSTATE:
+-- The counter phone calls the staff_ functions as anon, authorised only by its shift token
+-- (M2c). Errors by SQLSTATE:
 --   CF003  the shift is not valid (from private.live_shift)
 --   22023  drinks is missing or below 1
 -- Everything else a barista can meet at the counter comes back as a status (see each function).
@@ -18,7 +18,7 @@
 -- accepts the current step and one either side, for clock drift.
 
 -- ---------------------------------------------------------------------------
--- Append-only guard for the ledgers. Corrections are new rows (step 2 adds undo). A row goes
+-- Append-only guard for the ledgers. Corrections are new rows (undo). A row goes
 -- only with its account: a delete cascading from users runs inside a foreign key trigger, so
 -- pg_trigger_depth() is above 1 there and only there.
 -- ---------------------------------------------------------------------------
@@ -56,7 +56,8 @@ alter table public.seasons enable row level security;
 -- ---------------------------------------------------------------------------
 -- visits: the verified event. One per customer per pass code window, so a repeat scan of the
 -- same code can never count twice. drinks may be 0 only for an event check-in (M9); until
--- events exist the functions require at least 1.
+-- events exist the functions require at least 1. An undone visit keeps its row (and its code
+-- window stays used) with undone_at set; its punches, rewards and XP are reversed.
 -- ---------------------------------------------------------------------------
 create table public.visits (
   id uuid primary key default gen_random_uuid(),
@@ -72,8 +73,14 @@ create table public.visits (
   -- The pass's 30 second time step that was accepted.
   code_window bigint not null check (code_window > 0),
   created_at timestamptz not null default now(),
+  -- Set by staff_undo_visit: when, and by which staff member's shift.
+  undone_at timestamptz,
+  undone_staff_id uuid references public.cafe_staff (id),
   constraint visits_user_id_code_window_key unique (user_id, code_window),
-  constraint visits_drinks_need_event check (drinks > 0 or event_id is not null)
+  constraint visits_drinks_need_event check (drinks > 0 or event_id is not null),
+  constraint visits_undone_together check (
+    (undone_at is null) = (undone_staff_id is null) and (undone_at is null or undone_at >= created_at)
+  )
 );
 
 create index visits_user_cafe_created_idx on public.visits (user_id, cafe_id, created_at);
@@ -93,7 +100,8 @@ revoke all on table private.visit_results from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- rewards: one per full card. Redeemable at any café of the brand (D48); the issuing café is
--- recorded too. Ready while redeemed_at is null and expires_at is in the future.
+-- recorded too. Ready while redeemed_at and voided_at are null and expires_at is in the future.
+-- Undoing the visit that filled the card voids it.
 -- ---------------------------------------------------------------------------
 create table public.rewards (
   id uuid primary key default gen_random_uuid(),
@@ -106,25 +114,30 @@ create table public.rewards (
   reward_text text not null,
   created_at timestamptz not null default now(),
   expires_at timestamptz not null,
-  -- Set by redeem (M3 step 2).
+  -- Set by staff_redeem_reward: when, at which café, by which staff member's shift.
   redeemed_at timestamptz,
   redeemed_cafe_id uuid references public.cafes (id),
   redeemed_staff_id uuid references public.cafe_staff (id),
+  -- Set when the visit that created it is undone.
+  voided_at timestamptz,
   check (expires_at > created_at),
   constraint rewards_redeemed_together check (
     (redeemed_at is null) = (redeemed_cafe_id is null)
     and (redeemed_at is null) = (redeemed_staff_id is null)
-  )
+  ),
+  constraint rewards_redeemed_or_voided check (redeemed_at is null or voided_at is null)
 );
 
 create index rewards_user_brand_ready_idx on public.rewards (user_id, brand_id, expires_at)
-  where redeemed_at is null;
+  where redeemed_at is null and voided_at is null;
+create index rewards_visit_idx on public.rewards (visit_id) where visit_id is not null;
 
 alter table public.rewards enable row level security;
 
 -- ---------------------------------------------------------------------------
--- punch_ledger: append-only. One row per visit with +drinks, and one row of -slots for each
--- card that filled (with its reward). cards.punches is the cached sum.
+-- punch_ledger: append-only, in the order written (id). One row per visit with +drinks, one
+-- row of -slots for each card that filled (with its reward), and for an undone visit one
+-- 'undo' row reversing each of its rows. cards.punches is the cached sum.
 -- ---------------------------------------------------------------------------
 create table public.punch_ledger (
   id bigint generated always as identity primary key,
@@ -132,13 +145,16 @@ create table public.punch_ledger (
   brand_id uuid not null references public.brands (id),
   cafe_id uuid not null references public.cafes (id),
   delta integer not null check (delta <> 0),
-  reason text not null check (reason in ('visit', 'card_full')),
+  reason text not null check (reason in ('visit', 'card_full', 'undo')),
   visit_id uuid references public.visits (id),
   reward_id uuid references public.rewards (id),
   staff_id uuid references public.cafe_staff (id),
+  -- For an 'undo' row, the row it reverses. Each row can be reversed once.
+  reverses bigint unique references public.punch_ledger (id),
   created_at timestamptz not null default now(),
   constraint punch_ledger_visit_adds check (reason <> 'visit' or (delta > 0 and visit_id is not null)),
-  constraint punch_ledger_card_full_has_reward check (reason <> 'card_full' or (delta < 0 and reward_id is not null))
+  constraint punch_ledger_card_full_has_reward check (reason <> 'card_full' or (delta < 0 and reward_id is not null)),
+  constraint punch_ledger_undo_reverses check ((reason = 'undo') = (reverses is not null))
 );
 
 create index punch_ledger_user_brand_idx on public.punch_ledger (user_id, brand_id);
@@ -168,8 +184,11 @@ alter table public.cards enable row level security;
 -- ---------------------------------------------------------------------------
 -- xp_ledger: append-only, never spent. Unique on (source, source_id), so each award is written
 -- once however often the request is retried.
---   visit        source_id = the visit id        10 per drink that counts today
---   first_visit  source_id = '<user_id>:<cafe_id>'  40, once per customer per café, ever
+--   visit        source_id = the visit id      10 per drink that counts today
+--   first_visit  source_id = the visit id      40 for a customer's first live visit to a café
+--   undo         source_id = the reversed row's id   minus that row, when its visit is undone
+-- A first-visit bonus is paid only when the customer has no other live visit at the café, under
+-- the per-customer lock, so it is paid once unless that visit is undone, which takes it back.
 -- season_totals is the cached sum per customer per season.
 -- ---------------------------------------------------------------------------
 create table public.xp_ledger (
@@ -178,7 +197,7 @@ create table public.xp_ledger (
   season_id uuid not null references public.seasons (id),
   city text not null,
   delta integer not null check (delta <> 0),
-  source text not null check (source in ('visit', 'first_visit')),
+  source text not null check (source in ('visit', 'first_visit', 'undo')),
   source_id text not null check (char_length(source_id) between 1 and 200),
   cafe_id uuid references public.cafes (id),
   visit_id uuid references public.visits (id),
@@ -456,7 +475,7 @@ as $$
     'rewards_ready', (
       select count(*) from public.rewards r
        where r.user_id = p_user_id and r.brand_id = b.id
-         and r.redeemed_at is null and r.expires_at > now()
+         and r.redeemed_at is null and r.voided_at is null and r.expires_at > now()
     ),
     'rewards', coalesce((
       select jsonb_agg(
@@ -464,7 +483,7 @@ as $$
                order by r.expires_at, r.id)
         from public.rewards r
        where r.user_id = p_user_id and r.brand_id = b.id
-         and r.redeemed_at is null and r.expires_at > now()
+         and r.redeemed_at is null and r.voided_at is null and r.expires_at > now()
     ), '[]'::jsonb)
   )
   from public.brands b
@@ -487,6 +506,7 @@ revoke all on function private.card_state(uuid, uuid) from public, anon, authent
 --   status 'ok'            customer, card, is_staff_here, already_recorded, max_drinks
 --   status 'invalid_pass'  reason 'format', 'device' or 'code' (see private.verify_pass)
 --   status 'code_used'     this code window was already recorded at another café
+--   status 'undone'        this code window was a visit here that was undone: ask for the next code
 -- is_staff_here is true for current staff of any café of this brand; recording refuses them.
 -- already_recorded is true when this code window is already a visit here: recording returns
 -- that first result again.
@@ -503,6 +523,7 @@ declare
   v_cafe_id uuid;
   v_pass record;
   v_visit_cafe uuid;
+  v_undone_at timestamptz;
 begin
   v_shift := private.live_shift(p_shift_token);
   v_cafe_id := v_shift.cafe_id;
@@ -515,11 +536,14 @@ begin
     return jsonb_build_object('status', 'invalid_pass', 'reason', v_pass.problem);
   end if;
 
-  select v.cafe_id into v_visit_cafe
+  select v.cafe_id, v.undone_at into v_visit_cafe, v_undone_at
     from public.visits v
    where v.user_id = v_pass.user_id and v.code_window = v_pass.code_window;
   if v_visit_cafe is not null and v_visit_cafe <> v_cafe_id then
     return jsonb_build_object('status', 'code_used');
+  end if;
+  if v_undone_at is not null then
+    return jsonb_build_object('status', 'undone');
   end if;
 
   return jsonb_build_object(
@@ -541,6 +565,7 @@ $$;
 --                             result unchanged except repeat true; nothing is written
 --   status 'invalid_pass'     reason 'format', 'device' or 'code'
 --   status 'code_used'        this code window was already recorded at another café
+--   status 'undone'           this code window was a visit here that was undone
 --   status 'staff_here'       the customer is current staff of a café of this brand
 --   status 'too_many_drinks'  more than the brand's max_drinks_per_scan, given as max_drinks
 -- Refusals write nothing.
@@ -597,11 +622,14 @@ begin
     from public.visits v
    where v.user_id = v_pass.user_id and v.code_window = v_pass.code_window;
   if found then
-    if v_existing.cafe_id = v_cafe.id then
-      return (select r.result from private.visit_results r where r.visit_id = v_existing.id)
-        || jsonb_build_object('repeat', true);
+    if v_existing.cafe_id <> v_cafe.id then
+      return jsonb_build_object('status', 'code_used');
     end if;
-    return jsonb_build_object('status', 'code_used');
+    if v_existing.undone_at is not null then
+      return jsonb_build_object('status', 'undone');
+    end if;
+    return (select r.result from private.visit_results r where r.visit_id = v_existing.id)
+      || jsonb_build_object('repeat', true);
   end if;
 
   if private.is_brand_staff(v_pass.user_id, v_brand.id) then
@@ -647,13 +675,14 @@ begin
    where c.user_id = v_pass.user_id and c.brand_id = v_brand.id;
 
   -- XP. Per customer, per café, per Asia/Karachi day: only the first 2 check-ins earn, and
-  -- across them only 3 drinks.
+  -- across them only 3 drinks. Undone visits do not count.
   v_day_start := date_trunc('day', now() at time zone c_tz) at time zone c_tz;
 
   select count(*) into v_prior_checkins
     from public.visits v
    where v.user_id = v_pass.user_id and v.cafe_id = v_cafe.id
      and v.created_at >= v_day_start and v.created_at < v_day_start + interval '1 day'
+     and v.undone_at is null
      and v.id <> v_visit_id;
 
   select coalesce(sum(x.delta), 0) / c_xp_per_drink into v_counted_drinks
@@ -661,7 +690,8 @@ begin
     join public.visits v on v.id = x.visit_id
    where x.source = 'visit'
      and v.user_id = v_pass.user_id and v.cafe_id = v_cafe.id
-     and v.created_at >= v_day_start and v.created_at < v_day_start + interval '1 day';
+     and v.created_at >= v_day_start and v.created_at < v_day_start + interval '1 day'
+     and v.undone_at is null;
 
   if v_prior_checkins < c_xp_checkins_per_day then
     v_xp_drinks := greatest(0, least(p_drinks, c_xp_drinks_per_day - v_counted_drinks));
@@ -674,19 +704,18 @@ begin
             v_visit_id::text, v_cafe.id, v_visit_id);
   end if;
 
-  -- First visit ever to this café. The ledger key makes it once only, whatever happens.
+  -- First visit to this café: no other live visit there. An undone visit does not count, and
+  -- its bonus was taken back with it.
   if not exists (
     select 1 from public.visits v
-     where v.user_id = v_pass.user_id and v.cafe_id = v_cafe.id and v.id <> v_visit_id
+     where v.user_id = v_pass.user_id and v.cafe_id = v_cafe.id
+       and v.undone_at is null and v.id <> v_visit_id
   ) then
     v_season := coalesce(v_season, private.season_for(v_cafe.city, now()));
     insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, cafe_id, visit_id)
     values (v_pass.user_id, v_season, v_cafe.city, c_first_visit_xp, 'first_visit',
-            v_pass.user_id::text || ':' || v_cafe.id::text, v_cafe.id, v_visit_id)
-    on conflict (source, source_id) do nothing;
-    if found then
-      v_xp_first := c_first_visit_xp;
-    end if;
+            v_visit_id::text, v_cafe.id, v_visit_id);
+    v_xp_first := c_first_visit_xp;
   end if;
 
   if v_xp_drinks > 0 or v_xp_first > 0 then
@@ -722,7 +751,230 @@ begin
 end;
 $$;
 
+-- Redeem one of the customer's rewards at any café of its brand (D48). The customer shows their
+-- pass, which proves they are at the counter; its code window is not used up, so the same scan
+-- can then record drinks, which punch the new card. The free drink adds no punch and no XP.
+--   status 'redeemed'           reward {id, reward_text, redeemed_at}, customer, card (after)
+--   status 'invalid_pass'       reason 'format', 'device' or 'code'
+--   status 'not_found'          no such reward, or it was voided when its visit was undone
+--   status 'not_this_customer'  the reward belongs to someone else
+--   status 'other_brand'        the reward is from another brand
+--   status 'already_redeemed'   redeemed_at, cafe_id and cafe_name of the redemption
+--   status 'expired'            expires_at
+-- Refusals and repeats write nothing.
+create or replace function public.staff_redeem_reward(p_shift_token text, p_payload text, p_reward_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_shift private.staff_shifts;
+  v_brand_id uuid;
+  v_pass record;
+  v_reward public.rewards;
+begin
+  v_shift := private.live_shift(p_shift_token);
+  select c.brand_id into v_brand_id from public.cafes c where c.id = v_shift.cafe_id;
+
+  select * into v_pass from private.verify_pass(p_payload);
+  if v_pass.problem is not null then
+    return jsonb_build_object('status', 'invalid_pass', 'reason', v_pass.problem);
+  end if;
+
+  -- The same per-customer lock as visits and undo.
+  perform pg_advisory_xact_lock(hashtext('caffe.visit'), hashtext(v_pass.user_id::text));
+
+  select r.* into v_reward from public.rewards r where r.id = p_reward_id for update;
+  if not found or v_reward.voided_at is not null then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+  if v_reward.user_id <> v_pass.user_id then
+    return jsonb_build_object('status', 'not_this_customer');
+  end if;
+  if v_reward.brand_id <> v_brand_id then
+    return jsonb_build_object('status', 'other_brand');
+  end if;
+  if v_reward.redeemed_at is not null then
+    return jsonb_build_object(
+      'status', 'already_redeemed',
+      'redeemed_at', v_reward.redeemed_at,
+      'cafe_id', v_reward.redeemed_cafe_id,
+      'cafe_name', (select c.name from public.cafes c where c.id = v_reward.redeemed_cafe_id)
+    );
+  end if;
+  if v_reward.expires_at <= now() then
+    return jsonb_build_object('status', 'expired', 'expires_at', v_reward.expires_at);
+  end if;
+
+  update public.rewards r
+     set redeemed_at = now(),
+         redeemed_cafe_id = v_shift.cafe_id,
+         redeemed_staff_id = v_shift.cafe_staff_id
+   where r.id = v_reward.id;
+
+  return jsonb_build_object(
+    'status', 'redeemed',
+    'reward', jsonb_build_object('id', v_reward.id, 'reward_text', v_reward.reward_text, 'redeemed_at', now()),
+    'customer', jsonb_build_object('display_name', private.customer_name(v_pass.user_id)),
+    'card', private.card_state(v_pass.user_id, v_reward.brand_id)
+  );
+end;
+$$;
+
+-- Undo a visit: one recorded at this shift's café at most 10 minutes ago, not undone yet, still
+-- the customer's latest visit at the brand, and with none of its rewards redeemed. In one
+-- transaction, new 'undo' rows reverse each of its punch and XP rows (the ledgers stay
+-- append-only), its rewards are voided, the card and season totals are put back, and the visit
+-- is marked undone. The customer is then exactly as if it never happened, for the daily XP
+-- caps and a later first-visit bonus too. Its code window stays used, and any flag it raised
+-- stays.
+--   status 'undone'          visit_id, customer, punches_removed, rewards_voided [ids],
+--                            xp_removed, card (after)
+--   status 'not_found'       no such visit
+--   status 'other_cafe'      it was recorded at another café
+--   status 'already_undone'  undone_at
+--   status 'too_late'        it was recorded more than 10 minutes ago
+--   status 'not_latest'      the customer has a later visit at a café of this brand
+--   status 'reward_used'     a reward it created has been redeemed
+-- Refusals write nothing.
+create or replace function public.staff_undo_visit(p_shift_token text, p_visit_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  c_undo_within constant interval := interval '10 minutes';
+  v_shift private.staff_shifts;
+  v_visit public.visits;
+  v_brand_id uuid;
+  v_latest uuid;
+  v_net_punches integer;
+  v_rewards jsonb;
+  v_xp_removed integer;
+  v_season uuid;
+  v_xp integer;
+begin
+  v_shift := private.live_shift(p_shift_token);
+
+  select v.* into v_visit from public.visits v where v.id = p_visit_id;
+  if not found then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+
+  -- The same per-customer lock as visits and redeem; then read the visit again under it.
+  perform pg_advisory_xact_lock(hashtext('caffe.visit'), hashtext(v_visit.user_id::text));
+  select v.* into v_visit from public.visits v where v.id = p_visit_id for update;
+
+  if v_visit.cafe_id <> v_shift.cafe_id then
+    return jsonb_build_object('status', 'other_cafe');
+  end if;
+  if v_visit.undone_at is not null then
+    return jsonb_build_object('status', 'already_undone', 'undone_at', v_visit.undone_at);
+  end if;
+  if v_visit.created_at < now() - c_undo_within then
+    return jsonb_build_object('status', 'too_late');
+  end if;
+
+  -- The brand card it punched, and the latest live visit on that card, in ledger order.
+  select p.brand_id into v_brand_id
+    from public.punch_ledger p
+   where p.visit_id = v_visit.id and p.reason = 'visit';
+  select p.visit_id into v_latest
+    from public.punch_ledger p
+    join public.visits v on v.id = p.visit_id
+   where p.user_id = v_visit.user_id and p.brand_id = v_brand_id
+     and p.reason = 'visit' and v.undone_at is null
+   order by p.id desc
+   limit 1;
+  if v_latest is distinct from v_visit.id then
+    return jsonb_build_object('status', 'not_latest');
+  end if;
+
+  if exists (
+    select 1 from public.rewards r where r.visit_id = v_visit.id and r.redeemed_at is not null
+  ) then
+    return jsonb_build_object('status', 'reward_used');
+  end if;
+
+  -- Punches: reverse each of its rows, then put the card back.
+  select coalesce(sum(p.delta), 0) into v_net_punches
+    from public.punch_ledger p
+   where p.visit_id = v_visit.id and p.reason <> 'undo';
+  insert into public.punch_ledger (user_id, brand_id, cafe_id, delta, reason, visit_id, reward_id, staff_id, reverses)
+  select p.user_id, p.brand_id, p.cafe_id, -p.delta, 'undo', p.visit_id, p.reward_id, v_shift.cafe_staff_id, p.id
+    from public.punch_ledger p
+   where p.visit_id = v_visit.id and p.reason <> 'undo'
+   order by p.id;
+  update public.cards c
+     set punches = c.punches - v_net_punches, updated_at = now()
+   where c.user_id = v_visit.user_id and c.brand_id = v_brand_id;
+
+  -- Rewards it created.
+  with voided as (
+    update public.rewards r set voided_at = now() where r.visit_id = v_visit.id returning r.id
+  )
+  select coalesce(jsonb_agg(voided.id order by voided.id), '[]'::jsonb) into v_rewards from voided;
+
+  -- XP: reverse each of its rows, then each season total it touched. A total back at 0 goes,
+  -- as if never reached; otherwise reached_at returns to the last XP that still stands.
+  select coalesce(sum(x.delta), 0) into v_xp_removed
+    from public.xp_ledger x
+   where x.visit_id = v_visit.id and x.source <> 'undo';
+  insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, cafe_id, visit_id)
+  select x.user_id, x.season_id, x.city, -x.delta, 'undo', x.id::text, x.cafe_id, x.visit_id
+    from public.xp_ledger x
+   where x.visit_id = v_visit.id and x.source <> 'undo'
+   order by x.id;
+
+  for v_season in
+    select distinct x.season_id from public.xp_ledger x where x.visit_id = v_visit.id
+  loop
+    select coalesce(sum(x.delta), 0) into v_xp
+      from public.xp_ledger x
+     where x.user_id = v_visit.user_id and x.season_id = v_season;
+    if v_xp = 0 then
+      delete from public.season_totals t where t.user_id = v_visit.user_id and t.season_id = v_season;
+    else
+      update public.season_totals t
+         set xp = v_xp,
+             reached_at = (
+               select max(x.created_at)
+                 from public.xp_ledger x
+                where x.user_id = v_visit.user_id and x.season_id = v_season
+                  and x.source <> 'undo'
+                  and not exists (
+                    select 1 from public.xp_ledger u where u.source = 'undo' and u.source_id = x.id::text
+                  )
+             )
+       where t.user_id = v_visit.user_id and t.season_id = v_season;
+    end if;
+  end loop;
+
+  update public.visits v
+     set undone_at = now(), undone_staff_id = v_shift.cafe_staff_id
+   where v.id = v_visit.id;
+
+  return jsonb_build_object(
+    'status', 'undone',
+    'visit_id', v_visit.id,
+    'customer', jsonb_build_object('display_name', private.customer_name(v_visit.user_id)),
+    'punches_removed', v_visit.drinks,
+    'rewards_voided', v_rewards,
+    'xp_removed', v_xp_removed,
+    'card', private.card_state(v_visit.user_id, v_brand_id)
+  );
+end;
+$$;
+
 revoke all on function public.staff_scan(text, text) from public, anon, authenticated;
 revoke all on function public.staff_record_visit(text, text, integer) from public, anon, authenticated;
+revoke all on function public.staff_redeem_reward(text, text, uuid) from public, anon, authenticated;
+revoke all on function public.staff_undo_visit(text, uuid) from public, anon, authenticated;
 grant execute on function public.staff_scan(text, text) to anon, authenticated, service_role;
 grant execute on function public.staff_record_visit(text, text, integer) to anon, authenticated, service_role;
+grant execute on function public.staff_redeem_reward(text, text, uuid) to anon, authenticated, service_role;
+grant execute on function public.staff_undo_visit(text, uuid) to anon, authenticated, service_role;

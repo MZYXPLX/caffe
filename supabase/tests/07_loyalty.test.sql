@@ -189,9 +189,9 @@ select v.user_id, private.season_for('Lahore', v.created_at), 'Lahore', 10 * v.d
   from public.visits v;
 insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, cafe_id, visit_id) values
   (pg_temp.uid(13), private.season_for('Lahore', pg_temp.day_start() - interval '1 second'), 'Lahore', 40, 'first_visit',
-   pg_temp.uid(13)::text || ':' || pg_temp.cafe(1)::text, pg_temp.cafe(1), 'a7300000-0000-4000-8000-000000000001'),
+   'a7300000-0000-4000-8000-000000000001', pg_temp.cafe(1), 'a7300000-0000-4000-8000-000000000001'),
   (pg_temp.uid(14), private.season_for('Lahore', pg_temp.day_start()), 'Lahore', 40, 'first_visit',
-   pg_temp.uid(14)::text || ':' || pg_temp.cafe(1)::text, pg_temp.cafe(1), 'a7300000-0000-4000-8000-000000000003');
+   'a7300000-0000-4000-8000-000000000003', pg_temp.cafe(1), 'a7300000-0000-4000-8000-000000000003');
 
 -- =============================================================================
 -- Grants and structure
@@ -354,8 +354,8 @@ select ok((select c.punches from public.cards c where c.user_id = pg_temp.uid(1)
 select results_eq(
   format('select source, source_id, delta from public.xp_ledger where user_id = %L order by id', pg_temp.uid(1)),
   format('values (%L::text, %L::text, 20), (%L, %L, 40)', 'visit', pg_temp.j('r1') ->> 'visit_id',
-         'first_visit', pg_temp.uid(1)::text || ':' || pg_temp.cafe(1)::text),
-  'record: XP ledger rows keyed by the visit, and by customer and café for the first visit');
+         'first_visit', pg_temp.j('r1') ->> 'visit_id'),
+  'record: XP ledger rows for the drinks and the first visit, both keyed by the visit');
 select ok(exists (
     select 1 from public.seasons s
      where s.city = 'Lahore' and s.starts_at = pg_temp.month_start()
@@ -440,8 +440,8 @@ select throws_ok(
   format($$ insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id)
             values (%L, (select id from public.seasons where city = 'Lahore' and starts_at = pg_temp.month_start()),
                     'Lahore', 40, 'first_visit', %L) $$,
-         pg_temp.uid(1), pg_temp.uid(1)::text || ':' || pg_temp.cafe(1)::text),
-  '23505', null, 'first-visit bonus: a second one for the same customer and café cannot be written');
+         pg_temp.uid(1), pg_temp.j('r1') ->> 'visit_id'),
+  '23505', null, 'first-visit bonus: a second one for the same visit cannot be written');
 select throws_ok(
   format($$ insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id)
             values (%L, (select id from public.seasons where city = 'Lahore' and starts_at = pg_temp.month_start()),

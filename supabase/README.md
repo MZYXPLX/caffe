@@ -219,21 +219,21 @@ caffe1:<device_id>:<code>
 
 | Table | Holds | Clients read |
 |---|---|---|
-| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (for M9). Unique on `(user_id, code_window)`. | own; staff and owners with an account read their café's; admins all |
-| `punch_ledger` | Append-only. `+drinks` (`visit`) per visit, and `-slots` (`card_full`) for each card that filled, with its reward. | own; admins |
+| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (for M9). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
+| `punch_ledger` | Append-only, in the order written (`id`). `+drinks` (`visit`) per visit, `-slots` (`card_full`) for each card that filled, with its reward, and for an undone visit an `undo` row reversing each of its rows (`reverses`, once each). | own; admins |
 | `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. | own; admins |
-| `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Ready while `redeemed_at` is null and `expires_at` is in the future. Redeem columns are for step 2. | own; admins |
-| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` keyed by the visit id, `first_visit` keyed by `<user_id>:<cafe_id>`. | own; admins |
+| `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Redeemed: `redeemed_at`, `redeemed_cafe_id`, `redeemed_staff_id`. Voided by an undo: `voided_at`. Ready while not redeemed, not voided and not expired. | own; admins |
+| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `undo` keyed by the id of the row it reverses. | own; admins |
 | `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
 | `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there. | anyone |
 | `flags` | For the Caffe team: `large_order` (more than 10 drinks). | admins |
 | `private.visit_results` | The first result of each visit, returned again for a repeat. | nobody |
 
-Ledger rows cannot be changed or deleted, even by the service role; corrections will be new rows (undo, step 2). Deleting an account removes its rows with it.
+Ledger rows cannot be changed or deleted, even by the service role; corrections are new rows. Deleting an account removes its rows with it.
 
 ### Counter functions
 
-Both are called by the counter phone as `anon` with the shift token from `counter_unlock`, like the M2c functions. Both return JSON with a `status`. Errors by SQLSTATE: `CF003` the shift has ended, expired, or its staff member or phone was removed; `22023` drinks missing or below 1.
+All four are called by the counter phone as `anon` with the shift token from `counter_unlock`, like the M2c functions. All return JSON with a `status`; everything a barista can meet at the counter is a status. Errors by SQLSTATE: `CF003` the shift has ended, expired, or its staff member or phone was removed; `22023` drinks missing or below 1.
 
 `staff_scan(shift_token, payload)` writes nothing.
 
@@ -242,6 +242,7 @@ Both are called by the counter phone as `anon` with the shift token from `counte
 | `ok` | `customer.display_name` (or "Caffe member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks` |
 | `invalid_pass` | `reason`: `format` (not a Caffe pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
 | `code_used` | This code was already recorded at another café. |
+| `undone` | This code was a visit here that was undone: ask for the next code. |
 
 `staff_record_visit(shift_token, payload, drinks)` records one visit in one transaction.
 
@@ -251,14 +252,43 @@ Both are called by the counter phone as `anon` with the shift token from `counte
 | `recorded`, `repeat` true | The same code window again at this café: the first result unchanged, nothing written. |
 | `invalid_pass` | As for `staff_scan`. Nothing written. |
 | `code_used` | Recorded at another café already. Nothing written. |
+| `undone` | This code was a visit here that was undone. Nothing written. |
 | `staff_here` | The customer is current staff at a café of this brand. Nothing written. |
 | `too_many_drinks` | More than the brand's `max_drinks_per_scan`, given as `max_drinks`. Nothing written. |
 
-Rules it applies:
+`staff_redeem_reward(shift_token, payload, reward_id)` redeems one reward from the scan's `card.rewards`. The pass proves the customer is at the counter. It does not use up the code, so after "Redeem free drink" or "Save it for later" the same scan records any drinks, which punch the new card.
 
-- **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards. Rewards can be redeemed at any café of the brand (D48).
-- **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 check-ins earn, and across them only 3 drinks. +40 for the first visit ever to a café, once. XP goes to the season of the café's city.
-- **Repeats:** a code window is one visit. The customer's lock makes parallel retries wait and then return the first result.
+| status | Meaning |
+|---|---|
+| `redeemed` | `reward` (`id`, `reward_text`, `redeemed_at`), `customer`, `card` after |
+| `invalid_pass` | As for `staff_scan`. |
+| `not_found` | No such reward, or it was voided when its visit was undone. |
+| `not_this_customer` | The reward belongs to someone else. |
+| `other_brand` | The reward is from another brand. |
+| `already_redeemed` | `redeemed_at`, `cafe_id` and `cafe_name` of the redemption. |
+| `expired` | `expires_at`. |
+
+`staff_undo_visit(shift_token, visit_id)` takes back a visit, in one transaction.
+
+| status | Meaning |
+|---|---|
+| `undone` | `visit_id`, `customer`, `punches_removed`, `rewards_voided` [ids], `xp_removed`, `card` after |
+| `not_found` | No such visit. |
+| `other_cafe` | Recorded at another café, even of the same brand. |
+| `already_undone` | `undone_at`. |
+| `too_late` | Recorded more than 10 minutes ago. |
+| `not_latest` | The customer has a later visit at a café of this brand. |
+| `reward_used` | A reward it created has been redeemed. |
+
+Every refusal and every repeat writes nothing.
+
+Rules they apply:
+
+- **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards.
+- **Rewards:** redeemed at any café of the brand (D48), once, before they expire. The free drink adds no punch and no XP.
+- **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
+- **Repeats:** a code window is one visit. The customer's lock (shared by record, redeem and undo) makes parallel retries wait and then return the first result.
+- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back, and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
 - **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
 - **Trust:** a visit of more than 10 drinks adds an open `large_order` flag.
 
