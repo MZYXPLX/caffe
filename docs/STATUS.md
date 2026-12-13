@@ -44,7 +44,7 @@ States: prompted, in review, accepted, rejected.
 ## Next
 
 1. S0 phone previews (D52): started 14 Dec 2026, one Sonnet worker. Step 1 sets up the updates and one fresh preview build for the owner's phone; step 2 sends the sign-in code countdown as the first update.
-2. S1 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. M4 continues as S2 ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)).
+2. S1 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. S1 starts with the sign-in screens (moved from S4, owner, 14 Dec 2026). M4 continues as S2 ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)).
 3. Owner, during S2: check the 10-minute idle lock on the phone (not yet tried).
 4. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
@@ -67,7 +67,7 @@ States: prompted, in review, accepted, rejected.
 - **Expo template leftovers.** The app icons and splash are still Expo template images; replace before launch. (`app/AGENTS.md` was deleted in M1a.)
 - **Debug APK is arm64 only.** It will not install on an x86_64 emulator. Kept that way on purpose to stay within CI disk and time.
 
-- **Sign-in copy names SMS.** The canvas and spec sign-in and invite screens say codes and links come "by SMS". With D20 they can arrive by WhatsApp. The app's sign-in screens already say "WhatsApp or SMS"; keep that when S4 matches them to the canvas, and make the invite copy channel-neutral in S3.
+- **Sign-in copy names SMS.** The canvas and spec sign-in and invite screens say codes and links come "by SMS". With D20 they can arrive by WhatsApp. The app's sign-in screens already say "WhatsApp or SMS"; keep that when S1 matches them to the canvas, and make the invite copy channel-neutral in S3.
 
 ## Risks
 

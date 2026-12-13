@@ -28,13 +28,13 @@ Rules for S0 to S5:
 
 - [ ] **S0 Phone previews** (week 6): over-the-air preview updates to the installed test app (D52), one fresh preview build, and a short how-to for workers. The first update is the sign-in code countdown (owner request, 14 Dec 2026).
   *Exit: a change published from a worker branch reaches the owner's phone without a reinstall.*
-- [ ] **S1 Customer core screens** (weeks 6 to 7): Home and first-day Home, the Explore map with huts, labels, route, filters and clusters, café sheet and full café page, list and search, check-in pass, success and expired code, Wallet, card detail, reward ready and redeem.
+- [ ] **S1 Customer core screens** (weeks 6 to 7): first the sign-in screens matched to the canvas (landing, phone, code, welcome; moved from S4 by the owner, 14 Dec 2026), then Home and first-day Home, the Explore map with huts, labels, route, filters and clusters, café sheet and full café page, list and search, check-in pass, success and expired code, Wallet, card detail, reward ready and redeem.
   *Exit: the owner approves the look and flow on the phone.*
 - [ ] **S2 Staff and counter phone screens** (week 7): finishes M4. Counter setup, name list, PIN with the pad locked while blocked, shift ended, turning counter mode off; scanner with who is on shift and End shift, scan result, reward ready and redeem, undo, add customer and its results, and every staff error state.
   *Exit: the owner approves the look and flow on the phone, and the M4 exit check passes.*
 - [ ] **S3 Communities and events screens** (weeks 7 to 8): Communities tab, community page (visitor, member, organiser, welcome), event page with all seven button states, propose event, sign-in from an invite, map marks and the Events filter, and the staff event request and event scan.
   *Exit: the owner approves the look and flow on the phone.*
-- [ ] **S4 Leaderboard, reviews and profile screens** (week 8): leaderboard (people, communities, challenges), challenge detail, past seasons, all reviews and write review, profile (customer and owner), notifications, and the sign-in screens matched to the canvas.
+- [ ] **S4 Leaderboard, reviews and profile screens** (week 8): leaderboard (people, communities, challenges), challenge detail, past seasons, all reviews and write review, profile (customer and owner) and notifications.
   *Exit: the owner approves the look and flow on the phone.*
 - [ ] **S5 Flow review** (week 8): the owner walks every flow end to end as a customer, barista, owner and organiser; the fix list is cleared; the canvas is updated wherever the app changed the design.
   *Exit: the owner signs off the look and flow of every screen.*
