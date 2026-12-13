@@ -21,7 +21,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
 | M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | step 1 built ([PR #11](https://github.com/MZYXPLX/caffe/pull/11), not merged); paused for S0, continues as S2, Sonnet |
-| S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` | 14 Dec 2026 | prompted (step 1 of 2), Sonnet |
+| S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` ([PR #13](https://github.com/MZYXPLX/caffe/pull/13)) | 14 Dec 2026 | in review: owner checked on the phone 14 Dec (update arrived without a reinstall, countdown works); merge after the Android CI job is green; Sonnet |
 
 States: prompted, in review, accepted, rejected.
 
@@ -40,17 +40,18 @@ States: prompted, in review, accepted, rejected.
 - M3: loyalty backend. Visits, punch and XP ledgers with cached totals, cards, rewards (redeemable at any café of the brand, D48), seasons and flags; check-in pass check (TOTP, 30 s, one window either side); `staff_scan`, `staff_record_visit`, `staff_redeem_reward`, `staff_undo_visit` (10 minutes, full reversal) and the `staff-add-customer` edge function (add by +92 number, invite by WhatsApp then SMS). 592 pgTAP and 31 Deno tests. Merged 13 Dec 2026; migrations and functions on `caffe-dev` the same day. **M3 done.**
 - Canvas re-exported (version `1797186156-019f`): counter phone boards, staff error states, owner profile and the fixes from `design/prompts/counter-phone-screens.md`. Action colour changed to burgundy (D50). Merged 13 Dec 2026 ([PR #12](https://github.com/MZYXPLX/caffe/pull/12)).
 - Plan changed to screens first (D51) with phone previews (D52), 14 Dec 2026: S0 to S5 in `MILESTONES.md`.
+- Canvas re-exported (version `1797202669-586c`): sign-in countdown states, "Send a new code in 0:42" (owner approved the prompt and the rename), and "by WhatsApp or SMS" on the phone screen. Merged 14 Dec 2026 ([PR #14](https://github.com/MZYXPLX/caffe/pull/14)); spec sign-in copy matched.
 
 ## Next
 
 1. S0 phone previews (D52): started 14 Dec 2026, one Sonnet worker. Step 1 sets up the updates and one fresh preview build for the owner's phone; step 2 sends the sign-in code countdown as the first update.
-2. S1 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. M4 continues as S2 ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)).
+2. S1 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. S1 starts with the sign-in screens (moved from S4, owner, 14 Dec 2026). M4 continues as S2 ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)).
 3. Owner, during S2: check the 10-minute idle lock on the phone (not yet tried).
 4. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
 ## Known issues
 
-- **Wait between sign-in codes.** The server allows one code per number every 60 seconds. The app shows "Too many tries" with no wait time, so a second try within the minute looks broken (owner test, 14 Dec). Fix: disable Send code and count down the seconds the server returns. First preview update in S0.
+- **Sign-in countdown hard to see.** S0 fixed the "Too many tries" wait with a countdown (owner checked it, 14 Dec). The owner finds "Resend in 0:42" (13px grey, as the canvas draws it) nearly invisible and wants the refused-request countdown red. The canvas now draws them (`1797202669-586c`, [PR #14](https://github.com/MZYXPLX/caffe/pull/14)): "Send a new code in 0:42" on its own line in white 16/24, a 0:00 state, and "asked too soon" states on the phone and code screens with a red line. S1 builds them with the sign-in screens.
 - **Counter mode off gives no confirmation.** Turning counter mode off works (server log, 14 Dec), but the phone goes straight to sign-in with no word that it worked, so the owner tried again. Fix in S2 with the canvas counter-off boards.
 - **Owner profile mixes customer and owner settings.** By design an owner is also a customer, and the canvas Profile has a "Your café" section. The app's Profile is the plain M2 version; S4 matches it to the canvas.
 - **PIN pad while blocked.** After 5 wrong PINs the server blocks that person for 5 minutes (checked on caffe-dev, 13 Dec), but the PIN pad still takes input. Lock the pad and show when they can try again: S2.
@@ -67,7 +68,7 @@ States: prompted, in review, accepted, rejected.
 - **Expo template leftovers.** The app icons and splash are still Expo template images; replace before launch. (`app/AGENTS.md` was deleted in M1a.)
 - **Debug APK is arm64 only.** It will not install on an x86_64 emulator. Kept that way on purpose to stay within CI disk and time.
 
-- **Sign-in copy names SMS.** The canvas and spec sign-in and invite screens say codes and links come "by SMS". With D20 they can arrive by WhatsApp. The app's sign-in screens already say "WhatsApp or SMS"; keep that when S4 matches them to the canvas, and make the invite copy channel-neutral in S3.
+- **Sign-in copy names SMS.** The canvas and spec sign-in and invite screens say codes and links come "by SMS". With D20 they can arrive by WhatsApp. The app's sign-in screens already say "WhatsApp or SMS"; keep that when S1 matches them to the canvas, and make the invite copy channel-neutral in S3.
 
 ## Risks
 

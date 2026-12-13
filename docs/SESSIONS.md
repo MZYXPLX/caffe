@@ -15,6 +15,11 @@ Changed (after the PM review): Admin CI was failing because the admin keeps an e
 Decided: Nothing new.
 Next: Owner installs build `6cf48d82`, checks that the home screen keeps "staging · server reachable" with the update's message under it, then tries the countdown. PM checks CI on PR #13 and merges. There is one preview channel, so the newest publish wins: publish only from a branch with `main` merged. Stopped on branch `s0-phone-previews` after the commit adding this entry.
 
+## 14 Dec 2026 · Claude Code · designer (canvas)
+Changed: Sign-in code countdown states, from `design/prompts/sign-in-countdown.md` (owner approved it as written). Canvas `1797202669-586c`. 1c code: the countdown is its own line, "Send a new code in 0:42", at body 16/24 in text white, with tabular figures; the helper line is "The code fills in by itself when it arrives." at label 13/18 muted. 1b phone: "by WhatsApp or SMS" (D20). New boards: 1b phone asked too soon (Send code disabled, danger line "You can ask for a new code in 0:42" with an alert icon), 1c countdown over (compact secondary "Send a new code", 48px), 1c asked too soon (that button disabled, same danger line, digits still usable). Re-exported `design/canvas/`, updated `design/README.md`.
+Decided: The owner approved renaming "Resend in" to "Send a new code in", so the action keeps one name.
+Next: S1 builds these states with the sign-in screens. PM reviews the PR on branch `design-sign-in-countdown`. Stopped after the commit adding this entry.
+
 ## 14 Dec 2026 · Claude Code · PM (handover)
 Changed: Merged M3 (PR #10) and the burgundy canvas (PR #12); M2 and M3 ticked; plan changed to screens first (S0 to S5 in MILESTONES.md); known issues updated after the owner's phone test (sign-in code wait, counter-off confirmation, owner profile). M4 step 1 is built on PR #11 (branch `m4-staff-mode`, not merged); that worker is paused.
 Decided: D47 confirmed, D48 rewards at any café of the brand, D49 no sheet top line, D50 burgundy, D51 screens first, D52 phone previews by over-the-air updates.
