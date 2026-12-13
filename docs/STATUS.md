@@ -21,7 +21,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
 | M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | step 1 built ([PR #11](https://github.com/MZYXPLX/caffe/pull/11), not merged); paused for S0, continues as S2, Sonnet |
-| S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` | 14 Dec 2026 | prompted (step 1 of 2), Sonnet |
+| S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` ([PR #13](https://github.com/MZYXPLX/caffe/pull/13)) | 14 Dec 2026 | in review: owner checked on the phone 14 Dec (update arrived without a reinstall, countdown works); merge after the Android CI job is green; Sonnet |
 
 States: prompted, in review, accepted, rejected.
 
@@ -50,7 +50,7 @@ States: prompted, in review, accepted, rejected.
 
 ## Known issues
 
-- **Wait between sign-in codes.** The server allows one code per number every 60 seconds. The app shows "Too many tries" with no wait time, so a second try within the minute looks broken (owner test, 14 Dec). Fix: disable Send code and count down the seconds the server returns. First preview update in S0.
+- **Sign-in countdown hard to see.** S0 fixed the "Too many tries" wait with a countdown (owner checked it, 14 Dec). The owner finds "Resend in 0:42" (13px grey, as the canvas draws it) nearly invisible and wants the refused-request countdown red. The designer is adding these states to the canvas (asked 14 Dec); S1 builds them with the sign-in screens.
 - **Counter mode off gives no confirmation.** Turning counter mode off works (server log, 14 Dec), but the phone goes straight to sign-in with no word that it worked, so the owner tried again. Fix in S2 with the canvas counter-off boards.
 - **Owner profile mixes customer and owner settings.** By design an owner is also a customer, and the canvas Profile has a "Your café" section. The app's Profile is the plain M2 version; S4 matches it to the canvas.
 - **PIN pad while blocked.** After 5 wrong PINs the server blocks that person for 5 minutes (checked on caffe-dev, 13 Dec), but the PIN pad still takes input. Lock the pad and show when they can try again: S2.
