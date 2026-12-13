@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 14 Dec 2026 · Claude Code · worker (S0)
+Changed: Step 1, preview updates (D52): `expo-updates` with runtime version policy `fingerprint`, a `preview` channel on the preview build profile, updates off in prod; in dev and staging a check at launch and on return to the app, a Restart bar and the running update on the home status line; `npm run publish:preview` and `docs/PREVIEWS.md`. New preview build `6cf48d82` (runtime version `38108cde…`, the same as computed on Windows). Step 2, sign-in code countdown: a number sent a code under 60 s ago goes straight to the code screen; a refused send or resend disables the button and counts down the server's seconds; "Too many tries" only when verifying. Tried in the web build against `caffe-dev` with test number +92 300 0000002, then published as the first preview update (group `f9451220-22ff-41df-befc-598ef30f44de`, from `7eba6b2`). 199 Jest tests.
+Decided: Nothing new.
+Next: Owner installs build `6cf48d82`, checks that the home screen keeps "staging · server reachable" with the update's message under it, then tries the countdown. PM checks CI on PR #13 and merges. There is one preview channel, so the newest publish wins: publish only from a branch with `main` merged. Stopped on branch `s0-phone-previews` after the commit adding this entry.
+
 ## 14 Dec 2026 · Claude Code · PM (handover)
 Changed: Merged M3 (PR #10) and the burgundy canvas (PR #12); M2 and M3 ticked; plan changed to screens first (S0 to S5 in MILESTONES.md); known issues updated after the owner's phone test (sign-in code wait, counter-off confirmation, owner profile). M4 step 1 is built on PR #11 (branch `m4-staff-mode`, not merged); that worker is paused.
 Decided: D47 confirmed, D48 rewards at any café of the brand, D49 no sheet top line, D50 burgundy, D51 screens first, D52 phone previews by over-the-air updates.
