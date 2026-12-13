@@ -15,4 +15,4 @@ Known differences between the canvas and the rules are listed in `docs/STATUS.md
 
 ## prompts/
 
-Prompts sent to Claude Design, kept so the canvas can be rebuilt or extended. `communities-screens.md` produced the communities and events boards.
+Prompts sent to Claude Design, kept so the canvas can be rebuilt or extended. `communities-screens.md` produced the communities and events boards. `counter-phone-screens.md` adds the counter phone screens (D44), staff mode error states and small fixes (D49, copy); written 13 Dec 2026, not yet run.
