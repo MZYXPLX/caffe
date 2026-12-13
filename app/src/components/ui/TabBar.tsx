@@ -43,7 +43,7 @@ export type TabBarProps = {
 
 /**
  * The customer tab bar: Home, Explore, Communities, Wallet, Leaderboard. The active tab is not
- * filled: its icon is action orange and its label text white at 600. Inactive tabs are
+ * filled: its icon and label are text white, the label at 600. Inactive tabs are
  * text-muted. Staff mode has no tab bar; it shows `StaffBand` instead.
  */
 export function TabBar({ active, onSelect, inline = false, testID }: TabBarProps) {
@@ -88,7 +88,7 @@ function Tab({
       {...focusHandlers}
       style={[styles.tab, focused ? focusRingStyle() : null]}
     >
-      <Icon icon={icon} color={selected ? 'action' : 'textMuted'} />
+      <Icon icon={icon} color={selected ? 'text' : 'textMuted'} />
       <Text
         variant="tab"
         weight={selected ? 'semibold' : 'regular'}
@@ -115,7 +115,7 @@ export type StaffBandProps = {
   testID?: string;
 };
 
-/** The orange band at the top of every staff mode screen: "Staff mode · Grove Coffee". */
+/** The burgundy band at the top of every staff mode screen: "Staff mode · Grove Coffee". */
 export function StaffBand({ cafeName, trailing, inline = false, testID }: StaffBandProps) {
   const insets = useSafeAreaInsets();
   return (

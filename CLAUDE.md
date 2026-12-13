@@ -175,7 +175,7 @@ The app is dark only in Phase 1: an isometric night map where each café is a gl
 | pink | `#FF7ABF` | Punch cards, rewards, the walking route to a café, and the check-in pass timer. Nothing else. |
 | cyan | `#74E4DF` | Cafés, ratings, ranks, reviews. Nothing else. |
 | lime | `#DAF77F` | XP, leaderboard, challenges. Nothing else. |
-| action | `#BD4B2D` | The one primary button on a screen (white text), the active tab's icon and the staff mode band |
+| action | `#962D4F` | Burgundy. The one primary button on a screen (white text) and the staff mode band |
 | caution | `#F2B66D` | Closing soon, reward expiring |
 | danger | `#FF8F8F` | Errors and destructive actions |
 | open | `#61B8B2` on `#29342D` | The "Open" chip |
@@ -202,10 +202,10 @@ Pink means you hold a card there, lime means the café counts toward an active c
 - **Icons:** a 1.5px outline set, Lucide style.
 
 ### Navigation
-- **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon is `action` orange and its label is `text` white at weight 600. Inactive tabs are `text-muted`.
+- **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
 - **Explore filters:** Open now, My cards, Events.
 - **Leaderboard switch:** People, Communities, Challenges.
-- **Staff mode** has no tab bar and an orange band showing "Staff mode" and the café name.
+- **Staff mode** has no tab bar and a burgundy band showing "Staff mode" and the café name.
 - **The café sheet** is a short peek, about 40% of the screen, with the map still visible above it. Swiping up opens the full café page.
 
 ### Copy

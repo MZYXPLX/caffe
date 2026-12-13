@@ -33,7 +33,7 @@ export function Navigation() {
   return (
     <Section
       title="Tab bar and staff band"
-      note="Five tabs, labels 12 at every font size, shown at full screen width. The active tab is not filled: action icon, text label at 600. Inactive tabs are text-muted. Staff mode has no tab bar, only the orange band."
+      note="Five tabs, labels 12 at every font size, shown at full screen width. The active tab is not filled: text icon and label, the label at 600. Inactive tabs are text-muted. Staff mode has no tab bar, only the burgundy band."
     >
       <Group>
         <StateLabel>Tab bar, tap to change</StateLabel>

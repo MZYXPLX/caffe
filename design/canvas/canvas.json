@@ -529,7 +529,7 @@
       "title": "14 Staff: add customer",
       "w": 390,
       "x": 1410,
-      "y": 0
+      "y": 1432
     },
     "StaffEventRequest.dc.html": {
       "h": 844,
@@ -538,7 +538,7 @@
       "title": "17 Staff: event request from a community",
       "w": 390,
       "x": 4230,
-      "y": 0
+      "y": 1432
     },
     "StaffEventScan.dc.html": {
       "h": 844,
@@ -547,7 +547,7 @@
       "title": "16a Staff: scan during an event, on the list",
       "w": 390,
       "x": 2820,
-      "y": 0
+      "y": 1432
     },
     "StaffEventScanFull.dc.html": {
       "h": 844,
@@ -556,7 +556,7 @@
       "title": "16c Staff: event full, normal visit",
       "w": 390,
       "x": 3760,
-      "y": 0
+      "y": 1432
     },
     "StaffEventScanWalkin.dc.html": {
       "h": 844,
@@ -565,7 +565,7 @@
       "title": "16b Staff: scan during an event, walk-in",
       "w": 390,
       "x": 3290,
-      "y": 0
+      "y": 1432
     },
     "StaffScanResult.dc.html": {
       "h": 844,
@@ -574,7 +574,7 @@
       "title": "13a Staff: scan result",
       "w": 390,
       "x": 470,
-      "y": 0
+      "y": 1432
     },
     "StaffScanReward.dc.html": {
       "h": 844,
@@ -583,7 +583,7 @@
       "title": "13b Staff: scan result, reward ready",
       "w": 390,
       "x": 940,
-      "y": 0
+      "y": 1432
     },
     "StaffScanner.dc.html": {
       "h": 844,
@@ -592,7 +592,7 @@
       "title": "12 Staff: scanner",
       "w": 390,
       "x": 0,
-      "y": 0
+      "y": 1432
     },
     "StaffUndo.dc.html": {
       "h": 844,
@@ -601,7 +601,7 @@
       "title": "15a Staff: undo last punch",
       "w": 390,
       "x": 1880,
-      "y": 0
+      "y": 1432
     },
     "StaffUndoConfirm.dc.html": {
       "h": 844,
@@ -610,7 +610,7 @@
       "title": "15b Staff: undo confirmation",
       "w": 390,
       "x": 2350,
-      "y": 0
+      "y": 1432
     },
     "TabBar.dc.html": {
       "h": 84,
@@ -637,6 +637,186 @@
       "w": 390,
       "x": 1880,
       "y": 9160
+    },
+    "CounterSetup.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "18 Counter: set up this phone · owner's own phone, from Profile",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "CounterNames.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "19a Counter: tap your name · the locked screen between shifts",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "CounterNamesIdle.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "19a Counter: tap your name · locked itself after 10 minutes idle",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "CounterNamesEmpty.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "19a Counter: tap your name · no staff added yet",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "CounterPin.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "19b Counter: enter PIN · 56px keys, tap to try it",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "CounterPinStates.dc.html": {
+      "h": 1052,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "19b Counter: enter PIN · every state, wrong PIN and 5-minute block",
+      "w": 2190,
+      "x": 2350,
+      "y": 0
+    },
+    "CounterShiftEnded.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "19c Counter: shift ended · back to names, notice fades",
+      "w": 390,
+      "x": 4620,
+      "y": 0
+    },
+    "CounterOff.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "20a Counter: turn off counter mode · owner must sign in",
+      "w": 390,
+      "x": 5090,
+      "y": 0
+    },
+    "CounterOffConfirm.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "20a Counter: turn off · owner signed in, confirm",
+      "w": 390,
+      "x": 5560,
+      "y": 0
+    },
+    "CounterOffNotOwner.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "20a Counter: turn off · account is not an owner",
+      "w": 390,
+      "x": 6030,
+      "y": 0
+    },
+    "CounterTurnedOff.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "20b Counter: turned off elsewhere · by an owner or the Caffe team",
+      "w": 390,
+      "x": 6500,
+      "y": 0
+    },
+    "StaffScannerCameraOff.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "21a Staff: camera access off",
+      "w": 390,
+      "x": 0,
+      "y": 2656
+    },
+    "StaffScanProblem.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "21b Staff: scan problem · one code that cannot be used",
+      "w": 390,
+      "x": 470,
+      "y": 2656
+    },
+    "StaffScanProblems.dc.html": {
+      "h": 1966,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "21b Staff: scan problems · every case, nothing added",
+      "w": 1760,
+      "x": 940,
+      "y": 2656
+    },
+    "StaffRepeatScan.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "21c Staff: repeat scan · nothing added twice",
+      "w": 390,
+      "x": 2780,
+      "y": 2656
+    },
+    "StaffUndoRefused.dc.html": {
+      "h": 1052,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "22 Staff: undo refused · why, in place of the undo button",
+      "w": 1330,
+      "x": 3250,
+      "y": 2656
+    },
+    "StaffRewardProblems.dc.html": {
+      "h": 1052,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "23 Staff: reward problems · used or expired",
+      "w": 900,
+      "x": 4660,
+      "y": 2656
+    },
+    "StaffAddResult.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "24 Staff: add customer result · added",
+      "w": 390,
+      "x": 5640,
+      "y": 2656
+    },
+    "StaffAddResults.dc.html": {
+      "h": 1052,
+      "is_interactive": true,
+      "page": "staff",
+      "title": "24 Staff: add customer results · every case",
+      "w": 2190,
+      "x": 6110,
+      "y": 2656
+    },
+    "ProfileOwner.dc.html": {
+      "h": 1560,
+      "is_interactive": true,
+      "page": "customer",
+      "title": "11b Profile and settings · café owner, set up the counter",
+      "w": 390,
+      "x": 940,
+      "y": 14900
     }
   },
   "createdOnFiles": {
@@ -660,7 +840,10 @@
     "r6",
     "r7",
     "r8",
-    "staffTitle"
+    "staffTitle",
+    "counterTitle",
+    "scanTitle",
+    "problemTitle"
   ],
   "notes": {
     "blocksTitle": {
@@ -746,7 +929,7 @@
     },
     "r8": {
       "kind": "title1",
-      "maxW": 860,
+      "maxW": 1330,
       "page": "customer",
       "text": "10 Notifications and 11 Profile",
       "w": 240,
@@ -755,12 +938,12 @@
     },
     "staffTitle": {
       "kind": "title1",
-      "maxW": 4620,
+      "maxW": 8300,
       "page": "staff",
       "text": "Staff mode on the counter phone",
       "w": 240,
       "x": 0,
-      "y": -260
+      "y": -520
     },
     "sysTitle": {
       "kind": "title1",
@@ -770,6 +953,33 @@
       "w": 240,
       "x": 0,
       "y": -300
+    },
+    "counterTitle": {
+      "kind": "title1",
+      "maxW": 6890,
+      "page": "staff",
+      "text": "Counter phone",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    },
+    "scanTitle": {
+      "kind": "title1",
+      "maxW": 4620,
+      "page": "staff",
+      "text": "Scanning, rewards and events",
+      "w": 240,
+      "x": 0,
+      "y": 1172
+    },
+    "problemTitle": {
+      "kind": "title1",
+      "maxW": 8300,
+      "page": "staff",
+      "text": "Problems and refused actions",
+      "w": 240,
+      "x": 0,
+      "y": 2396
     }
   },
   "order": [
@@ -844,7 +1054,27 @@
     "CommunityPageWelcome.dc.html",
     "ProposeEvent.dc.html",
     "CommunityPageOrganiser.dc.html",
-    "LeaderboardCommunities.dc.html"
+    "LeaderboardCommunities.dc.html",
+    "CounterSetup.dc.html",
+    "CounterNames.dc.html",
+    "CounterNamesIdle.dc.html",
+    "CounterNamesEmpty.dc.html",
+    "CounterPin.dc.html",
+    "CounterPinStates.dc.html",
+    "CounterShiftEnded.dc.html",
+    "CounterOff.dc.html",
+    "CounterOffConfirm.dc.html",
+    "CounterOffNotOwner.dc.html",
+    "CounterTurnedOff.dc.html",
+    "StaffScannerCameraOff.dc.html",
+    "StaffScanProblem.dc.html",
+    "StaffScanProblems.dc.html",
+    "StaffRepeatScan.dc.html",
+    "StaffUndoRefused.dc.html",
+    "StaffRewardProblems.dc.html",
+    "StaffAddResult.dc.html",
+    "StaffAddResults.dc.html",
+    "ProfileOwner.dc.html"
   ],
   "pages": [
     {

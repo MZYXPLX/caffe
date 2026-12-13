@@ -142,7 +142,7 @@ export const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'pink', use: 'Punch cards, rewards, check-in timer, route' },
   { token: 'cyan', use: 'Cafés, ratings, reviews' },
   { token: 'lime', use: 'XP, leaderboard, challenges' },
-  { token: 'action', use: 'Primary button, active tab, staff band' },
+  { token: 'action', use: 'Primary button, staff band' },
   { token: 'caution', use: 'Closing soon' },
   { token: 'cautionBg', use: 'Closing soon chip fill' },
   { token: 'danger', use: 'Errors, destructive' },

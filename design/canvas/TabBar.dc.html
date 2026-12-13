@@ -40,7 +40,7 @@ class Component extends DCLogic {
       line: light ? '#D6CDBF' : '#384048',
       tabs: defs.map((t) => {
         const on = t.id === active;
-        return { ...t, current: on ? 'page' : 'false', iconColor: on ? '#BD4B2D' : muted, labelColor: on ? text : muted, weight: on ? 600 : 400 };
+        return { ...t, current: on ? 'page' : 'false', iconColor: on ? text : muted, labelColor: on ? text : muted, weight: on ? 600 : 400 };
       })
     };
   }
