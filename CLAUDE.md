@@ -191,7 +191,7 @@ Pink means you hold a card there, lime means the café counts toward an active c
 ### Type
 - **Lora 500** for headings: screen headline 34/40, café name 30/36, section title 20/26.
 - **Atkinson Hyperlegible Next** for everything else: body 16/24, small 14/20, labels 13/18.
-- **Extra sizes from the design canvas:** top bar title 18/24, codes and profile initials 24, stepper numbers and map café labels 22/28, tab labels 12.
+- **Extra sizes from the design canvas:** top bar title 18/24, codes and profile initials 24, stepper numbers and map café labels 22/28 (the staff scan result stepper is Lora 34/40), tab labels 12.
 - Use tabular figures for numbers in columns, codes and timers.
 
 ### Shape and space

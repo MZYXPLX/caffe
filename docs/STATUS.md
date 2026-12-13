@@ -49,7 +49,6 @@ States: prompted, in review, accepted, rejected.
 
 - **App name tabled (13 Dec 2026).** A brand-name session proposed Commotion ([PR #7](https://github.com/MZYXPLX/caffe/pull/7), notes only, left open). The owner has tabled the name for now; build continues as Caffe. D1 and D42 are unchanged. Decide before the pilot (M6), when the production app id becomes permanent.
 
-- **Stepper number size.** Rule says 22/28, canvas draws Lora 34/40. Built at 22; owner deferred minor UI points from the M1b phone check to later. Settle before M4 (staff mode).
 - **Minor UI points from the M1b phone check.** Owner noted small things to change later; ask for the list before M4.
 
 - **Bingo remnants in the canvas.** Bingo rows were removed from Phase 1, but "bingo" still appears in `Components`, `MapKit`, `Notifications`, `RewardReady`, `SignInWelcome` and `StaffScanResult`. Build from the rules, not those strings.
