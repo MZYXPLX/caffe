@@ -259,6 +259,7 @@ Several sessions and people work from this repo, so the record has to stay true.
 
 ### PM sessions
 
+- **Starting a worker:** give it the cheapest model that can do the task well: Haiku for read-only checks and small edits, Sonnet for most build work (screens, admin pages, tests, wiring existing functions), Opus only for hard server rules (ledgers, transactions, security, auth) or tricky design. Step up only if its work comes back wrong.
 - **A task is prompted, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
 - **A decision is made or changed:** update `docs/DECISIONS.md`, and this file or the build spec if a rule changes.
 - **A task passes verification and CI is green:** merge it, then record it in `docs/STATUS.md`.
