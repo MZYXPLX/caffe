@@ -68,6 +68,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-font',
+    // Session and check-in secret live in the OS keystore. Keeps them out of Android backups.
+    'expo-secure-store',
     [
       'expo-splash-screen',
       {

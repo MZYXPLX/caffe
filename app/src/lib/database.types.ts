@@ -237,6 +237,14 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
+      register_device: {
+        Args: { p_platform: Database["public"]["Enums"]["device_platform"] }
+        Returns: {
+          device_id: string
+          totp_secret: string
+        }[]
+      }
+      revoke_device: { Args: { p_device_id: string }; Returns: undefined }
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined

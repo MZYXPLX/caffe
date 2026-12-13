@@ -255,18 +255,22 @@ otp_expiry = 3600
 # content_path = "./supabase/templates/password_changed_notification.html"
 
 [auth.sms]
-# Allow/disallow new user signups via SMS to your project.
-enable_signup = false
+# Phone sign-in is how customers sign in (M2b). New numbers sign up on first sign-in.
+enable_signup = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
-# Template for sending OTP to users
-template = "Your code is {{ .Code }}"
-# Controls the minimum amount of time that must pass before sending another sms otp.
-max_frequency = "5s"
+# Not used while the send_sms hook is on: the hook builds the WhatsApp or SMS message itself.
+template = "Your Caffe code is {{ .Code }}"
+# Resend interval for a sign-in code. The app counts down the same 60 seconds.
+max_frequency = "60s"
+# The code is 6 digits (Auth's default; GOTRUE_SMS_OTP_LENGTH on hosted projects).
 
-# Use pre-defined map of phone number to OTP for testing.
-# [auth.sms.test_otp]
-# 4152127777 = "123456"
+# Invented test numbers with fixed codes. Auth accepts them without calling the send_sms hook,
+# so sign-in works without WhatsApp or an SMS gateway. Keys are E.164 without the plus.
+[auth.sms.test_otp]
+923000000001 = "123456"
+923000000002 = "234567"
+923000000003 = "345678"
 
 # Configure logged in session timeouts.
 # [auth.sessions]
@@ -274,6 +278,14 @@ max_frequency = "5s"
 # timebox = "24h"
 # Force log out if the user has been inactive longer than the specified duration.
 # inactivity_timeout = "8h"
+
+# Sends every phone sign-in code through the send-sms edge function: WhatsApp first, then SMS
+# (D20). Locally the function runs under `supabase start` (edge runtime). The secret comes from
+# supabase/.env, copied from supabase/.env.example; never commit a real one.
+[auth.hook.send_sms]
+enabled = true
+uri = "http://host.docker.internal:54321/functions/v1/send-sms"
+secrets = "env(SEND_SMS_HOOK_SECRET)"
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
 # [auth.hook.before_user_created]
@@ -286,12 +298,15 @@ max_frequency = "5s"
 # uri = "pg-functions://<database>/<schema>/<hook_name>"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+# The local CLI turns phone sign-in off unless an SMS provider is enabled, even with the
+# send_sms hook on. Twilio is enabled here with placeholder values only to keep phone sign-in on:
+# while the hook is enabled, Auth sends every code through the hook and never calls Twilio.
+# These are not credentials. Hosted projects need no provider (see supabase/README.md).
 [auth.sms.twilio]
-enabled = false
-account_sid = ""
-message_service_sid = ""
-# DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+enabled = true
+account_sid = "placeholder-not-used"
+message_service_sid = "placeholder-not-used"
+auth_token = "placeholder-not-used"
 
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]
@@ -382,8 +397,16 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# [edge_runtime.secrets]
-# secret_key = "env(SECRET_VALUE)"
+# Env for local edge functions, read from supabase/.env (see supabase/.env.example).
+[edge_runtime.secrets]
+SEND_SMS_HOOK_SECRET = "env(SEND_SMS_HOOK_SECRET)"
+SMS_DELIVERY_MODE = "env(SMS_DELIVERY_MODE)"
+SMS_PROVIDER = "env(SMS_PROVIDER)"
+WHATSAPP_ACCESS_TOKEN = "env(WHATSAPP_ACCESS_TOKEN)"
+WHATSAPP_PHONE_NUMBER_ID = "env(WHATSAPP_PHONE_NUMBER_ID)"
+WHATSAPP_TEMPLATE_NAME = "env(WHATSAPP_TEMPLATE_NAME)"
+WHATSAPP_TEMPLATE_LANGUAGE = "env(WHATSAPP_TEMPLATE_LANGUAGE)"
+WHATSAPP_API_VERSION = "env(WHATSAPP_API_VERSION)"
 
 [analytics]
 enabled = true
@@ -412,3 +435,7 @@ enabled = true
 # declarative_schema_path = "./schemas"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# Auth calls this function as a signed hook, not with a user JWT.
+[functions.send-sms]
+verify_jwt = false

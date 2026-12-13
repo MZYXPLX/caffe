@@ -90,3 +90,72 @@ Use invented numbers such as `+92300000000x`. Never put a real person's number i
 - `brands`, `cafes`, `cafe_staff`, `admins`: written only by admins (or server code with the service role). Owners cannot add or remove staff yet.
 - Helpers for policies and server functions: `is_admin()`, `is_staff_at(cafe_id)`, `is_owner_at(cafe_id)`, `staff_cafe_ids()`. Each answers only about the signed-in caller and only counts staff rows linked to their account.
 - Anyone, signed in or not, can read live cafés and the brands of live cafés. Staff can also read their own café when it is a draft or paused. Owners can read the names and roles of current staff at their café.
+
+## Phone sign-in (M2b)
+
+Customers sign in with a +92 mobile number and a 6-digit code. Auth sends every code through the **Send SMS hook**, the edge function `functions/send-sms/`: WhatsApp Cloud API first (an authentication template with a copy-code button), then an SMS gateway (D20). No Pakistani gateway is chosen yet, so the SMS step is a placeholder that fails and logs clearly.
+
+### Locally
+
+1. Copy `supabase/.env.example` to `supabase/.env` (git-ignored) and set `SEND_SMS_HOOK_SECRET` to `v1,whsec_` followed by `openssl rand -base64 32`. Leave `SMS_DELIVERY_MODE=log`.
+2. `npx supabase start`. Phone sign-in is on, with a 60 second resend interval and 6-digit codes.
+3. Test numbers never reach the hook and always take a fixed code:
+
+   | Number | Code |
+   |---|---|
+   | +92 300 0000001 | 123456 |
+   | +92 300 0000002 | 234567 |
+   | +92 300 0000003 | 345678 |
+
+4. Any other number goes through the hook. In `log` mode the function prints the code instead of sending it: `docker logs supabase_edge_runtime_caffe` shows `send-sms [log mode]: code for +92300*****99 is 123456`.
+
+The function never logs a full phone number, and logs a code only in `log` mode.
+
+If `supabase start` fails pulling `postgrest:v17.1`, the CLI is reading the hosted project's versions from `supabase/.temp/`. Move that folder aside for the start, then put it back.
+
+### Function tests
+
+```
+cd supabase/functions
+deno test send-sms/
+```
+
+Without Deno installed: `docker run --rm -v "$PWD:/fns" -w /fns denoland/deno:2.5.6 deno test send-sms/`.
+
+### Hosted project (caffe-dev): steps for the PM
+
+Nothing below has been applied to `caffe-dev`. Apply in this order after the PR is accepted.
+
+1. **Push the migration:** `npx supabase db push` (adds `register_device` and `revoke_device`).
+2. **Deploy the function:** `npx supabase functions deploy send-sms --no-verify-jwt`.
+3. **Create the hook** in the dashboard: Authentication, Auth Hooks, Add hook, "Send SMS hook", type HTTPS, URL `https://vfnsrvfjghouoldjxmpr.supabase.co/functions/v1/send-sms`. Click "Generate secret" and copy it (it starts `v1,whsec_`).
+4. **Set the function's secrets** (values are never committed):
+   ```
+   npx supabase secrets set SEND_SMS_HOOK_SECRET='v1,whsec_...'
+   npx supabase secrets set SMS_DELIVERY_MODE=live SMS_PROVIDER=none
+   npx supabase secrets set WHATSAPP_TEMPLATE_NAME=caffe_sign_in_code WHATSAPP_TEMPLATE_LANGUAGE=en WHATSAPP_API_VERSION=v23.0
+   npx supabase secrets set WHATSAPP_PHONE_NUMBER_ID=... WHATSAPP_ACCESS_TOKEN=...
+   ```
+   Until WhatsApp is set up, leave the two WhatsApp values unset: test numbers still work, other numbers get a clear "could not send" error.
+5. **Phone provider:** Authentication, Sign In / Providers, Phone: enable it, turn on "Enable phone signup", leave "Enable phone confirmations" as is. With the Send SMS hook enabled, no SMS provider needs real credentials; if the dashboard insists on one, pick any and leave it unused.
+6. **Same screen:** SMS OTP length 6, SMS OTP expiry 600 seconds, and the test phone numbers and codes from the table above (format `923000000001=123456`, comma separated). Rate limits (Authentication, Rate Limits): leave the defaults.
+7. **Resend interval:** Authentication, Rate Limits or Providers, Phone: minimum interval between SMS 60 seconds.
+
+`npx supabase config push` would also push these settings, but it pushes the whole `[auth]` section of `config.toml`, including local-only values (site URL, the local hook URL and the placeholder Twilio entry), so use the dashboard for now.
+
+### WhatsApp template (owner, in WhatsApp Manager)
+
+Create one message template:
+
+- **Name:** `caffe_sign_in_code`
+- **Category:** Authentication
+- **Language:** English (`en`)
+- **Code delivery:** Copy code (button text "Copy code")
+- **Body:** Meta's fixed authentication text, "{{1}} is your verification code." Tick "Add security recommendation" ("For your security, do not share this code.") and set "Add expiry time for the code" to 10 minutes.
+
+Authentication templates cannot have custom body text; Meta fills it in. The function sends the code as the body variable and as the copy-code button value.
+
+### Devices (M2b)
+
+- `register_device(platform)`: for the signed-in caller only. Creates a `devices` row and a 20-byte random check-in secret in `private.device_secrets`, and returns `(device_id, totp_secret)` with the secret in base32. This is the only time the secret leaves the database. The app keeps it in `expo-secure-store`.
+- `revoke_device(device_id)`: own devices only. Sets `revoked_at` and deletes the secret. Called at sign-out. Several devices per user are allowed.

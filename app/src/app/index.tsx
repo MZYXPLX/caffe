@@ -1,18 +1,45 @@
 import { useRouter, type Href } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { EnvStatus } from '../components/EnvStatus';
-import { Button, Heading } from '../components/ui';
+import { signInHref } from '../components/SignInGate';
+import { Body, Button, Heading } from '../components/ui';
 import { getAppEnv } from '../lib/appEnv';
+import { useAuth } from '../lib/auth';
+import { formatE164 } from '../lib/phone';
 import { colors, gutter, space } from '../theme';
 
+// Placeholder home until M11. It opens without sign-in (D45) and offers it here.
 export default function HomeScreen() {
   const appEnv = getAppEnv();
   const router = useRouter();
+  const { status, phone } = useAuth();
   return (
     <View style={styles.screen}>
       <Heading>Caffe</Heading>
       <EnvStatus appEnv={appEnv} />
+      <View style={styles.account}>
+        {status === 'loading' ? (
+          <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+        ) : status === 'signedIn' ? (
+          <>
+            <Body color="textMuted" style={styles.centre}>
+              Signed in as{' '}
+              <Body tabular testID="home-phone">
+                {phone ? formatE164(phone) : ''}
+              </Body>
+            </Body>
+            <Button
+              variant="secondary"
+              label="Profile"
+              onPress={() => router.push('/profile' as Href)}
+              testID="home-profile"
+            />
+          </>
+        ) : (
+          <Button label="Sign in" onPress={() => router.push(signInHref())} testID="home-sign-in" />
+        )}
+      </View>
       {appEnv === 'prod' ? null : (
         <Button
           variant="quiet"
@@ -33,6 +60,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: gutter.regular,
     backgroundColor: colors.bg,
+  },
+  account: {
+    marginTop: space[8],
+    alignSelf: 'stretch',
+    gap: space[3],
+    alignItems: 'stretch',
+  },
+  centre: {
+    textAlign: 'center',
   },
   galleryLink: {
     marginTop: space[6],

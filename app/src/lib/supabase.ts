@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import type { Database } from './database.types';
+import { secureSessionStorage } from './secureStorage';
 
 // Generated from the database schema. Regenerate with `npm run db:types` after a migration.
 export type { Database } from './database.types';
@@ -11,6 +12,7 @@ export type TypedSupabaseClient = SupabaseClient<Database>;
 type PublicTables = Database['public']['Tables'];
 export type UserRow = PublicTables['users']['Row'];
 export type DeviceRow = PublicTables['devices']['Row'];
+export type DevicePlatform = Database['public']['Enums']['device_platform'];
 export type BrandRow = PublicTables['brands']['Row'];
 export type CafeRow = PublicTables['cafes']['Row'];
 export type CafeStaffRow = PublicTables['cafe_staff']['Row'];
@@ -51,8 +53,17 @@ export function getSupabase(): TypedSupabaseClient {
   if (!client) {
     const { url, anonKey } = readSupabaseConfig();
     client = createClient<Database>(url, anonKey, {
-      // No sign-in yet. M2 adds session storage when phone sign-in arrives.
-      auth: { persistSession: false, autoRefreshToken: false },
+      // The session lives in the OS keystore (see secureStorage.ts) and survives restarts.
+      // autoRefreshToken is off so the client never starts its refresh timer by itself (it
+      // would also start in tests and keep running). AuthProvider owns the timer: it starts it
+      // while the app is in front and stops it in the background. getSession() still refreshes
+      // an expired session when the app opens.
+      auth: {
+        storage: secureSessionStorage,
+        persistSession: true,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
     });
   }
   return client;

@@ -26,6 +26,11 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.115.0
+      # config.toml reads the Send SMS hook secret from supabase/.env. CI makes a throwaway one.
+      - name: Local hook secret
+        run: |
+          cp supabase/.env.example supabase/.env
+          sed -i "s|^SEND_SMS_HOOK_SECRET=.*|SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)|" supabase/.env
       # Starts Postgres only, applies every migration from scratch, then the seed.
       - run: supabase db start
       - run: supabase test db
@@ -36,3 +41,18 @@ jobs:
             echo "app/src/lib/database.types.ts is out of date. Run: cd app && npm run db:types"
             exit 1
           }
+
+  functions:
+    name: Edge function tests (Deno)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.5.x
+      - run: deno lint send-sms/
+      - run: deno check send-sms/index.ts
+      - run: deno test send-sms/

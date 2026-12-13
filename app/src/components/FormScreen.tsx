@@ -1,0 +1,110 @@
+import { ChevronLeft } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { colors, screenGutter, space, tapTarget } from '../theme';
+import { Icon, Text } from './ui';
+
+export type FormScreenProps = {
+  children: ReactNode;
+  /** The screen's one primary action, kept at the bottom. */
+  footer?: ReactNode;
+  onBack?: () => void;
+  /** Top bar title, for screens such as Profile that show one beside the back button. */
+  title?: string;
+  testID?: string;
+};
+
+/**
+ * A full screen with a back button, scrolling content and the main action at the bottom.
+ * Everything scrolls, so the largest system font and a 360 wide phone never clip.
+ */
+export function FormScreen({ children, footer, onBack, title, testID }: FormScreenProps) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const gutter = screenGutter(width);
+
+  return (
+    <KeyboardAvoidingView
+      testID={testID}
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + space[2],
+            paddingBottom: insets.bottom + space[8],
+            paddingHorizontal: gutter,
+          },
+        ]}
+      >
+        {onBack ? (
+          <View style={styles.topBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              onPress={onBack}
+              hitSlop={4}
+              style={styles.back}
+            >
+              <Icon icon={ChevronLeft} />
+            </Pressable>
+            {title ? (
+              <Text variant="topBar" accessibilityRole="header">
+                {title}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+        <View style={styles.body}>{children}</View>
+        <View style={styles.spacer} />
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    flexGrow: 1,
+    gap: space[6],
+  },
+  topBar: {
+    minHeight: tapTarget.regular,
+    marginLeft: -space[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+  },
+  back: {
+    width: tapTarget.regular,
+    height: tapTarget.regular,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: {
+    gap: space[6],
+  },
+  spacer: {
+    flex: 1,
+  },
+  footer: {
+    gap: space[3],
+  },
+});

@@ -33,6 +33,16 @@ describe('Supabase client module', () => {
     expect(() => getSupabase()).toThrow(/Supabase is not configured/);
   });
 
+  it('never starts its own refresh timer (AuthProvider owns it)', () => {
+    setConfig('https://example.supabase.co', 'test-key');
+    const auth = getSupabase().auth as unknown as {
+      autoRefreshToken: boolean;
+      autoRefreshTicker: unknown;
+    };
+    expect(auth.autoRefreshToken).toBe(false);
+    expect(auth.autoRefreshTicker ?? null).toBeNull();
+  });
+
   it('reads the url and key when both are set', () => {
     setConfig('https://example.supabase.co', 'test-key');
     expect(readSupabaseConfig()).toEqual({
