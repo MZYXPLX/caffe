@@ -10,7 +10,7 @@ Weeks count from the start of M0. Overlapping milestones (for example the pilot 
   *Exit: a gallery screen matches the tokens.*
 - [ ] **M2 Accounts and cafés** (week 3): phone OTP, profile, device secret, brands, cafés, staff roles, admin to add cafés and staff.
   *Exit: a barista and a customer sign in on two phones.*
-- [ ] **M3 Loyalty backend** (weeks 4 to 5): visits, ledgers, cards, rewards, XP, and the scan, visit, redeem, undo and add-customer endpoints, all transactional and idempotent.
+- [x] **M3 Loyalty backend** (done 13 Dec 2026) (weeks 4 to 5): visits, ledgers, cards, rewards, XP, and the scan, visit, redeem, undo and add-customer endpoints, all transactional and idempotent.
   *Exit: tests cover every punch, reward and undo rule; repeat scans never double count.*
 - [ ] **M4 Staff mode** (weeks 5 to 6): scanner, scan result with stepper, redeem, add customer, undo with confirmation.
   *Exit: scan to done takes two taps on a mid-range Android phone.*

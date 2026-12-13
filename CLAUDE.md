@@ -262,6 +262,7 @@ Several sessions and people work from this repo, so the record has to stay true.
 - **A task is prompted, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
 - **A decision is made or changed:** update `docs/DECISIONS.md`, and this file or the build spec if a rule changes.
 - **A task passes verification and CI is green:** merge it, then record it in `docs/STATUS.md`.
+- **A worker session's task is merged and recorded:** delete that session. Its record stays in `docs/SESSIONS.md` and the pull request.
 - **A milestone exit check passes:** tick it in `docs/MILESTONES.md` with the date.
 
 ### Anyone

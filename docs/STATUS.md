@@ -7,7 +7,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 ## Where we are
 
 - **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M2 Accounts and cafés, in progress (M2a, M2b and M2c merged; exit check needs a two-phone test by the owner). Next: M3 Loyalty backend. Target: a running app about two weeks from 13 Dec 2026 (D46). M1 done 12 Dec 2026.
+- **Current milestone:** M2 Accounts and cafés, in progress (M2a, M2b and M2c merged; exit check needs a two-phone test by the owner). M3 done 13 Dec 2026. Next: M4 Staff mode. Target: a running app about two weeks from 13 Dec 2026 (D46). M1 done 12 Dec 2026.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
@@ -19,7 +19,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M2a: schema for users, devices, brands, cafés, café staff and admins, with row-level security and tests | `m2a-accounts-schema` ([PR #6](https://github.com/MZYXPLX/caffe/pull/6)) | 12 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M2b: phone sign-in (WhatsApp first, SMS fallback, test numbers), profile basics, device secret | `m2b-phone-sign-in` ([PR #8](https://github.com/MZYXPLX/caffe/pull/8)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
-| M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; steps 1 (scan, visit) and 2 (redeem, undo) checked; step 3 (add customer by phone) prompted |
+| M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
 
 States: prompted, in review, accepted, rejected.
 
@@ -35,6 +35,7 @@ States: prompted, in review, accepted, rejected.
 - M1b: sheet, tab bar and staff band, mini punch row, Skia hut, community mark, QR with timer, drinks stepper, full gallery. CI Android build fixed for Skia (swap, capped Gradle and CMake). Owner checked the gallery on a phone at the largest font: minor UI points, to fix later. Accepted and merged 12 Dec 2026. **M1 done.**
 - M2a: tables for users, devices (check-in secret in a private table), brands, cafés (PostGIS), café staff (owner and barista, PIN-only baristas, hashed PINs, D44) and admins, row-level security on every table, 177 pgTAP tests and a database CI job. Map and live cafés readable before sign-in (D45). Accepted and merged 13 Dec 2026; migrations pushed to `caffe-dev` the same day. Invented seed (Grove Coffee, Juniper, Oakline, Grove staff with the local PINs) added to `caffe-dev` on 14 Dec; test number +92 300 0000001 is the Grove owner and an admin.
 - M2b: phone sign-in (WhatsApp first, SMS fallback placeholder), code screen, profile basics, device secret (`register_device`, `revoke_device`), sign-in gate (D45). Merged 13 Dec 2026. On `caffe-dev`: migration pushed, `send-sms` deployed, Send SMS hook on, test numbers +92 300 0000001 to 0000003 work end to end. Real numbers fail until WhatsApp is configured (owner: Meta test number, template `caffe_sign_in_code`, then the PM sets the two WhatsApp secrets). No SMS gateway chosen yet (Eocean and Veevo Tech suggested, unchecked).
+- M3: loyalty backend. Visits, punch and XP ledgers with cached totals, cards, rewards (redeemable at any café of the brand, D48), seasons and flags; check-in pass check (TOTP, 30 s, one window either side); `staff_scan`, `staff_record_visit`, `staff_redeem_reward`, `staff_undo_visit` (10 minutes, full reversal) and the `staff-add-customer` edge function (add by +92 number, invite by WhatsApp then SMS). 592 pgTAP and 31 Deno tests. Merged 13 Dec 2026; migrations and functions on `caffe-dev` the same day. **M3 done.**
 
 ## Next
 
@@ -43,6 +44,8 @@ States: prompted, in review, accepted, rejected.
 3. M2 Accounts and cafés, in steps. WhatsApp is the primary channel for sign-in codes (D20); M2 builds on the Meta test number while business verification waits for the final business name.
 
 ## Known issues
+
+- **Card invites do not send yet.** Needs the WhatsApp template `caffe_card_invite` approved (text in `supabase/README.md`) and the `INVITE_LINK_URL` secret on `caffe-dev` (no store page or landing page yet). Until then customers added by phone are still added, with no message.
 
 - **App name tabled (13 Dec 2026).** A brand-name session proposed Commotion ([PR #7](https://github.com/MZYXPLX/caffe/pull/7), notes only, left open). The owner has tabled the name for now; build continues as Caffe. D1 and D42 are unchanged. Decide before the pilot (M6), when the production app id becomes permanent.
 
