@@ -2,16 +2,27 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
+import { TextScalePreviewContext } from '../components/ui/textScale';
+import { getAppEnv } from '../lib/appEnv';
+import { AuthProvider } from '../lib/auth';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/fonts';
 
 // Keep the splash up until the fonts are ready, so no screen draws in a fallback face.
 SplashScreen.preventAutoHideAsync();
 
+/** Web previews only (dev and staging): open any screen with ?text=200 to draw text at 200%. */
+function initialTextScale(): number {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || getAppEnv() === 'prod') return 1;
+  return new URLSearchParams(window.location.search).get('text') === '200' ? 2 : 1;
+}
+
 export default function RootLayout() {
   const [loaded, error] = useFonts(fontAssets);
+  const [textScale] = useState(initialTextScale);
 
   useEffect(() => {
     if (loaded || error) SplashScreen.hide();
@@ -20,14 +31,16 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.bg },
-        }}
-      />
-    </>
+    <TextScalePreviewContext.Provider value={textScale}>
+      <AuthProvider>
+        <StatusBar style="light" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.bg },
+          }}
+        />
+      </AuthProvider>
+    </TextScalePreviewContext.Provider>
   );
 }

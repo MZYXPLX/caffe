@@ -13,6 +13,15 @@ describe('Supabase client module', () => {
   const saved = { url: process.env[URL_VAR], key: process.env[KEY_VAR] };
   const originalFetch = global.fetch;
 
+  afterAll(() => {
+    // The client starts a token refresh timer; stop it so Jest can exit cleanly.
+    try {
+      getSupabase().auth.stopAutoRefresh();
+    } catch {
+      // Not configured in this run.
+    }
+  });
+
   afterEach(() => {
     setConfig(saved.url, saved.key);
     global.fetch = originalFetch;

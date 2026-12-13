@@ -11,6 +11,7 @@ import {
   tabularNums,
   typeScale,
 } from '../../theme';
+import { formatPkMobile, pkMobileError } from '../../lib/phone';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -127,24 +128,7 @@ export function TextField({
   );
 }
 
-const PK_MOBILE_DIGITS = 10;
-
-/** Keeps digits only and spaces them as on the canvas: 300 1234567. A leading 0 is kept so the field can explain it. */
-export function formatPkMobile(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, PK_MOBILE_DIGITS + 1);
-  const head = digits.startsWith('0') ? 4 : 3;
-  return digits.length > head ? `${digits.slice(0, head)} ${digits.slice(head)}` : digits;
-}
-
-/** The error to show for a submitted number, or undefined when it is a valid +92 mobile. */
-export function pkMobileError(value: string): string | undefined {
-  const digits = value.replace(/\D/g, '');
-  if (digits.startsWith('0')) return 'Leave out the first 0. Type 10 digits starting with 3.';
-  if (!digits.startsWith('3') || digits.length !== PK_MOBILE_DIGITS) {
-    return 'Type 10 digits starting with 3.';
-  }
-  return undefined;
-}
+export { formatPkMobile, pkMobileError };
 
 export type PhoneFieldProps = Omit<TextFieldProps, 'prefix' | 'keyboardType' | 'label'> & {
   label?: string;
@@ -167,7 +151,8 @@ export function PhoneField({
       keyboardType="phone-pad"
       textContentType="telephoneNumber"
       autoComplete="tel"
-      maxLength={PK_MOBILE_DIGITS + 2}
+      // Room for a pasted +92 300 1234567 or 0092 300 1234567; the value is trimmed to the digits.
+      maxLength={18}
       tabular
       onChangeText={(text) => onChangeText?.(formatPkMobile(text))}
       {...rest}
