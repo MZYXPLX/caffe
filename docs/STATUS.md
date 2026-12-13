@@ -7,7 +7,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 ## Where we are
 
 - **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M2 Accounts and cafés, in progress (M2a and M2b merged, M2c next). Target: a running app about two weeks from 13 Dec 2026 (D46). M1 done 12 Dec 2026.
+- **Current milestone:** M2 Accounts and cafés, in progress (M2a, M2b and M2c merged; exit check needs a two-phone test by the owner). Target: a running app about two weeks from 13 Dec 2026 (D46). M1 done 12 Dec 2026.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
@@ -18,7 +18,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M1b: sheet, tab bar, mini punch row, hut, community mark, QR, stepper, full gallery (M1 exit check) | `m1b-components-gallery` ([PR #5](https://github.com/MZYXPLX/caffe/pull/5)) | 12 Dec 2026 | accepted, merged 12 Dec 2026 |
 | M2a: schema for users, devices, brands, cafés, café staff and admins, with row-level security and tests | `m2a-accounts-schema` ([PR #6](https://github.com/MZYXPLX/caffe/pull/6)) | 12 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M2b: phone sign-in (WhatsApp first, SMS fallback, test numbers), profile basics, device secret | `m2b-phone-sign-in` ([PR #8](https://github.com/MZYXPLX/caffe/pull/8)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
-| M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | step 1 (admin) checked; step 2 (counter phone) prompted |
+| M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 
 States: prompted, in review, accepted, rejected.
 
