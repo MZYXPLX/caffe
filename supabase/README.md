@@ -142,10 +142,12 @@ If `supabase start` fails pulling `postgrest:v17.1`, the CLI is reading the host
 
 ```
 cd supabase/functions
-deno test send-sms/
+deno test send-sms/ staff-add-customer/
 ```
 
-Without Deno installed: `docker run --rm -v "$PWD:/fns" -w /fns denoland/deno:2.5.6 deno test send-sms/`.
+Without Deno installed: `npx deno@2.5 test send-sms/ staff-add-customer/`, or `docker run --rm -v "$PWD:/fns" -w /fns denoland/deno:2.5.6 deno test send-sms/ staff-add-customer/`.
+
+Code both functions use (the WhatsApp template call, the SMS gateway choice, number masking for logs) is in `functions/_shared/messaging.ts`.
 
 ### Hosted project (caffe-dev): steps for the PM
 
@@ -196,3 +198,157 @@ A café's shared counter phone works with no user session. An owner sets it up o
 - `counter_unlock(counter_secret, staff_id, pin)`: checks the PIN with `private.check_staff_pin()`. Returns a status: `ok` with a shift token (12 hours at most, kept as a digest in `private.staff_shifts`), `wrong_pin` with attempts left, `locked` with when it opens again, or `no_pin`. Five wrong PINs in a row lock that person for 5 minutes (`private.staff_pin_failures`). One open shift per phone: a new unlock ends the last.
 - `counter_shift(shift_token)` and `counter_lock(shift_token)`: who holds a live shift, and End shift. M3 and M4 staff actions take the shift token and resolve it with `private.live_shift()`, which also records who gave each punch.
 - Errors the app tells apart by SQLSTATE: `CF001` the phone is not (or no longer) a counter, `CF002` not on this café's current staff, `CF003` the shift has ended, expired, or its staff member or phone was removed.
+
+## Loyalty (M3)
+
+Migration `20261213150000_loyalty_visits.sql`. Every change to visits, punches, rewards and XP runs in one server transaction inside the functions below. No client role can write any of these tables.
+
+### The check-in pass (for M5)
+
+The customer's phone shows a QR code whose text is:
+
+```
+caffe1:<device_id>:<code>
+```
+
+- `device_id`: the UUID `register_device` returned for this phone, lower case.
+- `code`: the RFC 6238 TOTP of the secret `register_device` returned: HMAC-SHA1, 6 digits (keep leading zeros), 30 second steps from the Unix epoch. The secret is RFC 4648 base32 without padding; decode it to its 20 bytes for the HMAC key.
+- It works offline: the phone needs only its clock and the secret in secure storage. Show a new code every 30 seconds.
+- The server accepts the current step and one either side, for clock drift. A revoked device's passes are refused.
+- Test vectors for the app (RFC 6238, secret `GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ`, which is "12345678901234567890"): at 59 s the code is `287082`; at 1111111109 s `081804`; at 1111111111 s `050471`; at 1234567890 s `005924`; at 2000000000 s `279037`; at 20000000000 s `353130`.
+
+### Tables
+
+| Table | Holds | Clients read |
+|---|---|---|
+| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (for M9). `method` is `pass` (a scan: code window required) or `phone` (added by number: no code window, no device). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
+| `punch_ledger` | Append-only, in the order written (`id`). `+drinks` (`visit`) per visit, `-slots` (`card_full`) for each card that filled, with its reward, and for an undone visit an `undo` row reversing each of its rows (`reverses`, once each). | own; admins |
+| `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. | own; admins |
+| `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Redeemed: `redeemed_at`, `redeemed_cafe_id`, `redeemed_staff_id`. Voided by an undo: `voided_at`. Ready while not redeemed, not voided and not expired. | own; admins |
+| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `undo` keyed by the id of the row it reverses. | own; admins |
+| `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
+| `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there. | anyone |
+| `flags` | For the Caffe team: `large_order` (more than 10 drinks). | admins |
+| `private.visit_results` | The first result of each visit, returned again for a repeat. | nobody |
+| `private.add_customer_requests` | The counter phone's request id for each add by phone, per café, so a retry returns the first result. | nobody |
+| `private.card_invites` | One row per number per brand per Asia/Karachi day: `sending`, `sent` (with the channel) or `failed`. | nobody |
+
+Ledger rows cannot be changed or deleted, even by the service role; corrections are new rows. Deleting an account removes its rows with it.
+
+### Counter functions
+
+All four are called by the counter phone as `anon` with the shift token from `counter_unlock`, like the M2c functions. All return JSON with a `status`; everything a barista can meet at the counter is a status. Errors by SQLSTATE: `CF003` the shift has ended, expired, or its staff member or phone was removed; `22023` drinks missing or below 1.
+
+`staff_scan(shift_token, payload)` writes nothing.
+
+| status | Also returns |
+|---|---|
+| `ok` | `customer.display_name` (or "Caffe member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks` |
+| `invalid_pass` | `reason`: `format` (not a Caffe pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
+| `code_used` | This code was already recorded at another café. |
+| `undone` | This code was a visit here that was undone: ask for the next code. |
+
+`staff_record_visit(shift_token, payload, drinks)` records one visit in one transaction.
+
+| status | Meaning |
+|---|---|
+| `recorded` | `repeat` false, `visit_id`, `customer`, `drinks`, `punches_added`, `rewards_created` [`id`, `expires_at`], `card` (as in `staff_scan`, after the visit), `xp_added`, `xp` (`drinks`, `first_visit`) |
+| `recorded`, `repeat` true | The same code window again at this café: the first result unchanged, nothing written. |
+| `invalid_pass` | As for `staff_scan`. Nothing written. |
+| `code_used` | Recorded at another café already. Nothing written. |
+| `undone` | This code was a visit here that was undone. Nothing written. |
+| `staff_here` | The customer is current staff at a café of this brand. Nothing written. |
+| `too_many_drinks` | More than the brand's `max_drinks_per_scan`, given as `max_drinks`. Nothing written. |
+
+`staff_redeem_reward(shift_token, payload, reward_id)` redeems one reward from the scan's `card.rewards`. The pass proves the customer is at the counter. It does not use up the code, so after "Redeem free drink" or "Save it for later" the same scan records any drinks, which punch the new card.
+
+| status | Meaning |
+|---|---|
+| `redeemed` | `reward` (`id`, `reward_text`, `redeemed_at`), `customer`, `card` after |
+| `invalid_pass` | As for `staff_scan`. |
+| `not_found` | No such reward, or it was voided when its visit was undone. |
+| `not_this_customer` | The reward belongs to someone else. |
+| `other_brand` | The reward is from another brand. |
+| `already_redeemed` | `redeemed_at`, `cafe_id` and `cafe_name` of the redemption. |
+| `expired` | `expires_at`. |
+
+`staff_undo_visit(shift_token, visit_id)` takes back a visit, in one transaction.
+
+| status | Meaning |
+|---|---|
+| `undone` | `visit_id`, `customer`, `punches_removed`, `rewards_voided` [ids], `xp_removed`, `card` after |
+| `not_found` | No such visit. |
+| `other_cafe` | Recorded at another café, even of the same brand. |
+| `already_undone` | `undone_at`. |
+| `too_late` | Recorded more than 10 minutes ago. |
+| `not_latest` | The customer has a later visit at a café of this brand. |
+| `reward_used` | A reward it created has been redeemed. |
+
+Every refusal and every repeat writes nothing.
+
+Rules they apply:
+
+- **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards.
+- **Rewards:** redeemed at any café of the brand (D48), once, before they expire. The free drink adds no punch and no XP.
+- **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
+- **Repeats:** a code window is one visit. The customer's lock (shared by record, redeem and undo) makes parallel retries wait and then return the first result.
+- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back, and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
+- **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
+- **Trust:** a visit of more than 10 drinks adds an open `large_order` flag.
+
+### Adding a customer by phone
+
+Spec: Flows, "Joining at the counter". Migration `20261213160000_add_customer_by_phone.sql` and the edge function `staff-add-customer`.
+
+The counter phone calls the function (not an RPC), with no user session:
+
+```
+POST /functions/v1/staff-add-customer
+{ "shift_token": "...", "phone": "0300 1234567", "drinks": 2, "request_id": "<uuid made once per tap>" }
+```
+
+Send a new `request_id` for each tap of "Send invite" and the same one when retrying that tap. The answer is `200` with a `status`, or an error: `401` with `error.code` `CF003` (the shift has ended), `400` `bad_request`, `502` `account_failed` or `500` `server_error` (try again).
+
+| status | Meaning |
+|---|---|
+| `added` | `repeat`, `visit_id`, `customer.phone` (the number typed, as +92; never the account's name), `drinks`, `punches_added`, `rewards_created`, `card`, `xp_added`, `xp` (`drinks`, `first_visit`), `invite_sent` |
+| `added`, `repeat` true | The same request id again at this café: the first result, nothing written or sent. |
+| `undone` | A repeat of a request whose visit was undone since. |
+| `invalid_phone` | Not a Pakistani mobile. Takes +92, 0092 or 92, then an optional 0, then 10 digits from the 3; spaces, dashes, dots and brackets are ignored. |
+| `staff_here` | The number is current staff at a café of this brand. |
+| `has_app` | The number's account is signed in on a phone. Scan their pass instead: the pass proves they are at the counter. |
+| `too_many_drinks` | More than the brand's `max_drinks_per_scan`, given as `max_drinks`. |
+
+What happens, in order:
+
+1. `staff_add_customer_check` (SQL) checks the shift, the number, `staff_here`, `has_app` and the drinks. Nothing is created before it passes.
+2. If the number has no account, the function creates the auth user with the admin API: phone `923001234567`, not confirmed. The auth trigger makes `public.users`. When the customer later signs in with that number and a 6-digit code, it is the same account and the card is there.
+3. `staff_add_customer` (SQL) checks everything again under the customer's lock, then records the visit through the same code as `staff_record_visit`: punches, rewards, XP caps, first-visit bonus and the large-order flag. The visit has `method` `phone`. It can be undone like any visit.
+4. If this is the first add of the number for this brand today, the function sends the invite: WhatsApp template `caffe_card_invite`, then the SMS gateway. At most one message per number per brand per Asia/Karachi day; a failed send sent nothing, so a later add that day tries again. If it fails or `INVITE_LINK_URL` is not set, the customer is still added and `invite_sent` is false.
+5. `staff_add_customer_invited` (SQL) records whether it went, so a repeat says so too.
+
+The three SQL functions are for the service role only. Locally, `SMS_DELIVERY_MODE=log` prints the invite instead of sending it.
+
+### WhatsApp template for invites (owner, in WhatsApp Manager)
+
+- **Name:** `caffe_card_invite`
+- **Category:** Utility
+- **Language:** English (`en`), the same as `caffe_sign_in_code`
+- **Body:**
+  ```
+  Caffe: {{1}} gave you a punch card. Sign in to the Caffe app with this number to see it: {{2}}
+
+  You are getting this because you gave your number at the counter.
+  ```
+- **Samples for review:** {{1}} `Grove Coffee`, {{2}} the `INVITE_LINK_URL` value.
+
+Meta refuses a body that starts or ends with a variable, which is why it opens with "Caffe:" and ends with a fixed line. The SMS fallback sends the same words without the last line.
+
+### Hosted project (caffe-dev): for the PM
+
+After merge:
+
+1. **Push the migrations:** `npx supabase db push`. No seed change.
+2. **Deploy the function:** `npx supabase functions deploy staff-add-customer --no-verify-jwt` (the counter phone has no user session; the shift token authorises it). Redeploy `send-sms` too, since its code now imports `_shared/messaging.ts`: `npx supabase functions deploy send-sms --no-verify-jwt`. Its behaviour is unchanged.
+3. **Set the invite link:** `npx supabase secrets set INVITE_LINK_URL=https://...` (the store listing or a landing page until deep links in M9). The WhatsApp secrets set for `send-sms` are reused. Until the template is approved, invites fail and `invite_sent` is false; customers are still added.
+4. **Template:** submit `caffe_card_invite` as above.

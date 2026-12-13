@@ -164,6 +164,45 @@ export type Database = {
           },
         ]
       }
+      cards: {
+        Row: {
+          brand_id: string
+          created_at: string
+          punches: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          brand_id: string
+          created_at?: string
+          punches?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          brand_id?: string
+          created_at?: string
+          punches?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cards_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       counter_devices: {
         Row: {
           cafe_id: string
@@ -254,6 +293,324 @@ export type Database = {
           },
         ]
       }
+      flags: {
+        Row: {
+          cafe_id: string | null
+          created_at: string
+          detail: Json
+          id: string
+          kind: string
+          resolved_at: string | null
+          resolved_by: string | null
+          staff_id: string | null
+          status: string
+          user_id: string | null
+          visit_id: string | null
+        }
+        Insert: {
+          cafe_id?: string | null
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          staff_id?: string | null
+          status?: string
+          user_id?: string | null
+          visit_id?: string | null
+        }
+        Update: {
+          cafe_id?: string | null
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          staff_id?: string | null
+          status?: string
+          user_id?: string | null
+          visit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flags_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flags_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flags_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "cafe_staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flags_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flags_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      punch_ledger: {
+        Row: {
+          brand_id: string
+          cafe_id: string
+          created_at: string
+          delta: number
+          id: number
+          reason: string
+          reverses: number | null
+          reward_id: string | null
+          staff_id: string | null
+          user_id: string
+          visit_id: string | null
+        }
+        Insert: {
+          brand_id: string
+          cafe_id: string
+          created_at?: string
+          delta: number
+          id?: never
+          reason: string
+          reverses?: number | null
+          reward_id?: string | null
+          staff_id?: string | null
+          user_id: string
+          visit_id?: string | null
+        }
+        Update: {
+          brand_id?: string
+          cafe_id?: string
+          created_at?: string
+          delta?: number
+          id?: never
+          reason?: string
+          reverses?: number | null
+          reward_id?: string | null
+          staff_id?: string | null
+          user_id?: string
+          visit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "punch_ledger_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "punch_ledger_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "punch_ledger_reverses_fkey"
+            columns: ["reverses"]
+            isOneToOne: true
+            referencedRelation: "punch_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "punch_ledger_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "punch_ledger_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "cafe_staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "punch_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "punch_ledger_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rewards: {
+        Row: {
+          brand_id: string
+          cafe_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          redeemed_at: string | null
+          redeemed_cafe_id: string | null
+          redeemed_staff_id: string | null
+          reward_text: string
+          user_id: string
+          visit_id: string | null
+          voided_at: string | null
+        }
+        Insert: {
+          brand_id: string
+          cafe_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          redeemed_at?: string | null
+          redeemed_cafe_id?: string | null
+          redeemed_staff_id?: string | null
+          reward_text: string
+          user_id: string
+          visit_id?: string | null
+          voided_at?: string | null
+        }
+        Update: {
+          brand_id?: string
+          cafe_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          redeemed_at?: string | null
+          redeemed_cafe_id?: string | null
+          redeemed_staff_id?: string | null
+          reward_text?: string
+          user_id?: string
+          visit_id?: string | null
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rewards_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rewards_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rewards_redeemed_cafe_id_fkey"
+            columns: ["redeemed_cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rewards_redeemed_staff_id_fkey"
+            columns: ["redeemed_staff_id"]
+            isOneToOne: false
+            referencedRelation: "cafe_staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rewards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rewards_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      season_totals: {
+        Row: {
+          reached_at: string
+          season_id: string
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          reached_at?: string
+          season_id: string
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          reached_at?: string
+          season_id?: string
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_totals_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_totals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seasons: {
+        Row: {
+          city: string
+          created_at: string
+          ends_at: string
+          id: string
+          starts_at: string
+        }
+        Insert: {
+          city: string
+          created_at?: string
+          ends_at: string
+          id?: string
+          starts_at: string
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          ends_at?: string
+          id?: string
+          starts_at?: string
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           created_at: string
@@ -280,6 +637,155 @@ export type Database = {
           show_name?: boolean
         }
         Relationships: []
+      }
+      visits: {
+        Row: {
+          cafe_id: string
+          code_window: number | null
+          created_at: string
+          device_id: string | null
+          drinks: number
+          event_id: string | null
+          id: string
+          method: string
+          staff_id: string
+          undone_at: string | null
+          undone_staff_id: string | null
+          user_id: string
+        }
+        Insert: {
+          cafe_id: string
+          code_window?: number | null
+          created_at?: string
+          device_id?: string | null
+          drinks: number
+          event_id?: string | null
+          id?: string
+          method?: string
+          staff_id: string
+          undone_at?: string | null
+          undone_staff_id?: string | null
+          user_id: string
+        }
+        Update: {
+          cafe_id?: string
+          code_window?: number | null
+          created_at?: string
+          device_id?: string | null
+          drinks?: number
+          event_id?: string | null
+          id?: string
+          method?: string
+          staff_id?: string
+          undone_at?: string | null
+          undone_staff_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visits_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visits_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visits_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "cafe_staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visits_undone_staff_id_fkey"
+            columns: ["undone_staff_id"]
+            isOneToOne: false
+            referencedRelation: "cafe_staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_ledger: {
+        Row: {
+          cafe_id: string | null
+          city: string
+          created_at: string
+          delta: number
+          id: number
+          season_id: string
+          source: string
+          source_id: string
+          user_id: string
+          visit_id: string | null
+        }
+        Insert: {
+          cafe_id?: string | null
+          city: string
+          created_at?: string
+          delta: number
+          id?: never
+          season_id: string
+          source: string
+          source_id: string
+          user_id: string
+          visit_id?: string | null
+        }
+        Update: {
+          cafe_id?: string | null
+          city?: string
+          created_at?: string
+          delta?: number
+          id?: never
+          season_id?: string
+          source?: string
+          source_id?: string
+          user_id?: string
+          visit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_ledger_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_ledger_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_ledger_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -334,6 +840,28 @@ export type Database = {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
       }
+      staff_add_customer: {
+        Args: {
+          p_drinks: number
+          p_phone: string
+          p_request_id: string
+          p_shift_token: string
+        }
+        Returns: Json
+      }
+      staff_add_customer_check: {
+        Args: {
+          p_drinks: number
+          p_phone: string
+          p_request_id: string
+          p_shift_token: string
+        }
+        Returns: Json
+      }
+      staff_add_customer_invited: {
+        Args: { p_channel: string; p_sent: boolean; p_visit_id: string }
+        Returns: Json
+      }
       staff_cafe_ids: { Args: never; Returns: string[] }
       staff_pin_status: {
         Args: { p_cafe_id: string }
@@ -341,6 +869,22 @@ export type Database = {
           cafe_staff_id: string
           pin_set_at: string
         }[]
+      }
+      staff_record_visit: {
+        Args: { p_drinks: number; p_payload: string; p_shift_token: string }
+        Returns: Json
+      }
+      staff_redeem_reward: {
+        Args: { p_payload: string; p_reward_id: string; p_shift_token: string }
+        Returns: Json
+      }
+      staff_scan: {
+        Args: { p_payload: string; p_shift_token: string }
+        Returns: Json
+      }
+      staff_undo_visit: {
+        Args: { p_shift_token: string; p_visit_id: string }
+        Returns: Json
       }
     }
     Enums: {
