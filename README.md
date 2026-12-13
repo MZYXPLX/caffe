@@ -26,6 +26,9 @@ docs/
   MILESTONES.md            the plan, with exit checks and progress
   DECISIONS.md             confirmed decisions and open defaults
   SESSIONS.md              log of working sessions
+app/                       the Expo app (customer and staff modes)
+admin/                     the internal admin website for the Caffe team (Next.js)
+supabase/                  database migrations, tests and edge functions
 spec/index.html            build spec (open in a browser)
 design/
   canvas/                  snapshot of the Claude Design canvas

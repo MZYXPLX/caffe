@@ -250,6 +250,13 @@ export type Database = {
         Returns: undefined
       }
       staff_cafe_ids: { Args: never; Returns: string[] }
+      staff_pin_status: {
+        Args: { p_cafe_id: string }
+        Returns: {
+          cafe_staff_id: string
+          pin_set_at: string
+        }[]
+      }
     }
     Enums: {
       cafe_status: "draft" | "live" | "paused"
