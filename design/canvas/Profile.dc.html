@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{margin:0;background:#090C10}button,input{font:inherit;color:inherit}</style>
 </helmet>
-<div style="position: relative; width: 390px; height: 1400px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+<div style="position: relative; width: 390px; height: {{h}}px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
   <div style="box-sizing: border-box; padding: 44px 20px 40px; display: flex; flex-direction: column; gap: 24px;">
     <header style="height: 48px; margin: 0 -12px; display: flex; align-items: center; gap: 4px;">
       <a href="Home.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
@@ -21,9 +21,9 @@
     </header>
 
     <div style="display: flex; align-items: center; gap: 16px;">
-      <span style="width: 72px; height: 72px; border-radius: 50%; background: #242C31; border: 1px solid #384048; display: flex; align-items: center; justify-content: center; font-family: Lora, Georgia, serif; font-size: 24px;">AR</span>
+      <span style="width: 72px; height: 72px; border-radius: 50%; background: #242C31; border: 1px solid #384048; display: flex; align-items: center; justify-content: center; font-family: Lora, Georgia, serif; font-size: 24px;">{{initials}}</span>
       <div style="display: flex; flex-direction: column;">
-        <span style="font-family: Lora, Georgia, serif; font-size: 30px; line-height: 36px;">Ayesha Rana</span>
+        <span style="font-family: Lora, Georgia, serif; font-size: 30px; line-height: 36px;">{{name}}</span>
         <button type="button" style="align-self: flex-start; min-height: 40px; padding: 0; border: 0; background: transparent; font-size: 14px; font-weight: 600; text-decoration: underline;">Change photo</button>
       </div>
     </div>
@@ -31,11 +31,11 @@
     <section style="display: flex; flex-direction: column; gap: 14px;">
       <div style="display: flex; flex-direction: column; gap: 6px;">
         <label for="pname" style="font-size: 14px; line-height: 20px; font-weight: 600;">Name</label>
-        <input id="pname" value="Ayesha Rana" style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 16px; border: 1px solid #384048; background: #242C31; font-size: 16px;">
+        <input id="pname" value="{{name}}" style="height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 16px; border: 1px solid #384048; background: #242C31; font-size: 16px;">
       </div>
       <div style="display: flex; flex-direction: column; gap: 6px;">
         <span style="font-size: 14px; line-height: 20px; font-weight: 600;">Mobile number</span>
-        <span style="height: 52px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-radius: 16px; border: 1px solid #384048; font-size: 16px; font-variant-numeric: tabular-nums;">+92 300 1234567<span style="font-size: 13px; color: #8B96A0;">Verified</span></span>
+        <span style="height: 52px; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-radius: 16px; border: 1px solid #384048; font-size: 16px; font-variant-numeric: tabular-nums;">{{phone}}<span style="font-size: 13px; color: #8B96A0;">Verified</span></span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 6px;">
         <label for="hood" style="font-size: 14px; line-height: 20px; font-weight: 600;">Home neighbourhood</label>
@@ -45,6 +45,20 @@
         <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Used for rankings near you when location is off.</span>
       </div>
     </section>
+
+    <sc-if value="{{isOwner}}" hint-placeholder-val="{{false}}">
+    <section style="display: flex; flex-direction: column; gap: 8px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Your café</h2>
+      <div style="padding: 0 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px;">
+        <a href="CounterSetup.dc.html" style="min-height: 60px; display: flex; align-items: center; gap: 12px; color: #F3F5F6; font-size: 16px; line-height: 24px; text-decoration: none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"></path></svg>
+          <span style="flex: 1;">Set up this phone as the counter</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </a>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">You own Grove Coffee. Make this phone the café's shared counter phone: baristas unlock it with their name and PIN.</p>
+    </section>
+    </sc-if>
 
     <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
       <section style="display: flex; flex-direction: column; gap: 8px;">
@@ -87,7 +101,7 @@
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"owner":{"editor":"boolean","default":false},"$preview":{"width":390,"height":1400}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -107,14 +121,20 @@ class Component extends DCLogic {
     };
   }
   renderVals() {
+    const owner = this.props.owner === true || this.props.owner === 'true';
     return {
+      isOwner: owner,
+      h: owner ? 1560 : 1400,
+      name: owner ? 'Hina Saleem' : 'Ayesha Rana',
+      initials: owner ? 'HS' : 'AR',
+      phone: owner ? '+92 333 4567812' : '+92 300 1234567',
       groups: [
         { title: 'Leaderboard', rows: [
           this.row('hide', 'Hide me from the leaderboard', 'You keep earning XP. Others see "A Caffe member".', true)
         ] },
         { title: 'Notifications', rows: [
           this.row('punches', 'Punches added', 'After each check in', false),
-          this.row('rewards', 'Reward ready', 'When a card or a row is complete', false),
+          this.row('rewards', 'Reward ready', 'When a card is complete', false),
           this.row('challenges', 'Challenges', 'New and completed challenges', false),
           this.row('season', 'Season updates', 'Your position and season ending', false),
           this.row('nearby', 'Cards nearby', 'When you are near a café with your card', true)

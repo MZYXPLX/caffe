@@ -119,7 +119,7 @@ describe('TabBar', () => {
 });
 
 describe('StaffBand', () => {
-  it('shows "Staff mode" and the café name on action orange', async () => {
+  it('shows "Staff mode" and the café name on the action colour', async () => {
     await render(<StaffBand cafeName="Grove Coffee" testID="band" />);
     expect(screen.getByTestId('band')).toHaveStyle({ backgroundColor: colors.action });
     expect(screen.getByRole('header', { name: 'Staff mode · Grove Coffee' })).toBeOnTheScreen();

@@ -75,7 +75,7 @@
         <div style="display: flex; flex-direction: column; gap: 10px;">
           <div style="position: relative; height: 420px; border-radius: 24px; overflow: hidden; background: #090C10; border: 1px solid #384048;">
             <svg width="100%" height="420" style="position: absolute; inset: 0;" aria-hidden="true"><rect width="100%" height="420" fill="url(#kitIso)"></rect></svg>
-            <div style="position: absolute; left: 10px; right: 10px; bottom: 10px; height: {{s.h}}px; box-sizing: border-box; padding: 10px 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 8px;">
+            <div style="position: absolute; left: 10px; right: 10px; bottom: 10px; height: {{s.h}}px; box-sizing: border-box; padding: 10px 16px; background: #161C22; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 8px;">
               <span style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #384048;"></span>
               <span style="font-family: Lora, Georgia, serif; font-size: 22px; line-height: 28px;">Grove Coffee</span>
               <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">{{s.content}}</span>
@@ -89,8 +89,8 @@
 
   <div style="display: grid; grid-template-columns: 3fr 2fr; gap: 24px;">
     <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
-      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Punch grid · with bingo rows</h2>
-      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Punch grid</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;">
         <sc-for list="{{grids}}" as="g" hint-placeholder-count="4">
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <span style="font-size: 13px; color: #8B96A0;">{{g.label}}</span>
@@ -103,7 +103,7 @@
           </div>
         </sc-for>
       </div>
-      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Punched cells fill pink with dark text. A completed row gets a dashed pink outline; once its drink is redeemed the cells turn outlined. New punches land one cell at a time, 240 ms each, with a 2px text-colour ring for the rest of the screen. Cell size never drops below 48px on the card detail.</p>
+      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Punched cells fill pink with dark text. New punches land one cell at a time, 240 ms each, with a 2px text-colour ring for the rest of the screen. Cell size never drops below 48px on the card detail.</p>
     </section>
 
     <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
@@ -154,8 +154,7 @@ class Component extends DCLogic {
       ],
       grids: [
         { label: 'Empty', cells: [E, E, E, E, E, E], border: '#384048', note: '0 of 6', noteColor: '#8B96A0' },
-        { label: 'In progress', cells: [R, R, R, P, E, E], border: '#384048', note: '4 of 6 · row 1 redeemed', noteColor: '#FF7ABF' },
-        { label: 'Row complete', cells: [P, P, P, P, E, E], border: '#FF7ABF', note: 'Bingo drink ready', noteColor: '#FF7ABF' },
+        { label: 'In progress', cells: [P, P, P, P, E, E], border: '#384048', note: '4 of 6', noteColor: '#FF7ABF' },
         { label: 'Reward ready', cells: [P, P, P, P, P, P], border: '#FF7ABF', note: 'Full · standard drink ready', noteColor: '#FF7ABF' }
       ]
     };

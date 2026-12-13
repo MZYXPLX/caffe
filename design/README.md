@@ -4,7 +4,7 @@
 
 A snapshot of the "Caffe app design" canvas from Claude Design (https://claude.ai/artifact/B4hXrP5aoYevBfoXSZATru). It is the source of truth for how every screen looks.
 
-- **Snapshot:** canvas version `1797029525-7739`, taken 12 Dec 2026.
+- **Snapshot:** canvas version `1797186156-019f`, taken 13 Dec 2026.
 - **`canvas.json`:** lists every board with its title, page (customer, staff, system, map) and size. Start here to find a screen. For example, "9a Leaderboard: people" is `Club.dc.html`.
 - **`*.dc.html` boards:** Claude Design components. They need the Claude Design runtime to render, so they won't open in a plain browser, but they are readable source. Layout, copy, colours and states are all in the markup and the small script at the end of each file. Some boards are thin wrappers that set a state on a larger board, for example `CommunityPageJoined` wraps `CommunityPage`.
 - **To see the screens rendered**, open `spec/index.html`, which redraws them, or the canvas link above.
@@ -15,4 +15,4 @@ Known differences between the canvas and the rules are listed in `docs/STATUS.md
 
 ## prompts/
 
-Prompts sent to Claude Design, kept so the canvas can be rebuilt or extended. `communities-screens.md` produced the communities and events boards. `counter-phone-screens.md` adds the counter phone screens (D44), staff mode error states and small fixes (D49, copy); written 13 Dec 2026, not yet run.
+Prompts sent to Claude Design, kept so the canvas can be rebuilt or extended. `communities-screens.md` produced the communities and events boards. `counter-phone-screens.md` adds the counter phone screens (D44), staff mode error states and small fixes (D49, copy); built into the canvas on 13 Dec 2026 as boards 18 to 24 and 11b. After it, the action colour changed from orange `#BD4B2D` to burgundy `#962D4F`, so the hex in the older prompts is out of date.

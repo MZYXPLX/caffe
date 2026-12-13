@@ -1,4 +1,4 @@
-// Counter mode (D44): the café's shared counter phone. No tab bar; the orange staff band shows
+// Counter mode (D44): the café's shared counter phone. No tab bar; the burgundy staff band shows
 // "Staff mode" and the café name. A barista taps their name, enters their PIN and gets a shift;
 // the phone locks back to the name list on End shift or after 10 minutes without a touch.
 // Scanning and punches come in M3 and M4.
