@@ -1,7 +1,12 @@
 import { assert, assertEquals, assertRejects, assertStringIncludes } from 'jsr:@std/assert@1';
 
 import { handleSendSms, maskPhone, type Env } from './handler.ts';
-import { NotConfiguredSmsSender, type CodeSender, WhatsAppSender } from './providers.ts';
+import {
+  NotConfiguredSmsSender,
+  type CodeSender,
+  WHATSAPP_TIMEOUT_MS,
+  WhatsAppSender,
+} from './providers.ts';
 import { sign, SignatureError, verifySignature } from './signature.ts';
 
 // Invented test values only.
@@ -249,4 +254,51 @@ Deno.test('the placeholder SMS provider fails clearly', async () => {
   const result = await new NotConfiguredSmsSender().send();
   assertEquals(result.ok, false);
   if (!result.ok) assertStringIncludes(result.reason, 'No SMS gateway is configured');
+});
+
+Deno.test('hook: a hanging WhatsApp request times out and falls back to SMS', async () => {
+  const { lines, logger } = recorder();
+  const smsSent: string[] = [];
+  const fakeSms: CodeSender = {
+    name: 'sms-fake',
+    send: (to) => {
+      smsSent.push(to);
+      return Promise.resolve({ ok: true });
+    },
+  };
+  // Never answers; only the abort signal ends it, as with a real fetch.
+  const hangingFetch = (_url: string, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () =>
+        reject(new DOMException('The signal has been aborted', 'AbortError')),
+      );
+    });
+  const whatsapp = new WhatsAppSender(
+    {
+      accessToken: 't',
+      phoneNumberId: '1',
+      templateName: 'caffe_sign_in_code',
+      templateLanguage: 'en',
+      apiVersion: 'v23.0',
+    },
+    hangingFetch,
+    50,
+  );
+  const started = Date.now();
+  const response = await handleSendSms(await signedRequest(), {
+    env: envOf(baseEnv),
+    logger,
+    now: () => NOW,
+    senders: [whatsapp, fakeSms],
+  });
+  assertEquals(response.status, 200);
+  assert(Date.now() - started < 2000, 'gave up on WhatsApp quickly');
+  assertEquals(smsSent, [`+${PHONE}`]);
+  assert(lines.some((l) => l.message.includes('whatsapp failed') && l.message.includes('did not answer')));
+  assert(lines.some((l) => l.message.includes('by sms-fake')));
+  noCodeOrFullPhone(lines);
+});
+
+Deno.test('WhatsApp waits 3 seconds by default', () => {
+  assertEquals(WHATSAPP_TIMEOUT_MS, 3000);
 });

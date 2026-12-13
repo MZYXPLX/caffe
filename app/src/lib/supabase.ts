@@ -54,11 +54,14 @@ export function getSupabase(): TypedSupabaseClient {
     const { url, anonKey } = readSupabaseConfig();
     client = createClient<Database>(url, anonKey, {
       // The session lives in the OS keystore (see secureStorage.ts) and survives restarts.
-      // Refresh runs only while the app is in front; AuthProvider starts and stops it.
+      // autoRefreshToken is off so the client never starts its refresh timer by itself (it
+      // would also start in tests and keep running). AuthProvider owns the timer: it starts it
+      // while the app is in front and stops it in the background. getSession() still refreshes
+      // an expired session when the app opens.
       auth: {
         storage: secureSessionStorage,
         persistSession: true,
-        autoRefreshToken: true,
+        autoRefreshToken: false,
         detectSessionInUrl: false,
       },
     });

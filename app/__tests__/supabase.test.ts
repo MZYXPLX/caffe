@@ -13,15 +13,6 @@ describe('Supabase client module', () => {
   const saved = { url: process.env[URL_VAR], key: process.env[KEY_VAR] };
   const originalFetch = global.fetch;
 
-  afterAll(() => {
-    // The client starts a token refresh timer; stop it so Jest can exit cleanly.
-    try {
-      getSupabase().auth.stopAutoRefresh();
-    } catch {
-      // Not configured in this run.
-    }
-  });
-
   afterEach(() => {
     setConfig(saved.url, saved.key);
     global.fetch = originalFetch;
@@ -40,6 +31,16 @@ describe('Supabase client module', () => {
       /EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY missing/,
     );
     expect(() => getSupabase()).toThrow(/Supabase is not configured/);
+  });
+
+  it('never starts its own refresh timer (AuthProvider owns it)', () => {
+    setConfig('https://example.supabase.co', 'test-key');
+    const auth = getSupabase().auth as unknown as {
+      autoRefreshToken: boolean;
+      autoRefreshTicker: unknown;
+    };
+    expect(auth.autoRefreshToken).toBe(false);
+    expect(auth.autoRefreshTicker ?? null).toBeNull();
   });
 
   it('reads the url and key when both are set', () => {

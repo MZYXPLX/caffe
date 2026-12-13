@@ -214,6 +214,18 @@ describe('session and device', () => {
     expect(await getStoredDevice()).toBeNull();
   });
 
+  it('starts the refresh timer while in front and stops it on unmount', async () => {
+    const fake = fakeSupabase();
+    const view = await render(
+      <AuthProvider client={fake.client}>
+        <Status />
+      </AuthProvider>,
+    );
+    expect(fake.auth.startAutoRefresh).toHaveBeenCalled();
+    await view.unmount();
+    expect(fake.auth.stopAutoRefresh).toHaveBeenCalled();
+  });
+
   it('does not register twice for the same user', async () => {
     const fake = fakeSupabase({ session: fakeSession() });
     await render(

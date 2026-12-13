@@ -10,6 +10,9 @@ export interface CodeSender {
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** How long to wait for Meta before giving up and trying SMS. Auth waits about 5 s for the hook. */
+export const WHATSAPP_TIMEOUT_MS = 3000;
+
 export type WhatsAppConfig = {
   accessToken: string;
   phoneNumberId: string;
@@ -28,6 +31,7 @@ export class WhatsAppSender implements CodeSender {
   constructor(
     private readonly config: WhatsAppConfig,
     private readonly fetchFn: FetchLike = fetch,
+    private readonly timeoutMs: number = WHATSAPP_TIMEOUT_MS,
   ) {}
 
   async send(to: string, code: string): Promise<SendResult> {
@@ -55,8 +59,11 @@ export class WhatsAppSender implements CodeSender {
         ],
       },
     };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
       const response = await this.fetchFn(url, {
+        signal: controller.signal,
         method: 'POST',
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -76,10 +83,15 @@ export class WhatsAppSender implements CodeSender {
       }
       return { ok: false, reason: `WhatsApp answered ${response.status}${detail}` };
     } catch (error) {
+      if (controller.signal.aborted) {
+        return { ok: false, reason: `WhatsApp did not answer within ${this.timeoutMs} ms` };
+      }
       return {
         ok: false,
         reason: `WhatsApp request failed: ${error instanceof Error ? error.message : 'unknown'}`,
       };
+    } finally {
+      clearTimeout(timer);
     }
   }
 }

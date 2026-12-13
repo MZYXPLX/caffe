@@ -78,7 +78,12 @@ export function AuthProvider({ children, client: injected }: AuthProviderProps) 
       setStatus(next ? 'signedIn' : 'signedOut');
     });
 
-    // Refresh the token only while the app is in front.
+    // The refresh timer runs only while the app is in front. The client never starts it by
+    // itself (autoRefreshToken is off in supabase.ts), so this is its only owner.
+    // currentState can be unknown just after launch, so start unless the app is known to be away.
+    if (AppState.currentState !== 'background' && AppState.currentState !== 'inactive') {
+      client.auth.startAutoRefresh();
+    }
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') client.auth.startAutoRefresh();
       else client.auth.stopAutoRefresh();
@@ -88,6 +93,7 @@ export function AuthProvider({ children, client: injected }: AuthProviderProps) 
       active = false;
       listener.subscription.unsubscribe();
       appState.remove();
+      client.auth.stopAutoRefresh();
     };
   }, [client]);
 
