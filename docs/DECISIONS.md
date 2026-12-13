@@ -15,6 +15,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
 | D6 | Visual direction: the owner's neon isometric night map, with each café as a glowing glass hut. Earlier directions (Kashi tiles, sketch, pixel art, 2.5D road) are dropped. | Oct 2026 |
 | D7 | "Caffe app design" is the design canvas carried forward. | Oct 2026 |
+| D48 | Rewards can be redeemed at any café of the brand that gave them, matching the shared punch card for a chain. Each reward also records the café that issued it. | 13 Dec 2026 |
 | D46 | Way of working: one worker session at a time; the PM steers it step by step and checks each reply; the PM merges after verifying and green CI, with no owner approval needed per merge. Target: a running app in about two weeks from 13 Dec 2026. | 13 Dec 2026 |
 | D45 | The map and live cafés (with their brands) can be seen before sign-in. Signing in is asked for at the first action that needs an account, such as check in, joining a community or going to an event. | 13 Dec 2026 |
 | D44 | Café staff: one shared counter phone per café, signed in once for the café by its owner. Baristas tap their name and a 4-digit PIN to give punches, which unlocks counter jobs only. Roles are `owner` and `barista`. Owners use their own phone (own sign-in, no PIN) for owner actions (events, perks, review replies, numbers), or their own PIN on the counter phone. The Caffe team adds staff and sets PINs in Phase 1. | 13 Dec 2026 |

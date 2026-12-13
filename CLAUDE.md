@@ -84,7 +84,7 @@ There are two ways in.
 
 ### Rewards
 - Unused rewards expire after 90 days, with a notice 7 days before.
-- Rewards are redeemed only at the café that gave them.
+- Rewards are redeemed at any café of the brand that gave them (D48).
 - If a customer saves a reward for later, drinks in the same order punch a new card.
 
 ### XP
