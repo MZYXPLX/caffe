@@ -19,7 +19,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M2a: schema for users, devices, brands, cafés, café staff and admins, with row-level security and tests | `m2a-accounts-schema` ([PR #6](https://github.com/MZYXPLX/caffe/pull/6)) | 12 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M2b: phone sign-in (WhatsApp first, SMS fallback, test numbers), profile basics, device secret | `m2b-phone-sign-in` ([PR #8](https://github.com/MZYXPLX/caffe/pull/8)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
-| M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; step 1 (scan and visit) checked; step 2 (redeem, undo) prompted |
+| M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; steps 1 (scan, visit) and 2 (redeem, undo) checked; step 3 (add customer by phone) prompted |
 
 States: prompted, in review, accepted, rejected.
 
