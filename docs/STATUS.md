@@ -21,6 +21,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
 | M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | step 1 built ([PR #11](https://github.com/MZYXPLX/caffe/pull/11), not merged); paused for S0, continues as S2, Sonnet |
+| S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` | 14 Dec 2026 | prompted (step 1 of 2), Sonnet, fast mode |
 
 States: prompted, in review, accepted, rejected.
 
@@ -42,7 +43,7 @@ States: prompted, in review, accepted, rejected.
 
 ## Next
 
-1. S0 phone previews (D52): approved 14 Dec 2026, not started. One Sonnet worker, then one fresh preview build on the owner's phone.
+1. S0 phone previews (D52): started 14 Dec 2026, one Sonnet worker. Step 1 sets up the updates and one fresh preview build for the owner's phone; step 2 sends the sign-in code countdown as the first update.
 2. S1 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. M4 continues as S2 ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)).
 3. Owner, during S2: check the 10-minute idle lock on the phone (not yet tried).
 4. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
@@ -63,10 +64,10 @@ States: prompted, in review, accepted, rejected.
 
 - **Production app id.** Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging`; prod `com.caffeapp` is a placeholder until D42, which is needed before the first Play upload (M6).
 - **Staging uses the dev database.** Only `caffe-dev` exists. Create staging and production Supabase projects before the pilot (M6).
-- **Expo template leftovers.** `app/AGENTS.md` is Expo template text with em dashes and refers to `app.json`. Its one useful rule is now in CLAUDE.md (Architecture); M1a deletes the file. The app icons and splash are still Expo template images; replace before launch.
+- **Expo template leftovers.** The app icons and splash are still Expo template images; replace before launch. (`app/AGENTS.md` was deleted in M1a.)
 - **Debug APK is arm64 only.** It will not install on an x86_64 emulator. Kept that way on purpose to stay within CI disk and time.
 
-- **Sign-in copy names SMS.** The canvas and spec sign-in and invite screens say codes and links come "by SMS". With D20 they can arrive by WhatsApp; make the copy channel-neutral when M2 and M5 build those screens.
+- **Sign-in copy names SMS.** The canvas and spec sign-in and invite screens say codes and links come "by SMS". With D20 they can arrive by WhatsApp. The app's sign-in screens already say "WhatsApp or SMS"; keep that when S4 matches them to the canvas, and make the invite copy channel-neutral in S3.
 
 ## Risks
 
