@@ -9,9 +9,15 @@ import ProfileScreen from '../src/app/profile';
 import SignInCodeScreen from '../src/app/sign-in/code';
 import SignInPhoneScreen from '../src/app/sign-in/index';
 import { AuthProvider, useAuth } from '../src/lib/auth';
-import { authCopy, sendCodeError, sendCodeWait, verifyCodeError } from '../src/lib/authErrors';
+import {
+  authCopy,
+  sendCodeError,
+  sendCodeWait,
+  verifyCodeError,
+  waitSeconds,
+} from '../src/lib/authErrors';
 import { getDeviceSecret, getStoredDevice } from '../src/lib/device';
-import { secondsLeft, waitSeconds } from '../src/lib/otp';
+import { RESEND_SECONDS, secondsLeft } from '../src/lib/otp';
 import { formatE164, formatPkMobile, normalisePkMobile, pkMobileError } from '../src/lib/phone';
 import { getSecureItem, removeSecureItem, setSecureItem } from '../src/lib/secureStorage';
 import { fakeSession, fakeSupabase, TEST_PHONE } from '../testing/fakeSupabase';
@@ -462,8 +468,9 @@ describe('rate limit reply', () => {
     expect(waitSeconds(tooSoon(52).message)).toBe(52);
     expect(waitSeconds('You can only request this after 1 second.')).toBe(1);
     expect(waitSeconds(tooSoon(0).message)).toBe(1);
-    expect(waitSeconds('Request rate limit reached')).toBe(60);
-    expect(waitSeconds(undefined)).toBe(60);
+    // authErrors.ts repeats the number: it must stay the one the screens use.
+    expect(waitSeconds('Request rate limit reached')).toBe(RESEND_SECONDS);
+    expect(waitSeconds(undefined)).toBe(RESEND_SECONDS);
   });
 
   it('is told by code and status, not by the message', () => {
@@ -472,7 +479,8 @@ describe('rate limit reply', () => {
     expect(sendCodeWait({ code: 'over_request_rate_limit' })).toBe(60);
     expect(sendCodeWait({ status: 500, message: 'Try again after 30 seconds.' })).toBeNull();
     expect(sendCodeWait({ name: 'AuthRetryableFetchError', status: 0 })).toBeNull();
-    expect(sendCodeError(tooSoon(42))).not.toBe(authCopy.tooMany);
+    // The app counts down instead; the admin, which shares the copy, shows this.
+    expect(sendCodeError(tooSoon(42))).toBe(authCopy.tooMany);
   });
 });
 

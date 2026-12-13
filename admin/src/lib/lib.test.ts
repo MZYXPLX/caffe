@@ -84,7 +84,7 @@ describe('dbErrorMessage', () => {
 describe('shared with the app', () => {
   // The admin keeps copies of the app's +92 phone rules and sign-in error copy, because Next
   // cannot import code from outside admin/. They must not drift.
-  it.each(['phone.ts', 'authErrors.ts'])('%s is the same as app/src/lib/%s', (file) => {
+  it.each(['phone.ts', 'authErrors.ts'])('%s is the same as the app/src/lib copy', (file) => {
     const read = (path: string) =>
       readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
     expect(read(`./${file}`)).toBe(read(`../../../app/src/lib/${file}`));

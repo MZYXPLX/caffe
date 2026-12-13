@@ -8,16 +8,6 @@ export function secondsLeft(sentAt: number, now: number, wait = RESEND_SECONDS):
   return Math.max(0, Math.ceil(wait - (now - sentAt) / 1000));
 }
 
-/**
- * The wait a rate-limit reply asks for ("... you can only request this after 52 seconds."), or
- * the usual 60 when it names none. Only the number is read from the message.
- */
-export function waitSeconds(message: string | undefined): number {
-  const found = /(\d+)\s+seconds?\b/i.exec(message ?? '');
-  // Auth rounds down, so the last second reads as 0.
-  return found ? Math.max(1, Number(found[1])) : RESEND_SECONDS;
-}
-
 /** A wait that started at `since` and lasts `seconds`. */
 export type Wait = { since: number; seconds: number };
 

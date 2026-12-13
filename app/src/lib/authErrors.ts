@@ -1,6 +1,6 @@
 // Turns Supabase Auth errors into the copy people see. Decide by error.code, never by message.
 // The one thing read from a message is how long a rate limit lasts.
-import { waitSeconds } from './otp';
+// The admin keeps a copy of this file (admin/src/lib/authErrors.ts), so it imports nothing.
 
 type AuthErrorLike =
   { code?: string; status?: number; name?: string; message?: string } | null | undefined;
@@ -27,9 +27,23 @@ function isRateLimit(error: AuthErrorLike): boolean {
   );
 }
 
-/** Copy for a failed "Send code". A rate limit shows a countdown instead: see sendCodeWait. */
+/** The app's RESEND_SECONDS (otp.ts), repeated here because this file imports nothing. */
+const DEFAULT_WAIT_SECONDS = 60;
+
+/**
+ * The wait a rate-limit reply asks for ("... you can only request this after 52 seconds."), or
+ * the usual 60 when it names none. Only the number is read from the message.
+ */
+export function waitSeconds(message: string | undefined): number {
+  const found = /(\d+)\s+seconds?\b/i.exec(message ?? '');
+  // Auth rounds down, so the last second reads as 0.
+  return found ? Math.max(1, Number(found[1])) : DEFAULT_WAIT_SECONDS;
+}
+
+/** Copy for a failed "Send code". The app shows a countdown for a rate limit: see sendCodeWait. */
 export function sendCodeError(error: AuthErrorLike): string {
   if (isNetwork(error)) return authCopy.network;
+  if (isRateLimit(error)) return authCopy.tooMany;
   return authCopy.sendFailed;
 }
 
