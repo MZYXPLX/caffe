@@ -1,13 +1,13 @@
 # Status
 
-Last updated: 13 Dec 2026
+Last updated: 14 Dec 2026
 
 Keep this page short and true. Only the PM session edits it; workers log their work in `SESSIONS.md`.
 
 ## Where we are
 
 - **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M2 Accounts and cafés, in progress (M2a, M2b and M2c merged; exit check needs a two-phone test by the owner). M3 done 13 Dec 2026. Next: M4 Staff mode. Target: a running app about two weeks from 13 Dec 2026 (D46). M1 done 12 Dec 2026.
+- **Current milestone:** M2 Accounts and cafés, in progress (M2a, M2b and M2c merged; exit check needs a two-phone test by the owner). M3 done 13 Dec 2026. Plan changed 14 Dec 2026 to screens first (D51): next S0 phone previews, then S1 to S5 (M4 finishes as S2). Target: a running app about two weeks from 13 Dec 2026 (D46). M1 done 12 Dec 2026.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
@@ -20,7 +20,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M2b: phone sign-in (WhatsApp first, SMS fallback, test numbers), profile basics, device secret | `m2b-phone-sign-in` ([PR #8](https://github.com/MZYXPLX/caffe/pull/8)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
-| M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | prompted (step 1: scan, drinks, confirm, undo), Sonnet |
+| M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | step 1 built ([PR #11](https://github.com/MZYXPLX/caffe/pull/11), not merged); paused for S0, continues as S2, Sonnet |
 
 States: prompted, in review, accepted, rejected.
 
@@ -37,26 +37,24 @@ States: prompted, in review, accepted, rejected.
 - M2a: tables for users, devices (check-in secret in a private table), brands, cafés (PostGIS), café staff (owner and barista, PIN-only baristas, hashed PINs, D44) and admins, row-level security on every table, 177 pgTAP tests and a database CI job. Map and live cafés readable before sign-in (D45). Accepted and merged 13 Dec 2026; migrations pushed to `caffe-dev` the same day. Invented seed (Grove Coffee, Juniper, Oakline, Grove staff with the local PINs) added to `caffe-dev` on 14 Dec; test number +92 300 0000001 is the Grove owner and an admin.
 - M2b: phone sign-in (WhatsApp first, SMS fallback placeholder), code screen, profile basics, device secret (`register_device`, `revoke_device`), sign-in gate (D45). Merged 13 Dec 2026. On `caffe-dev`: migration pushed, `send-sms` deployed, Send SMS hook on, test numbers +92 300 0000001 to 0000003 work end to end. Real numbers fail until WhatsApp is configured (owner: Meta test number, template `caffe_sign_in_code`, then the PM sets the two WhatsApp secrets). No SMS gateway chosen yet (Eocean and Veevo Tech suggested, unchecked).
 - M3: loyalty backend. Visits, punch and XP ledgers with cached totals, cards, rewards (redeemable at any café of the brand, D48), seasons and flags; check-in pass check (TOTP, 30 s, one window either side); `staff_scan`, `staff_record_visit`, `staff_redeem_reward`, `staff_undo_visit` (10 minutes, full reversal) and the `staff-add-customer` edge function (add by +92 number, invite by WhatsApp then SMS). 592 pgTAP and 31 Deno tests. Merged 13 Dec 2026; migrations and functions on `caffe-dev` the same day. **M3 done.**
+- Canvas re-exported (version `1797186156-019f`): counter phone boards, staff error states, owner profile and the fixes from `design/prompts/counter-phone-screens.md`. Action colour changed to burgundy (D50). Merged 13 Dec 2026 ([PR #12](https://github.com/MZYXPLX/caffe/pull/12)).
+- Plan changed to screens first (D51) with phone previews (D52), 14 Dec 2026: S0 to S5 in `MILESTONES.md`.
 
 ## Next
 
-1. Defaults needed up to M8 are all confirmed (D20 to D24). Next to settle: D25 (map, M7) and D26 (café pricing, pilot).
-2. Fix the canvas loose ends listed below in Claude Design, then re-export `design/canvas/`.
-3. M2 Accounts and cafés, in steps. WhatsApp is the primary channel for sign-in codes (D20); M2 builds on the Meta test number while business verification waits for the final business name.
+1. S0 phone previews (D52): approved 14 Dec 2026, not started. One Sonnet worker, then one fresh preview build on the owner's phone.
+2. S1 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. M4 continues as S2 ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)).
+3. Owner: the M2 two-phone test (customer sign-in after turning counter mode off as the owner, and the 10-minute idle lock).
+4. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
 ## Known issues
 
-- **PIN pad while blocked.** After 5 wrong PINs the server blocks that person for 5 minutes (checked on caffe-dev, 13 Dec), but the PIN pad still takes input. Lock the pad and show when they can try again: M4 step 2.
+- **PIN pad while blocked.** After 5 wrong PINs the server blocks that person for 5 minutes (checked on caffe-dev, 13 Dec), but the PIN pad still takes input. Lock the pad and show when they can try again: S2.
 
 - **Card invites do not send yet.** Needs the WhatsApp template `caffe_card_invite` approved (text in `supabase/README.md`) and the `INVITE_LINK_URL` secret on `caffe-dev` (no store page or landing page yet). Until then customers added by phone are still added, with no message.
 
 - **App name tabled (13 Dec 2026).** A brand-name session proposed Commotion ([PR #7](https://github.com/MZYXPLX/caffe/pull/7), notes only, left open). The owner has tabled the name for now; build continues as Caffe. D1 and D42 are unchanged. Decide before the pilot (M6), when the production app id becomes permanent.
 
-- **Canvas sheet line.** The canvas draws a 1px line on the sheet top; D49 removes it. Update the canvas when it is next edited.
-
-- **Bingo remnants in the canvas.** Bingo rows were removed from Phase 1, but "bingo" still appears in `Components`, `MapKit`, `Notifications`, `RewardReady`, `SignInWelcome` and `StaffScanResult`. Build from the rules, not those strings.
-- **Drinks per scan.** The canvas staff stepper goes to 10; the rule is now up to 20 (D23). Build the stepper to the café limit; update the canvas when it is next edited.
-- **Hard-coded colour.** `CafeSheet.dc.html` uses `#F2B66D` directly instead of the caution token.
 - **Example data.** The community board on the canvas lists Margin Notes events at Grove Coffee and Oakline, while its page says it meets at Juniper. Invented data only; no rule is affected.
 - **File name.** The people leaderboard board is stored as `Club.dc.html`. The name is internal; "club" must not appear in app copy.
 
