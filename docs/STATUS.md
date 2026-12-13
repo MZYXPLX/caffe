@@ -40,6 +40,7 @@ States: prompted, in review, accepted, rejected.
 - M3: loyalty backend. Visits, punch and XP ledgers with cached totals, cards, rewards (redeemable at any café of the brand, D48), seasons and flags; check-in pass check (TOTP, 30 s, one window either side); `staff_scan`, `staff_record_visit`, `staff_redeem_reward`, `staff_undo_visit` (10 minutes, full reversal) and the `staff-add-customer` edge function (add by +92 number, invite by WhatsApp then SMS). 592 pgTAP and 31 Deno tests. Merged 13 Dec 2026; migrations and functions on `caffe-dev` the same day. **M3 done.**
 - Canvas re-exported (version `1797186156-019f`): counter phone boards, staff error states, owner profile and the fixes from `design/prompts/counter-phone-screens.md`. Action colour changed to burgundy (D50). Merged 13 Dec 2026 ([PR #12](https://github.com/MZYXPLX/caffe/pull/12)).
 - Plan changed to screens first (D51) with phone previews (D52), 14 Dec 2026: S0 to S5 in `MILESTONES.md`.
+- Canvas re-exported (version `1797202669-586c`): sign-in countdown states, "Send a new code in 0:42" (owner approved the prompt and the rename), and "by WhatsApp or SMS" on the phone screen. Merged 14 Dec 2026 ([PR #14](https://github.com/MZYXPLX/caffe/pull/14)); spec sign-in copy matched.
 
 ## Next
 
@@ -50,7 +51,7 @@ States: prompted, in review, accepted, rejected.
 
 ## Known issues
 
-- **Sign-in countdown hard to see.** S0 fixed the "Too many tries" wait with a countdown (owner checked it, 14 Dec). The owner finds "Resend in 0:42" (13px grey, as the canvas draws it) nearly invisible and wants the refused-request countdown red. The designer is adding these states to the canvas (asked 14 Dec); S1 builds them with the sign-in screens.
+- **Sign-in countdown hard to see.** S0 fixed the "Too many tries" wait with a countdown (owner checked it, 14 Dec). The owner finds "Resend in 0:42" (13px grey, as the canvas draws it) nearly invisible and wants the refused-request countdown red. The canvas now draws them (`1797202669-586c`, [PR #14](https://github.com/MZYXPLX/caffe/pull/14)): "Send a new code in 0:42" on its own line in white 16/24, a 0:00 state, and "asked too soon" states on the phone and code screens with a red line. S1 builds them with the sign-in screens.
 - **Counter mode off gives no confirmation.** Turning counter mode off works (server log, 14 Dec), but the phone goes straight to sign-in with no word that it worked, so the owner tried again. Fix in S2 with the canvas counter-off boards.
 - **Owner profile mixes customer and owner settings.** By design an owner is also a customer, and the canvas Profile has a "Your café" section. The app's Profile is the plain M2 version; S4 matches it to the canvas.
 - **PIN pad while blocked.** After 5 wrong PINs the server blocks that person for 5 minutes (checked on caffe-dev, 13 Dec), but the PIN pad still takes input. Lock the pad and show when they can try again: S2.
