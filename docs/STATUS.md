@@ -21,7 +21,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
 | M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | step 1 built ([PR #11](https://github.com/MZYXPLX/caffe/pull/11), not merged); paused for S0, continues as S2, Sonnet |
-| S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` | 14 Dec 2026 | prompted (step 1 of 2), Sonnet, fast mode |
+| S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` | 14 Dec 2026 | prompted (step 1 of 2), Sonnet |
 
 States: prompted, in review, accepted, rejected.
 
