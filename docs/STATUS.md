@@ -7,7 +7,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 ## Where we are
 
 - **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M2 Accounts and cafés, in progress (M2a, M2b and M2c merged; exit check needs a two-phone test by the owner). M3 done 13 Dec 2026. Plan changed 14 Dec 2026 to screens first (D51): next S0 phone previews, then S1 to S5 (M4 finishes as S2). Target: a running app about two weeks from 13 Dec 2026 (D46). M1 done 12 Dec 2026.
+- **Current milestone:** M2 done 14 Dec 2026 (owner checked barista unlock, owner turning counter mode off and customer sign-in, on one phone in turn). M3 done 13 Dec 2026. Plan changed 14 Dec 2026 to screens first (D51): next S0 phone previews, then S1 to S5 (M4 finishes as S2). Target: a running app about two weeks from 13 Dec 2026 (D46). M1 done 12 Dec 2026.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
@@ -44,11 +44,14 @@ States: prompted, in review, accepted, rejected.
 
 1. S0 phone previews (D52): approved 14 Dec 2026, not started. One Sonnet worker, then one fresh preview build on the owner's phone.
 2. S1 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. M4 continues as S2 ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)).
-3. Owner: the M2 two-phone test (customer sign-in after turning counter mode off as the owner, and the 10-minute idle lock).
+3. Owner, during S2: check the 10-minute idle lock on the phone (not yet tried).
 4. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
 ## Known issues
 
+- **Wait between sign-in codes.** The server allows one code per number every 60 seconds. The app shows "Too many tries" with no wait time, so a second try within the minute looks broken (owner test, 14 Dec). Fix: disable Send code and count down the seconds the server returns. First preview update in S0.
+- **Counter mode off gives no confirmation.** Turning counter mode off works (server log, 14 Dec), but the phone goes straight to sign-in with no word that it worked, so the owner tried again. Fix in S2 with the canvas counter-off boards.
+- **Owner profile mixes customer and owner settings.** By design an owner is also a customer, and the canvas Profile has a "Your café" section. The app's Profile is the plain M2 version; S4 matches it to the canvas.
 - **PIN pad while blocked.** After 5 wrong PINs the server blocks that person for 5 minutes (checked on caffe-dev, 13 Dec), but the PIN pad still takes input. Lock the pad and show when they can try again: S2.
 
 - **Card invites do not send yet.** Needs the WhatsApp template `caffe_card_invite` approved (text in `supabase/README.md`) and the `INVITE_LINK_URL` secret on `caffe-dev` (no store page or landing page yet). Until then customers added by phone are still added, with no message.

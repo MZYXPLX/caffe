@@ -10,7 +10,7 @@ Weeks count from the start of M0. Overlapping milestones (for example the pilot 
   *Exit: the app builds on CI and installs on a test phone.*
 - [x] **M1 Design system in code** (done 12 Dec 2026) (week 2): tokens, fonts, icons, and core components (button, chip, card, sheet, tab bar, mini punch row, hut, community mark, QR, inputs, stepper).
   *Exit: a gallery screen matches the tokens.*
-- [ ] **M2 Accounts and cafés** (week 3): phone OTP, profile, device secret, brands, cafés, staff roles, admin to add cafés and staff.
+- [x] **M2 Accounts and cafés** (done 14 Dec 2026) (week 3): phone OTP, profile, device secret, brands, cafés, staff roles, admin to add cafés and staff.
   *Exit: a barista and a customer sign in on two phones.*
 - [x] **M3 Loyalty backend** (done 13 Dec 2026) (weeks 4 to 5): visits, ledgers, cards, rewards, XP, and the scan, visit, redeem, undo and add-customer endpoints, all transactional and idempotent.
   *Exit: tests cover every punch, reward and undo rule; repeat scans never double count.*
@@ -26,7 +26,7 @@ Rules for S0 to S5:
 - After each step the worker publishes a preview update (D52) and the owner checks it on the phone before the next step.
 - No costly integrations until S5 passes: WhatsApp and SMS for real numbers, push notifications, invite links, monitoring.
 
-- [ ] **S0 Phone previews** (week 6): over-the-air preview updates to the installed test app (D52), one fresh preview build, and a short how-to for workers.
+- [ ] **S0 Phone previews** (week 6): over-the-air preview updates to the installed test app (D52), one fresh preview build, and a short how-to for workers. The first update is the sign-in code countdown (owner request, 14 Dec 2026).
   *Exit: a change published from a worker branch reaches the owner's phone without a reinstall.*
 - [ ] **S1 Customer core screens** (weeks 6 to 7): Home and first-day Home, the Explore map with huts, labels, route, filters and clusters, café sheet and full café page, list and search, check-in pass, success and expired code, Wallet, card detail, reward ready and redeem.
   *Exit: the owner approves the look and flow on the phone.*
