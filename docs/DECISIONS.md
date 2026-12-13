@@ -15,6 +15,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
 | D6 | Visual direction: the owner's neon isometric night map, with each café as a glowing glass hut. Earlier directions (Kashi tiles, sketch, pixel art, 2.5D road) are dropped. | Oct 2026 |
 | D7 | "Caffe app design" is the design canvas carried forward. | Oct 2026 |
+| D49 | The bottom sheet has no 1px line on its top edge; the one shadow alone sets it off the map. Owner, from the M1b phone check (the canvas still draws the line). | 13 Dec 2026 |
 | D47 | Counter phone timings: the counter phone locks to the name list after 10 minutes idle or on End shift; a shift lasts at most 12 hours; 5 wrong PINs block that person for 5 minutes. | 13 Dec 2026 |
 | D48 | Rewards can be redeemed at any café of the brand that gave them, matching the shared punch card for a chain. Each reward also records the café that issued it. | 13 Dec 2026 |
 | D46 | Way of working: one worker session at a time; the PM steers it step by step and checks each reply; the PM merges after verifying and green CI, with no owner approval needed per merge. Target: a running app in about two weeks from 13 Dec 2026. | 13 Dec 2026 |

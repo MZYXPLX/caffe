@@ -20,6 +20,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M2b: phone sign-in (WhatsApp first, SMS fallback, test numbers), profile basics, device secret | `m2b-phone-sign-in` ([PR #8](https://github.com/MZYXPLX/caffe/pull/8)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
 | M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
+| M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | prompted (step 1: scan, drinks, confirm, undo), Sonnet |
 
 States: prompted, in review, accepted, rejected.
 
@@ -49,7 +50,7 @@ States: prompted, in review, accepted, rejected.
 
 - **App name tabled (13 Dec 2026).** A brand-name session proposed Commotion ([PR #7](https://github.com/MZYXPLX/caffe/pull/7), notes only, left open). The owner has tabled the name for now; build continues as Caffe. D1 and D42 are unchanged. Decide before the pilot (M6), when the production app id becomes permanent.
 
-- **Minor UI points from the M1b phone check.** Owner noted small things to change later; ask for the list before M4.
+- **Canvas sheet line.** The canvas draws a 1px line on the sheet top; D49 removes it. Update the canvas when it is next edited.
 
 - **Bingo remnants in the canvas.** Bingo rows were removed from Phase 1, but "bingo" still appears in `Components`, `MapKit`, `Notifications`, `RewardReady`, `SignInWelcome` and `StaffScanResult`. Build from the rules, not those strings.
 - **Drinks per scan.** The canvas staff stepper goes to 10; the rule is now up to 20 (D23). Build the stepper to the café limit; update the canvas when it is next edited.
