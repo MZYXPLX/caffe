@@ -817,6 +817,33 @@
       "w": 390,
       "x": 940,
       "y": 14900
+    },
+    "SignInPhoneTooSoon.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "customer",
+      "title": "1b Sign in: phone · asked too soon, counting down",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "SignInCodeReady.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "customer",
+      "title": "1c Sign in: code · countdown over, new code ready",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "SignInCodeTooSoon.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "customer",
+      "title": "1c Sign in: code · asked too soon, counting down",
+      "w": 390,
+      "x": 2820,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -866,7 +893,7 @@
     },
     "r1": {
       "kind": "title1",
-      "maxW": 1800,
+      "maxW": 3210,
       "page": "customer",
       "text": "1 Sign in",
       "w": 240,
@@ -1011,6 +1038,9 @@
     "SignInPhone.dc.html",
     "SignInCode.dc.html",
     "SignInWelcome.dc.html",
+    "SignInPhoneTooSoon.dc.html",
+    "SignInCodeReady.dc.html",
+    "SignInCodeTooSoon.dc.html",
     "Home.dc.html",
     "Explore.dc.html",
     "ExploreSelected.dc.html",
