@@ -92,9 +92,12 @@ const [build] = JSON.parse(
   ),
 );
 
+// eas-cli reports a build's runtime version as `runtime.version`.
+const buildRuntime = build?.runtime?.version;
+
 console.log(`This branch:          ${localRuntime}`);
-console.log(`Latest preview build: ${build?.runtimeVersion ?? 'no runtime version'}`);
-if (build?.runtimeVersion !== localRuntime) {
+console.log(`Latest preview build: ${buildRuntime ?? 'no runtime version'}`);
+if (buildRuntime !== localRuntime) {
   fail(
     'The latest preview build cannot run this update: the native code or app config differs.\n' +
       'Make a new preview build (docs/PREVIEWS.md, "When a new build is needed").',
