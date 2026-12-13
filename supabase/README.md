@@ -142,10 +142,12 @@ If `supabase start` fails pulling `postgrest:v17.1`, the CLI is reading the host
 
 ```
 cd supabase/functions
-deno test send-sms/
+deno test send-sms/ staff-add-customer/
 ```
 
-Without Deno installed: `docker run --rm -v "$PWD:/fns" -w /fns denoland/deno:2.5.6 deno test send-sms/`.
+Without Deno installed: `npx deno@2.5 test send-sms/ staff-add-customer/`, or `docker run --rm -v "$PWD:/fns" -w /fns denoland/deno:2.5.6 deno test send-sms/ staff-add-customer/`.
+
+Code both functions use (the WhatsApp template call, the SMS gateway choice, number masking for logs) is in `functions/_shared/messaging.ts`.
 
 ### Hosted project (caffe-dev): steps for the PM
 
@@ -219,7 +221,7 @@ caffe1:<device_id>:<code>
 
 | Table | Holds | Clients read |
 |---|---|---|
-| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (for M9). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
+| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (for M9). `method` is `pass` (a scan: code window required) or `phone` (added by number: no code window, no device). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
 | `punch_ledger` | Append-only, in the order written (`id`). `+drinks` (`visit`) per visit, `-slots` (`card_full`) for each card that filled, with its reward, and for an undone visit an `undo` row reversing each of its rows (`reverses`, once each). | own; admins |
 | `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. | own; admins |
 | `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Redeemed: `redeemed_at`, `redeemed_cafe_id`, `redeemed_staff_id`. Voided by an undo: `voided_at`. Ready while not redeemed, not voided and not expired. | own; admins |
@@ -228,6 +230,8 @@ caffe1:<device_id>:<code>
 | `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there. | anyone |
 | `flags` | For the Caffe team: `large_order` (more than 10 drinks). | admins |
 | `private.visit_results` | The first result of each visit, returned again for a repeat. | nobody |
+| `private.add_customer_requests` | The counter phone's request id for each add by phone, per café, so a retry returns the first result. | nobody |
+| `private.card_invites` | One row per number per brand per Asia/Karachi day: `sending`, `sent` (with the channel) or `failed`. | nobody |
 
 Ledger rows cannot be changed or deleted, even by the service role; corrections are new rows. Deleting an account removes its rows with it.
 
@@ -292,6 +296,59 @@ Rules they apply:
 - **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
 - **Trust:** a visit of more than 10 drinks adds an open `large_order` flag.
 
+### Adding a customer by phone
+
+Spec: Flows, "Joining at the counter". Migration `20261213160000_add_customer_by_phone.sql` and the edge function `staff-add-customer`.
+
+The counter phone calls the function (not an RPC), with no user session:
+
+```
+POST /functions/v1/staff-add-customer
+{ "shift_token": "...", "phone": "0300 1234567", "drinks": 2, "request_id": "<uuid made once per tap>" }
+```
+
+Send a new `request_id` for each tap of "Send invite" and the same one when retrying that tap. The answer is `200` with a `status`, or an error: `401` with `error.code` `CF003` (the shift has ended), `400` `bad_request`, `502` `account_failed` or `500` `server_error` (try again).
+
+| status | Meaning |
+|---|---|
+| `added` | `repeat`, `visit_id`, `customer.phone` (the number typed, as +92; never the account's name), `drinks`, `punches_added`, `rewards_created`, `card`, `xp_added`, `xp` (`drinks`, `first_visit`), `invite_sent` |
+| `added`, `repeat` true | The same request id again at this café: the first result, nothing written or sent. |
+| `undone` | A repeat of a request whose visit was undone since. |
+| `invalid_phone` | Not a Pakistani mobile. Takes +92, 0092 or 92, then an optional 0, then 10 digits from the 3; spaces, dashes, dots and brackets are ignored. |
+| `staff_here` | The number is current staff at a café of this brand. |
+| `has_app` | The number's account is signed in on a phone. Scan their pass instead: the pass proves they are at the counter. |
+| `too_many_drinks` | More than the brand's `max_drinks_per_scan`, given as `max_drinks`. |
+
+What happens, in order:
+
+1. `staff_add_customer_check` (SQL) checks the shift, the number, `staff_here`, `has_app` and the drinks. Nothing is created before it passes.
+2. If the number has no account, the function creates the auth user with the admin API: phone `923001234567`, not confirmed. The auth trigger makes `public.users`. When the customer later signs in with that number and a 6-digit code, it is the same account and the card is there.
+3. `staff_add_customer` (SQL) checks everything again under the customer's lock, then records the visit through the same code as `staff_record_visit`: punches, rewards, XP caps, first-visit bonus and the large-order flag. The visit has `method` `phone`. It can be undone like any visit.
+4. If this is the first add of the number for this brand today, the function sends the invite: WhatsApp template `caffe_card_invite`, then the SMS gateway. At most one message per number per brand per Asia/Karachi day; a failed send sent nothing, so a later add that day tries again. If it fails or `INVITE_LINK_URL` is not set, the customer is still added and `invite_sent` is false.
+5. `staff_add_customer_invited` (SQL) records whether it went, so a repeat says so too.
+
+The three SQL functions are for the service role only. Locally, `SMS_DELIVERY_MODE=log` prints the invite instead of sending it.
+
+### WhatsApp template for invites (owner, in WhatsApp Manager)
+
+- **Name:** `caffe_card_invite`
+- **Category:** Utility
+- **Language:** English (`en`), the same as `caffe_sign_in_code`
+- **Body:**
+  ```
+  Caffe: {{1}} gave you a punch card. Sign in to the Caffe app with this number to see it: {{2}}
+
+  You are getting this because you gave your number at the counter.
+  ```
+- **Samples for review:** {{1}} `Grove Coffee`, {{2}} the `INVITE_LINK_URL` value.
+
+Meta refuses a body that starts or ends with a variable, which is why it opens with "Caffe:" and ends with a fixed line. The SMS fallback sends the same words without the last line.
+
 ### Hosted project (caffe-dev): for the PM
 
-After merge, push the migration with `npx supabase db push`. No seed or settings change.
+After merge:
+
+1. **Push the migrations:** `npx supabase db push`. No seed change.
+2. **Deploy the function:** `npx supabase functions deploy staff-add-customer --no-verify-jwt` (the counter phone has no user session; the shift token authorises it). Redeploy `send-sms` too, since its code now imports `_shared/messaging.ts`: `npx supabase functions deploy send-sms --no-verify-jwt`. Its behaviour is unchanged.
+3. **Set the invite link:** `npx supabase secrets set INVITE_LINK_URL=https://...` (the store listing or a landing page until deep links in M9). The WhatsApp secrets set for `send-sms` are reused. Until the template is approved, invites fail and `invite_sent` is false; customers are still added.
+4. **Template:** submit `caffe_card_invite` as above.

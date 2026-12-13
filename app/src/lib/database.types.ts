@@ -641,12 +641,13 @@ export type Database = {
       visits: {
         Row: {
           cafe_id: string
-          code_window: number
+          code_window: number | null
           created_at: string
           device_id: string | null
           drinks: number
           event_id: string | null
           id: string
+          method: string
           staff_id: string
           undone_at: string | null
           undone_staff_id: string | null
@@ -654,12 +655,13 @@ export type Database = {
         }
         Insert: {
           cafe_id: string
-          code_window: number
+          code_window?: number | null
           created_at?: string
           device_id?: string | null
           drinks: number
           event_id?: string | null
           id?: string
+          method?: string
           staff_id: string
           undone_at?: string | null
           undone_staff_id?: string | null
@@ -667,12 +669,13 @@ export type Database = {
         }
         Update: {
           cafe_id?: string
-          code_window?: number
+          code_window?: number | null
           created_at?: string
           device_id?: string | null
           drinks?: number
           event_id?: string | null
           id?: string
+          method?: string
           staff_id?: string
           undone_at?: string | null
           undone_staff_id?: string | null
@@ -836,6 +839,28 @@ export type Database = {
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
+      }
+      staff_add_customer: {
+        Args: {
+          p_drinks: number
+          p_phone: string
+          p_request_id: string
+          p_shift_token: string
+        }
+        Returns: Json
+      }
+      staff_add_customer_check: {
+        Args: {
+          p_drinks: number
+          p_phone: string
+          p_request_id: string
+          p_shift_token: string
+        }
+        Returns: Json
+      }
+      staff_add_customer_invited: {
+        Args: { p_channel: string; p_sent: boolean; p_visit_id: string }
+        Returns: Json
       }
       staff_cafe_ids: { Args: never; Returns: string[] }
       staff_pin_status: {

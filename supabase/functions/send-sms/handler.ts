@@ -8,6 +8,9 @@ import {
   WhatsAppSender,
 } from './providers.ts';
 import { SignatureError, verifySignature } from './signature.ts';
+import { maskPhone } from '../_shared/messaging.ts';
+
+export { maskPhone };
 
 export type Env = (name: string) => string | undefined;
 
@@ -24,13 +27,6 @@ export type HandlerDeps = {
   /** Overrides the senders built from env. Tests use this. */
   senders?: CodeSender[];
 };
-
-/** +923001234567 becomes +92300*****67. Never log a number any other way. */
-export function maskPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length < 7) return '***';
-  return `+${digits.slice(0, 5)}${'*'.repeat(digits.length - 7)}${digits.slice(-2)}`;
-}
 
 function toE164(phone: string): string {
   return `+${phone.replace(/\D/g, '')}`;

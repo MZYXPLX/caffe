@@ -1,17 +1,22 @@
-// Delivery channels for sign-in codes. WhatsApp first, then an SMS provider (D20).
+// Delivery channels for sign-in codes. WhatsApp first, then an SMS provider (D20). The HTTP
+// call to Meta and the SMS gateway choice live in ../_shared/messaging.ts.
 
-export type SendResult = { ok: true } | { ok: false; reason: string };
+import {
+  type FetchLike,
+  NotConfiguredSmsGateway,
+  type SendResult,
+  sendWhatsAppTemplate,
+  smsGatewayFor,
+  WHATSAPP_TIMEOUT_MS,
+} from '../_shared/messaging.ts';
+
+export { type FetchLike, type SendResult, WHATSAPP_TIMEOUT_MS };
 
 /** One way to deliver a code. `to` is E.164 with the plus, for example +923001234567. */
 export interface CodeSender {
   readonly name: string;
   send(to: string, code: string): Promise<SendResult>;
 }
-
-export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
-
-/** How long to wait for Meta before giving up and trying SMS. Auth waits about 5 s for the hook. */
-export const WHATSAPP_TIMEOUT_MS = 3000;
 
 export type WhatsAppConfig = {
   accessToken: string;
@@ -34,20 +39,14 @@ export class WhatsAppSender implements CodeSender {
     private readonly timeoutMs: number = WHATSAPP_TIMEOUT_MS,
   ) {}
 
-  async send(to: string, code: string): Promise<SendResult> {
-    const { accessToken, phoneNumberId, templateName, templateLanguage, apiVersion } = this.config;
-    if (!accessToken || !phoneNumberId || !templateName) {
-      return { ok: false, reason: 'WhatsApp is not configured' };
-    }
-    const url = `https://graph.facebook.com/${apiVersion}/${phoneNumberId}/messages`;
-    const body = {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: to.replace(/^\+/, ''),
-      type: 'template',
-      template: {
+  send(to: string, code: string): Promise<SendResult> {
+    const { accessToken, phoneNumberId, apiVersion, templateName, templateLanguage } = this.config;
+    return sendWhatsAppTemplate(
+      { accessToken, phoneNumberId, apiVersion },
+      to,
+      {
         name: templateName,
-        language: { code: templateLanguage },
+        language: templateLanguage,
         components: [
           { type: 'body', parameters: [{ type: 'text', text: code }] },
           {
@@ -58,41 +57,9 @@ export class WhatsAppSender implements CodeSender {
           },
         ],
       },
-    };
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-    try {
-      const response = await this.fetchFn(url, {
-        signal: controller.signal,
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      });
-      if (response.ok) return { ok: true };
-      // Meta error bodies hold an error code and message, never the code we sent.
-      let detail = '';
-      try {
-        const json = await response.json();
-        const error = json?.error;
-        if (error) detail = ` (code ${error.code ?? '?'}: ${error.message ?? ''})`;
-      } catch {
-        // Body was not JSON; the status is enough.
-      }
-      return { ok: false, reason: `WhatsApp answered ${response.status}${detail}` };
-    } catch (error) {
-      if (controller.signal.aborted) {
-        return { ok: false, reason: `WhatsApp did not answer within ${this.timeoutMs} ms` };
-      }
-      return {
-        ok: false,
-        reason: `WhatsApp request failed: ${error instanceof Error ? error.message : 'unknown'}`,
-      };
-    } finally {
-      clearTimeout(timer);
-    }
+      this.fetchFn,
+      this.timeoutMs,
+    );
   }
 }
 
@@ -104,15 +71,16 @@ export class NotConfiguredSmsSender implements CodeSender {
   readonly name = 'sms-not-configured';
 
   send(): Promise<SendResult> {
-    return Promise.resolve({ ok: false, reason: 'No SMS gateway is configured (SMS_PROVIDER)' });
+    return new NotConfiguredSmsGateway().sendText();
   }
 }
 
-/** Picks the SMS fallback from SMS_PROVIDER. Only "none" exists until a gateway is chosen. */
+/** The SMS fallback for codes, from SMS_PROVIDER (see smsGatewayFor). */
 export function smsSenderFor(provider: string | undefined): CodeSender {
-  switch ((provider ?? 'none').toLowerCase()) {
-    // Add a case here when a gateway is contracted, with its own class above.
-    default:
-      return new NotConfiguredSmsSender();
-  }
+  const gateway = smsGatewayFor(provider);
+  if (gateway instanceof NotConfiguredSmsGateway) return new NotConfiguredSmsSender();
+  return {
+    name: gateway.name,
+    send: (to, code) => gateway.sendText(to, `${code} is your Caffe code. Do not share it.`),
+  };
 }

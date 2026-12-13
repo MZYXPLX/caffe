@@ -407,6 +407,7 @@ WHATSAPP_PHONE_NUMBER_ID = "env(WHATSAPP_PHONE_NUMBER_ID)"
 WHATSAPP_TEMPLATE_NAME = "env(WHATSAPP_TEMPLATE_NAME)"
 WHATSAPP_TEMPLATE_LANGUAGE = "env(WHATSAPP_TEMPLATE_LANGUAGE)"
 WHATSAPP_API_VERSION = "env(WHATSAPP_API_VERSION)"
+INVITE_LINK_URL = "env(INVITE_LINK_URL)"
 
 [analytics]
 enabled = true
@@ -438,4 +439,9 @@ enabled = true
 
 # Auth calls this function as a signed hook, not with a user JWT.
 [functions.send-sms]
+verify_jwt = false
+
+# The counter phone has no user session: the shift token in the body authorises it, and the SQL
+# checks it before anything is created.
+[functions.staff-add-customer]
 verify_jwt = false
