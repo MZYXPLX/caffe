@@ -81,12 +81,37 @@ From the app or admin site, an admin sets a PIN with `select public.set_staff_pi
 
 Use invented numbers such as `+92300000000x`. Never put a real person's number in the repo.
 
+## Making someone an admin on caffe-dev (M2c)
+
+The admin site (`admin/`) lets in only accounts listed in `public.admins`. It never creates accounts, so the person signs in to the Caffe app once first (any test number such as `+92 300 0000001` already works on caffe-dev). Then, in the caffe-dev dashboard, SQL Editor (it runs as `postgres`), replace the number and run:
+
+```
+-- Add a Caffe team member. Returns their user id, or no row if that number has no account yet.
+insert into public.admins (user_id)
+select id from public.users where phone = '+923000000001'
+on conflict (user_id) do nothing
+returning user_id;
+
+-- Check who is on the team.
+select u.phone, a.created_at from public.admins a join public.users u on u.id = a.user_id;
+
+-- Take someone off the team.
+delete from public.admins
+ where user_id = (select id from public.users where phone = '+923000000001');
+```
+
+The admin site signs in with a code as well, so until WhatsApp is set up only the test numbers can sign in to it. Use one of them for now.
+
+The admin site has no page for managing the team yet, so add and remove admins with this SQL.
+
+Before using the admin against caffe-dev, push migrations `20261213130000_staff_pin_status.sql` and `20261213140000_counter_phone.sql` with `npx supabase db push`. Without the first, the staff list shows each PIN as "Unknown"; without the second, the café page cannot list counter phones.
+
 ## What the schema enforces (M2a)
 
 - `users`: one row per auth user, created by trigger. Phone is E.164 `+923XXXXXXXXX` and changes only through Auth.
 - `devices`: the phones a user is signed in on. The check-in secret lives in `private.device_secrets`, which no client role can read, not even an admin through the API.
 - `cafe_staff` (D44): role `owner` or `barista`, a display name for the counter phone's name list, and an optional link to the person's own account. Owners must have an account. Names are unique per café among current staff, ignoring case.
-- Staff PINs: a 4-digit PIN per staff row, kept only as a bcrypt hash in `private.staff_pins`. No client role can read it. Admins (or the service role) set it with `public.set_staff_pin()`. Server code checks it with `private.check_staff_pin()`, which no client can call. Lockout after repeated wrong PINs comes with the counter flow in M4.
+- Staff PINs: a 4-digit PIN per staff row, kept only as a bcrypt hash in `private.staff_pins`. No client role can read it. Admins (or the service role) set it with `public.set_staff_pin()`. Server code checks it with `private.check_staff_pin()`, which no client can call. Five wrong PINs in a row block that person's unlock for 5 minutes (counter phone, M2c). Admins (or the service role) see who has a PIN, and when it was last set, with `public.staff_pin_status(cafe_id)` (M2c); it never returns the hash.
 - `brands`, `cafes`, `cafe_staff`, `admins`: written only by admins (or server code with the service role). Owners cannot add or remove staff yet.
 - Helpers for policies and server functions: `is_admin()`, `is_staff_at(cafe_id)`, `is_owner_at(cafe_id)`, `staff_cafe_ids()`. Each answers only about the signed-in caller and only counts staff rows linked to their account.
 - Anyone, signed in or not, can read live cafés and the brands of live cafés. Staff can also read their own café when it is a draft or paused. Owners can read the names and roles of current staff at their café.
@@ -159,3 +184,15 @@ Authentication templates cannot have custom body text; Meta fills it in. The fun
 
 - `register_device(platform)`: for the signed-in caller only. Creates a `devices` row and a 20-byte random check-in secret in `private.device_secrets`, and returns `(device_id, totp_secret)` with the secret in base32. This is the only time the secret leaves the database. The app keeps it in `expo-secure-store`.
 - `revoke_device(device_id)`: own devices only. Sets `revoked_at` and deletes the secret. Called at sign-out. Several devices per user are allowed.
+
+## Counter phone (M2c, D44)
+
+A café's shared counter phone works with no user session. An owner sets it up once while signed in; after that the phone calls the counter functions as `anon`, authorised only by its secrets. Secrets and tokens are 32 random bytes, hex encoded, and stored only as SHA-256 digests in the private schema.
+
+- `counter_devices`: one row per counter phone (café, the owner who set it up, last unlocked, revoked). Admins and the café's owners can read it; nobody writes it directly. The secret's digest is in `private.counter_device_secrets`.
+- `register_counter_device(cafe_id)`: a current owner of the café, signed in. Returns `(counter_device_id, counter_secret)` once. The app keeps the secret in `expo-secure-store` and signs the owner out.
+- `revoke_counter_device(counter_device_id)`: an owner of the café, an admin or the service role. Deletes the secret and ends any open shift on that phone.
+- `counter_staff(counter_secret)`: the café name and its current staff (id, display name, role) for the name list. Nothing else.
+- `counter_unlock(counter_secret, staff_id, pin)`: checks the PIN with `private.check_staff_pin()`. Returns a status: `ok` with a shift token (12 hours at most, kept as a digest in `private.staff_shifts`), `wrong_pin` with attempts left, `locked` with when it opens again, or `no_pin`. Five wrong PINs in a row lock that person for 5 minutes (`private.staff_pin_failures`). One open shift per phone: a new unlock ends the last.
+- `counter_shift(shift_token)` and `counter_lock(shift_token)`: who holds a live shift, and End shift. M3 and M4 staff actions take the shift token and resolve it with `private.live_shift()`, which also records who gave each punch.
+- Errors the app tells apart by SQLSTATE: `CF001` the phone is not (or no longer) a counter, `CF002` not on this café's current staff, `CF003` the shift has ended, expired, or its staff member or phone was removed.

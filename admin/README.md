@@ -1,0 +1,43 @@
+# Caffe admin
+
+The internal website for the Caffe team (M2c): sign in with a +92 number, then add and edit brands, cafés and café staff, and set staff PINs. Next.js (App Router, TypeScript). It runs locally for now; hosting comes later.
+
+## Run it
+
+Needs Node 24 (`.nvmrc`).
+
+```
+cd admin
+npm install
+cp .env.example .env.local   # then fill in the two values
+npm run dev                  # http://localhost:3000
+```
+
+`.env.local` takes the Supabase project URL and its **publishable (anon) key**: the local stack's from `npx supabase status`, or caffe-dev's from the dashboard (Project Settings, API Keys). Never put a service role or secret key here. The admin refuses to start with one.
+
+To sign in you need an account that is on the Caffe team (a row in `public.admins`). See "Making someone an admin" in `supabase/README.md`. Anyone else sees "This account is not on the Caffe team." The admin never creates accounts: a number must have signed in to the Caffe app once.
+
+## How it is built
+
+- **Every read and write runs as the signed-in admin.** The Supabase client is created per request from the session cookies (`src/lib/supabase/server.ts`), so row-level security applies to everything. There is no service role key anywhere.
+- **Sign-in** (`src/app/sign-in/`): phone and 6-digit code with Supabase Auth, using the app's +92 rules. After the code, `is_admin()` decides; a non-admin is signed out straight away.
+- **The gate:** `src/proxy.ts` refreshes the session and sends signed-out visitors to `/sign-in`. Every page and server action calls `requireAdmin()` (`src/lib/auth.ts`). RLS checks the same thing again on every query.
+- **Forms** post to server actions. The rules live in `src/lib/validation/` as plain functions with unit tests, and match the database checks.
+- **Locations** are written as EWKT and read back from the hex EWKB that PostgREST returns (`src/lib/location.ts`).
+- **PIN status** comes from `staff_pin_status(cafe_id)` (migration `20261213130000`), which tells admins who has a PIN and when it was set, never the hash.
+- **Shared with the app:** the database types (`@db/types` points at `app/src/lib/database.types.ts`), and copies of `app/src/lib/phone.ts` and `authErrors.ts`, which a test keeps identical.
+
+## Checks
+
+```
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+CI runs the same in `.github/workflows/admin-ci.yml`.
+
+## Hours
+
+Each day takes `08:00-23:00`, several ranges separated by commas, or blank for closed. A closing time at or before the opening time runs past midnight (`18:00-02:00`, or `08:00-00:00` for midnight). Stored as `{"mon": [["08:00", "23:00"]], ...}`: `{}` means hours not given yet; once any day has hours, closed days are stored as `[]`.

@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 import { TextScalePreviewContext } from '../components/ui/textScale';
 import { getAppEnv } from '../lib/appEnv';
 import { AuthProvider } from '../lib/auth';
+import { CounterGate, CounterProvider } from '../lib/counterMode';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/fonts';
 
@@ -33,13 +34,17 @@ export default function RootLayout() {
   return (
     <TextScalePreviewContext.Provider value={textScale}>
       <AuthProvider>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        />
+        <CounterProvider>
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.bg },
+            }}
+          />
+          {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}
+          <CounterGate />
+        </CounterProvider>
       </AuthProvider>
     </TextScalePreviewContext.Provider>
   );

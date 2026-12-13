@@ -30,7 +30,13 @@ export type FakeOptions = {
   verifyError?: { code?: string; status?: number; name?: string } | null;
   sendError?: { code?: string; status?: number; name?: string } | null;
   profile?: { display_name: string | null; show_name: boolean; hidden_from_boards: boolean };
+  /** Rows the owner query on cafe_staff returns (counter set-up). */
+  ownedCafes?: { cafe_id: string; cafes: { name: string } | null }[];
+  /** Answers for named RPCs, such as counter_staff or counter_unlock. */
+  rpcs?: Record<string, (args: Record<string, unknown>) => RpcAnswer | Promise<RpcAnswer>>;
 };
+
+export type RpcAnswer = { data?: unknown; error?: { code?: string; message?: string } | null };
 
 /** A stand-in for the Supabase client with just what the app's auth code calls. */
 export function fakeSupabase(options: FakeOptions = {}) {
@@ -63,7 +69,12 @@ export function fakeSupabase(options: FakeOptions = {}) {
     }),
   };
 
-  const rpc = jest.fn(async (name: string) => {
+  const rpc = jest.fn(async (name: string, args: Record<string, unknown> = {}) => {
+    const answer = options.rpcs?.[name];
+    if (answer) {
+      const { data = null, error = null } = await answer(args);
+      return { data, error };
+    }
     if (name === 'register_device') {
       return {
         data: [
@@ -76,7 +87,18 @@ export function fakeSupabase(options: FakeOptions = {}) {
   });
 
   const updates: unknown[] = [];
-  const from = jest.fn(() => {
+  const from = jest.fn((table: string) => {
+    if (table === 'cafe_staff') {
+      // A list query, awaited directly: select().eq().eq().is().
+      const list = {
+        select: () => list,
+        eq: () => list,
+        is: () => list,
+        then: (resolve: (value: { data: unknown; error: null }) => unknown) =>
+          Promise.resolve({ data: options.ownedCafes ?? [], error: null }).then(resolve),
+      };
+      return list;
+    }
     const builder = {
       select: () => builder,
       eq: () => builder,

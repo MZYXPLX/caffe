@@ -164,6 +164,58 @@ export type Database = {
           },
         ]
       }
+      counter_devices: {
+        Row: {
+          cafe_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          last_used_at: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+        }
+        Insert: {
+          cafe_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+        }
+        Update: {
+          cafe_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "counter_devices_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "counter_devices_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "counter_devices_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       devices: {
         Row: {
           created_at: string
@@ -234,9 +286,38 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      counter_lock: { Args: { p_shift_token: string }; Returns: boolean }
+      counter_shift: {
+        Args: { p_shift_token: string }
+        Returns: {
+          cafe_name: string
+          display_name: string
+          expires_at: string
+          role: Database["public"]["Enums"]["staff_role"]
+          staff_id: string
+        }[]
+      }
+      counter_staff: { Args: { p_counter_secret: string }; Returns: Json }
+      counter_unlock: {
+        Args: { p_counter_secret: string; p_pin: string; p_staff_id: string }
+        Returns: {
+          attempts_left: number
+          expires_at: string
+          locked_until: string
+          shift_token: string
+          status: string
+        }[]
+      }
       is_admin: { Args: never; Returns: boolean }
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
+      register_counter_device: {
+        Args: { p_cafe_id: string }
+        Returns: {
+          counter_device_id: string
+          counter_secret: string
+        }[]
+      }
       register_device: {
         Args: { p_platform: Database["public"]["Enums"]["device_platform"] }
         Returns: {
@@ -244,12 +325,23 @@ export type Database = {
           totp_secret: string
         }[]
       }
+      revoke_counter_device: {
+        Args: { p_counter_device_id: string }
+        Returns: undefined
+      }
       revoke_device: { Args: { p_device_id: string }; Returns: undefined }
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
       }
       staff_cafe_ids: { Args: never; Returns: string[] }
+      staff_pin_status: {
+        Args: { p_cafe_id: string }
+        Returns: {
+          cafe_staff_id: string
+          pin_set_at: string
+        }[]
+      }
     }
     Enums: {
       cafe_status: "draft" | "live" | "paused"
