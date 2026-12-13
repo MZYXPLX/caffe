@@ -1,13 +1,13 @@
 # Status
 
-Last updated: 12 Dec 2026
+Last updated: 13 Dec 2026
 
 Keep this page short and true. Only the PM session edits it; workers log their work in `SESSIONS.md`.
 
 ## Where we are
 
 - **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M2 Accounts and cafés, in progress (M2a merged, M2b next). M1 done 12 Dec 2026.
+- **Current milestone:** M2 Accounts and cafés, in progress (M2a merged, M2b prompted). M1 done 12 Dec 2026.
 - **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
 
 ## Current task
@@ -17,6 +17,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M1a: tokens, fonts, icons, button, chips, card, input, starter gallery | `m1a-tokens-basics` ([PR #3](https://github.com/MZYXPLX/caffe/pull/3)) | 12 Dec 2026 | accepted, merged 12 Dec 2026 |
 | M1b: sheet, tab bar, mini punch row, hut, community mark, QR, stepper, full gallery (M1 exit check) | `m1b-components-gallery` ([PR #5](https://github.com/MZYXPLX/caffe/pull/5)) | 12 Dec 2026 | accepted, merged 12 Dec 2026 |
 | M2a: schema for users, devices, brands, cafés, café staff and admins, with row-level security and tests | `m2a-accounts-schema` ([PR #6](https://github.com/MZYXPLX/caffe/pull/6)) | 12 Dec 2026 | accepted, merged 13 Dec 2026 |
+| M2b: phone sign-in (WhatsApp first, SMS fallback, test numbers), profile basics, device secret | `m2b-phone-sign-in` | 13 Dec 2026 | prompted |
 
 States: prompted, in review, accepted, rejected.
 
