@@ -22,12 +22,15 @@ function git(...gitArgs) {
   return execFileSync('git', gitArgs, { cwd: appDir, encoding: 'utf8' }).trim();
 }
 
-// The pushed branch name, which in a worktree can differ from the local one.
+// The pushed branch name, which in a worktree can differ from the local one. A branch that was
+// never pushed may still track main; use its own name then.
 function branchName() {
+  const local = git('rev-parse', '--abbrev-ref', 'HEAD');
   try {
-    return git('rev-parse', '--abbrev-ref', '@{upstream}').replace(/^[^/]+\//, '');
+    const pushed = git('rev-parse', '--abbrev-ref', '@{upstream}').replace(/^[^/]+\//, '');
+    return pushed === 'main' ? local : pushed;
   } catch {
-    return git('rev-parse', '--abbrev-ref', 'HEAD');
+    return local;
   }
 }
 

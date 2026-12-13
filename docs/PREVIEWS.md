@@ -80,9 +80,11 @@ It takes a while, so run it in the background. Send the PM the build page link. 
 
 ## Undo a bad update
 
+Either publish an earlier good update again, or go back to the code in the build. From `app/`, with the group id from `update:list` and the runtime version from `npm run publish:preview -- --check` ("Latest preview build"):
+
 ```sh
-npx -y eas-cli update:republish --group <id of the last good update> --destination-channel preview
-npx -y eas-cli update:roll-back-to-embedded --channel preview    # back to the code in the build
+npx -y eas-cli update:republish --group <group id> --destination-channel preview --message "back to <step>" --non-interactive
+npx -y eas-cli update:roll-back-to-embedded --channel preview --runtime-version <runtime version> --message "back to built-in code" --non-interactive
 ```
 
 The phone picks this up like any other update.

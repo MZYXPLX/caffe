@@ -29,9 +29,9 @@ export function UpdateNotice() {
       <Text variant="small" style={styles.text}>
         An update is ready
       </Text>
+      {/* Regular height (56): the bar can show under staff mode screens too. */}
       <Button
         variant="secondary"
-        size="compact"
         label="Restart"
         onPress={() => {
           // Fails only where updates are off; the update then applies at the next launch.
