@@ -1,9 +1,9 @@
 // Counter mode (D44): the café's shared counter phone. No tab bar; the orange staff band shows
 // "Staff mode" and the café name. A barista taps their name, enters their PIN and gets a shift;
 // the phone locks back to the name list on End shift or after 10 minutes without a touch.
-// Scanning and punches come in M3 and M4.
+// On shift it shows the scanner and what follows a scan (components/staff).
 import { useRouter } from 'expo-router';
-import { ChevronLeft, ChevronRight, LogOut, Power } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Power } from 'lucide-react-native';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -19,7 +19,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorLine } from '../components/ErrorLine';
 import { PIN_LENGTH, PinPad } from '../components/PinPad';
 import { signInHref } from '../components/SignInGate';
-import { Body, Button, Card, Heading, Icon, Label, StaffBand, Text } from '../components/ui';
+import { ShiftFlow } from '../components/staff/ShiftFlow';
+import { Body, Button, Heading, Icon, StaffBand, Text } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import {
   counterCopy,
@@ -32,6 +33,7 @@ import {
   type Shift,
 } from '../lib/counter';
 import { useCounter } from '../lib/counterMode';
+import type { LastVisit } from '../lib/staffCopy';
 import { useIdleLock } from '../lib/useIdleLock';
 import {
   borderWidth,
@@ -108,6 +110,8 @@ function CounterFlow({ config }: { config: CounterConfig }) {
   const [list, setList] = useState<ListState>({ status: 'loading' });
   const [listKey, setListKey] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  // The last visit this phone recorded, in memory only. It outlives the shift that made it.
+  const [lastVisit, setLastVisit] = useState<LastVisit | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -180,8 +184,6 @@ function CounterFlow({ config }: { config: CounterConfig }) {
         onNotStaff={() => toList(counterCopy.notStaff)}
       />
     );
-  } else if (step.name === 'shift') {
-    body = <ShiftHome shift={step.shift} onEnd={() => endShift(counterCopy.shiftEnded)} />;
   } else if (step.name === 'turnOff') {
     body = <TurnOffHelp cafeName={config.cafeName} onBack={() => setStep({ name: 'list' })} />;
   } else {
@@ -198,6 +200,21 @@ function CounterFlow({ config }: { config: CounterConfig }) {
           setNotice(null);
           setStep({ name: 'turnOff' });
         }}
+      />
+    );
+  }
+
+  if (list.status !== 'revoked' && step.name === 'shift') {
+    return (
+      <ShiftFlow
+        key={step.shift.token}
+        shift={step.shift}
+        cafeName={config.cafeName}
+        lastVisit={lastVisit}
+        onLastVisit={setLastVisit}
+        onActivity={poke}
+        onEndShift={() => endShift(counterCopy.shiftEnded)}
+        onShiftGone={() => toList(counterCopy.shiftEnded)}
       />
     );
   }
@@ -379,28 +396,6 @@ function PinStep({
         </Body>
       ) : null}
       {error ? <ErrorLine text={error} testID="counter-pin-error" /> : null}
-    </View>
-  );
-}
-
-function ShiftHome({ shift, onEnd }: { shift: Shift; onEnd: () => void }) {
-  return (
-    <View style={styles.section} testID="counter-shift">
-      <View style={styles.heading}>
-        <Label color="textMuted">On shift</Label>
-        <Heading level="section">{shift.displayName}</Heading>
-      </View>
-      <Card bordered style={styles.placeholder}>
-        <Body color="textMuted">Scanner comes next</Body>
-      </Card>
-      <Button
-        testID="counter-end-shift"
-        variant="secondary"
-        size="staff"
-        icon={LogOut}
-        label="End shift"
-        onPress={onEnd}
-      />
     </View>
   );
 }
@@ -593,10 +588,5 @@ const styles = StyleSheet.create({
   back: {
     alignSelf: 'flex-start',
     marginLeft: -space[3],
-  },
-  placeholder: {
-    minHeight: 160,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

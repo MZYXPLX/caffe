@@ -40,6 +40,10 @@ To build and run a native debug build on a connected device or emulator (needs A
 npx expo run:android
 ```
 
+## Staff mode scanner
+
+The counter phone reads check-in codes with `expo-camera` (QR only). It is a native module, so a development or staging build made before it was added must be rebuilt. The web preview cannot do a real scan: in a dev or staging web preview, `window.caffeMockScan('caffe1:<device_id>:<code>')` in the browser console hands the scanner a code as the camera would. It does not exist on a phone or in production.
+
 ## Environment values
 
 The app reads two public values: `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the project's publishable key). `src/lib/supabase.ts` throws a clear error naming any that are missing. They are never committed.

@@ -77,6 +77,7 @@ const STAFF = {
   ],
 };
 const TOKEN = 'b'.repeat(64);
+const SCAN_HEADING = "Scan the customer's code";
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -330,9 +331,10 @@ describe('counter screen', () => {
     });
 
     await enterPin('1111');
-    expect(await screen.findByText('Scanner comes next')).toBeOnTheScreen();
-    expect(screen.getByText('On shift')).toBeOnTheScreen();
+    expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
 
+    await fireEvent.press(screen.getByTestId('staff-settings'));
+    expect(screen.getByText('On shift')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('counter-end-shift'));
     expect(await screen.findByText(counterCopy.shiftEnded)).toBeOnTheScreen();
     expect(fake.rpc).toHaveBeenCalledWith('counter_lock', { p_shift_token: TOKEN });
@@ -344,7 +346,7 @@ describe('counter screen', () => {
     const fake = await renderWithCounter(<CounterScreen />, { rpcs: counterRpcs([ok]) });
     await fireEvent.press(await screen.findByText('Bilal'));
     await enterPin('1111');
-    expect(await screen.findByText('Scanner comes next')).toBeOnTheScreen();
+    expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
 
     await act(async () => {
       jest.advanceTimersByTime(COUNTER_IDLE_MS - 60_000);
@@ -354,7 +356,7 @@ describe('counter screen', () => {
     await act(async () => {
       jest.advanceTimersByTime(2 * 60_000);
     });
-    expect(screen.getByText('Scanner comes next')).toBeOnTheScreen();
+    expect(screen.getByText(SCAN_HEADING)).toBeOnTheScreen();
     await act(async () => {
       jest.advanceTimersByTime(COUNTER_IDLE_MS);
     });

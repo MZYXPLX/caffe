@@ -70,6 +70,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     // Session and check-in secret live in the OS keystore. Keeps them out of Android backups.
     'expo-secure-store',
+    // Staff mode scans check-in codes. No microphone: the app records nothing.
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'Caffe uses the camera to scan check-in codes in staff mode.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
     [
       'expo-splash-screen',
       {
