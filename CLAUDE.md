@@ -186,7 +186,7 @@ Pink means you hold a card there, lime means the café counts toward an active c
 ### Punch cards
 - Each slot is a coffee cup (D53): full and grey (`text-muted` outline, coffee `#5C6670`, steam at card size) until punched, empty and pink once punched. The next cup to fill is drawn in `text` white with a 2px ring at card size. Slots never name a drink.
 - Under every customer card a pink line says how close the reward is: "2 more for your reward", or "Reward ready" when full.
-- Components on the canvas: `PunchCups` (card size) and `MiniPunchRow` (16px cups).
+- Components on the canvas: `PunchCups` (card size) and `MiniPunchRow` (14px cups).
 
 ### Communities
 - No new accent colour. A community is shown by its own mark inside a 2px white (`text`) ring on `bg`.
@@ -196,7 +196,7 @@ Pink means you hold a card there, lime means the café counts toward an active c
 ### Type
 - **Lora 500** for headings: screen headline 34/40, café name 30/36, section title 20/26.
 - **Atkinson Hyperlegible Next** for everything else: body 16/24, small 14/20, labels 13/18.
-- **Extra sizes from the design canvas:** top bar title 18/24, codes and profile initials 24, stepper numbers and map café labels 22/28 (the staff scan result stepper is Lora 34/40), tab labels 12.
+- **Extra sizes from the design canvas:** top bar title 18/24, codes and profile initials 24, stepper numbers 22/28, map café labels 13/18 (the staff scan result stepper is Lora 34/40), tab labels 12.
 - Use tabular figures for numbers in columns, codes and timers.
 
 ### Shape and space
