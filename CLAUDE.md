@@ -11,6 +11,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `docs/MILESTONES.md` | The 16-milestone plan with exit checks and progress ticks. |
 | `docs/DECISIONS.md` | Every product decision, confirmed or still a default. |
 | `docs/SESSIONS.md` | One entry per working session, newest first. |
+| `docs/ACCOUNTS.md` | Step-by-step set-up of the owner's accounts: Meta (WhatsApp), Google Play and Apple. No secrets go in it. |
 | `spec/index.html` | The build spec: screen mockups, flows, rules, data model, API, plan. Open it in a browser. |
 | `design/canvas/` | A snapshot of the "Caffe app design" canvas from Claude Design: the source of truth for how screens look. |
 | `design/prompts/` | Prompts sent to Claude Design, kept so the canvas can be rebuilt or extended. |
