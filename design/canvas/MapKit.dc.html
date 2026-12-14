@@ -94,16 +94,14 @@
         <sc-for list="{{grids}}" as="g" hint-placeholder-count="4">
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <span style="font-size: 13px; color: #8B96A0;">{{g.label}}</span>
-            <div style="padding: 10px; background: #161C22; border: 1px solid {{g.border}}; border-radius: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
-              <sc-for list="{{g.cells}}" as="c" hint-placeholder-count="6">
-                <span style="height: 40px; box-sizing: border-box; border-radius: 12px; background: {{c.bg}}; border: 1px {{c.style}} {{c.border}};"></span>
-              </sc-for>
+            <div style="padding: 10px; background: #161C22; border: 1px solid {{g.border}}; border-radius: 20px;">
+              <dc-import name="PunchCups" have="{{g.have}}" total="6" cols="3" tile="48" hint-size="200px,104px"></dc-import>
             </div>
             <span style="font-size: 13px; line-height: 18px; color: {{g.noteColor}};">{{g.note}}</span>
           </div>
         </sc-for>
       </div>
-      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Punched cells fill pink with dark text. New punches land one cell at a time, 240 ms each, with a 2px text-colour ring for the rest of the screen. Cell size never drops below 48px on the card detail.</p>
+      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Each slot is a coffee cup. Cups still to come are full, with steam, in text-muted. A punched cup is empty and pink, so pink grows as the card fills. The next cup is drawn in text colour with a 2px text-colour ring. New punches land one cup at a time, 240 ms each, with a pink ring and "Now" for the rest of the screen. Under the cups, a pink line says how many are left. Tiles never drop below 48px on the card detail.</p>
     </section>
 
     <section style="padding: 24px; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 16px;">
@@ -153,9 +151,9 @@ class Component extends DCLogic {
         { name: 'Full', note: '· the full café page, map hidden', h: 398, content: 'Hours, your card, rating and rank, reviews.' }
       ],
       grids: [
-        { label: 'Empty', cells: [E, E, E, E, E, E], border: '#384048', note: '0 of 6', noteColor: '#8B96A0' },
-        { label: 'In progress', cells: [P, P, P, P, E, E], border: '#384048', note: '4 of 6', noteColor: '#FF7ABF' },
-        { label: 'Reward ready', cells: [P, P, P, P, P, P], border: '#FF7ABF', note: 'Full · standard drink ready', noteColor: '#FF7ABF' }
+        { label: 'Empty', have: 0, border: '#384048', note: '6 more for your reward', noteColor: '#FF7ABF' },
+        { label: 'In progress', have: 4, border: '#384048', note: '2 more for your reward', noteColor: '#FF7ABF' },
+        { label: 'Reward ready', have: 6, border: '#FF7ABF', note: 'Full · standard drink ready', noteColor: '#FF7ABF' }
       ]
     };
   }
