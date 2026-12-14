@@ -141,16 +141,21 @@ describe('RewardLine', () => {
 });
 
 describe('MiniPunchRow cups', () => {
-  it('draws 16 cups without steam: empty pink, then the next in white, then grey', async () => {
+  it('draws 14px cups 3 apart, without steam: empty pink, then the next in white, then grey', async () => {
     await render(<MiniPunchRow punches={4} slots={6} />);
     expect(cups()).toHaveLength(6);
-    for (const cup of cups()) expect(cup.size).toBe(16);
+    for (const cup of cups()) expect(cup.size).toBe(14);
     for (const cup of cups()) expect(cup.steam).toBeFalsy();
     for (const cup of cups().slice(0, 4)) {
       expect(cup).toMatchObject({ full: false, color: colors.pink });
     }
     expect(cups()[4]).toMatchObject({ full: true, color: colors.text });
     expect(cups()[5]).toMatchObject({ full: true, color: colors.textMuted });
+  });
+
+  it('sets six cups to a line in 99px, as the canvas draws them', async () => {
+    await render(<MiniPunchRow punches={4} slots={12} testID="row" />);
+    expect(styleOf(screen.getByTestId('row-cups', hidden))).toMatchObject({ gap: 3, maxWidth: 99 });
   });
 });
 

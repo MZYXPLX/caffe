@@ -2,6 +2,7 @@
 // read through src/data, which hands it out only outside production.
 import type { DataSource } from '../source';
 import type { CounterInvite } from '../types';
+import { inventedCafePage } from './cafePages';
 import { groveCoffee } from './cafes';
 import { inventedExplore } from './explore';
 import { inventedHome } from './home';
@@ -24,4 +25,5 @@ export const inventedSource: DataSource = {
   counterInvite: async (id) => (id === counterInvite.id ? counterInvite : null),
   home: async (scenario) => inventedHome(scenario, new Date()),
   explore: async (scenario) => inventedExplore(scenario),
+  cafePage: async (id, scenario) => inventedCafePage(id, scenario, new Date()),
 };

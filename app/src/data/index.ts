@@ -5,15 +5,26 @@ import { useCallback } from 'react';
 import { getAppEnv } from '../lib/appEnv';
 import { inventedSource } from './invented';
 import { emptySource, type DataSource } from './source';
-import type { CounterInvite, Explore, ExploreScenario, Home, HomeScenario } from './types';
+import type {
+  CafePage,
+  CounterInvite,
+  Explore,
+  ExploreScenario,
+  Home,
+  HomeScenario,
+} from './types';
 import { useData, type Loaded } from './useData';
 
 export { INVENTED_INVITE_ID } from './invented';
 export type { DataSource } from './source';
-export { CHECK_IN_RADIUS_METRES } from './types';
+export { CHECK_IN_RADIUS_METRES, EXPLORE_SCENARIOS } from './types';
 export type {
   AreaName,
   Cafe,
+  CafeDetails,
+  CafePage,
+  CafeRank,
+  CafeReview,
   Challenge,
   ChallengeSuggestion,
   CounterInvite,
@@ -56,5 +67,17 @@ export function useHome(scenario: HomeScenario): Loaded<Home | null> {
 /** The cafés on the Explore map; null where there is no data. */
 export function useExplore(scenario: ExploreScenario): Loaded<Explore | null> {
   const load = useCallback(() => dataSource().explore(scenario), [scenario]);
+  return useData(load);
+}
+
+/** One café's full page; null where there is no data or no such café. */
+export function useCafePage(
+  id: string | undefined,
+  scenario: ExploreScenario,
+): Loaded<CafePage | null> {
+  const load = useCallback(
+    () => (id ? dataSource().cafePage(id, scenario) : Promise.resolve(null)),
+    [id, scenario],
+  );
   return useData(load);
 }

@@ -25,9 +25,10 @@ const homeState = (label: string, preview: string): Item => ({
   tab: true,
 });
 
+// `at` makes each tap start the state afresh, even when Explore is already showing it.
 const exploreState = (label: string, preview: string): Item => ({
   label,
-  open: () => ({ pathname: '/explore', params: { preview } }),
+  open: () => ({ pathname: '/explore', params: { preview, at: String(Date.now()) } }),
   tab: true,
 });
 
@@ -89,10 +90,23 @@ const SECTIONS: { title: string; note?: string; items: Item[] }[] = [
     note: 'The map is drawn from invented cafés and an invented time, 5 pm. The Events chip does nothing yet: events on the map come with S3.',
     items: [
       exploreState('3a Explore, the map', 'default'),
-      exploreState('3b Explore, Grove selected', 'selected'),
+      exploreState('3b Explore, the route to Grove', 'route'),
       exploreState('3c Explore, zoomed out', 'clusters'),
       exploreState('3d Explore, nothing open nearby', 'nothingOpen'),
       exploreState('3e Explore, location off', 'locationOff'),
+    ],
+  },
+  {
+    title: 'Café',
+    note: 'Grove at the invented 5 pm, or at 5:35 pm when it is closing soon and 7 pm when it has closed. On the map, tap any café for its sheet and swipe the sheet up for its page. Juniper and Tinsmith have under 5 reviews, so they show New.',
+    items: [
+      exploreState('4a Café sheet, open', 'selected'),
+      exploreState('4b Café sheet, closing soon', 'closingSoon'),
+      exploreState('4c Café sheet, closed', 'closed'),
+      exploreState('4d Café sheet, a new café', 'newCafe'),
+      exploreState('4e Full café page', 'page'),
+      exploreState('4f Café sheet, you are here', 'here'),
+      exploreState('4f You are here, after closing', 'hereClosed'),
     ],
   },
   {

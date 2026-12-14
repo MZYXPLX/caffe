@@ -1,0 +1,137 @@
+// What the café sheet and the full café page say about a café (canvas 4a to 4f): whether it is
+// open, closing soon or closed, its rating and rank or "New", and the one main action. No
+// drawing here, so the rules can be tested on their own.
+// From the types file, not src/data: the invented data uses these rules too.
+import { CHECK_IN_RADIUS_METRES, type MapCafe, type Place } from '../data/types';
+import { isOpen, timeOfDay } from './map/cafes';
+import { toGround } from './map/geo';
+
+/** A café is ranked from this many reviews; before that it shows "New" (CLAUDE.md, Ranking). */
+export const RANKED_FROM_REVIEWS = 5;
+
+/**
+ * "Closing soon" from this many minutes before closing (canvas 4b draws 25 min). A working
+ * choice: the rules do not set it.
+ */
+export const CLOSING_SOON_MINUTES = 30;
+
+const DAY = 24 * 60;
+
+export const isRanked = (cafe: Pick<MapCafe, 'reviews'>) => cafe.reviews >= RANKED_FROM_REVIEWS;
+
+export type HoursStatus = 'open' | 'closingSoon' | 'closed';
+
+/** Minutes until the café closes, while it is open; null when it is closed. */
+export function minutesToClose(
+  cafe: Pick<MapCafe, 'opens' | 'closes'>,
+  now: number,
+): number | null {
+  if (!isOpen(cafe, now)) return null;
+  // Past midnight, a café that closes after it is still on yesterday's hours.
+  const today = cafe.closes > DAY && now < cafe.closes - DAY ? now + DAY : now;
+  return cafe.closes - today;
+}
+
+export function hoursStatus(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): HoursStatus {
+  const left = minutesToClose(cafe, now);
+  if (left === null) return 'closed';
+  return left <= CLOSING_SOON_MINUTES ? 'closingSoon' : 'open';
+}
+
+/**
+ * "Open until 6 pm", "Closing at 6 pm, in 25 min", or "Closed now · opens 7:30 am", with
+ * "tomorrow" once today's hours are over.
+ */
+export function hoursLine(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): string {
+  const closes = timeOfDay(cafe.closes % DAY || DAY);
+  switch (hoursStatus(cafe, now)) {
+    case 'open':
+      return `Open until ${closes}`;
+    case 'closingSoon':
+      return `Closing at ${closes}, in ${minutesToClose(cafe, now)} min`;
+    case 'closed':
+      return `Closed now · opens ${timeOfDay(cafe.opens)}${now >= cafe.opens ? ' tomorrow' : ''}`;
+  }
+}
+
+/** "7:30 am to 6 pm". */
+export const hoursText = (opens: number, closes: number) =>
+  `${timeOfDay(opens)} to ${timeOfDay(closes % DAY || DAY)}`;
+
+/** "4.6 (128) · #2 in Gulberg", or "New, not ranked yet" under 5 reviews. */
+export function ratingText(cafe: Pick<MapCafe, 'rating' | 'reviews' | 'rank'>): string {
+  if (!isRanked(cafe) || cafe.rating === null) return 'New, not ranked yet';
+  const stars = `${cafe.rating.toFixed(1)} (${cafe.reviews})`;
+  return cafe.rank ? `${stars} · #${cafe.rank.inArea} in ${cafe.rank.area}` : stars;
+}
+
+/** "4 min walk", or nothing with location off. */
+export const walkText = (walkMinutes: number | null) =>
+  walkMinutes === null ? null : `${walkMinutes} min walk`;
+
+/** The chips beside a café's name: its hours, and "New" until it is ranked (canvas 4a to 4d). */
+export function statusChips(
+  cafe: Pick<MapCafe, 'opens' | 'closes' | 'reviews'>,
+  now: number,
+): ('open' | 'closingSoon' | 'closed' | 'new')[] {
+  const hours = hoursStatus(cafe, now);
+  return isRanked(cafe) ? [hours] : [hours, 'new'];
+}
+
+/** Metres between two spots, on the flat ground the map uses (fine within a city). */
+export function distanceMetres(a: Place, b: Place): number {
+  const { east, north } = toGround(b, a);
+  return Math.hypot(east, north);
+}
+
+/** Within 150 m of the café, where "Check in" becomes the main action. */
+export function isHere(position: Place | null, cafe: Place): boolean {
+  return position !== null && distanceMetres(position, cafe) <= CHECK_IN_RADIUS_METRES;
+}
+
+/**
+ * The one main action (CLAUDE.md, Check-in): "Check in" only within 150 m of the café, and
+ * "Route" elsewhere. At a closed café, check-in waits for opening time. With location off
+ * there is no route yet, so the action is to turn it on.
+ */
+export type MainAction = 'checkIn' | 'checkInLater' | 'route' | 'turnOnLocation';
+
+export function mainAction(
+  position: Place | null,
+  cafe: Pick<MapCafe, 'lat' | 'lon' | 'opens' | 'closes'>,
+  now: number,
+): MainAction {
+  if (position === null) return 'turnOnLocation';
+  if (!isHere(position, cafe)) return 'route';
+  return isOpen(cafe, now) ? 'checkIn' : 'checkInLater';
+}
+
+/** The words on the main action's button. */
+export function mainActionLabel(
+  action: MainAction,
+  cafe: Pick<MapCafe, 'shortName' | 'opens' | 'walkMinutes'>,
+): string {
+  switch (action) {
+    case 'checkIn':
+      return `Check in at ${cafe.shortName}`;
+    case 'checkInLater':
+      return `Check in opens at ${timeOfDay(cafe.opens)}`;
+    case 'route':
+      return cafe.walkMinutes === null ? 'Route' : `Route · ${cafe.walkMinutes} min walk`;
+    case 'turnOnLocation':
+      return 'Turn on location';
+  }
+}
+
+/** A drag on the café sheet this far up opens the full page; this far down puts it away. */
+export const SHEET_OPEN_DRAG = 40;
+export const SHEET_CLOSE_DRAG = 80;
+/** A flick this fast (px per ms) counts, however short. */
+const FLICK = 0.5;
+
+/** What a finished drag on the café sheet does: open the full page, put the sheet away, or nothing. */
+export function afterSheetDrag(dy: number, vy: number): 'open' | 'close' | 'stay' {
+  if (dy <= -SHEET_OPEN_DRAG || (dy < 0 && vy <= -FLICK)) return 'open';
+  if (dy >= SHEET_CLOSE_DRAG || (dy > 0 && vy >= FLICK)) return 'close';
+  return 'stay';
+}

@@ -44,7 +44,7 @@ export function MiniPunchRow({ punches, slots, testID }: MiniPunchRowProps) {
       accessibilityLabel={spokenCount(punches, slots)}
       style={styles.row}
     >
-      <View style={styles.cups}>
+      <View testID={testID ? `${testID}-cups` : undefined} style={styles.cups}>
         {Array.from({ length: total }, (_, i) => (
           <View key={i} testID={testID ? `${testID}-cup-${i < have ? 'on' : 'off'}` : undefined}>
             <Cup

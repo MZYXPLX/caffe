@@ -1,19 +1,27 @@
-// S1 step 2: the five tabs, in the real router. Home is where the app opens.
-import { fireEvent, screen } from '@testing-library/react-native';
+// S1 step 2: the five tabs, in the real router. Home is where the app opens. Step 4: a café's
+// full page opens inside the Explore tab, over the map.
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Communities from '../src/app/(tabs)/communities';
 import Explore from '../src/app/(tabs)/explore';
+import ExploreLayout from '../src/app/(tabs)/explore/_layout';
+import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
 import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
 import { colors } from '../src/theme';
 
+// A dev build, so Explore has its invented cafés.
+jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
+
 const app = {
   '(tabs)/_layout': TabsLayout,
   '(tabs)/index': () => <Text>Home screen</Text>,
-  '(tabs)/explore': Explore,
+  '(tabs)/explore/_layout': ExploreLayout,
+  '(tabs)/explore/index': Explore,
+  '(tabs)/explore/cafe/[id]': CafePage,
   '(tabs)/communities': Communities,
   '(tabs)/wallet': Wallet,
   '(tabs)/leaderboard': Leaderboard,
@@ -63,5 +71,46 @@ describe('tab bar', () => {
     await fireEvent.press(tab('Home'));
     expect(view.getPathname()).toBe('/');
     expect(tab('Home')).toBeSelected();
+  });
+});
+
+describe('a café in the Explore tab', () => {
+  it('opens its sheet, then its full page with the tab bar, and back to the sheet', async () => {
+    const view = await renderRouter(app, { initialUrl: '/explore' });
+    await act(async () => {});
+    await fireEvent(screen.getByTestId('map-area'), 'layout', {
+      nativeEvent: { layout: { width: 360, height: 560 } },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: /^Grove Coffee, your card/ }));
+    await fireEvent.press(screen.getByTestId('cafe-sheet-handle'));
+    await act(async () => {});
+    expect(view.getPathname()).toBe('/explore/cafe/grove-coffee');
+    expect(within(screen.getByTestId('cafe-page')).getByText('Rating and rank')).toBeOnTheScreen();
+    expect(tab('Explore')).toBeSelected();
+
+    await fireEvent.press(
+      within(screen.getByTestId('cafe-page')).getByRole('button', { name: 'Back' }),
+    );
+    await act(async () => {});
+    expect(view.getPathname()).toBe('/explore');
+    expect(within(screen.getByTestId('cafe-sheet')).getByText('Grove Coffee')).toBeOnTheScreen();
+  });
+
+  it('goes back to the map showing the route from the page', async () => {
+    const view = await renderRouter(app, { initialUrl: '/explore' });
+    await act(async () => {});
+    await fireEvent(screen.getByTestId('map-area'), 'layout', {
+      nativeEvent: { layout: { width: 360, height: 560 } },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: /^Grove Coffee, your card/ }));
+    await fireEvent.press(screen.getByTestId('cafe-sheet-handle'));
+    await act(async () => {});
+    await fireEvent.press(
+      within(screen.getByTestId('cafe-page')).getByRole('button', { name: 'Route · 4 min walk' }),
+    );
+    await act(async () => {});
+    expect(view.getPathname()).toBe('/explore');
+    expect(screen.getByTestId('route-card')).toBeOnTheScreen();
+    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
   });
 });

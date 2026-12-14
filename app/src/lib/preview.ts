@@ -1,6 +1,6 @@
 // Dev and staging only: the preview page (/preview) opens screens in states that otherwise need
 // the server. A production build ignores these params.
-import type { HomeScenario } from '../data/types';
+import { EXPLORE_SCENARIOS, type ExploreScenario, type HomeScenario } from '../data/types';
 import { getAppEnv } from './appEnv';
 
 /** "You can ask for a new code in 0:42", as the canvas draws it. */
@@ -20,11 +20,45 @@ export function previewHome(param: string | undefined): HomeScenario {
   return param === 'firstDay' || param === 'away' ? param : 'returning';
 }
 
-/** Which state of Explore a route asks for (canvas 3a to 3e). */
-export type ExplorePreview = 'default' | 'selected' | 'clusters' | 'nothingOpen' | 'locationOff';
+/**
+ * Which state of Explore a route asks for: the map (canvas 3a to 3e), Grove's sheet in each of
+ * its states (4a to 4d and 4f), and Grove's full page opened over its sheet (4e).
+ */
+export type ExplorePreview =
+  | 'default'
+  | 'route'
+  | 'clusters'
+  | 'nothingOpen'
+  | 'locationOff'
+  | 'selected'
+  | 'page'
+  | 'closingSoon'
+  | 'closed'
+  | 'newCafe'
+  | 'here'
+  | 'hereClosed';
+
+const EXPLORE_PREVIEWS: readonly ExplorePreview[] = [
+  'route',
+  'clusters',
+  'nothingOpen',
+  'locationOff',
+  'selected',
+  'page',
+  'closingSoon',
+  'closed',
+  'newCafe',
+  'here',
+  'hereClosed',
+];
 
 export function previewExplore(param: string | undefined): ExplorePreview {
   if (getAppEnv() === 'prod') return 'default';
-  const states: ExplorePreview[] = ['selected', 'clusters', 'nothingOpen', 'locationOff'];
-  return states.find((state) => state === param) ?? 'default';
+  return EXPLORE_PREVIEWS.find((state) => state === param) ?? 'default';
+}
+
+/** Which invented moment a café page shows: the one the map was showing when it opened it. */
+export function previewScenario(param: string | undefined): ExploreScenario {
+  if (getAppEnv() === 'prod') return 'default';
+  return EXPLORE_SCENARIOS.find((scenario) => scenario === param) ?? 'default';
 }

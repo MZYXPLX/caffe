@@ -117,7 +117,16 @@ export type MapCafe = Cafe &
     challenge: boolean;
     /** The walk from where the customer is; null with location off. */
     walkMinutes: number | null;
+    /** Average stars from reviews, 1 to 5; null with no reviews. */
+    rating: number | null;
+    /** Reviews from verified visits. A café is ranked from 5 (see lib/cafe). */
+    reviews: number;
+    /** Its place per neighbourhood and in the city; null until it is ranked. */
+    rank: CafeRank | null;
   };
+
+/** "#2 in Gulberg · #14 in Lahore". Rank is never paid for. */
+export type CafeRank = { area: string; inArea: number; inCity: number };
 
 /** A neighbourhood's name, for the map zoomed out. */
 export type AreaName = Place & { name: string };
@@ -136,5 +145,69 @@ export type Explore = {
   areas: AreaName[];
 };
 
-/** Preview only: which invented moment Explore shows. */
-export type ExploreScenario = 'default' | 'nothingOpen' | 'locationOff';
+/**
+ * Preview only: which invented moment Explore shows. The café states (canvas 4b to 4f) move the
+ * clock or the customer: Grove closing soon, closed, new, or the customer standing in it.
+ */
+export type ExploreScenario =
+  | 'default'
+  | 'nothingOpen'
+  | 'locationOff'
+  | 'closingSoon'
+  | 'closed'
+  | 'newCafe'
+  | 'here'
+  | 'hereClosed';
+
+export const EXPLORE_SCENARIOS: readonly ExploreScenario[] = [
+  'default',
+  'nothingOpen',
+  'locationOff',
+  'closingSoon',
+  'closed',
+  'newCafe',
+  'here',
+  'hereClosed',
+];
+
+/** A review from a verified visit, as the café page shows it. */
+export type CafeReview = {
+  id: string;
+  name: string;
+  initials: string;
+  /** The verified visit the review belongs to (ISO). */
+  visitedAt: string;
+  /** Overall, 1 to 5. */
+  stars: number;
+  text: string;
+  /** The café's reply, if it wrote one. */
+  reply: string | null;
+};
+
+/** What the full café page adds to the map's facts (canvas 4e). */
+export type CafeDetails = {
+  description: string | null;
+  address: string;
+  /** Captions of marked placeholders, until the café supplies its own photos. */
+  photos: string[];
+  /** Opening hours by days, as the café gives them; `today` marks the row for today. */
+  week: { days: string; hours: string; today: boolean }[];
+  /** The café's own words, for example "6 punches = 1 standard drink". */
+  rewardText: string;
+  /** Average stars for each part; null until it has reviews. */
+  scores: { coffee: number; atmosphere: number; service: number } | null;
+  /** Review tags and how many reviews chose each. */
+  tags: { label: string; count: number }[];
+  /** The latest reviews, newest first. */
+  reviews: CafeReview[];
+};
+
+/** Everything the full café page shows: the café as the map knows it, the moment, and more. */
+export type CafePage = {
+  cafe: MapCafe;
+  /** Minutes after midnight, now. */
+  clock: number;
+  /** Where the customer is; null with location off. */
+  position: Place | null;
+  details: CafeDetails;
+};

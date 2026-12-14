@@ -1,5 +1,5 @@
 // The top of Explore: the bar, the headline and where you are, then the filters and the list and
-// locate buttons (canvas 3a).
+// locate buttons (canvas 3a). With a café's sheet up, only the bar (canvas 4a).
 import { Bell, Coffee, List, LocateFixed, LocateOff } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { FilterChip, Heading, Icon, Text } from '../ui';
 export function ExploreTop({
   sub,
   showHeadline,
+  compact = false,
   gutter,
   filters,
   located,
@@ -22,6 +23,8 @@ export function ExploreTop({
   sub: string | null;
   /** The largest text leaves the headline out, so the map keeps some room. */
   showHeadline: boolean;
+  /** Only the bar: the headline and filters make way for the café sheet. */
+  compact?: boolean;
   gutter: number;
   filters: Filters;
   located: boolean;
@@ -30,19 +33,24 @@ export function ExploreTop({
   onLocate: () => void;
   onNotifications: () => void;
 }) {
+  const bar = (
+    <View style={[styles.bar, { paddingLeft: gutter }]}>
+      <View style={styles.title}>
+        <Icon icon={Coffee} />
+        <Text variant="topBar" weight="regular" maxFontSizeMultiplier={explore.maxLabelScale}>
+          Explore cafés
+        </Text>
+      </View>
+      <IconButton label="Notifications" onPress={onNotifications}>
+        <Icon icon={Bell} />
+      </IconButton>
+    </View>
+  );
+  if (compact) return <View style={styles.top}>{bar}</View>;
+
   return (
     <View style={styles.top}>
-      <View style={[styles.bar, { paddingLeft: gutter }]}>
-        <View style={styles.title}>
-          <Icon icon={Coffee} />
-          <Text variant="topBar" weight="regular" maxFontSizeMultiplier={explore.maxLabelScale}>
-            Explore cafés
-          </Text>
-        </View>
-        <IconButton label="Notifications" onPress={onNotifications}>
-          <Icon icon={Bell} />
-        </IconButton>
-      </View>
+      {bar}
 
       <View style={[styles.headline, { paddingHorizontal: gutter }]}>
         {showHeadline ? <Heading style={styles.words}>Find your kind of coffee.</Heading> : null}

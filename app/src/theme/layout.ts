@@ -72,6 +72,8 @@ export const iconSize = {
   small: 16,
   /** The mark beside an error line (canvas sign-in "asked too soon"). */
   alert: 18,
+  /** Beside a line of small text: hours, rating, address (canvas café sheet and page). */
+  detail: 18,
 } as const;
 
 /** Icon stroke: a 1.5px outline set, Lucide style. */
@@ -138,9 +140,9 @@ export const sheet = {
 export const punchCup = {
   /** At most six cups to a row, so a 12-slot card shows as 6 and 6. */
   perRow: 6,
-  /** The mini row: 16 cups, 4 apart. */
-  mini: 16,
-  miniGap: 4,
+  /** The mini row: 14 cups, 3 apart (canvas MiniPunchRow). */
+  mini: 14,
+  miniGap: 3,
   /** Cup size in tiles of 56 and up, of 40 and up, and under 40. */
   large: 30,
   medium: 24,
@@ -240,4 +242,23 @@ export const explore = {
   /** From this text size the headline gives its room to the map. */
   headlineMaxScale: 1.5,
   cardMaxShare: 0.55,
+  /** The café sheet sits this far above the tab bar (canvas 4a). */
+  sheetGap: 8,
+  /** With large text the sheet grows to this share of the map, then scrolls. */
+  sheetMaxShare: 0.75,
+  /** The card over the map, and the route card (3b), sit this far above the tab bar. */
+  cardGap: 16,
+} as const;
+
+/** The full café page (canvas 4e). */
+export const cafePage = {
+  /** Photo placeholders, side by side; the next one peeks in from the right. */
+  photoWidth: 300,
+  photoHeight: 210,
+  /** Initials beside a review. */
+  avatar: 40,
+  /** The bars for coffee, atmosphere and service. */
+  scoreBar: 6,
+  scoreLabel: 90,
+  scoreValue: 28,
 } as const;
