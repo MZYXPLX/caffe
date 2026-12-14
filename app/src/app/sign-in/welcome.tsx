@@ -77,6 +77,7 @@ export default function SignInWelcomeScreen() {
   if (invited.status === 'error' || !invited.data) return <Redirect href={'/' as Href} />;
   const { card, xpEarned } = invited.data;
   const toStart = () => router.dismissTo('/' as Href);
+  const toExplore = () => router.dismissTo('/explore' as Href);
 
   return (
     <FormScreen
@@ -87,7 +88,7 @@ export default function SignInWelcomeScreen() {
           <Button
             variant="quiet"
             label="Explore cafés nearby"
-            onPress={toStart}
+            onPress={toExplore}
             testID="explore-cafes"
           />
         </View>
