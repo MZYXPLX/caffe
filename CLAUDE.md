@@ -209,26 +209,23 @@ Pink means you hold a card there, lime means the café counts toward an active c
 
 ### Navigation
 - **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
-- **Explore is a street (D57):** a flat street with one café at a time as the main content, standing large on one side, and the next three or four stepping back toward a far point, each smaller, quieter and closer together. No tilt: depth comes only from near and far. The focus café has a 164px hut, a filled label and its distance and direction ("350 m north-east") with a white arrow that turns with the compass. The glowing pink walking route is part of the ground grid: it walks the grid lines up the middle of the street and the cafés stand beside it. A route never touches a hut, on the street or on the map; it stops a grid step short of the café. There is no grey road. Swipe down for the next café, up to go back, tap above the focus café for the next one (D59 default). The count shows the place, "2 of 13".
-- **Explore order:** Nearest first (default) or Top ranked. With location off the street starts at the top-ranked café in Lahore, with no walk times, distances or arrows (D58 default).
-- **Explore filters:** Open now, My cards, Events. They dim cafés that do not match and the street skips them; the count follows the filter ("2 of 5 open").
-- **Show all:** a control in the Explore top bar turns the street into the map: huts slide to their real places, with clusters, labels and the route. Tapping a hut goes back to the street with that café in focus; "Back to street" returns to the café you left. The ranked list stays one tap away from the list icon.
+- **Explore filters:** Open now, My cards, Events.
 - **Leaderboard switch:** People, Communities, Challenges.
 - **Staff mode** has no tab bar and a burgundy band showing "Staff mode" and the café name.
-- **The café sheet** opens by tapping the focus hut on the street. Three heights on a 844px screen: peek (top at 584), half (top at 420) and full, which is the full café page. The street lifts so the focus hut stays visible above the sheet. Swipes that start on the sheet move the sheet, never the street.
+- **The café sheet** is a short peek, about 40% of the screen, with the map still visible above it. Swiping up opens the full café page.
 
 ### Motion (D56)
 The Motion board on the canvas lists every interaction with its token, interruption, haptic and reduced-motion version.
 - **Principles:** follow the finger one to one; everything can be interrupted; springs carry the flick speed; a press shows within one frame; hut, sheet and full page are one surface; calm, little overshoot, one main thing moving at a time; only position, scale and opacity animate; 60 fps on a mid-range Android phone, never below 30.
 - **Durations:** fast 120 ms, standard 240 ms, slow 400 ms, stagger 80 ms.
 - **Easing:** out `cubic-bezier(0.2, 0, 0, 1)` for arriving, in-out `(0.4, 0, 0.2, 1)` for moving, in `(0.4, 0, 1, 1)` for leaving, linear for time only (the pass timer).
-- **Springs (response, damping ratio):** sheet 0.38 s, 0.9; street 0.42 s, 0.86; camera 0.5 s, 1; page 0.36 s, 1; morph (Show all) 0.6 s, 1; snap (small controls) 0.26 s, 0.92.
-- **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop. Map momentum decays at 0.997 per ms; ends stretch (sheet 0.3, street 0.35, map 0.55 up to 64px).
+- **Springs (response, damping ratio):** sheet 0.38 s, 0.9; camera 0.5 s, 1; page 0.36 s, 1; snap (small controls) 0.26 s, 0.92.
+- **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop. Map momentum decays at 0.997 per ms; ends stretch (sheet 0.3, map 0.55 up to 64px).
 - **Set moments:** the route draws in 400 ms ease out; a punch lands at 240 ms per cup, 80 ms apart; XP counts up over 400 ms.
 - **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm), warning (refused scan, wrong code, expired pass). None on scrolling, swiping, panning or ordinary taps.
 - **Reduced motion:** cuts and 120 ms fades only; the route appears whole; the pass timer still runs.
 - **Never:** confetti, parallax, scroll-triggered animation, cursor effects, or a new accent colour for motion. Staff mode is faster and plainer: no stagger, no overshoot.
-- **Accessibility:** every hut has a spoken label, for example "Grove Coffee, your card, 4 min walk, north-east, open until 6 pm". Screen readers get Next café and Previous café actions.
+- **Accessibility:** every hut has a spoken label, for example "Grove Coffee, your card, 4 min walk, north-east, open until 6 pm".
 
 ### Copy
 - **Words:** café, punch card, punches, reward, check in, XP, challenge, season, leaderboard, community, event, going, organiser. Never "points" or "club" in app copy; a community's own name stays as written.

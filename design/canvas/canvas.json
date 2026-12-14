@@ -9,7 +9,7 @@
    "title": "4e Full café page",
    "w": 390,
    "x": 1880,
-   "y": 10000
+   "y": 7020
   },
   "CafeSheet.dc.html": {
    "h": 844,
@@ -18,7 +18,7 @@
    "title": "4a Café sheet: open",
    "w": 390,
    "x": 0,
-   "y": 10000
+   "y": 7020
   },
   "CafeSheetClosed.dc.html": {
    "h": 844,
@@ -27,7 +27,7 @@
    "title": "4c Café sheet: closed",
    "w": 390,
    "x": 940,
-   "y": 10000
+   "y": 7020
   },
   "CafeSheetClosingSoon.dc.html": {
    "h": 844,
@@ -36,7 +36,7 @@
    "title": "4b Café sheet: closing soon",
    "w": 390,
    "x": 470,
-   "y": 10000
+   "y": 7020
   },
   "CafeSheetHere.dc.html": {
    "h": 844,
@@ -45,7 +45,7 @@
    "title": "4f Café sheet: you're here",
    "w": 390,
    "x": 2350,
-   "y": 10000
+   "y": 7020
   },
   "CafeSheetNew.dc.html": {
    "h": 844,
@@ -54,7 +54,7 @@
    "title": "4d Café sheet: new café",
    "w": 390,
    "x": 1410,
-   "y": 10000
+   "y": 7020
   },
   "CardDetail.dc.html": {
    "h": 1240,
@@ -63,7 +63,7 @@
    "title": "8b Card detail",
    "w": 390,
    "x": 470,
-   "y": 15040
+   "y": 12060
   },
   "ChallengeDetail.dc.html": {
    "h": 844,
@@ -72,7 +72,7 @@
    "title": "9c Challenge detail",
    "w": 390,
    "x": 940,
-   "y": 16660
+   "y": 13680
   },
   "Challenges.dc.html": {
    "h": 844,
@@ -81,7 +81,7 @@
    "title": "9b Leaderboard: challenges",
    "w": 390,
    "x": 470,
-   "y": 16660
+   "y": 13680
   },
   "CheckInEvent.dc.html": {
    "h": 844,
@@ -90,7 +90,7 @@
    "title": "C5 Check in at an event: double punch and event XP",
    "w": 390,
    "x": 1830,
-   "y": 7780
+   "y": 4800
   },
   "CheckInExpired.dc.html": {
    "h": 844,
@@ -99,7 +99,7 @@
    "title": "7c Check in: expired code",
    "w": 390,
    "x": 940,
-   "y": 13820
+   "y": 10840
   },
   "CheckInPass.dc.html": {
    "h": 844,
@@ -108,7 +108,7 @@
    "title": "7a Check in: pass",
    "w": 390,
    "x": 0,
-   "y": 13820
+   "y": 10840
   },
   "CheckInSuccess.dc.html": {
    "h": 844,
@@ -117,7 +117,7 @@
    "title": "7b Check in: success",
    "w": 390,
    "x": 470,
-   "y": 13820
+   "y": 10840
   },
   "Club.dc.html": {
    "h": 844,
@@ -126,7 +126,7 @@
    "title": "9a Leaderboard: people",
    "w": 390,
    "x": 0,
-   "y": 16660
+   "y": 13680
   },
   "Communities.dc.html": {
    "h": 1100,
@@ -135,7 +135,7 @@
    "title": "C2a Communities tab: this week, yours, discover",
    "w": 390,
    "x": 1410,
-   "y": 5860
+   "y": 2880
   },
   "CommunitiesNew.dc.html": {
    "h": 1100,
@@ -144,7 +144,7 @@
    "title": "C2b Communities tab: new user, nothing joined",
    "w": 390,
    "x": 1880,
-   "y": 5860
+   "y": 2880
   },
   "CommunityMark.dc.html": {
    "h": 72,
@@ -161,7 +161,7 @@
    "title": "C3a Community page: visitor, Join",
    "w": 390,
    "x": 2350,
-   "y": 5860
+   "y": 2880
   },
   "CommunityPageJoined.dc.html": {
    "h": 1800,
@@ -170,7 +170,7 @@
    "title": "C3b Community page: joined, alerts on",
    "w": 390,
    "x": 2820,
-   "y": 5860
+   "y": 2880
   },
   "CommunityPageOrganiser.dc.html": {
    "h": 1800,
@@ -179,7 +179,7 @@
    "title": "C10b Community page: organiser view",
    "w": 390,
    "x": 3710,
-   "y": 7780
+   "y": 4800
   },
   "CommunityPageWelcome.dc.html": {
    "h": 1800,
@@ -188,7 +188,7 @@
    "title": "C9b Invite link: after the code, already joined",
    "w": 390,
    "x": 2770,
-   "y": 7780
+   "y": 4800
   },
   "Components.dc.html": {
    "h": 2640,
@@ -312,7 +312,7 @@
    "title": "C4a Event page: October read at Juniper",
    "w": 390,
    "x": 0,
-   "y": 7780
+   "y": 4800
   },
   "EventStates.dc.html": {
    "h": 620,
@@ -321,52 +321,52 @@
    "title": "C4b Event page: all seven RSVP button states",
    "w": 1280,
    "x": 470,
-   "y": 7780
+   "y": 4800
   },
   "Explore.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "3m1 Show all: map, nothing selected (was 3a)",
+   "title": "3a Explore: default",
    "w": 390,
-   "x": 0,
-   "y": 4600
+   "x": 470,
+   "y": 1240
   },
   "ExploreClusters.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "3m3 Show all: zoomed out, clusters (was 3c)",
+   "title": "3c Explore: zoomed out, clusters",
    "w": 390,
-   "x": 940,
-   "y": 4600
+   "x": 1410,
+   "y": 1240
   },
   "ExploreEvents.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "C1a Show all, Events on: Margin Notes tonight at Juniper, peek sheet",
+   "title": "C1a Explore, Events on: Margin Notes tonight at Juniper, peek sheet",
    "w": 390,
    "x": 0,
-   "y": 5860
+   "y": 2880
   },
   "ExploreEventsNone.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "C1c Show all, Events on: no events this week",
+   "title": "C1c Explore, Events on: no events this week",
    "w": 390,
    "x": 940,
-   "y": 5860
+   "y": 2880
   },
   "ExploreEventsTwo.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "C1b Show all, Events on: three events at Grove Coffee",
+   "title": "C1b Explore, Events on: three events at Grove Coffee",
    "w": 390,
    "x": 470,
-   "y": 5860
+   "y": 2880
   },
   "ExploreList.dc.html": {
    "h": 844,
@@ -375,96 +375,33 @@
    "title": "5a Explore: ranked list",
    "w": 390,
    "x": 0,
-   "y": 12140
+   "y": 9160
   },
   "ExploreLocationOff.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "3m5 Show all: location off (was 3e)",
+   "title": "3e Explore: location off",
    "w": 390,
-   "x": 1880,
-   "y": 4600
+   "x": 2350,
+   "y": 1240
   },
   "ExploreNothingOpen.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "3m4 Show all: nothing open nearby (was 3d)",
+   "title": "3d Explore: nothing open nearby",
    "w": 390,
-   "x": 1410,
-   "y": 4600
+   "x": 1880,
+   "y": 1240
   },
   "ExploreSelected.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "3m2 Show all: opened from the street, focus café and route (was 3b)",
-   "w": 390,
-   "x": 470,
-   "y": 4600
-  },
-  "ExploreStreet.dc.html": {
-   "h": 844,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3a Explore street: default, Grove in focus",
+   "title": "3b Explore: hut selected",
    "w": 390,
    "x": 940,
-   "y": 1240
-  },
-  "ExploreStreetEvents.dc.html": {
-   "h": 844,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3f Explore street: Events on",
-   "w": 390,
-   "x": 2820,
-   "y": 1240
-  },
-  "ExploreStreetFilter.dc.html": {
-   "h": 844,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3e Explore street: My cards on",
-   "w": 390,
-   "x": 2350,
-   "y": 1240
-  },
-  "ExploreStreetNoLocation.dc.html": {
-   "h": 844,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3g Explore street: location off (D58 default)",
-   "w": 390,
-   "x": 3290,
-   "y": 1240
-  },
-  "ExploreStreetNothing.dc.html": {
-   "h": 844,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3h Explore street: nothing open",
-   "w": 390,
-   "x": 3760,
-   "y": 1240
-  },
-  "ExploreStreetOrder.dc.html": {
-   "h": 844,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3d Explore street: order control open",
-   "w": 390,
-   "x": 1880,
-   "y": 1240
-  },
-  "ExploreStreetPeek.dc.html": {
-   "h": 844,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3b Explore street: focus tapped, sheet at peek",
-   "w": 390,
-   "x": 1410,
    "y": 1240
   },
   "Home.dc.html": {
@@ -482,7 +419,7 @@
    "page": "customer",
    "title": "2b Home: first day",
    "w": 390,
-   "x": 470,
+   "x": 2820,
    "y": 1240
   },
   "Hut.dc.html": {
@@ -500,7 +437,7 @@
    "title": "9e Leaderboard: communities, ranked by attendance",
    "w": 390,
    "x": 1880,
-   "y": 16660
+   "y": 13680
   },
   "LeaderboardSwitch.dc.html": {
    "h": 48,
@@ -551,7 +488,7 @@
    "y": 2980
   },
   "Motion.dc.html": {
-   "h": 8000,
+   "h": 7340,
    "page": "system",
    "title": "Motion",
    "w": 1440,
@@ -565,7 +502,7 @@
    "title": "10 Notifications",
    "w": 390,
    "x": 0,
-   "y": 17880
+   "y": 14900
   },
   "PastSeasons.dc.html": {
    "h": 844,
@@ -574,7 +511,7 @@
    "title": "9d Past seasons",
    "w": 390,
    "x": 1410,
-   "y": 16660
+   "y": 13680
   },
   "Profile.dc.html": {
    "h": 1400,
@@ -583,7 +520,7 @@
    "title": "11 Profile and settings",
    "w": 390,
    "x": 470,
-   "y": 17880
+   "y": 14900
   },
   "ProfileOwner.dc.html": {
    "h": 1560,
@@ -592,7 +529,7 @@
    "title": "11b Profile and settings · café owner, set up the counter",
    "w": 390,
    "x": 940,
-   "y": 17880
+   "y": 14900
   },
   "ProposeEvent.dc.html": {
    "h": 1840,
@@ -601,7 +538,7 @@
    "title": "C10a Organiser: propose an event",
    "w": 390,
    "x": 3240,
-   "y": 7780
+   "y": 4800
   },
   "PunchCups.dc.html": {
    "h": 120,
@@ -626,7 +563,7 @@
    "title": "8d Redeem",
    "w": 390,
    "x": 1410,
-   "y": 15040
+   "y": 12060
   },
   "Reviews.dc.html": {
    "h": 1300,
@@ -635,7 +572,7 @@
    "title": "6a All reviews",
    "w": 390,
    "x": 1410,
-   "y": 12140
+   "y": 9160
   },
   "RewardReady.dc.html": {
    "h": 844,
@@ -644,7 +581,7 @@
    "title": "8c Reward ready",
    "w": 390,
    "x": 940,
-   "y": 15040
+   "y": 12060
   },
   "SearchEmpty.dc.html": {
    "h": 844,
@@ -653,7 +590,7 @@
    "title": "5c Search: no results",
    "w": 390,
    "x": 940,
-   "y": 12140
+   "y": 9160
   },
   "SearchResults.dc.html": {
    "h": 844,
@@ -662,25 +599,7 @@
    "title": "5b Search results",
    "w": 390,
    "x": 470,
-   "y": 12140
-  },
-  "ShowAllClose.dc.html": {
-   "h": 1320,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3j Show all: map back to street, storyboard",
-   "w": 1840,
-   "x": 3840,
-   "y": 2900
-  },
-  "ShowAllOpen.dc.html": {
-   "h": 1320,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3i Show all: street to map, storyboard",
-   "w": 1840,
-   "x": 1920,
-   "y": 2900
+   "y": 9160
   },
   "SignInCode.dc.html": {
    "h": 844,
@@ -716,7 +635,7 @@
    "title": "C9a Invite link: sign in to join Margin Notes",
    "w": 390,
    "x": 2300,
-   "y": 7780
+   "y": 4800
   },
   "SignInLanding.dc.html": {
    "h": 844,
@@ -916,23 +835,6 @@
    "x": 3250,
    "y": 2656
   },
-  "StreetGuide.dc.html": {
-   "h": 2320,
-   "page": "map",
-   "title": "How the street behaves",
-   "w": 1440,
-   "x": 1520,
-   "y": 0
-  },
-  "StreetNext.dc.html": {
-   "h": 1320,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3c Explore street: moving to the next café, storyboard (D59 default)",
-   "w": 1840,
-   "x": 0,
-   "y": 2900
-  },
   "TabBar.dc.html": {
    "h": 84,
    "page": "system",
@@ -948,7 +850,7 @@
    "title": "8a Wallet: all punch cards",
    "w": 390,
    "x": 0,
-   "y": 15040
+   "y": 12060
   },
   "WriteReview.dc.html": {
    "h": 1100,
@@ -957,7 +859,7 @@
    "title": "6b Write a review",
    "w": 390,
    "x": 1880,
-   "y": 12140
+   "y": 9160
   },
   "ExploreTest1.dc.html": {
    "h": 844,
@@ -1022,10 +924,6 @@
   "blocksTitle",
   "r1",
   "r2",
-  "d59Note",
-  "d58Note",
-  "streetRow",
-  "showAllRow",
   "commTitle",
   "r3",
   "r4",
@@ -1056,7 +954,7 @@
    "text": "C Communities and events",
    "w": 240,
    "x": 0,
-   "y": 5600
+   "y": 2620
   },
   "counterTitle": {
    "kind": "title1",
@@ -1066,22 +964,6 @@
    "w": 240,
    "x": 0,
    "y": -260
-  },
-  "d58Note": {
-   "fill": "orange",
-   "page": "customer",
-   "text": "D58 default, for the owner to confirm: with location off, the street starts at the top-ranked café in Lahore and runs in ranked order.",
-   "w": 300,
-   "x": 3290,
-   "y": 2124
-  },
-  "d59Note": {
-   "fill": "orange",
-   "page": "customer",
-   "text": "D59 default, for the owner to confirm: swipe down brings the next café, swipe up goes back. The other choice is swipe up for next, like a feed. See 3c.",
-   "w": 300,
-   "x": 940,
-   "y": 2124
   },
   "problemTitle": {
    "kind": "title1",
@@ -1103,9 +985,9 @@
   },
   "r2": {
    "kind": "title1",
-   "maxW": 4150,
+   "maxW": 3210,
    "page": "customer",
-   "text": "2 Home and 3 Explore street",
+   "text": "2 Home and 3 Explore map",
    "w": 240,
    "x": 0,
    "y": 980
@@ -1117,7 +999,7 @@
    "text": "4 Café sheet and full café page",
    "w": 240,
    "x": 0,
-   "y": 9740
+   "y": 6760
   },
   "r4": {
    "kind": "title1",
@@ -1126,7 +1008,7 @@
    "text": "5 List and search, 6 Reviews",
    "w": 240,
    "x": 0,
-   "y": 11880
+   "y": 8900
   },
   "r5": {
    "kind": "title1",
@@ -1135,7 +1017,7 @@
    "text": "7 Check in",
    "w": 240,
    "x": 0,
-   "y": 13560
+   "y": 10580
   },
   "r6": {
    "kind": "title1",
@@ -1144,7 +1026,7 @@
    "text": "8 Wallet",
    "w": 240,
    "x": 0,
-   "y": 14780
+   "y": 11800
   },
   "r7": {
    "kind": "title1",
@@ -1153,7 +1035,7 @@
    "text": "9 Leaderboard",
    "w": 240,
    "x": 0,
-   "y": 16400
+   "y": 13420
   },
   "r8": {
    "kind": "title1",
@@ -1162,7 +1044,7 @@
    "text": "10 Notifications and 11 Profile",
    "w": 240,
    "x": 0,
-   "y": 17620
+   "y": 14640
   },
   "scanTitle": {
    "kind": "title1",
@@ -1173,15 +1055,6 @@
    "x": 0,
    "y": 1172
   },
-  "showAllRow": {
-   "kind": "title1",
-   "maxW": 2270,
-   "page": "customer",
-   "text": "3 Show all: the map",
-   "w": 240,
-   "x": 0,
-   "y": 4360
-  },
   "staffTitle": {
    "kind": "title1",
    "maxW": 8000,
@@ -1190,15 +1063,6 @@
    "w": 240,
    "x": 0,
    "y": -520
-  },
-  "streetRow": {
-   "kind": "title1",
-   "maxW": 5680,
-   "page": "customer",
-   "text": "3 Moving along the street, and Show all",
-   "w": 240,
-   "x": 0,
-   "y": 2660
   },
   "sysTitle": {
    "kind": "title1",
@@ -1316,17 +1180,6 @@
   "StaffAddResult.dc.html",
   "StaffAddResults.dc.html",
   "ProfileOwner.dc.html",
-  "ExploreStreet.dc.html",
-  "ExploreStreetPeek.dc.html",
-  "ExploreStreetOrder.dc.html",
-  "ExploreStreetFilter.dc.html",
-  "ExploreStreetEvents.dc.html",
-  "ExploreStreetNoLocation.dc.html",
-  "ExploreStreetNothing.dc.html",
-  "StreetNext.dc.html",
-  "ShowAllOpen.dc.html",
-  "ShowAllClose.dc.html",
-  "StreetGuide.dc.html",
   "Motion.dc.html",
   "ExploreTest1.dc.html",
   "ExploreTest2.dc.html",
