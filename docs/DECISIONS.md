@@ -39,6 +39,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
+| D55 | Closing soon | A café shows "Closing soon" (caution colour) from 30 minutes before it closes. No rule set it; board 4b draws a café 25 minutes from closing. Built in S1 step 4. | S1 owner check |
 | D42 | Production app id | Not chosen. Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging` as placeholders. The production id is permanent once uploaded to Google Play, so choose it (ideally from the owned domain) before the first Play upload | M6 |
 | D25 | Map | Stylised isometric layout built from real coordinates; walk times from a routing service | M7 |
 | D26 | Café pricing | Free for the first cohort; no billing in Phase 1 | Pilot |
