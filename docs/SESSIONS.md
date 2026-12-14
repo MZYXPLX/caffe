@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 14 Dec 2026 · Claude Code · designer (canvas), UX laws fixes
+Changed: Canvas `1797283023-a43a`. New test 8 and 8b on the tests page: test 7 with the 20 UX laws fixes. The owner then had all but the burgundy card button applied to `Explore` (3a to 3f, C1a to C1c, café sheets): no headline (header 184px, taller map), a hint "Swipe down for cafés further away" after swiping up at the nearest café, and swiping the card up opens the full café page. A tap still raises the peek, as the owner decided earlier. Map guide, Motion board (two new rows), `CLAUDE.md` and the spec updated.
+Decided: Owner: apply the test 8 fixes except the main button in the card.
+Next: PM reviews PR #19. Stopped after the commit adding this entry.
+
 ## 14 Dec 2026 · Claude Code · designer (canvas), map redraw
 Changed: Canvas `1797281360-f973`. `Explore.dc.html` is now the scroll-up map (from test 7) with states default, nothing, nolocation, events, eventsTwo, eventsNone and props focus, width, height, card, sheet. 3a default, 3b Lantern in focus, 3d nothing open, 3e location off, new 3f at 360px (three columns of cafés, list button moved to the top bar, `TabBar` takes a width); 3c clusters removed. C1a to C1c (`ExploreEvents`) and the café sheets 4a to 4f now sit on the same map; Route opens Google Maps on the sheet, café page and card detail. Map guide and Motion board updated (pan, pinch, zoom, clusters and the drawn route gone). `CLAUDE.md` and the spec: Route, Explore map, filters, café sheet, pink token, map motion and reduced motion.
 Decided: Owner, via the PM: tapping the café in focus raises the sheet at peek and swiping up opens the full page; filtered-out cafés are not on the map; with location off the best ranked café is at the front; Route opens Google Maps. The 20-laws fixes are not applied (owner's call).

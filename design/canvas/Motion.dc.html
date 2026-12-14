@@ -19,7 +19,7 @@ body{margin:0;background:#090C10}
 .mt tbody th{color:#F3F5F6;font-weight:600}
 </style>
 </helmet>
-<div style="width: 1440px; height: 7400px; box-sizing: border-box; padding: 72px 80px 96px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px;">
+<div style="width: 1440px; height: 7520px; box-sizing: border-box; padding: 72px 80px 96px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px;">
   <header style="display: flex; flex-direction: column; gap: 10px; max-width: 960px;">
     <span style="font-size: 14px; color: #8B96A0;">Caffe · motion</span>
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 56px; line-height: 64px;">Motion</h1>
@@ -207,6 +207,7 @@ body{margin:0;background:#090C10}
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
           <tr><th scope="row">Open to peek</th><td>Tap the café in focus or its card</td><td>Sheet rises from below the screen to peek, about 40% of the screen, with the map still in view</td><td>sheet spring</td><td>A tap on the map while it rises sends it back down</td><td>Light</td><td>Appears with a 120 ms fade</td></tr>
+          <tr><th scope="row">Card to full page</th><td>Swipe the café card up</td><td>The card rises straight to the full café page, skipping peek</td><td>sheet spring, carries the flick speed</td><td>Dragging down reverses</td><td>None</td><td>Cut</td></tr>
           <tr><th scope="row">Drag</th><td>Drag the sheet</td><td>Follows the finger one to one between peek and the full page</td><td>none while dragging</td><td>Grab it at any moment, also mid-spring</td><td>None</td><td>Same, then snaps with no spring</td></tr>
           <tr><th scope="row">Let go</th><td>Finger up</td><td>Faster than 500 px/s: one stop in that direction. Slower: past 40% of the gap goes on, else returns</td><td>sheet spring, carries the flick speed</td><td>Grab again at any moment</td><td>None</td><td>Cut to the stop</td></tr>
           <tr><th scope="row">To full page</th><td>Reaching full</td><td>Surface widens from 358 to 390px. Page background and header fade in over the last 40% of the way to full</td><td>sheet spring</td><td>Dragging down reverses</td><td>None</td><td>Cut</td></tr>
@@ -224,6 +225,7 @@ body{margin:0;background:#090C10}
           <tr><th scope="row">Scroll up the map</th><td>Drag down or up</td><td>Cafés move one row per 96px of finger, one to one. Only up and down: no sideways pan, no pinch, no zoom</td><td>none while dragging</td><td>A touch stops a settling map where it is</td><td>None</td><td>Same</td></tr>
           <tr><th scope="row">Let go</th><td>Finger up</td><td>Settles on one café in the front row. Faster than 500 px/s moves at least one café; a fast flick carries up to three</td><td>camera spring, carries the flick speed</td><td>Grab again at any moment</td><td>None</td><td>Cut to the café</td></tr>
           <tr><th scope="row">Ends</th><td>Drag past the nearest or furthest café</td><td>Moves at 35% of the finger, at most half a row, then springs back</td><td>camera spring</td><td>Not applicable</td><td>None</td><td>No stretch</td></tr>
+          <tr><th scope="row">Wrong way hint</th><td>Swipe up at the nearest café</td><td>With the stretch, a hint fades in at the top of the map: "Swipe down for cafés further away". It fades out once the map moves on</td><td>standard, out</td><td>Moving on removes it at once</td><td>None</td><td>Same, no stretch</td></tr>
           <tr><th scope="row">Focus moves</th><td>A new café reaches the front</td><td>Its ring and filled label come up as the old ones go to 50%; the card text changes</td><td>fast, out</td><td>Follows the map</td><td>None</td><td>Cut</td></tr>
           <tr><th scope="row">Tap another café</th><td>Tap a café that is not in focus</td><td>The map moves until that café is at the front</td><td>camera spring</td><td>A drag takes over</td><td>None</td><td>Cut</td></tr>
           <tr><th scope="row">Filter</th><td>Open now, My cards or Events</td><td>Cafés that do not match fade out, then the rest close up in the same order</td><td>fast, in; then camera spring</td><td>A second tap reverses from where it is</td><td>Light</td><td>120 ms cross-fade</td></tr>
@@ -335,7 +337,7 @@ body{margin:0;background:#090C10}
   </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7520}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
