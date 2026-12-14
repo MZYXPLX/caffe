@@ -2,130 +2,466 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Explore, Show all map</title>
+<title>Explore map</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
-<style>body{margin:0}button{font:inherit;color:inherit}</style>
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
 </helmet>
-<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+<div style="position: relative; width: {{W}}px; height: {{H}}px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <!-- The map: only cafés, one per row, scrolls up the map only. Cafés a filter leaves out are not on the map. -->
+  <div aria-label="{{regionLabel}}" role="region" style="position: absolute; left: 0; top: 184px; width: {{W}}px; height: {{mapH}}px; overflow: hidden; touch-action: none; cursor: grab;" onPointerDown="{{onDown}}" onPointerMove="{{onMove}}" onPointerUp="{{onUp}}" onPointerCancel="{{onUp}}" onWheel="{{onWheel}}">
+    <svg width="{{W}}" height="{{mapH}}" viewBox="{{viewBox}}" style="position: absolute; inset: 0;" aria-hidden="true">
+      <defs>
+        <pattern id="exgrid" width="96" height="48" patternUnits="userSpaceOnUse" patternTransform="{{gridShift}}">
+          <path d="M0 24L48 0L96 24L48 48Z" fill="none" stroke="#384048" stroke-opacity="0.6" stroke-width="1"></path>
+        </pattern>
+      </defs>
+      <rect width="{{W}}" height="{{mapH}}" fill="url(#exgrid)"></rect>
+      <g fill="#161C22" stroke="#384048" stroke-opacity="0.5" stroke-width="1">
+        <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+          <polygon points="{{t.points}}"></polygon>
+        </sc-for>
+      </g>
+    </svg>
+    <sc-for list="{{huts}}" as="h" hint-placeholder-count="4">
+      <div style="{{h.style}}">
+        <dc-import name="Hut" tone="{{h.tone}}" state="{{h.state}}" selected="{{h.selected}}" width="96" hint-size="96px,101px"></dc-import>
+      </div>
+    </sc-for>
+    <sc-for list="{{labels}}" as="l" hint-placeholder-count="4">
+      <div style="{{l.style}}"><sc-if value="{{l.diamond}}" hint-placeholder-val="{{false}}"><span style="{{l.diamondStyle}}"></span></sc-if>{{l.text}}</div>
+    </sc-for>
+    <!-- Events on: community marks on a 12px white stem above each host hut -->
+    <sc-for list="{{stems}}" as="s" hint-placeholder-count="0">
+      <span aria-hidden="true" style="{{s.style}}"></span>
+    </sc-for>
+    <sc-for list="{{marks}}" as="m" hint-placeholder-count="0">
+      <a href="EventPage.dc.html" aria-label="{{m.aria}}" style="{{m.style}}">
+        <sc-if value="{{m.isMark}}" hint-placeholder-val="{{true}}"><dc-import name="CommunityMark" initials="{{m.initials}}" size="32" dim="{{m.dim}}" hint-size="32px,32px"></dc-import></sc-if>
+        <sc-if value="{{m.isMore}}" hint-placeholder-val="{{false}}"><span style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 10px; border: 1px solid #384048; background: #090C10; color: #F3F5F6; display: flex; align-items: center; justify-content: center; font-size: 13px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">{{m.text}}</span></sc-if>
+      </a>
+    </sc-for>
+    <sc-for list="{{taps}}" as="b" hint-placeholder-count="0">
+      <button type="button" aria-label="{{b.aria}}" onClick="{{b.go}}" style="{{b.style}}"></button>
+    </sc-for>
+    <sc-if value="{{hasFocusLink}}" hint-placeholder-val="{{true}}">
+      <a href="CafeSheet.dc.html" aria-label="{{focusAria}}" onClick="{{guardLink}}" style="{{focusLinkStyle}}"></a>
+    </sc-if>
+    <sc-if value="{{showHint}}" hint-placeholder-val="{{false}}">
+      <div role="status" style="position: absolute; left: 50%; top: 12px; transform: translateX(-50%); white-space: nowrap; padding: 10px 14px; background: #242C31; border: 1px solid #384048; border-radius: 16px; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: #F3F5F6; pointer-events: none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"></path></svg>
+        Swipe down for cafés further away
+      </div>
+    </sc-if>
+    <sc-if value="{{noLocation}}" hint-placeholder-val="{{false}}">
+      <div style="position: absolute; left: 16px; right: 16px; top: 8px; box-sizing: border-box; padding: 8px 8px 8px 16px; background: #161C22; border: 1px solid #384048; border-radius: 16px; display: flex; align-items: center; gap: 12px;">
+        <span style="flex: 1; min-width: 0; font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">Location is off.</span> Best ranked first, no walk times.</span>
+        <button type="button" style="min-height: 48px; flex-shrink: 0; padding: 0 16px; border: 1px solid #962D4F; border-radius: 16px; background: #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Turn on</button>
+      </div>
+    </sc-if>
+    <button type="button" aria-label="Next café, further up the map" onClick="{{goNext}}" style="position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); opacity: 0;"></button>
+    <button type="button" aria-label="Previous café, nearer" onClick="{{goPrev}}" style="position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); opacity: 0;"></button>
+  </div>
 
-  <header style="position: absolute; left: 20px; right: 8px; top: 44px; height: 48px; display: flex; align-items: center; justify-content: space-between;">
-    <div style="display: flex; align-items: center; gap: 10px;">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><path d="M6 2v2M10 2v2M14 2v2"></path></svg>
-      <span style="font-size: 18px; line-height: 24px;">Explore cafés</span>
+  <header style="position: absolute; left: 0; top: 0; width: {{W}}px; height: 184px; background: #090C10;">
+    <div style="position: absolute; left: {{g}}px; right: 8px; top: 44px; height: 48px; display: flex; align-items: center; justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><path d="M6 2v2M10 2v2M14 2v2"></path></svg>
+        <span style="font-size: 18px; line-height: 24px;">Explore cafés</span>
+      </div>
+      <div style="display: flex; align-items: center;">
+        <a href="{{listHref}}" aria-label="{{listLabel}}" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+        </a>
+        <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+        </a>
+      </div>
     </div>
-    <div style="display: flex; align-items: center;">
-      <a href="ExploreStreet.dc.html" style="height: 48px; display: flex; align-items: center; text-decoration: none;">
-        <span style="height: 40px; box-sizing: border-box; padding: 0 12px; margin-right: 4px; display: flex; align-items: center; gap: 8px; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 14px; font-weight: 600; white-space: nowrap;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21 9 3M19 21 15 3M12 6v2M12 11v2M12 16v3"></path></svg>
-          Back to street
-        </span>
-      </a>
-      <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
-      </a>
+    <p style="position: absolute; left: {{g}}px; right: {{g}}px; top: 96px; margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">{{sub}}</p>
+    <div style="position: absolute; left: {{g}}px; right: 8px; top: 128px; display: flex; align-items: center; gap: 8px;">
+      <a href="{{openHref}}" aria-label="Open now" aria-pressed="{{openOn}}" role="button" style="min-height: 48px; display: flex; align-items: center; text-decoration: none;"><span style="{{openChip}}">Open now</span></a>
+      <button type="button" aria-pressed="false" style="min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer;"><span style="{{chipOff}}">My cards</span></button>
+      <a href="{{eventsHref}}" aria-label="Events" aria-pressed="{{eventsOn}}" role="button" style="min-height: 48px; display: flex; align-items: center; text-decoration: none;"><span style="{{eventsChip}}">Events</span></a>
+      <div style="flex: 1;"></div>
+      <button type="button" aria-label="{{locateLabel}}" onClick="{{goFirst}}" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 16px; cursor: pointer;">
+        <sc-if value="{{hasLocation}}" hint-placeholder-val="{{true}}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+        </sc-if>
+        <sc-if value="{{noLocation}}" hint-placeholder-val="{{false}}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4 4l16 16"></path></svg>
+        </sc-if>
+      </button>
     </div>
   </header>
 
-  <div style="position: absolute; left: 20px; right: 20px; top: 144px; height: 48px; display: flex; align-items: center;">
-    <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">{{sub}}</p>
-  </div>
+  <sc-if value="{{showCard}}" hint-placeholder-val="{{true}}">
+    <section aria-label="{{cardLabel}}" aria-live="polite" onPointerDown="{{cardDown}}" onPointerUp="{{cardUp}}" style="position: absolute; left: 16px; right: 16px; bottom: 100px; box-sizing: border-box; padding: 10px 20px 18px; background: #161C22; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: {{cardGap}}px;">
+      <div style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #384048; margin-bottom: {{handleGap}}px;"></div>
 
-  <div style="position: absolute; left: 20px; right: 8px; top: 96px; height: 48px; display: flex; align-items: center; gap: 8px;">
-    <button type="button" aria-pressed="true" style="min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer;"><span style="display: block; padding: 10px 12px; border-radius: 10px; background: #F3F5F6; color: #090C10; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap;">Open now</span></button>
-    <button type="button" aria-pressed="false" style="min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer;"><span style="display: block; padding: 10px 12px; border-radius: 10px; background: #242C31; color: #F3F5F6; font-size: 13px; line-height: 18px; white-space: nowrap;">My cards</span></button>
-    <a href="ExploreEvents.dc.html" aria-label="Events, show events on the map" style="min-height: 48px; display: flex; align-items: center; text-decoration: none;"><span style="display: block; padding: 10px 12px; border-radius: 10px; background: #242C31; color: #F3F5F6; font-size: 13px; line-height: 18px; white-space: nowrap;">Events</span></a>
-    <div style="flex: 1;"></div>
-    <a href="ExploreList.dc.html" aria-label="Show as a ranked list" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
-    </a>
-    <button type="button" aria-label="{{locateLabel}}" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 16px; cursor: pointer;">
-      <sc-if value="{{hasLocation}}" hint-placeholder-val="{{true}}">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
-      </sc-if>
-      <sc-if value="{{noLocation}}" hint-placeholder-val="{{false}}">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4 4l16 16"></path></svg>
-      </sc-if>
-    </button>
-  </div>
-
-  <div style="position: absolute; left: 0; top: 196px; width: 390px; height: 420px;">
-    <dc-import name="Map" state="{{state}}" hint-size="390px,420px"></dc-import>
-  </div>
-
-  <section aria-label="Café details" style="position: absolute; left: 16px; right: 16px; bottom: 100px; box-sizing: border-box; padding: 10px 20px 18px; background: #161C22; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 6px;">
-    <div style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #384048; margin-bottom: 8px;"></div>
-
-    <sc-if value="{{isSelected}}" hint-placeholder-val="{{true}}">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Grove Coffee</h2>
-        <a href="CafeSheet.dc.html" aria-label="Open Grove Coffee" style="width: 48px; height: 48px; margin-right: -12px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7ABF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg>
+      <!-- The café in focus. Tap it, or the café on the map: the sheet rises to peek. Swipe the card up: the full café page. -->
+      <sc-if value="{{isCafe}}" hint-placeholder-val="{{true}}">
+        <a href="CafePage.dc.html" data-page="1" aria-hidden="true" tabindex="-1" style="display: none;"></a>
+        <a href="CafeSheet.dc.html" aria-label="{{focusAria}}" onClick="{{guardCard}}" style="display: flex; flex-direction: column; gap: 6px; color: #F3F5F6; text-decoration: none;">
+          <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px;">
+            <span style="font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">{{f.name}}</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m18 15-6-6-6 6"></path></svg>
+          </span>
+          <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">{{f.meta}}</span>
+          <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: {{f.accent}};">{{f.note}}</span>
         </a>
-      </div>
-      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">4 min walk · Open until 6 pm · 6-punch card</p>
-      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #F3F5F6;">Tap any café to bring it to the front of the street.</p>
-    </sc-if>
+      </sc-if>
 
-    <sc-if value="{{isDefault}}" hint-placeholder-val="{{false}}">
-      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">3 cafés within a 15 min walk</h2>
-      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Tap a café to bring it to the front of the street. Pink means you already hold a punch card there.</p>
-    </sc-if>
+      <sc-if value="{{isNothing}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"></path></svg>
+          <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Nothing is open nearby</h2>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Every café within a 20 min walk has closed for the night. Grove Coffee opens first, at 7:30 am.</p>
+        <a href="Explore.dc.html" style="margin-top: 4px; min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Show closed cafés too</a>
+      </sc-if>
 
-    <sc-if value="{{isClusters}}" hint-placeholder-val="{{false}}">
-      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">13 cafés in view</h2>
-      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Nearby cafés are grouped at this zoom. Pinch in, or tap a group to zoom to it.</p>
-    </sc-if>
+      <sc-if value="{{isTonight}}" hint-placeholder-val="{{false}}">
+        <a href="EventPage.dc.html" style="display: flex; align-items: center; gap: 12px; color: #F3F5F6; text-decoration: none;">
+          <dc-import name="CommunityMark" initials="MN" size="40" hint-size="40px,40px"></dc-import>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
+            <span style="font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Margin Notes at Juniper</span>
+            <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Book circle · tonight 9 to 11 pm</span>
+          </span>
+        </a>
+        <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">
+          <span>14 of 20 going</span>
+          <span style="color: #74E4DF;">Juniper · 7 min walk</span>
+        </div>
+        <span role="img" aria-label="14 of 20 places taken" style="display: block; height: 4px; border-radius: 2px; background: #384048; overflow: hidden;"><span style="display: block; width: 70%; height: 100%; background: #F3F5F6;"></span></span>
+        <a href="EventPage.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">Going</a>
+      </sc-if>
 
-    <sc-if value="{{isNothing}}" hint-placeholder-val="{{false}}">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"></path></svg>
-        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Nothing is open nearby</h2>
-      </div>
-      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Every café within a 20 min walk has closed for the night. Grove opens first, at 7:30 am.</p>
-      <button type="button" style="margin-top: 8px; min-height: 48px; border: 1px solid #384048; background: transparent; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; cursor: pointer;">Show open cafés across Lahore</button>
-    </sc-if>
+      <sc-if value="{{isTwo}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; flex-direction: column;">
+          <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">3 events at Grove Coffee tonight</h2>
+          <span style="font-size: 14px; line-height: 20px; color: #74E4DF;">Grove Coffee · 4 min walk</span>
+        </div>
+        <a href="EventPage.dc.html" style="min-height: 56px; display: flex; align-items: center; gap: 12px; color: #F3F5F6; text-decoration: none;">
+          <dc-import name="CommunityMark" initials="OV" size="40" hint-size="40px,40px"></dc-import>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
+            <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Open Verse</span>
+            <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">Poetry · 7 to 9 pm</span>
+          </span>
+          <span style="font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">11 going</span>
+        </a>
+        <a href="EventPage.dc.html" style="min-height: 56px; display: flex; align-items: center; gap: 12px; color: #F3F5F6; text-decoration: none;">
+          <dc-import name="CommunityMark" initials="SD" size="40" hint-size="40px,40px"></dc-import>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
+            <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Second Draft</span>
+            <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">Writing · 8 to 10 pm</span>
+          </span>
+          <span style="font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">9 of 12</span>
+        </a>
+        <a href="Communities.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Show all 3 events</a>
+      </sc-if>
 
-    <sc-if value="{{noLocation}}" hint-placeholder-val="{{false}}">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"></path><path d="M12.5 21.8a1 1 0 0 1-1 0C9.5 20.2 4 15 4 10a8 8 0 0 1 1.2-4.2"></path><path d="M8.3 3a8 8 0 0 1 11.7 7c0 1.6-.6 3.3-1.4 4.8"></path></svg>
-        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Location is off</h2>
-      </div>
-      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Turn it on to see walk times and the route to each café. Until then, you are browsing Gulberg III.</p>
-      <button type="button" style="margin-top: 8px; min-height: 56px; background: #962D4F; border: 1px solid #962D4F; border-radius: 16px; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Turn on location</button>
-    </sc-if>
-  </section>
+      <sc-if value="{{isNone}}" hint-placeholder-val="{{false}}">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+          <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">No events near you this week</h2>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Follow a community to hear first.</p>
+        <a href="Communities.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Browse communities</a>
+      </sc-if>
+    </section>
+  </sc-if>
 
   <div style="position: absolute; left: 0; bottom: 0;">
-    <dc-import name="TabBar" active="explore" hint-size="390px,84px"></dc-import>
+    <dc-import name="TabBar" active="explore" width="{{W}}" hint-size="390px,84px"></dc-import>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["default","selected","clusters","nothing","nolocation"],"default":"default"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["default","nothing","nolocation","events","eventsTwo","eventsNone"],"default":"default"},"focus":{"editor":"int","min":0,"max":9,"default":0},"width":{"editor":"int","min":320,"max":430,"default":390},"height":{"editor":"int","min":640,"max":932,"default":844},"card":{"editor":"boolean","default":true},"sheet":{"editor":"boolean","default":false},"hint":{"editor":"boolean","default":false},"reducedMotion":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  renderVals() {
-    const st = this.props.state ?? 'default';
-    const subs = {
-      default: 'Gulberg III · 13 cafés',
-      selected: 'Gulberg III · 13 cafés',
-      clusters: 'Lahore · 13 cafés in view',
-      nothing: 'Gulberg III · 3:10 am',
-      nolocation: 'Gulberg III · location is off'
+  allCafes() {
+    return [
+      { id: 'grove', name: 'Grove Coffee', tone: 'pink', st: 'open', rank: 2, walk: '4 min', hours: 'Open until 6 pm', note: '2 more for your reward', accent: '#FF7ABF', diamond: true },
+      { id: 'juniper', name: 'Juniper', tone: 'cyan', st: 'open', rank: 4, walk: '7 min', hours: 'Open until 10 pm', note: '4.3 · #4 in Gulberg', accent: '#74E4DF' },
+      { id: 'lantern', name: 'Lantern', tone: 'pink', st: 'reward', rank: 3, walk: '9 min', hours: 'Open until 11 pm', note: 'Reward ready', accent: '#FF7ABF' },
+      { id: 'saltbox', name: 'Saltbox', tone: 'cyan', st: 'closed', rank: 6, walk: '10 min', hours: 'Closed · opens 8 am', note: '4.1 · #6 in Gulberg', accent: '#74E4DF' },
+      { id: 'nightjar', name: 'Nightjar', tone: 'lime', st: 'open', rank: 5, walk: '12 min', hours: 'Open until 1 am', note: 'Counts toward your Late shift challenge', accent: '#DAF77F' },
+      { id: 'oakline', name: 'Oakline', tone: 'pink', st: 'open', rank: 1, walk: '14 min', hours: 'Open until 11 pm', note: '7 more for your reward', accent: '#FF7ABF' },
+      { id: 'fernhouse', name: 'Fernhouse', tone: 'cyan', st: 'open', rank: 7, walk: '16 min', hours: 'Open until 9 pm', note: '4.0 · #7 in Gulberg', accent: '#74E4DF' },
+      { id: 'tiller', name: 'Tiller', tone: 'cyan', st: 'open', rank: 8, walk: '18 min', hours: 'Open until 10 pm', note: '3.9 · #8 in Gulberg', accent: '#74E4DF' },
+      { id: 'sable', name: 'Sable', tone: 'lime', st: 'open', rank: 9, walk: '19 min', hours: 'Open until midnight', note: 'Counts toward your Late shift challenge', accent: '#DAF77F' },
+      { id: 'marigold', name: 'Marigold', tone: 'cyan', st: 'open', rank: 10, walk: '21 min', hours: 'Open until 9 pm', note: '3.8 · #10 in Gulberg', accent: '#74E4DF' }
+    ];
+  }
+  mode() { return this.props.state ?? 'default'; }
+  // Events on: only cafés hosting an event this week stay on the map. Their label shows the next event time.
+  eventsAt() {
+    const m = this.mode();
+    if (m === 'events') return {
+      juniper: { when: '9 pm', marks: [{ initials: 'MN', dim: false, aria: 'Margin Notes at Juniper, tonight' }] },
+      nightjar: { when: 'Tue', marks: [{ initials: 'TB', dim: true, aria: 'Tuesday Boards at Nightjar, Tuesday' }] }
     };
+    if (m === 'eventsTwo') return {
+      grove: { when: '7 pm', marks: [{ initials: 'OV', dim: false, aria: 'Open Verse at Grove Coffee, tonight' }, { initials: 'SD', dim: false, aria: 'Second Draft at Grove Coffee, tonight' }], more: 1 },
+      juniper: { when: 'Sat', marks: [{ initials: 'MN', dim: true, aria: 'Margin Notes at Juniper, Saturday' }] }
+    };
+    return {};
+  }
+  // The cafés on the map, in order from the front. A filter leaves cafés out; it never dims them.
+  cafes() {
+    const m = this.mode();
+    let list = this.allCafes();
+    if (m === 'nothing' || m === 'eventsNone') return [];
+    if (m === 'events' || m === 'eventsTwo') { const ev = this.eventsAt(); list = list.filter((c) => ev[c.id]); }
+    if (m === 'nolocation') list = list.slice().sort((a, b) => a.rank - b.rank);
+    return list;
+  }
+  W() { const w = Number(this.props.width ?? 390); return isNaN(w) || w < 320 ? 390 : w; }
+  H() { const h = Number(this.props.height ?? 844); return isNaN(h) || h < 640 ? 844 : h; }
+  mapH() { return this.H() - 184 - 84; }
+  // Columns sit on grid points 96px apart, centred on the screen: four from 384px wide, three below.
+  cols() {
+    const W = this.W(), n = W >= 384 ? 4 : 3;
+    const left = Math.round((W - (n - 1) * 96) / 2);
+    return Array.from({ length: n }, (_, k) => left + k * 96);
+  }
+  // Rows step across the columns; two rows next to each other never share one, so labels never stack.
+  colAt(i) {
+    const cs = this.cols();
+    const p4 = [1, 2, 0, 3, 1, 2, 3, 0, 2, 1], p3 = [1, 2, 0, 2, 1, 2, 0, 1, 2, 1];
+    return cs[(cs.length === 4 ? p4 : p3)[i % 10]];
+  }
+  zone() { return 96; }
+  // The front row sits just above whatever covers the bottom of the map: the card, or the sheet at peek.
+  front() {
+    // with the sheet at peek (its top 388px above the bottom), the front row moves up clear of it
+    if (this.props.sheet === true || this.props.sheet === 'true') return this.H() - 388 - 184 - 30;
+    const m = this.mode();
+    if (m === 'events') return this.H() - 584;
+    if (m === 'eventsTwo') return this.H() - 604;
+    return this.H() - 524;
+  }
+  clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  last() { return Math.max(0, this.cafes().length - 1); }
+  reduced() { return this.props.reducedMotion === true || this.props.reducedMotion === 'true'; }
+  pos() {
+    const s = this.state || {};
+    if (s.pos !== undefined) return s.pos;
+    const f = Number(this.props.focus ?? 0);
+    return this.clamp(isNaN(f) ? 0 : f, 0, this.last());
+  }
+  // Camera spring 0.5 s, damping 1 (D56)
+  springTo(target, v0) {
+    if (this.reduced()) { this.setState({ pos: target }); return; }
+    this._a = { x: this.pos(), v: v0 || 0, target };
+    if (this._raf) return;
+    const k = Math.pow(2 * Math.PI / 0.5, 2), c = 4 * Math.PI * 1 / 0.5;
+    let last = performance.now();
+    const step = (now) => {
+      const a = this._a;
+      if (!a) { this._raf = null; return; }
+      const dt = Math.min(0.034, Math.max(0, (now - last) / 1000)); last = now;
+      for (let j = 0; j < 4; j++) { const h = dt / 4; const f = -k * (a.x - a.target) - c * a.v; a.v += f * h; a.x += a.v * h; }
+      if (Math.abs(a.x - a.target) < 0.001 && Math.abs(a.v) < 0.02) { this._a = null; this._raf = null; this.setState({ pos: a.target }); return; }
+      this.setState({ pos: a.x });
+      this._raf = requestAnimationFrame(step);
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+  stopAnim() { const a = this._a; this._a = null; if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; } return a; }
+  componentWillUnmount() { this.stopAnim(); }
+  rubber(p) {
+    const hi = this.last();
+    if (p < 0) return -Math.min(0.5, -p * 0.35);
+    if (p > hi) return hi + Math.min(0.5, (p - hi) * 0.35);
+    return p;
+  }
+  local(e, d) { return (e.clientY - d.rect.top) / d.scale; }
+  down(e) {
+    if (!this.cafes().length) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const d = { rect: r, scale: r.width / this.W(), el: e.currentTarget, id: e.pointerId };
+    const caught = this.stopAnim();
+    const p = caught ? caught.x : this.pos();
+    if (caught) this.setState({ pos: p });
+    this.drag = Object.assign(d, { y0: this.local(e, d), pos0: p, from: Math.round(caught ? caught.target : p), moved: false, caught: !!caught, s: [{ t: performance.now(), y: this.local(e, d) }] });
+  }
+  move(e) {
+    const d = this.drag;
+    if (!d) return;
+    const y = this.local(e, d);
+    if (!d.moved && Math.abs(y - d.y0) < 8) return;
+    if (!d.moved) { d.moved = true; try { d.el.setPointerCapture(d.id); } catch (err) {} }
+    d.s.push({ t: performance.now(), y }); if (d.s.length > 5) d.s.shift();
+    const raw = d.pos0 + (y - d.y0) / this.zone();
+    // swiping up at the nearest café: the map stretches, and a hint says which way to go
+    if (raw < -0.15 && !(this.state || {}).hint) this.setState({ hint: true });
+    this.setState({ pos: this.rubber(raw) });
+  }
+  up(e) {
+    const d = this.drag;
+    this.drag = null;
+    if (!d) return;
+    if (!d.moved) { if (d.caught) this.springTo(Math.round(this.pos()), 0); return; }
+    this._justDragged = performance.now();
+    const a = d.s[0], b = d.s[d.s.length - 1];
+    const dt = (b.t - a.t) / 1000;
+    const vy = dt > 0.005 ? (b.y - a.y) / dt : 0;
+    const p = this.pos();
+    let t = Math.round(p + (vy / this.zone()) * 0.18);
+    if (t === d.from && Math.abs(p - d.pos0) > 0.3) t = d.from + Math.sign(p - d.pos0);
+    if (Math.abs(vy) > 500 && t === d.from) t = d.from + Math.sign(vy);
+    t = this.clamp(this.clamp(t, d.from - 3, d.from + 3), 0, this.last());
+    this.springTo(t, vy / this.zone());
+  }
+  wheel(e) {
+    // Scrolling up the map: wheel up moves to the next café further up.
+    if (!this.cafes().length) return;
+    const now = performance.now();
+    if (this._wheelAt && now - this._wheelAt < 260) return;
+    if (Math.abs(e.deltaY) < 4) return;
+    this._wheelAt = now;
+    const cur = this._a ? this._a.target : Math.round(this.pos());
+    this.springTo(this.clamp(cur + (e.deltaY < 0 ? 1 : -1), 0, this.last()), 0);
+  }
+  // swiping the card up opens the full café page; a tap still raises the peek
+  cardDown(e) { this._card = { y: e.clientY }; }
+  cardUp(e) {
+    const c = this._card; this._card = null;
+    if (c && c.y - e.clientY > 40) { this._swiped = performance.now(); const a = e.currentTarget.querySelector('a[data-page]'); if (a) a.click(); }
+  }
+  go(i) { if (this._justDragged && performance.now() - this._justDragged < 300) return; this.springTo(this.clamp(i, 0, this.last()), 0); if (i > 0 && (this.state || {}).hint) this.setState({ hint: false }); }
+
+  renderVals() {
+    const m = this.mode();
+    const W = this.W(), H = this.H(), mapH = this.mapH();
+    const list = this.cafes();
+    const pos = this.pos();
+    const Z = this.zone(), F = this.front();
+    const focus = this.clamp(Math.round(pos), 0, this.last());
+    const tone = { pink: '#FF7ABF', cyan: '#74E4DF', lime: '#DAF77F' };
+    const cols = this.cols();
+    const noLoc = m === 'nolocation';
+    const isEvents = m === 'events' || m === 'eventsTwo' || m === 'eventsNone';
+    const ev = this.eventsAt();
+
+    const huts = [], labels = [], taps = [], tiles = [], stems = [], marks = [];
+    let focusLinkStyle = 'display: none;';
+    list.forEach((c, i) => {
+      const x = this.colAt(i);
+      const d = i - pos;
+      const gy = F - d * Z;                     // ground point of this row
+      if (gy < -60 || gy > mapH - 14) return;
+      const dim = 1 - 0.5 * Math.min(1, Math.abs(d));
+      let fade = 1;
+      if (d < 0) fade = Math.max(0, 1 + d * 1.4);           // passing the front, going under the card
+      if (gy < 70) fade *= this.clamp((gy + 30) / 100, 0, 1); // far edge at the top
+      const op = (dim * fade).toFixed(3);
+      const isF = i === focus;
+      huts.push({
+        tone: c.tone, state: c.st, selected: isF,
+        style: 'position: absolute; left: ' + (x - 48) + 'px; top: ' + (gy - 75.5).toFixed(1) + 'px; width: 96px; height: 101px; opacity: ' + op + '; pointer-events: none;'
+      });
+      const closed = c.st === 'closed';
+      const col = closed ? '#8B96A0' : tone[c.tone];
+      const e = ev[c.id];
+      const extra = e ? e.when : (noLoc ? '' : c.walk);
+      const text = closed ? c.name + ' · Closed' : (isF || !extra ? c.name : c.name + ' · ' + extra);
+      const w = Math.round(text.length * 7.4 + 22 + (c.diamond ? 15 : 0));
+      const lx = this.clamp(x - w / 2, 8, W - 8 - w);
+      const fill = isF && !closed;
+      labels.push({
+        text, diamond: !!c.diamond,
+        diamondStyle: 'display: inline-block; width: 7px; height: 7px; background: #DAF77F; ' + (fill ? 'border: 1px solid #090C10; box-sizing: border-box; ' : '') + 'transform: rotate(45deg); margin-right: 8px; vertical-align: 1px;',
+        style: 'position: absolute; left: ' + lx.toFixed(1) + 'px; top: ' + (gy - 104).toFixed(1) + 'px; white-space: nowrap; padding: 4px 10px; border: 1px solid ' + (closed ? '#384048' : col) + '; border-radius: 10px; background: ' + (fill ? col : '#090C10') + '; color: ' + (fill ? '#090C10' : col) + '; font-size: 13px; line-height: 18px; font-weight: ' + (fill ? 600 : 400) + '; opacity: ' + op + '; pointer-events: none;'
+      });
+      // community marks: at most two per café, then a +N square, on a 12px stem above the label
+      if (e) {
+        const items = e.marks.slice(0, 2).map((mk) => ({ isMark: true, isMore: false, initials: mk.initials, dim: mk.dim, aria: mk.aria, text: '' }));
+        if (e.more) items.push({ isMark: false, isMore: true, initials: '', dim: false, aria: e.more + ' more event', text: '+' + e.more });
+        const rowW = items.length * 32 + (items.length - 1) * 4;
+        const mx = this.clamp(x - rowW / 2, 8, W - 8 - rowW);
+        const my = gy - 104 - 12 - 32;
+        stems.push({ style: 'position: absolute; left: ' + (x - 1) + 'px; top: ' + (gy - 116) + 'px; width: 2px; height: 12px; background: #F3F5F6; opacity: ' + (op * (e.marks[0].dim ? 0.5 : 1)).toFixed(3) + ';' });
+        items.forEach((it, k) => marks.push(Object.assign(it, { style: 'position: absolute; left: ' + (mx + k * 36) + 'px; top: ' + my + 'px; width: 32px; height: 32px; text-decoration: none; opacity: ' + op + ';' })));
+      }
+      const hit = 'position: absolute; left: ' + (x - 52) + 'px; top: ' + (gy - 100).toFixed(1) + 'px; width: 104px; height: 128px; padding: 0; border: 0; background: transparent; border-radius: 16px; cursor: pointer;';
+      if (isF) focusLinkStyle = hit;
+      else if (fade > 0.3) taps.push({ aria: c.name + (noLoc ? '' : ', ' + c.walk + ' walk') + ', ' + c.hours.toLowerCase(), go: () => this.go(i), style: hit });
+      // one quiet floor tile per row, away from this café and the next one
+      const nx = list[i + 1] ? this.colAt(i + 1) : null;
+      const free = cols.filter((cx) => cx !== x && cx !== nx);
+      const tx = free[i % free.length];
+      const ty = gy - 24 - Z / 2;
+      tiles.push({ points: (tx - 34) + ',' + ty + ' ' + tx + ',' + (ty - 17) + ' ' + (tx + 34) + ',' + ty + ' ' + tx + ',' + (ty + 17) });
+    });
+    // the grid moves with the cafés, and lines up with the columns
+    const offY = ((pos * Z) % 48 + 48) % 48;
+    const offX = ((cols[0] % 48) + 48) % 48;
+    const fc = list[focus];
+    const chipOn = 'display: block; padding: 10px 12px; border-radius: 10px; background: #F3F5F6; color: #090C10; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap;';
+    const chipOff = 'display: block; padding: 10px 12px; border-radius: 10px; background: #242C31; color: #F3F5F6; font-size: 13px; line-height: 18px; white-space: nowrap;';
+    const subs = {
+      default: 'Gulberg III · ' + list.length + ' cafés nearby',
+      nothing: 'Gulberg III · 3:10 am',
+      nolocation: 'Gulberg III · location is off',
+      events: 'Gulberg III · 2 cafés with events this week',
+      eventsTwo: 'Gulberg III · 2 cafés with events this week',
+      eventsNone: 'Gulberg III · no events this week'
+    };
+    const card = this.props.card !== false && this.props.card !== 'false';
     return {
-      state: st,
-      sub: subs[st] || subs.default,
-      isSelected: st === 'selected',
-      isDefault: st === 'default',
-      isClusters: st === 'clusters',
-      isNothing: st === 'nothing',
-      noLocation: st === 'nolocation',
-      hasLocation: st !== 'nolocation',
-      locateLabel: st === 'nolocation' ? 'Location is off. Turn on location' : 'Centre on my location'
+      W, H, mapH, g: W <= 360 ? 16 : 20,
+      viewBox: '0 0 ' + W + ' ' + mapH,
+      gridShift: 'translate(' + offX + ' ' + offY.toFixed(2) + ')',
+      regionLabel: list.length ? (noLoc ? 'Cafés in Gulberg III, best ranked at the front. Swipe down to move up the map.' : 'Cafés near you, nearest at the front. Swipe down to move up the map.') : 'Map of Gulberg III, no cafés to show',
+      tiles, huts, labels, taps, stems, marks,
+      sub: subs[m] || subs.default,
+      openOn: m === 'nothing' ? 'true' : 'false',
+      openChip: m === 'nothing' ? chipOn : chipOff,
+      openHref: m === 'nothing' ? 'Explore.dc.html' : 'ExploreNothingOpen.dc.html',
+      chipOff,
+      eventsOn: isEvents ? 'true' : 'false',
+      eventsChip: isEvents ? chipOn : chipOff,
+      eventsHref: isEvents ? 'Explore.dc.html' : 'ExploreEvents.dc.html',
+      listHref: isEvents ? 'Communities.dc.html' : 'ExploreList.dc.html',
+      listLabel: isEvents ? 'Show events as a list' : 'Show as a ranked list',
+      hasLocation: !noLoc, noLocation: noLoc,
+      locateLabel: noLoc ? 'Location is off. Turn on location' : 'Back to the nearest café',
+      showCard: card,
+      cardLabel: isEvents ? 'Events' : (fc ? 'Café in focus' : 'Nothing open'),
+      cardGap: isEvents ? 12 : 6,
+      handleGap: isEvents ? 0 : 8,
+      isCafe: !!fc && !isEvents,
+      isNothing: m === 'nothing',
+      isTonight: m === 'events',
+      isTwo: m === 'eventsTwo',
+      isNone: m === 'eventsNone',
+      hasFocusLink: !!fc,
+      focusLinkStyle,
+      focusAria: fc ? 'Open ' + fc.name : '',
+      showHint: !!(((this.state || {}).hint && pos < 0.5) || this.props.hint === true || this.props.hint === 'true'),
+      cardDown: (e) => this.cardDown(e),
+      cardUp: (e) => this.cardUp(e),
+      guardCard: (e) => { if (this._swiped && performance.now() - this._swiped < 300) e.preventDefault(); },
+      guardLink: (e) => { if (this._justDragged && performance.now() - this._justDragged < 300) e.preventDefault(); },
+      f: fc ? {
+        name: fc.name,
+        meta: (noLoc ? fc.hours + ' · #' + fc.rank + ' in Gulberg' : fc.walk + ' walk · ' + fc.hours) + ' · ' + (focus + 1) + ' of ' + list.length,
+        note: noLoc && fc.tone === 'cyan' ? ('Rated ' + fc.note.split(' · ')[0]) : fc.note,
+        accent: fc.accent
+      } : { name: '', meta: '', note: '', accent: '#8B96A0' },
+      onDown: (e) => this.down(e),
+      onMove: (e) => this.move(e),
+      onUp: (e) => this.up(e),
+      onWheel: (e) => this.wheel(e),
+      goNext: () => this.go(focus + 1),
+      goPrev: () => this.go(focus - 1),
+      goFirst: () => this.go(0)
     };
   }
 }
