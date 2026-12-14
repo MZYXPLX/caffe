@@ -73,7 +73,11 @@ function Sections({
   return (
     <>
       {nearby && nearby.distanceMetres <= CHECK_IN_RADIUS_METRES ? (
-        <CheckInSection nearby={nearby} now={now} onCheckIn={open('/check-in')} />
+        <CheckInSection
+          nearby={nearby}
+          now={now}
+          onCheckIn={open(`/check-in?cafe=${encodeURIComponent(nearby.cafe.id)}`)}
+        />
       ) : null}
       {rewards.length ? <RewardsSection rewards={rewards} onOpen={open('/wallet')} /> : null}
       {nextEvent ? (

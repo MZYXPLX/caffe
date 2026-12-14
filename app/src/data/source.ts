@@ -1,5 +1,8 @@
 import type {
   CafePage,
+  CheckInPass,
+  CheckInScenario,
+  CheckInVisit,
   CounterInvite,
   Explore,
   ExploreScenario,
@@ -20,6 +23,18 @@ export type DataSource = {
   explore(scenario: ExploreScenario): Promise<Explore | null>;
   /** One café's full page, or null when there is no such café. */
   cafePage(id: string, scenario: ExploreScenario): Promise<CafePage | null>;
+  /** The check-in pass at a café, or null when there is no such café. */
+  checkInPass(cafeId: string): Promise<CheckInPass | null>;
+  /**
+   * Follows scans of this phone's pass at a café and calls `onScan` with each visit a barista
+   * records. Returns a function that stops following. The scenario picks what the invented
+   * barista does; a real source ignores it.
+   */
+  watchCheckIns(
+    cafeId: string,
+    scenario: CheckInScenario,
+    onScan: (visit: CheckInVisit) => void,
+  ): () => void;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -28,4 +43,6 @@ export const emptySource: DataSource = {
   home: async () => null,
   explore: async () => null,
   cafePage: async () => null,
+  checkInPass: async () => null,
+  watchCheckIns: () => () => {},
 };

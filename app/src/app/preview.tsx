@@ -32,6 +32,14 @@ const exploreState = (label: string, preview: string): Item => ({
   tab: true,
 });
 
+/** Grove Coffee, the café on the check-in boards. */
+const GROVE = 'grove-coffee';
+
+const checkIn = (label: string, preview: string): Item => ({
+  label,
+  open: () => ({ pathname: '/check-in', params: { cafe: GROVE, preview } }),
+});
+
 /** A code sent this long ago: the countdown reads 0:42. */
 const COUNTING_AGE = (RESEND_SECONDS - 42) * 1000;
 /** A code old enough that "Send a new code" shows. */
@@ -107,6 +115,17 @@ const SECTIONS: { title: string; note?: string; items: Item[] }[] = [
       exploreState('4e Full café page', 'page'),
       exploreState('4f Café sheet, you are here', 'here'),
       exploreState('4f You are here, after closing', 'hereClosed'),
+    ],
+  },
+  {
+    title: 'Check in',
+    note: 'At Grove, where Ayesha holds a card at 4 of 6. The code renews every 30 seconds. In the 7b items the invented barista scans the pass 2.5 seconds after it opens. To see 7c for real, open 7a, lock the phone and unlock it after the code has changed.',
+    items: [
+      checkIn('7a Check-in pass', 'none'),
+      checkIn('7b Success, the card fills (2 drinks)', 'full'),
+      checkIn('7b Success, one drink', 'punch'),
+      checkIn('7b Success, a new card (3 drinks)', 'newCard'),
+      checkIn('7c Expired code', 'expired'),
     ],
   },
   {

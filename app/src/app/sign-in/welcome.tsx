@@ -147,7 +147,7 @@ function NewCard({ card }: { card: PunchCard }) {
           </Text>
         </View>
         {/* Three to a row: six in a line looked crowded (canvas 1d). */}
-        <PunchCups have={punches} total={slots} cols={3} tile={64} arrive={entrance.punch} />
+        <PunchCups have={punches} total={slots} cols={3} tile={64} landing={[entrance.punch]} />
         <RewardLine punches={punches} slots={slots} />
         <InnerBox>
           <Text variant="small" weight="semibold" color="pink">

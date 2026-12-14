@@ -90,7 +90,7 @@ describe('PunchCups', () => {
   });
 
   it('lands the newest punch over the full cup it was', async () => {
-    await render(<PunchCups have={1} total={6} arrive={new Animated.Value(0)} />);
+    await render(<PunchCups have={1} total={6} landing={[new Animated.Value(0)]} />);
     const landing = screen.getByTestId('punch-fill', hidden);
     expect(within(landing).getByTestId('cup-punched', hidden)).toBeTruthy();
     expect(styleOf(landing).opacity).toBe(0);

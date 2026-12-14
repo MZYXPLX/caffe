@@ -97,7 +97,10 @@ export const focusRing = {
   color: 'text',
 } as const;
 
-/** Pressed buttons scale to 98% (canvas). */
+/**
+ * Staff pads (PIN pad, stepper, counter rows) scale to 98% when pressed (canvas Components). The
+ * shared button and pressable use the Motion board's press instead (`press` in motion.ts).
+ */
 export const PRESSED_SCALE = 0.98;
 
 /**
@@ -132,7 +135,10 @@ export const sheet = {
   /** Visible area around the handle (canvas 64 by 20); the touch area is extended to 48. */
   handleAreaWidth: 64,
   handleAreaHeight: 20,
-  /** Snap animation, 280 ms ease out (canvas tokens, Motion). */
+  /**
+   * Snap animation, 280 ms ease out (canvas tokens). The Motion board (D56) moves the sheet to the
+   * sheet spring; the street redesign changes it.
+   */
   snapMs: 280,
 } as const;
 

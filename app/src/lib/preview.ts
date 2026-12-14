@@ -1,6 +1,12 @@
 // Dev and staging only: the preview page (/preview) opens screens in states that otherwise need
 // the server. A production build ignores these params.
-import { EXPLORE_SCENARIOS, type ExploreScenario, type HomeScenario } from '../data/types';
+import {
+  CHECK_IN_SCENARIOS,
+  EXPLORE_SCENARIOS,
+  type CheckInScenario,
+  type ExploreScenario,
+  type HomeScenario,
+} from '../data/types';
 import { getAppEnv } from './appEnv';
 
 /** "You can ask for a new code in 0:42", as the canvas draws it. */
@@ -61,4 +67,20 @@ export function previewExplore(param: string | undefined): ExplorePreview {
 export function previewScenario(param: string | undefined): ExploreScenario {
   if (getAppEnv() === 'prod') return 'default';
   return EXPLORE_SCENARIOS.find((scenario) => scenario === param) ?? 'default';
+}
+
+/**
+ * How the check-in pass opens from a route: what the invented barista does (canvas 7a, 7b), or
+ * with the code already expired (7c). A production build opens the plain pass.
+ */
+export function previewCheckIn(param: string | undefined): {
+  scenario: CheckInScenario;
+  expired: boolean;
+} {
+  if (getAppEnv() === 'prod') return { scenario: 'none', expired: false };
+  if (param === 'expired') return { scenario: 'none', expired: true };
+  return {
+    scenario: CHECK_IN_SCENARIOS.find((scenario) => scenario === param) ?? 'none',
+    expired: false,
+  };
 }

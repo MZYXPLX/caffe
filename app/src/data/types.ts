@@ -211,3 +211,56 @@ export type CafePage = {
   position: Place | null;
   details: CafeDetails;
 };
+
+/**
+ * The check-in pass at one café (canvas 7a): who is checking in, the card a scan punches, and the
+ * code. The code's text sits behind the data layer: invented in S1, and in M5 the real pass,
+ * `caffe1:<device_id>:<code>` from the phone's own secret (see "The check-in pass" in
+ * supabase/README.md), without the screen changing.
+ */
+export type CheckInPass = {
+  cafe: Cafe;
+  /** The customer's name, as the barista sees it. */
+  customerName: string;
+  /** The customer's card at this café's brand; null before their first punch here. */
+  card: PunchCard | null;
+  /** XP one drink adds to the season, for the line under the code. Never punches. */
+  xpPerDrink: number;
+  /**
+   * The QR code's text for one 30-second code window, counted from 1970 (see lib/checkIn).
+   * Works offline: the phone needs only its clock.
+   */
+  codeFor(window: number): string;
+};
+
+/** A visit the barista recorded by scanning the pass (canvas 7b). Punches and XP stay apart. */
+export type CheckInVisit = {
+  cafe: Cafe;
+  /** The first name of the barista who confirmed it. */
+  confirmedBy: string;
+  /** When the barista confirmed it (ISO). */
+  at: string;
+  /** Punches the visit added. Past a full card they go on a new card. */
+  punches: number;
+  /** The card before the visit. */
+  card: { slots: number; punchesBefore: number };
+  /** What a full card gives, in the café's words: "1 standard drink". */
+  rewardItem: string;
+  xp: {
+    /** XP the same visit added to the season. */
+    added: number;
+    /** The season's XP after the visit. */
+    seasonTotal: number;
+    /** The place above and how much XP it is ahead; null at the top or hidden from boards. */
+    ahead: { rank: number; xp: number } | null;
+  };
+};
+
+/**
+ * Preview only: what the invented barista does once the pass is showing. `none` never scans;
+ * the others scan Grove's card at 4 of 6 a moment later: one drink, two (the card fills, as
+ * board 7b draws), or three (the card fills and one punch goes on a new card).
+ */
+export type CheckInScenario = 'none' | 'punch' | 'full' | 'newCard';
+
+export const CHECK_IN_SCENARIOS: readonly CheckInScenario[] = ['none', 'punch', 'full', 'newCard'];

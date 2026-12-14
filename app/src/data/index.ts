@@ -1,12 +1,15 @@
 // The data layer (D51). Screens read everything except sign-in through this module. Connecting a
 // screen to the server later means changing the source here, not the screen.
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { getAppEnv } from '../lib/appEnv';
 import { inventedSource } from './invented';
 import { emptySource, type DataSource } from './source';
 import type {
   CafePage,
+  CheckInPass,
+  CheckInScenario,
+  CheckInVisit,
   CounterInvite,
   Explore,
   ExploreScenario,
@@ -15,9 +18,9 @@ import type {
 } from './types';
 import { useData, type Loaded } from './useData';
 
-export { INVENTED_INVITE_ID } from './invented';
+export { INVENTED_INVITE_ID, INVENTED_SCAN_DELAY_MS } from './invented';
 export type { DataSource } from './source';
-export { CHECK_IN_RADIUS_METRES, EXPLORE_SCENARIOS } from './types';
+export { CHECK_IN_RADIUS_METRES, CHECK_IN_SCENARIOS, EXPLORE_SCENARIOS } from './types';
 export type {
   AreaName,
   Cafe,
@@ -26,6 +29,9 @@ export type {
   CafeRank,
   CafeReview,
   Challenge,
+  CheckInPass,
+  CheckInScenario,
+  CheckInVisit,
   ChallengeSuggestion,
   CounterInvite,
   Explore,
@@ -80,4 +86,33 @@ export function useCafePage(
     [id, scenario],
   );
   return useData(load);
+}
+
+/** The check-in pass at a café; null where there is no data or no such café. */
+export function useCheckInPass(cafeId: string | undefined): Loaded<CheckInPass | null> {
+  const load = useCallback(
+    () => (cafeId ? dataSource().checkInPass(cafeId) : Promise.resolve(null)),
+    [cafeId],
+  );
+  return useData(load);
+}
+
+/**
+ * Calls `onScan` when a barista records a visit from this phone's pass at the café, while
+ * `watching` is true. The latest `onScan` is used, so it need not be memoised.
+ */
+export function useCheckInScans(
+  cafeId: string | undefined,
+  scenario: CheckInScenario,
+  watching: boolean,
+  onScan: (visit: CheckInVisit) => void,
+): void {
+  const latest = useRef(onScan);
+  useEffect(() => {
+    latest.current = onScan;
+  });
+  useEffect(() => {
+    if (!cafeId || !watching) return;
+    return dataSource().watchCheckIns(cafeId, scenario, (visit) => latest.current(visit));
+  }, [cafeId, scenario, watching]);
 }

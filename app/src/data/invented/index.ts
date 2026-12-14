@@ -4,11 +4,14 @@ import type { DataSource } from '../source';
 import type { CounterInvite } from '../types';
 import { inventedCafePage } from './cafePages';
 import { groveCoffee } from './cafes';
+import { inventedCheckInPass, inventedWatchCheckIns } from './checkIn';
 import { inventedExplore } from './explore';
 import { inventedHome } from './home';
 
 /** The id of the invented invite, as the preview page opens it. M5 gets real ones from a link. */
 export const INVENTED_INVITE_ID = 'grove';
+
+export { INVENTED_SCAN_DELAY_MS } from './checkIn';
 
 const counterInvite: CounterInvite = {
   id: INVENTED_INVITE_ID,
@@ -26,4 +29,6 @@ export const inventedSource: DataSource = {
   home: async (scenario) => inventedHome(scenario, new Date()),
   explore: async (scenario) => inventedExplore(scenario),
   cafePage: async (id, scenario) => inventedCafePage(id, scenario, new Date()),
+  checkInPass: async (cafeId) => inventedCheckInPass(cafeId),
+  watchCheckIns: inventedWatchCheckIns,
 };

@@ -2,7 +2,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, PRESSED_SCALE, radii, space, tapTarget } from '../../theme';
+import { colors, radii, space, tapTarget } from '../../theme';
+import { PressableScale } from '../ui/PressableScale';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { Heading, Text } from '../ui';
 
@@ -52,21 +53,16 @@ export function CardLink({
 }) {
   const { focused, focusHandlers } = useFocusRing();
   return (
-    <Pressable
+    <PressableScale
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       {...focusHandlers}
-      style={({ pressed }) => [
-        styles.card,
-        style,
-        pressed ? { transform: [{ scale: PRESSED_SCALE }] } : null,
-        focused ? focusRingStyle() : null,
-      ]}
+      style={[styles.card, style, focused ? focusRingStyle() : null]}
     >
       {children}
-    </Pressable>
+    </PressableScale>
   );
 }
 

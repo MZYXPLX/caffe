@@ -132,7 +132,7 @@ describe('2 Home, a returning customer', () => {
   it('leads each part to its place', async () => {
     await renderHome();
     const goes: [() => Promise<unknown>, string][] = [
-      [() => press('Check in at Grove'), '/check-in'],
+      [() => press('Check in at Grove'), '/check-in?cafe=grove-coffee'],
       [() => fireEvent.press(screen.getByTestId('home-reward')), '/wallet'],
       [() => fireEvent.press(screen.getByTestId('home-event')), '/communities'],
       [() => fireEvent.press(screen.getAllByTestId('home-card')[2]!), '/wallet'],

@@ -26,8 +26,14 @@ export type PunchCupsProps = {
   pending?: number;
   /** Ring the next cup to fill. Staff boards do not. */
   next?: boolean;
-  /** The newest punch lands as this goes from 0 to 1: the full cup turns into the empty one. */
-  arrive?: Animated.Value;
+  /**
+   * The punches that just landed, oldest first, one value each: as a value goes from 0 to 1 its
+   * cup turns from full to punched (canvas Motion, "Punch landing"). They are the newest punches
+   * on the card.
+   */
+  landing?: readonly Animated.Value[];
+  /** A landing cup also grows into place. Off when the phone asks for less motion: fade only. */
+  grow?: boolean;
 };
 
 /** What each slot shows, in order. */
@@ -78,10 +84,12 @@ export function PunchCups({
   now,
   pending,
   next,
-  arrive,
+  landing = [],
+  grow = true,
 }: PunchCupsProps) {
   const states = cupStates({ have, total, now, pending, next });
-  const newest = punchCounts(have, total).have - 1;
+  // The first slot that is landing now: the newest punches, as many as there are values.
+  const firstLanding = punchCounts(have, total).have - landing.length;
   const gap = tile >= 48 ? space[2] : punchCup.smallTileGap;
   const rows = Array.from({ length: Math.ceil(states.length / cols) }, (_, r) =>
     Array.from({ length: cols }, (_, c) => r * cols + c),
@@ -131,14 +139,17 @@ export function PunchCups({
           {row.map((index) => {
             const state = states[index];
             if (state === undefined) return <View key={index} style={styles.cell} />;
-            if (!arrive || index !== newest) {
+            const arrive = index >= firstLanding ? landing[index - firstLanding] : undefined;
+            if (!arrive) {
               return (
                 <View key={index} style={styles.cell}>
                   {draw(state)}
                 </View>
               );
             }
-            const scale = arrive.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
+            const scale = grow
+              ? arrive.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] })
+              : 1;
             return (
               <View key={index} style={styles.cell}>
                 {/* The cup as it was, full, underneath. */}
