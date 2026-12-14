@@ -908,6 +908,14 @@
    "w": 390,
    "x": 940,
    "y": 1120
+  },
+  "ExploreTest7.dc.html": {
+   "h": 844,
+   "page": "tests",
+   "title": "7 Scroll up the map: only cafés, one per row, the front café in focus. Drag down to move up the map",
+   "w": 390,
+   "x": 1410,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1186,7 +1194,8 @@
   "ExploreTest3.dc.html",
   "ExploreTest4.dc.html",
   "ExploreTest5.dc.html",
-  "ExploreTest6.dc.html"
+  "ExploreTest6.dc.html",
+  "ExploreTest7.dc.html"
  ],
  "pages": [
   {
