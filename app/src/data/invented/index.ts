@@ -1,0 +1,23 @@
+// Invented data for dev and staging builds only (D51). Screens never import this folder: they
+// read through src/data, which hands it out only outside production.
+import type { DataSource } from '../source';
+import type { CounterInvite } from '../types';
+import { groveCoffee } from './cafes';
+
+/** The id of the invented invite, as the preview page opens it. M5 gets real ones from a link. */
+export const INVENTED_INVITE_ID = 'grove';
+
+const counterInvite: CounterInvite = {
+  id: INVENTED_INVITE_ID,
+  card: {
+    cafe: groveCoffee,
+    slots: 6,
+    punches: 1,
+    rewardText: '6 punches = 1 free drink',
+  },
+  xpEarned: 10,
+};
+
+export const inventedSource: DataSource = {
+  counterInvite: async (id) => (id === counterInvite.id ? counterInvite : null),
+};

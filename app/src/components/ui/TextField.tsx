@@ -26,6 +26,8 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   prefix?: string;
   /** Tabular figures, for numbers and codes. */
   tabular?: boolean;
+  /** The sign-in phone field: 18px text and prefix, a little wider spacing (canvas 1b). */
+  large?: boolean;
   /** Gallery only: show the focus look without keyboard focus. */
   previewState?: 'focus';
 };
@@ -37,6 +39,7 @@ export function TextField({
   error,
   prefix,
   tabular = false,
+  large = false,
   previewState,
   onFocus,
   onBlur,
@@ -53,7 +56,7 @@ export function TextField({
 
   return (
     <View style={styles.wrap}>
-      <Text variant="label" color="textMuted" importantForAccessibility="no">
+      <Text variant="small" weight="semibold" importantForAccessibility="no">
         {label}
       </Text>
       <View
@@ -68,8 +71,13 @@ export function TextField({
         ]}
       >
         {prefix ? (
-          <View style={styles.prefix} importantForAccessibility="no-hide-descendants">
-            <Text color="textMuted">{prefix}</Text>
+          <View
+            style={[styles.prefix, large && styles.prefixLarge]}
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Text color="textMuted" style={large ? styles.largeText : null}>
+              {prefix}
+            </Text>
           </View>
         ) : null}
         <TextInput
@@ -101,6 +109,7 @@ export function TextField({
           selectionColor={colors.text}
           style={[
             styles.input,
+            large ? styles.inputLarge : null,
             tabular ? tabularNums : null,
             contentHeight ? { minHeight: contentHeight } : null,
           ]}
@@ -148,6 +157,7 @@ export function PhoneField({
       helper={helper}
       placeholder={placeholder}
       prefix="+92"
+      large
       keyboardType="phone-pad"
       textContentType="telephoneNumber"
       autoComplete="tel"
@@ -162,7 +172,7 @@ export function PhoneField({
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: 6,
+    gap: space[2],
   },
   frame: {
     flexDirection: 'row',
@@ -177,6 +187,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     borderRightWidth: borderWidth.hairline,
     borderRightColor: colors.line,
+  },
+  prefixLarge: {
+    paddingHorizontal: 14,
+  },
+  largeText: {
+    fontSize: typeScale.topBar.fontSize,
+    lineHeight: typeScale.topBar.lineHeight,
+  },
+  inputLarge: {
+    paddingHorizontal: 14,
+    fontSize: typeScale.topBar.fontSize,
+    lineHeight: typeScale.topBar.lineHeight,
+    letterSpacing: 0.5,
   },
   input: {
     flex: 1,

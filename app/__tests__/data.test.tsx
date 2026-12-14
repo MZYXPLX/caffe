@@ -1,0 +1,72 @@
+// The data layer (D51): invented data in dev and staging, and never in a production build.
+import { renderHook, waitFor } from '@testing-library/react-native';
+import { readdirSync, readFileSync } from 'fs';
+import { join, relative, sep } from 'path';
+
+import { dataSource, INVENTED_INVITE_ID, useCounterInvite } from '../src/data';
+
+// The real getAppEnv, so this follows the whole path from the build's config to the data.
+let mockExtra: { appEnv?: string } = {};
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: {
+    expoConfig: {
+      get extra() {
+        return mockExtra;
+      },
+    },
+  },
+}));
+
+beforeEach(() => {
+  mockExtra = {};
+});
+
+describe('invented data', () => {
+  it.each(['dev', 'staging'])('is read in %s builds', async (appEnv) => {
+    mockExtra = { appEnv };
+    const invite = await dataSource().counterInvite(INVENTED_INVITE_ID);
+    expect(invite).toMatchObject({
+      card: { cafe: { name: 'Grove Coffee', city: 'Lahore' }, slots: 6, punches: 1 },
+      xpEarned: 10,
+    });
+  });
+
+  it('knows nothing about an invite it did not invent', async () => {
+    mockExtra = { appEnv: 'staging' };
+    expect(await dataSource().counterInvite('someone-else')).toBeNull();
+  });
+
+  // Anything that is not dev or staging counts as production.
+  it.each(['prod', 'production', '', undefined])(
+    'is never read when the environment is %p',
+    async (appEnv) => {
+      mockExtra = appEnv === undefined ? {} : { appEnv };
+      expect(await dataSource().counterInvite(INVENTED_INVITE_ID)).toBeNull();
+    },
+  );
+
+  it('reaches screens as nothing in production', async () => {
+    mockExtra = { appEnv: 'prod' };
+    const hook = await renderHook(() => useCounterInvite(INVENTED_INVITE_ID));
+    await waitFor(() => expect(hook.result.current).toEqual({ status: 'ready', data: null }));
+  });
+
+  it('reaches screens through the hook in staging', async () => {
+    mockExtra = { appEnv: 'staging' };
+    const hook = await renderHook(() => useCounterInvite(INVENTED_INVITE_ID));
+    await waitFor(() => expect(hook.result.current).toMatchObject({ status: 'ready' }));
+    expect(hook.result.current).toMatchObject({ data: { card: { punches: 1 } } });
+  });
+
+  it('is only imported by the data layer, so no screen can skip the check', () => {
+    const src = join(__dirname, '..', 'src');
+    const offenders = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((file) => /\.tsx?$/.test(file) && !file.startsWith(`data${sep}`))
+      .filter((file) =>
+        /['"][^'"]*\/invented(\/[^'"]*)?['"]/.test(readFileSync(join(src, file), 'utf8')),
+      )
+      .map((file) => relative(src, join(src, file)));
+    expect(offenders).toEqual([]);
+  });
+});

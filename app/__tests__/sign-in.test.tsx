@@ -358,7 +358,7 @@ describe('code screen', () => {
       </AuthProvider>,
     );
     expect(screen.getByText('+92 300 0000001')).toBeOnTheScreen();
-    expect(screen.getByText(/Resend in 1:00\./)).toBeOnTheScreen();
+    expect(screen.getByText('Send a new code in 1:00')).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId('code-input'), '123456');
     await waitFor(() =>
       expect(fake.auth.verifyOtp).toHaveBeenCalledWith({
@@ -396,7 +396,7 @@ describe('code screen', () => {
     await waitFor(() =>
       expect(fake.auth.signInWithOtp).toHaveBeenCalledWith({ phone: TEST_PHONE }),
     );
-    expect(await screen.findByText(/Resend in 1:00\./)).toBeOnTheScreen();
+    expect(await screen.findByText('Send a new code in 1:00')).toBeOnTheScreen();
   });
 });
 
@@ -618,7 +618,7 @@ describe('waiting for a new code', () => {
         <SignInCodeScreen />
       </AuthProvider>,
     );
-    expect(screen.getByText(/Resend in 0:42\./)).toBeOnTheScreen();
+    expect(screen.getByText('Send a new code in 0:42')).toBeOnTheScreen();
     expect(screen.queryByTestId('resend-code')).toBeNull();
     await pass(42);
     expect(screen.getByTestId('resend-code')).toBeEnabled();

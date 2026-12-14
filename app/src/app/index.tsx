@@ -17,7 +17,7 @@ export default function HomeScreen() {
   return (
     <View style={styles.screen}>
       <Heading>Caffe</Heading>
-      <EnvStatus appEnv={appEnv} />
+      <EnvStatus appEnv={appEnv} onPress={() => router.push('/preview' as Href)} />
       <View style={styles.account}>
         {status === 'loading' ? (
           <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />

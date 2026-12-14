@@ -70,6 +70,8 @@ export const iconSize = {
   regular: 24,
   inline: 20,
   small: 16,
+  /** The mark beside an error line (canvas sign-in "asked too soon"). */
+  alert: 18,
 } as const;
 
 /** Icon stroke: a 1.5px outline set, Lucide style. */

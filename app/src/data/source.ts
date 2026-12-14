@@ -1,0 +1,15 @@
+import type { CounterInvite } from './types';
+
+/**
+ * Where screen data comes from. Every read is asynchronous, so a screen written for invented
+ * data keeps working when the server takes over. Later steps add reads here.
+ */
+export type DataSource = {
+  /** The invite a counter-added customer opened, or null when there is none. */
+  counterInvite(id: string): Promise<CounterInvite | null>;
+};
+
+/** Knows nothing. What a production build reads until the server source exists. */
+export const emptySource: DataSource = {
+  counterInvite: async () => null,
+};

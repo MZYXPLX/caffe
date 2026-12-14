@@ -57,6 +57,18 @@ describe('Placeholder home screen', () => {
     expect(mockCheckServer).not.toHaveBeenCalled();
   });
 
+  it('opens the preview page from the status lines', async () => {
+    await renderHome();
+    await fireEvent.press(screen.getByTestId('env-status'));
+    expect(mockPush).toHaveBeenCalledWith('/preview');
+  });
+
+  it('has no way to the preview page in production', async () => {
+    mockGetAppEnv.mockReturnValue('prod');
+    await renderHome();
+    expect(screen.queryByTestId('env-status')).toBeNull();
+  });
+
   it('offers sign-in when signed out (D45)', async () => {
     await renderHome();
     await fireEvent.press(screen.getByTestId('home-sign-in'));
