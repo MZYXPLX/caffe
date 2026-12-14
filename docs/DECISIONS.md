@@ -41,6 +41,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
+| D60 | When the expired pass shows | The pass renews its code every 30 s while it shows. If the app comes back from the background, or the phone is unlocked, after the code's window has passed, it shows the expired code (7c) with "Show a new code" instead of a new code. Built in S1 step 6. | S1 owner check |
 | D59 | Street swipe direction | Swiping down pulls the next café down into focus, as tapping above does; swiping up goes back one. Swipes on the café sheet still move the sheet. | Street map design |
 | D58 | Street order with location off | "Nearest first" needs the phone's location. With location off, the street starts with the top-ranked café in the city and offers to turn location on. | Street map design |
 | D55 | Closing soon | A café shows "Closing soon" (caution colour) from 30 minutes before it closes. No rule set it; board 4b draws a café 25 minutes from closing. Built in S1 step 4. | S1 owner check |
