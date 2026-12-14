@@ -84,3 +84,9 @@ Four weeks after launch, when all of these hold:
 - [ ] 20 or more cafés signed in the launch area
 - [ ] 8 or more communities approved, each with an event booked in the first month
 - [ ] Every screen checked at 360px wide and with the largest system font
+
+## Later (not Phase 1)
+
+Ideas the owner wants built after Phase 1. Each needs its own design before it is planned.
+
+- **Sidequest** (D54, 14 Dec 2026): one XP card per customer, with its own design apart from the punch card. It holds a list of tasks, such as particular coffees or quests; finishing the list pays XP and assigns a new list.
