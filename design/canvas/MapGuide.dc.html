@@ -56,20 +56,21 @@
     </div>
   </div>
 
-  <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Huts, labels and the earlier map</h2>
+  <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Huts and labels</h2>
 
   <div style="display: grid; grid-template-columns: 390px 1fr; gap: 56px;">
     <div style="display: flex; flex-direction: column; gap: 32px;">
       <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
-        <div style="position: relative; width: 390px; height: 420px; border-radius: 24px; overflow: hidden; border: 1px solid #384048;">
-          <dc-import name="Map" state="selected" hint-size="390px,420px"></dc-import>
-          <span style="position: absolute; left: 266px; top: 52px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">1</span>
-          <span style="position: absolute; left: 170px; top: 150px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">2</span>
-          <span style="position: absolute; left: 70px; top: 290px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">3</span>
-          <span style="position: absolute; left: 350px; top: 100px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">4</span>
-          <span style="position: absolute; left: 14px; top: 56px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">5</span>
+        <div style="position: relative; width: 390px; height: 484px; border-radius: 24px; overflow: hidden; border: 1px solid #384048;">
+          <div style="position: absolute; left: 0; top: -276px; width: 390px; height: 844px; pointer-events: none;">
+            <dc-import name="ExploreTest7" hint-size="390px,844px"></dc-import>
+          </div>
+          <span style="left: 78px; top: 186px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">1</span>
+          <span style="left: 64px; top: 282px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">2</span>
+          <span style="left: 278px; top: 90px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">3</span>
+          <span style="left: 102px; top: 16px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">4</span>
         </div>
-        <figcaption style="font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">Street zoom, Grove selected.</span> 1 filled label with lime diamond (card and challenge). 2 dashed ring. 3 route from you. 4 reward sparkle on Lantern. 5 Saltbox closed.</figcaption>
+        <figcaption style="font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">Grove Coffee in focus.</span> 1 filled label with lime diamond (card and challenge). 2 dashed ring. 3 outlined label on a café not in focus. 4 reward sparkle on Lantern.</figcaption>
       </figure>
     </div>
 
@@ -81,17 +82,17 @@
           <li>Priority when two apply: pink, then lime. A pink hut that also counts for a challenge gets the lime diamond on its label.</li>
           <li>Closed: glass at 4%, edges at 35%, no light strips, no halo. Label reads "Closed · opens 8 am".</li>
           <li>Reward ready: a pink sparkle above the top face. Shown on pink huts only.</li>
-          <li>Sizes: 96px at street zoom, 72px for a cluster, 48px for single huts at city zoom. Tap area is never under 48 × 48.</li>
+          <li>Size: every hut is 96px. Tap area is never under 48 × 48.</li>
         </ul>
       </section>
 
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Labels</h2>
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
-          <li>Unselected: outlined in the hut's colour, "Name · walk time". Selected: filled, name only, dark text.</li>
+          <li>Cafés not in focus: outlined in the hut's colour, "Name · walk time". The café in focus: filled, name only, dark text.</li>
           <li>Location off: names only, no walk times.</li>
           <li>Events on: a community mark on a 12px white stem stands above each host hut, at most two per café, then a +N square. Host café labels show the next event time in place of the walk time.</li>
-          <li>Collisions: when two labels overlap, the lower one hides and its hut stays. Order: selected, reward ready, pink, lime, cyan, closed.</li>
+          <li>Collisions: when two labels overlap, the lower one hides and its hut stays. Order: in focus, reward ready, pink, lime, cyan, closed.</li>
           <li>At most 6 labels at once. Names longer than 18 characters are shortened with a full stop at a word break, never an ellipsis character mid-word.</li>
           <li>Labels sit 6px above the top face on a #090C10 fill, so grid lines never run through text.</li>
         </ul>
@@ -100,10 +101,9 @@
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Sheet and map together</h2>
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
-          <li>Tap a hut: the sheet rises to peek with that café. Swipe up: half. Swipe again: the full café page.</li>
+          <li>Tap the café in focus: the sheet rises to peek with that café. Swipe up: the full café page.</li>
           <li>Swipe down or tap the visible map to step back one height.</li>
-          <li>Tapping empty map clears the selection, the ring and the route.</li>
-          <li>The sheet never covers the selected hut: the camera moves first.</li>
+          <li>Closing the sheet returns to the map with the same café in focus.</li>
         </ul>
       </section>
 
@@ -111,8 +111,8 @@
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Mid-range phones</h2>
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
           <li>Halos are pre-rendered images, not live blur. Light strips are static lines.</li>
-          <li>The grid is one repeating tile. At most 60 huts are drawn; the rest become clusters.</li>
-          <li>Pan and zoom hold 60 fps, never below 30. The route is a dash offset, not a redraw.</li>
+          <li>The grid is one repeating tile. Huts outside the view are not drawn.</li>
+          <li>Scrolling holds 60 fps, never below 30.</li>
         </ul>
       </section>
 
