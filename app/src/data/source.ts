@@ -1,4 +1,4 @@
-import type { CounterInvite, Home, HomeScenario } from './types';
+import type { CounterInvite, Explore, ExploreScenario, Home, HomeScenario } from './types';
 
 /**
  * Where screen data comes from. Every read is asynchronous, so a screen written for invented
@@ -9,10 +9,13 @@ export type DataSource = {
   counterInvite(id: string): Promise<CounterInvite | null>;
   /** What Home shows. The scenario picks an invented customer; a real source ignores it. */
   home(scenario: HomeScenario): Promise<Home | null>;
+  /** The cafés on the Explore map. */
+  explore(scenario: ExploreScenario): Promise<Explore | null>;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
 export const emptySource: DataSource = {
   counterInvite: async () => null,
   home: async () => null,
+  explore: async () => null,
 };

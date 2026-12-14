@@ -99,3 +99,42 @@ export type Home = {
 
 /** Preview only: which invented customer Home shows. */
 export type HomeScenario = 'returning' | 'firstDay' | 'away';
+
+/** A spot on the ground in Lahore, in degrees. */
+export type Place = { lat: number; lon: number };
+
+/** A café as the map shows it, with what it means to this customer. */
+export type MapCafe = Cafe &
+  Place & {
+    /** Opening hours in minutes after midnight. */
+    opens: number;
+    closes: number;
+    /** Slots on this café's punch card. */
+    slots: number;
+    /** Punches on the customer's card here; null if they hold none. */
+    punches: number | null;
+    /** A visit here counts toward a challenge the customer has under way. */
+    challenge: boolean;
+    /** The walk from where the customer is; null with location off. */
+    walkMinutes: number | null;
+  };
+
+/** A neighbourhood's name, for the map zoomed out. */
+export type AreaName = Place & { name: string };
+
+export type Explore = {
+  /** The neighbourhood being browsed. */
+  area: string;
+  city: string;
+  /** Where the customer is; null with location off. */
+  position: Place | null;
+  /** The middle of the area being browsed, for when there is no position. */
+  centre: Place;
+  /** Minutes after midnight, now. */
+  clock: number;
+  cafes: MapCafe[];
+  areas: AreaName[];
+};
+
+/** Preview only: which invented moment Explore shows. */
+export type ExploreScenario = 'default' | 'nothingOpen' | 'locationOff';

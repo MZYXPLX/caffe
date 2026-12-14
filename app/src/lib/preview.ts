@@ -19,3 +19,12 @@ export function previewHome(param: string | undefined): HomeScenario {
   if (getAppEnv() === 'prod') return 'returning';
   return param === 'firstDay' || param === 'away' ? param : 'returning';
 }
+
+/** Which state of Explore a route asks for (canvas 3a to 3e). */
+export type ExplorePreview = 'default' | 'selected' | 'clusters' | 'nothingOpen' | 'locationOff';
+
+export function previewExplore(param: string | undefined): ExplorePreview {
+  if (getAppEnv() === 'prod') return 'default';
+  const states: ExplorePreview[] = ['selected', 'clusters', 'nothingOpen', 'locationOff'];
+  return states.find((state) => state === param) ?? 'default';
+}

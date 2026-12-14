@@ -54,7 +54,9 @@ describe('tab bar', () => {
     for (const title of titles) {
       await fireEvent.press(tab(title));
       expect(view.getPathname()).toBe(`/${title.toLowerCase()}`);
-      expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
+      // Explore is built; the others are placeholders with their name as the headline.
+      if (title === 'Explore') expect(screen.getByText('Explore cafés')).toBeOnTheScreen();
+      else expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
       expect(tab(title)).toBeSelected();
       expect(tab('Home')).not.toBeSelected();
     }

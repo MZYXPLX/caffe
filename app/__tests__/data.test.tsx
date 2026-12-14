@@ -46,6 +46,14 @@ describe('invented data', () => {
     },
   );
 
+  it.each(['default', 'nothingOpen', 'locationOff'] as const)(
+    'puts no café on the map in production (%s)',
+    async (scenario) => {
+      mockExtra = { appEnv: 'prod' };
+      expect(await dataSource().explore(scenario)).toBeNull();
+    },
+  );
+
   it('reaches screens as nothing in production', async () => {
     mockExtra = { appEnv: 'prod' };
     const hook = await renderHook(() => useCounterInvite(INVENTED_INVITE_ID));

@@ -11,6 +11,9 @@ export type FilterChipProps = {
   /** neutral: Explore filters. cyan: review tags, which describe cafés. */
   tone?: 'neutral' | 'cyan';
   disabled?: boolean;
+  /** Narrower, for a row that must fit beside icons (canvas Explore filters). */
+  compact?: boolean;
+  accessibilityHint?: string;
   /** Gallery only: show the focus ring without keyboard focus. */
   previewState?: 'focus';
   testID?: string;
@@ -26,6 +29,8 @@ export function FilterChip({
   onPress,
   tone = 'neutral',
   disabled = false,
+  compact = false,
+  accessibilityHint,
   previewState,
   testID,
 }: FilterChipProps) {
@@ -38,6 +43,7 @@ export function FilterChip({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -48,6 +54,7 @@ export function FilterChip({
         testID={testID ? `${testID}-visual` : undefined}
         style={[
           styles.chip,
+          compact ? styles.compact : null,
           { backgroundColor: colors[selected ? onFill : 'surfaceInner'] },
           showFocus ? focusRingStyle() : null,
         ]}
@@ -115,6 +122,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: space[4],
     borderRadius: radii.chip,
+  },
+  compact: {
+    paddingHorizontal: space[3],
   },
   status: {
     alignSelf: 'flex-start',
