@@ -28,11 +28,7 @@
           <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">+92 300 ••• 4567 · member since 3 Sep</span>
         </span>
       </div>
-      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;" aria-hidden="true">
-        <sc-for list="{{cells}}" as="cell" hint-placeholder-count="6">
-          <span style="height: 32px; box-sizing: border-box; border-radius: 10px; background: {{cell.bg}}; border: 1px solid {{cell.border}};"></span>
-        </sc-for>
-      </div>
+      <dc-import name="PunchCups" have="{{have}}" pending="{{pend}}" total="6" cols="6" tile="32" next="false" hint-size="316px,32px"></dc-import>
       <span style="font-size: 16px; line-height: 24px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">{{cardLine}}</span>
     </section>
 
@@ -91,9 +87,7 @@ class Component extends DCLogic {
     const have = rewardOk ? 6 : 4;
     const total = have + n;
     const after = Math.min(6, total);
-    const cells = Array.from({ length: 6 }, (_, i) => i < have
-      ? { bg: '#FF7ABF', border: '#FF7ABF' }
-      : (i < after ? { bg: '#242C31', border: '#FF7ABF' } : { bg: '#242C31', border: '#384048' }));
+    const pend = after - have;
     const p = k => k === 1 ? 'punch' : 'punches';
     let preview;
     if (rewardOk) preview = 'Punches go on a new card after the reward.';
@@ -118,7 +112,8 @@ class Component extends DCLogic {
       moreOpacity: n >= max ? 0.4 : 1,
       less: () => this.setState({ drinks: Math.max(1, n - 1) }),
       more: () => this.setState({ drinks: Math.min(max, n + 1) }),
-      cells,
+      have,
+      pend,
       cardLine: rewardOk ? 'Grove card full · 6 of 6' : 'Grove card 4 of 6 · 2 more for a drink',
       preview,
       xpLine: '+' + (counted * 10) + ' XP for Ayesha' + (n > 3 ? ', 3 drinks a day count' : ''),

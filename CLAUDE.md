@@ -183,6 +183,11 @@ The app is dark only in Phase 1: an isometric night map where each café is a gl
 ### Map huts
 Pink means you hold a card there, lime means the café counts toward an active challenge, cyan means everything else.
 
+### Punch cards
+- Each slot is a coffee cup (D53): full and grey (`text-muted` outline, coffee `#5C6670`, steam at card size) until punched, empty and pink once punched. The next cup to fill is drawn in `text` white with a 2px ring at card size. Slots never name a drink.
+- Under every customer card a pink line says how close the reward is: "2 more for your reward", or "Reward ready" when full.
+- Components on the canvas: `PunchCups` (card size) and `MiniPunchRow` (16px cups).
+
 ### Communities
 - No new accent colour. A community is shown by its own mark inside a 2px white (`text`) ring on `bg`.
 - On the map the mark floats above the host café's hut: full brightness when the event is today, 50% when it is later this week.

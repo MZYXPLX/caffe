@@ -23,11 +23,7 @@
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">{{title}}</h1>
     <sc-if value="{{added}}" hint-placeholder-val="{{true}}">
       <section aria-label="Grove card" style="padding: 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 12px;">
-        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;" aria-hidden="true">
-          <sc-for list="{{cells}}" as="c" hint-placeholder-count="6">
-            <span style="height: 32px; box-sizing: border-box; border-radius: 10px; background: {{c.bg}}; border: 1px solid {{c.border}};"></span>
-          </sc-for>
-        </div>
+        <dc-import name="PunchCups" have="2" total="6" cols="6" tile="32" next="false" hint-size="316px,32px"></dc-import>
         <span style="font-size: 16px; line-height: 24px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">Grove card 2 of 6</span>
       </section>
     </sc-if>
@@ -51,8 +47,7 @@ class Component extends DCLogic {
       notSent: s === 'notSent',
       title: added ? 'Customer added' : (s === 'hasApp' ? 'Already on Caffe' : 'Works at Grove Coffee'),
       line: added ? addedLine : (s === 'hasApp' ? 'This number already uses Caffe. Scan their check-in code instead.' : 'This number belongs to staff at Grove Coffee. Staff cannot earn punches here.'),
-      button: s === 'hasApp' ? 'Scan code' : 'Scan next customer',
-      cells: Array.from({ length: 6 }, (_, i) => i < 2 ? { bg: '#FF7ABF', border: '#FF7ABF' } : { bg: '#242C31', border: '#384048' })
+      button: s === 'hasApp' ? 'Scan code' : 'Scan next customer'
     };
   }
 }
