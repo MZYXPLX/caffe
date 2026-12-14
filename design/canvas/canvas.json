@@ -916,6 +916,24 @@
    "w": 390,
    "x": 1410,
    "y": 0
+  },
+  "ExploreTest8.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "tests",
+   "title": "8 Test 7 with the 20 UX laws fixes: no headline (taller map), a burgundy Route in the card, the whole card opens the full café page (the card is the peek), a hint when you swipe the wrong way, three columns at 360px",
+   "w": 390,
+   "x": 1880,
+   "y": 0
+  },
+  "ExploreTest8Hint.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "tests",
+   "title": "8b Test 8 after swiping up at the nearest café: the map stretches and a hint says which way to go",
+   "w": 390,
+   "x": 2350,
+   "y": 0
   }
  },
  "createdOnFiles": {
@@ -1195,7 +1213,9 @@
   "ExploreTest4.dc.html",
   "ExploreTest5.dc.html",
   "ExploreTest6.dc.html",
-  "ExploreTest7.dc.html"
+  "ExploreTest7.dc.html",
+  "ExploreTest8.dc.html",
+  "ExploreTest8Hint.dc.html"
  ],
  "pages": [
   {
