@@ -25,11 +25,15 @@
           </defs>
           <rect width="1632" height="3400" fill="url(#caffeStreetGrid)"></rect>
           <path d="{{tilesPath}}" fill="#141E26" stroke="#384048" stroke-opacity="0.5" stroke-width="1"></path>
-          <polyline points="{{roadPoints}}" fill="none" stroke="#384048" stroke-width="45" stroke-linejoin="miter" stroke-miterlimit="4"></polyline>
-          <polyline points="{{roadPoints}}" fill="none" stroke="#111820" stroke-width="43" stroke-linejoin="miter" stroke-miterlimit="4"></polyline>
         </svg>
       </div>
     </div>
+
+    <svg width="390" height="564" viewBox="0 0 390 564" style="position: absolute; inset: 0; opacity: {{streetRouteOpacity}};" aria-hidden="true">
+      <polyline points="{{streetRoute}}" fill="none" stroke="#FF7ABF" stroke-opacity="0.12" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></polyline>
+      <polyline points="{{streetRoute}}" fill="none" stroke="#FF7ABF" stroke-opacity="0.22" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+      <polyline points="{{streetRoute}}" fill="none" stroke="#FF7ABF" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" stroke-linejoin="round"></polyline>
+    </svg>
 
     <div style="position: absolute; left: 0; top: 0; width: 390px; height: 564px; opacity: {{mapFloorOpacity}};">
       <svg width="390" height="564" viewBox="0 0 390 564" style="position: absolute; inset: 0;" aria-hidden="true">
@@ -351,8 +355,48 @@ class Component extends DCLogic {
     return b !== undefined ? b : m[0];
   }
 
+  // Flat street: the focus café stands large on one side; the next cafés step back
+  // toward a far point, each smaller and closer together. No tilt, only near and far.
+  layoutFlat(c) {
+    const list = this.seq(c);
+    const n = list.length;
+    const CX = 195, A = 96, H = 156, R = 0.6, B = 0.6, FOCUS = 172;
+    const cardTop = (!c.location || (c.night && c.filter === 'open')) ? 524 : 844;
+    const cover = Math.min(c.sheetTop, cardTop) - 196;
+    const AY = Math.min(410, cover - 40);
+    const p = c.pos + c.nudge;
+    const m = this.clamp(c.mapT, 0, 1);
+    const place = (d) => {
+      if (d >= 0) return { s: 1 / (1 + B * d), y: AY - H * (1 - Math.pow(R, d)) / (1 - R) };
+      const t = -d;
+      return { s: 1 + 0.45 * t, y: AY + 170 * t };
+    };
+    const items = list.map((cafe, i) => {
+      const d = i - p;
+      const P = place(d);
+      const side = i % 2 === 0 ? -1 : 1;
+      const k0 = (FOCUS / 96) * P.s;
+      let q0 = d <= 0 ? this.clamp(1 + 1.6 * d, 0, 1) : this.clamp(1 - 0.12 * d - 0.02 * d * d, 0, 1);
+      q0 *= this.clamp(5.5 - d, 0, 1);
+      let X = CX + side * A * P.s, Y = P.y, k = k0, q = q0;
+      if (c.reorderFrom && c.reorderT < 1 && c.reorderFrom[cafe.id]) {
+        const f = c.reorderFrom[cafe.id];
+        const t = c.reorderT;
+        X = f.X + (X - f.X) * t; Y = f.Y + (Y - f.Y) * t; k = f.k + (k - f.k) * t; q = f.q + (q - f.q) * t;
+      }
+      const MX = cafe.map[0], MY = cafe.map[1];
+      X = X + (MX - X) * m; Y = Y + (MY - Y) * m; k = k + (1 - k) * m; q = q + (1 - q) * m;
+      return { cafe, i, d, X, Y, k, q, match: this.matches(cafe, c) };
+    });
+    const sx = CX, sy = AY + 100;
+    const youX = sx + (96 - sx) * m, youY = sy + (336 - sy) * m;
+    const route = [[sx, sy]].concat(items.filter((it) => it.d > -0.5 && it.d < 5.5).map((it) => [it.X, it.Y]));
+    return { items, AY, CX, camX: 0, camY: 0, youX, youY, depth: false, D: 600, m, n, route, focusK: FOCUS / 96 };
+  }
+
   layout(c) {
     const depth = this.look() === 'depth';
+    if (!depth) return this.layoutFlat(c);
     const list = this.seq(c);
     const n = list.length;
     const HX = 96, FX = 0.5, D = 600, CX = 195;
@@ -461,7 +505,7 @@ class Component extends DCLogic {
 
   // ---------- gestures ----------
   pt(e, d) { return { x: (e.clientX - d.rect.left) / d.scale, y: (e.clientY - d.rect.top) / d.scale }; }
-  pxPer() { return this.look() === 'depth' ? 84 : 96; }
+  pxPer() { return this.look() === 'depth' ? 84 : 160; }
   rubber(p, c) {
     const m = this.matchIdx(c);
     const lo = m.length ? m[0] : 0, hi = m.length ? m[m.length - 1] : this.cafes().length - 1;
@@ -543,7 +587,7 @@ class Component extends DCLogic {
       this.springTo('pos', h.i, this.springs().street, 0);
       return;
     }
-    const fy = L.AY - 40;
+    const fy = L.AY - 60 * (L.focusK || 1) - 20;
     if (y < fy) { this.setState({ hintSeen: true }); this.settle(focus + 1, 0, 1); }
   }
 
@@ -805,6 +849,8 @@ class Component extends DCLogic {
       floorShift: 'translate(' + shiftX.toFixed(2) + 'px, ' + shiftY.toFixed(2) + 'px)',
       tilesPath: floor.tiles,
       roadPoints: floor.road,
+      streetRoute: (L.route || []).slice(c.location ? 0 : 1).map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '),
+      streetRouteOpacity: (1 - this.clamp(m / 0.3, 0, 1)).toFixed(3),
       routePoints,
       youStyle: 'position: absolute; left: 0; top: 0; width: 120px; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translate(' + (L.youX - 60).toFixed(1) + 'px, ' + (L.youY - 8).toFixed(1) + 'px); opacity: ' + youOp + '; z-index: 5; pointer-events: none;',
       huts,
