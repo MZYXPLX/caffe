@@ -9,7 +9,7 @@ const card = (cafe: PunchCard['cafe'], punches: number, slots: number): PunchCar
   cafe,
   punches,
   slots,
-  rewardText: `${slots} punches = 1 free drink`,
+  rewardText: `${slots} punches = 1 standard drink`,
 });
 
 /** Midnight at the end of the month `now` is in. */
