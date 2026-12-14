@@ -10,8 +10,9 @@ import { PassView } from '../components/checkIn/PassView';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import { useCheckInPass, useCheckInScans, type CheckInVisit } from '../data';
 import { haptics } from '../lib/haptics';
-import { previewCheckIn } from '../lib/preview';
+import { previewCheckIn, walletAfterCheckIn } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
+import { rewardHref } from '../lib/wallet';
 import { colors } from '../theme';
 
 export default function CheckInScreen() {
@@ -50,12 +51,9 @@ export default function CheckInScreen() {
       <SuccessView
         visit={visit}
         onDone={leave}
-        // Wallet and rewards come in step 7; until then a marked stand-in.
+        // The reward in Wallet (8c), the pass closed behind it.
         onSeeReward={() =>
-          router.push({
-            pathname: '/not-built',
-            params: { title: `Your ${visit.cafe.shortName} reward` },
-          } as unknown as Href)
+          router.dismissTo(rewardHref(visit.cafe.id, walletAfterCheckIn(opened.scenario)) as Href)
         }
       />
     );

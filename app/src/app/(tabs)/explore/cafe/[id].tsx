@@ -12,6 +12,7 @@ import { Body, Icon } from '../../../../components/ui';
 import { useCafePage } from '../../../../data';
 import type { MainAction } from '../../../../lib/cafe';
 import { previewScenario } from '../../../../lib/preview';
+import { cardHref } from '../../../../lib/wallet';
 import { colors, space, tapTarget } from '../../../../theme';
 
 export default function CafeScreen() {
@@ -78,7 +79,7 @@ export default function CafeScreen() {
       onBack={back}
       onShare={() => notBuilt(`Share ${cafe.name}`)}
       onCall={() => notBuilt(`Call ${cafe.shortName}`)}
-      onCard={() => notBuilt(`Your ${cafe.shortName} card`)}
+      onCard={() => router.navigate(cardHref(cafe.id) as Href)}
       onReviews={() => notBuilt(`Reviews of ${cafe.name}`)}
       onAction={act}
     />

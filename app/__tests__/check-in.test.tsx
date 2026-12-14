@@ -28,6 +28,7 @@ jest.mock('react-native/Libraries/Animated/AnimatedMock', () =>
 );
 const mockRouter = {
   back: jest.fn(),
+  dismissTo: jest.fn(),
   push: jest.fn(),
   replace: jest.fn(),
   canGoBack: jest.fn(() => true),
@@ -388,13 +389,11 @@ describe('7b: success', () => {
     expect(size()).toBeCloseTo(1, 2);
   });
 
-  it('leads "See my reward" to a marked placeholder until Wallet is built', async () => {
+  it('leads "See my reward" to the reward in Wallet, closing the pass', async () => {
     await scanned('full');
     await fireEvent.press(screen.getByTestId('see-reward'));
-    expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: '/not-built',
-      params: { title: 'Your Grove reward' },
-    });
+    // The wallet after this scan: Grove's card full, its reward ready (canvas 8c).
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee/reward?preview=filled');
     await fireEvent.press(screen.getByTestId('success-done'));
     expect(mockRouter.back).toHaveBeenCalled();
   });

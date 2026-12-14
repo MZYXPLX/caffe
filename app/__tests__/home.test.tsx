@@ -133,9 +133,10 @@ describe('2 Home, a returning customer', () => {
     await renderHome();
     const goes: [() => Promise<unknown>, string][] = [
       [() => press('Check in at Grove'), '/check-in?cafe=grove-coffee'],
-      [() => fireEvent.press(screen.getByTestId('home-reward')), '/wallet'],
+      // Lantern's reward (canvas 8c), and Oakline's card (8b), in Wallet.
+      [() => fireEvent.press(screen.getByTestId('home-reward')), '/wallet/lantern/reward'],
       [() => fireEvent.press(screen.getByTestId('home-event')), '/communities'],
-      [() => fireEvent.press(screen.getAllByTestId('home-card')[2]!), '/wallet'],
+      [() => fireEvent.press(screen.getAllByTestId('home-card')[2]!), '/wallet/oakline'],
       [() => press('All 4 cards'), '/wallet'],
       [() => fireEvent.press(screen.getByTestId('home-challenge')), '/leaderboard'],
       [() => press('All 3'), '/leaderboard'],
@@ -196,6 +197,12 @@ describe('2b Home, the first day', () => {
     for (const title of ['Rewards ready', 'Your next event', 'Challenges']) {
       expect(header(title)).toBeNull();
     }
+  });
+
+  it("opens the card the counter just started, in the first day's wallet", async () => {
+    await renderHome('firstDay');
+    await fireEvent.press(screen.getByTestId('home-card'));
+    expect(wentTo()).toBe('/wallet/grove-coffee?preview=firstDay');
   });
 
   it('starts the challenge and joins the board from the leaderboard', async () => {

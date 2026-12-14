@@ -3,9 +3,11 @@
 import {
   CHECK_IN_SCENARIOS,
   EXPLORE_SCENARIOS,
+  WALLET_SCENARIOS,
   type CheckInScenario,
   type ExploreScenario,
   type HomeScenario,
+  type WalletScenario,
 } from '../data/types';
 import { getAppEnv } from './appEnv';
 
@@ -83,4 +85,17 @@ export function previewCheckIn(param: string | undefined): {
     scenario: CHECK_IN_SCENARIOS.find((scenario) => scenario === param) ?? 'none',
     expired: false,
   };
+}
+
+/** Which invented wallet a route asks for (canvas 8a to 8d). A production build reads its own. */
+export function previewWallet(param: string | undefined): WalletScenario {
+  if (getAppEnv() === 'prod') return 'returning';
+  return WALLET_SCENARIOS.find((scenario) => scenario === param) ?? 'returning';
+}
+
+/** The wallet that follows an invented check-in: the boards' scan fills Grove's card (7b). */
+export function walletAfterCheckIn(scenario: CheckInScenario): WalletScenario {
+  if (scenario === 'full') return 'filled';
+  if (scenario === 'newCard') return 'filledAndNew';
+  return 'returning';
 }

@@ -15,12 +15,21 @@ import type {
   ExploreScenario,
   Home,
   HomeScenario,
+  RedeemPass,
+  Wallet,
+  WalletCard,
+  WalletScenario,
 } from './types';
 import { useData, type Loaded } from './useData';
 
 export { INVENTED_INVITE_ID, INVENTED_SCAN_DELAY_MS } from './invented';
 export type { DataSource } from './source';
-export { CHECK_IN_RADIUS_METRES, CHECK_IN_SCENARIOS, EXPLORE_SCENARIOS } from './types';
+export {
+  CHECK_IN_RADIUS_METRES,
+  CHECK_IN_SCENARIOS,
+  EXPLORE_SCENARIOS,
+  WALLET_SCENARIOS,
+} from './types';
 export type {
   AreaName,
   Cafe,
@@ -43,7 +52,14 @@ export type {
   Place,
   PunchCard,
   ReadyReward,
+  RedeemPass,
   Season,
+  Brand,
+  CardVisit,
+  Wallet,
+  WalletCard,
+  WalletReward,
+  WalletScenario,
 } from './types';
 export type { Loaded } from './useData';
 
@@ -115,4 +131,38 @@ export function useCheckInScans(
     if (!cafeId || !watching) return;
     return dataSource().watchCheckIns(cafeId, scenario, (visit) => latest.current(visit));
   }, [cafeId, scenario, watching]);
+}
+
+/** Every punch card the customer holds; null where there is no data. */
+export function useWallet(scenario: WalletScenario): Loaded<Wallet | null> {
+  const load = useCallback(() => dataSource().wallet(scenario), [scenario]);
+  return useData(load);
+}
+
+/** The customer's card at the brand a café belongs to; null where there is none. */
+export function useWalletCard(
+  cafeId: string | undefined,
+  scenario: WalletScenario,
+): Loaded<WalletCard | null> {
+  const load = useCallback(
+    () => (cafeId ? dataSource().walletCard(cafeId, scenario) : Promise.resolve(null)),
+    [cafeId, scenario],
+  );
+  return useData(load);
+}
+
+/** The code to show for redeeming a reward; null where it is not ready. */
+export function useRedeemPass(
+  cafeId: string | undefined,
+  rewardId: string | undefined,
+  scenario: WalletScenario,
+): Loaded<RedeemPass | null> {
+  const load = useCallback(
+    () =>
+      cafeId && rewardId
+        ? dataSource().redeemPass(cafeId, rewardId, scenario)
+        : Promise.resolve(null),
+    [cafeId, rewardId, scenario],
+  );
+  return useData(load);
 }

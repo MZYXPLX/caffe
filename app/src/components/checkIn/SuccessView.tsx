@@ -3,7 +3,6 @@
 import { Check } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import type { CheckInVisit } from '../../data';
 import { landPunches, type PunchLanding } from '../../lib/checkIn';
@@ -12,9 +11,19 @@ import { haptics } from '../../lib/haptics';
 import { easing, fadeTo, springTo, timeTo } from '../../lib/motion';
 import { useCountUp } from '../../lib/useCountUp';
 import { useReduceMotion } from '../../lib/useReduceMotion';
-import { borderWidth, colors, duration, ICON_STROKE, moments, radii, space } from '../../theme';
+import { borderWidth, colors, duration, moments, radii, space } from '../../theme';
 import { FormScreen } from '../FormScreen';
-import { Body, Button, Heading, Icon, MiniPunchRow, PunchCups, RewardLine, Text } from '../ui';
+import {
+  Body,
+  Button,
+  Heading,
+  Icon,
+  MiniPunchRow,
+  PunchCups,
+  RewardLine,
+  Sparkle,
+  Text,
+} from '../ui';
 
 const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 
@@ -284,24 +293,6 @@ function XpEarned({
         {seasonLine(total, ahead)}
       </Text>
     </View>
-  );
-}
-
-/** The four-point sparkle on a reward (canvas 7b). */
-function Sparkle() {
-  return (
-    <Svg
-      width={20}
-      height={20}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={colors.pink}
-      strokeWidth={ICON_STROKE}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <Path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" />
-    </Svg>
   );
 }
 

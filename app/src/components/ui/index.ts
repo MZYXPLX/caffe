@@ -57,3 +57,5 @@ export { TextScalePreviewContext, useTextScalePreview } from './textScale';
 export { CODE_LENGTH, cleanCode, CodeInput, type CodeInputProps } from './CodeInput';
 export { ToggleRow, type ToggleRowProps } from './Toggle';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
+export { Arrive, ARRIVE_RISE } from './Arrive';
+export { Sparkle } from './Sparkle';

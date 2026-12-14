@@ -264,3 +264,104 @@ export type CheckInVisit = {
 export type CheckInScenario = 'none' | 'punch' | 'full' | 'newCard';
 
 export const CHECK_IN_SCENARIOS: readonly CheckInScenario[] = ['none', 'punch', 'full', 'newCard'];
+
+/**
+ * A café brand: one café, or a chain whose cafés share one punch card. Punches and rewards belong
+ * to the brand, and a reward is used at any of its cafés (D48).
+ */
+export type Brand = {
+  id: string;
+  name: string;
+  /** The short name, as on "Grove's rules". */
+  shortName: string;
+  /** Every café of the brand, nearest first. A single café has one. */
+  cafes: Cafe[];
+};
+
+/** A reward a full card made, ready to use at any café of its brand (D48). */
+export type WalletReward = {
+  id: string;
+  /** What it gives, in the café's words when the card filled: "1 standard drink". */
+  item: string;
+  /** When the card filled (ISO). */
+  earnedAt: string;
+  /** When it stops working (ISO): 90 days after it was earned (see lib/wallet). */
+  expiresAt: string;
+  /** The café whose visit filled the card. */
+  cafe: Cafe;
+};
+
+/** A visit that punched a card, as the card's history lists it. */
+export type CardVisit = {
+  id: string;
+  /** When the barista confirmed it (ISO). */
+  at: string;
+  punches: number;
+  /** The barista's first name; null where none is shown. */
+  by: string | null;
+  /** The visit at the counter that started the card. */
+  joined: boolean;
+  /** Where it was: for a chain, one of its cafés. */
+  cafe: Cafe;
+};
+
+/**
+ * A customer's punch card at one brand, as Wallet shows it (canvas 8a to 8c). A full card turns
+ * into a reward and starts again, so `punches` is always below `slots`; a reward kept for later
+ * stays in `rewards` while new drinks punch the new card.
+ */
+export type WalletCard = {
+  brand: Brand;
+  /** Set by the café, 6 to 12. */
+  slots: number;
+  /** Punches on the card now. */
+  punches: number;
+  /** The café's own words, for example "6 punches = 1 standard drink". */
+  rewardText: string;
+  /** What a full card gives, in the café's words: "1 standard drink". */
+  rewardItem: string;
+  /** The café's note on what the reward covers, if it wrote one. */
+  rewardNote: string | null;
+  /** When the card was started (ISO). */
+  joinedAt: string;
+  /** Rewards ready to use: not used and not expired. */
+  rewards: WalletReward[];
+  /** Every visit that punched this card, newest first. */
+  history: CardVisit[];
+  /** The walk to the brand's nearest café; null with location off. */
+  walkMinutes: number | null;
+};
+
+/** Every punch card the customer holds (canvas 8a). */
+export type Wallet = { cards: WalletCard[] };
+
+/**
+ * The code a barista scans to redeem a reward (canvas 8d). Its text sits behind the data layer,
+ * as the check-in pass's does: invented in S1, and in M5 whatever the server's redeem needs.
+ * Nothing on the phone redeems a reward; only the barista's scan does.
+ */
+export type RedeemPass = {
+  card: WalletCard;
+  reward: WalletReward;
+  /** The QR code's text for one 30-second code window (see lib/checkIn). */
+  codeFor(window: number): string;
+  /**
+   * Four digits to read out when the scan fails, for one window. Invented: the server has no
+   * read-out code yet.
+   */
+  readOutFor(window: number): string;
+};
+
+/**
+ * Preview only: which invented wallet shows. `returning` is Ayesha's four cards (canvas 8a);
+ * `firstDay` is Hira's one card, just started at the counter; `filled` and `filledAndNew` are
+ * Ayesha's after the check-in boards' scan fills her Grove card with two drinks or three (7b).
+ */
+export type WalletScenario = 'returning' | 'firstDay' | 'filled' | 'filledAndNew';
+
+export const WALLET_SCENARIOS: readonly WalletScenario[] = [
+  'returning',
+  'firstDay',
+  'filled',
+  'filledAndNew',
+];

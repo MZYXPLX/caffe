@@ -8,6 +8,10 @@ import type {
   ExploreScenario,
   Home,
   HomeScenario,
+  RedeemPass,
+  Wallet,
+  WalletCard,
+  WalletScenario,
 } from './types';
 
 /**
@@ -35,6 +39,16 @@ export type DataSource = {
     scenario: CheckInScenario,
     onScan: (visit: CheckInVisit) => void,
   ): () => void;
+  /** Every punch card the customer holds. The scenario picks an invented customer. */
+  wallet(scenario: WalletScenario): Promise<Wallet | null>;
+  /** The customer's card at the brand a café belongs to, or null if they hold none there. */
+  walletCard(cafeId: string, scenario: WalletScenario): Promise<WalletCard | null>;
+  /** The code to show for redeeming one of that card's rewards, or null if it is not ready. */
+  redeemPass(
+    cafeId: string,
+    rewardId: string,
+    scenario: WalletScenario,
+  ): Promise<RedeemPass | null>;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -45,4 +59,7 @@ export const emptySource: DataSource = {
   cafePage: async () => null,
   checkInPass: async () => null,
   watchCheckIns: () => () => {},
+  wallet: async () => null,
+  walletCard: async () => null,
+  redeemPass: async () => null,
 };

@@ -75,13 +75,18 @@ function startOf(state: ExplorePreview): {
 }
 
 export default function ExploreScreen() {
-  const { preview, at } = useLocalSearchParams<{ preview?: string; at?: string }>();
+  const { preview, at, route } = useLocalSearchParams<{
+    preview?: string;
+    at?: string;
+    /** A café to show the walk to (3b), as Wallet's "Route to Grove" asks (8b). */
+    route?: string;
+  }>();
   const state = previewExplore(preview);
-  // A state chosen on the preview page starts afresh, each time it is chosen.
-  return <ExploreMap key={`${state} ${at ?? ''}`} state={state} />;
+  // A state chosen on the preview page, or a route asked for, starts afresh each time.
+  return <ExploreMap key={`${state} ${at ?? ''} ${route ?? ''}`} state={state} routeTo={route} />;
 }
 
-function ExploreMap({ state }: { state: ExplorePreview }) {
+function ExploreMap({ state, routeTo }: { state: ExplorePreview; routeTo?: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height: windowHeight, fontScale } = useWindowDimensions();
@@ -112,6 +117,15 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const [moved, setMoved] = useState<Camera | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
   const map = useRef<MapHandle>(null);
+
+  // A route asked for from elsewhere: once the map is drawn, pick the café as the sheet's Route
+  // does, so the map eases to it and the walk draws in.
+  const routed = useRef(false);
+  useEffect(() => {
+    if (!routeTo || routed.current || !data || !view) return;
+    routed.current = true;
+    if (data.cafes.some((cafe) => cafe.id === routeTo)) select({ id: routeTo, show: 'route' });
+  }, [routeTo, data, view, select]);
 
   // The sheet is about 40% of the screen; large text grows it, up to most of the map.
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : windowHeight;

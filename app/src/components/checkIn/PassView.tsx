@@ -3,17 +3,15 @@
 import { X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { CheckInPass } from '../../data';
 import { CODE_WINDOW_SECONDS, msLeftInWindow, windowFractionLeft } from '../../lib/checkIn';
-import { easing, fadeTo, timeTo } from '../../lib/motion';
+import { easing, timeTo } from '../../lib/motion';
 import type { PassWindow } from '../../lib/usePassWindow';
-import { borderWidth, colors, ICON_STROKE, radii, space, tapTarget } from '../../theme';
+import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { FormScreen } from '../FormScreen';
-import { Body, Button, CodeTimer, Heading, Icon, PressableScale, QrCode, Text } from '../ui';
-
-const QR_SIZE = 240;
+import { Body, Button, CodeTimer, Heading, Icon, PressableScale, Text } from '../ui';
+import { ChangingCode, ExpiredCode } from './PassCode';
 
 export function PassView({
   pass,
@@ -116,26 +114,9 @@ function PassCard({ pass, clock }: { pass: CheckInPass; clock: PassWindow }) {
       accessibilityLabel={expired ? 'Check-in pass, expired' : 'Check-in pass'}
     >
       {expired ? (
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="This code has expired. Show a new code"
-          onPress={clock.renew}
-          style={styles.qr}
-          testID="expired-code"
-        >
-          <QrCode value={pass.codeFor(window)} size={QR_SIZE} expired testID="pass-qr" />
-          <View style={styles.expiredNote} accessibilityElementsHidden>
-            <AlertMark />
-            <Text weight="semibold" style={styles.centred}>
-              This code has expired.
-            </Text>
-            <Text variant="small" style={styles.centred}>
-              Tap to show a new one.
-            </Text>
-          </View>
-        </PressableScale>
+        <ExpiredCode value={pass.codeFor(window)} onRenew={clock.renew} />
       ) : (
-        <ChangingCode pass={pass} window={window} />
+        <ChangingCode codeFor={pass.codeFor} window={window} />
       )}
       <View style={styles.timer}>
         <CodeTimer
@@ -146,42 +127,6 @@ function PassCard({ pass, clock }: { pass: CheckInPass; clock: PassWindow }) {
           testID="pass-timer"
         />
       </View>
-    </View>
-  );
-}
-
-/**
- * The QR code for this window. A new window cross-fades the new code over the old one, fast:
- * the old one stays underneath until the new one covers it (canvas Motion, "Pass timer").
- */
-function ChangingCode({ pass, window }: { pass: CheckInPass; window: number }) {
-  const [layers, setLayers] = useState({ top: window, under: window });
-  const [fade] = useState(() => new Animated.Value(1));
-  // A new window: keep the old code underneath and fade the new one in over it.
-  if (layers.top !== window) setLayers({ top: window, under: layers.top });
-
-  useEffect(() => {
-    if (layers.top === layers.under) return;
-    fade.setValue(0);
-    const fading = fadeTo(fade, 1);
-    fading.start();
-    return () => fading.stop();
-  }, [layers, fade]);
-
-  return (
-    <View style={styles.qr} testID="pass-code">
-      {layers.under !== layers.top ? (
-        <View
-          style={StyleSheet.absoluteFill}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <QrCode value={pass.codeFor(layers.under)} size={QR_SIZE} />
-        </View>
-      ) : null}
-      <Animated.View style={{ opacity: fade }} testID="pass-code-top">
-        <QrCode value={pass.codeFor(layers.top)} size={QR_SIZE} testID="pass-qr" />
-      </Animated.View>
     </View>
   );
 }
@@ -208,25 +153,6 @@ function WhatItAdds({ pass }: { pass: CheckInPass }) {
           : `Your first drink starts a ${cafe.shortName} card and adds ${xp}.`}
       </Text>
     </View>
-  );
-}
-
-/** The danger circle over an expired code (canvas 7c). */
-function AlertMark() {
-  return (
-    <Svg
-      width={28}
-      height={28}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={colors.danger}
-      strokeWidth={ICON_STROKE}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <Circle cx={12} cy={12} r={9} />
-      <Path d="M12 7.5v5M12 16.5h.01" />
-    </Svg>
   );
 }
 
@@ -268,17 +194,6 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
     borderRadius: radii.card,
-  },
-  qr: {
-    width: QR_SIZE,
-    height: QR_SIZE,
-  },
-  expiredNote: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: space[6],
   },
   timer: {
     alignSelf: 'stretch',

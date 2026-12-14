@@ -13,8 +13,9 @@ import { EventSection } from '../../components/home/EventSection';
 import { HomeHeader } from '../../components/home/HomeHeader';
 import { FirstReward, RewardsSection } from '../../components/home/RewardsSection';
 import { SeasonSection } from '../../components/home/SeasonSection';
-import { CHECK_IN_RADIUS_METRES, useHome, type Home } from '../../data';
+import { CHECK_IN_RADIUS_METRES, useHome, type Home, type WalletScenario } from '../../data';
 import { getAppEnv } from '../../lib/appEnv';
+import { cardHref, rewardHref } from '../../lib/wallet';
 import { previewHome } from '../../lib/preview';
 import { colors, screenGutter, space } from '../../theme';
 
@@ -22,7 +23,8 @@ export default function HomeScreen() {
   const appEnv = getAppEnv();
   const router = useRouter();
   const { preview } = useLocalSearchParams<{ preview?: string }>();
-  const loaded = useHome(previewHome(preview));
+  const scenario = previewHome(preview);
+  const loaded = useHome(scenario);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const now = new Date();
@@ -52,7 +54,15 @@ export default function HomeScreen() {
           {loaded.status === 'error' ? (
             <ErrorLine text="Could not load Home. Check your connection and try again." />
           ) : null}
-          {data ? <Sections data={data} now={now} open={open} /> : null}
+          {data ? (
+            <Sections
+              data={data}
+              now={now}
+              open={open}
+              // The first day's card is the one the counter just started (canvas 2b, 8b).
+              wallet={scenario === 'firstDay' ? 'firstDay' : 'returning'}
+            />
+          ) : null}
         </>
       )}
       {appEnv === 'prod' ? null : <EnvStatus appEnv={appEnv} onPress={open('/preview')} />}
@@ -64,10 +74,12 @@ function Sections({
   data,
   now,
   open,
+  wallet,
 }: {
   data: Home;
   now: Date;
   open: (path: string) => () => void;
+  wallet: WalletScenario;
 }) {
   const { nearby, rewards, nextEvent, cards, firstReward, challenge, suggestion, season } = data;
   return (
@@ -79,11 +91,23 @@ function Sections({
           onCheckIn={open(`/check-in?cafe=${encodeURIComponent(nearby.cafe.id)}`)}
         />
       ) : null}
-      {rewards.length ? <RewardsSection rewards={rewards} onOpen={open('/wallet')} /> : null}
+      {rewards.length ? (
+        <RewardsSection
+          rewards={rewards}
+          onOpen={(reward) => open(rewardHref(reward.cafe.id, wallet))()}
+        />
+      ) : null}
       {nextEvent ? (
         <EventSection event={nextEvent} now={now} onOpen={open('/communities')} />
       ) : null}
-      {cards.length ? <CardsSection cards={cards} now={now} onOpen={open('/wallet')} /> : null}
+      {cards.length ? (
+        <CardsSection
+          cards={cards}
+          now={now}
+          onOpen={(card) => open(cardHref(card.cafe.id, wallet))()}
+          onAll={open('/wallet')}
+        />
+      ) : null}
       {firstReward ? <FirstReward first={firstReward} /> : null}
       {challenge ? (
         <ChallengeSection

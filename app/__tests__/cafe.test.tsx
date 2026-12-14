@@ -214,11 +214,9 @@ describe('4e the full café page', () => {
     expect(page().getByRole('header', { name: "Grove's punch card" })).toBeOnTheScreen();
     expect(page().getByText('6 punches = 1 standard drink')).toBeOnTheScreen();
     expect(page().getByLabelText('4 of 6 punches, 2 more for your reward')).toBeOnTheScreen();
+    // The card in Wallet (canvas 8b).
     await press('Open my card');
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/not-built',
-      params: { title: 'Your Grove card' },
-    });
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/wallet/grove-coffee');
   });
 
   it('shows the rating and rank in cyan, with the three parts and tags', async () => {

@@ -11,7 +11,7 @@ const NO_PHONE = '00000000-0000-4000-8000-000000000000';
 const XP_PER_DRINK = 10;
 
 /** Six digits that change with each window, keeping leading zeros like a real code. */
-function inventedCode(window: number): string {
+export function inventedCode(window: number): string {
   const digits = Math.abs((window * 7919 + 104729) % 1_000_000);
   return `caffe1:${NO_PHONE}:${String(digits).padStart(6, '0')}`;
 }

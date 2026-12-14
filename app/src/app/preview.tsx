@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { FormScreen } from '../components/FormScreen';
 import { Body, Button, Heading } from '../components/ui';
-import { INVENTED_INVITE_ID } from '../data';
+import { INVENTED_INVITE_ID, type WalletScenario } from '../data';
 import { getAppEnv } from '../lib/appEnv';
 import { RESEND_SECONDS } from '../lib/otp';
 import { PREVIEW_PHONE } from '../lib/preview';
@@ -34,6 +34,19 @@ const exploreState = (label: string, preview: string): Item => ({
 
 /** Grove Coffee, the café on the check-in boards. */
 const GROVE = 'grove-coffee';
+
+/** Wallet's pages live in its tab; the scenario picks whose wallet (canvas 8a to 8c). */
+const walletPage = (label: string, path: string, preview: WalletScenario = 'returning'): Item => ({
+  label,
+  open: () => ({ pathname: path, params: { preview } }),
+  tab: true,
+});
+
+/** Redeem (8d) covers the screen, as the check-in pass does. */
+const redeem = (label: string, cafe: string, reward: string, preview: WalletScenario): Item => ({
+  label,
+  open: () => ({ pathname: '/redeem', params: { cafe, reward, preview } }),
+});
 
 const checkIn = (label: string, preview: string): Item => ({
   label,
@@ -126,6 +139,26 @@ const SECTIONS: { title: string; note?: string; items: Item[] }[] = [
       checkIn('7b Success, one drink', 'punch'),
       checkIn('7b Success, a new card (3 drinks)', 'newCard'),
       checkIn('7c Expired code', 'expired'),
+    ],
+  },
+  {
+    title: 'Wallet',
+    note: "Ayesha holds four cards. Lantern is a chain of two cafés, so its reward works at either; that reward expires in 5 days. Ferrow was started at the counter, with nothing since. Grove has a reward after a check-in fills the card (7b, then See my reward). Showing a redeem code redeems nothing: only a barista's scan does, from M5.",
+    items: [
+      walletPage('8a Wallet, all punch cards', '/wallet'),
+      walletPage('8a Wallet, the first day', '/wallet', 'firstDay'),
+      walletPage('8b Card, Grove Coffee', '/wallet/grove-coffee'),
+      walletPage('8b Card, a chain with a reward (Lantern)', '/wallet/lantern'),
+      walletPage('8b Card, joined at the counter (Ferrow)', '/wallet/ferrow'),
+      walletPage('8c Reward ready, card full today', '/wallet/grove-coffee/reward', 'filled'),
+      walletPage(
+        '8c Reward kept, a new card (3 drinks)',
+        '/wallet/grove-coffee/reward',
+        'filledAndNew',
+      ),
+      walletPage('8c Reward ready at a chain, expiring', '/wallet/lantern/reward'),
+      redeem('8d Redeem at Grove', 'grove-coffee', 'grove-scan-reward-1', 'filled'),
+      redeem('8d Redeem at a chain (Lantern)', 'lantern', 'lantern-4-reward-1', 'returning'),
     ],
   },
   {

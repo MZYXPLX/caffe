@@ -13,7 +13,8 @@ export function RewardsSection({
   onOpen,
 }: {
   rewards: ReadyReward[];
-  onOpen: () => void;
+  /** Opens the reward (canvas 8c). */
+  onOpen: (reward: ReadyReward) => void;
 }) {
   return (
     <HomeSection title="Rewards ready">
@@ -24,7 +25,7 @@ export function RewardsSection({
           <CardLink
             key={reward.id}
             label={`${title}, ${detail.replace(' · ', ', ')}`}
-            onPress={onOpen}
+            onPress={() => onOpen(reward)}
             style={styles.reward}
             testID="home-reward"
           >

@@ -1,6 +1,5 @@
 // The new card, after signing in from a counter invite (canvas 1d). As it opens, the card rises
-// in and the first cup empties. The card detail and the map come in later steps; until then both
-// buttons go to the start.
+// in and the first cup empties. "Open my card" opens it in Wallet (8b); the other button, Explore.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, StyleSheet, View } from 'react-native';
@@ -18,6 +17,7 @@ import {
 } from '../../components/ui';
 import { useCounterInvite, type PunchCard } from '../../data';
 import { useReduceMotion } from '../../lib/useReduceMotion';
+import { cardHref } from '../../lib/wallet';
 import { borderWidth, colors, radii, space } from '../../theme';
 
 /** The entrance, in milliseconds: under a second in all. */
@@ -76,7 +76,8 @@ export default function SignInWelcomeScreen() {
   }
   if (invited.status === 'error' || !invited.data) return <Redirect href={'/' as Href} />;
   const { card, xpEarned } = invited.data;
-  const toStart = () => router.dismissTo('/' as Href);
+  // The invented wallet of a customer on their first day, as this card is (D51).
+  const toCard = () => router.dismissTo(cardHref(card.cafe.id, 'firstDay') as Href);
   const toExplore = () => router.dismissTo('/explore' as Href);
 
   return (
@@ -84,7 +85,7 @@ export default function SignInWelcomeScreen() {
       testID="sign-in-welcome"
       footer={
         <View style={styles.actions}>
-          <Button label="Open my card" onPress={toStart} testID="open-card" />
+          <Button label="Open my card" onPress={toCard} testID="open-card" />
           <Button
             variant="quiet"
             label="Explore cafés nearby"

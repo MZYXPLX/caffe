@@ -259,10 +259,11 @@ describe('1d welcome', () => {
     expect(screen.getByText('+10 XP')).toHaveStyle({ color: colors.lime });
   });
 
-  it('opens the card from the start, and cafés nearby on Explore', async () => {
+  it('opens the card in Wallet, and cafés nearby on Explore', async () => {
     await withAuth(<SignInWelcomeScreen />);
     await fireEvent.press(await screen.findByTestId('open-card'));
-    expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/');
+    // The first day's wallet, where this is the only card (canvas 8b).
+    expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/wallet/grove-coffee?preview=firstDay');
     await fireEvent.press(screen.getByTestId('explore-cafes'));
     expect(mockRouter.dismissTo).toHaveBeenCalledTimes(2);
     expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/explore');

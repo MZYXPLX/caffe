@@ -1,0 +1,247 @@
+// Wallet, all punch cards (canvas 8a): the cards in the board's order, each with its cups and what
+// it gives, and a line that points to the leaderboard for the XP the same visits earned.
+import { Bell } from 'lucide-react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { Loaded, Wallet, WalletCard } from '../../data';
+import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
+import { borderWidth, colors, home, radii, screenGutter, space, tapTarget } from '../../theme';
+import { ErrorLine } from '../ErrorLine';
+import { Hut } from '../map/Hut';
+import {
+  Arrive,
+  Body,
+  Heading,
+  Icon,
+  Label,
+  MiniPunchRow,
+  PressableScale,
+  spokenCount,
+  Text,
+} from '../ui';
+import { ExpiryLine } from './parts';
+
+/** Above the cards, under the count: the board's own words. */
+export const PUNCHES_STAY = 'Punches stay with the café that gave them.';
+
+export function WalletList({
+  loaded,
+  cards,
+  now,
+  onOpen,
+  onLeaderboard,
+  onNotifications,
+}: {
+  loaded: Loaded<Wallet | null>;
+  /** The cards in Wallet's order, with only their ready rewards. */
+  cards: WalletCard[];
+  now: Date;
+  onOpen: (card: WalletCard) => void;
+  onLeaderboard: () => void;
+  onNotifications: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+
+  return (
+    <ScrollView
+      testID="wallet"
+      style={styles.screen}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + space[2], paddingHorizontal: screenGutter(width) },
+      ]}
+    >
+      <View style={styles.topBar}>
+        <Text variant="topBar" accessibilityRole="header">
+          Wallet
+        </Text>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          onPress={onNotifications}
+          style={styles.bell}
+        >
+          <Icon icon={Bell} />
+        </PressableScale>
+      </View>
+
+      <View style={styles.intro}>
+        <Heading>Your punch cards</Heading>
+        {loaded.status === 'ready' ? (
+          <Body small testID="wallet-summary">
+            {cards.length
+              ? `${walletSummary(cards)} ${PUNCHES_STAY}`
+              : 'No punch cards yet. Your first drink at a partner café starts one.'}
+          </Body>
+        ) : null}
+      </View>
+
+      {loaded.status === 'loading' ? (
+        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+      ) : loaded.status === 'error' ? (
+        <ErrorLine text="Could not load your cards. Check your connection and try again." />
+      ) : (
+        <View style={styles.cards}>
+          {cards.map((card, i) => (
+            <Arrive key={card.brand.id} order={i}>
+              <CardRow card={card} now={now} onPress={() => onOpen(card)} />
+            </Arrive>
+          ))}
+        </View>
+      )}
+
+      {cards.length ? <XpLine onPress={onLeaderboard} /> : null}
+    </ScrollView>
+  );
+}
+
+/** One card: its name and area, a pink hut, the cups and what it gives (canvas 8a). */
+function CardRow({ card, now, onPress }: { card: WalletCard; now: Date; onPress: () => void }) {
+  const { brand, slots, rewards } = card;
+  const face = cardFace(card);
+  const ready = rewards.length > 0;
+  const area = brandAreas(brand);
+  const rule = cardRule(card);
+  const first = rewards[0];
+  const notice = first ? expiryNotice(new Date(first.expiresAt), now, 'Reward expires') : null;
+  const counted = ready && !face.full ? `${spokenCount(face.punches, slots)}, reward ready` : null;
+  const label = [brand.name, area, counted ?? spokenCount(face.punches, slots), rule, notice]
+    .filter(Boolean)
+    .join(', ');
+
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.card, ready ? styles.cardReady : null]}
+      testID="wallet-card"
+    >
+      <View
+        style={styles.hut}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Hut name={brand.name} tone="pink" width={home.cardTileHut} rewardReady={ready} />
+      </View>
+      <View style={styles.name}>
+        <Heading level="section" accessibilityRole="none">
+          {brand.name}
+        </Heading>
+        <Label color="textMuted">{area}</Label>
+      </View>
+      <View style={styles.bottom}>
+        <MiniPunchRow punches={face.punches} slots={slots} />
+        <Text variant="small" style={styles.rule}>
+          {rule}
+        </Text>
+      </View>
+      {notice ? <ExpiryLine text={notice} testID="wallet-card-expiry" /> : null}
+    </PressableScale>
+  );
+}
+
+/** XP is the leaderboard's, never the card's: a lime mark and the way there. */
+function XpLine({ onPress }: { onPress: () => void }) {
+  return (
+    <PressableScale
+      accessibilityRole="link"
+      accessibilityLabel="XP from these visits is on the leaderboard"
+      onPress={onPress}
+      style={styles.xp}
+      testID="wallet-leaderboard"
+    >
+      <View style={styles.diamond} />
+      <Text variant="small" color="textMuted" style={styles.xpText}>
+        {'XP from these visits is on the '}
+        <Text variant="small" style={styles.link}>
+          leaderboard
+        </Text>
+        .
+      </Text>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    gap: space[4],
+    paddingBottom: space[8],
+  },
+  topBar: {
+    minHeight: tapTarget.regular,
+    marginRight: -space[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  bell: {
+    width: tapTarget.regular,
+    height: tapTarget.regular,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  intro: {
+    gap: 6,
+  },
+  cards: {
+    gap: 10,
+  },
+  card: {
+    padding: space[4],
+    gap: space[3],
+    backgroundColor: colors.surface,
+    borderRadius: radii.card,
+  },
+  cardReady: {
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.pink,
+    // The border sits inside the same size as a card without one.
+    padding: space[4] - borderWidth.hairline,
+  },
+  hut: {
+    position: 'absolute',
+    top: space[2],
+    right: space[2],
+  },
+  name: {
+    paddingRight: home.cardTileHut + space[2],
+  },
+  bottom: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    columnGap: space[3],
+    rowGap: space[2],
+  },
+  rule: {
+    flexShrink: 1,
+    textAlign: 'right',
+    marginLeft: 'auto',
+  },
+  xp: {
+    minHeight: tapTarget.regular,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  diamond: {
+    width: space[2],
+    height: space[2],
+    backgroundColor: colors.lime,
+    transform: [{ rotate: '45deg' }],
+  },
+  xpText: {
+    flex: 1,
+  },
+  link: {
+    textDecorationLine: 'underline',
+  },
+});

@@ -13,10 +13,14 @@ export function CardsSection({
   cards,
   now,
   onOpen,
+  onAll,
 }: {
   cards: PunchCard[];
   now: Date;
-  onOpen: () => void;
+  /** Opens one card (canvas 8b). */
+  onOpen: (card: PunchCard) => void;
+  /** Opens Wallet, every card (8a). */
+  onAll: () => void;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const gutter = screenGutter(width);
@@ -27,10 +31,10 @@ export function CardsSection({
   return (
     <HomeSection
       title="Your cards"
-      link={alone ? undefined : { label: `All ${cards.length} cards`, onPress: onOpen }}
+      link={alone ? undefined : { label: `All ${cards.length} cards`, onPress: onAll }}
     >
       {alone ? (
-        <CardTile card={cards[0]!} now={now} onOpen={onOpen} />
+        <CardTile card={cards[0]!} now={now} onOpen={() => onOpen(cards[0]!)} />
       ) : (
         <ScrollView
           horizontal
@@ -44,7 +48,7 @@ export function CardsSection({
               key={card.cafe.id}
               card={card}
               now={now}
-              onOpen={onOpen}
+              onOpen={() => onOpen(card)}
               width={Math.round(home.cardTileWidth * scale)}
             />
           ))}
