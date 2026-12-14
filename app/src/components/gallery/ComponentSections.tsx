@@ -16,7 +16,9 @@ import {
   Icon,
   Label,
   MiniPunchRow,
+  PunchCups,
   QrCode,
+  RewardLine,
   Sheet,
   StaffBand,
   StatusChip,
@@ -101,7 +103,7 @@ export function PunchRows() {
   return (
     <Section
       title="Mini punch row"
-      note="One dot per slot, 6 to 12. Pink for punches, a line ring for empty slots."
+      note="One cup per slot, 6 to 12, at most six to a line. Empty pink for punches, full grey still to come, the next one white."
     >
       <Card bordered>
         <StateLabel>Empty, 6 slots</StateLabel>
@@ -112,6 +114,29 @@ export function PunchRows() {
         <MiniPunchRow punches={7} slots={10} />
         <StateLabel>Full, 12 slots</StateLabel>
         <MiniPunchRow punches={12} slots={12} />
+      </Card>
+    </Section>
+  );
+}
+
+export function Cups() {
+  return (
+    <Section
+      title="Punch cups"
+      note="Full until punched, empty once punched, and no drink names. The next cup has a ring. Every customer card says how close the reward is."
+    >
+      <Card bordered padding="compact">
+        <StateLabel>Welcome, 1 of 6</StateLabel>
+        <PunchCups have={1} total={6} tile={64} />
+        <RewardLine punches={1} slots={6} />
+        <StateLabel>Just punched, 4 across</StateLabel>
+        <PunchCups have={5} total={8} cols={4} now={2} />
+        <RewardLine punches={5} slots={8} />
+        <StateLabel>Full card</StateLabel>
+        <PunchCups have={6} total={6} />
+        <RewardLine punches={6} slots={6} />
+        <StateLabel>Staff, about to punch 2</StateLabel>
+        <PunchCups have={2} total={6} pending={2} next={false} tile={32} />
       </Card>
     </Section>
   );

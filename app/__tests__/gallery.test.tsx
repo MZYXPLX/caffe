@@ -44,6 +44,7 @@ describe('Component gallery', () => {
       'Tab bar and staff band',
       'Sheet',
       'Mini punch row',
+      'Punch cups',
       'Hut',
       'Community mark',
       'QR code and timer',

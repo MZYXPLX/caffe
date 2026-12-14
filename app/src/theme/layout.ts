@@ -99,7 +99,7 @@ export const focusRing = {
 export const PRESSED_SCALE = 0.98;
 
 /**
- * Round parts (punch dots, community marks) are circles, not pills: a circle's radius is half
+ * Round parts (community marks, toggle thumbs) are circles, not pills: a circle's radius is half
  * its size. Use this rather than a radius literal.
  */
 export function circle(size: number): number {
@@ -134,12 +134,19 @@ export const sheet = {
   snapMs: 280,
 } as const;
 
-/** Punch dots in the mini punch row: 12 across, 6 apart (canvas MiniPunchRow). */
-export const punchDot = {
-  size: 12,
-  gap: 6,
-  /** Wraps after 8 dots, so a 12-slot card shows as 8 and 4. */
-  maxRowWidth: 138,
+/** Coffee cups on punch cards (canvas PunchCups, MiniPunchRow). */
+export const punchCup = {
+  /** At most six cups to a row, so a 12-slot card shows as 6 and 6. */
+  perRow: 6,
+  /** The mini row: 16 cups, 4 apart. */
+  mini: 16,
+  miniGap: 4,
+  /** Cup size in tiles of 56 and up, of 40 and up, and under 40. */
+  large: 30,
+  medium: 24,
+  small: 18,
+  /** Gap between tiles under 48 tall; taller tiles are 8 apart. */
+  smallTileGap: 6,
 } as const;
 
 /** Community mark sizes on the canvas: 32 floating on the map, 40 in lists, 72 on a page. */

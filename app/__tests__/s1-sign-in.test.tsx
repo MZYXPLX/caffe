@@ -241,12 +241,18 @@ describe('1d welcome', () => {
     await withAuth(<SignInWelcomeScreen />);
     expect(await screen.findByText('Your Grove Coffee card is ready.')).toBeOnTheScreen();
     expect(screen.getByText('1 punch already added.')).toHaveStyle({ color: colors.pink });
-    expect(screen.getByText('1 of 6 punches')).toHaveStyle({ color: colors.pink });
     const hidden = { includeHiddenElements: true };
-    expect(screen.getAllByTestId('slot-on', hidden)).toHaveLength(1);
-    expect(screen.getAllByTestId('slot-off', hidden)).toHaveLength(5);
-    // Every slot is the same: one drink is one punch.
-    expect(screen.getAllByText('Any drink', hidden)).toHaveLength(6);
+    expect(screen.getByText('1 of 6 punches', hidden)).toHaveStyle({ color: colors.pink });
+    // One punched, the next ringed, and no drink names.
+    expect(screen.getAllByTestId('cup-punched', hidden)).toHaveLength(1);
+    expect(screen.getAllByTestId('cup-next', hidden)).toHaveLength(1);
+    // Four still to come, and the full cup under the punch as it lands.
+    expect(screen.getAllByTestId('cup-waiting', hidden)).toHaveLength(5);
+    expect(screen.queryByText('Any drink', hidden)).toBeNull();
+    // The line under the cups says what is left, and reads the count with it, once.
+    expect(screen.getByText('5 more for your reward')).toHaveStyle({ color: colors.pink });
+    expect(screen.getByLabelText('1 of 6 punches, 5 more for your reward')).toBeOnTheScreen();
+    expect(screen.queryByText('1 of 6 punches')).toBeNull();
     expect(screen.getByText('6 punches = 1 standard drink')).toBeOnTheScreen();
     expect(screen.getByText('+10 XP')).toHaveStyle({ color: colors.lime });
   });

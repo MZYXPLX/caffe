@@ -23,7 +23,16 @@ export {
   type CommunityMarkProps,
   type CommunityMarkSize,
 } from './CommunityMark';
-export { MiniPunchRow, PUNCH_SLOTS, punchCounts, type MiniPunchRowProps } from './MiniPunchRow';
+export {
+  MiniPunchRow,
+  PUNCH_SLOTS,
+  punchCounts,
+  spokenCount,
+  type MiniPunchRowProps,
+} from './MiniPunchRow';
+export { Cup, type CupProps } from './Cup';
+export { cupLook, cupStates, PunchCups, type CupState, type PunchCupsProps } from './PunchCups';
+export { RewardLine, type RewardLineProps } from './RewardLine';
 export {
   CheckInCode,
   CodeTimer,
