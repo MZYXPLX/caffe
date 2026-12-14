@@ -42,6 +42,7 @@ States: prompted, in review, accepted, rejected.
 - Canvas re-exported (version `1797186156-019f`): counter phone boards, staff error states, owner profile and the fixes from `design/prompts/counter-phone-screens.md`. Action colour changed to burgundy (D50). Merged 13 Dec 2026 ([PR #12](https://github.com/MZYXPLX/caffe/pull/12)).
 - Plan changed to screens first (D51) with phone previews (D52), 14 Dec 2026: S0 to S5 in `MILESTONES.md`.
 - S0: phone previews (D52). `expo-updates` with a fingerprint runtime version, a `preview` channel, a Restart bar and the running update on the home screen (dev and staging only), `npm run publish:preview` (refuses an update the installed build cannot run) and `docs/PREVIEWS.md`. New preview build installed on the owner's phone; the first update, the sign-in code countdown, reached it without a reinstall. Owner passed all seven S0 phone checks (countdown, 0:00 button, too soon after reopening, a second number), 14 Dec. Android CI now puts its swap file on the second disk. Merged 14 Dec 2026 ([PR #13](https://github.com/MZYXPLX/caffe/pull/13)). **S0 done.**
+- Canvas re-exported (version `1797211383-b669`): punch slots are coffee cups (D53), with a new `PunchCups` component, 16px cups in `MiniPunchRow`, and "N more for your reward" under each card; drink names on slots removed. Merged 14 Dec 2026 ([PR #16](https://github.com/MZYXPLX/caffe/pull/16)); CLAUDE.md design rules updated.
 - Canvas re-exported (version `1797202669-586c`): sign-in countdown states, "Send a new code in 0:42" (owner approved the prompt and the rename), and "by WhatsApp or SMS" on the phone screen. Merged 14 Dec 2026 ([PR #14](https://github.com/MZYXPLX/caffe/pull/14)); spec sign-in copy matched.
 
 ## Next
@@ -61,6 +62,8 @@ States: prompted, in review, accepted, rejected.
 
 - **App name tabled (13 Dec 2026).** A brand-name session proposed Commotion ([PR #7](https://github.com/MZYXPLX/caffe/pull/7), notes only, left open). The owner has tabled the name for now; build continues as Caffe. D1 and D42 are unchanged. Decide before the pilot (M6), when the production app id becomes permanent.
 
+- **Spec still draws punch dots.** The spec's redrawn screens show the old punch slots; the canvas (`1797211383-b669`, D53 coffee cups) wins. Redraw the spec's cards when S5 updates the canvas and spec.
+- **Reward wording varies on the canvas.** Card detail says "standard drink"; Wallet, Home and the reward notice say "free drink" in places. Each café sets its own reward text, so both can be right; the invented data keeps Grove Coffee's "6 punches = 1 standard drink".
 - **Example data.** The community board on the canvas lists Margin Notes events at Grove Coffee and Oakline, while its page says it meets at Juniper. Invented data only; no rule is affected.
 - **File name.** The people leaderboard board is stored as `Club.dc.html`. The name is internal; "club" must not appear in app copy.
 
