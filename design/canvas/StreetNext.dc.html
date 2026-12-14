@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Explore street, moving to the next café</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="width: 1840px; height: 1320px; box-sizing: border-box; padding: 64px 80px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 36px;">
+  <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 40px;">
+    <div style="display: flex; flex-direction: column; gap: 8px; max-width: 1080px;">
+      <span style="font-size: 14px; color: #8B96A0;">Caffe · Explore street · storyboard</span>
+      <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 44px; line-height: 52px;">Moving to the next café</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 28px; color: #8B96A0;">Swipe down anywhere on the street and the next café comes to the front. Swipe up to go back. Tap the street above the focus café to move on without swiping. Swipes that start on the sheet move the sheet, never the street.</p>
+    </div>
+    <div style="flex: none; width: 340px; box-sizing: border-box; padding: 16px 18px; border: 1px solid #F3F5F6; border-radius: 16px; display: flex; flex-direction: column; gap: 4px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.02em;">D59 default, for the owner to confirm</span>
+      <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Swipe down brings the next café, as if walking up the street. The other choice is swipe up for next, like a feed.</span>
+    </div>
+  </header>
+  <div style="display: grid; grid-template-columns: repeat(4, 390px); gap: 40px;">
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 16px;">
+      <div style="position: relative; width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;">
+        <dc-import name="ExploreStreet" pos="0" hint="true" frozen="true" hint-size="390px,844px"></dc-import>
+      <span aria-hidden="true" style="position: absolute; left: 228px; top: 308px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #F3F5F6; background: rgba(243, 245, 246, 0.22); box-sizing: border-box; z-index: 200;"></span>
+      </div>
+      <figcaption style="display: flex; gap: 12px; font-size: 15px; line-height: 22px; color: #8B96A0;">
+        <span style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">1</span>
+        <span><span style="color: #F3F5F6; font-weight: 600;">Start.</span> Grove is in focus, 1 of 13. On the first visit a hint reads "Swipe down for the next café" and the street nudges once to show it moves.</span>
+      </figcaption>
+    </figure>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 16px;">
+      <div style="position: relative; width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;">
+        <dc-import name="ExploreStreet" pos="0.45" hint="false" frozen="true" hint-size="390px,844px"></dc-import>
+      <span aria-hidden="true" style="position: absolute; left: 249px; top: 330px; width: 0; height: 43px; border-left: 2px dashed #F3F5F6; opacity: 0.7; z-index: 200;"></span>
+      <span aria-hidden="true" style="position: absolute; left: 244px; top: 324px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #F3F5F6; box-sizing: border-box; opacity: 0.7; z-index: 200;"></span>
+      <span aria-hidden="true" style="position: absolute; left: 228px; top: 351px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #F3F5F6; background: rgba(243, 245, 246, 0.22); box-sizing: border-box; z-index: 200;"></span>
+      </div>
+      <figcaption style="display: flex; gap: 12px; font-size: 15px; line-height: 22px; color: #8B96A0;">
+        <span style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">2</span>
+        <span><span style="color: #F3F5F6; font-weight: 600;">Drag.</span> The street follows the finger one to one. Grove slides toward you and fades, Juniper grows and its label fills.</span>
+      </figcaption>
+    </figure>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 16px;">
+      <div style="position: relative; width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;">
+        <dc-import name="ExploreStreet" pos="0.88" hint="false" frozen="true" hint-size="390px,844px"></dc-import>
+      <span aria-hidden="true" style="position: absolute; left: 228px; top: 378px; width: 44px; height: 44px; border-radius: 50%; border: 2px dashed #F3F5F6; box-sizing: border-box; opacity: 0.6; z-index: 200;"></span>
+      </div>
+      <figcaption style="display: flex; gap: 12px; font-size: 15px; line-height: 22px; color: #8B96A0;">
+        <span style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">3</span>
+        <span><span style="color: #F3F5F6; font-weight: 600;">Let go.</span> The street spring (response 0.42 s, damping 0.86) carries the flick speed and settles on the next café. One flick moves at most three cafés.</span>
+      </figcaption>
+    </figure>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 16px;">
+      <div style="position: relative; width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;">
+        <dc-import name="ExploreStreet" pos="1" hint="false" frozen="true" hint-size="390px,844px"></dc-import>
+      </div>
+      <figcaption style="display: flex; gap: 12px; font-size: 15px; line-height: 22px; color: #8B96A0;">
+        <span style="flex: none; width: 26px; height: 26px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">4</span>
+        <span><span style="color: #F3F5F6; font-weight: 600;">Juniper in focus, 2 of 13.</span> Walk time, distance and the direction arrow update. Swipe up to go back to Grove. Screen readers get Next café and Previous café actions.</span>
+      </figcaption>
+    </figure>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

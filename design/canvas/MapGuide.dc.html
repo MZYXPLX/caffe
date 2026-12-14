@@ -15,7 +15,7 @@
   <header style="display: flex; flex-direction: column; gap: 10px; max-width: 900px;">
     <span style="font-size: 14px; color: #8B96A0;">Caffe · map guide</span>
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 56px; line-height: 64px;">How the map behaves</h1>
-    <p style="margin: 0; font-size: 18px; line-height: 28px; color: #8B96A0;">One fixed isometric view of the neighbourhood. Each café is a glass hut whose colour tells you how it relates to you. Everything below holds on a mid-range Android phone at 360px wide.</p>
+    <p style="margin: 0; font-size: 18px; line-height: 28px; color: #8B96A0;">Explore opens on the street (see How the street behaves). Show all opens this map: one fixed isometric view of the neighbourhood. Each café is a glass hut whose colour tells you how it relates to you. Everything below holds on a mid-range Android phone at 360px wide.</p>
   </header>
 
   <div style="display: grid; grid-template-columns: 390px 1fr; gap: 56px;">
@@ -68,7 +68,7 @@
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
           <li>One route at a time, only for the selected café, starting at the "You are here" dot.</li>
           <li>Pink, 2px, dash 3 and gap 6. It follows the grid's two street directions with at most 3 turns, so it reads as a walk, not a straight line.</li>
-          <li>Draws itself from you to the café in 400 ms. With reduced motion it appears whole.</li>
+          <li>Draws itself from you to the café in 400 ms (route token on the Motion board). With reduced motion it appears whole.</li>
           <li>No route when location is off. The walk time in the sheet matches the route.</li>
         </ul>
       </section>
@@ -87,18 +87,18 @@
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
           <li>Fixed 2:1 isometric tilt. No rotation and no tilt gesture.</li>
           <li>Pan with one finger, pinch or double-tap to zoom. Three stops: street, neighbourhood, city. The view stays inside Lahore.</li>
-          <li>Selecting a hut eases the map in 320 ms so the hut sits in the middle of the area above the sheet, not the middle of the screen.</li>
+          <li>Selecting a hut eases the map on the camera spring (Motion board) so the hut sits in the middle of the area above the card, not the middle of the screen.</li>
           <li>The locate button returns to you at street zoom. With location off it asks for permission instead.</li>
         </ul>
       </section>
 
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
-        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Sheet and map together</h2>
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Show all and the street</h2>
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
-          <li>Tap a hut: the sheet rises to peek with that café. Swipe up: half. Swipe again: the full café page.</li>
-          <li>Swipe down or tap the visible map to step back one height.</li>
-          <li>Tapping empty map clears the selection, the ring and the route.</li>
-          <li>The sheet never covers the selected hut: the camera moves first.</li>
+          <li>Show all turns the street into this map. The focus café arrives selected, with its ring and route.</li>
+          <li>Tap a hut: back to the street with that café in focus. Back to street, or system back, returns to the café you left.</li>
+          <li>The café sheet opens from the street: tap the focus hut for peek, swipe up for half, again for the full café page.</li>
+          <li>The bottom card never covers the selected hut: the camera moves first.</li>
         </ul>
       </section>
 
