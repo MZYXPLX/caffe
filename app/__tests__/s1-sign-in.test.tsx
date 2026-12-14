@@ -248,6 +248,8 @@ describe('1d welcome', () => {
     expect(screen.getAllByTestId('cup-next', hidden)).toHaveLength(1);
     // Four still to come, and the full cup under the punch as it lands.
     expect(screen.getAllByTestId('cup-waiting', hidden)).toHaveLength(5);
+    // Two rows of three, as the board draws them.
+    expect(screen.getAllByTestId('cup-row', hidden)).toHaveLength(2);
     expect(screen.queryByText('Any drink', hidden)).toBeNull();
     // The line under the cups says what is left, and reads the count with it, once.
     expect(screen.getByText('5 more for your reward')).toHaveStyle({ color: colors.pink });

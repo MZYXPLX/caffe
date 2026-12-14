@@ -127,7 +127,7 @@ export function PunchCups({
       importantForAccessibility="no-hide-descendants"
     >
       {rows.map((row) => (
-        <View key={row[0]} style={[styles.row, { gap }]}>
+        <View key={row[0]} style={[styles.row, { gap }]} testID="cup-row">
           {row.map((index) => {
             const state = states[index];
             if (state === undefined) return <View key={index} style={styles.cell} />;

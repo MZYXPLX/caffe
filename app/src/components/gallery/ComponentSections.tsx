@@ -127,13 +127,13 @@ export function Cups() {
     >
       <Card bordered padding="compact">
         <StateLabel>Welcome, 1 of 6</StateLabel>
-        <PunchCups have={1} total={6} tile={64} />
+        <PunchCups have={1} total={6} cols={3} tile={64} />
         <RewardLine punches={1} slots={6} />
         <StateLabel>Just punched, 4 across</StateLabel>
         <PunchCups have={5} total={8} cols={4} now={2} />
         <RewardLine punches={5} slots={8} />
         <StateLabel>Full card</StateLabel>
-        <PunchCups have={6} total={6} />
+        <PunchCups have={6} total={6} cols={3} />
         <RewardLine punches={6} slots={6} />
         <StateLabel>Staff, about to punch 2</StateLabel>
         <PunchCups have={2} total={6} pending={2} next={false} tile={32} />
