@@ -45,6 +45,10 @@ jest.mock('expo-secure-store', () => {
     deleteItemAsync: jest.fn(async (key) => {
       store.delete(key);
     }),
+    getItem: jest.fn((key) => (store.has(key) ? store.get(key) : null)),
+    setItem: jest.fn((key, value) => {
+      store.set(key, value);
+    }),
     __reset: () => {
       store = new Map();
     },

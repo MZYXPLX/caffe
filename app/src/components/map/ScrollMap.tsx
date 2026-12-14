@@ -3,8 +3,23 @@
 // 96px, following the finger; a flick carries up to three cafés; the ends stretch. Everything
 // moves from shared values on the UI thread: each row is its own layer, moved and faded, and is
 // never redrawn while the map moves (canvas Motion, "Limits for mid-range phones").
+//
+// Two rules keep it smooth and safe on a phone. The pan's config is made once: Gesture Handler
+// sends a new config to the phone and rebuilds its UI-thread handler whenever the object changes,
+// and the map re-renders as the café in focus changes, in the middle of a drag. And the rows are
+// memoised, with each hut's Skia canvas in its own memoised layer, so a focus change redraws no
+// hut.
 import { ArrowDown } from 'lucide-react-native';
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import {
+  forwardRef,
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -121,244 +136,277 @@ function slotsFor(rows: MapRow[], before: readonly number[] | null): number[] {
 
 const keepsOf = (rows: MapRow[]) => rows.map((row) => (row.shown ? 1 : 0));
 
-export const ScrollMap = forwardRef<ScrollMapHandle, ScrollMapProps>(function ScrollMap(
-  { rows, width, height, front, startId, reduceMotion, onFocus, onOpen, onMark, onMore },
-  ref,
-) {
-  const cols = useMemo(() => columns(width), [width]);
-  const shownCount = rows.filter((row) => row.shown).length;
-  const startRow = Math.max(
-    0,
-    rows.findIndex((row) => row.id === startId && row.shown),
-  );
-  const firstSlots = useMemo(() => slotsFor(rows, null), []); // eslint-disable-line react-hooks/exhaustive-deps
+/** Memoised: the screen around it re-renders as the card changes; the map need not. */
+export const ScrollMap = memo(
+  forwardRef<ScrollMapHandle, ScrollMapProps>(function ScrollMap(
+    { rows, width, height, front, startId, reduceMotion, onFocus, onOpen, onMark, onMore },
+    ref,
+  ) {
+    const cols = useMemo(() => columns(width), [width]);
+    const shownCount = rows.filter((row) => row.shown).length;
+    const startRow = Math.max(
+      0,
+      rows.findIndex((row) => row.id === startId && row.shown),
+    );
+    const firstSlots = useMemo(() => slotsFor(rows, null), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const startPos = rows[startRow]?.shown ? firstSlots[startRow]! : 0;
-  const pos = useSharedValue(startPos);
-  const frontAt = useSharedValue(front);
-  const slots = useSharedValue<number[]>(firstSlots);
-  const keeps = useSharedValue<number[]>(keepsOf(rows));
-  const shown = useSharedValue<number[]>(keepsOf(rows));
-  const lit = useSharedValue<number[]>(rows.map((_, k) => (k === startRow ? 1 : 0)));
-  const last = useSharedValue(Math.max(0, shownCount - 1));
-  const target = useSharedValue(startPos);
-  const drag = useSharedValue({ start: 0, from: 0, caught: false, moved: false });
-  const hintOn = useSharedValue(0);
-  const reduced = useSharedValue(reduceMotion);
+    const startPos = rows[startRow]?.shown ? firstSlots[startRow]! : 0;
+    const pos = useSharedValue(startPos);
+    const frontAt = useSharedValue(front);
+    const slots = useSharedValue<number[]>(firstSlots);
+    const keeps = useSharedValue<number[]>(keepsOf(rows));
+    const shown = useSharedValue<number[]>(keepsOf(rows));
+    const lit = useSharedValue<number[]>(rows.map((_, k) => (k === startRow ? 1 : 0)));
+    const last = useSharedValue(Math.max(0, shownCount - 1));
+    const target = useSharedValue(startPos);
+    const drag = useSharedValue({ start: 0, from: 0, caught: false, moved: false });
+    const hintOn = useSharedValue(0);
+    const reduced = useSharedValue(reduceMotion);
 
-  const [focusRow, setFocusRow] = useState(rows[startRow]?.shown ? startRow : -1);
-  const [hint, setHint] = useState(false);
+    const [focusRow, setFocusRow] = useState(rows[startRow]?.shown ? startRow : -1);
+    const [hint, setHint] = useState(false);
 
-  useEffect(() => {
-    reduced.set(reduceMotion);
-  }, [reduceMotion, reduced]);
+    // The latest props and focus, so the callbacks handed to the rows never change.
+    const latest = useRef({ rows, focusRow, reduceMotion, onOpen, onMark, onMore });
+    useEffect(() => {
+      latest.current = { rows, focusRow, reduceMotion, onOpen, onMark, onMore };
+    });
 
-  // The front row moves up clear of the sheet, and back, on the camera spring.
-  useEffect(() => {
-    frontAt.set(reduceMotion ? front : withSpring(front, springConfig('camera')));
-  }, [front, reduceMotion, frontAt]);
+    useEffect(() => {
+      reduced.set(reduceMotion);
+    }, [reduceMotion, reduced]);
 
-  // The café in focus is the shown one nearest the front row.
-  useAnimatedReaction(
-    () => {
-      let best = -1;
-      let gap = Infinity;
-      const at = slots.value;
-      const kept = keeps.value;
-      for (let k = 0; k < at.length; k++) {
-        const d = Math.abs((at[k] ?? 0) - pos.value);
-        if (kept[k] === 1 && d < gap) {
-          gap = d;
-          best = k;
+    // The front row moves up clear of the sheet, and back, on the camera spring.
+    useEffect(() => {
+      frontAt.set(reduceMotion ? front : withSpring(front, springConfig('camera')));
+    }, [front, reduceMotion, frontAt]);
+
+    // The café in focus is the shown one nearest the front row.
+    useAnimatedReaction(
+      () => {
+        let best = -1;
+        let gap = Infinity;
+        const at = slots.value;
+        const kept = keeps.value;
+        for (let k = 0; k < at.length; k++) {
+          const d = Math.abs((at[k] ?? 0) - pos.value);
+          if (kept[k] === 1 && d < gap) {
+            gap = d;
+            best = k;
+          }
         }
-      }
-      return best;
-    },
-    (now, before) => {
-      if (now === before) return;
-      const on = slots.value.map((_, k) => (k === now ? 1 : 0));
-      lit.set(reduced.value ? on : timeTo(on, duration.fast, easing.out));
-      scheduleOnRN(setFocusRow, now);
-    },
-  );
+        return best;
+      },
+      (now, before) => {
+        if (now === before) return;
+        const on = slots.value.map((_, k) => (k === now ? 1 : 0));
+        lit.set(reduced.value ? on : timeTo(on, duration.fast, easing.out));
+        scheduleOnRN(setFocusRow, now);
+      },
+    );
 
-  // The hint leaves once the map has moved on.
-  useAnimatedReaction(
-    () => hintOn.value === 1 && pos.value > HINT_GONE,
-    (gone) => {
-      if (!gone) return;
-      hintOn.set(0);
-      scheduleOnRN(setHint, false);
-    },
-  );
+    // The hint leaves once the map has moved on.
+    useAnimatedReaction(
+      () => hintOn.value === 1 && pos.value > HINT_GONE,
+      (gone) => {
+        if (!gone) return;
+        hintOn.set(0);
+        scheduleOnRN(setHint, false);
+      },
+    );
 
-  const reported = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
-    const id = focusRow >= 0 ? (rows[focusRow]?.id ?? null) : null;
-    if (reported.current === id) return;
-    reported.current = id;
-    onFocus(id);
-  }, [focusRow, rows, onFocus]);
+    const reported = useRef<string | null | undefined>(undefined);
+    useEffect(() => {
+      const id = focusRow >= 0 ? (rows[focusRow]?.id ?? null) : null;
+      if (reported.current === id) return;
+      reported.current = id;
+      onFocus(id);
+    }, [focusRow, rows, onFocus]);
 
-  // A filter: cafés it leaves out fade, then the rest close up in the same order.
-  const pattern = rows.map((row) => (row.shown ? '1' : '0')).join('');
-  const lastPattern = useRef(pattern);
-  useEffect(() => {
-    if (lastPattern.current === pattern) return;
-    lastPattern.current = pattern;
-    const next = slotsFor(rows, slots.value);
-    const kept = keepsOf(rows);
-    const focusId = focusRow >= 0 ? rows[focusRow]?.id : null;
-    const stays = rows.findIndex((row) => row.id === focusId && row.shown);
-    const count = kept.filter(Boolean).length;
-    const to = stays >= 0 ? next[stays]! : Math.min(Math.max(0, count - 1), Math.round(pos.value));
-    keeps.set(kept);
-    last.set(Math.max(0, count - 1));
-    target.set(to);
-    cancelAnimation(pos);
-    if (reduceMotion) {
-      shown.set(fadeTo(kept));
-      slots.set(next);
-      pos.set(to);
-      return;
-    }
-    shown.set(timeTo(kept, duration.fast, easing.in));
-    slots.set(withDelay(duration.fast, withSpring(next, springConfig('camera'))));
-    pos.set(withDelay(duration.fast, withSpring(to, springConfig('camera'))));
-  }, [pattern]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  function goTo(place: number) {
-    const to = Math.min(Math.max(0, place), Math.max(0, shownCount - 1));
-    cancelAnimation(pos);
-    target.set(to);
-    pos.set(reduceMotion ? to : withSpring(to, springConfig('camera')));
-  }
-  useImperativeHandle(ref, () => ({ goTo }));
-
-  const pan = usePanGesture({
-    testID: 'scroll-map-pan',
-    activeOffsetY: [-8, 8],
-    onBegin: () => {
-      // A touch stops a settling map where it is.
-      const moving = Math.abs(pos.value - target.value) > 0.001;
-      cancelAnimation(pos);
-      drag.set({
-        start: pos.value,
-        from: moving ? target.value : Math.round(pos.value),
-        caught: moving,
-        moved: false,
-      });
-    },
-    onUpdate: (event) => {
-      const d = drag.value;
-      if (!d.moved) drag.set({ ...d, moved: true });
-      pos.set(dragTo(d.start, event.translationY, last.value, reduced.value));
-      // Swiping up at the nearest café: the map stretches and says which way to go.
-      if (hintOn.value === 0 && isWrongWay(d.start, event.translationY)) {
-        hintOn.set(1);
-        scheduleOnRN(setHint, true);
-      }
-    },
-    onDeactivate: (event) => {
-      const d = drag.value;
-      const to = settleOn(pos.value, d.start, d.from, event.velocityY, last.value);
+    // A filter: cafés it leaves out fade, then the rest close up in the same order.
+    const pattern = rows.map((row) => (row.shown ? '1' : '0')).join('');
+    const lastPattern = useRef(pattern);
+    useEffect(() => {
+      if (lastPattern.current === pattern) return;
+      lastPattern.current = pattern;
+      const next = slotsFor(rows, slots.value);
+      const kept = keepsOf(rows);
+      const focusId = focusRow >= 0 ? rows[focusRow]?.id : null;
+      const stays = rows.findIndex((row) => row.id === focusId && row.shown);
+      const count = kept.filter(Boolean).length;
+      const to =
+        stays >= 0 ? next[stays]! : Math.min(Math.max(0, count - 1), Math.round(pos.value));
+      keeps.set(kept);
+      last.set(Math.max(0, count - 1));
       target.set(to);
-      pos.set(reduced.value ? to : withSpring(to, springConfig('camera', event.velocityY / ROW)));
-    },
-    onFinalize: () => {
-      const d = drag.value;
-      // A touch that caught the map and did not drag lets it settle on the nearest café.
-      if (!d.moved && d.caught) {
-        const to = Math.round(pos.value);
-        target.set(to);
-        pos.set(reduced.value ? to : withSpring(to, springConfig('camera')));
+      cancelAnimation(pos);
+      if (reduceMotion) {
+        shown.set(fadeTo(kept));
+        slots.set(next);
+        pos.set(to);
+        return;
       }
-    },
-  });
+      shown.set(timeTo(kept, duration.fast, easing.in));
+      slots.set(withDelay(duration.fast, withSpring(next, springConfig('camera'))));
+      pos.set(withDelay(duration.fast, withSpring(to, springConfig('camera'))));
+    }, [pattern]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const focusSlot = focusRow >= 0 ? slotsFor(rows, null)[focusRow]! : -1;
-  function tap(k: number) {
-    if (k === focusRow) {
-      onOpen(rows[k]!.id);
-      return;
+    const goTo = useCallback(
+      (place: number) => {
+        const count = latest.current.rows.filter((row) => row.shown).length;
+        const to = Math.min(Math.max(0, place), Math.max(0, count - 1));
+        cancelAnimation(pos);
+        target.set(to);
+        pos.set(latest.current.reduceMotion ? to : withSpring(to, springConfig('camera')));
+      },
+      [pos, target],
+    );
+    useImperativeHandle(ref, () => ({ goTo }), [goTo]);
+
+    // Made once (see the top of this file). Its callbacks run on the UI thread.
+    const panConfig = useMemo(
+      () => ({
+        testID: 'scroll-map-pan',
+        activeOffsetY: [-8, 8] as [number, number],
+        onBegin: () => {
+          'worklet';
+          // A touch stops a settling map where it is.
+          const moving = Math.abs(pos.value - target.value) > 0.001;
+          cancelAnimation(pos);
+          drag.set({
+            start: pos.value,
+            from: moving ? target.value : Math.round(pos.value),
+            caught: moving,
+            moved: false,
+          });
+        },
+        onUpdate: (event: { translationY: number }) => {
+          'worklet';
+          const d = drag.value;
+          if (!d.moved) drag.set({ ...d, moved: true });
+          pos.set(dragTo(d.start, event.translationY, last.value, reduced.value));
+          // Swiping up at the nearest café: the map stretches and says which way to go.
+          if (hintOn.value === 0 && isWrongWay(d.start, event.translationY)) {
+            hintOn.set(1);
+            scheduleOnRN(setHint, true);
+          }
+        },
+        onDeactivate: (event: { velocityY: number }) => {
+          'worklet';
+          const d = drag.value;
+          const to = settleOn(pos.value, d.start, d.from, event.velocityY, last.value);
+          target.set(to);
+          pos.set(
+            reduced.value ? to : withSpring(to, springConfig('camera', event.velocityY / ROW)),
+          );
+        },
+        onFinalize: () => {
+          'worklet';
+          const d = drag.value;
+          // A touch that caught the map and did not drag lets it settle on the nearest café.
+          if (!d.moved && d.caught) {
+            const to = Math.round(pos.value);
+            target.set(to);
+            pos.set(reduced.value ? to : withSpring(to, springConfig('camera')));
+          }
+        },
+      }),
+      [pos, target, drag, last, reduced, hintOn],
+    );
+    const pan = usePanGesture(panConfig);
+
+    const place = useMemo(() => slotsFor(rows, null), [rows]);
+    const focusSlot = focusRow >= 0 ? place[focusRow]! : -1;
+
+    // Stable for every row: a tap on the café in focus opens it, on another brings it forward.
+    const tap = useCallback(
+      (k: number) => {
+        const now = latest.current;
+        if (k === now.focusRow) {
+          now.onOpen(now.rows[k]!.id);
+          return;
+        }
+        goTo(slotsFor(now.rows, null)[k]!);
+      },
+      [goTo],
+    );
+    const mark = useCallback((eventId: string) => latest.current.onMark(eventId), []);
+    const more = useCallback((cafeId: string) => latest.current.onMore(cafeId), []);
+
+    function step(by: number) {
+      const to = Math.min(Math.max(0, focusSlot + by), shownCount - 1);
+      goTo(to);
+      const k = rows.findIndex((row, i) => row.shown && place[i] === to);
+      if (k >= 0) AccessibilityInfo.announceForAccessibility(rows[k]!.spoken);
     }
-    goTo(slotsFor(rows, null)[k]!);
-  }
 
-  function step(by: number) {
-    const to = Math.min(Math.max(0, focusSlot + by), shownCount - 1);
-    goTo(to);
-    const k = rows.findIndex((row, i) => row.shown && slotsFor(rows, null)[i] === to);
-    if (k >= 0) AccessibilityInfo.announceForAccessibility(rows[k]!.spoken);
-  }
+    const grid = useAnimatedStyle(() => ({
+      transform: [{ translateY: gridShift(pos.value) - ROW / 2 }],
+    }));
 
-  const grid = useAnimatedStyle(() => ({
-    transform: [{ translateY: gridShift(pos.value) - ROW / 2 }],
-  }));
+    return (
+      <View testID="map" style={[styles.map, { width, height }]}>
+        <GestureDetector gesture={pan}>
+          <View style={StyleSheet.absoluteFill}>
+            <Animated.View style={[styles.grid, grid]} pointerEvents="none">
+              <Grid width={width} height={height} offsetX={cols[0]! % (COLUMN / 2)} />
+            </Animated.View>
+            {rows
+              .map((row, k) => ({ row, k }))
+              .reverse()
+              .map(({ row, k }) => (
+                <Row
+                  key={row.id}
+                  row={row}
+                  index={k}
+                  cols={cols}
+                  x={columnAt(place[k]!, cols)}
+                  tileX={tileColumn(place[k]!, cols, place[k]! < shownCount - 1)}
+                  width={width}
+                  height={height}
+                  pos={pos}
+                  front={frontAt}
+                  slots={slots}
+                  shown={shown}
+                  lit={lit}
+                  focus={k === focusRow}
+                  reachable={
+                    row.shown &&
+                    focusSlot >= 0 &&
+                    place[k]! >= focusSlot &&
+                    place[k]! <= focusSlot + ROWS_IN_VIEW
+                  }
+                  reduceMotion={reduceMotion}
+                  onTap={tap}
+                  onMark={mark}
+                  onMore={more}
+                />
+              ))}
+          </View>
+        </GestureDetector>
 
-  const place = slotsFor(rows, null);
-  return (
-    <View testID="map" style={[styles.map, { width, height }]}>
-      <GestureDetector gesture={pan}>
-        <View style={StyleSheet.absoluteFill}>
-          <Animated.View style={[styles.grid, grid]} pointerEvents="none">
-            <Grid width={width} height={height} offsetX={cols[0]! % (COLUMN / 2)} />
-          </Animated.View>
-          {rows
-            .map((row, k) => ({ row, k }))
-            .reverse()
-            .map(({ row, k }) => (
-              <Row
-                key={row.id}
-                row={row}
-                index={k}
-                cols={cols}
-                x={columnAt(place[k]!, cols)}
-                tileX={tileColumn(place[k]!, cols, place[k]! < shownCount - 1)}
-                width={width}
-                height={height}
-                pos={pos}
-                front={frontAt}
-                slots={slots}
-                shown={shown}
-                lit={lit}
-                focus={k === focusRow}
-                reachable={
-                  row.shown &&
-                  focusSlot >= 0 &&
-                  place[k]! >= focusSlot &&
-                  place[k]! <= focusSlot + ROWS_IN_VIEW
-                }
-                reduceMotion={reduceMotion}
-                onTap={() => tap(k)}
-                onMark={onMark}
-                onMore={() => onMore(row.id)}
-              />
-            ))}
-        </View>
-      </GestureDetector>
+        {hint ? <Hint reduceMotion={reduceMotion} /> : null}
 
-      {hint ? <Hint reduceMotion={reduceMotion} /> : null}
-
-      {shownCount > 1 ? (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Next café, further up the map"
-            onPress={() => step(1)}
-            style={styles.unseen}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Previous café, nearer"
-            onPress={() => step(-1)}
-            style={styles.unseen}
-          />
-        </>
-      ) : null}
-    </View>
-  );
-});
+        {shownCount > 1 ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next café, further up the map"
+              onPress={() => step(1)}
+              style={styles.unseen}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous café, nearer"
+              onPress={() => step(-1)}
+              style={styles.unseen}
+            />
+          </>
+        ) : null}
+      </View>
+    );
+  }),
+);
 
 /** The ground grid: one repeating diamond, drawn once and moved as the map moves. */
 function Grid({ width, height, offsetX }: { width: number; height: number; offsetX: number }) {
@@ -402,12 +450,15 @@ type RowProps = {
   focus: boolean;
   reachable: boolean;
   reduceMotion: boolean;
-  onTap: () => void;
+  /** Called with the row's index. */
+  onTap: (index: number) => void;
   onMark: (eventId: string) => void;
-  onMore: () => void;
+  /** Called with the café's id. */
+  onMore: (cafeId: string) => void;
 };
 
-function Row({
+/** A row re-renders only when its own café, place, focus or reach changes. */
+const Row = memo(function Row({
   row,
   index,
   cols,
@@ -440,12 +491,7 @@ function Row({
   const inFocus = useAnimatedStyle(() => ({ opacity: lit.value[index] ?? 0 }));
   const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - (lit.value[index] ?? 0) }));
 
-  const hut = hutPlace({ x, y: GROUND }, explore.hut);
   const tone = colors[TONE[row.tone]];
-  const look = useMemo(
-    () => hutLook({ tone: row.tone, closed: row.closed, rewardReady: row.rewardReady }),
-    [row.tone, row.closed, row.rewardReady],
-  );
 
   return (
     <Animated.View
@@ -491,12 +537,7 @@ function Row({
           />
         </Svg>
       </Animated.View>
-      <View
-        pointerEvents="none"
-        style={[styles.hut, { left: hut.left, top: hut.top, width: hut.width, height: hut.height }]}
-      >
-        <HutCanvasLoader look={look} width={hut.width} height={hut.height} />
-      </View>
+      <HutLayer x={x} tone={row.tone} closed={row.closed} rewardReady={row.rewardReady} />
 
       <Label row={row} x={x} width={width} filled={false} style={outOfFocus} />
       <Label row={row} x={x} width={width} filled style={inFocus} />
@@ -523,7 +564,7 @@ function Row({
         importantForAccessibility={reachable ? 'yes' : 'no-hide-descendants'}
         accessibilityElementsHidden={!reachable}
         pointerEvents={reachable ? 'auto' : 'none'}
-        onPress={onTap}
+        onPress={() => onTap(index)}
         style={[
           styles.hit,
           { left: x - HIT.width / 2, top: GROUND - HIT.top, width: HIT.width, height: HIT.height },
@@ -531,13 +572,40 @@ function Row({
       />
     </Animated.View>
   );
-}
+});
+
+/**
+ * The hut's Skia canvas, in its own memoised layer: drawn when the café's look or column
+ * changes, never as the map moves or the café in focus changes.
+ */
+const HutLayer = memo(function HutLayer({
+  x,
+  tone,
+  closed,
+  rewardReady,
+}: {
+  x: number;
+  tone: Tone;
+  closed: boolean;
+  rewardReady: boolean;
+}) {
+  const hut = hutPlace({ x, y: GROUND }, explore.hut);
+  const look = useMemo(() => hutLook({ tone, closed, rewardReady }), [tone, closed, rewardReady]);
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.hut, { left: hut.left, top: hut.top, width: hut.width, height: hut.height }]}
+    >
+      <HutCanvasLoader look={look} width={hut.width} height={hut.height} />
+    </View>
+  );
+});
 
 /**
  * A hut's label, 6px over its roof on the night fill: outlined in the hut's colour, or filled
  * with the name only while the café is in focus; grey at a closed café (canvas map labels).
  */
-function Label({
+const Label = memo(function Label({
   row,
   x,
   width,
@@ -587,10 +655,10 @@ function Label({
       </Text>
     </Animated.View>
   );
-}
+});
 
 /** Community marks on a 12px white stem over the host café: two at most, then a +N square. */
-function Marks({
+const Marks = memo(function Marks({
   row,
   x,
   width,
@@ -605,7 +673,7 @@ function Marks({
   reachable: boolean;
   reduceMotion: boolean;
   onMark: (eventId: string) => void;
-  onMore: () => void;
+  onMore: (cafeId: string) => void;
 }) {
   const count = row.marks.length + (row.more > 0 ? 1 : 0);
   const rowWidth = count * MARK + (count - 1) * MARK_GAP;
@@ -650,7 +718,7 @@ function Marks({
             importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
             pointerEvents={hidden ? 'none' : 'auto'}
             hitSlop={(48 - MARK) / 2}
-            onPress={onMore}
+            onPress={() => onMore(row.id)}
             style={[styles.more, { left: left + row.marks.length * (MARK + MARK_GAP), top }]}
           >
             <Text variant="label" weight="semibold" tabular maxFontSizeMultiplier={1}>
@@ -661,7 +729,7 @@ function Marks({
       ) : null}
     </>
   );
-}
+});
 
 /** Community marks rise 8px on their stems and fade in, 80 ms apart; at once with less motion. */
 function Rise({

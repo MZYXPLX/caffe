@@ -149,7 +149,9 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const [filters, setFilters] = useState<Filters>(start.filters);
   const [focusId, setFocusId] = useState<string | null>(start.focus);
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
-  const [cardHeight, setCardHeight] = useState(0);
+  // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
+  // line, and the front row standing on a changing height would jump during a flick.
+  const [cardSize, setCardSize] = useState({ kind: '', height: 0 });
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
   const map = useRef<ScrollMapHandle>(null);
   const sheetRef = useRef<CafeSheetHandle>(null);
@@ -169,6 +171,8 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   // The sheet is about 40% of the screen; large text grows it, up to most of the map.
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
   const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
+  const card = data && !sheetUp ? cardFor(data, filters, shownList, focus, today) : null;
+  const cardHeight = card && cardSize.kind === card.kind ? cardSize.height : 0;
   const covered = sheetUp
     ? (sheetHeight ?? sheetPeek) + size.sheetGap
     : cardHeight > 0
@@ -202,12 +206,34 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
     openPage();
   }, [state, picked, openPage]);
 
-  const notBuilt = (title: string) =>
-    router.push({ pathname: '/not-built', params: { title } } as unknown as Href);
-  const openEvent = (event: MapEvent) => {
-    const host = data?.cafes.find((cafe) => cafe.id === event.cafeId);
-    notBuilt(`${event.community.name} at ${host?.name ?? 'the café'}`);
-  };
+  const notBuilt = useCallback(
+    (title: string) =>
+      router.push({ pathname: '/not-built', params: { title } } as unknown as Href),
+    [router],
+  );
+  const openEvent = useCallback(
+    (event: MapEvent) => {
+      const host = data?.cafes.find((cafe) => cafe.id === event.cafeId);
+      notBuilt(`${event.community.name} at ${host?.name ?? 'the café'}`);
+    },
+    [data, notBuilt],
+  );
+  // Stable, so the memoised map does not re-render when only the card changes.
+  const openCafe = useCallback((id: string) => select({ id, show: 'sheet' }), [select]);
+  const openMark = useCallback(
+    (eventId: string) => {
+      const event = data?.events.find((e) => e.id === eventId);
+      if (event) openEvent(event);
+    },
+    [data, openEvent],
+  );
+  const openMore = useCallback(
+    (cafeId: string) => {
+      const host = data?.cafes.find((cafe) => cafe.id === cafeId);
+      notBuilt(`Events at ${host?.name ?? 'the café'}`);
+    },
+    [data, notBuilt],
+  );
 
   function act(action: MainAction) {
     if (!picked) return;
@@ -230,8 +256,6 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
       return () => sub.remove();
     }, [selection, select]),
   );
-
-  const card = data && !sheetUp ? cardFor(data, filters, shownList, focus, today) : null;
 
   return (
     <View
@@ -277,15 +301,9 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
             startId={start.focus}
             reduceMotion={reduceMotion}
             onFocus={setFocusId}
-            onOpen={(id) => select({ id, show: 'sheet' })}
-            onMark={(eventId) => {
-              const event = data.events.find((e) => e.id === eventId);
-              if (event) openEvent(event);
-            }}
-            onMore={(cafeId) => {
-              const host = data.cafes.find((cafe) => cafe.id === cafeId);
-              notBuilt(`Events at ${host?.name ?? 'the café'}`);
-            }}
+            onOpen={openCafe}
+            onMark={openMark}
+            onMore={openMore}
           />
         ) : null}
 
@@ -305,7 +323,13 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
           <MapCard
             content={card}
             maxHeight={cardMaxHeight(view.height)}
-            onLayout={(event) => setCardHeight(event.nativeEvent.layout.height)}
+            onLayout={(event) => {
+              const { kind } = card;
+              const height = Math.round(event.nativeEvent.layout.height);
+              setCardSize((before) =>
+                before.kind === kind && before.height >= height ? before : { kind, height },
+              );
+            }}
             onCafe={() => focus && select({ id: focus.id, show: 'sheet' })}
             onCafePage={() => focus && select({ id: focus.id, show: 'sheet', rise: 'full' })}
             onShowClosed={() => changeFilters({ ...filters, openNow: false })}

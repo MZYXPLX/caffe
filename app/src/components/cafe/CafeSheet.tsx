@@ -4,7 +4,15 @@
 // from peek puts it away. Hut, sheet and page are one surface (canvas Motion, "Bottom sheet").
 import { useFocusEffect } from 'expo-router';
 import { Clock, Star } from 'lucide-react-native';
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -164,55 +172,65 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   const [sizes, setSizes] = useState({ view: 0, content: 0 });
   const scrolls = sizes.content > sizes.view + 1;
 
-  function onBegin() {
-    'worklet';
-    cancelAnimation(y);
-    grab.set(y.value);
-  }
-  function onUpdate(event: { translationY: number }) {
-    'worklet';
-    const raw = grab.value + event.translationY;
-    const top = ends.value.full;
-    // Past the full page or below peek it moves at 30% of the finger (no stretch with less motion).
-    if (raw < top) y.set(reduceMotion ? top : top - stretch(top - raw, rubberBand.sheet));
-    else if (raw > 0) y.set(reduceMotion ? 0 : stretch(raw, rubberBand.sheet));
-    else y.set(raw);
-  }
-  function onDeactivate(event: { translationY: number; velocityY: number }) {
-    'worklet';
-    const v = event.velocityY;
-    const at = y.value;
-    const top = ends.value.full;
-    const fromPeek = grab.value > top / 2;
-    if (at >= 0 && fromPeek && (event.translationY > CLOSE_DRAG || v > FLICK_SPEED)) {
-      scheduleOnRN(dismiss, v);
-      return;
-    }
-    const flick = Math.abs(v) > FLICK_SPEED;
-    const share = top === 0 ? 0 : at / top;
-    const up = flick ? v < 0 : fromPeek ? share > SHEET_GO_ON : share > 1 - SHEET_GO_ON;
-    if (up) {
-      scheduleOnRN(toFull, v);
-      return;
-    }
-    y.set(reduceMotion ? 0 : withSpring(0, springConfig('sheet', v)));
-  }
-  const pan = usePanGesture({
-    testID: 'cafe-sheet-pan',
-    activeOffsetY: [-8, 8],
-    enabled: !scrolls,
-    onBegin,
-    onUpdate,
-    onDeactivate,
+  // The drag's configs are made once (Gesture Handler re-sends a config whenever it changes), so
+  // what they call on the JavaScript side goes through refs, and less motion through a shared value.
+  const reduced = useSharedValue(reduceMotion);
+  const jobs = useRef({ dismiss, toFull });
+  useEffect(() => {
+    reduced.set(reduceMotion);
+    jobs.current = { dismiss, toFull };
   });
-  const handlePan = usePanGesture({
-    testID: 'cafe-sheet-handle-pan',
-    activeOffsetY: [-8, 8],
-    enabled: scrolls,
-    onBegin,
-    onUpdate,
-    onDeactivate,
-  });
+  const drag = useMemo(() => {
+    const away = (velocity: number) => jobs.current.dismiss(velocity);
+    const onward = (velocity: number) => jobs.current.toFull(velocity);
+    return {
+      activeOffsetY: [-8, 8] as [number, number],
+      onBegin: () => {
+        'worklet';
+        cancelAnimation(y);
+        grab.set(y.value);
+      },
+      onUpdate: (event: { translationY: number }) => {
+        'worklet';
+        const raw = grab.value + event.translationY;
+        const top = ends.value.full;
+        // Past the full page or below peek it moves at 30% of the finger (no stretch with less
+        // motion).
+        if (raw < top) y.set(reduced.value ? top : top - stretch(top - raw, rubberBand.sheet));
+        else if (raw > 0) y.set(reduced.value ? 0 : stretch(raw, rubberBand.sheet));
+        else y.set(raw);
+      },
+      onDeactivate: (event: { translationY: number; velocityY: number }) => {
+        'worklet';
+        const v = event.velocityY;
+        const at = y.value;
+        const top = ends.value.full;
+        const fromPeek = grab.value > top / 2;
+        if (at >= 0 && fromPeek && (event.translationY > CLOSE_DRAG || v > FLICK_SPEED)) {
+          scheduleOnRN(away, v);
+          return;
+        }
+        const flick = Math.abs(v) > FLICK_SPEED;
+        const share = top === 0 ? 0 : at / top;
+        const up = flick ? v < 0 : fromPeek ? share > SHEET_GO_ON : share > 1 - SHEET_GO_ON;
+        if (up) {
+          scheduleOnRN(onward, v);
+          return;
+        }
+        y.set(reduced.value ? 0 : withSpring(0, springConfig('sheet', v)));
+      },
+    };
+  }, [y, grab, ends, reduced]);
+  const sheetConfig = useMemo(
+    () => ({ ...drag, testID: 'cafe-sheet-pan', enabled: !scrolls }),
+    [drag, scrolls],
+  );
+  const handleConfig = useMemo(
+    () => ({ ...drag, testID: 'cafe-sheet-handle-pan', enabled: scrolls }),
+    [drag, scrolls],
+  );
+  const pan = usePanGesture(sheetConfig);
+  const handlePan = usePanGesture(handleConfig);
 
   const move = useAnimatedStyle(() => ({
     opacity: seen.value,

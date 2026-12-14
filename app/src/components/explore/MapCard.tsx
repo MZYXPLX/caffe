@@ -2,6 +2,7 @@
 // to do when nothing is open, or with Events on the events at the café in focus. Tapping the
 // café's card raises its sheet to peek; swiping the card up goes straight to the full page.
 import { CalendarDays, ChevronUp, Moon, SearchX, type LucideIcon } from 'lucide-react-native';
+import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -134,15 +135,26 @@ function CafeInFocus({
 }) {
   const meta = focusMeta(cafe, now, place, count);
   const note = focusNote(cafe);
-  const swipe = usePanGesture({
-    testID: 'map-card-pan',
-    activeOffsetY: [-8, 8],
-    onDeactivate: (event) => {
-      if (event.translationY < -SWIPE_OPEN || event.velocityY < -FLICK_SPEED) {
-        scheduleOnRN(onCafePage);
-      }
-    },
+  // The config is made once: Gesture Handler re-sends it to the phone whenever it changes, and
+  // the card re-renders with each café that comes into focus.
+  const page = useRef(onCafePage);
+  useEffect(() => {
+    page.current = onCafePage;
   });
+  const swipeConfig = useMemo(() => {
+    const open = () => page.current();
+    return {
+      testID: 'map-card-pan',
+      activeOffsetY: [-8, 8] as [number, number],
+      onDeactivate: (event: { translationY: number; velocityY: number }) => {
+        'worklet';
+        if (event.translationY < -SWIPE_OPEN || event.velocityY < -FLICK_SPEED) {
+          scheduleOnRN(open);
+        }
+      },
+    };
+  }, []);
+  const swipe = usePanGesture(swipeConfig);
   return (
     <GestureDetector gesture={swipe}>
       <Pressable
@@ -150,7 +162,6 @@ function CafeInFocus({
         accessibilityRole="button"
         accessibilityLabel={`${cafe.name}, ${meta}, ${note.text}`}
         accessibilityHint="Shows the café. Swipe up for its full page."
-        accessibilityLiveRegion="polite"
         accessibilityActions={[
           { name: 'activate' },
           { name: 'openPage', label: 'Open the full page' },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   type GestureResponderEvent,
@@ -75,21 +75,28 @@ export function PressableScale({
     held.set(showPressed ? 1 : 0);
   }, [held, showPressed]);
 
-  const tap = useTapGesture({
-    testID: testID ? `${testID}-press` : undefined,
-    enabled: !disabled,
-    maxDistance: press.cancelDistance,
-    maxDuration: HOLD_LIMIT_MS,
-    // Look only: the press below keeps the touch, on Android and iOS alike.
-    cancelsJSResponder: false,
-    cancelsTouchesInView: false,
-    onBegin: () => {
-      held.set(1);
-    },
-    onFinalize: () => {
-      held.set(timeTo(0, duration.fast, easing.out));
-    },
-  });
+  // Made only when it changes: Gesture Handler re-sends a new config to the phone each time.
+  const tapConfig = useMemo(
+    () => ({
+      testID: testID ? `${testID}-press` : undefined,
+      enabled: !disabled,
+      maxDistance: press.cancelDistance,
+      maxDuration: HOLD_LIMIT_MS,
+      // Look only: the press below keeps the touch, on Android and iOS alike.
+      cancelsJSResponder: false,
+      cancelsTouchesInView: false,
+      onBegin: () => {
+        'worklet';
+        held.set(1);
+      },
+      onFinalize: () => {
+        'worklet';
+        held.set(timeTo(0, duration.fast, easing.out));
+      },
+    }),
+    [testID, disabled, held],
+  );
+  const tap = useTapGesture(tapConfig);
 
   // Until the phone has said whether it wants less motion, keep still: opacity only.
   const scales = reduceMotion === false;

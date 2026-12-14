@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CrashReport } from '../../components/CrashReport';
 import { EnvStatus } from '../../components/EnvStatus';
 import { ErrorLine } from '../../components/ErrorLine';
 import { CardsSection } from '../../components/home/CardsSection';
@@ -45,6 +46,7 @@ export default function HomeScreen() {
         <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
       ) : (
         <>
+          {appEnv === 'prod' ? null : <CrashReport />}
           <HomeHeader
             customer={data?.customer ?? null}
             now={now}

@@ -1,0 +1,47 @@
+// The root error boundary (Expo Router uses the root layout's ErrorBoundary export). Dev and
+// staging: a screen's error is kept for Home to show, and this page offers Try again. A
+// production build behaves as before: the error goes on up.
+import type { ErrorBoundaryProps } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { getAppEnv } from '../lib/appEnv';
+import { recordCrash } from '../lib/crashLog';
+import { colors, space } from '../theme';
+import { Button, Heading, Text } from './ui';
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  if (getAppEnv() === 'prod') throw error;
+  return <CaughtError error={error} retry={retry} />;
+}
+
+function CaughtError({ error, retry }: ErrorBoundaryProps) {
+  const [text] = useState(() => {
+    recordCrash(error, false);
+    return `${error.name}: ${error.message}`;
+  });
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Heading level="section">A screen hit an error</Heading>
+      <Text variant="small" color="textMuted">
+        It is saved, and Home shows it so you can send it to the Caffe team.
+      </Text>
+      <Text variant="label" selectable>
+        {text}
+      </Text>
+      <Button label="Try again" onPress={retry} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    gap: space[4],
+    padding: space[6],
+    paddingTop: space[14],
+  },
+});
