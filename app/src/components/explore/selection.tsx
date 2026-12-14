@@ -1,9 +1,9 @@
-// Which café Explore has picked, and how it shows it: the sheet (canvas 4a to 4f) or the route
-// on the map (3b). It lives in the Explore tab's layout, so the full café page can send the
-// map to the route and back still shows the café picked.
+// Which café Explore has picked for its sheet (canvas 4a to 4f). It lives in the Explore tab's
+// layout, so back from the full café page still shows the café picked.
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-export type Selection = { id: string; show: 'sheet' | 'route' };
+/** The sheet rises to peek, or (a swipe up on the card) straight on to the full page. */
+export type Selection = { id: string; show: 'sheet'; rise?: 'peek' | 'full' };
 
 type ExploreState = {
   selection: Selection | null;

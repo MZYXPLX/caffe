@@ -29,13 +29,18 @@ export function previewHome(param: string | undefined): HomeScenario {
 }
 
 /**
- * Which state of Explore a route asks for: the map (canvas 3a, 3c to 3e), Grove's sheet in each
- * of its states (4a to 4d and 4f), and Grove's full page opened over its sheet (4e). There is no
- * route on the map any more: Route opens Google Maps (D57).
+ * Which state of Explore a route asks for: the map (canvas 3a, 3b, 3d to 3f, a filter on, and
+ * Events on in C1a to C1c), Grove's sheet in each of its states (4a to 4d and 4f), and Grove's
+ * full page opened over its sheet (4e). Route opens Google Maps (D57).
  */
 export type ExplorePreview =
   | 'default'
-  | 'clusters'
+  | 'focus'
+  | 'narrow'
+  | 'myCards'
+  | 'events'
+  | 'eventsTwo'
+  | 'eventsNone'
   | 'nothingOpen'
   | 'locationOff'
   | 'selected'
@@ -47,7 +52,12 @@ export type ExplorePreview =
   | 'hereClosed';
 
 const EXPLORE_PREVIEWS: readonly ExplorePreview[] = [
-  'clusters',
+  'focus',
+  'narrow',
+  'myCards',
+  'events',
+  'eventsTwo',
+  'eventsNone',
   'nothingOpen',
   'locationOff',
   'selected',

@@ -32,7 +32,7 @@ export {
   WALLET_SCENARIOS,
 } from './types';
 export type {
-  AreaName,
+  MapEvent,
   Cafe,
   CafeDetails,
   CafePage,

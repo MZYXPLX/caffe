@@ -53,8 +53,8 @@ export function springTo(to: number, name: SpringName, velocity = 0) {
  * A timed change, ease out unless said otherwise, after an optional delay. `onDone` is a worklet
  * told whether the change finished or was interrupted.
  */
-export function timeTo(
-  to: number,
+export function timeTo<T extends number | number[]>(
+  to: T,
   ms: number,
   curveFn: EasingFunction | EasingFunctionFactory = easing.out,
   delay = 0,
@@ -70,7 +70,7 @@ export function timeTo(
 }
 
 /** The reduced-motion change, and every fade: 120 ms, ease out. */
-export function fadeTo(to: number) {
+export function fadeTo<T extends number | number[]>(to: T) {
   'worklet';
   return timeTo(to, duration.fast, easing.out);
 }

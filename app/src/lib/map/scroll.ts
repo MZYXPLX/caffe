@@ -1,0 +1,137 @@
+// The scroll-up map's geometry and moves (D57, canvas Explore and the map guide): one café per
+// row, rows 96px apart, the front row in focus, and how a drag, a flick and the ends behave.
+// Worklets, so the map can run them on the UI thread; plain numbers, so tests can run them too.
+import { FLICK_SPEED, mapMotion, rubberBand } from '../../theme/motion';
+import { stretch } from '../motion';
+
+/** Rows are two grid steps apart; every hut is this wide (map guide, "One café per row"). */
+export const ROW = mapMotion.rowStep;
+/** Grid columns are this far apart. */
+export const COLUMN = 96;
+/** Four columns of cafés from this width, three below it (canvas 3f). */
+export const FOUR_COLUMNS_FROM = 384;
+/** Swiping up this far past the nearest café shows the wrong-way hint. */
+export const WRONG_WAY = 0.15;
+/** The hint stays until the map has moved this far up. */
+export const HINT_GONE = 0.5;
+
+/** The front row's ground at the least this far above the bottom of the map (canvas 3a). */
+export const FRONT_LOWEST = 256;
+/** The front row's ground stays this far above the card over the map. */
+export const FRONT_OVER_CARD = 100;
+/** With the sheet up, the front row's ground sits this far above it (canvas 4a). */
+export const FRONT_OVER_SHEET = 30;
+/** Room above the front row for its label and community marks. */
+export const FRONT_HIGHEST = 160;
+
+/** Each row steps across the columns; two rows next to each other never share one. */
+const STEPS_FOUR = [1, 2, 0, 3, 1, 2, 3, 0, 2, 1];
+const STEPS_THREE = [1, 2, 0, 2, 1, 2, 0, 1, 2, 1];
+
+/** Where the columns stand across the map, centred: four from 384px wide, three below. */
+export function columns(width: number): number[] {
+  const count = width >= FOUR_COLUMNS_FROM ? 4 : 3;
+  const left = Math.round((width - (count - 1) * COLUMN) / 2);
+  return Array.from({ length: count }, (_, k) => left + k * COLUMN);
+}
+
+/**
+ * The column a row's café stands in. The board's ten rows first; each further ten shift one
+ * column over, so the last row of one ten and the first of the next never share a column.
+ */
+export function columnAt(row: number, cols: number[]): number {
+  'worklet';
+  const steps = cols.length === 4 ? STEPS_FOUR : STEPS_THREE;
+  const lap = Math.floor(row / steps.length);
+  return cols[(steps[row % steps.length]! + lap) % cols.length]!;
+}
+
+/** Where a row stands across while it moves between two places, as a filter closes the rows up. */
+export function columnBetween(slot: number, cols: number[]): number {
+  'worklet';
+  const low = Math.floor(slot);
+  const from = columnAt(Math.max(0, low), cols);
+  const to = columnAt(Math.max(0, Math.ceil(slot)), cols);
+  return from + (to - from) * (slot - low);
+}
+
+/** One quiet floor tile per row, in a column away from this café and the next one. */
+export function tileColumn(row: number, cols: number[], hasNext: boolean): number {
+  const here = columnAt(row, cols);
+  const next = hasNext ? columnAt(row + 1, cols) : null;
+  const free = cols.filter((x) => x !== here && x !== next);
+  return free[row % free.length]!;
+}
+
+/** Where the front row stands: above the card, or just above the sheet while it is up. */
+export function frontRow(mapHeight: number, covered: number, sheetUp: boolean): number {
+  const front = sheetUp
+    ? mapHeight - covered - FRONT_OVER_SHEET
+    : mapHeight - Math.max(FRONT_LOWEST, covered + FRONT_OVER_CARD);
+  return Math.max(FRONT_HIGHEST, Math.round(front));
+}
+
+/** The ground of the row in `slot` when the map is at `pos`: further rows sit higher. */
+export function rowGround(front: number, slot: number, pos: number): number {
+  'worklet';
+  return front - (slot - pos) * ROW;
+}
+
+/**
+ * How strongly a row shows: the front row in full, the rest at half; a row passing the front
+ * fades out under the card, and rows near the top edge fade in as they arrive.
+ */
+export function rowStrength(ground: number, slot: number, pos: number, height: number): number {
+  'worklet';
+  if (ground < -60 || ground > height - 14) return 0;
+  const d = slot - pos;
+  const dim = 1 - 0.5 * Math.min(1, Math.abs(d));
+  const passing = d < 0 ? Math.max(0, 1 + d * 1.4) : 1;
+  const edge = ground < 70 ? Math.min(1, Math.max(0, (ground + 30) / 100)) : 1;
+  return dim * passing * edge;
+}
+
+/** Where a drag has the map: one café per 96px, stretching past the ends unless motion is reduced. */
+export function dragTo(start: number, dy: number, last: number, reduced: boolean): number {
+  'worklet';
+  const raw = start + dy / ROW;
+  if (raw < 0) return reduced ? 0 : -stretch(-raw, rubberBand.map, rubberBand.mapMaxRows);
+  if (raw > last) {
+    return reduced ? last : last + stretch(raw - last, rubberBand.map, rubberBand.mapMaxRows);
+  }
+  return raw;
+}
+
+/** Swiping up at the nearest café: the map stretches and the hint shows. */
+export function isWrongWay(start: number, dy: number): boolean {
+  'worklet';
+  return start + dy / ROW < -WRONG_WAY;
+}
+
+/**
+ * The café a released drag settles on. `from` is where the drag began. A short drag past a third
+ * of a row goes on to the next café; faster than 500 px/s moves at least one; a fast flick
+ * carries at most three.
+ */
+export function settleOn(
+  pos: number,
+  start: number,
+  from: number,
+  velocity: number,
+  last: number,
+): number {
+  'worklet';
+  let to = Math.round(pos + (velocity / ROW) * 0.18);
+  if (to === from && Math.abs(pos - start) > 0.3) to = from + Math.sign(pos - start);
+  if (Math.abs(velocity) > FLICK_SPEED && to === from) to = from + Math.sign(velocity);
+  const most = mapMotion.flickMaxCafes;
+  to = Math.min(from + most, Math.max(from - most, to));
+  return Math.min(last, Math.max(0, to));
+}
+
+/** The grid's shift as the map moves, so its lines move with the cafés. */
+export function gridShift(pos: number): number {
+  'worklet';
+  const half = ROW / 2;
+  return (((pos * ROW) % half) + half) % half;
+}

@@ -1,16 +1,15 @@
-// The top of Explore: the bar, the headline and where you are, then the filters and the list and
-// locate buttons (canvas 3a). With a café's sheet up, only the bar (canvas 4a).
+// The top of Explore (canvas 3a to 3f): the bar with the list and notifications buttons, the line
+// saying where you are, then the filters and the locate button. No headline, so the map gets the
+// room. At 360px wide it is the same, with the chips scrolling sideways if large text needs it.
 import { Bell, Coffee, List, LocateFixed, LocateOff } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Filters } from '../../lib/map/cafes';
-import { colors, explore, space, tapTarget } from '../../theme';
-import { FilterChip, Heading, Icon, Text } from '../ui';
+import { colors, explore, radii, space, tapTarget } from '../../theme';
+import { FilterChip, Icon, Text } from '../ui';
 
 export function ExploreTop({
   sub,
-  showHeadline,
-  compact = false,
   gutter,
   filters,
   located,
@@ -19,12 +18,8 @@ export function ExploreTop({
   onLocate,
   onNotifications,
 }: {
-  /** "Gulberg III · 3 cafés nearby". Null where there is no data. */
+  /** "Gulberg III · 10 cafés nearby". Null where there is no data. */
   sub: string | null;
-  /** The largest text leaves the headline out, so the map keeps some room. */
-  showHeadline: boolean;
-  /** Only the bar: the headline and filters make way for the café sheet. */
-  compact?: boolean;
   gutter: number;
   filters: Filters;
   located: boolean;
@@ -33,33 +28,46 @@ export function ExploreTop({
   onLocate: () => void;
   onNotifications: () => void;
 }) {
-  const bar = (
-    <View style={[styles.bar, { paddingLeft: gutter }]}>
-      <View style={styles.title}>
-        <Icon icon={Coffee} />
-        <Text variant="topBar" weight="regular" maxFontSizeMultiplier={explore.maxLabelScale}>
-          Explore cafés
-        </Text>
-      </View>
-      <IconButton label="Notifications" onPress={onNotifications}>
-        <Icon icon={Bell} />
-      </IconButton>
-    </View>
+  const chip = (label: string, key: keyof Filters) => (
+    <FilterChip
+      compact
+      label={label}
+      selected={filters[key]}
+      onPress={() => onFilters({ ...filters, [key]: !filters[key] })}
+    />
   );
-  if (compact) return <View style={styles.top}>{bar}</View>;
-
   return (
     <View style={styles.top}>
-      {bar}
-
-      <View style={[styles.headline, { paddingHorizontal: gutter }]}>
-        {showHeadline ? <Heading style={styles.words}>Find your kind of coffee.</Heading> : null}
-        {sub ? (
-          <Text variant="small" color="textMuted">
-            {sub}
+      <View style={[styles.bar, { paddingLeft: gutter }]}>
+        <View style={styles.title}>
+          <Icon icon={Coffee} />
+          <Text variant="topBar" weight="regular" maxFontSizeMultiplier={explore.maxLabelScale}>
+            Explore cafés
           </Text>
-        ) : null}
+        </View>
+        <View style={styles.buttons}>
+          <IconButton
+            label={filters.events ? 'Show events as a list' : 'Show as a ranked list'}
+            onPress={onList}
+          >
+            <Icon icon={List} />
+          </IconButton>
+          <IconButton label="Notifications" onPress={onNotifications}>
+            <Icon icon={Bell} />
+          </IconButton>
+        </View>
       </View>
+
+      {sub ? (
+        <Text
+          variant="small"
+          color="textMuted"
+          style={{ paddingHorizontal: gutter }}
+          maxFontSizeMultiplier={explore.maxLabelScale}
+        >
+          {sub}
+        </Text>
+      ) : null}
 
       <View style={[styles.filters, { paddingLeft: gutter }]}>
         {/* The chips scroll sideways when large text makes them wider than the screen. */}
@@ -69,31 +77,12 @@ export function ExploreTop({
           style={styles.chips}
           contentContainerStyle={styles.chipRow}
         >
-          <FilterChip
-            compact
-            label="Open now"
-            selected={filters.openNow}
-            onPress={() => onFilters({ ...filters, openNow: !filters.openNow })}
-          />
-          <FilterChip
-            compact
-            label="My cards"
-            selected={filters.myCards}
-            onPress={() => onFilters({ ...filters, myCards: !filters.myCards })}
-          />
-          {/* Drawn as the board has it; events on the map come in S3. */}
-          <FilterChip
-            compact
-            label="Events"
-            selected={false}
-            accessibilityHint="Events on the map are not built yet."
-          />
+          {chip('Open now', 'openNow')}
+          {chip('My cards', 'myCards')}
+          {chip('Events', 'events')}
         </ScrollView>
-        <IconButton label="Show as a ranked list" onPress={onList}>
-          <Icon icon={List} />
-        </IconButton>
         <IconButton
-          label={located ? 'Centre on my location' : 'Location is off. Turn on location'}
+          label={located ? 'Back to the nearest café' : 'Location is off. Turn on location'}
           onPress={onLocate}
         >
           <Icon icon={located ? LocateFixed : LocateOff} color={located ? 'text' : 'textMuted'} />
@@ -127,7 +116,7 @@ function IconButton({
 const styles = StyleSheet.create({
   top: {
     gap: space[2],
-    paddingBottom: 6,
+    paddingBottom: space[2],
   },
   bar: {
     minHeight: tapTarget.regular,
@@ -142,17 +131,14 @@ const styles = StyleSheet.create({
     gap: 10,
     flexShrink: 1,
   },
-  headline: {
-    gap: space[2],
-    paddingTop: space[1],
-  },
-  words: {
-    maxWidth: 280,
+  buttons: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   filters: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: space[1],
+    paddingRight: space[2],
   },
   chips: {
     flex: 1,
@@ -165,7 +151,7 @@ const styles = StyleSheet.create({
     height: tapTarget.regular,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: radii.button,
   },
   pressed: {
     backgroundColor: colors.surfaceInner,

@@ -115,6 +115,8 @@ export type MapCafe = Cafe &
     punches: number | null;
     /** A visit here counts toward a challenge the customer has under way. */
     challenge: boolean;
+    /** That challenge's name, for the card on the map: "Late shift". */
+    challengeTitle?: string;
     /** The walk from where the customer is; null with location off. */
     walkMinutes: number | null;
     /** Average stars from reviews, 1 to 5; null with no reviews. */
@@ -128,21 +130,33 @@ export type MapCafe = Cafe &
 /** "#2 in Gulberg · #14 in Lahore". Rank is never paid for. */
 export type CafeRank = { area: string; inArea: number; inCity: number };
 
-/** A neighbourhood's name, for the map zoomed out. */
-export type AreaName = Place & { name: string };
-
 export type Explore = {
   /** The neighbourhood being browsed. */
   area: string;
   city: string;
   /** Where the customer is; null with location off. */
   position: Place | null;
-  /** The middle of the area being browsed, for when there is no position. */
-  centre: Place;
   /** Minutes after midnight, now. */
   clock: number;
+  /** Every café near enough to show, in no particular order. */
   cafes: MapCafe[];
-  areas: AreaName[];
+  /** Community events at these cafés from today to the end of the week (Events on, C1a to C1c). */
+  events: MapEvent[];
+};
+
+/** A community event at a partner café, as the Explore map shows it. */
+export type MapEvent = {
+  id: string;
+  cafeId: string;
+  community: { id: string; name: string; kind: string };
+  /** Days from today: 0 is today. */
+  day: number;
+  /** Minutes after midnight. */
+  starts: number;
+  ends: number;
+  going: number;
+  /** Places, 4 to 60 (CLAUDE.md, Events). */
+  capacity: number;
 };
 
 /**
@@ -157,7 +171,9 @@ export type ExploreScenario =
   | 'closed'
   | 'newCafe'
   | 'here'
-  | 'hereClosed';
+  | 'hereClosed'
+  | 'eventsTwo'
+  | 'eventsNone';
 
 export const EXPLORE_SCENARIOS: readonly ExploreScenario[] = [
   'default',
@@ -168,6 +184,8 @@ export const EXPLORE_SCENARIOS: readonly ExploreScenario[] = [
   'newCafe',
   'here',
   'hereClosed',
+  'eventsTwo',
+  'eventsNone',
 ];
 
 /** A review from a verified visit, as the café page shows it. */

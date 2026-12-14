@@ -1,74 +1,108 @@
-// Explore: the isometric night map (canvas 3a to 3e). Tapping a café opens its sheet over the
-// map (4a to 4d and 4f); swiping that up opens the full café page (4e). "Route" opens Google Maps
-// with the walk (D57): nothing here starts the map's own route any more.
+// Explore: the isometric night map that scrolls up (D57, canvas 3a to 3f and C1a to C1c). The café
+// in focus has its card over the bottom of the map; tapping it, or the café, raises its sheet to
+// peek (4a to 4d and 4f), and swiping up opens the full café page (4e). "Route" opens Google Maps
+// with the walk: the app's own map never draws a route.
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CafeSheet } from '../../../components/cafe/CafeSheet';
-import { RouteCard } from '../../../components/cafe/RouteCard';
+import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { ExploreTop } from '../../../components/explore/ExploreTop';
-import {
-  cardMaxHeight,
-  CLUSTER_BODY,
-  coveredBy,
-  locationOffContent,
-  MapCard,
-  nothingOpenContent,
-  TAP_BODY,
-  type MapCardContent,
-} from '../../../components/explore/MapCard';
+import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
 import { useExploreState, type Selection } from '../../../components/explore/selection';
-import { MapView, type MapHandle } from '../../../components/map/MapView';
-import { useTextScalePreview } from '../../../components/ui/textScale';
-import { useExplore, type Explore, type ExploreScenario } from '../../../data';
-import type { MainAction } from '../../../lib/cafe';
+import { ScrollMap, type MapRow, type ScrollMapHandle } from '../../../components/map/ScrollMap';
+import { Button, Text } from '../../../components/ui';
 import {
-  cafesWord,
-  nearbyCount,
-  NEARBY_WALK_MINUTES,
+  useExplore,
+  usePhonePosition,
+  type Explore,
+  type ExploreScenario,
+  type MapCafe,
+  type MapEvent,
+} from '../../../data';
+import type { MainAction } from '../../../lib/cafe';
+import { haptics } from '../../../lib/haptics';
+import {
+  closedNearby,
+  eventBrightness,
+  eventsAt,
+  eventWhen,
+  hasDiamond,
+  hutTone,
+  isOpen,
+  keeps,
+  labelText,
+  mapOrder,
+  NO_FILTERS,
   nothingOpen,
   opensFirst,
   QUIET_WALK_MINUTES,
+  rewardReady,
+  spokenCafe,
+  spokenEvent,
+  subLine,
   timeOfDay,
   type Filters,
 } from '../../../lib/map/cafes';
-import { anchorFor, cityCamera, streetCamera, type View as MapSize } from '../../../lib/map/camera';
-import { zoom, type Camera } from '../../../lib/map/geo';
-import { buildScene, inViewText } from '../../../lib/map/scene';
+import { frontRow } from '../../../lib/map/scroll';
 import { previewExplore, type ExplorePreview } from '../../../lib/preview';
-import { colors, explore as size, screenGutter, sheet, space } from '../../../theme';
+import { useReduceMotion } from '../../../lib/useReduceMotion';
+import {
+  borderWidth,
+  colors,
+  explore as size,
+  radii,
+  screenGutter,
+  sheet,
+  space,
+} from '../../../theme';
 
 /** The café the preview page opens the sheet on. */
 const PREVIEW_CAFE = 'grove-coffee';
+/** The 360px phone of canvas 3f. */
+const NARROW = 360;
 
-/** How each preview state starts: the invented moment, the café picked, and the filters. */
-function startOf(state: ExplorePreview): {
+type Start = {
   scenario: ExploreScenario;
   selection: Selection | null;
   filters: Filters;
-} {
-  const grove = (show: Selection['show'] = 'sheet') => ({ id: PREVIEW_CAFE, show });
-  const filters = { openNow: true, myCards: false };
+  /** The café in front to begin with; null for the first. */
+  focus: string | null;
+};
+
+/** How each preview state starts: the invented moment, the café picked, the filters. */
+function startOf(state: ExplorePreview): Start {
+  const plain: Start = { scenario: 'default', selection: null, filters: NO_FILTERS, focus: null };
+  const grove: Selection = { id: PREVIEW_CAFE, show: 'sheet' };
   switch (state) {
+    case 'focus':
+      // 3b: Lantern, third up the map, in focus.
+      return { ...plain, focus: 'lantern' };
+    case 'myCards':
+      return { ...plain, filters: { ...NO_FILTERS, myCards: true } };
+    case 'events':
+      return { ...plain, filters: { ...NO_FILTERS, events: true } };
+    case 'eventsTwo':
+    case 'eventsNone':
+      return { ...plain, scenario: state, filters: { ...NO_FILTERS, events: true } };
     case 'nothingOpen':
+      // 3d: at 3:10 am with Open now on, every café nearby has left the map.
+      return { ...plain, scenario: state, filters: { ...NO_FILTERS, openNow: true } };
     case 'locationOff':
-      return { scenario: state, selection: null, filters };
+      return { ...plain, scenario: state };
     case 'selected':
     case 'page':
-      return { scenario: 'default', selection: grove(), filters };
+      return { ...plain, selection: grove };
     case 'closingSoon':
+    case 'closed':
     case 'newCafe':
     case 'here':
-      return { scenario: state, selection: grove(), filters };
-    case 'closed':
     case 'hereClosed':
-      // "Open now" would leave a closed café off the map.
-      return { scenario: state, selection: grove(), filters: { ...filters, openNow: false } };
+      return { ...plain, scenario: state, selection: grove };
     default:
-      return { scenario: 'default', selection: null, filters };
+      return plain;
   }
 }
 
@@ -82,75 +116,76 @@ export default function ExploreScreen() {
 function ExploreMap({ state }: { state: ExplorePreview }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width, height: windowHeight, fontScale } = useWindowDimensions();
-  const preview = useTextScalePreview();
-  const scale = Math.max(fontScale, preview);
-  const start = startOf(state);
+  const window = useWindowDimensions();
+  const width = state === 'narrow' ? Math.min(NARROW, window.width) : window.width;
+  const motion = useReduceMotion();
+  // Until the phone says, keep still.
+  const reduceMotion = motion !== false;
+  const [start] = useState(() => startOf(state));
 
-  // Turning location on, in this invented world, just switches to the located customer.
+  // 3a on its own asks the phone where it is; a preview state sets the moment itself.
+  const live = state === 'default';
+  const [tries, setTries] = useState(0);
   const { selection, select, locationOn, setLocationOn } = useExploreState();
+  // "Turn on location" on the café page lands here as `locationOn`: one more ask.
+  const phone = usePhonePosition(live, tries + (live && locationOn ? 1 : 0));
   useEffect(() => {
     select(start.selection);
     setLocationOn(false);
     // Only a new preview state starts over; the café page leaves this state as it finds it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
-  const scenario = start.scenario === 'locationOff' && locationOn ? 'default' : start.scenario;
+
+  const scenario: ExploreScenario = live
+    ? phone === null
+      ? 'locationOff'
+      : 'default'
+    : start.scenario === 'locationOff' && locationOn
+      ? 'default'
+      : start.scenario;
   const loaded = useExplore(scenario);
-  const data = loaded.status === 'ready' ? loaded.data : null;
+  const data = loaded.status === 'ready' && !(live && phone === undefined) ? loaded.data : null;
 
   const [filters, setFilters] = useState<Filters>(start.filters);
-  const selectedId = selection?.id ?? null;
-  const picked = (data && data.cafes.find((cafe) => cafe.id === selectedId)) ?? null;
-  const showSheet = picked !== null && selection?.show === 'sheet';
-  const showRoute = picked !== null && selection?.show === 'route';
-
-  const [view, setView] = useState<MapSize | null>(null);
-  // Null until the map has been moved: the starting camera depends on the size of the view.
-  const [moved, setMoved] = useState<Camera | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(start.focus);
+  const [view, setView] = useState<{ width: number; height: number } | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
-  const map = useRef<MapHandle>(null);
+  const [sheetHeight, setSheetHeight] = useState<number | null>(null);
+  const map = useRef<ScrollMapHandle>(null);
+  const sheetRef = useRef<CafeSheetHandle>(null);
+  const today = useMemo(() => new Date(), []);
+
+  const order = useMemo(() => (data ? mapOrder(data) : []), [data]);
+  const shownList = data ? order.filter((cafe) => keeps(data, filters, cafe)) : [];
+  const focus = shownList.find((cafe) => cafe.id === focusId) ?? shownList[0] ?? null;
+  const picked = (data && selection && data.cafes.find((c) => c.id === selection.id)) || null;
+  const sheetUp = picked !== null;
+
+  const rows = useMemo(
+    () => (data ? order.map((cafe) => rowFor(data, cafe, filters, today)) : []),
+    [data, order, filters, today],
+  );
 
   // The sheet is about 40% of the screen; large text grows it, up to most of the map.
-  const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : windowHeight;
-  const sheetPeek = Math.min(Math.round(windowHeight * sheet.peekFraction), sheetMax);
-  const [sheetHeight, setSheetHeight] = useState<number | null>(null);
-  const [routeHeight, setRouteHeight] = useState(0);
-
-  const camera = view ? (moved ?? (state === 'clusters' ? cityCamera : streetCamera)(view)) : null;
-  const clustered = camera ? camera.k < zoom.neighbourhood : state === 'clusters';
-  const inView =
-    data && view && camera && clustered
-      ? buildScene({
-          explore: data,
-          filters,
-          selectedId,
-          camera,
-          anchor: anchorFor(view),
-          view,
-          covered: 0,
-          textScale: 1,
-        }).inView
+  const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
+  const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
+  const covered = sheetUp
+    ? (sheetHeight ?? sheetPeek) + size.sheetGap
+    : cardHeight > 0
+      ? cardHeight + size.cardGap
       : 0;
+  const front = view ? frontRow(view.height, covered, sheetUp) : 0;
 
-  function showCity() {
-    if (view) setMoved(cityCamera(view));
+  function turnOn() {
+    if (live) setTries((n) => n + 1);
+    else setLocationOn(true);
   }
 
-  function locate() {
-    if (!data) return;
-    if (!data.position) {
-      setLocationOn(true);
-      return;
-    }
-    select(null);
-    map.current?.locate();
+  function changeFilters(next: Filters) {
+    haptics.light();
+    setFilters(next);
   }
 
-  const onSelect = useCallback(
-    (id: string | null) => select(id ? { id, show: 'sheet' } : null),
-    [select],
-  );
   const openPage = useCallback(() => {
     if (!picked) return;
     const params =
@@ -158,7 +193,6 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
     // Cast: typed routes are generated by the dev server and are absent in CI.
     router.push({ pathname: '/explore/cafe/[id]', params } as unknown as Href);
   }, [picked, scenario, router]);
-  const putAway = useCallback(() => select(null), [select]);
 
   // The preview page's 4e: Grove's full page, opened over its sheet as a swipe up would.
   const pageOpened = useRef(false);
@@ -168,53 +202,54 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
     openPage();
   }, [state, picked, openPage]);
 
+  const notBuilt = (title: string) =>
+    router.push({ pathname: '/not-built', params: { title } } as unknown as Href);
+  const openEvent = (event: MapEvent) => {
+    const host = data?.cafes.find((cafe) => cafe.id === event.cafeId);
+    notBuilt(`${event.community.name} at ${host?.name ?? 'the café'}`);
+  };
+
   function act(action: MainAction) {
     if (!picked) return;
     if (action === 'checkIn') {
       router.navigate({ pathname: '/check-in', params: { cafe: picked.id } } as unknown as Href);
     } else if (action === 'turnOnLocation') {
-      setLocationOn(true);
+      turnOn();
     }
   }
 
-  // Android back puts the sheet or the route away before it leaves Explore.
+  // Android back puts the sheet away before it leaves Explore.
   useFocusEffect(
     useCallback(() => {
       if (!selection) return;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        select(null);
+        if (sheetRef.current) sheetRef.current.dismiss();
+        else select(null);
         return true;
       });
       return () => sub.remove();
     }, [selection, select]),
   );
 
-  const card =
-    selection && picked
-      ? null
-      : data && cardContent(data, filters, clustered, inView, () => setLocationOn(true), showCity);
-
-  const covered = showSheet
-    ? (sheetHeight ?? sheetPeek) + size.sheetGap
-    : showRoute
-      ? routeHeight + size.cardGap
-      : card
-        ? coveredBy(cardHeight)
-        : 0;
+  const card = data && !sheetUp ? cardFor(data, filters, shownList, focus, today) : null;
 
   return (
-    <View testID="explore" style={[styles.screen, { paddingTop: insets.top }]}>
+    <View
+      testID="explore"
+      style={[
+        styles.screen,
+        { paddingTop: insets.top },
+        state === 'narrow' ? { width, alignSelf: 'center' } : null,
+      ]}
+    >
       <ExploreTop
-        sub={data ? subLine(data, filters, clustered, inView) : null}
-        showHeadline={scale < size.headlineMaxScale}
-        // With a café's sheet up, only the bar stays, so the map keeps its room (canvas 4a).
-        compact={showSheet}
+        sub={data ? subLine(data, filters, shownList.length) : null}
         gutter={screenGutter(width)}
         filters={filters}
         located={data ? data.position !== null : true}
-        onFilters={setFilters}
-        onList={() => router.navigate('/cafe-list' as Href)}
-        onLocate={locate}
+        onFilters={changeFilters}
+        onList={() => router.navigate((filters.events ? '/communities' : '/cafe-list') as Href)}
+        onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
         onNotifications={() => router.navigate('/notifications' as Href)}
       />
       {loaded.status === 'error' ? (
@@ -230,86 +265,143 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
           if (w > 0 && height > 0) setView({ width: w, height });
         }}
       >
-        {data && view && camera ? (
-          <MapView
+        {data && view ? (
+          <ScrollMap
+            // A new moment (location on or off) stands the cafés in a new order.
+            key={scenario}
             ref={map}
-            explore={data}
-            filters={filters}
-            selectedId={selectedId}
-            onSelect={onSelect}
-            view={view}
-            camera={camera}
-            onCamera={setMoved}
-            covered={covered}
-            fontScale={fontScale}
+            rows={rows}
+            width={view.width}
+            height={view.height}
+            front={front}
+            startId={start.focus}
+            reduceMotion={reduceMotion}
+            onFocus={setFocusId}
+            onOpen={(id) => select({ id, show: 'sheet' })}
+            onMark={(eventId) => {
+              const event = data.events.find((e) => e.id === eventId);
+              if (event) openEvent(event);
+            }}
+            onMore={(cafeId) => {
+              const host = data.cafes.find((cafe) => cafe.id === cafeId);
+              notBuilt(`Events at ${host?.name ?? 'the café'}`);
+            }}
           />
         ) : null}
+
+        {data && !data.position && !sheetUp ? (
+          <View testID="location-off" style={styles.banner}>
+            <Text variant="small" color="textMuted" style={styles.bannerText}>
+              <Text variant="small" weight="semibold">
+                Location is off.
+              </Text>{' '}
+              Best ranked first, no walk times.
+            </Text>
+            <Button label="Turn on" size="compact" onPress={turnOn} />
+          </View>
+        ) : null}
+
         {card && view ? (
           <MapCard
             content={card}
             maxHeight={cardMaxHeight(view.height)}
             onLayout={(event) => setCardHeight(event.nativeEvent.layout.height)}
+            onCafe={() => focus && select({ id: focus.id, show: 'sheet' })}
+            onCafePage={() => focus && select({ id: focus.id, show: 'sheet', rise: 'full' })}
+            onShowClosed={() => changeFilters({ ...filters, openNow: false })}
+            onEvent={openEvent}
+            onAllEvents={() => router.navigate('/communities' as Href)}
+            onCommunities={() => router.navigate('/communities' as Href)}
           />
         ) : null}
-        {data && picked && showSheet ? (
-          <CafeSheet
-            // A new café rises in afresh.
-            key={picked.id}
-            cafe={picked}
-            now={data.clock}
-            position={data.position}
-            peekHeight={sheetPeek}
-            maxHeight={sheetMax}
-            onOpen={openPage}
-            onClose={putAway}
-            onAction={act}
-            onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
-          />
-        ) : null}
-        {data && picked && showRoute ? (
-          <RouteCard
-            cafe={picked}
-            now={data.clock}
-            onOpen={() => select({ id: picked.id, show: 'sheet' })}
-            onClose={putAway}
-            onLayout={(event) => setRouteHeight(event.nativeEvent.layout.height)}
-          />
+
+        {data && picked && view ? (
+          <>
+            {/* The map above the sheet: a tap steps back to the map. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back to the map"
+              onPress={() => sheetRef.current?.dismiss()}
+              style={[styles.above, { height: Math.max(0, view.height - covered) }]}
+            />
+            <CafeSheet
+              // A new café rises in afresh.
+              key={picked.id}
+              ref={sheetRef}
+              cafe={picked}
+              now={data.clock}
+              position={data.position}
+              peekHeight={sheetPeek}
+              maxHeight={sheetMax}
+              mapHeight={view.height}
+              rise={selection?.rise ?? 'peek'}
+              reduceMotion={reduceMotion}
+              onOpen={openPage}
+              onClose={() => select(null)}
+              onAction={act}
+              onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
+            />
+          </>
         ) : null}
       </View>
     </View>
   );
 }
 
-/** "Gulberg III · 3 cafés nearby", or what else is going on. */
-function subLine(data: Explore, filters: Filters, clustered: boolean, inView: number): string {
-  if (clustered) return `${data.city} · ${inViewText(inView)}`;
-  if (!data.position) return `${data.area} · location is off`;
-  if (nothingOpen(data)) return `${data.area} · ${timeOfDay(data.clock)}`;
-  const count = nearbyCount(data, filters);
-  return `${data.area} · ${count} ${cafesWord(count)} nearby`;
+/** A café's row on the map: its label, colour, spoken words and, with Events on, its marks. */
+function rowFor(data: Explore, cafe: MapCafe, filters: Filters, today: Date): MapRow {
+  const now = data.clock;
+  const events = filters.events ? eventsAt(data, cafe.id) : [];
+  const when = events[0] ? eventWhen(events[0], today) : null;
+  return {
+    id: cafe.id,
+    label: labelText(cafe, { now, focus: false, when }),
+    focusLabel: labelText(cafe, { now, focus: true, when }),
+    tone: hutTone(cafe),
+    closed: !isOpen(cafe, now),
+    rewardReady: rewardReady(cafe),
+    diamond: hasDiamond(cafe),
+    spoken: spokenCafe(cafe, now),
+    marks: events.slice(0, 2).map((event) => ({
+      eventId: event.id,
+      name: event.community.name,
+      spoken: spokenEvent(event, cafe, today),
+      brightness: eventBrightness(event),
+    })),
+    more: Math.max(0, events.length - 2),
+    shown: keeps(data, filters, cafe),
+  };
 }
 
-function cardContent(
+/** What the card over the map shows. */
+function cardFor(
   data: Explore,
   filters: Filters,
-  clustered: boolean,
-  inView: number,
-  turnOnLocation: () => void,
-  showCity: () => void,
-): MapCardContent {
-  if (clustered) return { title: inViewText(inView), body: CLUSTER_BODY };
-  if (!data.position) return locationOffContent(turnOnLocation);
-  if (nothingOpen(data)) {
-    const near = data.cafes.filter(
-      (cafe) => cafe.walkMinutes !== null && cafe.walkMinutes <= QUIET_WALK_MINUTES,
-    );
-    const first = opensFirst(near, data.clock)!;
-    return nothingOpenContent({ name: first.shortName, time: timeOfDay(first.opens) }, showCity);
+  shown: MapCafe[],
+  focus: MapCafe | null,
+  today: Date,
+): CardContent {
+  if (filters.events) {
+    if (!focus) return { kind: 'noEvents' };
+    const events = eventsAt(data, focus.id);
+    return events.length === 1
+      ? { kind: 'event', cafe: focus, event: events[0]!, today }
+      : { kind: 'events', cafe: focus, events, today };
   }
-  const count = nearbyCount(data, filters);
+  if (!focus) {
+    if (!filters.openNow || !nothingOpen(data)) return { kind: 'empty' };
+    const first = opensFirst(closedNearby(data), data.clock)!;
+    return {
+      kind: 'nothingOpen',
+      body: `Every café within a ${QUIET_WALK_MINUTES} min walk has closed for the night. ${first.name} opens first, at ${timeOfDay(first.opens)}.`,
+    };
+  }
   return {
-    title: `${count} ${cafesWord(count)} within a ${NEARBY_WALK_MINUTES} min walk`,
-    body: TAP_BODY,
+    kind: 'cafe',
+    cafe: focus,
+    now: data.clock,
+    place: shown.indexOf(focus) + 1,
+    count: shown.length,
   };
 }
 
@@ -320,7 +412,32 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
-    marginTop: space[1],
     overflow: 'hidden',
+  },
+  banner: {
+    position: 'absolute',
+    left: space[4],
+    right: space[4],
+    top: size.bannerTop,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingVertical: space[2],
+    paddingLeft: space[4],
+    paddingRight: space[2],
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    borderRadius: radii.inner,
+    backgroundColor: colors.surface,
+  },
+  bannerText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  above: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
   },
 });

@@ -223,37 +223,20 @@ export const home = {
 
 /** The Explore map (canvas 3a to 3e, "Map scene" and "How the map behaves"). */
 export const explore = {
-  /** How far the drawing runs past the view, so a drag shows map and not empty screen. */
-  overdraw: 200,
-  /** Hut widths: on the street, a cluster, and a single café zoomed right out. */
-  hutStreet: 96,
-  hutCluster: 72,
-  hutFar: 48,
-  /** A label hangs this far above its hut's roof. */
-  labelGap: 6,
-  /** "You are here": a flat ring on the ground with a dot in it. */
-  youWidth: 28,
-  youHeight: 16,
-  youDot: 8,
-  routeWidth: 2,
-  routeDash: [3, 6],
-  /** Easing to a café, and the route drawing itself (canvas motion). */
-  cameraMs: 320,
-  routeMs: 400,
-  /** A finger that moves further than this is dragging, not tapping. */
-  tapSlop: 6,
-  doubleTapMs: 300,
+  /** Every hut on the scroll-up map is this wide, whatever its row (map guide, D57). */
+  hut: 96,
   /** Labels stop growing at this, so the map stays a map. */
   maxLabelScale: 1.5,
-  /** From this text size the headline gives its room to the map. */
-  headlineMaxScale: 1.5,
+  /** The card over the map never takes more than this share of it. */
   cardMaxShare: 0.55,
   /** The café sheet sits this far above the tab bar (canvas 4a). */
   sheetGap: 8,
   /** With large text the sheet grows to this share of the map, then scrolls. */
   sheetMaxShare: 0.75,
-  /** The card over the map, and the route card (3b), sit this far above the tab bar. */
+  /** The card over the map sits this far above the tab bar (canvas 3a). */
   cardGap: 16,
+  /** "Location is off" sits this far below the top of the map (canvas 3e). */
+  bannerTop: 8,
 } as const;
 
 /** The full café page (canvas 4e). */

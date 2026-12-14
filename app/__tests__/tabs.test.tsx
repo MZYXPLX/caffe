@@ -1,6 +1,7 @@
 // S1 step 2: the five tabs, in the real router. Home is where the app opens. Step 4: a café's
 // full page opens inside the Explore tab, over the map.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import * as Location from 'expo-location';
 import { renderRouter } from 'expo-router/testing-library';
 import { Linking, Text } from 'react-native';
 
@@ -11,10 +12,13 @@ import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
 import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
+import { POSITION } from '../src/data/invented/explore';
 import { colors } from '../src/theme';
 
 // A dev build, so Explore has its invented cafés.
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
+// Cuts in place of springs, so each step lands at once.
+jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
 
 const app = {
   '(tabs)/_layout': TabsLayout,
@@ -75,13 +79,28 @@ describe('tab bar', () => {
 });
 
 describe('a café in the Explore tab', () => {
+  // The phone says where it is, so Grove, the nearest café, stands at the front.
+  beforeEach(() => {
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true } as never);
+    jest
+      .mocked(Location.getLastKnownPositionAsync)
+      .mockResolvedValue({ coords: { latitude: POSITION.lat, longitude: POSITION.lon } } as never);
+  });
+  afterEach(() => {
+    jest.mocked(Location.requestForegroundPermissionsAsync).mockReset();
+    jest.mocked(Location.getLastKnownPositionAsync).mockReset();
+  });
+
   it('opens its sheet, then its full page with the tab bar, and back to the sheet', async () => {
     const view = await renderRouter(app, { initialUrl: '/explore' });
     await act(async () => {});
     await fireEvent(screen.getByTestId('map-area'), 'layout', {
       nativeEvent: { layout: { width: 360, height: 560 } },
     });
-    await fireEvent.press(screen.getByRole('button', { name: /^Grove Coffee, your card/ }));
+    await act(async () => {});
+    await fireEvent.press(screen.getByTestId('hut-grove-coffee'));
     await fireEvent.press(screen.getByTestId('cafe-sheet-handle'));
     await act(async () => {});
     expect(view.getPathname()).toBe('/explore/cafe/grove-coffee');
@@ -103,7 +122,8 @@ describe('a café in the Explore tab', () => {
     await fireEvent(screen.getByTestId('map-area'), 'layout', {
       nativeEvent: { layout: { width: 360, height: 560 } },
     });
-    await fireEvent.press(screen.getByRole('button', { name: /^Grove Coffee, your card/ }));
+    await act(async () => {});
+    await fireEvent.press(screen.getByTestId('hut-grove-coffee'));
     await fireEvent.press(screen.getByTestId('cafe-sheet-handle'));
     await act(async () => {});
     await fireEvent.press(

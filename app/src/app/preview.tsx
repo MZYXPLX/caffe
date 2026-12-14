@@ -108,17 +108,22 @@ const SECTIONS: { title: string; note?: string; items: Item[] }[] = [
   },
   {
     title: 'Explore',
-    note: 'The map is drawn from invented cafés and an invented time, 5 pm. The Events chip does nothing yet: events on the map come with S3.',
+    note: 'The map scrolls up only: drag down to move up to cafés further away. Invented cafés and an invented time, 5 pm; walk times are invented too. 3a asks the phone for its location: allow it for nearest first, refuse it for 3e. Event pages come with S3.',
     items: [
       exploreState('3a Explore, the map', 'default'),
-      exploreState('3c Explore, zoomed out', 'clusters'),
+      exploreState('3b Explore, Lantern in focus', 'focus'),
       exploreState('3d Explore, nothing open nearby', 'nothingOpen'),
       exploreState('3e Explore, location off', 'locationOff'),
+      exploreState('3f Explore, 360 wide', 'narrow'),
+      exploreState('3a Explore, My cards on', 'myCards'),
+      exploreState('C1a Events on, one tonight', 'events'),
+      exploreState('C1b Events on, three at Grove tonight', 'eventsTwo'),
+      exploreState('C1c Events on, none this week', 'eventsNone'),
     ],
   },
   {
     title: 'Café',
-    note: 'Grove at the invented 5 pm, or at 5:35 pm when it is closing soon and 7 pm when it has closed. On the map, tap any café for its sheet and swipe the sheet up for its page. Juniper and Tinsmith have under 5 reviews, so they show New.',
+    note: 'Grove at the invented 5 pm, or at 5:35 pm when it is closing soon and 7 pm when it has closed. On the map, tap the café in focus or its card for its sheet, and swipe the sheet up for its page. 4d shows Grove as new, with under 5 reviews.',
     items: [
       exploreState('4a Café sheet, open', 'selected'),
       exploreState('4b Café sheet, closing soon', 'closingSoon'),

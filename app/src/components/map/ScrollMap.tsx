@@ -1,0 +1,806 @@
+// The Explore map that scrolls up (D57, canvas 3a to 3f and C1a to C1c): one fixed isometric
+// view, one café per row, the nearest at the front. A drag down moves up the map one café per
+// 96px, following the finger; a flick carries up to three cafés; the ends stretch. Everything
+// moves from shared values on the UI thread: each row is its own layer, moved and faded, and is
+// never redrawn while the map moves (canvas Motion, "Limits for mid-range phones").
+import { ArrowDown } from 'lucide-react-native';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  cancelAnimation,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  type SharedValue,
+} from 'react-native-reanimated';
+import Svg, { Ellipse, Path, Polygon } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import type { Tone } from '../../lib/map/cafes';
+import {
+  columnAt,
+  columnBetween,
+  columns,
+  COLUMN,
+  dragTo,
+  gridShift,
+  HINT_GONE,
+  isWrongWay,
+  ROW,
+  rowGround,
+  rowStrength,
+  settleOn,
+  tileColumn,
+} from '../../lib/map/scroll';
+import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
+import { borderWidth, colors, explore, radii, space, type ColorToken } from '../../theme';
+import { duration, moments } from '../../theme/motion';
+import { CommunityMark, Icon, Text } from '../ui';
+import { HutCanvasLoader } from './HutCanvasLoader';
+import { hutLook } from './hutLook';
+import { hutPlace } from './hutView';
+
+/** A community's event floating over its host café (Events on). */
+export type MapMark = {
+  eventId: string;
+  name: string;
+  /** "Margin Notes at Juniper, tonight". */
+  spoken: string;
+  brightness: 'today' | 'thisWeek';
+};
+
+/** One café's row, in the order of the map, front first. */
+export type MapRow = {
+  id: string;
+  /** Outlined, when another café is in focus: "Juniper · 7 min". */
+  label: string;
+  /** Filled, in focus: the name only (or "Name · Closed"). */
+  focusLabel: string;
+  tone: Tone;
+  closed: boolean;
+  rewardReady: boolean;
+  /** A pink hut that also counts for a challenge: a lime diamond on its label. */
+  diamond: boolean;
+  /** "Grove Coffee, your card, 4 min walk, open until 6 pm". */
+  spoken: string;
+  /** At most two marks; the rest are `more`. */
+  marks: MapMark[];
+  more: number;
+  /** A filter keeps it on the map. */
+  shown: boolean;
+};
+
+export type ScrollMapHandle = {
+  /** Brings the café at this place in the shown order to the front. */
+  goTo: (place: number) => void;
+};
+
+export type ScrollMapProps = {
+  rows: MapRow[];
+  width: number;
+  height: number;
+  /** Where the front row's ground stands, from the top of the map. */
+  front: number;
+  /** The café in front to begin with. */
+  startId: string | null;
+  reduceMotion: boolean;
+  /** The café in focus changed, or there is none. */
+  onFocus: (id: string | null) => void;
+  /** The café in focus was tapped. */
+  onOpen: (id: string) => void;
+  onMark: (eventId: string) => void;
+  onMore: (cafeId: string) => void;
+};
+
+/** A row's box: its ground stands this far down it, with room for the label and marks above. */
+const GROUND = 160;
+const BOX_HEIGHT = 210;
+/** The label's top, the stem and the marks, above the ground (canvas Explore). */
+const LABEL_TOP = 104;
+const STEM = 12;
+const MARK = 32;
+const MARK_GAP = 4;
+/** The tap area on a hut: never under 48, here 104 by 128 (map guide, "Huts"). */
+const HIT = { width: 104, height: 128, top: 100 };
+const TILE = { width: 68, height: 34, above: 72 };
+/** The dashed ring under the café in focus, from the hut's own drawing (Hut board). */
+const RING = { width: 94, height: 46, rx: 45.4, ry: 21.4, dash: '3.4 3.4', stroke: 1.4 };
+/** Rows a screen reader can reach above the front one: what is on screen. */
+const ROWS_IN_VIEW = 6;
+
+const TONE: Record<Tone, ColorToken> = { pink: 'pink', lime: 'lime', cyan: 'cyan' };
+
+/** Where each shown café stands in order; a café a filter leaves out keeps its last place. */
+function slotsFor(rows: MapRow[], before: readonly number[] | null): number[] {
+  let place = 0;
+  return rows.map((row, k) => (row.shown ? place++ : (before?.[k] ?? k)));
+}
+
+const keepsOf = (rows: MapRow[]) => rows.map((row) => (row.shown ? 1 : 0));
+
+export const ScrollMap = forwardRef<ScrollMapHandle, ScrollMapProps>(function ScrollMap(
+  { rows, width, height, front, startId, reduceMotion, onFocus, onOpen, onMark, onMore },
+  ref,
+) {
+  const cols = useMemo(() => columns(width), [width]);
+  const shownCount = rows.filter((row) => row.shown).length;
+  const startRow = Math.max(
+    0,
+    rows.findIndex((row) => row.id === startId && row.shown),
+  );
+  const firstSlots = useMemo(() => slotsFor(rows, null), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pos = useSharedValue(rows[startRow]?.shown ? firstSlots[startRow]! : 0);
+  const frontAt = useSharedValue(front);
+  const slots = useSharedValue<number[]>(firstSlots);
+  const keeps = useSharedValue<number[]>(keepsOf(rows));
+  const shown = useSharedValue<number[]>(keepsOf(rows));
+  const lit = useSharedValue<number[]>(rows.map((_, k) => (k === startRow ? 1 : 0)));
+  const last = useSharedValue(Math.max(0, shownCount - 1));
+  const target = useSharedValue(pos.value);
+  const drag = useSharedValue({ start: 0, from: 0, caught: false, moved: false });
+  const hintOn = useSharedValue(0);
+  const reduced = useSharedValue(reduceMotion);
+
+  const [focusRow, setFocusRow] = useState(rows[startRow]?.shown ? startRow : -1);
+  const [hint, setHint] = useState(false);
+
+  useEffect(() => {
+    reduced.set(reduceMotion);
+  }, [reduceMotion, reduced]);
+
+  // The front row moves up clear of the sheet, and back, on the camera spring.
+  useEffect(() => {
+    frontAt.set(reduceMotion ? front : withSpring(front, springConfig('camera')));
+  }, [front, reduceMotion, frontAt]);
+
+  // The café in focus is the shown one nearest the front row.
+  useAnimatedReaction(
+    () => {
+      let best = -1;
+      let gap = Infinity;
+      const at = slots.value;
+      const kept = keeps.value;
+      for (let k = 0; k < at.length; k++) {
+        const d = Math.abs((at[k] ?? 0) - pos.value);
+        if (kept[k] === 1 && d < gap) {
+          gap = d;
+          best = k;
+        }
+      }
+      return best;
+    },
+    (now, before) => {
+      if (now === before) return;
+      const on = slots.value.map((_, k) => (k === now ? 1 : 0));
+      lit.set(reduced.value ? on : timeTo(on, duration.fast, easing.out));
+      scheduleOnRN(setFocusRow, now);
+    },
+  );
+
+  // The hint leaves once the map has moved on.
+  useAnimatedReaction(
+    () => hintOn.value === 1 && pos.value > HINT_GONE,
+    (gone) => {
+      if (!gone) return;
+      hintOn.set(0);
+      scheduleOnRN(setHint, false);
+    },
+  );
+
+  const reported = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const id = focusRow >= 0 ? (rows[focusRow]?.id ?? null) : null;
+    if (reported.current === id) return;
+    reported.current = id;
+    onFocus(id);
+  }, [focusRow, rows, onFocus]);
+
+  // A filter: cafés it leaves out fade, then the rest close up in the same order.
+  const pattern = rows.map((row) => (row.shown ? '1' : '0')).join('');
+  const lastPattern = useRef(pattern);
+  useEffect(() => {
+    if (lastPattern.current === pattern) return;
+    lastPattern.current = pattern;
+    const next = slotsFor(rows, slots.value);
+    const kept = keepsOf(rows);
+    const focusId = focusRow >= 0 ? rows[focusRow]?.id : null;
+    const stays = rows.findIndex((row) => row.id === focusId && row.shown);
+    const count = kept.filter(Boolean).length;
+    const to = stays >= 0 ? next[stays]! : Math.min(Math.max(0, count - 1), Math.round(pos.value));
+    keeps.set(kept);
+    last.set(Math.max(0, count - 1));
+    target.set(to);
+    cancelAnimation(pos);
+    if (reduceMotion) {
+      shown.set(fadeTo(kept));
+      slots.set(next);
+      pos.set(to);
+      return;
+    }
+    shown.set(timeTo(kept, duration.fast, easing.in));
+    slots.set(withDelay(duration.fast, withSpring(next, springConfig('camera'))));
+    pos.set(withDelay(duration.fast, withSpring(to, springConfig('camera'))));
+  }, [pattern]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function goTo(place: number) {
+    const to = Math.min(Math.max(0, place), Math.max(0, shownCount - 1));
+    cancelAnimation(pos);
+    target.set(to);
+    pos.set(reduceMotion ? to : withSpring(to, springConfig('camera')));
+  }
+  useImperativeHandle(ref, () => ({ goTo }));
+
+  const pan = usePanGesture({
+    testID: 'scroll-map-pan',
+    activeOffsetY: [-8, 8],
+    onBegin: () => {
+      // A touch stops a settling map where it is.
+      const moving = Math.abs(pos.value - target.value) > 0.001;
+      cancelAnimation(pos);
+      drag.set({
+        start: pos.value,
+        from: moving ? target.value : Math.round(pos.value),
+        caught: moving,
+        moved: false,
+      });
+    },
+    onUpdate: (event) => {
+      const d = drag.value;
+      if (!d.moved) drag.set({ ...d, moved: true });
+      pos.set(dragTo(d.start, event.translationY, last.value, reduced.value));
+      // Swiping up at the nearest café: the map stretches and says which way to go.
+      if (hintOn.value === 0 && isWrongWay(d.start, event.translationY)) {
+        hintOn.set(1);
+        scheduleOnRN(setHint, true);
+      }
+    },
+    onDeactivate: (event) => {
+      const d = drag.value;
+      const to = settleOn(pos.value, d.start, d.from, event.velocityY, last.value);
+      target.set(to);
+      pos.set(reduced.value ? to : withSpring(to, springConfig('camera', event.velocityY / ROW)));
+    },
+    onFinalize: () => {
+      const d = drag.value;
+      // A touch that caught the map and did not drag lets it settle on the nearest café.
+      if (!d.moved && d.caught) {
+        const to = Math.round(pos.value);
+        target.set(to);
+        pos.set(reduced.value ? to : withSpring(to, springConfig('camera')));
+      }
+    },
+  });
+
+  const focusSlot = focusRow >= 0 ? slotsFor(rows, null)[focusRow]! : -1;
+  function tap(k: number) {
+    if (k === focusRow) {
+      onOpen(rows[k]!.id);
+      return;
+    }
+    goTo(slotsFor(rows, null)[k]!);
+  }
+
+  function step(by: number) {
+    const to = Math.min(Math.max(0, focusSlot + by), shownCount - 1);
+    goTo(to);
+    const k = rows.findIndex((row, i) => row.shown && slotsFor(rows, null)[i] === to);
+    if (k >= 0) AccessibilityInfo.announceForAccessibility(rows[k]!.spoken);
+  }
+
+  const grid = useAnimatedStyle(() => ({
+    transform: [{ translateY: gridShift(pos.value) - ROW / 2 }],
+  }));
+
+  const place = slotsFor(rows, null);
+  return (
+    <View testID="map" style={[styles.map, { width, height }]}>
+      <GestureDetector gesture={pan}>
+        <View style={StyleSheet.absoluteFill}>
+          <Animated.View style={[styles.grid, grid]} pointerEvents="none">
+            <Grid width={width} height={height} offsetX={cols[0]! % (COLUMN / 2)} />
+          </Animated.View>
+          {rows
+            .map((row, k) => ({ row, k }))
+            .reverse()
+            .map(({ row, k }) => (
+              <Row
+                key={row.id}
+                row={row}
+                index={k}
+                cols={cols}
+                x={columnAt(place[k]!, cols)}
+                tileX={tileColumn(place[k]!, cols, place[k]! < shownCount - 1)}
+                width={width}
+                height={height}
+                pos={pos}
+                front={frontAt}
+                slots={slots}
+                shown={shown}
+                lit={lit}
+                focus={k === focusRow}
+                reachable={
+                  row.shown &&
+                  focusSlot >= 0 &&
+                  place[k]! >= focusSlot &&
+                  place[k]! <= focusSlot + ROWS_IN_VIEW
+                }
+                reduceMotion={reduceMotion}
+                onTap={() => tap(k)}
+                onMark={onMark}
+                onMore={() => onMore(row.id)}
+              />
+            ))}
+        </View>
+      </GestureDetector>
+
+      {hint ? <Hint reduceMotion={reduceMotion} /> : null}
+
+      {shownCount > 1 ? (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next café, further up the map"
+            onPress={() => step(1)}
+            style={styles.unseen}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Previous café, nearer"
+            onPress={() => step(-1)}
+            style={styles.unseen}
+          />
+        </>
+      ) : null}
+    </View>
+  );
+});
+
+/** The ground grid: one repeating diamond, drawn once and moved as the map moves. */
+function Grid({ width, height, offsetX }: { width: number; height: number; offsetX: number }) {
+  const path = useMemo(() => {
+    const parts: string[] = [];
+    for (let oy = 0; oy < height + ROW; oy += ROW / 2) {
+      for (let ox = offsetX - COLUMN; ox < width + COLUMN; ox += COLUMN) {
+        parts.push(
+          `M${ox} ${oy + 24}L${ox + 48} ${oy}L${ox + 96} ${oy + 24}L${ox + 48} ${oy + 48}Z`,
+        );
+      }
+    }
+    return parts.join('');
+  }, [width, height, offsetX]);
+  return (
+    <Svg width={width} height={height + ROW} accessible={false}>
+      <Path
+        d={path}
+        fill="none"
+        stroke={colors.line}
+        strokeOpacity={0.6}
+        strokeWidth={borderWidth.hairline}
+      />
+    </Svg>
+  );
+}
+
+type RowProps = {
+  row: MapRow;
+  index: number;
+  cols: number[];
+  x: number;
+  tileX: number;
+  width: number;
+  height: number;
+  pos: SharedValue<number>;
+  front: SharedValue<number>;
+  slots: SharedValue<number[]>;
+  shown: SharedValue<number[]>;
+  lit: SharedValue<number[]>;
+  focus: boolean;
+  reachable: boolean;
+  reduceMotion: boolean;
+  onTap: () => void;
+  onMark: (eventId: string) => void;
+  onMore: () => void;
+};
+
+function Row({
+  row,
+  index,
+  cols,
+  x,
+  tileX,
+  width,
+  height,
+  pos,
+  front,
+  slots,
+  shown,
+  lit,
+  focus,
+  reachable,
+  reduceMotion,
+  onTap,
+  onMark,
+  onMore,
+}: RowProps) {
+  const layer = useAnimatedStyle(() => {
+    const slot = slots.value[index] ?? index;
+    const ground = rowGround(front.value, slot, pos.value);
+    const strength = rowStrength(ground, slot, pos.value, height) * (shown.value[index] ?? 0);
+    return {
+      opacity: strength,
+      // Closing up after a filter, a row slides from its old column to its new one.
+      transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
+    };
+  });
+  const inFocus = useAnimatedStyle(() => ({ opacity: lit.value[index] ?? 0 }));
+  const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - (lit.value[index] ?? 0) }));
+
+  const hut = hutPlace({ x, y: GROUND }, explore.hut);
+  const tone = colors[TONE[row.tone]];
+  const look = useMemo(
+    () => hutLook({ tone: row.tone, closed: row.closed, rewardReady: row.rewardReady }),
+    [row.tone, row.closed, row.rewardReady],
+  );
+
+  return (
+    <Animated.View
+      testID={`row-${row.id}`}
+      pointerEvents="box-none"
+      style={[styles.row, { width }, layer]}
+    >
+      <Svg
+        width={TILE.width + 2}
+        height={TILE.height + 2}
+        style={{
+          position: 'absolute',
+          left: tileX - TILE.width / 2 - 1,
+          top: GROUND - TILE.above - TILE.height / 2 - 1,
+        }}
+        accessible={false}
+      >
+        <Polygon
+          points={`1,${TILE.height / 2 + 1} ${TILE.width / 2 + 1},1 ${TILE.width + 1},${TILE.height / 2 + 1} ${TILE.width / 2 + 1},${TILE.height + 1}`}
+          fill={colors.surface}
+          stroke={colors.line}
+          strokeOpacity={0.5}
+          strokeWidth={borderWidth.hairline}
+        />
+      </Svg>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.ring,
+          { left: x - RING.width / 2, top: GROUND - RING.height / 2 + 3 },
+          inFocus,
+        ]}
+      >
+        <Svg width={RING.width} height={RING.height} accessible={false}>
+          <Ellipse
+            cx={RING.width / 2}
+            cy={RING.height / 2}
+            rx={RING.rx}
+            ry={RING.ry}
+            fill="none"
+            stroke={tone}
+            strokeWidth={RING.stroke}
+            strokeDasharray={RING.dash}
+          />
+        </Svg>
+      </Animated.View>
+      <View
+        pointerEvents="none"
+        style={[styles.hut, { left: hut.left, top: hut.top, width: hut.width, height: hut.height }]}
+      >
+        <HutCanvasLoader look={look} width={hut.width} height={hut.height} />
+      </View>
+
+      <Label row={row} x={x} width={width} filled={false} style={outOfFocus} />
+      <Label row={row} x={x} width={width} filled style={inFocus} />
+
+      {row.marks.length > 0 ? (
+        <Marks
+          row={row}
+          x={x}
+          width={width}
+          reachable={reachable}
+          reduceMotion={reduceMotion}
+          onMark={onMark}
+          onMore={onMore}
+        />
+      ) : null}
+
+      <Pressable
+        testID={`hut-${row.id}`}
+        accessibilityRole="button"
+        accessibilityLabel={row.spoken}
+        accessibilityHint={focus ? 'Shows this café' : 'Brings this café to the front'}
+        accessibilityState={{ selected: focus }}
+        accessible={reachable}
+        importantForAccessibility={reachable ? 'yes' : 'no-hide-descendants'}
+        accessibilityElementsHidden={!reachable}
+        pointerEvents={reachable ? 'auto' : 'none'}
+        onPress={onTap}
+        style={[
+          styles.hit,
+          { left: x - HIT.width / 2, top: GROUND - HIT.top, width: HIT.width, height: HIT.height },
+        ]}
+      />
+    </Animated.View>
+  );
+}
+
+/**
+ * A hut's label, 6px over its roof on the night fill: outlined in the hut's colour, or filled
+ * with the name only while the café is in focus; grey at a closed café (canvas map labels).
+ */
+function Label({
+  row,
+  x,
+  width,
+  filled,
+  style,
+}: {
+  row: MapRow;
+  x: number;
+  width: number;
+  filled: boolean;
+  style: ReturnType<typeof useAnimatedStyle>;
+}) {
+  const text = filled ? row.focusLabel : row.label;
+  const fill = filled && !row.closed;
+  const accent: ColorToken = row.closed ? 'line' : TONE[row.tone];
+  const guess = text.length * 7.4 + 22 + (row.diamond ? 15 : 0);
+  const [measured, setMeasured] = useState<{ text: string; width: number } | null>(null);
+  const wide = measured?.text === text ? measured.width : guess;
+  const left = Math.min(Math.max(x - wide / 2, space[2]), width - space[2] - wide);
+  return (
+    <Animated.View
+      // The hut's button says all of this to a screen reader.
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      onLayout={(event) => setMeasured({ text, width: event.nativeEvent.layout.width })}
+      style={[
+        styles.label,
+        {
+          left,
+          top: GROUND - LABEL_TOP,
+          borderColor: colors[accent],
+          backgroundColor: fill ? colors[accent] : colors.bg,
+        },
+        style,
+      ]}
+    >
+      {row.diamond ? <View style={[styles.diamond, fill ? styles.diamondFilled : null]} /> : null}
+      <Text
+        variant="label"
+        weight={fill ? 'semibold' : 'regular'}
+        color={fill ? 'onNeon' : row.closed ? 'textMuted' : TONE[row.tone]}
+        maxFontSizeMultiplier={explore.maxLabelScale}
+        numberOfLines={1}
+      >
+        {text}
+      </Text>
+    </Animated.View>
+  );
+}
+
+/** Community marks on a 12px white stem over the host café: two at most, then a +N square. */
+function Marks({
+  row,
+  x,
+  width,
+  reachable,
+  reduceMotion,
+  onMark,
+  onMore,
+}: {
+  row: MapRow;
+  x: number;
+  width: number;
+  reachable: boolean;
+  reduceMotion: boolean;
+  onMark: (eventId: string) => void;
+  onMore: () => void;
+}) {
+  const count = row.marks.length + (row.more > 0 ? 1 : 0);
+  const rowWidth = count * MARK + (count - 1) * MARK_GAP;
+  const left = Math.min(Math.max(x - rowWidth / 2, space[2]), width - space[2] - rowWidth);
+  const top = GROUND - LABEL_TOP - STEM - MARK;
+  const dimStem = row.marks[0]?.brightness === 'thisWeek';
+  const hidden = !reachable;
+  return (
+    <>
+      <View
+        pointerEvents="none"
+        style={[
+          styles.stem,
+          { left: x - 1, top: GROUND - LABEL_TOP - STEM, opacity: dimStem ? 0.5 : 1 },
+        ]}
+      />
+      {row.marks.map((mark, k) => (
+        <Rise key={mark.eventId} order={k} reduceMotion={reduceMotion}>
+          <Pressable
+            testID={`mark-${mark.eventId}`}
+            accessibilityRole="button"
+            accessibilityLabel={mark.spoken}
+            accessible={!hidden}
+            accessibilityElementsHidden={hidden}
+            importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
+            pointerEvents={hidden ? 'none' : 'auto'}
+            hitSlop={(48 - MARK) / 2}
+            onPress={() => onMark(mark.eventId)}
+            style={[styles.mark, { left: left + k * (MARK + MARK_GAP), top }]}
+          >
+            <CommunityMark name={mark.name} size="map" event={mark.brightness} />
+          </Pressable>
+        </Rise>
+      ))}
+      {row.more > 0 ? (
+        <Rise order={row.marks.length} reduceMotion={reduceMotion}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${row.more} more ${row.more === 1 ? 'event' : 'events'}`}
+            accessible={!hidden}
+            accessibilityElementsHidden={hidden}
+            importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
+            pointerEvents={hidden ? 'none' : 'auto'}
+            hitSlop={(48 - MARK) / 2}
+            onPress={onMore}
+            style={[styles.more, { left: left + row.marks.length * (MARK + MARK_GAP), top }]}
+          >
+            <Text variant="label" weight="semibold" tabular maxFontSizeMultiplier={1}>
+              {`+${row.more}`}
+            </Text>
+          </Pressable>
+        </Rise>
+      ) : null}
+    </>
+  );
+}
+
+/** Community marks rise 8px on their stems and fade in, 80 ms apart; at once with less motion. */
+function Rise({
+  order,
+  reduceMotion,
+  children,
+}: {
+  order: number;
+  reduceMotion: boolean;
+  children: React.ReactNode;
+}) {
+  const shown = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    shown.set(timeTo(1, duration.standard, easing.out, order * duration.stagger));
+  }, [reduceMotion, order, shown]);
+  const style = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateY: (1 - shown.value) * moments.markRise }],
+  }));
+  return (
+    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** "Swipe down for cafés further away", at the top of the map, after swiping the wrong way. */
+function Hint({ reduceMotion }: { reduceMotion: boolean }) {
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.set(reduceMotion ? fadeTo(1) : timeTo(1, duration.standard, easing.out));
+  }, [reduceMotion, shown]);
+  const style = useAnimatedStyle(() => ({ opacity: shown.value }));
+  return (
+    <Animated.View
+      testID="map-hint"
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      style={[styles.hint, style]}
+    >
+      <Icon icon={ArrowDown} size="detail" />
+      <Text variant="small" maxFontSizeMultiplier={explore.maxLabelScale}>
+        Swipe down for cafés further away
+      </Text>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  map: {
+    overflow: 'hidden',
+    backgroundColor: colors.bg,
+  },
+  grid: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+  },
+  row: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    height: BOX_HEIGHT,
+  },
+  ring: {
+    position: 'absolute',
+    width: RING.width,
+    height: RING.height,
+  },
+  hut: {
+    position: 'absolute',
+  },
+  hit: {
+    position: 'absolute',
+    borderRadius: radii.button,
+  },
+  label: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: space[1],
+    paddingHorizontal: 10,
+    borderWidth: borderWidth.hairline,
+    borderRadius: radii.chip,
+  },
+  diamond: {
+    width: 7,
+    height: 7,
+    marginRight: space[2],
+    backgroundColor: colors.lime,
+    transform: [{ rotate: '45deg' }],
+  },
+  diamondFilled: {
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.onNeon,
+  },
+  stem: {
+    position: 'absolute',
+    width: 2,
+    height: STEM,
+    backgroundColor: colors.text,
+  },
+  mark: {
+    position: 'absolute',
+    width: MARK,
+    height: MARK,
+  },
+  more: {
+    position: 'absolute',
+    width: MARK,
+    height: MARK,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    borderRadius: radii.chip,
+    backgroundColor: colors.bg,
+  },
+  hint: {
+    position: 'absolute',
+    top: space[3],
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    borderRadius: radii.button,
+    backgroundColor: colors.surfaceInner,
+  },
+  unseen: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: 1,
+    height: 1,
+    opacity: 0,
+  },
+});

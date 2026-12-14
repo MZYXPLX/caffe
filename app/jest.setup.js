@@ -103,7 +103,12 @@ jest.mock('expo-brightness', () => {
 // Location is native. By default it is refused, so screens use the ranked order.
 jest.mock('expo-location', () => ({
   __esModule: true,
-  requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied', granted: false })),
+  requestForegroundPermissionsAsync: jest.fn(async () => ({
+    status: 'denied',
+    granted: false,
+    canAskAgain: true,
+  })),
+  getForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied', granted: false })),
   hasServicesEnabledAsync: jest.fn(async () => true),
   getLastKnownPositionAsync: jest.fn(async () => null),
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: 0, longitude: 0 } })),

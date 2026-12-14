@@ -1,19 +1,19 @@
-// What the map says about cafés: which are open, which the filters keep, what colour each hut
-// is, which huts merge into a cluster and which labels have room (canvas map guide).
-import type { Explore, MapCafe } from '../../data';
+// What the Explore map says about cafés (canvas 3a to 3f, C1a to C1c and the map guide): which
+// are open, the order they stand in up the map, which ones a filter keeps, what colour each hut
+// is, and the words on its label, in the card and for a screen reader. No drawing here.
+import type { Explore, MapCafe, MapEvent } from '../../data';
 import { clock } from '../dates';
-import type { Point } from './geo';
 
 export type Tone = 'pink' | 'lime' | 'cyan';
-export type Filters = { openNow: boolean; myCards: boolean };
+/** The three chips over the map. A filter takes cafés off the map; it never dims them. */
+export type Filters = { openNow: boolean; myCards: boolean; events: boolean };
 
-/** "3 cafés within a 15 min walk". */
-export const NEARBY_WALK_MINUTES = 15;
+export const NO_FILTERS: Filters = { openNow: false, myCards: false, events: false };
+
 /** "Every café within a 20 min walk has closed". */
 export const QUIET_WALK_MINUTES = 20;
-/** Zoomed out, huts closer than this on screen merge into one. */
-export const CLUSTER_WITHIN = 56;
-export const MAX_LABELS = 6;
+/** Names longer than this show the café's short name on a label (map guide, Labels). */
+export const LABEL_NAME_MAX = 18;
 
 const DAY = 24 * 60;
 
@@ -45,30 +45,51 @@ export function opensFirst(cafes: MapCafe[], now: number): MapCafe | null {
 const within = (cafe: MapCafe, minutes: number) =>
   cafe.walkMinutes !== null && cafe.walkMinutes <= minutes;
 
-/** The customer is located and every café they could walk to has closed (canvas 3d). */
-export function nothingOpen(explore: Explore): boolean {
+/** The cafés a short walk away, when every one of them has closed (canvas 3d); else empty. */
+export function closedNearby(explore: Explore): MapCafe[] {
   const close = explore.cafes.filter((cafe) => within(cafe, QUIET_WALK_MINUTES));
-  return close.length > 0 && close.every((cafe) => !isOpen(cafe, explore.clock));
+  return close.every((cafe) => !isOpen(cafe, explore.clock)) ? close : [];
+}
+
+/** The customer is located and every café they could walk to has closed (canvas 3d). */
+export const nothingOpen = (explore: Explore) => closedNearby(explore).length > 0;
+
+/** The best ranked first: by place in the city, then the unranked by their stars. */
+function byRank(a: MapCafe, b: MapCafe): number {
+  if (a.rank && b.rank) return a.rank.inCity - b.rank.inCity;
+  if (a.rank || b.rank) return a.rank ? -1 : 1;
+  return (b.rating ?? 0) - (a.rating ?? 0);
 }
 
 /**
- * The cafés the map shows. "Open now" leaves out closed ones, except when nothing nearby is
- * open: then those nearby stay, dimmed, so the map says when each one opens.
+ * Every café in the order it stands up the map, front first: the nearest first, or with
+ * location off the best ranked first (canvas 3e).
  */
-export function shownCafes(explore: Explore, { openNow, myCards }: Filters): MapCafe[] {
-  const quiet = nothingOpen(explore);
-  return explore.cafes.filter(
-    (cafe) =>
-      (!myCards || cafe.punches !== null) &&
-      (!openNow || isOpen(cafe, explore.clock) || (quiet && within(cafe, QUIET_WALK_MINUTES))),
+export function mapOrder(explore: Explore): MapCafe[] {
+  const located = explore.position !== null;
+  return [...explore.cafes].sort((a, b) =>
+    located ? (a.walkMinutes ?? 0) - (b.walkMinutes ?? 0) : byRank(a, b),
   );
 }
 
-/** How many of the shown cafés are open and a short walk away. */
-export function nearbyCount(explore: Explore, filters: Filters): number {
-  return shownCafes(explore, filters).filter(
-    (cafe) => within(cafe, NEARBY_WALK_MINUTES) && isOpen(cafe, explore.clock),
-  ).length;
+/** A café's events this week, soonest first. */
+export function eventsAt(explore: Explore, cafeId: string): MapEvent[] {
+  return explore.events
+    .filter((event) => event.cafeId === cafeId)
+    .sort((a, b) => a.day - b.day || a.starts - b.starts);
+}
+
+/** Whether a filter keeps a café on the map. */
+export function keeps(explore: Explore, filters: Filters, cafe: MapCafe): boolean {
+  if (filters.openNow && !isOpen(cafe, explore.clock)) return false;
+  if (filters.myCards && cafe.punches === null) return false;
+  if (filters.events && eventsAt(explore, cafe.id).length === 0) return false;
+  return true;
+}
+
+/** The cafés on the map, front first. Those a filter leaves out are not on it at all. */
+export function shownCafes(explore: Explore, filters: Filters): MapCafe[] {
+  return mapOrder(explore).filter((cafe) => keeps(explore, filters, cafe));
 }
 
 export const cafesWord = (count: number) => (count === 1 ? 'café' : 'cafés');
@@ -82,93 +103,131 @@ export function hutTone({ punches, challenge }: Pick<MapCafe, 'punches' | 'chall
 export const rewardReady = ({ punches, slots }: Pick<MapCafe, 'punches' | 'slots'>) =>
   punches !== null && punches >= slots;
 
-/** What a screen reader says for a hut. Never colour alone. */
-export function spokenCafe(cafe: MapCafe, now: number, selected: boolean): string {
+/** A pink hut that also counts for a challenge gets the lime diamond on its label. */
+export const hasDiamond = (cafe: Pick<MapCafe, 'punches' | 'challenge'>) =>
+  cafe.punches !== null && cafe.challenge;
+
+/** The name a label has room for. */
+export const labelName = (cafe: Pick<MapCafe, 'name' | 'shortName'>) =>
+  cafe.name.length > LABEL_NAME_MAX ? cafe.shortName : cafe.name;
+
+/**
+ * A hut's label: the café in focus by name only; the others with the walk, or with Events on
+ * the next event's time; "Closed" in place of either at a closed café.
+ */
+export function labelText(
+  cafe: MapCafe,
+  { now, focus, when }: { now: number; focus: boolean; when: string | null },
+): string {
+  const name = labelName(cafe);
+  if (!isOpen(cafe, now)) return `${name} · Closed`;
+  const extra = when ?? (cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min`);
+  return focus || !extra ? name : `${name} · ${extra}`;
+}
+
+/** What a screen reader says for a hut: "Grove Coffee, your card, 4 min walk, open until 6 pm". */
+export function spokenCafe(cafe: MapCafe, now: number): string {
   return [
     cafe.name,
-    cafe.punches === null ? 'café' : 'your card',
+    cafe.punches === null ? null : 'your card',
     rewardReady(cafe) ? 'reward ready' : null,
     cafe.challenge ? 'counts toward a challenge' : null,
     cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`,
     statusText(cafe, now).replace(' · ', ', ').toLowerCase(),
-    selected ? 'selected' : null,
   ]
     .filter(Boolean)
     .join(', ');
 }
 
-export type Placed = { cafe: MapCafe; at: Point };
-
-/** Huts closer than `distance` px end up in the same group, directly or through others. */
-export function groupNear(spots: Placed[], distance: number = CLUSTER_WITHIN): Placed[][] {
-  const groups: Placed[][] = [];
-  for (const spot of spots) {
-    const near = groups.filter((group) =>
-      group.some((o) => Math.hypot(o.at.x - spot.at.x, o.at.y - spot.at.y) < distance),
-    );
-    for (const group of near) groups.splice(groups.indexOf(group), 1);
-    groups.push([...near.flat(), spot]);
-  }
-  return groups;
-}
-
-export type Cluster = {
-  id: string;
-  cafes: MapCafe[];
-  /** The middle of its huts. */
-  at: Point;
-  /** The strongest colour inside: pink, then lime, then cyan. */
-  tone: Tone;
-  /** A challenge café is inside. */
-  challenge: boolean;
-  /** The stack dims only when every café in it is closed. */
-  closed: boolean;
-  area: string;
-  label: string;
-};
-
-export function toCluster(group: Placed[], now: number): Cluster {
-  const cafes = group.map((spot) => spot.cafe);
-  const tones = cafes.map(hutTone);
-  const areas = cafes.map((cafe) => cafe.area);
-  const count = (area: string) => areas.filter((a) => a === area).length;
-  const area = [...areas].sort((a, b) => count(b) - count(a))[0]!;
-  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
-  return {
-    id: cafes
-      .map((cafe) => cafe.id)
-      .sort()
-      .join('+'),
-    cafes,
-    at: { x: mean(group.map((s) => s.at.x)), y: mean(group.map((s) => s.at.y)) },
-    tone: tones.includes('pink') ? 'pink' : tones.includes('lime') ? 'lime' : 'cyan',
-    challenge: cafes.some((cafe) => cafe.challenge),
-    closed: cafes.every((cafe) => !isOpen(cafe, now)),
-    area,
-    label: `${area} · ${cafes.length} ${cafesWord(cafes.length)}`,
-  };
-}
-
-export type Box = { left: number; top: number; width: number; height: number };
-
-const overlap = (a: Box, b: Box) =>
-  a.left < b.left + b.width &&
-  b.left < a.left + a.width &&
-  a.top < b.top + b.height &&
-  b.top < a.top + a.height;
+const ratingFigure = (cafe: MapCafe) => (cafe.rating ?? 0).toFixed(1);
+const rankWords = (cafe: MapCafe) =>
+  cafe.rank && cafe.reviews >= 5 ? `#${cafe.rank.inArea} in ${cafe.rank.area}` : 'New';
 
 /**
- * Which labels to draw: by priority (lowest number first), dropping any that would cover one
- * already kept, at most six. A dropped label's hut stays.
+ * The card's line under the name: "4 min walk · Open until 6 pm · 1 of 10", or with location
+ * off the rank in place of the walk.
  */
-export function placeLabels<T extends Box & { priority: number }>(
-  labels: T[],
-  max: number = MAX_LABELS,
-): T[] {
-  const kept: T[] = [];
-  for (const label of [...labels].sort((a, b) => a.priority - b.priority)) {
-    if (kept.length === max) break;
-    if (!kept.some((other) => overlap(other, label))) kept.push(label);
-  }
-  return kept;
+export function focusMeta(cafe: MapCafe, now: number, place: number, count: number): string {
+  const where = cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`;
+  const parts = where ? [where, statusText(cafe, now)] : [statusText(cafe, now), rankWords(cafe)];
+  return [...parts, `${place} of ${count}`].join(' · ');
 }
+
+/**
+ * The card's accent line, in the hut's colour: the punch card in pink, the challenge in lime,
+ * the rating in cyan.
+ */
+export function focusNote(cafe: MapCafe): { text: string; tone: Tone } {
+  const tone = hutTone(cafe);
+  if (tone === 'pink') {
+    const left = cafe.slots - (cafe.punches ?? 0);
+    return { tone, text: left <= 0 ? 'Reward ready' : `${left} more for your reward` };
+  }
+  if (tone === 'lime') {
+    const title = cafe.challengeTitle;
+    return {
+      tone,
+      text: title ? `Counts toward your ${title} challenge` : 'Counts toward a challenge',
+    };
+  }
+  if (cafe.reviews < 5 || cafe.rating === null) return { tone, text: 'New, not ranked yet' };
+  if (cafe.walkMinutes === null) return { tone, text: `Rated ${ratingFigure(cafe)}` };
+  return { tone, text: `${ratingFigure(cafe)} · ${rankWords(cafe)}` };
+}
+
+/** "Gulberg III · 10 cafés nearby", or what else the map is showing. */
+export function subLine(explore: Explore, filters: Filters, shown: number): string {
+  const { area } = explore;
+  if (filters.events) {
+    return shown === 0
+      ? `${area} · no events this week`
+      : `${area} · ${shown} ${cafesWord(shown)} with events this week`;
+  }
+  if (!explore.position) return `${area} · location is off`;
+  if (filters.openNow && nothingOpen(explore)) return `${area} · ${timeOfDay(explore.clock)}`;
+  return `${area} · ${shown} ${cafesWord(shown)} nearby`;
+}
+
+/** Today's event: full brightness on the map; later this week: 50% (CLAUDE.md, Communities). */
+export const eventBrightness = (event: Pick<MapEvent, 'day'>) =>
+  event.day === 0 ? ('today' as const) : ('thisWeek' as const);
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** "Tue" for an event so many days from `today`. */
+export function weekday(day: number, today: Date): string {
+  const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + day);
+  return WEEKDAYS[date.getDay()]!;
+}
+
+/** What a host café's label says with Events on: "9 pm" today, else the day, "Tue". */
+export const eventWhen = (event: MapEvent, today: Date) =>
+  event.day === 0 ? timeOfDay(event.starts) : weekday(event.day, today);
+
+/** "tonight", "today" or "Tue". */
+export function eventDay(event: MapEvent, today: Date): string {
+  if (event.day > 0) return weekday(event.day, today);
+  return event.starts >= 17 * 60 ? 'tonight' : 'today';
+}
+
+/** "9 to 11 pm", or "11 am to 1 pm" across midday. */
+export function eventHours({ starts, ends }: Pick<MapEvent, 'starts' | 'ends'>): string {
+  const from = timeOfDay(starts);
+  const to = timeOfDay(ends);
+  const half = (text: string) => text.split(' ')[1];
+  return half(from) === half(to) && to !== 'midnight'
+    ? `${from.split(' ')[0]} to ${to}`
+    : `${from} to ${to}`;
+}
+
+/** A few places left: a list row then counts against the capacity (canvas C1b, "9 of 12"). */
+export const FEW_PLACES = 3;
+
+/** An event's row in a list: "9 of 12" when few places are left, else "11 going". */
+export function goingText({ going, capacity }: Pick<MapEvent, 'going' | 'capacity'>): string {
+  return capacity - going <= FEW_PLACES ? `${going} of ${capacity}` : `${going} going`;
+}
+
+/** What a screen reader says for a mark: "Margin Notes at Juniper, tonight". */
+export const spokenEvent = (event: MapEvent, cafe: Pick<MapCafe, 'name'>, today: Date) =>
+  `${event.community.name} at ${cafe.name}, ${eventDay(event, today)}`;

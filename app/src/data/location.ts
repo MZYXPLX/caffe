@@ -3,6 +3,7 @@
 // to the ranked order (D58). Nothing here is invented: it is the phone's own position.
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
+import { AppState, Linking } from 'react-native';
 
 import type { Place } from './types';
 
@@ -27,18 +28,65 @@ export async function phonePosition(): Promise<Place | null> {
   }
 }
 
-/** The phone's position: undefined while asking, then a place or null. */
-export function usePhonePosition(asking = true): Place | null | undefined {
+/**
+ * After the customer taps "Turn on": the phone's prompt again, or, once the phone will not ask
+ * any more, the app's settings, where location can be allowed.
+ */
+export async function turnOnLocation(): Promise<Place | null> {
+  try {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (!permission.granted) {
+      if (!permission.canAskAgain) await Linking.openSettings();
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  return phonePosition();
+}
+
+/** Where the phone is if location is already allowed; never shows a prompt. */
+async function positionIfAllowed(): Promise<Place | null> {
+  try {
+    const permission = await Location.getForegroundPermissionsAsync();
+    return permission.granted ? phonePosition() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The phone's position: undefined while asking, then a place or null. Each new `tries` (the
+ * customer tapped "Turn on") asks again. Back from the phone's settings, it looks again.
+ */
+export function usePhonePosition(asking = true, tries = 0): Place | null | undefined {
   const [position, setPosition] = useState<Place | null | undefined>(undefined);
   useEffect(() => {
     if (!asking) return;
     let alive = true;
-    phonePosition().then((place) => {
+    (tries === 0 ? phonePosition() : turnOnLocation()).then((place) => {
       if (alive) setPosition(place);
     });
     return () => {
       alive = false;
     };
-  }, [asking]);
+  }, [asking, tries]);
+
+  const missing = asking && position === null;
+  useEffect(() => {
+    if (!missing) return;
+    let alive = true;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      positionIfAllowed().then((place) => {
+        if (alive && place) setPosition(place);
+      });
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, [missing]);
+
   return asking ? position : null;
 }
