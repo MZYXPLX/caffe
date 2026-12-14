@@ -19,7 +19,7 @@ body{margin:0;background:#090C10}
 .mt tbody th{color:#F3F5F6;font-weight:600}
 </style>
 </helmet>
-<div style="width: 1440px; height: 8200px; box-sizing: border-box; padding: 72px 80px 96px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px;">
+<div style="width: 1440px; height: 7400px; box-sizing: border-box; padding: 72px 80px 96px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 56px;">
   <header style="display: flex; flex-direction: column; gap: 10px; max-width: 960px;">
     <span style="font-size: 14px; color: #8B96A0;">Caffe · motion</span>
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 56px; line-height: 64px;">Motion</h1>
@@ -52,7 +52,7 @@ body{margin:0;background:#090C10}
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 6px;">
           <span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">5</span>
           <span style="font-size: 16px; line-height: 24px; font-weight: 600;">One surface</span>
-          <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Hut, sheet and full café page are one surface that grows. The street and the map are one scene that changes shape.</span>
+          <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Hut, sheet and full café page are one surface that grows.</span>
         </div>
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 6px;">
           <span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">6</span>
@@ -88,21 +88,20 @@ body{margin:0;background:#090C10}
           <tr><td>instant</td><td>0 ms</td><td>Press feedback: shown in the first frame after touch</td></tr>
           <tr><td>fast</td><td>120 ms</td><td>Fades, release, small changes, every reduced-motion fade</td></tr>
           <tr><td>standard</td><td>240 ms</td><td>Most changes on screen: dimming, rows, one punch cup</td></tr>
-          <tr><td>slow</td><td>400 ms</td><td>The route drawing, XP counting up</td></tr>
+          <tr><td>slow</td><td>400 ms</td><td>XP counting up, the full café page opening its content</td></tr>
           <tr><td>stagger</td><td>80 ms</td><td>Gap between items that move one after another, such as cups and marks</td></tr>
           </tbody>
         </table>
       </div>
       <div style="display: flex; flex-direction: column; gap: 12px;">
-        <h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Press, flick and decay</h3>
-        <table class="mt" aria-label="Press, flick and decay">
+        <h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Press, flick and stretch</h3>
+        <table class="mt" aria-label="Press, flick and stretch">
           <thead><tr><th scope="col" style="width: 22%;">Token</th><th scope="col" style="width: 30%;">Value</th><th scope="col" style="width: 48%;">Used for</th></tr></thead>
           <tbody>
           <tr><td>press</td><td>scale 0.97, opacity 0.88, in one frame</td><td>Every tappable thing. Release returns in fast, out</td></tr>
           <tr><td>press cancel</td><td>8px of movement</td><td>A press that becomes a drag is cancelled</td></tr>
-          <tr><td>flick</td><td>500 px/s</td><td>Faster than this moves the sheet one stop and the street one café or more</td></tr>
-          <tr><td>decay</td><td>0.997 per ms</td><td>Map momentum after a pan</td></tr>
-          <tr><td>rubber band</td><td>sheet 0.3, street 0.35, map 0.55 (max 64px)</td><td>Share of finger movement past an end</td></tr>
+          <tr><td>flick</td><td>500 px/s</td><td>Faster than this moves the sheet one stop, or the map one café</td></tr>
+          <tr><td>rubber band</td><td>sheet 0.3, map 0.35 (max half a row)</td><td>Share of finger movement past an end</td></tr>
           </tbody>
         </table>
       </div>
@@ -113,7 +112,7 @@ body{margin:0;background:#090C10}
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">out</span><span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums; white-space: nowrap;">cubic-bezier(0.2, 0, 0, 1)</span></div>
           <svg width="220" height="120" viewBox="0 0 220 120" fill="none" aria-hidden="true"><path d="M8 13.0 H212" stroke="#384048" stroke-width="1" stroke-dasharray="3 4"></path><path d="M8 112 H212 M8 8 V112" stroke="#384048" stroke-width="1"></path><path d="M8.0 112.0 L9.2 112.0 L10.4 111.9 L11.5 111.7 L12.5 111.5 L13.5 111.3 L14.5 111.0 L15.5 110.6 L16.4 110.2 L17.3 109.7 L18.1 109.2 L18.9 108.7 L19.7 108.1 L20.5 107.4 L21.2 106.7 L22.0 106.0 L22.7 105.2 L23.3 104.4 L24.0 103.5 L24.7 102.6 L25.3 101.7 L25.9 100.7 L26.6 99.7 L27.2 98.7 L27.8 97.6 L28.4 96.5 L29.0 95.4 L29.6 94.2 L30.2 93.1 L30.9 91.8 L31.5 90.6 L32.1 89.3 L32.8 88.1 L33.5 86.8 L34.1 85.4 L34.8 84.1 L35.6 82.7 L36.3 81.4 L37.1 80.0 L37.9 78.6 L38.7 77.1 L39.5 75.7 L40.4 74.3 L41.3 72.8 L42.3 71.3 L43.3 69.9 L44.3 68.4 L45.3 66.9 L46.4 65.4 L47.6 64.0 L48.8 62.5 L50.0 61.0 L51.3 59.5 L52.7 58.0 L54.1 56.5 L55.6 55.1 L57.1 53.6 L58.7 52.1 L60.3 50.7 L62.0 49.2 L63.8 47.8 L65.7 46.4 L67.6 45.0 L69.6 43.6 L71.6 42.2 L73.8 40.9 L76.0 39.5 L78.3 38.2 L80.7 36.9 L83.1 35.6 L85.7 34.3 L88.3 33.1 L91.1 31.9 L93.9 30.7 L96.8 29.6 L99.8 28.4 L102.9 27.3 L106.1 26.3 L109.4 25.2 L112.8 24.2 L116.4 23.3 L120.0 22.3 L123.7 21.4 L127.6 20.6 L131.5 19.7 L135.6 19.0 L139.8 18.2 L144.1 17.5 L148.6 16.9 L153.1 16.3 L157.8 15.7 L162.6 15.2 L167.6 14.8 L172.6 14.3 L177.9 14.0 L183.2 13.7 L188.7 13.4 L194.3 13.2 L200.1 13.1 L206.0 13.0 L212.0 13.0" stroke="#F3F5F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Things arriving: sheets, rows, labels, the route.</span>
+          <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Things arriving: sheets, rows, labels, community marks.</span>
         </div>
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">in-out</span><span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums; white-space: nowrap;">cubic-bezier(0.4, 0, 0.2, 1)</span></div>
@@ -137,27 +136,17 @@ body{margin:0;background:#090C10}
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">sheet</span><span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums; white-space: nowrap;">0.38 s · 0.90</span></div>
           <svg width="220" height="120" viewBox="0 0 220 120" fill="none" aria-hidden="true"><path d="M8 21.6 H212" stroke="#384048" stroke-width="1" stroke-dasharray="3 4"></path><path d="M8 112 H212 M8 8 V112" stroke="#384048" stroke-width="1"></path><path d="M8.0 112.0 L9.7 110.8 L11.4 107.8 L13.1 103.6 L14.8 98.5 L16.5 92.8 L18.2 87.0 L19.9 81.1 L21.6 75.3 L23.3 69.8 L25.0 64.5 L26.7 59.6 L28.4 55.0 L30.1 50.9 L31.8 47.1 L33.5 43.7 L35.2 40.6 L36.9 37.9 L38.6 35.5 L40.3 33.4 L42.0 31.6 L43.7 30.0 L45.4 28.6 L47.1 27.4 L48.8 26.4 L50.5 25.5 L52.2 24.8 L53.9 24.1 L55.6 23.6 L57.3 23.2 L59.0 22.8 L60.7 22.5 L62.4 22.3 L64.1 22.1 L65.8 21.9 L67.5 21.8 L69.2 21.7 L70.9 21.6 L72.6 21.6 L74.3 21.5 L76.0 21.5 L77.7 21.5 L79.4 21.5 L81.1 21.4 L82.8 21.4 L84.5 21.4 L86.2 21.4 L87.9 21.5 L89.6 21.5 L91.3 21.5 L93.0 21.5 L94.8 21.5 L96.5 21.5 L98.2 21.5 L99.9 21.5 L101.6 21.5 L103.3 21.5 L105.0 21.5 L106.7 21.5 L108.4 21.5 L110.1 21.5 L111.8 21.5 L113.5 21.5 L115.2 21.5 L116.9 21.6 L118.6 21.6 L120.3 21.6 L122.0 21.6 L123.7 21.6 L125.4 21.6 L127.1 21.6 L128.8 21.6 L130.5 21.6 L132.2 21.6 L133.9 21.6 L135.6 21.6 L137.3 21.6 L139.0 21.6 L140.7 21.6 L142.4 21.6 L144.1 21.6 L145.8 21.6 L147.5 21.6 L149.2 21.6 L150.9 21.6 L152.6 21.6 L154.3 21.6 L156.0 21.6 L157.7 21.6 L159.4 21.6 L161.1 21.6 L162.8 21.6 L164.5 21.6 L166.2 21.6 L167.9 21.6 L169.6 21.6 L171.3 21.6 L173.0 21.6 L174.7 21.6 L176.4 21.6 L178.1 21.6 L179.8 21.6 L181.5 21.6 L183.2 21.6 L184.9 21.6 L186.6 21.6 L188.3 21.6 L190.0 21.6 L191.7 21.6 L193.4 21.6 L195.1 21.6 L196.8 21.6 L198.5 21.6 L200.2 21.6 L201.9 21.6 L203.6 21.6 L205.3 21.6 L207.0 21.6 L208.7 21.6 L210.4 21.6 L212.1 21.6" stroke="#F3F5F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">The café sheet between peek, half and full, and banners.</span>
-        </div>
-        <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">street</span><span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums; white-space: nowrap;">0.42 s · 0.86</span></div>
-          <svg width="220" height="120" viewBox="0 0 220 120" fill="none" aria-hidden="true"><path d="M8 21.6 H212" stroke="#384048" stroke-width="1" stroke-dasharray="3 4"></path><path d="M8 112 H212 M8 8 V112" stroke="#384048" stroke-width="1"></path><path d="M8.0 112.0 L9.7 111.0 L11.4 108.5 L13.1 104.8 L14.8 100.3 L16.5 95.3 L18.2 90.0 L19.9 84.5 L21.6 79.0 L23.3 73.7 L25.0 68.5 L26.7 63.6 L28.4 59.0 L30.1 54.6 L31.8 50.7 L33.5 47.0 L35.2 43.7 L36.9 40.7 L38.6 38.0 L40.3 35.6 L42.0 33.4 L43.7 31.6 L45.4 29.9 L47.1 28.5 L48.8 27.2 L50.5 26.1 L52.2 25.2 L53.9 24.4 L55.6 23.8 L57.3 23.2 L59.0 22.8 L60.7 22.4 L62.4 22.1 L64.1 21.8 L65.8 21.6 L67.5 21.5 L69.2 21.4 L70.9 21.3 L72.6 21.2 L74.3 21.2 L76.0 21.2 L77.7 21.1 L79.4 21.1 L81.1 21.2 L82.8 21.2 L84.5 21.2 L86.2 21.2 L87.9 21.2 L89.6 21.3 L91.3 21.3 L93.0 21.3 L94.8 21.3 L96.5 21.4 L98.2 21.4 L99.9 21.4 L101.6 21.4 L103.3 21.4 L105.0 21.5 L106.7 21.5 L108.4 21.5 L110.1 21.5 L111.8 21.5 L113.5 21.5 L115.2 21.5 L116.9 21.5 L118.6 21.5 L120.3 21.5 L122.0 21.5 L123.7 21.6 L125.4 21.6 L127.1 21.6 L128.8 21.6 L130.5 21.6 L132.2 21.6 L133.9 21.6 L135.6 21.6 L137.3 21.6 L139.0 21.6 L140.7 21.6 L142.4 21.6 L144.1 21.6 L145.8 21.6 L147.5 21.6 L149.2 21.6 L150.9 21.6 L152.6 21.6 L154.3 21.6 L156.0 21.6 L157.7 21.6 L159.4 21.6 L161.1 21.6 L162.8 21.6 L164.5 21.6 L166.2 21.6 L167.9 21.6 L169.6 21.6 L171.3 21.6 L173.0 21.6 L174.7 21.6 L176.4 21.6 L178.1 21.6 L179.8 21.6 L181.5 21.6 L183.2 21.6 L184.9 21.6 L186.6 21.6 L188.3 21.6 L190.0 21.6 L191.7 21.6 L193.4 21.6 L195.1 21.6 L196.8 21.6 L198.5 21.6 L200.2 21.6 L201.9 21.6 L203.6 21.6 L205.3 21.6 L207.0 21.6 L208.7 21.6 L210.4 21.6 L212.1 21.6" stroke="#F3F5F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Moving along the street, reordering, the street lifting above the sheet.</span>
+          <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">The café sheet between peek and the full page, and banners.</span>
         </div>
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">camera</span><span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums; white-space: nowrap;">0.50 s · 1.00</span></div>
           <svg width="220" height="120" viewBox="0 0 220 120" fill="none" aria-hidden="true"><path d="M8 21.6 H212" stroke="#384048" stroke-width="1" stroke-dasharray="3 4"></path><path d="M8 112 H212 M8 8 V112" stroke="#384048" stroke-width="1"></path><path d="M8.0 112.0 L9.7 111.3 L11.4 109.5 L13.1 106.9 L14.8 103.6 L16.5 100.0 L18.2 96.0 L19.9 91.9 L21.6 87.8 L23.3 83.6 L25.0 79.5 L26.7 75.5 L28.4 71.6 L30.1 67.9 L31.8 64.4 L33.5 61.0 L35.2 57.9 L36.9 54.9 L38.6 52.2 L40.3 49.6 L42.0 47.2 L43.7 45.0 L45.4 43.0 L47.1 41.1 L48.8 39.3 L50.5 37.7 L52.2 36.2 L53.9 34.9 L55.6 33.7 L57.3 32.5 L59.0 31.5 L60.7 30.6 L62.4 29.7 L64.1 28.9 L65.8 28.2 L67.5 27.6 L69.2 27.0 L70.9 26.5 L72.6 26.0 L74.3 25.6 L76.0 25.2 L77.7 24.8 L79.4 24.5 L81.1 24.2 L82.8 23.9 L84.5 23.7 L86.2 23.5 L87.9 23.3 L89.6 23.1 L91.3 23.0 L93.0 22.8 L94.8 22.7 L96.5 22.6 L98.2 22.5 L99.9 22.4 L101.6 22.3 L103.3 22.2 L105.0 22.1 L106.7 22.1 L108.4 22.0 L110.1 22.0 L111.8 21.9 L113.5 21.9 L115.2 21.9 L116.9 21.8 L118.6 21.8 L120.3 21.8 L122.0 21.8 L123.7 21.7 L125.4 21.7 L127.1 21.7 L128.8 21.7 L130.5 21.7 L132.2 21.7 L133.9 21.7 L135.6 21.6 L137.3 21.6 L139.0 21.6 L140.7 21.6 L142.4 21.6 L144.1 21.6 L145.8 21.6 L147.5 21.6 L149.2 21.6 L150.9 21.6 L152.6 21.6 L154.3 21.6 L156.0 21.6 L157.7 21.6 L159.4 21.6 L161.1 21.6 L162.8 21.6 L164.5 21.6 L166.2 21.6 L167.9 21.6 L169.6 21.6 L171.3 21.6 L173.0 21.6 L174.7 21.6 L176.4 21.6 L178.1 21.6 L179.8 21.6 L181.5 21.6 L183.2 21.6 L184.9 21.6 L186.6 21.6 L188.3 21.6 L190.0 21.6 L191.7 21.6 L193.4 21.6 L195.1 21.6 L196.8 21.6 L198.5 21.6 L200.2 21.6 L201.9 21.6 L203.6 21.6 L205.3 21.6 L207.0 21.6 L208.7 21.6 L210.4 21.6 L212.1 21.6" stroke="#F3F5F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">The map easing to a hut, zoom stops, locate.</span>
+          <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">The map settling on a café, a tapped café coming to the front, locate.</span>
         </div>
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">page</span><span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums; white-space: nowrap;">0.36 s · 1.00</span></div>
           <svg width="220" height="120" viewBox="0 0 220 120" fill="none" aria-hidden="true"><path d="M8 21.6 H212" stroke="#384048" stroke-width="1" stroke-dasharray="3 4"></path><path d="M8 112 H212 M8 8 V112" stroke="#384048" stroke-width="1"></path><path d="M8.0 112.0 L9.7 110.7 L11.4 107.5 L13.1 103.0 L14.8 97.8 L16.5 92.1 L18.2 86.3 L19.9 80.5 L21.6 75.0 L23.3 69.7 L25.0 64.7 L26.7 60.1 L28.4 55.9 L30.1 52.0 L31.8 48.5 L33.5 45.3 L35.2 42.5 L36.9 40.0 L38.6 37.7 L40.3 35.7 L42.0 33.9 L43.7 32.4 L45.4 31.0 L47.1 29.8 L48.8 28.7 L50.5 27.8 L52.2 26.9 L53.9 26.2 L55.6 25.6 L57.3 25.1 L59.0 24.6 L60.7 24.2 L62.4 23.8 L64.1 23.5 L65.8 23.3 L67.5 23.0 L69.2 22.8 L70.9 22.6 L72.6 22.5 L74.3 22.4 L76.0 22.3 L77.7 22.2 L79.4 22.1 L81.1 22.0 L82.8 21.9 L84.5 21.9 L86.2 21.8 L87.9 21.8 L89.6 21.8 L91.3 21.7 L93.0 21.7 L94.8 21.7 L96.5 21.7 L98.2 21.7 L99.9 21.6 L101.6 21.6 L103.3 21.6 L105.0 21.6 L106.7 21.6 L108.4 21.6 L110.1 21.6 L111.8 21.6 L113.5 21.6 L115.2 21.6 L116.9 21.6 L118.6 21.6 L120.3 21.6 L122.0 21.6 L123.7 21.6 L125.4 21.6 L127.1 21.6 L128.8 21.6 L130.5 21.6 L132.2 21.6 L133.9 21.6 L135.6 21.6 L137.3 21.6 L139.0 21.6 L140.7 21.6 L142.4 21.6 L144.1 21.6 L145.8 21.6 L147.5 21.6 L149.2 21.6 L150.9 21.6 L152.6 21.6 L154.3 21.6 L156.0 21.6 L157.7 21.6 L159.4 21.6 L161.1 21.6 L162.8 21.6 L164.5 21.6 L166.2 21.6 L167.9 21.6 L169.6 21.6 L171.3 21.6 L173.0 21.6 L174.7 21.6 L176.4 21.6 L178.1 21.6 L179.8 21.6 L181.5 21.6 L183.2 21.6 L184.9 21.6 L186.6 21.6 L188.3 21.6 L190.0 21.6 L191.7 21.6 L193.4 21.6 L195.1 21.6 L196.8 21.6 L198.5 21.6 L200.2 21.6 L201.9 21.6 L203.6 21.6 L205.3 21.6 L207.0 21.6 L208.7 21.6 L210.4 21.6 L212.1 21.6" stroke="#F3F5F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
           <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Pages forward and back, card to page, staff scan result.</span>
-        </div>
-        <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">morph</span><span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums; white-space: nowrap;">0.60 s · 1.00</span></div>
-          <svg width="220" height="120" viewBox="0 0 220 120" fill="none" aria-hidden="true"><path d="M8 21.6 H212" stroke="#384048" stroke-width="1" stroke-dasharray="3 4"></path><path d="M8 112 H212 M8 8 V112" stroke="#384048" stroke-width="1"></path><path d="M8.0 112.0 L9.7 111.5 L11.4 110.2 L13.1 108.3 L14.8 105.9 L16.5 103.1 L18.2 100.0 L19.9 96.7 L21.6 93.3 L23.3 89.9 L25.0 86.4 L26.7 82.9 L28.4 79.5 L30.1 76.2 L31.8 72.9 L33.5 69.8 L35.2 66.7 L36.9 63.8 L38.6 61.1 L40.3 58.4 L42.0 55.9 L43.7 53.6 L45.4 51.3 L47.1 49.2 L48.8 47.2 L50.5 45.4 L52.2 43.6 L53.9 42.0 L55.6 40.5 L57.3 39.1 L59.0 37.7 L60.7 36.5 L62.4 35.3 L64.1 34.3 L65.8 33.3 L67.5 32.4 L69.2 31.5 L70.9 30.7 L72.6 30.0 L74.3 29.3 L76.0 28.7 L77.7 28.1 L79.4 27.6 L81.1 27.1 L82.8 26.6 L84.5 26.2 L86.2 25.8 L87.9 25.5 L89.6 25.2 L91.3 24.9 L93.0 24.6 L94.8 24.3 L96.5 24.1 L98.2 23.9 L99.9 23.7 L101.6 23.5 L103.3 23.3 L105.0 23.2 L106.7 23.0 L108.4 22.9 L110.1 22.8 L111.8 22.7 L113.5 22.6 L115.2 22.5 L116.9 22.4 L118.6 22.4 L120.3 22.3 L122.0 22.2 L123.7 22.2 L125.4 22.1 L127.1 22.1 L128.8 22.0 L130.5 22.0 L132.2 21.9 L133.9 21.9 L135.6 21.9 L137.3 21.9 L139.0 21.8 L140.7 21.8 L142.4 21.8 L144.1 21.8 L145.8 21.7 L147.5 21.7 L149.2 21.7 L150.9 21.7 L152.6 21.7 L154.3 21.7 L156.0 21.7 L157.7 21.7 L159.4 21.7 L161.1 21.6 L162.8 21.6 L164.5 21.6 L166.2 21.6 L167.9 21.6 L169.6 21.6 L171.3 21.6 L173.0 21.6 L174.7 21.6 L176.4 21.6 L178.1 21.6 L179.8 21.6 L181.5 21.6 L183.2 21.6 L184.9 21.6 L186.6 21.6 L188.3 21.6 L190.0 21.6 L191.7 21.6 L193.4 21.6 L195.1 21.6 L196.8 21.6 L198.5 21.6 L200.2 21.6 L201.9 21.6 L203.6 21.6 L205.3 21.6 L207.0 21.6 L208.7 21.6 L210.4 21.6 L212.1 21.6" stroke="#F3F5F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Show all: the street becoming the map and back.</span>
         </div>
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">snap</span><span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums; white-space: nowrap;">0.26 s · 0.92</span></div>
@@ -168,11 +157,9 @@ body{margin:0;background:#090C10}
     <table class="mt" aria-label="Springs">
       <thead><tr><th scope="col" style="width: 12%;">Spring</th><th scope="col" style="width: 12%;">Response</th><th scope="col" style="width: 12%;">Damping ratio</th><th scope="col" style="width: 12%;">Stiffness</th><th scope="col" style="width: 12%;">Damping</th><th scope="col" style="width: 40%;">Used for</th></tr></thead>
       <tbody>
-          <tr><td>sheet</td><td>0.38 s</td><td>0.90</td><td>273</td><td>29.8</td><td>The café sheet between peek, half and full, and banners.</td></tr>
-          <tr><td>street</td><td>0.42 s</td><td>0.86</td><td>224</td><td>25.7</td><td>Moving along the street, reordering, the street lifting above the sheet.</td></tr>
-          <tr><td>camera</td><td>0.50 s</td><td>1.00</td><td>158</td><td>25.1</td><td>The map easing to a hut, zoom stops, locate.</td></tr>
+          <tr><td>sheet</td><td>0.38 s</td><td>0.90</td><td>273</td><td>29.8</td><td>The café sheet between peek and the full page, and banners.</td></tr>
+          <tr><td>camera</td><td>0.50 s</td><td>1.00</td><td>158</td><td>25.1</td><td>The map settling on a café, a tapped café coming to the front, locate.</td></tr>
           <tr><td>page</td><td>0.36 s</td><td>1.00</td><td>305</td><td>34.9</td><td>Pages forward and back, card to page, staff scan result.</td></tr>
-          <tr><td>morph</td><td>0.60 s</td><td>1.00</td><td>110</td><td>20.9</td><td>Show all: the street becoming the map and back.</td></tr>
           <tr><td>snap</td><td>0.26 s</td><td>0.92</td><td>584</td><td>44.5</td><td>Small controls: toggles, segmented switches, pull to refresh returning.</td></tr>
       </tbody>
     </table>
@@ -219,51 +206,34 @@ body{margin:0;background:#090C10}
         <table class="mt" aria-label="Bottom sheet">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
-          <tr><th scope="row">Open to peek</th><td>Tap the focus hut</td><td>Sheet rises from below the screen to peek (top at 584 on a 844 screen)</td><td>sheet spring</td><td>A tap on the street while it rises sends it back down</td><td>Light</td><td>Appears with a 120 ms fade</td></tr>
-          <tr><th scope="row">Drag</th><td>Drag the sheet</td><td>Follows the finger one to one between peek (584), half (420) and full (0)</td><td>none while dragging</td><td>Grab it at any moment, also mid-spring</td><td>None</td><td>Same, then snaps with no spring</td></tr>
+          <tr><th scope="row">Open to peek</th><td>Tap the café in focus or its card</td><td>Sheet rises from below the screen to peek, about 40% of the screen, with the map still in view</td><td>sheet spring</td><td>A tap on the map while it rises sends it back down</td><td>Light</td><td>Appears with a 120 ms fade</td></tr>
+          <tr><th scope="row">Drag</th><td>Drag the sheet</td><td>Follows the finger one to one between peek and the full page</td><td>none while dragging</td><td>Grab it at any moment, also mid-spring</td><td>None</td><td>Same, then snaps with no spring</td></tr>
           <tr><th scope="row">Let go</th><td>Finger up</td><td>Faster than 500 px/s: one stop in that direction. Slower: past 40% of the gap goes on, else returns</td><td>sheet spring, carries the flick speed</td><td>Grab again at any moment</td><td>None</td><td>Cut to the stop</td></tr>
-          <tr><th scope="row">To full page</th><td>Reaching full</td><td>Surface widens from 358 to 390px. Page background and header fade in over the last 40% of half to full</td><td>sheet spring</td><td>Dragging down reverses</td><td>None</td><td>Cut</td></tr>
-          <tr><th scope="row">Dismiss</th><td>Swipe down from peek, tap the street above, or system back</td><td>Sheet drops below the screen</td><td>sheet spring</td><td>Grab to bring it back</td><td>None</td><td>120 ms fade</td></tr>
+          <tr><th scope="row">To full page</th><td>Reaching full</td><td>Surface widens from 358 to 390px. Page background and header fade in over the last 40% of the way to full</td><td>sheet spring</td><td>Dragging down reverses</td><td>None</td><td>Cut</td></tr>
+          <tr><th scope="row">Dismiss</th><td>Swipe down from peek, tap the map above, or system back</td><td>Sheet drops below the screen</td><td>sheet spring</td><td>Grab to bring it back</td><td>None</td><td>120 ms fade</td></tr>
           <tr><th scope="row">Ends</th><td>Drag above full or below peek</td><td>Moves at 30% of the finger, then springs back</td><td>sheet spring</td><td>Not applicable</td><td>None</td><td>No stretch</td></tr>
-          <tr><th scope="row">Street behind</th><td>Sheet moves</td><td>Street lifts so the focus hut stays clear of the sheet</td><td>street spring, starts with the sheet</td><td>Follows the sheet</td><td>None</td><td>Cut</td></tr>
+          <tr><th scope="row">Map behind</th><td>Sheet moves</td><td>The front row moves up so the café in focus stays clear of the sheet</td><td>camera spring, starts with the sheet</td><td>Follows the sheet</td><td>None</td><td>Cut</td></tr>
           </tbody>
         </table>
       </section>
       <section style="display: flex; flex-direction: column; gap: 14px;">
-        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">5 · Street</h3>
-        <table class="mt" aria-label="Street">
+        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">5 · Map</h3>
+        <table class="mt" aria-label="Map">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
-          <tr><th scope="row">Next or previous café</th><td>Swipe down or up on the street</td><td>Street follows the finger, 96px per café. On release it projects the speed and stops on a café, at most three away</td><td>street spring</td><td>Catch the street mid-move and keep dragging</td><td>None</td><td>120 ms fade between cafés</td></tr>
-          <tr><th scope="row">Tap above focus</th><td>Tap the street above the focus café</td><td>Next café comes to the front</td><td>street spring</td><td>A swipe takes over</td><td>None</td><td>120 ms fade</td></tr>
-          <tr><th scope="row">Tap a quieter hut</th><td>Tap</td><td>That café comes to the front</td><td>street spring</td><td>A swipe takes over</td><td>None</td><td>120 ms fade</td></tr>
-          <tr><th scope="row">Ends of the street</th><td>Swipe past the first or last café</td><td>Moves at 35% of the finger, at most 0.6 café, then springs back</td><td>street spring</td><td>Not applicable</td><td>None</td><td>No stretch</td></tr>
-          <tr><th scope="row">Change order</th><td>Pick Nearest first or Top ranked</td><td>Menu fades out. Each hut slides from its old place to its new one; the street starts at the first café</td><td>fast (menu), street spring (huts)</td><td>A swipe takes over</td><td>None</td><td>Cut</td></tr>
-          <tr><th scope="row">Filter on or off</th><td>Tap Open now, My cards or Events</td><td>Non-matching huts dim to 28% or come back. If the focus does not match, the street moves on to the next match</td><td>standard, out (dim); street spring (move)</td><td>A swipe takes over</td><td>None</td><td>Cut</td></tr>
-          <tr><th scope="row">Show all</th><td>Tap Show all</td><td>Street floor fades to the map grid, each hut slides to its real place, labels swap, then the route draws</td><td>morph spring, then route</td><td>Tap Back to street mid-way: it reverses from where it is</td><td>None</td><td>Cut to the map, route appears whole</td></tr>
-          <tr><th scope="row">Back to street</th><td>Tap a hut, Back to street or system back</td><td>The reverse, ending on the chosen café</td><td>morph spring</td><td>Show all mid-way reverses again</td><td>None</td><td>Cut to the street</td></tr>
-          <tr><th scope="row">First-time nudge</th><td>First open of Explore</td><td>Street moves a sixth of a café toward the next one and back, once</td><td>street spring</td><td>Any touch cancels it</td><td>None</td><td>No nudge, hint only</td></tr>
-          </tbody>
-        </table>
-      </section>
-      <section style="display: flex; flex-direction: column; gap: 14px;">
-        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">6 · Map (Show all)</h3>
-        <table class="mt" aria-label="Map (Show all)">
-          <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
-          <tbody>
-          <tr><th scope="row">Pan</th><td>Drag</td><td>Map follows the finger. On release it carries on and slows</td><td>decay</td><td>A touch stops it</td><td>None</td><td>Stops on release</td></tr>
-          <tr><th scope="row">Soft edges</th><td>Pan past Lahore</td><td>Moves at 55% of the finger, at most 64px, then springs back</td><td>camera spring</td><td>Not applicable</td><td>None</td><td>Hard edge</td></tr>
-          <tr><th scope="row">Pinch</th><td>Two fingers</td><td>Zooms about the midpoint. On release it settles on the nearest of street, neighbourhood or city</td><td>camera spring</td><td>Fingers down again take over</td><td>None</td><td>Cut to the stop</td></tr>
-          <tr><th scope="row">Double tap</th><td>Double tap</td><td>Zooms in one stop about the tap</td><td>camera spring</td><td>A drag takes over</td><td>None</td><td>Cut</td></tr>
-          <tr><th scope="row">Ease to a hut</th><td>Select a hut, or locate</td><td>Map moves so the hut sits in the middle of the area above the card</td><td>camera spring</td><td>A drag takes over</td><td>None</td><td>Cut</td></tr>
-          <tr><th scope="row">Clusters</th><td>Zoom crosses a stop</td><td>Huts slide into the cluster and fade out while the stack fades in; the reverse when splitting</td><td>standard, in-out</td><td>Follows the zoom</td><td>None</td><td>120 ms cross-fade</td></tr>
-          <tr><th scope="row">Route</th><td>A hut is selected</td><td>Dashes draw from you to the café</td><td>slow, out</td><td>A new selection fades the old route in 120 ms</td><td>None</td><td>Appears whole</td></tr>
+          <tr><th scope="row">Scroll up the map</th><td>Drag down or up</td><td>Cafés move one row per 96px of finger, one to one. Only up and down: no sideways pan, no pinch, no zoom</td><td>none while dragging</td><td>A touch stops a settling map where it is</td><td>None</td><td>Same</td></tr>
+          <tr><th scope="row">Let go</th><td>Finger up</td><td>Settles on one café in the front row. Faster than 500 px/s moves at least one café; a fast flick carries up to three</td><td>camera spring, carries the flick speed</td><td>Grab again at any moment</td><td>None</td><td>Cut to the café</td></tr>
+          <tr><th scope="row">Ends</th><td>Drag past the nearest or furthest café</td><td>Moves at 35% of the finger, at most half a row, then springs back</td><td>camera spring</td><td>Not applicable</td><td>None</td><td>No stretch</td></tr>
+          <tr><th scope="row">Focus moves</th><td>A new café reaches the front</td><td>Its ring and filled label come up as the old ones go to 50%; the card text changes</td><td>fast, out</td><td>Follows the map</td><td>None</td><td>Cut</td></tr>
+          <tr><th scope="row">Tap another café</th><td>Tap a café that is not in focus</td><td>The map moves until that café is at the front</td><td>camera spring</td><td>A drag takes over</td><td>None</td><td>Cut</td></tr>
+          <tr><th scope="row">Filter</th><td>Open now, My cards or Events</td><td>Cafés that do not match fade out, then the rest close up in the same order</td><td>fast, in; then camera spring</td><td>A second tap reverses from where it is</td><td>Light</td><td>120 ms cross-fade</td></tr>
+          <tr><th scope="row">Locate</th><td>Tap locate</td><td>Back to the nearest café, or the best ranked when location is off</td><td>camera spring</td><td>A drag takes over</td><td>None</td><td>Cut</td></tr>
           <tr><th scope="row">Community marks</th><td>Events on</td><td>Marks rise 8px on their stems and fade in, 80 ms apart</td><td>standard, out; stagger</td><td>Events off fades them in 120 ms</td><td>None</td><td>Appear at once</td></tr>
           </tbody>
         </table>
       </section>
       <section style="display: flex; flex-direction: column; gap: 14px;">
-        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">7 · Punch moments</h3>
+        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">6 · Punch moments</h3>
         <table class="mt" aria-label="Punch moments">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
@@ -276,7 +246,7 @@ body{margin:0;background:#090C10}
         </table>
       </section>
       <section style="display: flex; flex-direction: column; gap: 14px;">
-        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">8 · XP</h3>
+        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">7 · XP</h3>
         <table class="mt" aria-label="XP">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
@@ -286,7 +256,7 @@ body{margin:0;background:#090C10}
         </table>
       </section>
       <section style="display: flex; flex-direction: column; gap: 14px;">
-        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">9 · Content</h3>
+        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">8 · Content</h3>
         <table class="mt" aria-label="Content">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
@@ -298,21 +268,21 @@ body{margin:0;background:#090C10}
         </table>
       </section>
       <section style="display: flex; flex-direction: column; gap: 14px;">
-        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">10 · Controls</h3>
+        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">9 · Controls</h3>
         <table class="mt" aria-label="Controls">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
           <tr><th scope="row">Toggle</th><td>Tap</td><td>Knob slides across, track changes colour</td><td>snap spring</td><td>A second tap reverses</td><td>Light</td><td>Cut</td></tr>
           <tr><th scope="row">Stepper</th><td>Tap minus or plus</td><td>Number leaves 8px up or down and the new one arrives from the other side</td><td>fast, out</td><td>Taps queue, each shown</td><td>Light per step</td><td>Cut</td></tr>
           <tr><th scope="row">People, Communities, Challenges</th><td>Tap a segment</td><td>Selected segment slides; content cross-fades</td><td>snap spring; fast</td><td>A second tap goes straight there</td><td>None</td><td>Cut, 120 ms fade</td></tr>
-          <tr><th scope="row">Street and List</th><td>Tap a segment</td><td>Same as above</td><td>snap spring; fast</td><td>Same</td><td>None</td><td>Cut, 120 ms fade</td></tr>
+          <tr><th scope="row">Map and List</th><td>Tap a segment</td><td>Same as above</td><td>snap spring; fast</td><td>Same</td><td>None</td><td>Cut, 120 ms fade</td></tr>
           <tr><th scope="row">Sign-in code boxes</th><td>Typing the code</td><td>Each digit fades in, the focus ring moves to the next box</td><td>fast, out</td><td>Not applicable</td><td>None</td><td>Cut</td></tr>
           <tr><th scope="row">Error line</th><td>Wrong code or number</td><td>Edge turns danger and the error line fades in under the field. The boxes move 4px left and right twice</td><td>fast, out; standard (shake)</td><td>Typing again clears it</td><td>Warning</td><td>Line only, no shake</td></tr>
           </tbody>
         </table>
       </section>
       <section style="display: flex; flex-direction: column; gap: 14px;">
-        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">11 · Staff mode</h3>
+        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">10 · Staff mode</h3>
         <table class="mt" aria-label="Staff mode">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
@@ -325,7 +295,7 @@ body{margin:0;background:#090C10}
         </table>
       </section>
       <section style="display: flex; flex-direction: column; gap: 14px;">
-        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">12 · Banners and notices</h3>
+        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">11 · Banners and notices</h3>
         <table class="mt" aria-label="Banners and notices">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
@@ -343,29 +313,29 @@ body{margin:0;background:#090C10}
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-content: start;">
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Haptics</h3>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li><span style="color: #F3F5F6;">Light</span>: the sheet opening to peek, a toggle, a stepper step, a banner arriving, pull to refresh reaching 64px.</li><li><span style="color: #F3F5F6;">Medium</span>: Undo in staff mode.</li><li><span style="color: #F3F5F6;">Success</span>: punch landed, reward ready, check-in success, reward redeemed, staff Confirm, a good scan.</li><li><span style="color: #F3F5F6;">Warning</span>: a refused scan, a wrong code, an expired pass.</li><li><span style="color: #F3F5F6;">None</span>: scrolling, swiping the street, panning the map, tab switches and ordinary taps.</li><li>Nothing when the phone's own haptics setting is off.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li><span style="color: #F3F5F6;">Light</span>: the sheet opening to peek, a toggle, a stepper step, a banner arriving, pull to refresh reaching 64px.</li><li><span style="color: #F3F5F6;">Medium</span>: Undo in staff mode.</li><li><span style="color: #F3F5F6;">Success</span>: punch landed, reward ready, check-in success, reward redeemed, staff Confirm, a good scan.</li><li><span style="color: #F3F5F6;">Warning</span>: a refused scan, a wrong code, an expired pass.</li><li><span style="color: #F3F5F6;">None</span>: scrolling, scrolling the map, tab switches and ordinary taps.</li><li>Nothing when the phone's own haptics setting is off.</li></ul>
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Reduced motion</h3>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>When the phone asks for reduced motion: cuts and 120 ms fades only. The route appears whole.</li><li>Drags still follow the finger; on release things cut to where they settle, with no spring and no momentum.</li><li>No shake, no nudge, no stagger, no count up, no rise.</li><li>Motion that carries information stays: the pass timer ring still runs.</li><li>Each interaction above lists its own reduced-motion version.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>When the phone asks for reduced motion: cuts and 120 ms fades only. The map cuts from café to café.</li><li>Drags still follow the finger; on release things cut to where they settle, with no spring and no momentum.</li><li>No shake, no nudge, no stagger, no count up, no rise.</li><li>Motion that carries information stays: the pass timer ring still runs.</li><li>Each interaction above lists its own reduced-motion version.</li></ul>
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Limits for mid-range phones</h3>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>Only position, scale and opacity animate, so the phone can move layers without redrawing them.</li><li>Gestures and springs run on the UI thread, never waiting for data or the network.</li><li>60 frames a second on a mid-range Android phone, never below 30. When frames drop, glows and far huts go first, never the thing under the finger.</li><li>At most one large movement at a time: the sheet, the street or the map camera.</li><li>Rows removed: fade, then the rows below slide. Never animate height.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>Only position, scale and opacity animate, so the phone can move layers without redrawing them.</li><li>Gestures and springs run on the UI thread, never waiting for data or the network.</li><li>60 frames a second on a mid-range Android phone, never below 30. When frames drop, glows and far huts go first, never the thing under the finger.</li><li>At most one large movement at a time: the sheet or the map camera.</li><li>Rows removed: fade, then the rows below slide. Never animate height.</li></ul>
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Rules</h3>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>No new accent colour for motion. Pink, cyan and lime keep their meanings while moving.</li><li>No confetti, parallax, scroll-triggered animation or cursor effects.</li><li>Every hut has a spoken label, for example "Grove Coffee, your card, 4 min walk, north-east, open until 6 pm".</li><li>Nothing loops forever except the loading pulse, and that stops when the content arrives.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>No new accent colour for motion. Pink, cyan and lime keep their meanings while moving.</li><li>No confetti, parallax, scroll-triggered animation or cursor effects.</li><li>Every hut has a spoken label, for example "Grove Coffee, your card, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.</li><li>Nothing loops forever except the loading pulse, and that stops when the content arrives.</li></ul>
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">What changed</h3>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>Sheet snap was 280 ms ease out; it is now the sheet spring.</li><li>Map easing was 320 ms ease in out; it is now the camera spring.</li><li>Route drawing stays 400 ms, now with ease out in place of linear.</li><li>Punch landing stays 240 ms per cup, 80 ms apart.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>Sheet snap was 280 ms ease out; it is now the sheet spring.</li><li>Map easing was 320 ms ease in out; it is now the camera spring.</li><li>The map scrolls up only: pan, pinch, zoom, clusters and the drawn route are gone. Route opens Google Maps.</li><li>Punch landing stays 240 ms per cup, 80 ms apart.</li></ul>
       </section>
     </div>
   </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":8200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7400}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
