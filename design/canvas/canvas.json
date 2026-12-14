@@ -959,84 +959,52 @@
    "x": 1880,
    "y": 12140
   },
-  "StreetIdea01.dc.html": {
+  "ExploreTest1.dc.html": {
    "h": 844,
    "page": "tests",
-   "title": "1 Diagonal street: one road on a grid line, cafés behind it",
+   "title": "1 Map with a card carousel: the map fills the screen, café cards swipe sideways along the bottom",
    "w": 390,
    "x": 0,
    "y": 0
   },
-  "StreetIdea02.dc.html": {
+  "ExploreTest2.dc.html": {
    "h": 844,
    "page": "tests",
-   "title": "2 Skyline: focus large in front, the rest small along the far edge",
+   "title": "2 Full-screen café cards: one café per screen, swipe up for the next, map behind a button",
    "w": 390,
    "x": 470,
    "y": 0
   },
-  "StreetIdea03.dc.html": {
+  "ExploreTest3.dc.html": {
    "h": 844,
    "page": "tests",
-   "title": "3 Hero with details: focus on the left, its details on the right",
+   "title": "3 A real street, from the side: shopfronts along a pavement, scroll sideways",
    "w": 390,
    "x": 940,
    "y": 0
   },
-  "StreetIdea04.dc.html": {
+  "ExploreTest4.dc.html": {
    "h": 844,
    "page": "tests",
-   "title": "4 One side: cafés step back on the left, route on the right",
-   "w": 390,
-   "x": 1410,
-   "y": 0
-  },
-  "StreetIdea05.dc.html": {
-   "h": 844,
-   "page": "tests",
-   "title": "5 Close-up block: the map zoomed in, neighbours cut at the edges",
-   "w": 390,
-   "x": 1880,
-   "y": 0
-  },
-  "StreetIdea06.dc.html": {
-   "h": 844,
-   "page": "tests",
-   "title": "6 Spotlight map: real map, everything dims but the focus",
+   "title": "4 Neighbourhood diorama: each area is a small isometric block, swipe for the next area",
    "w": 390,
    "x": 0,
    "y": 1120
   },
-  "StreetIdea07.dc.html": {
+  "ExploreTest5.dc.html": {
    "h": 844,
    "page": "tests",
-   "title": "7 Two up: only the focus and the next café",
+   "title": "5 Radar: you in the centre, cafés by direction and distance, the one ahead in focus",
    "w": 390,
    "x": 470,
    "y": 1120
   },
-  "StreetIdea08.dc.html": {
+  "ExploreTest6.dc.html": {
    "h": 844,
    "page": "tests",
-   "title": "8 Carousel: cafés round a ring, focus at the front",
+   "title": "6 List first, with a live mini-map: ranked rows, the strip above shows the row in focus",
    "w": 390,
    "x": 940,
-   "y": 1120
-  },
-  "StreetIdea09.dc.html": {
-   "h": 844,
-   "page": "tests",
-   "title": "9 Street and list: focus above, next three as a list",
-   "w": 390,
-   "x": 1410,
-   "y": 1120
-  },
-  "StreetIdea10.dc.html": {
-   "h": 844,
-   "page": "tests",
-   "title": "10 Floating tiles: each café on its own tile, stepping back",
-   "w": 390,
-   "x": 1880,
    "y": 1120
   }
  },
@@ -1243,9 +1211,9 @@
   },
   "testsTitle": {
    "kind": "title1",
-   "maxW": 2270,
+   "maxW": 1330,
    "page": "tests",
-   "text": "10 ideas for the Explore street. Pick one to work on",
+   "text": "Six structures for the Explore screen. Pick one, or a mix",
    "w": 240,
    "x": 0,
    "y": -260
@@ -1360,16 +1328,12 @@
   "ShowAllClose.dc.html",
   "StreetGuide.dc.html",
   "Motion.dc.html",
-  "StreetIdea01.dc.html",
-  "StreetIdea02.dc.html",
-  "StreetIdea03.dc.html",
-  "StreetIdea04.dc.html",
-  "StreetIdea05.dc.html",
-  "StreetIdea06.dc.html",
-  "StreetIdea07.dc.html",
-  "StreetIdea08.dc.html",
-  "StreetIdea09.dc.html",
-  "StreetIdea10.dc.html"
+  "ExploreTest1.dc.html",
+  "ExploreTest2.dc.html",
+  "ExploreTest3.dc.html",
+  "ExploreTest4.dc.html",
+  "ExploreTest5.dc.html",
+  "ExploreTest6.dc.html"
  ],
  "pages": [
   {
