@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{margin:0;background:#090C10}</style>
 </helmet>
-<div style="width: 1440px; height: 2490px; box-sizing: border-box; padding: 72px 80px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px;">
+<div style="width: 1440px; height: 2580px; box-sizing: border-box; padding: 72px 80px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px;">
   <header style="display: flex; flex-direction: column; gap: 10px; max-width: 900px;">
     <span style="font-size: 14px; color: #8B96A0;">Caffe · map guide</span>
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 56px; line-height: 64px;">How the map behaves</h1>
@@ -62,7 +62,7 @@
     <div style="display: flex; flex-direction: column; gap: 32px;">
       <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
         <div style="position: relative; width: 390px; height: 484px; border-radius: 24px; overflow: hidden; border: 1px solid #384048;">
-          <div style="position: absolute; left: 0; top: -276px; width: 390px; height: 844px; pointer-events: none;">
+          <div style="position: absolute; left: 0; top: -216px; width: 390px; height: 844px; pointer-events: none;">
             <dc-import name="Explore" hint-size="390px,844px"></dc-import>
           </div>
           <span style="left: 78px; top: 186px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">1</span>
@@ -101,7 +101,7 @@
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Sheet and map together</h2>
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
-          <li>Tap the café in focus: the sheet rises to peek with that café. Swipe up: the full café page.</li>
+          <li>Tap the café in focus: the sheet rises to peek with that café. Swipe up, or swipe the card up: the full café page.</li><li>Swipe up at the nearest café: the map stretches and a hint says "Swipe down for cafés further away". It leaves once the map moves on.</li>
           <li>Swipe down or tap the visible map to step back one height.</li>
           <li>Closing the sheet returns to the map with the same café in focus.</li>
         </ul>
@@ -128,7 +128,7 @@
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2490}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2580}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

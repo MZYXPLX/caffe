@@ -209,11 +209,11 @@ Pink means you hold a card there, lime means the café counts toward an active c
 
 ### Navigation
 - **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
-- **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, all huts 96px, nearest at the front. Only the front café is in focus (dashed ring, filled label), with its details in a card above the tab bar; the others sit at 50%. The map shows cafés only: no route, no "You are here" dot. With location off, the best ranked café sits at the front and the rest follow in rank order, with names only. The board works at 360px wide with three columns of cafés in place of four.
+- **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, all huts 96px, nearest at the front. Only the front café is in focus (dashed ring, filled label), with its details in a card above the tab bar; the others sit at 50%. The map shows cafés only: no route, no "You are here" dot. The screen has no headline, so the map gets the room. Swiping up at the nearest café stretches the map and shows a hint, "Swipe down for cafés further away", until the map moves on. With location off, the best ranked café sits at the front and the rest follow in rank order, with names only. The board works at 360px wide with three columns of cafés in place of four.
 - **Explore filters:** Open now, My cards, Events. Cafés a filter leaves out are not on the map at all; the rest close up in the same order.
 - **Leaderboard switch:** People, Communities, Challenges.
 - **Staff mode** has no tab bar and a burgundy band showing "Staff mode" and the café name.
-- **The café sheet:** tapping the café in focus, or its card, raises the sheet to a short peek, about 40% of the screen, with the map still visible above it and the café clear of the sheet. Swiping up opens the full café page.
+- **The café sheet:** tapping the café in focus, or its card, raises the sheet to a short peek, about 40% of the screen, with the map still visible above it and the café clear of the sheet. Swiping up opens the full café page; swiping the card up goes straight there.
 
 ### Motion (D56)
 The Motion board on the canvas lists every interaction with its token, interruption, haptic and reduced-motion version.
