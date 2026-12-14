@@ -41,6 +41,8 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
+| D62 | When community marks show on the map | Only with the Events filter on, as the canvas draws it (map guide, C1a to C1c). `CLAUDE.md` Communities says the mark floats above the host hut while an event is on or coming up, which reads as always. Built as the canvas, S1 step 8. | Owner, before S3 |
+| D61 | Event places on the map card | "9 of 12" when 3 or fewer places are left, otherwise "11 going" (board C1b shows both; the rule is invented, S1 step 8) | S3 |
 | D60 | When the expired pass shows | The pass renews its code every 30 s while it shows. If the app comes back from the background, or the phone is unlocked, after the code's window has passed, it shows the expired code (7c) with "Show a new code" instead of a new code. Built in S1 step 6. | S1 owner check |
 | D55 | Closing soon | A café shows "Closing soon" (caution colour) from 30 minutes before it closes. No rule set it; board 4b draws a café 25 minutes from closing. Built in S1 step 4. | S1 owner check |
 | D42 | Production app id | Not chosen. Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging` as placeholders. The production id is permanent once uploaded to Google Play, so choose it (ideally from the owned domain) before the first Play upload | M6 |
