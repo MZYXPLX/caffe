@@ -1,4 +1,5 @@
-// S1 step 1: the sign-in boards (canvas 1a to 1d) in each state, and the preview page.
+// S1 step 1: the sign-in boards (canvas 1a to 1d) in each state, and the preview page. Their
+// animations are in motion.test.tsx.
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
@@ -246,7 +247,7 @@ describe('1d welcome', () => {
     expect(screen.getAllByTestId('slot-off', hidden)).toHaveLength(5);
     // Every slot is the same: one drink is one punch.
     expect(screen.getAllByText('Any drink', hidden)).toHaveLength(6);
-    expect(screen.getByText('6 punches = 1 free drink')).toBeOnTheScreen();
+    expect(screen.getByText('6 punches = 1 standard drink')).toBeOnTheScreen();
     expect(screen.getByText('+10 XP')).toHaveStyle({ color: colors.lime });
   });
 

@@ -1,8 +1,10 @@
 // The picture on the SMS landing screen (canvas 1a): the café's hut on a piece of the night map.
-// Decorative: the headline under it says the same thing.
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+// The café floats over the still ground. Decorative: the headline under it says the same thing.
+import { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
+import { useReduceMotion } from '../lib/useReduceMotion';
 import { colors, radii, screenGutter } from '../theme';
 import { Hut } from './map/Hut';
 import { Text } from './ui';
@@ -35,9 +37,45 @@ const TILES = [
   '302,48 336,31 370,48 336,65',
 ];
 
+/** The café rises this far and comes back down, once every FLOAT_MS. */
+export const FLOAT_PX = 8;
+export const FLOAT_MS = 3200;
+
+// One smooth wave across a phase of 0 to 1, so the end of each loop meets the next start.
+const WAVE_STEPS = 24;
+const WAVE_IN = Array.from({ length: WAVE_STEPS + 1 }, (_, i) => i / WAVE_STEPS);
+const WAVE_OUT = WAVE_IN.map((t) => (-FLOAT_PX * (1 - Math.cos(2 * Math.PI * t))) / 2);
+
+/** The bob, run on the native side. Still when the phone asks for no animation. */
+function useFloat() {
+  const reduceMotion = useReduceMotion();
+  const [phase] = useState(() => new Animated.Value(0));
+  const [lift] = useState(() => phase.interpolate({ inputRange: WAVE_IN, outputRange: WAVE_OUT }));
+
+  useEffect(() => {
+    if (reduceMotion !== false) return;
+    const loop = Animated.loop(
+      Animated.timing(phase, {
+        toValue: 1,
+        duration: FLOAT_MS,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      phase.setValue(0);
+    };
+  }, [reduceMotion, phase]);
+
+  return lift;
+}
+
 export function InviteArt({ cafeName }: { cafeName: string }) {
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
+  const lift = useFloat();
 
   return (
     <View
@@ -64,17 +102,22 @@ export function InviteArt({ cafeName }: { cafeName: string }) {
           />
         ))}
       </Svg>
-      <View style={styles.label}>
-        {/* Pink: the person holds a card here. */}
-        <View style={styles.tag}>
-          <Text variant="label" weight="semibold" color="onNeon" maxFontSizeMultiplier={1.5}>
-            {cafeName}
-          </Text>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { transform: [{ translateY: lift }] }]}
+        testID="invite-float"
+      >
+        <View style={styles.label}>
+          {/* Pink: the person holds a card here. */}
+          <View style={styles.tag}>
+            <Text variant="label" weight="semibold" color="onNeon" maxFontSizeMultiplier={1.5}>
+              {cafeName}
+            </Text>
+          </View>
         </View>
-      </View>
-      <View style={styles.hut}>
-        <Hut name={cafeName} tone="pink" selected width={144} />
-      </View>
+        <View style={styles.hut}>
+          <Hut name={cafeName} tone="pink" selected width={144} />
+        </View>
+      </Animated.View>
     </View>
   );
 }

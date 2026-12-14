@@ -13,7 +13,7 @@ const counterInvite: CounterInvite = {
     cafe: groveCoffee,
     slots: 6,
     punches: 1,
-    rewardText: '6 punches = 1 free drink',
+    rewardText: '6 punches = 1 standard drink',
   },
   xpEarned: 10,
 };
