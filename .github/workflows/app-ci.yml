@@ -44,22 +44,32 @@ jobs:
       # Skia's native build runs out of memory with full parallelism: keep CMake to 2 jobs.
       CMAKE_BUILD_PARALLEL_LEVEL: 2
     steps:
-      # The native build needs more disk than a hosted runner leaves free.
+      # The native build needs more disk than a hosted runner leaves free, and it ran out once
+      # expo-updates was added. Remove what this job never uses; the Android SDK, Java and Node stay.
       - name: Free runner disk space
         working-directory: .
         run: |
+          df -h / /mnt || true
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk/2[0-6]* /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
-          df -h /
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /usr/local/julia* /opt/hostedtoolcache/{PyPy,go,Ruby}
+          sudo docker image prune --all --force || true
+          df -h / /mnt || true
       # The runner has 16 GB of memory; Skia's native build needs more headroom than that.
+      # The swap file goes on the second disk (/mnt) when the runner has one, to leave / to the build.
       - name: Add swap
         working-directory: .
         run: |
           sudo swapoff -a || true
-          sudo fallocate -l 10G /swapfile-ci
-          sudo chmod 600 /swapfile-ci
-          sudo mkswap /swapfile-ci
-          sudo swapon /swapfile-ci
+          # The image's own swap file keeps its disk space after swapoff.
+          sudo rm -f /swapfile /mnt/swapfile
+          if mountpoint -q /mnt; then swapfile=/mnt/swapfile-ci; else swapfile=/swapfile-ci; fi
+          sudo fallocate -l 10G "$swapfile"
+          sudo chmod 600 "$swapfile"
+          sudo mkswap "$swapfile"
+          sudo swapon "$swapfile"
           free -h
+          swapon --show
+          df -h / /mnt || true
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:

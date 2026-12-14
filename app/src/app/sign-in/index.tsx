@@ -5,37 +5,58 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { FormScreen } from '../../components/FormScreen';
+import { ResendWait } from '../../components/ResendWait';
 import { Body, Button, Heading, PhoneField } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { useSecondsLeft, type Wait } from '../../lib/otp';
 import { normalisePkMobile, pkMobileError } from '../../lib/phone';
 import { space } from '../../theme';
 
 export default function SignInPhoneScreen() {
   const router = useRouter();
   const { next } = useLocalSearchParams<{ next?: string }>();
-  const { sendCode } = useAuth();
+  const { sendCode, codeSentAt } = useAuth();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
+  // The server's "not yet" for one number. Another number can be sent to straight away.
+  const [refused, setRefused] = useState<(Wait & { phone: string }) | null>(null);
+  const left = useSecondsLeft(refused);
+  const waiting = left > 0 && refused?.phone === normalisePkMobile(value);
+
+  function openCodeScreen(phone: string, sentAt: number) {
+    router.push({
+      pathname: '/sign-in/code',
+      params: { phone, sentAt: String(sentAt), ...(next ? { next } : {}) },
+    } as unknown as Href);
+  }
 
   async function submit() {
+    if (sending || waiting) return;
     const e164 = normalisePkMobile(value);
     if (!e164) {
       setError(pkMobileError(value));
       return;
     }
-    setSending(true);
     setError(undefined);
+    // A code went to this number less than a minute ago: go and type it in.
+    const sentAt = codeSentAt(e164);
+    if (sentAt !== null) {
+      openCodeScreen(e164, sentAt);
+      return;
+    }
+    setSending(true);
     const result = await sendCode(e164);
     setSending(false);
     if (!result.ok) {
-      setError(result.message);
+      if (result.waitSeconds) {
+        setRefused({ phone: e164, since: Date.now(), seconds: result.waitSeconds });
+      } else {
+        setError(result.message);
+      }
       return;
     }
-    router.push({
-      pathname: '/sign-in/code',
-      params: { phone: e164, sentAt: String(Date.now()), ...(next ? { next } : {}) },
-    } as unknown as Href);
+    openCodeScreen(e164, Date.now());
   }
 
   return (
@@ -43,12 +64,15 @@ export default function SignInPhoneScreen() {
       testID="sign-in-phone"
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
       footer={
-        <Button
-          label={sending ? 'Sending code' : 'Send code'}
-          onPress={submit}
-          disabled={sending}
-          testID="send-code"
-        />
+        <>
+          <Button
+            label={sending ? 'Sending code' : 'Send code'}
+            onPress={submit}
+            disabled={sending || waiting}
+            testID="send-code"
+          />
+          {waiting ? <ResendWait seconds={left} /> : null}
+        </>
       }
     >
       <View style={{ gap: space[3] }}>

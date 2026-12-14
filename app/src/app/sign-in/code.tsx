@@ -1,12 +1,13 @@
 // Sign in, step 2: the 6-digit code. Verifies by itself when the last digit is in.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FormScreen } from '../../components/FormScreen';
+import { ResendWait } from '../../components/ResendWait';
 import { Body, Button, CodeInput, formatSeconds, Heading, Text } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
-import { secondsLeft } from '../../lib/otp';
+import { RESEND_SECONDS, useSecondsLeft, type Wait } from '../../lib/otp';
 import { formatE164 } from '../../lib/phone';
 import { space, tapTarget } from '../../theme';
 
@@ -20,16 +21,16 @@ export default function SignInCodeScreen() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
-  const [sentAt, setSentAt] = useState(() => Number(params.sentAt) || Date.now());
-  const [now, setNow] = useState(() => Date.now());
+  const [sent, setSent] = useState<Wait>(() => ({
+    since: Number(params.sentAt) || Date.now(),
+    seconds: RESEND_SECONDS,
+  }));
+  // The server's "not yet" to "Send a new code".
+  const [refused, setRefused] = useState<Wait | null>(null);
   const verifying = useRef(false);
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const left = secondsLeft(sentAt, now);
+  const left = useSecondsLeft(sent);
+  const refusedLeft = useSecondsLeft(refused);
 
   async function verify(value = code) {
     if (verifying.current) return;
@@ -54,12 +55,13 @@ export default function SignInCodeScreen() {
     const result = await sendCode(phone);
     setBusy(false);
     if (!result.ok) {
-      setError(result.message);
+      if (result.waitSeconds) setRefused({ since: Date.now(), seconds: result.waitSeconds });
+      else setError(result.message);
       return;
     }
     setCode('');
-    setSentAt(Date.now());
-    setNow(Date.now());
+    setRefused(null);
+    setSent({ since: Date.now(), seconds: RESEND_SECONDS });
   }
 
   return (
@@ -116,10 +118,11 @@ export default function SignInCodeScreen() {
             size="compact"
             label="Send a new code"
             onPress={resend}
-            disabled={busy}
+            disabled={busy || refusedLeft > 0}
             testID="resend-code"
           />
         ) : null}
+        {left === 0 && refusedLeft > 0 ? <ResendWait seconds={refusedLeft} /> : null}
       </View>
     </FormScreen>
   );

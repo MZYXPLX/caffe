@@ -65,6 +65,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   web: {
     favicon: './assets/favicon.png',
   },
+  // Over-the-air updates for the preview build (D52). The runtime version is a fingerprint of
+  // everything native, so an update can only reach a build with the same native code.
+  runtimeVersion: {
+    policy: 'fingerprint',
+  },
+  updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+    // Nothing ships to production: a prod build never asks for updates.
+    enabled: appEnv !== 'prod',
+  },
   plugins: [
     'expo-router',
     'expo-font',

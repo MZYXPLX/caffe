@@ -3,9 +3,10 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { TextScalePreviewContext } from '../components/ui/textScale';
+import { UpdateNotice } from '../components/UpdateNotice';
 import { getAppEnv } from '../lib/appEnv';
 import { AuthProvider } from '../lib/auth';
 import { CounterGate, CounterProvider } from '../lib/counterMode';
@@ -36,12 +37,17 @@ export default function RootLayout() {
       <AuthProvider>
         <CounterProvider>
           <StatusBar style="light" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.bg },
-            }}
-          />
+          <View style={styles.app}>
+            <View style={styles.navigator}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.bg },
+                }}
+              />
+            </View>
+            <UpdateNotice />
+          </View>
           {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}
           <CounterGate />
         </CounterProvider>
@@ -49,3 +55,13 @@ export default function RootLayout() {
     </TextScalePreviewContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({
+  app: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  navigator: {
+    flex: 1,
+  },
+});
