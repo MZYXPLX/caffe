@@ -26,8 +26,8 @@ Most of a nearly done card is empty cups, so the design has to show how close th
 ## Where it goes
 
 - **Card size:** cups in tiles, background surface-inner #242C31, radius 16.
-  - 1d welcome: 6 across, 64px.
-  - 7b check-in success: 6 across, 56px.
+  - 1d welcome: 3 across in 2 rows, 64px (6 in a line looked crowded).
+  - 7b check-in success: 3 across in 2 rows, 56px.
   - Check-in at an event: 4 across, 56px.
   - 8b card detail: 6 across, never under 48px.
   - 8c reward ready: 6 across, 30px.
