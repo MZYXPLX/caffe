@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Explore street</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; user-select: none; -webkit-user-select: none; pointer-events: {{rootEvents}};">
+
+  <div style="position: absolute; left: 0; top: 196px; width: 390px; height: 564px; overflow: hidden; isolation: isolate; touch-action: none; cursor: grab;" onPointerDown="{{onAreaDown}}" onPointerMove="{{onAreaMove}}" onPointerUp="{{onAreaUp}}" onPointerCancel="{{onAreaUp}}">
+
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 564px; opacity: {{floorOpacity}};">
+      <div style="position: absolute; left: 0; top: 0; width: 390px; height: 564px; transform-origin: {{floorOrigin}}; transform: {{floorTransform}};">
+        <svg width="1632" height="3400" viewBox="0 0 1632 3400" style="position: absolute; left: 0; top: 0; transform: {{floorShift}};" aria-hidden="true">
+          <defs>
+            <pattern id="caffeStreetGrid" width="96" height="48" patternUnits="userSpaceOnUse">
+              <path d="M0 24L48 0L96 24L48 48Z" fill="none" stroke="#384048" stroke-opacity="0.6" stroke-width="1"></path>
+            </pattern>
+          </defs>
+          <rect width="1632" height="3400" fill="url(#caffeStreetGrid)"></rect>
+          <path d="{{tilesPath}}" fill="#141E26" stroke="#384048" stroke-opacity="0.5" stroke-width="1"></path>
+          <polyline points="{{roadPoints}}" fill="none" stroke="#384048" stroke-width="45" stroke-linejoin="miter" stroke-miterlimit="4"></polyline>
+          <polyline points="{{roadPoints}}" fill="none" stroke="#111820" stroke-width="43" stroke-linejoin="miter" stroke-miterlimit="4"></polyline>
+        </svg>
+      </div>
+    </div>
+
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 564px; opacity: {{mapFloorOpacity}};">
+      <svg width="390" height="564" viewBox="0 0 390 564" style="position: absolute; inset: 0;" aria-hidden="true">
+        <defs>
+          <pattern id="caffeShowAllGrid" width="96" height="48" patternUnits="userSpaceOnUse">
+            <path d="M0 24L48 0L96 24L48 48Z" fill="none" stroke="#384048" stroke-opacity="0.6" stroke-width="1"></path>
+          </pattern>
+        </defs>
+        <rect width="390" height="564" fill="url(#caffeShowAllGrid)"></rect>
+        <g fill="#141E26" stroke="#384048" stroke-opacity="0.5" stroke-width="1">
+          <polygon points="14,24 48,7 82,24 48,41"></polygon>
+          <polygon points="206,72 240,55 274,72 240,89"></polygon>
+          <polygon points="302,72 336,55 370,72 336,89"></polygon>
+          <polygon points="110,216 144,199 178,216 144,233"></polygon>
+          <polygon points="350,288 384,271 418,288 384,305"></polygon>
+          <polygon points="-34,288 0,271 34,288 0,305"></polygon>
+          <polygon points="158,384 192,367 226,384 192,401"></polygon>
+          <polygon points="302,408 336,391 370,408 336,425"></polygon>
+          <polygon points="62,480 96,463 130,480 96,497"></polygon>
+          <polygon points="254,528 288,511 322,528 288,545"></polygon>
+        </g>
+        <polyline points="{{routePoints}}" fill="none" stroke="#FF7ABF" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" stroke-linejoin="round"></polyline>
+      </svg>
+    </div>
+
+    <div style="{{youStyle}}">
+      <div style="width: 28px; height: 16px; border-radius: 50%; background: #242C31; border: 1px solid #384048; display: flex; align-items: center; justify-content: center;"><div style="width: 8px; height: 8px; border-radius: 50%; background: #F3F5F6;"></div></div>
+      <span style="font-size: 12px; line-height: 16px; color: #8B96A0; white-space: nowrap;">You are here</span>
+    </div>
+
+    <sc-for list="{{huts}}" as="h" hint-placeholder-count="6">
+      <div style="{{h.outer}}">
+        <div style="{{h.inner}}">
+          <dc-import name="Hut" tone="{{h.tone}}" state="{{h.state}}" selected="{{h.selected}}" width="96" hint-size="96px,101px"></dc-import>
+        </div>
+      </div>
+    </sc-for>
+
+    <sc-for list="{{marks}}" as="m" hint-placeholder-count="0">
+      <div style="{{m.style}}">
+        <dc-import name="CommunityMark" initials="{{m.initials}}" label="{{m.label}}" size="32" dim="{{m.dim}}" hint-size="32px,32px"></dc-import>
+        <span style="width: 2px; height: 12px; background: #F3F5F6; opacity: {{m.stemOpacity}};"></span>
+      </div>
+    </sc-for>
+
+    <sc-for list="{{labels}}" as="l" hint-placeholder-count="4">
+      <div style="{{l.style}}">
+        <span style="{{l.outline}}"><sc-if value="{{l.diamond}}" hint-placeholder-val="{{false}}"><span style="display: inline-block; width: 7px; height: 7px; background: #DAF77F; transform: rotate(45deg); margin-right: 8px; vertical-align: 1px;"></span></sc-if>{{l.text}}</span>
+        <span style="{{l.fill}}"><sc-if value="{{l.diamond}}" hint-placeholder-val="{{false}}"><span style="display: inline-block; width: 7px; height: 7px; background: #DAF77F; border: 1px solid #090C10; box-sizing: border-box; transform: rotate(45deg); margin-right: 8px; vertical-align: 1px;"></span></sc-if>{{l.text}}</span>
+      </div>
+    </sc-for>
+
+    <div style="{{dirStyle}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate({{dirAngle}}deg);"><path d="M12 2 19 21 12 17 5 21Z"></path></svg>
+      <span style="font-size: 14px; line-height: 20px; color: #F3F5F6; white-space: nowrap; font-variant-numeric: tabular-nums;">{{dirText}}</span>
+    </div>
+
+    <div style="{{hintStyle}}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6 5 5 5-5"></path><path d="m7 13 5 5 5-5"></path></svg>
+      <span style="font-size: 13px; line-height: 18px; white-space: nowrap;">Swipe down for the next café</span>
+    </div>
+
+    <sc-for list="{{hutButtons}}" as="b" hint-placeholder-count="0">
+      <button type="button" aria-label="{{b.aria}}" onClick="{{b.go}}" style="{{b.style}}"></button>
+    </sc-for>
+    <button type="button" aria-label="Next café" onClick="{{goNext}}" style="position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); opacity: 0;"></button>
+    <button type="button" aria-label="Previous café" onClick="{{goPrev}}" style="position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); opacity: 0;"></button>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 0; width: 390px; height: 196px; background: #090C10;"></div>
+
+  <header style="position: absolute; left: 20px; right: 8px; top: 44px; height: 48px; display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><path d="M6 2v2M10 2v2M14 2v2"></path></svg>
+      <span style="font-size: 18px; line-height: 24px;">Explore cafés</span>
+    </div>
+    <div style="display: flex; align-items: center;">
+      <div style="position: relative; width: {{switchW}}px; height: 48px;">
+        <button type="button" onClick="{{showAll}}" style="position: absolute; right: 4px; top: 4px; height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border: 1px solid #384048; border-radius: 16px; background: #090C10; color: #F3F5F6; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; opacity: {{streetCtl}}; pointer-events: {{streetEvents}};">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z"></path><path d="M9 4v13.5M15 6.5V20"></path></svg>
+          Show all
+        </button>
+        <button type="button" onClick="{{backToStreet}}" style="position: absolute; right: 4px; top: 4px; height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border: 1px solid #384048; border-radius: 16px; background: #090C10; color: #F3F5F6; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; opacity: {{mapCtl}}; pointer-events: {{mapEvents}};">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21 9 3M19 21 15 3M12 6v2M12 11v2M12 16v3"></path></svg>
+          Back to street
+        </button>
+      </div>
+      <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+      </a>
+    </div>
+  </header>
+
+  <div style="position: absolute; left: 20px; right: 8px; top: 96px; height: 48px; display: flex; align-items: center; gap: 8px;">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{c.pressed}}" onClick="{{c.toggle}}" style="min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer;"><span style="{{c.style}}">{{c.label}}</span></button>
+    </sc-for>
+    <div style="flex: 1;"></div>
+    <a href="ExploreList.dc.html" aria-label="Show as a ranked list" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+    </a>
+    <button type="button" aria-label="Centre on my location" style="width: {{locateW}}px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; border-radius: 16px; cursor: pointer; opacity: {{mapCtl}}; overflow: hidden; padding: 0;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+    </button>
+  </div>
+
+  <div style="position: absolute; left: 8px; right: 20px; top: 144px; height: 48px;">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; opacity: {{streetCtl}}; pointer-events: {{streetEvents}};">
+      <button type="button" aria-haspopup="menu" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}" style="height: 48px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: #F3F5F6; font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; border-radius: 16px;">
+        {{orderLabel}}
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate({{chevron}}deg);"><path d="m6 9 6 6 6-6"></path></svg>
+      </button>
+      <span aria-live="polite" style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums; white-space: nowrap;">{{countText}}</span>
+    </div>
+    <div style="position: absolute; left: 12px; right: 0; top: 0; bottom: 0; display: flex; align-items: center; opacity: {{mapCtl}}; pointer-events: none;">
+      <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">{{mapSub}}</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; top: 752px; width: 390px; height: 8px; background: #090C10; opacity: {{stripOpacity}};"></div>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 100px; box-sizing: border-box; padding: 10px 20px 18px; background: #161C22; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 6px; opacity: {{mapCardOpacity}}; pointer-events: {{mapEvents}};">
+    <div style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #384048; margin-bottom: 8px;"></div>
+    <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">{{focusName}}</h2>
+    <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">{{mapCardMeta}}</p>
+    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #F3F5F6;">Tap any café to bring it to the front of the street.</p>
+  </div>
+
+  <sc-if value="{{showNoLocation}}" hint-placeholder-val="{{false}}">
+    <section aria-label="Location is off" style="position: absolute; left: 16px; right: 16px; bottom: 100px; box-sizing: border-box; padding: 18px 20px; background: #161C22; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 6px; opacity: {{streetCtl}};">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"></path><path d="M12.5 21.8a1 1 0 0 1-1 0C9.5 20.2 4 15 4 10a8 8 0 0 1 1.2-4.2"></path><path d="M8.3 3a8 8 0 0 1 11.7 7c0 1.6-.6 3.3-1.4 4.8"></path></svg>
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Location is off</h2>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">The street starts at the top-ranked café in Lahore. Turn on location to start at the café nearest you, with walk times and directions.</p>
+      <button type="button" onClick="{{turnOnLocation}}" style="margin-top: 8px; min-height: 56px; background: #962D4F; border: 1px solid #962D4F; border-radius: 16px; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Turn on location</button>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{showNothing}}" hint-placeholder-val="{{false}}">
+    <section aria-label="Nothing is open nearby" style="position: absolute; left: 16px; right: 16px; bottom: 100px; box-sizing: border-box; padding: 18px 20px; background: #161C22; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 6px;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"></path></svg>
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Nothing is open nearby</h2>
+      </div>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Every café within a 20 min walk has closed for the night. Grove opens first, at 7:30 am.</p>
+      <button type="button" onClick="{{clearFilter}}" style="margin-top: 8px; min-height: 48px; border: 1px solid #384048; background: transparent; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; cursor: pointer;">Show closed cafés too</button>
+    </section>
+  </sc-if>
+
+  <section aria-label="{{sheetAria}}" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform: translateY({{sheetTop}}px); touch-action: none; pointer-events: {{sheetEvents}};" onPointerDown="{{onSheetDown}}" onPointerMove="{{onSheetMove}}" onPointerUp="{{onSheetUp}}" onPointerCancel="{{onSheetUp}}">
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: #161C22; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); transform-origin: 50% 0; transform: scaleX({{surfScale}});"></div>
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: #090C10; opacity: {{pageOpacity}};"></div>
+
+    <div style="position: absolute; left: 0; top: 44px; width: 390px; height: 48px; padding: 0 8px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; opacity: {{pageOpacity}}; pointer-events: {{pageEvents}};">
+      <button type="button" aria-label="Back" onClick="{{sheetToHalf}}" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; cursor: pointer;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      </button>
+      <span style="font-size: 16px; line-height: 24px; font-weight: 600;">{{focusName}}</span>
+      <span style="width: 48px; height: 48px;"></span>
+    </div>
+
+    <div style="position: absolute; left: 0; top: 0; width: 390px; transform: translate({{contentX}}px, {{contentY}}px); box-sizing: border-box; padding: 10px 36px 0; display: flex; flex-direction: column; gap: 10px;">
+      <div style="align-self: center; width: 64px; height: 20px; display: flex; align-items: center; justify-content: center; opacity: {{handleOpacity}};">
+        <span style="width: 36px; height: 4px; border-radius: 2px; background: #384048;"></span>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px; white-space: nowrap;">{{focusName}}</h2>
+        <span style="{{chipStyle}}">{{chipText}}</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">
+        <sc-if value="{{hasDirection}}" hint-placeholder-val="{{true}}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate({{focusAngle}}deg);"><path d="M12 2 19 21 12 17 5 21Z"></path></svg>
+        </sc-if>
+        <span>{{sheetMeta}}</span>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 16px; background: #242C31; min-height: 20px;">
+        <span style="font-size: 14px; line-height: 20px;">{{cardTitle}}</span>
+        <sc-if value="{{hasCard}}" hint-placeholder-val="{{true}}">
+          <dc-import name="MiniPunchRow" have="{{cardHave}}" total="{{cardTotal}}" hint-size="140px,20px"></dc-import>
+        </sc-if>
+        <sc-if value="{{noCard}}" hint-placeholder-val="{{false}}">
+          <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">{{cardText}}</span>
+        </sc-if>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 6px; font-size: 14px; line-height: 20px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#74E4DF" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"></path></svg>
+          <span style="font-variant-numeric: tabular-nums;">{{ratingText}}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#74E4DF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          <span style="color: {{hoursColor}};">{{hoursText}}</span>
+        </div>
+      </div>
+      <button type="button" onClick="{{routeAction}}" style="margin-top: 6px; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8z"></path></svg>
+        {{routeLabel}}
+      </button>
+      <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 18px; opacity: {{pageOpacity}};">
+        <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">The full café page</h3>
+        <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">The sheet has become the page. It carries on as board 4e: photos, punch card, events, reviews and hours.</p>
+        <a href="CafePage.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Open board 4e</a>
+      </div>
+    </div>
+  </section>
+
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+    <div role="menu" aria-label="Order of the street" style="position: absolute; left: 16px; top: 192px; width: 280px; box-sizing: border-box; padding: 8px; background: #161C22; border: 1px solid #384048; border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column;">
+      <sc-for list="{{orders}}" as="o" hint-placeholder-count="2">
+        <button type="button" role="menuitemradio" aria-checked="{{o.checked}}" aria-disabled="{{o.disabled}}" onClick="{{o.pick}}" style="min-height: 56px; padding: 8px 12px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 12px; background: {{o.bg}}; color: {{o.color}}; text-align: left; cursor: pointer;">
+          <span style="flex: 1; display: flex; flex-direction: column;">
+            <span style="font-size: 16px; line-height: 24px; font-weight: 600;">{{o.label}}</span>
+            <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">{{o.note}}</span>
+          </span>
+          <span style="width: 20px; height: 20px; opacity: {{o.checkOpacity}};"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+        </button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <div style="position: absolute; left: 0; bottom: 0;">
+    <dc-import name="TabBar" active="explore" hint-size="390px,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["default","peek","order","filter","events","nolocation","nothing","showall"],"default":"default"},"look":{"editor":"enum","options":["flat","depth"],"default":"flat"},"frozen":{"editor":"boolean","default":false},"reducedMotion":{"editor":"boolean","default":false},"pos":{"editor":null},"mapT":{"editor":null},"sheet":{"editor":null},"hint":{"editor":null},"routeT":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  cafes() {
+    if (this._cafes) return this._cafes;
+    this._cafes = [
+      { id: 'grove', name: 'Grove Coffee', tone: 'pink', st: 'open', diamond: true, walk: '4 min', dist: '350 m', dir: 'north-east', bearing: 27, hours: 'Open until 6 pm', closes: 'opens 7:30 am', rank: 2, rating: '4.6 (128) · #2 in Gulberg', card: [4, 6], map: [192, 144], route: [[96, 336], [48, 312], [264, 204], [192, 168]] },
+      { id: 'juniper', name: 'Juniper', tone: 'cyan', st: 'open', walk: '7 min', dist: '550 m', dir: 'north', bearing: 0, hours: 'Open until 10 pm', closes: 'opens 9 am', rank: 4, rating: '4.3 (96) · #4 in Gulberg', cardText: '8 punches = 1 free drink', map: [96, 240], route: [[96, 336], [144, 312], [96, 288], [144, 264]], ev: { initials: 'MN', label: 'Margin Notes', when: 'tonight', today: true } },
+      { id: 'lantern', name: 'Lantern', tone: 'pink', st: 'reward', walk: '9 min', dist: '700 m', dir: 'north-east', bearing: 63, hours: 'Open until 11 pm', closes: 'opens 8 am', rank: 3, rating: '4.4 (75) · #3 in Gulberg', card: [8, 8], map: [336, 216], route: [[96, 336], [312, 228]] },
+      { id: 'saltbox', name: 'Saltbox', tone: 'cyan', st: 'closed', walk: '10 min', dist: '800 m', dir: 'north', bearing: 348, hours: 'Closed · opens 8 am', closes: 'opens 8 am', rank: 6, rating: '4.1 (40) · #6 in Gulberg', cardText: '6 punches = 1 free drink', map: [48, 120], route: [[96, 336], [0, 288], [144, 216], [48, 168], [72, 156]] },
+      { id: 'nightjar', name: 'Nightjar', tone: 'lime', st: 'open', walk: '12 min', dist: '950 m', dir: 'east', bearing: 90, hours: 'Open until 1 am', closes: 'opens 4 pm', rank: 5, rating: '4.2 (61) · #5 in Gulberg', cardText: '10 punches = 1 free drink', map: [288, 336], route: [[96, 336], [192, 288], [264, 324]], ev: { initials: 'TB', label: 'Tuesday Boards', when: 'Tue', today: false } },
+      { id: 'oakline', name: 'Oakline', tone: 'pink', st: 'open', walk: '14 min', dist: '1.1 km', dir: 'south-west', bearing: 225, hours: 'Open until 11 pm', closes: 'opens 8 am', rank: 1, rating: '4.7 (212) · #1 in Gulberg', card: [3, 10], map: [-120, 470] },
+      { id: 'fernhouse', name: 'Fernhouse', tone: 'cyan', st: 'open', walk: '16 min', dist: '1.3 km', dir: 'north-west', bearing: 315, hours: 'Open until 9 pm', closes: 'opens 8 am', rank: 7, rating: '4.0 (33) · #7 in Gulberg', cardText: '8 punches = 1 free drink', map: [-150, 60] },
+      { id: 'tiller', name: 'Tiller', tone: 'cyan', st: 'open', walk: '18 min', dist: '1.4 km', dir: 'west', bearing: 270, hours: 'Open until 10 pm', closes: 'opens 9 am', rank: 8, rating: '3.9 (27) · #8 in Gulberg', cardText: '6 punches = 1 free drink', map: [-170, 300] },
+      { id: 'sable', name: 'Sable', tone: 'lime', st: 'open', walk: '19 min', dist: '1.5 km', dir: 'north-east', bearing: 40, hours: 'Open until midnight', closes: 'opens 10 am', rank: 9, rating: '3.9 (22) · #9 in Gulberg', cardText: '8 punches = 1 free drink', map: [540, 60] },
+      { id: 'marigold', name: 'Marigold', tone: 'cyan', st: 'open', walk: '21 min', dist: '1.7 km', dir: 'east', bearing: 100, hours: 'Open until 9 pm', closes: 'opens 8 am', rank: 10, rating: '3.8 (19) · #10 in Gulberg', cardText: '6 punches = 1 free drink', map: [560, 400] },
+      { id: 'larch', name: 'Larch', tone: 'cyan', st: 'open', walk: '23 min', dist: '1.8 km', dir: 'north', bearing: 5, hours: 'Open until 8 pm', closes: 'opens 7 am', rank: 11, rating: '3.8 (15) · #11 in Gulberg', cardText: '6 punches = 1 free drink', map: [200, -170] },
+      { id: 'wren', name: 'Wren', tone: 'cyan', st: 'open', walk: '24 min', dist: '1.9 km', dir: 'north-east', bearing: 30, hours: 'Open until 10 pm', closes: 'opens 9 am', rank: 12, rating: '3.7 (12) · #12 in Gulberg', cardText: '8 punches = 1 free drink', map: [430, -140] },
+      { id: 'quarry', name: 'Quarry', tone: 'cyan', st: 'open', walk: '26 min', dist: '2.1 km', dir: 'north-west', bearing: 330, hours: 'Open until 11 pm', closes: 'opens 10 am', rank: 13, rating: '3.6 (9) · #13 in Gulberg', cardText: '6 punches = 1 free drink', map: [-60, -150] }
+    ];
+    return this._cafes;
+  }
+
+  yes(v) { return v === true || v === 'true'; }
+  num(v) { return v === undefined || v === null || v === '' ? undefined : Number(v); }
+  clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  spring(r, z) { return { k: Math.pow(2 * Math.PI / r, 2), c: 4 * Math.PI * z / r }; }
+  springs() { return { street: this.spring(0.42, 0.86), sheet: this.spring(0.38, 0.9), morph: this.spring(0.6, 1) }; }
+  stops() { return { none: 844, peek: 584, half: 420, full: 0 }; }
+  look() { return this.props.look === 'depth' ? 'depth' : 'flat'; }
+  reduced() { return this.yes(this.props.reducedMotion); }
+
+  base() {
+    const p = this.props;
+    const st = p.state ?? 'default';
+    const b = { pos: 0, sheet: 'none', mapT: 0, routeT: 0, order: 'nearest', filter: 'none', menu: false, location: true, night: false, hint: false };
+    if (st === 'default') b.hint = true;
+    if (st === 'peek') b.sheet = 'peek';
+    if (st === 'order') b.menu = true;
+    if (st === 'filter') { b.filter = 'cards'; b.pos = 2; }
+    if (st === 'events') { b.filter = 'events'; b.pos = 1; }
+    if (st === 'nolocation') { b.location = false; b.order = 'ranked'; }
+    if (st === 'nothing') { b.night = true; b.filter = 'open'; }
+    if (st === 'showall') { b.mapT = 1; b.routeT = 1; }
+    if (this.num(p.pos) !== undefined) b.pos = this.num(p.pos);
+    if (this.num(p.mapT) !== undefined) b.mapT = this.num(p.mapT);
+    if (this.num(p.routeT) !== undefined) b.routeT = this.num(p.routeT);
+    if (p.sheet) b.sheet = p.sheet;
+    if (p.hint !== undefined && p.hint !== null && p.hint !== '') b.hint = this.yes(p.hint);
+    return b;
+  }
+
+  cur() {
+    const b = this.base();
+    const s = this.state || {};
+    const o = {};
+    for (const k in b) o[k] = s[k] !== undefined ? s[k] : b[k];
+    o.sheetTop = s.sheetTop !== undefined ? s.sheetTop : this.stops()[b.sheet];
+    o.reorderT = s.reorderT !== undefined ? s.reorderT : 1;
+    o.reorderFrom = s.reorderFrom || null;
+    o.hintSeen = !!s.hintSeen;
+    o.nudge = s.nudge || 0;
+    return o;
+  }
+
+  seq(c) {
+    const list = this.cafes().slice();
+    if (c.order === 'ranked' || !c.location) list.sort((a, b) => a.rank - b.rank);
+    return list;
+  }
+
+  matches(cafe, c) {
+    if (c.filter === 'open') return !c.night && cafe.st !== 'closed';
+    if (c.filter === 'cards') return cafe.tone === 'pink';
+    if (c.filter === 'events') return !!cafe.ev;
+    return true;
+  }
+
+  matchIdx(c) {
+    const s = this.seq(c);
+    const out = [];
+    s.forEach((cafe, i) => { if (this.matches(cafe, c)) out.push(i); });
+    return out;
+  }
+
+  snap(target, dir, c) {
+    const m = this.matchIdx(c);
+    const n = this.cafes().length;
+    if (!m.length) return this.clamp(target, 0, n - 1);
+    if (m.indexOf(target) >= 0) return target;
+    if (dir >= 0) { const a = m.find((i) => i >= target); if (a !== undefined) return a; return m[m.length - 1]; }
+    const ms = m.slice().reverse();
+    const b = ms.find((i) => i <= target);
+    return b !== undefined ? b : m[0];
+  }
+
+  layout(c) {
+    const depth = this.look() === 'depth';
+    const list = this.seq(c);
+    const n = list.length;
+    const HX = 96, FX = 0.5, D = 600, CX = 195;
+    const cardTop = (!c.location || (c.night && c.filter === 'open')) ? 524 : 844;
+    const cover = Math.min(c.sheetTop, cardTop) - 196;
+    const AY = Math.min(424, cover - 36);
+    const corner = (i) => ({ x: i % 2 === 0 ? -HX : HX, y: -i * HX });
+    const S = { x: 0, y: HX / 2 };
+    const p = c.pos + c.nudge;
+    let cam;
+    if (p <= 0) { const t = Math.min(1, -p); const a = corner(0); cam = { x: a.x + (S.x - a.x) * t, y: a.y + (S.y - a.y) * t }; }
+    else {
+      const i = Math.min(Math.floor(p), n - 1);
+      const f = this.clamp(p - i, 0, 1);
+      const a = corner(i), b = corner(Math.min(i + 1, n));
+      cam = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+    }
+    const camX = cam.x * FX, camY = cam.y;
+    const proj = (pt) => {
+      const rx = pt.x - camX;
+      const ry = Math.min(pt.y - camY, D * 0.6);
+      const s = depth ? 1 / (1 - ry / D) : 1;
+      return { X: CX + rx * s, Y: AY + ry * s, s };
+    };
+    const m = this.clamp(c.mapT, 0, 1);
+    const items = list.map((cafe, i) => {
+      const d = i - p;
+      const P = proj(corner(i));
+      const base = 96 - 12 * Math.min(1, Math.abs(d));
+      const k0 = depth ? base * Math.min(P.s, 1.15) / 96 : base * (d > 0 ? 1 / (1 + 0.22 * d) : 1) / 96;
+      const q0 = d <= 0 ? this.clamp(1 + 1.6 * d, 0, 1) : this.clamp(1 - 0.1 * d - 0.015 * d * d, 0, 1);
+      let X = P.X, Y = P.Y, k = k0, q = q0;
+      if (c.reorderFrom && c.reorderT < 1 && c.reorderFrom[cafe.id]) {
+        const f = c.reorderFrom[cafe.id];
+        const t = c.reorderT;
+        X = f.X + (X - f.X) * t; Y = f.Y + (Y - f.Y) * t; k = f.k + (k - f.k) * t; q = f.q + (q - f.q) * t;
+      }
+      const MX = cafe.map[0], MY = cafe.map[1];
+      X = X + (MX - X) * m; Y = Y + (MY - Y) * m; k = k + (1 - k) * m; q = q + (1 - q) * m;
+      return { cafe, i, d, X, Y, k, q, match: this.matches(cafe, c) };
+    });
+    const you = proj(S);
+    const youX = you.X + (96 - you.X) * m, youY = you.Y + (336 - you.Y) * m;
+    return { items, AY, CX, camX, camY, youX, youY, depth, D, m, n };
+  }
+
+  // ---------- animation ----------
+  setAnim(key, a) {
+    this._a = this._a || {};
+    this._a[key] = a;
+    this.loop();
+  }
+  springTo(key, target, cfg, v0, done) {
+    const c = this.cur();
+    if (this.reduced()) { this.setState({ [key]: target }); if (done) setTimeout(done, 0); return; }
+    const prev = this._a && this._a[key];
+    const from = key === 'sheetTop' ? c.sheetTop : c[key];
+    const eps = key === 'sheetTop' ? 0.4 : 0.0015;
+    this.setAnim(key, { type: 'spring', x: from, v: v0 !== undefined ? v0 : (prev && prev.v) || 0, target, k: cfg.k, c: cfg.c, eps, done });
+  }
+  tweenTo(key, target, ms, done) {
+    const c = this.cur();
+    if (this.reduced()) { this.setState({ [key]: target }); if (done) setTimeout(done, 0); return; }
+    this.setAnim(key, { type: 'tween', from: c[key], target, ms, t0: performance.now(), done });
+  }
+  stop(key) { if (this._a && this._a[key]) { const a = this._a[key]; delete this._a[key]; return a; } return null; }
+  loop() {
+    if (this._raf) return;
+    let last = performance.now();
+    const step = (now) => {
+      const dt = Math.min(0.034, Math.max(0, (now - last) / 1000));
+      last = now;
+      const a = this._a || {};
+      const upd = {};
+      const done = [];
+      let active = false;
+      for (const key of Object.keys(a)) {
+        const s = a[key];
+        if (s.type === 'tween') {
+          const t = this.clamp((now - s.t0) / s.ms, 0, 1);
+          const e = 1 - Math.pow(1 - t, 3);
+          upd[key] = s.from + (s.target - s.from) * e;
+          if (t >= 1) { upd[key] = s.target; delete a[key]; if (s.done) done.push(s.done); } else active = true;
+        } else {
+          const steps = 4, h = dt / steps;
+          for (let j = 0; j < steps; j++) { const f = -s.k * (s.x - s.target) - s.c * s.v; s.v += f * h; s.x += s.v * h; }
+          if (Math.abs(s.x - s.target) < s.eps && Math.abs(s.v) < s.eps * 20) { upd[key] = s.target; delete a[key]; if (s.done) done.push(s.done); }
+          else { upd[key] = s.x; active = true; }
+        }
+      }
+      this.setState(upd);
+      this._raf = active ? requestAnimationFrame(step) : null;
+      done.forEach((f) => f());
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+  componentDidMount() {
+    const st = this.props.state ?? 'default';
+    if (st === 'default' && this.num(this.props.pos) === undefined && !this.reduced() && !this.yes(this.props.frozen) && this.props.hint !== false && this.props.hint !== 'false') {
+      this._nudgeTimer = setTimeout(() => {
+        this.springTo('nudge', 0.16, this.springs().street, 0, () => this.springTo('nudge', 0, this.springs().street));
+      }, 900);
+    }
+  }
+  componentWillUnmount() { if (this._raf) cancelAnimationFrame(this._raf); if (this._nudgeTimer) clearTimeout(this._nudgeTimer); }
+
+  // ---------- gestures ----------
+  pt(e, d) { return { x: (e.clientX - d.rect.left) / d.scale, y: (e.clientY - d.rect.top) / d.scale }; }
+  pxPer() { return this.look() === 'depth' ? 84 : 96; }
+  rubber(p, c) {
+    const m = this.matchIdx(c);
+    const lo = m.length ? m[0] : 0, hi = m.length ? m[m.length - 1] : this.cafes().length - 1;
+    if (p < lo) return lo - Math.min(0.6, (lo - p) * 0.35);
+    if (p > hi) return hi + Math.min(0.6, (p - hi) * 0.35);
+    return p;
+  }
+  areaDown(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const d = { rect: r, scale: r.width / 390 };
+    const q = this.pt(e, d);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    const caught = this.stop('pos');
+    this.stop('nudge');
+    if (this._nudgeTimer) clearTimeout(this._nudgeTimer);
+    const c = this.cur();
+    if (caught) this.setState({ pos: caught.x });
+    this.drag = Object.assign(d, { x0: q.x, y0: q.y, pos0: caught ? caught.x : c.pos, from: Math.round(caught ? caught.target : c.pos), moved: false, samples: [{ t: performance.now(), y: q.y }], caught: !!caught });
+    this.setState({ nudge: 0 });
+  }
+  areaMove(e) {
+    const d = this.drag;
+    if (!d) return;
+    const q = this.pt(e, d);
+    const c = this.cur();
+    if (c.mapT > 0.5) return;
+    if (!d.moved && Math.abs(q.y - d.y0) < 6 && Math.abs(q.x - d.x0) < 6) return;
+    d.moved = true;
+    d.samples.push({ t: performance.now(), y: q.y });
+    if (d.samples.length > 5) d.samples.shift();
+    const p = this.rubber(d.pos0 + (q.y - d.y0) / this.pxPer(), c);
+    this.setState({ pos: p, hintSeen: true, menu: false });
+  }
+  areaUp(e) {
+    const d = this.drag;
+    this.drag = null;
+    if (!d) return;
+    const q = this.pt(e, d);
+    const c = this.cur();
+    if (!d.moved) {
+      if (d.caught) { this.settle(c.pos, 0, 1); return; }
+      this.tap(q.x, q.y);
+      return;
+    }
+    const s = d.samples;
+    const a = s[0], b = s[s.length - 1];
+    const dt = (b.t - a.t) / 1000;
+    const vy = dt > 0.005 ? (b.y - a.y) / dt : 0;
+    const vPos = vy / this.pxPer();
+    const moved = c.pos - d.pos0;
+    let target = Math.round(c.pos + vPos * 0.18);
+    if (target === d.from && Math.abs(moved) > 0.3) target = d.from + Math.sign(moved);
+    if (Math.abs(vy) > 400 && target === d.from) target = d.from + Math.sign(vy);
+    target = this.clamp(target, d.from - 3, d.from + 3);
+    this.settle(target, vPos, Math.sign(target - d.from) || Math.sign(vy) || 1);
+  }
+  settle(target, vPos, dir) {
+    const c = this.cur();
+    const t = this.snap(Math.round(target), dir, c);
+    this.springTo('pos', t, this.springs().street, vPos);
+  }
+  tap(x, y) {
+    const c = this.cur();
+    const L = this.layout(c);
+    if (c.menu) { this.setState({ menu: false }); return; }
+    const hits = L.items.filter((it) => it.q * (c.mapT > 0.5 ? 1 : 1) > 0.15).filter((it) => {
+      const w = Math.max(48, 96 * it.k), top = it.Y - 76 * it.k, bot = it.Y + 26 * it.k;
+      return Math.abs(x - it.X) <= w / 2 && y >= Math.min(top, it.Y - 40) && y <= Math.max(bot, it.Y + 12);
+    }).sort((a, b) => b.Y - a.Y);
+    if (c.mapT > 0.5) {
+      if (hits.length) this.backTo(hits[0].i);
+      return;
+    }
+    const focus = Math.round(c.pos);
+    if (hits.length) {
+      const h = hits[0];
+      if (h.i === focus) { this.setState({ hintSeen: true }); this.springTo('sheetTop', c.sheetTop > 600 ? this.stops().peek : c.sheetTop, this.springs().sheet, 0); return; }
+      this.setState({ hintSeen: true });
+      this.springTo('pos', h.i, this.springs().street, 0);
+      return;
+    }
+    const fy = L.AY - 40;
+    if (y < fy) { this.setState({ hintSeen: true }); this.settle(focus + 1, 0, 1); }
+  }
+
+  sheetDown(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const scale = r.width / 390;
+    const c = this.cur();
+    const caught = this.stop('sheetTop');
+    const top = caught ? caught.x : c.sheetTop;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    this.sdrag = { y0: e.clientY, scale, top0: top, moved: false, samples: [{ t: performance.now(), y: e.clientY / scale }] };
+    if (caught) this.setState({ sheetTop: top });
+  }
+  sheetMove(e) {
+    const d = this.sdrag;
+    if (!d) return;
+    const dy = (e.clientY - d.y0) / d.scale;
+    if (!d.moved && Math.abs(dy) < 6) return;
+    if (!d.moved && d.top0 < 1 && dy < 0) return;
+    d.moved = true;
+    d.samples.push({ t: performance.now(), y: e.clientY / d.scale });
+    if (d.samples.length > 5) d.samples.shift();
+    let top = d.top0 + dy;
+    if (top < 0) top = -Math.min(40, -top * 0.3);
+    this.setState({ sheetTop: top });
+  }
+  sheetUp(e) {
+    const d = this.sdrag;
+    this.sdrag = null;
+    if (!d || !d.moved) {
+      const c = this.cur();
+      if (d && Math.abs(c.sheetTop - this.stops().peek) < 4) this.springTo('sheetTop', this.stops().half, this.springs().sheet, 0);
+      return;
+    }
+    const c = this.cur();
+    const s = d.samples;
+    const a = s[0], b = s[s.length - 1];
+    const dt = (b.t - a.t) / 1000;
+    const vy = dt > 0.005 ? (b.y - a.y) / dt : 0;
+    const st = this.stops();
+    const order = [st.full, st.half, st.peek, st.none];
+    const top = c.sheetTop;
+    let target;
+    if (Math.abs(vy) > 500) {
+      target = vy > 0 ? order.find((v) => v > top + 1) : order.slice().reverse().find((v) => v < top - 1);
+      if (target === undefined) target = vy > 0 ? st.none : st.full;
+    } else {
+      target = order.reduce((best, v) => Math.abs(v - top) < Math.abs(best - top) ? v : best, order[0]);
+    }
+    this.springTo('sheetTop', target, this.springs().sheet, vy);
+  }
+
+  backTo(i) {
+    this.setState({ pos: i, routeT: 0, hintSeen: true });
+    this.springTo('mapT', 0, this.springs().morph, 0);
+  }
+  openShowAll() {
+    const go = () => { this.setState({ menu: false, routeT: 0 }); this.springTo('mapT', 1, this.springs().morph, 0, () => this.tweenTo('routeT', 1, 400)); };
+    const c = this.cur();
+    if (c.sheetTop < 800) this.springTo('sheetTop', this.stops().none, this.springs().sheet, 0, go);
+    else go();
+  }
+  pickOrder(order) {
+    const c = this.cur();
+    if (order === c.order) { this.setState({ menu: false }); return; }
+    if (order === 'nearest' && !c.location) return;
+    const L = this.layout(c);
+    const from = {};
+    L.items.forEach((it) => { from[it.cafe.id] = { X: it.X, Y: it.Y, k: it.k, q: it.q }; });
+    this.stop('pos');
+    const next = Object.assign({}, c, { order });
+    const first = this.matchIdx(next)[0] || 0;
+    this.setState({ order, menu: false, pos: first, reorderFrom: from, reorderT: 0 });
+    this.springTo('reorderT', 1, this.springs().street, 0);
+  }
+  toggleFilter(f) {
+    const c = this.cur();
+    const filter = c.filter === f ? 'none' : f;
+    const next = Object.assign({}, c, { filter });
+    this.setState({ filter, menu: false });
+    const focus = Math.round(c.pos);
+    const t = this.snap(focus, 1, next);
+    if (t !== focus) this.springTo('pos', t, this.springs().street, 0);
+  }
+
+  // ---------- render ----------
+  renderVals() {
+    const c = this.cur();
+    const L = this.layout(c);
+    const st = this.stops();
+    const m = L.m;
+    const list = this.seq(c);
+    const focusI = this.clamp(Math.round(c.pos), 0, list.length - 1);
+    const focus = list[focusI];
+    const sheetOpen = c.sheetTop < 800;
+    const night = c.night;
+    const toneHex = { pink: '#FF7ABF', cyan: '#74E4DF', lime: '#DAF77F' };
+    const streetLabels = 1 - this.clamp(m / 0.3, 0, 1);
+    const mapLabels = this.clamp((m - 0.75) / 0.25, 0, 1);
+
+    const ordered = L.items.slice().sort((a, b) => a.Y - b.Y);
+    const huts = ordered.map((it, z) => {
+      const closed = night || it.cafe.st === 'closed';
+      const dimmed = !it.match;
+      const state = closed ? 'closed' : it.cafe.st === 'reward' ? 'reward' : 'open';
+      const selected = (sheetOpen && it.i === focusI && m < 0.5) || (m > 0.5 && it.i === focusI);
+      const tx = (it.X - 48).toFixed(2), ty = (it.Y - 75.43).toFixed(2);
+      return {
+        tone: it.cafe.tone,
+        state,
+        selected,
+        outer: 'position: absolute; left: 0; top: 0; width: 96px; height: 101px; transform-origin: 48px 75.43px; transform: translate(' + tx + 'px, ' + ty + 'px) scale(' + it.k.toFixed(4) + '); opacity: ' + it.q.toFixed(3) + '; z-index: ' + (10 + z) + '; pointer-events: none;',
+        inner: 'opacity: ' + (dimmed ? 0.28 : 1) + '; transition: opacity 240ms cubic-bezier(0.2, 0, 0, 1);'
+      };
+    });
+
+    const labels = [];
+    const marks = [];
+    ordered.forEach((it, z) => {
+      const cafe = it.cafe;
+      const closed = night || cafe.st === 'closed';
+      const near = this.clamp(1 - Math.max(0, Math.abs(it.d) - 0.5) * 0, 0, 1);
+      const lim = c.filter !== 'none' && it.match ? 3.4 : 2;
+      let vis = it.d < -0.6 ? 0 : it.d <= lim ? 1 : this.clamp(1 - (it.d - lim) / 0.6, 0, 1);
+      vis = vis * streetLabels + mapLabels * (it.X > -40 && it.X < 430 && it.Y > -20 && it.Y < 600 ? 1 : 0);
+      if (vis <= 0.01) return;
+      let text;
+      const events = c.filter === 'events' && cafe.ev;
+      if (closed) text = (cafe.id === 'grove' ? 'Grove' : cafe.name) + ' · Closed · ' + cafe.closes;
+      else if (events) text = cafe.name + ' · ' + cafe.ev.when;
+      else if (!c.location) text = cafe.name;
+      else text = cafe.name + ' · ' + cafe.walk;
+      const fillT = m > 0.5 ? (it.i === focusI ? 1 : 0) : this.clamp(1 - 2 * Math.abs(it.d), 0, 1);
+      const col = closed || !it.match ? '#8B96A0' : toneHex[cafe.tone];
+      const border = closed || !it.match ? '#384048' : toneHex[cafe.tone];
+      const w = 22 + text.length * 7.1 + (cafe.diamond && !closed ? 15 : 0);
+      const roof = it.Y - 56.3 * it.k;
+      const top = roof - 8 - 26;
+      const left = this.clamp(it.X - w / 2, 8, 382 - w);
+      const op = vis * (it.match ? 1 : 0.6);
+      labels.push({
+        text,
+        diamond: !!cafe.diamond && !closed && it.match,
+        style: 'position: absolute; left: 0; top: 0; transform: translate(' + left.toFixed(1) + 'px, ' + top.toFixed(1) + 'px); opacity: ' + op.toFixed(3) + '; z-index: ' + (40 + z) + '; pointer-events: none;',
+        outline: 'display: block; white-space: nowrap; padding: 3px 9px; border: 1px solid ' + border + '; border-radius: 10px; background: #090C10; color: ' + col + '; font-size: 13px; line-height: 18px;',
+        fill: 'position: absolute; left: 0; top: 0; display: block; white-space: nowrap; padding: 3px 9px; border: 1px solid ' + border + '; border-radius: 10px; background: ' + border + '; color: #090C10; font-size: 13px; line-height: 18px; font-weight: 600; opacity: ' + (closed || !it.match ? 0 : fillT).toFixed(3) + ';'
+      });
+      if (events) {
+        const mx = this.clamp(left + w / 2, 24, 366);
+        marks.push({
+          initials: cafe.ev.initials,
+          label: cafe.ev.label + ' at ' + cafe.name + ', ' + cafe.ev.when,
+          dim: !cafe.ev.today,
+          stemOpacity: cafe.ev.today ? 1 : 0.5,
+          style: 'position: absolute; left: 0; top: 0; width: 32px; display: flex; flex-direction: column; align-items: center; transform: translate(' + (mx - 16).toFixed(1) + 'px, ' + (top - 44).toFixed(1) + 'px); opacity: ' + op.toFixed(3) + '; z-index: ' + (60 + z) + '; pointer-events: none;'
+        });
+      }
+    });
+
+    const fItem = L.items.find((it) => it.i === focusI);
+    const dirVis = c.location && !sheetOpen && m < 0.05 ? this.clamp(1 - 2.5 * Math.abs(fItem.d), 0, 1) : 0;
+    const dirText = focus.dist + ' ' + focus.dir;
+    const dirW = 46 + dirText.length * 7.6;
+    const dirLeft = this.clamp(fItem.X - dirW / 2, 8, 382 - dirW);
+    const dirTop = fItem.Y + 30 * fItem.k;
+
+    const youOp = c.location ? 1 : 0;
+
+    const chipDefs = [['open', 'Open now'], ['cards', 'My cards'], ['events', 'Events']];
+    const chips = chipDefs.map(([key, label]) => {
+      const on = c.filter === key;
+      return {
+        label,
+        pressed: on ? 'true' : 'false',
+        toggle: () => this.toggleFilter(key),
+        style: 'display: block; padding: 10px 12px; border-radius: 10px; background: ' + (on ? '#F3F5F6' : '#242C31') + '; color: ' + (on ? '#090C10' : '#F3F5F6') + '; font-size: 13px; line-height: 18px; font-weight: ' + (on ? 600 : 400) + '; white-space: nowrap; transition: background-color 120ms, color 120ms;'
+      };
+    });
+
+    const mIdx = this.matchIdx(c);
+    const n = list.length;
+    let countText;
+    const k = mIdx.indexOf(focusI) + 1;
+    if (c.filter === 'none') countText = (focusI + 1) + ' of ' + n;
+    else if (!mIdx.length) countText = '0 of ' + n + ' open';
+    else {
+      const word = { open: 'open', cards: 'with your card', events: 'with events' }[c.filter];
+      countText = (k > 0 ? k : '-') + ' of ' + mIdx.length + ' ' + word;
+    }
+
+    const orders = [
+      { key: 'nearest', label: 'Nearest first', note: c.location ? 'By walk time from you' : 'Needs your location' },
+      { key: 'ranked', label: 'Top ranked', note: 'By verified reviews, best first' }
+    ].map((o) => {
+      const disabled = o.key === 'nearest' && !c.location;
+      const checked = c.order === o.key || (o.key === 'ranked' && !c.location);
+      return { label: o.label, note: o.note, checked: checked ? 'true' : 'false', disabled: disabled ? 'true' : 'false', checkOpacity: checked ? 1 : 0, bg: checked ? '#242C31' : 'transparent', color: disabled ? '#8B96A0' : '#F3F5F6', pick: () => this.pickOrder(o.key) };
+    });
+
+    const fullT = this.clamp((st.half - c.sheetTop) / st.half, 0, 1);
+    const pageT = this.clamp((fullT - 0.6) / 0.4, 0, 1);
+    const closedF = night || focus.st === 'closed';
+    const chip = closedF
+      ? { text: 'Closed', style: 'padding: 3px 9px; border-radius: 10px; border: 1px solid #384048; background: #242C31; color: #8B96A0; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap;' }
+      : { text: 'Open', style: 'padding: 4px 10px; border-radius: 10px; background: #29342D; color: #61B8B2; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap;' };
+    const hasCard = !!focus.card;
+
+    const routeItem = L.items.find((it) => it.i === focusI);
+    let routePoints = '';
+    if (focus.route && c.location) {
+      const pts = focus.route;
+      let total = 0;
+      const seg = [];
+      for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); total += l; }
+      let left = total * this.clamp(c.routeT, 0, 1) * (m > 0.98 ? 1 : 0);
+      const out = [pts[0]];
+      for (let i = 1; i < pts.length && left > 0; i++) {
+        const l = seg[i - 1];
+        if (left >= l) { out.push(pts[i]); left -= l; }
+        else { const t = left / l; out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]); left = 0; }
+      }
+      routePoints = out.length > 1 ? out.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') : '';
+    }
+
+    const floor = this.floorGeom();
+    const rot = L.depth ? 45 * (1 - m) : 0;
+    const floorTransform = L.depth ? 'perspective(600px) rotateX(' + rot.toFixed(3) + 'deg) scaleY(' + (1 / Math.cos(rot * Math.PI / 180)).toFixed(5) + ')' : 'none';
+    const shiftX = L.CX + (-816 - L.camX);
+    const shiftY = L.AY + (-3000 - L.camY);
+
+    const hutButtons = ordered.filter((it) => it.q > 0.3).map((it) => {
+      const cafe = it.cafe;
+      const w = Math.max(48, 96 * it.k), h = Math.max(48, 102 * it.k);
+      const bits = [cafe.name];
+      if (cafe.tone === 'pink') bits.push('your card');
+      if (cafe.st === 'reward') bits.push('reward ready');
+      if (cafe.tone === 'lime' || cafe.diamond) bits.push('counts toward a challenge');
+      if (c.location) { bits.push(cafe.walk + ' walk'); bits.push(cafe.dir); }
+      bits.push((night ? 'closed, ' + cafe.closes : cafe.hours).replace('Open', 'open').replace('Closed', 'closed'));
+      return { aria: bits.join(', '), go: () => (c.mapT > 0.5 ? this.backTo(it.i) : this.springTo('pos', it.i, this.springs().street, 0)), style: 'position: absolute; left: ' + (it.X - w / 2).toFixed(1) + 'px; top: ' + (it.Y - 76 * it.k).toFixed(1) + 'px; width: ' + w.toFixed(1) + 'px; height: ' + h.toFixed(1) + 'px; padding: 0; border: 0; background: transparent; pointer-events: none; z-index: 80;' };
+    });
+
+    const streetCtl = 1 - this.clamp(m / 0.4, 0, 1);
+    const mapCtl = this.clamp((m - 0.6) / 0.4, 0, 1);
+    const sheetVis = c.sheetTop < 840;
+
+    return {
+      rootEvents: this.yes(this.props.frozen) ? 'none' : 'auto',
+      onAreaDown: (e) => this.areaDown(e),
+      onAreaMove: (e) => this.areaMove(e),
+      onAreaUp: (e) => this.areaUp(e),
+      onSheetDown: (e) => this.sheetDown(e),
+      onSheetMove: (e) => this.sheetMove(e),
+      onSheetUp: (e) => this.sheetUp(e),
+      floorOpacity: (1 - this.clamp((m - 0.2) / 0.6, 0, 1)).toFixed(3),
+      mapFloorOpacity: this.clamp((m - 0.3) / 0.6, 0, 1).toFixed(3),
+      floorOrigin: L.CX + 'px ' + L.AY.toFixed(1) + 'px',
+      floorTransform,
+      floorShift: 'translate(' + shiftX.toFixed(2) + 'px, ' + shiftY.toFixed(2) + 'px)',
+      tilesPath: floor.tiles,
+      roadPoints: floor.road,
+      routePoints,
+      youStyle: 'position: absolute; left: 0; top: 0; width: 120px; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translate(' + (L.youX - 60).toFixed(1) + 'px, ' + (L.youY - 8).toFixed(1) + 'px); opacity: ' + youOp + '; z-index: 5; pointer-events: none;',
+      huts,
+      labels,
+      marks,
+      dirStyle: 'position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 10px; background: #090C10; transform: translate(' + dirLeft.toFixed(1) + 'px, ' + dirTop.toFixed(1) + 'px); opacity: ' + dirVis.toFixed(3) + '; z-index: 70; pointer-events: none;',
+      dirAngle: focus.bearing,
+      dirText,
+      hintStyle: 'position: absolute; left: 50%; top: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #384048; border-radius: 10px; background: #161C22; color: #F3F5F6; z-index: 90; pointer-events: none; opacity: ' + (c.hint && !c.hintSeen && m < 0.05 && !sheetOpen ? 1 : 0) + '; transition: opacity 240ms;',
+      hutButtons,
+      goNext: () => this.settle(focusI + 1, 0, 1),
+      goPrev: () => this.settle(focusI - 1, 0, -1),
+      switchW: 156,
+      locateW: m > 0.5 ? 48 : 0,
+      showAll: () => this.openShowAll(),
+      backToStreet: () => this.backTo(focusI),
+      streetCtl: streetCtl.toFixed(3),
+      mapCtl: mapCtl.toFixed(3),
+      streetEvents: m < 0.5 ? 'auto' : 'none',
+      mapEvents: m > 0.5 ? 'auto' : 'none',
+      chips,
+      menuOpen: c.menu,
+      toggleMenu: () => this.setState({ menu: !c.menu }),
+      orderLabel: c.order === 'ranked' || !c.location ? 'Top ranked' : 'Nearest first',
+      chevron: c.menu ? 180 : 0,
+      countText,
+      mapSub: 'Gulberg III · ' + n + ' cafés',
+      orders,
+      mapCardOpacity: mapCtl.toFixed(3),
+      mapCardMeta: c.location ? focus.walk + ' walk · ' + focus.hours : focus.hours,
+      focusName: focus.name,
+      showNoLocation: !c.location && m < 0.5,
+      showNothing: night && c.filter === 'open' && m < 0.5,
+      turnOnLocation: () => { this.setState({ location: true }); this.pickOrderAfterLocation(); },
+      clearFilter: () => this.toggleFilter('open'),
+      sheetTop: c.sheetTop.toFixed(2),
+      sheetEvents: sheetVis ? 'auto' : 'none',
+      sheetAria: focus.name + ' café sheet',
+      stripOpacity: sheetVis && c.sheetTop > 200 ? 1 : 0,
+      surfScale: (358 / 390 + (1 - 358 / 390) * fullT).toFixed(4),
+      contentX: (-16 * fullT).toFixed(2),
+      contentY: (72 * pageT).toFixed(2),
+      pageOpacity: pageT.toFixed(3),
+      pageEvents: pageT > 0.5 ? 'auto' : 'none',
+      handleOpacity: (1 - pageT).toFixed(3),
+      chipText: chip.text,
+      chipStyle: chip.style,
+      hasDirection: c.location,
+      focusAngle: focus.bearing,
+      sheetMeta: c.location ? focus.walk + ' walk · ' + focus.dist + ' ' + focus.dir : 'Turn on location for walk times',
+      hasCard,
+      noCard: !hasCard,
+      cardHave: hasCard ? focus.card[0] : 0,
+      cardTotal: hasCard ? focus.card[1] : 6,
+      cardTitle: hasCard ? 'Your card' : 'Punch card',
+      cardText: focus.cardText || '',
+      ratingText: focus.rating,
+      hoursText: night ? 'Closed now · ' + focus.closes : focus.hours,
+      hoursColor: closedF ? '#8B96A0' : '#F3F5F6',
+      routeLabel: c.location ? 'Route · ' + focus.walk + ' walk' : 'See it on the map',
+      routeAction: () => this.openShowAll(),
+      sheetToHalf: () => this.springTo('sheetTop', st.half, this.springs().sheet, 0)
+    };
+  }
+
+  pickOrderAfterLocation() {
+    const c = this.cur();
+    const L = this.layout(c);
+    const from = {};
+    L.items.forEach((it) => { from[it.cafe.id] = { X: it.X, Y: it.Y, k: it.k, q: it.q }; });
+    this.setState({ location: true, order: 'nearest', pos: 0, reorderFrom: from, reorderT: 0 });
+    this.springTo('reorderT', 1, this.springs().street, 0);
+  }
+
+  floorGeom() {
+    if (this._floor) return this._floor;
+    const OX = 816, OY = 3000, HX = 96;
+    const corner = (i) => [(i % 2 === 0 ? -HX : HX) + OX, -i * HX + OY];
+    const pts = [[OX, HX / 2 + OY + 0]];
+    pts.unshift([OX + 2 * 96, HX / 2 + OY + 96]);
+    for (let i = 0; i <= 14; i++) pts.push(corner(i));
+    const road = pts.map((q) => q[0] + ',' + q[1]).join(' ');
+    const distSeg = (px, py, a, b) => {
+      const vx = b[0] - a[0], vy = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / (vx * vx + vy * vy)));
+      return Math.hypot(px - (a[0] + vx * t), py - (a[1] + vy * t));
+    };
+    let d = '';
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let ny = 0; ny < 141; ny++) {
+      for (let mx = 0; mx < 34; mx++) {
+        if ((mx + ny) % 2 !== 0) continue;
+        const r = rnd();
+        if (r > 0.05) continue;
+        const x = mx * 48, y = ny * 24;
+        let near = 1e9;
+        for (let i = 1; i < pts.length; i++) near = Math.min(near, distSeg(x, y, pts[i - 1], pts[i]));
+        if (near < 56) continue;
+        d += 'M' + (x - 34) + ' ' + y + 'L' + x + ' ' + (y - 17) + 'L' + (x + 34) + ' ' + y + 'L' + x + ' ' + (y + 17) + 'Z';
+      }
+    }
+    this._floor = { road, tiles: d };
+    return this._floor;
+  }
+}
+</script>
+</body>
+</html>
