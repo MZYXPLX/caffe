@@ -95,6 +95,7 @@ Keep this to the few risks that could change the plan. If one does, record the r
 
 ## Blocked on the owner
 
+- Step by step for each account below: `docs/ACCOUNTS.md`.
 - Google Play Console account ($25, needed by M6), Apple Developer account (later), Meta business verification for WhatsApp (needed by M6; waits on the final business name). WhatsApp app with test number on developers.facebook.com (needed by M2, owner setting it up 12 Dec 2026).
 - Collaborators: hadihssn invited with write access on 10 Dec 2026. Add others as needed. Main is not protected (needs GitHub Pro; owner chose the free plan), so "only the owner merges" is by agreement: collaborators must not merge.
 - Whether to delete the unused "CafeXP" canvas and the empty "Kaafi Design System" artifact on claude.ai.
