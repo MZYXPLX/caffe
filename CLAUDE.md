@@ -38,7 +38,7 @@ Caffe is a mobile app for café culture in Lahore, Pakistan. It is English only,
    - Monthly seasons, city by city.
 4. **Communities and events.**
    - Book circles, run crews, game nights and similar groups each have a community page, like cafés do.
-   - Communities hold events at partner cafés. While an event is on or coming up, the community's mark floats above the host café's hut on the map.
+   - Communities hold events at partner cafés. With the Events filter on, the community's mark floats above the host café's hut on the map while an event is on or coming up (D62).
    - Communities are a main reason people install the app. Treat them as core Phase 1, not an add-on.
 
 Punches and XP come from the same visit but are separate currencies. Never merge them in code, copy or colour.
@@ -191,7 +191,7 @@ Pink means you hold a card there, lime means the café counts toward an active c
 
 ### Communities
 - No new accent colour. A community is shown by its own mark inside a 2px white (`text`) ring on `bg`.
-- On the map the mark floats above the host café's hut: full brightness when the event is today, 50% when it is later this week.
+- On the map, with the Events filter on (D62), the mark floats above the host café's hut: full brightness when the event is today, 50% when it is later this week.
 - Until a community supplies its mark, show its initials in Lora inside the ring.
 
 ### Type
