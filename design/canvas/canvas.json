@@ -844,6 +844,14 @@
       "w": 390,
       "x": 2820,
       "y": 0
+    },
+    "PunchCups.dc.html": {
+      "h": 120,
+      "page": "system",
+      "title": "Punch card cups",
+      "w": 360,
+      "x": 2784,
+      "y": 2980
     }
   },
   "createdOnFiles": {
@@ -1025,6 +1033,7 @@
     "StaffUndoConfirm.dc.html",
     "MapGuide.dc.html",
     "MiniPunchRow.dc.html",
+    "PunchCups.dc.html",
     "StaffEventScan.dc.html",
     "StaffEventScanWalkin.dc.html",
     "StaffEventScanFull.dc.html",
