@@ -3,7 +3,7 @@
 // order Wallet shows the cards in, and the four screens. Nothing on the phone redeems a reward:
 // only a barista's scan does (M5).
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, AppState } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
 
 import RewardScreen from '../src/app/(tabs)/wallet/[cafe]/reward';
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]/index';
@@ -49,6 +49,7 @@ import {
   walletSummary,
 } from '../src/lib/wallet';
 import { colors } from '../src/theme';
+import { drawnStyle } from '../testing/screenJson';
 
 const mockRouter = {
   back: jest.fn(),
@@ -122,10 +123,14 @@ async function show(Screen: () => React.ReactNode, params: Record<string, string
 
 /** The app going to the background, the phone locking, or coming back. */
 async function appState(state: 'active' | 'background') {
-  const calls = jest.mocked(AppState.addEventListener).mock.calls;
-  const [, listener] = calls.filter(([type]) => type === 'change').at(-1)!;
+  // Every part of the screen that follows the app's state hears it: the code clock and the
+  // screen brightness.
+  const listeners = jest
+    .mocked(AppState.addEventListener)
+    .mock.calls.filter(([type]) => type === 'change')
+    .map(([, listener]) => listener as (state: string) => void);
   await act(async () => {
-    (listener as (state: string) => void)(state);
+    listeners.forEach((listener) => listener(state));
   });
 }
 
@@ -483,27 +488,42 @@ describe('8a: Wallet', () => {
     expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/grove-coffee?preview=firstDay');
   });
 
-  it('brings the cards in on the page spring, 80 ms apart, on the native driver', async () => {
-    const spring = jest.spyOn(Animated, 'spring');
-    const delay = jest.spyOn(Animated, 'delay');
+  /** Each card's opacity and rise as drawn now, top to bottom. */
+  const arriving = () =>
+    [0, 1, 2, 3].map((i) => {
+      const style = drawnStyle(screen.getByTestId(`arrive-${i}`));
+      return {
+        opacity: style.opacity as number,
+        rise: (style.transform as { translateY: number }[])[0]!.translateY,
+      };
+    });
+
+  it('brings the cards in on the page spring, 80 ms apart, on the UI thread', async () => {
     await show(WalletScreen);
-    expect(delay.mock.calls.map(([ms]) => ms)).toEqual([0, 80, 160, 240]);
-    expect(spring).toHaveBeenCalledTimes(4);
-    for (const [, config] of spring.mock.calls) {
-      expect(config).toMatchObject({ toValue: 1, useNativeDriver: true });
-    }
+    await pass(40);
+    const [first, , , last] = arriving();
+    // The first card is on its way; the last waits its 240 ms.
+    expect(first!.opacity).toBeGreaterThan(0);
+    expect(first!.rise).toBeLessThan(8);
+    expect(last).toEqual({ opacity: 0, rise: 8 });
+    await pass(240);
+    expect(arriving()[3]!.opacity).toBeGreaterThan(0);
+    await pass(1_000);
+    for (const card of arriving()) expect(card).toEqual({ opacity: 1, rise: 0 });
   });
 
   it('fades the cards in over 120 ms when the phone asks for less motion', async () => {
     reduceMotion.mockResolvedValue(true);
-    const spring = jest.spyOn(Animated, 'spring');
-    const timing = jest.spyOn(Animated, 'timing');
     await show(WalletScreen);
-    expect(spring).not.toHaveBeenCalled();
-    expect(timing).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ toValue: 1, duration: 120, useNativeDriver: true }),
-    );
+    await pass(60);
+    // All together, half way through one fade, with no rise.
+    for (const card of arriving()) {
+      expect(card.rise).toBe(0);
+      expect(card.opacity).toBeGreaterThan(0.3);
+      expect(card.opacity).toBeLessThan(1);
+    }
+    await pass(80);
+    for (const card of arriving()) expect(card).toEqual({ opacity: 1, rise: 0 });
   });
 });
 
@@ -611,27 +631,36 @@ describe('8c: a reward ready', () => {
     expect(screen.getByText('For the card you filled today')).toBeTruthy();
   });
 
+  /** The sparkle's opacity and size as drawn now. */
+  const sparkle = () => {
+    const style = drawnStyle(screen.getByTestId('reward-sparkle', hidden));
+    return {
+      opacity: style.opacity as number,
+      scale: (style.transform as { scale: number }[])[0]!.scale,
+    };
+  };
+
   it('grows the sparkle once from 80%, standard and ease out', async () => {
-    const timing = jest.spyOn(Animated, 'timing');
     await show(RewardScreen, { cafe: 'grove-coffee', preview: 'filled' });
-    expect(timing).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ toValue: 1, duration: 240, delay: 240, useNativeDriver: true }),
-    );
+    await pass(16);
+    expect(sparkle()).toEqual({ opacity: 1, scale: 0.8 });
+    // It waits 240 ms, then grows over 240 ms: ease out, so most of the way in the first half.
+    await pass(240 + 120);
+    expect(sparkle().scale).toBeGreaterThan(0.9);
+    expect(sparkle().scale).toBeLessThan(1);
+    await pass(200);
+    expect(sparkle()).toEqual({ opacity: 1, scale: 1 });
   });
 
   it('fades the sparkle in over 120 ms with less motion', async () => {
     reduceMotion.mockResolvedValue(true);
-    const timing = jest.spyOn(Animated, 'timing');
     await show(RewardScreen, { cafe: 'grove-coffee', preview: 'filled' });
-    expect(timing).not.toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ duration: 240 }),
-    );
-    expect(timing).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ toValue: 1, duration: 120, delay: 0 }),
-    );
+    await pass(60);
+    expect(sparkle().scale).toBe(1);
+    expect(sparkle().opacity).toBeGreaterThan(0);
+    expect(sparkle().opacity).toBeLessThan(1);
+    await pass(80);
+    expect(sparkle()).toEqual({ opacity: 1, scale: 1 });
   });
 
   it('says at a chain that the reward works at any of its cafés, and when it expires', async () => {

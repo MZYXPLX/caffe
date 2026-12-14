@@ -8,9 +8,9 @@ export const duration = {
   instant: 0,
   /** Fades, release, small changes, and every reduced-motion fade. */
   fast: 120,
-  /** Most changes on screen: dimming, rows, one punch cup. */
+  /** Most changes on screen: dimming, rows, one punch cup, the wrong-way hint. */
   standard: 240,
-  /** The route drawing, XP counting up. */
+  /** XP counting up, the full café page opening its content. */
   slow: 400,
   /** Gap between the starts of items that move one after another, such as cups and marks. */
   stagger: 80,
@@ -21,7 +21,7 @@ export type Curve = readonly [number, number, number, number];
 
 /** Easing curves. Linear is for time only (the pass timer), never for movement. */
 export const curve = {
-  /** Things arriving: sheets, rows, labels, the route. */
+  /** Things arriving: sheets, rows, labels, community marks. */
   out: [0.2, 0, 0, 1],
   /** Things moving from one place on screen to another. */
   inOut: [0.4, 0, 0.2, 1],
@@ -39,23 +39,19 @@ export type SpringToken = {
 
 /** The named springs, as response and damping ratio (canvas Motion, "Springs"). */
 export const springs = {
-  /** The café sheet between peek, half and full, and banners. */
+  /** The café sheet between peek and the full page, and banners. */
   sheet: { response: 0.38, dampingRatio: 0.9 },
-  /** Moving along the street, reordering, the street lifting above the sheet. */
-  street: { response: 0.42, dampingRatio: 0.86 },
-  /** The map easing to a hut, zoom stops, locate. */
+  /** The map settling on a café, a tapped café coming to the front, locate. */
   camera: { response: 0.5, dampingRatio: 1 },
   /** Pages forward and back, card to page, staff scan result, check-in success. */
   page: { response: 0.36, dampingRatio: 1 },
-  /** Show all: the street becoming the map and back. */
-  morph: { response: 0.6, dampingRatio: 1 },
   /** Small controls: toggles, segmented switches, pull to refresh returning. */
   snap: { response: 0.26, dampingRatio: 0.92 },
 } as const satisfies Record<string, SpringToken>;
 
 export type SpringName = keyof typeof springs;
 
-/** What `Animated.spring` takes. */
+/** A spring as physics: what Reanimated's `withSpring` takes. */
 export type SpringPhysics = { stiffness: number; damping: number; mass: number };
 
 /**
@@ -64,6 +60,7 @@ export type SpringPhysics = { stiffness: number; damping: number; mass: number }
  * The sheet spring (0.38 s, 0.9) comes out at about 273 and 29.8, as the Motion board lists.
  */
 export function springPhysics({ response, dampingRatio }: SpringToken, mass = 1): SpringPhysics {
+  'worklet';
   const angular = (2 * Math.PI) / response;
   return {
     stiffness: angular * angular * mass,
@@ -80,24 +77,30 @@ export const press = {
   cancelDistance: 8,
 } as const;
 
-/** A flick faster than this, in points a second, moves the sheet one stop. */
+/** A flick faster than this, in points a second, moves the sheet one stop, or the map one café. */
 export const FLICK_SPEED = 500;
 
-/** Map momentum after a pan: the speed kept each millisecond. */
-export const MAP_DECAY = 0.997;
-
-/** Share of finger movement past an end. The map stretches at most `mapMax` points. */
+/** Share of finger movement past an end (canvas Motion, "Press, flick and stretch"). */
 export const rubberBand = {
   sheet: 0.3,
-  street: 0.35,
-  map: 0.55,
-  mapMax: 64,
+  map: 0.35,
+  /** The map stretches at most this share of a row. */
+  mapMaxRows: 0.5,
 } as const;
+
+/** The scroll-up map (D57, canvas Motion "Map"). */
+export const mapMotion = {
+  /** Points of finger that move the map one café. */
+  rowStep: 96,
+  /** A fast flick carries at most this many cafés. */
+  flickMaxCafes: 3,
+} as const;
+
+/** The café sheet: past this share of the gap a slow release goes on to the next stop. */
+export const SHEET_GO_ON = 0.4;
 
 /** The set moments (canvas Motion, "Punch moments" and "XP"). */
 export const moments = {
-  /** The walking route draws in, ease out. */
-  routeMs: duration.slow,
   /** A punch lands: each cup turns from coffee to empty pink. */
   punchCupMs: duration.standard,
   /** Gap between the starts of two landing cups. */
@@ -108,4 +111,6 @@ export const moments = {
   successFromScale: 0.96,
   /** The reward sparkle grows from this size to full, once. */
   sparkleFromScale: 0.8,
+  /** Community marks rise this far on their stems as they appear. */
+  markRise: 8,
 } as const;

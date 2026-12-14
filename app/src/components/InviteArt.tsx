@@ -1,7 +1,16 @@
 // The picture on the SMS landing screen (canvas 1a): the café's hut on a piece of the night map.
 // The café floats over the still ground. Decorative: the headline under it says the same thing.
-import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { useReduceMotion } from '../lib/useReduceMotion';
@@ -41,41 +50,46 @@ const TILES = [
 export const FLOAT_PX = 8;
 export const FLOAT_MS = 3200;
 
-// One smooth wave across a phase of 0 to 1, so the end of each loop meets the next start.
-const WAVE_STEPS = 24;
-const WAVE_IN = Array.from({ length: WAVE_STEPS + 1 }, (_, i) => i / WAVE_STEPS);
-const WAVE_OUT = WAVE_IN.map((t) => (-FLOAT_PX * (1 - Math.cos(2 * Math.PI * t))) / 2);
+/** How high the café is a share `phase` (0 to 1) into one bob: one smooth wave, so loops meet. */
+export function floatLift(phase: number): number {
+  'worklet';
+  return (-FLOAT_PX * (1 - Math.cos(2 * Math.PI * phase))) / 2;
+}
 
-/** The bob, run on the native side. Still when the phone asks for no animation. */
+/** The bob, run on the UI thread. Still when the phone asks for no animation. */
 function useFloat() {
   const reduceMotion = useReduceMotion();
-  const [phase] = useState(() => new Animated.Value(0));
-  const [lift] = useState(() => phase.interpolate({ inputRange: WAVE_IN, outputRange: WAVE_OUT }));
+  const phase = useSharedValue(0);
 
   useEffect(() => {
     if (reduceMotion !== false) return;
-    const loop = Animated.loop(
-      Animated.timing(phase, {
-        toValue: 1,
-        duration: FLOAT_MS,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
+    // Time only, so linear: the wave gives the movement its ease.
+    phase.set(
+      withRepeat(
+        withTiming(1, {
+          duration: FLOAT_MS,
+          easing: Easing.linear,
+          reduceMotion: ReduceMotion.Never,
+        }),
+        -1,
+        false,
+        undefined,
+        ReduceMotion.Never,
+      ),
     );
-    loop.start();
     return () => {
-      loop.stop();
-      phase.setValue(0);
+      cancelAnimation(phase);
+      phase.set(0);
     };
   }, [reduceMotion, phase]);
 
-  return lift;
+  return useAnimatedStyle(() => ({ transform: [{ translateY: floatLift(phase.value) }] }));
 }
 
 export function InviteArt({ cafeName }: { cafeName: string }) {
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
-  const lift = useFloat();
+  const float = useFloat();
 
   return (
     <View
@@ -102,10 +116,7 @@ export function InviteArt({ cafeName }: { cafeName: string }) {
           />
         ))}
       </Svg>
-      <Animated.View
-        style={[StyleSheet.absoluteFill, { transform: [{ translateY: lift }] }]}
-        testID="invite-float"
-      >
+      <Animated.View style={[StyleSheet.absoluteFill, float]} testID="invite-float">
         <View style={styles.label}>
           {/* Pink: the person holds a card here. */}
           <View style={styles.tag}>

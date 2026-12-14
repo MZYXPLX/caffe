@@ -1,4 +1,6 @@
-import { Animated, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { borderWidth, colors, punchCup, radii, space } from '../../theme';
 import { Cup } from './Cup';
@@ -31,7 +33,7 @@ export type PunchCupsProps = {
    * cup turns from full to punched (canvas Motion, "Punch landing"). They are the newest punches
    * on the card.
    */
-  landing?: readonly Animated.Value[];
+  landing?: readonly SharedValue<number>[];
   /** A landing cup also grows into place. Off when the phone asks for less motion: fade only. */
   grow?: boolean;
 };
@@ -147,25 +149,40 @@ export function PunchCups({
                 </View>
               );
             }
-            const scale = grow
-              ? arrive.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] })
-              : 1;
             return (
               <View key={index} style={styles.cell}>
                 {/* The cup as it was, full, underneath. */}
                 <View style={StyleSheet.absoluteFill}>{draw('waiting')}</View>
-                <Animated.View
-                  style={[styles.fill, { opacity: arrive, transform: [{ scale }] }]}
-                  testID="punch-fill"
-                >
+                <LandingCup arrive={arrive} grow={grow}>
                   {draw(state)}
-                </Animated.View>
+                </LandingCup>
               </View>
             );
           })}
         </View>
       ))}
     </View>
+  );
+}
+
+/** A cup landing: as `arrive` goes from 0 to 1 it fades in over the full cup, and grows. */
+function LandingCup({
+  arrive,
+  grow,
+  children,
+}: {
+  arrive: SharedValue<number>;
+  grow: boolean;
+  children: ReactNode;
+}) {
+  const look = useAnimatedStyle(() => ({
+    opacity: arrive.value,
+    transform: [{ scale: grow ? interpolate(arrive.value, [0, 1], [0.6, 1]) : 1 }],
+  }));
+  return (
+    <Animated.View style={[styles.fill, look]} testID="punch-fill">
+      {children}
+    </Animated.View>
   );
 }
 

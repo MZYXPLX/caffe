@@ -1,7 +1,8 @@
 // Coffee cup punch slots (D53): full until punched, empty once punched, no drink names, and a
 // line saying how close the reward is.
 import { render, screen, within } from '@testing-library/react-native';
-import { Animated, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { makeMutable } from 'react-native-reanimated';
 
 import { cupLook, cupStates, MiniPunchRow, PunchCups, RewardLine } from '../src/components/ui';
 import { borderWidth, colors, punchCup, radii } from '../src/theme';
@@ -90,7 +91,7 @@ describe('PunchCups', () => {
   });
 
   it('lands the newest punch over the full cup it was', async () => {
-    await render(<PunchCups have={1} total={6} landing={[new Animated.Value(0)]} />);
+    await render(<PunchCups have={1} total={6} landing={[makeMutable(0)]} />);
     const landing = screen.getByTestId('punch-fill', hidden);
     expect(within(landing).getByTestId('cup-punched', hidden)).toBeTruthy();
     expect(styleOf(landing).opacity).toBe(0);

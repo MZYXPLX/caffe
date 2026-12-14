@@ -1,21 +1,29 @@
 // Check-in success (canvas 7b): what the barista's scan added. Punches land on the card one by
 // one; a full card turns into a reward and the rest go on a new card; XP counts up apart, in lime.
 import { Check } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  interpolate,
+  makeMutable,
+  useAnimatedStyle,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import type { CheckInVisit } from '../../data';
 import { landPunches, type PunchLanding } from '../../lib/checkIn';
 import { clock } from '../../lib/dates';
 import { haptics } from '../../lib/haptics';
 import { easing, fadeTo, springTo, timeTo } from '../../lib/motion';
-import { useCountUp } from '../../lib/useCountUp';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, colors, duration, moments, radii, space } from '../../theme';
 import { FormScreen } from '../FormScreen';
 import {
   Body,
   Button,
+  CountUp,
   Heading,
   Icon,
   MiniPunchRow,
@@ -40,69 +48,71 @@ export function seasonLine(total: number, ahead: CheckInVisit['xp']['ahead']): s
 
 type Moves = {
   /** The screen fading in, 0 to 1. */
-  appear: Animated.Value;
+  appear: SharedValue<number>;
   /** The screen's size, settling from 96% to full. */
-  settle: Animated.Value;
+  settle: SharedValue<number>;
   /** One per punch landing on the shown card, 0 to 1. */
-  cups: Animated.Value[];
+  cups: SharedValue<number>[];
   /** The reward appearing, 0 to 1. */
-  reward: Animated.Value;
+  reward: SharedValue<number>;
 };
 
 /**
  * The success moment (canvas Motion, "Punch moments"): the screen settles in on the page spring,
  * then each new cup lands, 240 ms each and 80 ms apart, then the line, the reward and the XP
  * follow. One success haptic when the punches have landed. When the phone asks for less motion:
- * a 120 ms fade in, all cups together in one 120 ms fade, and no growing or counting.
+ * a 120 ms fade in, all cups together in one 120 ms fade, and no growing or counting. All of it
+ * runs on the UI thread.
  */
 export function useSuccessMotion(landed: number, rewards: number) {
   const reduceMotion = useReduceMotion();
+  // One value per landing cup; the count is fixed for as long as the screen shows.
   const [moves] = useState<Moves>(() => ({
-    appear: new Animated.Value(0),
-    settle: new Animated.Value(moments.successFromScale),
-    cups: Array.from({ length: landed }, () => new Animated.Value(0)),
-    reward: new Animated.Value(0),
+    appear: makeMutable(0),
+    settle: makeMutable<number>(moments.successFromScale),
+    cups: Array.from({ length: landed }, () => makeMutable(0)),
+    reward: makeMutable(0),
   }));
   const [done, setDone] = useState(false);
 
   useEffect(() => {
     if (reduceMotion === null) return;
     const { appear, settle, cups } = moves;
-    let entrance: Animated.CompositeAnimation;
-    let landing: Animated.CompositeAnimation;
-    if (reduceMotion) {
-      settle.setValue(1);
-      entrance = fadeTo(appear, 1);
-      landing = Animated.parallel(cups.map((cup) => fadeTo(cup, 1)));
-    } else {
-      entrance = Animated.parallel([timeTo(appear, 1, duration.fast), springTo(settle, 1, 'page')]);
-      landing = Animated.sequence([
-        Animated.delay(duration.standard),
-        Animated.stagger(
-          moments.punchStaggerMs,
-          cups.map((cup) => timeTo(cup, 1, moments.punchCupMs, easing.out)),
-        ),
-      ]);
-    }
-    entrance.start();
-    landing.start(({ finished }) => {
-      if (!finished) return;
+    const finish = () => {
       haptics.success();
       setDone(true);
-    });
+    };
+    const landedAll = (finished?: boolean) => {
+      'worklet';
+      if (finished) scheduleOnRN(finish);
+    };
+    if (reduceMotion) {
+      settle.set(1);
+      appear.set(fadeTo(1));
+      cups.forEach((cup) => {
+        cup.set(fadeTo(1));
+      });
+      // Nothing to land: the fade in is the moment.
+      const last = cups[cups.length - 1] ?? appear;
+      last.set(timeTo(1, duration.fast, easing.out, 0, landedAll));
+    } else {
+      appear.set(timeTo(1, duration.fast));
+      settle.set(springTo(1, 'page'));
+      cups.forEach((cup, i) => {
+        const delay = duration.standard + i * moments.punchStaggerMs;
+        const last = i === cups.length - 1;
+        cup.set(timeTo(1, moments.punchCupMs, easing.out, delay, last ? landedAll : undefined));
+      });
+      if (cups.length === 0) appear.set(timeTo(1, duration.fast, easing.out, 0, landedAll));
+    }
     return () => {
-      entrance.stop();
-      landing.stop();
+      [appear, settle, ...cups].forEach((value) => cancelAnimation(value));
     };
   }, [reduceMotion, moves]);
 
   useEffect(() => {
     if (!done || rewards === 0) return;
-    const showing = reduceMotion
-      ? fadeTo(moves.reward, 1)
-      : timeTo(moves.reward, 1, duration.standard, easing.out);
-    showing.start();
-    return () => showing.stop();
+    moves.reward.set(reduceMotion ? fadeTo(1) : timeTo(1, duration.standard, easing.out));
   }, [done, rewards, reduceMotion, moves]);
 
   return { ...moves, landed: done, reduceMotion };
@@ -120,16 +130,18 @@ export function SuccessView({
   const land = landPunches(visit.card.punchesBefore, visit.card.slots, visit.punches);
   const motion = useSuccessMotion(land.landed, land.rewards);
   const headline = successHeadline(visit);
+  const { appear, settle } = motion;
+  const arriving = useAnimatedStyle(() => ({
+    opacity: appear.value,
+    transform: [{ scale: settle.value }],
+  }));
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(headline);
   }, [headline]);
 
   return (
-    <Animated.View
-      style={[styles.screen, { opacity: motion.appear, transform: [{ scale: motion.settle }] }]}
-      testID="check-in-success"
-    >
+    <Animated.View style={[styles.screen, arriving]} testID="check-in-success">
       <FormScreen
         footer={
           land.rewards > 0 ? (
@@ -203,9 +215,9 @@ function CardLanding({
         grow={motion.reduceMotion === false}
       />
       {motion.landed && full ? (
-        <Animated.View style={{ opacity: motion.reward }} testID="reward-ready-line">
+        <FadeIn value={motion.reward} testID="reward-ready-line">
           <RewardLine punches={land.after} slots={land.slots} />
-        </Animated.View>
+        </FadeIn>
       ) : (
         <RewardLine punches={shown} slots={land.slots} />
       )}
@@ -223,17 +235,17 @@ function RewardReady({
   land: PunchLanding;
   motion: Motion;
 }) {
-  const grow =
-    motion.reduceMotion === false
-      ? motion.reward.interpolate({
-          inputRange: [0, 1],
-          outputRange: [moments.sparkleFromScale, 1],
-        })
-      : 1;
+  const { reward } = motion;
+  const grows = motion.reduceMotion === false;
+  const sparkle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: grows ? interpolate(reward.value, [0, 1], [moments.sparkleFromScale, 1]) : 1 },
+    ],
+  }));
   return (
-    <Animated.View style={[styles.rewards, { opacity: motion.reward }]} testID="success-reward">
+    <FadeIn value={reward} style={styles.rewards} testID="success-reward">
       <View style={styles.reward}>
-        <Animated.View style={{ transform: [{ scale: grow }] }}>
+        <Animated.View style={sparkle}>
           <Sparkle />
         </Animated.View>
         <Text variant="small" style={styles.rewardText}>
@@ -262,11 +274,40 @@ function RewardReady({
           <MiniPunchRow punches={land.rest} slots={land.slots} />
         </View>
       ) : null}
+    </FadeIn>
+  );
+}
+
+/** Its children at the opacity of `value`, 0 to 1, on the UI thread. */
+function FadeIn({
+  value,
+  style,
+  testID,
+  children,
+}: {
+  value: SharedValue<number>;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+  children: ReactNode;
+}) {
+  const look = useAnimatedStyle(() => ({ opacity: value.value }));
+  return (
+    <Animated.View style={[style, look]} testID={testID}>
+      {children}
     </Animated.View>
   );
 }
 
-/** "+20 XP" in lime, counting up once the punches have landed, and the season line. */
+/** "+20 XP" in a worklet, for the counting number. */
+function xpAdded(value: number): string {
+  'worklet';
+  return `+${value} XP`;
+}
+
+/**
+ * "+20 XP" in lime, counting up on the UI thread once the punches have landed, and the season
+ * line, which shows the new total once the count is done.
+ */
 function XpEarned({
   visit,
   start,
@@ -278,7 +319,8 @@ function XpEarned({
 }) {
   const { added, seasonTotal, ahead } = visit.xp;
   const before = seasonTotal - added;
-  const total = useCountUp({ from: before, to: seasonTotal, start, reduceMotion });
+  const [counted, setCounted] = useState(false);
+  const total = counted ? seasonTotal : before;
   return (
     <View
       style={styles.xp}
@@ -286,9 +328,16 @@ function XpEarned({
       accessible
       accessibilityLabel={`Plus ${added} XP. ${seasonLine(seasonTotal, ahead)}`}
     >
-      <Text weight="semibold" color="lime" tabular testID="success-xp-added">
-        {`+${total - before} XP`}
-      </Text>
+      <CountUp
+        from={0}
+        to={added}
+        start={start}
+        reduceMotion={reduceMotion}
+        format={xpAdded}
+        onDone={() => setCounted(true)}
+        color="lime"
+        testID="success-xp-added"
+      />
       <Text variant="label" color="textMuted" tabular style={styles.season}>
         {seasonLine(total, ahead)}
       </Text>

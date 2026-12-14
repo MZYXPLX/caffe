@@ -1,8 +1,9 @@
 // Pieces the Wallet pages share (canvas 8a to 8c): the way back to Wallet, a reward's row with its
 // sparkle, the expiry notice, and the box that keeps one action above the tab bar.
 import { ChevronLeft, ChevronRight, Clock } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import type { WalletReward } from '../../data';
 import { easing, fadeTo, timeTo } from '../../lib/motion';
@@ -45,22 +46,20 @@ export function ExpiryLine({ text, testID }: { text: string; testID?: string }) 
  * Motion, "Reward ready"); with less motion it fades in over 120 ms.
  */
 function GrowingSparkle({ grow }: { grow: boolean | null }) {
-  const [shown] = useState(() => new Animated.Value(0));
+  const shown = useSharedValue(0);
   useEffect(() => {
     if (grow === null) return;
-    const showing = grow
-      ? timeTo(shown, 1, duration.standard, easing.out, duration.standard)
-      : fadeTo(shown, 1);
-    showing.start();
-    return () => showing.stop();
+    shown.set(grow ? timeTo(1, duration.standard, easing.out, duration.standard) : fadeTo(1));
   }, [grow, shown]);
-  const scale = grow
-    ? shown.interpolate({ inputRange: [0, 1], outputRange: [moments.sparkleFromScale, 1] })
-    : 1;
-  // Growing, it is there from the start; fading, it arrives.
-  const opacity = grow ? 1 : shown;
+  const look = useAnimatedStyle(() => ({
+    // Growing, it is there from the start; fading, it arrives.
+    opacity: grow ? 1 : shown.value,
+    transform: [
+      { scale: grow ? interpolate(shown.value, [0, 1], [moments.sparkleFromScale, 1]) : 1 },
+    ],
+  }));
   return (
-    <Animated.View style={{ opacity, transform: [{ scale }] }} testID="reward-sparkle">
+    <Animated.View style={look} testID="reward-sparkle">
       <Sparkle />
     </Animated.View>
   );

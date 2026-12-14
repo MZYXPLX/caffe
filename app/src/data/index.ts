@@ -23,6 +23,7 @@ import type {
 import { useData, type Loaded } from './useData';
 
 export { INVENTED_INVITE_ID, INVENTED_SCAN_DELAY_MS } from './invented';
+export { phonePosition, usePhonePosition } from './location';
 export type { DataSource } from './source';
 export {
   CHECK_IN_RADIUS_METRES,

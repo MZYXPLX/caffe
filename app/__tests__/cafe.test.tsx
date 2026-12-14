@@ -23,6 +23,7 @@ import {
   statusChips,
 } from '../src/lib/cafe';
 import { colors } from '../src/theme';
+import { colourUses } from '../testing/screenJson';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 const mockRouter = {
@@ -317,7 +318,7 @@ describe('4e the full café page', () => {
 
   it('has one burgundy button', async () => {
     await renderPage('grove-coffee');
-    expect(JSON.stringify(screen.toJSON()).split(colors.action).length - 1).toBe(2);
+    expect(colourUses(colors.action)).toBe(2);
   });
 
   it('is empty in a production build', async () => {

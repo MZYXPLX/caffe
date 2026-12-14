@@ -1,9 +1,11 @@
 // The code a barista scans, shared by the check-in pass (canvas 7a, 7c) and the redeem code (8d):
 // a QR code that renews with each 30-second window, and the same code once it has expired.
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { BRIGHT_LINE } from '../../lib/brightness';
 import { fadeTo } from '../../lib/motion';
 import { colors, ICON_STROKE, space } from '../../theme';
 import { PressableScale, QrCode, Text } from '../ui';
@@ -25,17 +27,16 @@ export function ChangingCode({
   name?: string;
 }) {
   const [layers, setLayers] = useState({ top: window, under: window });
-  const [fade] = useState(() => new Animated.Value(1));
+  const fade = useSharedValue(1);
   // A new window: keep the old code underneath and fade the new one in over it.
   if (layers.top !== window) setLayers({ top: window, under: layers.top });
 
   useEffect(() => {
     if (layers.top === layers.under) return;
-    fade.setValue(0);
-    const fading = fadeTo(fade, 1);
-    fading.start();
-    return () => fading.stop();
+    fade.set(0);
+    fade.set(fadeTo(1));
   }, [layers, fade]);
+  const look = useAnimatedStyle(() => ({ opacity: fade.value }));
 
   return (
     <View style={styles.qr} testID={`${name}-code`}>
@@ -48,10 +49,23 @@ export function ChangingCode({
           <QrCode value={codeFor(layers.under)} size={QR_SIZE} />
         </View>
       ) : null}
-      <Animated.View style={{ opacity: fade }} testID={`${name}-code-top`}>
+      <Animated.View style={look} testID={`${name}-code-top`}>
         <QrCode value={codeFor(layers.top)} size={QR_SIZE} testID={`${name}-qr`} />
       </Animated.View>
     </View>
+  );
+}
+
+/**
+ * "Screen brightness is turned up while this code is showing." (canvas 7a), only while it is
+ * true: when the phone will not let the app brighten the screen, there is no line.
+ */
+export function BrightLine({ bright }: { bright: boolean }) {
+  if (!bright) return null;
+  return (
+    <Text variant="label" color="textMuted" style={styles.centred} testID="bright-line">
+      {BRIGHT_LINE}
+    </Text>
   );
 }
 

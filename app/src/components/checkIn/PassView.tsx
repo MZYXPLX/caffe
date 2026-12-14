@@ -2,16 +2,18 @@
 // text comes from the data layer; this screen only shows it and keeps time.
 import { X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { cancelAnimation, useSharedValue } from 'react-native-reanimated';
 
 import type { CheckInPass } from '../../data';
+import { useBrightScreen } from '../../lib/brightness';
 import { CODE_WINDOW_SECONDS, msLeftInWindow, windowFractionLeft } from '../../lib/checkIn';
 import { easing, timeTo } from '../../lib/motion';
 import type { PassWindow } from '../../lib/usePassWindow';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { FormScreen } from '../FormScreen';
 import { Body, Button, CodeTimer, Heading, Icon, PressableScale, Text } from '../ui';
-import { ChangingCode, ExpiredCode } from './PassCode';
+import { BrightLine, ChangingCode, ExpiredCode } from './PassCode';
 
 export function PassView({
   pass,
@@ -23,6 +25,8 @@ export function PassView({
   onClose: () => void;
 }) {
   const { expired } = clock;
+  // Brighter while a live code shows; back as it expires, closes or the app goes away.
+  const bright = useBrightScreen(!expired);
   return (
     <FormScreen
       testID={expired ? 'check-in-expired' : 'check-in-pass'}
@@ -30,13 +34,16 @@ export function PassView({
         expired ? (
           <Button label="Show a new code" onPress={clock.renew} testID="show-new-code" />
         ) : (
-          <Button
-            variant="secondary"
-            size="compact"
-            label="Done"
-            onPress={onClose}
-            testID="pass-done"
-          />
+          <>
+            <BrightLine bright={bright} />
+            <Button
+              variant="secondary"
+              size="compact"
+              label="Done"
+              onPress={onClose}
+              testID="pass-done"
+            />
+          </>
         )
       }
     >
@@ -59,10 +66,6 @@ export function PassView({
         ) : (
           <WhatItAdds pass={pass} />
         )}
-        {/*
-          The board also says "Screen brightness is turned up while this code is showing". The
-          build on the phone has no brightness package yet, so the line waits until it is true.
-        */}
       </View>
     </FormScreen>
   );
@@ -92,20 +95,20 @@ function PassHeader({ title, onClose }: { title: string; onClose: () => void }) 
 /** The code and its timer, in a bordered check-in card. */
 function PassCard({ pass, clock }: { pass: CheckInPass; clock: PassWindow }) {
   const { window, expired, run } = clock;
-  // The pink bar runs down with the clock: linear, on the native driver. It is information, so it
+  // The pink bar runs down with the clock: linear, on the UI thread. It is information, so it
   // runs even when the phone asks for less motion.
-  const [progress] = useState(() => new Animated.Value(windowFractionLeft(Date.now())));
+  const [opened] = useState(() => windowFractionLeft(Date.now()));
+  const progress = useSharedValue(opened);
   useEffect(() => {
     if (expired) {
-      progress.stopAnimation();
-      progress.setValue(0);
+      cancelAnimation(progress);
+      progress.set(0);
       return;
     }
     const now = Date.now();
-    progress.setValue(windowFractionLeft(now));
-    const running = timeTo(progress, 0, msLeftInWindow(now), easing.linear);
-    running.start();
-    return () => running.stop();
+    progress.set(windowFractionLeft(now));
+    progress.set(timeTo(0, msLeftInWindow(now), easing.linear));
+    return () => cancelAnimation(progress);
   }, [window, run, expired, progress]);
 
   return (

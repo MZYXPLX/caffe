@@ -1,8 +1,17 @@
 // The new card, after signing in from a counter invite (canvas 1d). As it opens, the card rises
 // in and the first cup empties. "Open my card" opens it in Wallet (8b); the other button, Explore.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  interpolate,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { FormScreen } from '../../components/FormScreen';
 import {
@@ -29,34 +38,40 @@ export const ENTRANCE = { delay: 100, card: 350, punch: 250 } as const;
  */
 function useEntrance() {
   const reduceMotion = useReduceMotion();
-  const [card] = useState(() => new Animated.Value(0));
-  const [punch] = useState(() => new Animated.Value(0));
+  const card = useSharedValue(0);
+  const punch = useSharedValue(0);
 
   useEffect(() => {
     if (reduceMotion === null) return;
     if (reduceMotion) {
-      card.setValue(1);
-      punch.setValue(1);
+      card.set(1);
+      punch.set(1);
       return;
     }
-    const entrance = Animated.sequence([
-      Animated.timing(card, {
-        toValue: 1,
-        delay: ENTRANCE.delay,
-        duration: ENTRANCE.card,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      // A small overshoot, so the punch lands.
-      Animated.timing(punch, {
-        toValue: 1,
-        duration: ENTRANCE.punch,
-        easing: Easing.out(Easing.back(2)),
-        useNativeDriver: true,
-      }),
-    ]);
-    entrance.start();
-    return () => entrance.stop();
+    const still = ReduceMotion.Never;
+    card.set(
+      withDelay(
+        ENTRANCE.delay,
+        withTiming(1, {
+          duration: ENTRANCE.card,
+          easing: Easing.out(Easing.cubic),
+          reduceMotion: still,
+        }),
+        still,
+      ),
+    );
+    // A small overshoot, so the punch lands.
+    punch.set(
+      withDelay(
+        ENTRANCE.delay + ENTRANCE.card,
+        withTiming(1, {
+          duration: ENTRANCE.punch,
+          easing: Easing.out(Easing.back(2)),
+          reduceMotion: still,
+        }),
+        still,
+      ),
+    );
   }, [reduceMotion, card, punch]);
 
   return { card, punch };
@@ -124,13 +139,14 @@ export default function SignInWelcomeScreen() {
 function NewCard({ card }: { card: PunchCard }) {
   const { cafe, slots, punches, rewardText } = card;
   const entrance = useEntrance();
-  const rise = entrance.card.interpolate({ inputRange: [0, 1], outputRange: [24, 0] });
+  const { card: shown } = entrance;
+  const rise = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateY: interpolate(shown.value, [0, 1], [24, 0]) }],
+  }));
 
   return (
-    <Animated.View
-      style={{ opacity: entrance.card, transform: [{ translateY: rise }] }}
-      testID="card-entrance"
-    >
+    <Animated.View style={rise} testID="card-entrance">
       <Card bordered padding="compact" style={styles.card} testID="new-card">
         <View style={styles.cardHeader}>
           <Heading level="section" style={styles.cafe}>

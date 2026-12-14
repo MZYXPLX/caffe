@@ -2,7 +2,7 @@
 // shows, the barista's scan landing on the card (a full card turning into a reward and the rest
 // going on a new card), and the reduced-motion version.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, AppState, Easing, StyleSheet } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
 
 import CheckInScreen from '../src/app/check-in';
 import { dataSource } from '../src/data';
@@ -19,13 +19,9 @@ import {
 import { clock } from '../src/lib/dates';
 import { haptics } from '../src/lib/haptics';
 import { previewCheckIn } from '../src/lib/preview';
+import { drawnStyle } from '../testing/screenJson';
 
-// Under Jest, React Native swaps Animated for a stand-in that jumps to the end, and has a native
-// driver that never moves anything. These tests are about the movement, so they run the real
-// Animated on its JavaScript driver. The components still ask for the native driver.
-jest.mock('react-native/Libraries/Animated/AnimatedMock', () =>
-  jest.requireActual('react-native/Libraries/Animated/AnimatedImplementation'),
-);
+// Reanimated runs its JavaScript version under Jest: the fake timers step the animations.
 const mockRouter = {
   back: jest.fn(),
   dismissTo: jest.fn(),
@@ -60,9 +56,6 @@ jest.mock('../src/components/ui/QrCode', () => {
 });
 
 const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
-const { default: nativeAnimated } = jest.requireActual<{
-  default: { shouldUseNativeDriver: (config: unknown) => boolean };
-}>('../node_modules/react-native/src/private/animated/NativeAnimatedHelper');
 
 /** The start of a code window: 1 800 000 000 000 ms is a whole number of 30-second steps. */
 const T0 = 1_800_000_000_000;
@@ -77,7 +70,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getAppEnv).mockReturnValue('staging');
   reduceMotion.mockResolvedValue(false);
-  jest.spyOn(nativeAnimated, 'shouldUseNativeDriver').mockReturnValue(false);
   mockParams = {};
 });
 afterEach(() => {
@@ -100,10 +92,14 @@ async function open(preview?: string) {
 
 /** The app going to the background, the phone locking, or coming back. */
 async function appState(state: 'active' | 'background' | 'inactive') {
-  const calls = jest.mocked(AppState.addEventListener).mock.calls;
-  const [, listener] = calls.filter(([type]) => type === 'change').at(-1)!;
+  // Every part of the screen that follows the app's state hears it: the pass clock and the
+  // screen brightness.
+  const listeners = jest
+    .mocked(AppState.addEventListener)
+    .mock.calls.filter(([type]) => type === 'change')
+    .map(([, listener]) => listener as (state: string) => void);
   await act(async () => {
-    (listener as (state: string) => void)(state);
+    listeners.forEach((listener) => listener(state));
   });
 }
 
@@ -112,6 +108,24 @@ async function codeFor(window: number) {
   const grove = await dataSource().checkInPass('grove-coffee');
   return grove!.codeFor(window);
 }
+
+/** The track of the pink bar gets its width, 300, as a phone lays it out. */
+async function barMeasured() {
+  const track = screen.getByRole('progressbar', hidden);
+  await fireEvent(track, 'layout', { nativeEvent: { layout: { width: 300, height: 6 } } });
+  await pass(16);
+}
+/** How far left the pink fill sits: 0 is a full bar, -300 an empty one. */
+const barLeft = () =>
+  (
+    drawnStyle(screen.getByTestId('pass-timer-fill', hidden)).transform as { translateX: number }[]
+  )[0]!.translateX;
+
+/** The counting XP: it changes on the UI thread, so it is read from the animated props. */
+const xpAdded = () => {
+  const { props } = screen.getByTestId('success-xp-added', hidden);
+  return (props.jestAnimatedProps?.value?.text ?? props.defaultValue) as string;
+};
 
 const shownCode = () => screen.getByTestId('pass-qr', hidden).props.children as string;
 const countdown = (seconds: string) => screen.getByText(seconds, hidden);
@@ -174,22 +188,22 @@ describe('7a: the pass', () => {
         'Each drink adds 1 punch to your Grove card and 10 XP to your season on the leaderboard.',
       ),
     ).toBeTruthy();
-    // Not until a brightness package makes it true.
-    expect(screen.queryByText(/brightness/)).toBeNull();
+    // The screen is brighter, so the board's line shows.
+    expect(
+      screen.getByText('Screen brightness is turned up while this code is showing.'),
+    ).toBeTruthy();
   });
 
-  it('runs the pink bar down linearly on the native driver, from where the window is', async () => {
-    const timing = jest.spyOn(Animated, 'timing');
+  it('runs the pink bar down linearly on the UI thread, from where the window is', async () => {
     await open();
-    expect(timing).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        toValue: 0,
-        duration: 18_000,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
+    await barMeasured();
+    // 18 of 30 seconds left: the fill is 40% of the track off to the left.
+    expect(barLeft()).toBeCloseTo(-120, 0);
+    // Half way through the 18 seconds, half the way down: linear, it is time.
+    await pass(9_000);
+    expect(barLeft()).toBeCloseTo(-210, 0);
+    await pass(8_000);
+    expect(barLeft()).toBeCloseTo(-290, 0);
   });
 
   it('ticks each second and renews the code every 30 seconds while it is showing', async () => {
@@ -203,10 +217,10 @@ describe('7a: the pass', () => {
     expect(countdown('0:30')).toBeTruthy();
     expect(shownCode()).toBe(await codeFor(W0 + 1));
     // The new code fades in over the old one, fast, then the old one goes.
-    const fading = StyleSheet.flatten(screen.getByTestId('pass-code-top', hidden).props.style);
-    expect(fading.opacity).toBeLessThan(1);
-    await pass(120);
-    expect(StyleSheet.flatten(screen.getByTestId('pass-code-top').props.style).opacity).toBe(1);
+    await pass(16);
+    expect(drawnStyle(screen.getByTestId('pass-code-top', hidden)).opacity).toBeLessThan(1);
+    await pass(140);
+    expect(drawnStyle(screen.getByTestId('pass-code-top', hidden)).opacity).toBe(1);
     await pass(30_000);
     expect(shownCode()).toBe(await codeFor(W0 + 2));
   });
@@ -302,14 +316,11 @@ describe('7b: success', () => {
     await pass(INVENTED_SCAN_DELAY_MS);
   }
   const count = () => screen.getByTestId('success-count', hidden).props.children as string;
-  const xpAdded = () => screen.getByTestId('success-xp-added', hidden).props.children as string;
   /** 240 ms before the first cup, 80 ms between starts, 240 ms per cup. */
   const landingMs = (cups: number) => 240 + 80 * (cups - 1) + 240;
 
   it('lands two punches that fill the card, then shows the reward and counts XP up', async () => {
     const success = jest.spyOn(haptics, 'success');
-    const stagger = jest.spyOn(Animated, 'stagger');
-    const timing = jest.spyOn(Animated, 'timing');
     await scanned('full');
     expect(screen.getByText('2 punches added at Grove Coffee', hidden)).toBeTruthy();
     const at = clock(new Date(OPENED_AT + INVENTED_SCAN_DELAY_MS));
@@ -318,16 +329,20 @@ describe('7b: success', () => {
     // Before the cups land: the old count and line.
     expect(count()).toBe('4 of 6 punches');
     expect(screen.getByText('2 more for your reward', hidden)).toBeTruthy();
-    expect(stagger).toHaveBeenCalledWith(80, expect.any(Array));
-    expect(timing).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ toValue: 1, duration: 240, useNativeDriver: true }),
-    );
-    expect(screen.getAllByTestId('punch-fill', hidden)).toHaveLength(2);
+    const fills = () =>
+      screen.getAllByTestId('punch-fill', hidden).map((cup) => drawnStyle(cup).opacity as number);
+    expect(fills()).toHaveLength(2);
+    expect(fills()).toEqual([0, 0]);
+    // 240 ms after the screen: the first cup starts; 80 ms later, the second.
+    await pass(240 + 80 + 40);
+    const [first, second] = fills();
+    expect(first).toBeGreaterThan(second!);
+    expect(second).toBeGreaterThan(0);
     expect(xpAdded()).toBe('+0 XP');
     expect(success).not.toHaveBeenCalled();
 
-    await pass(landingMs(2));
+    await pass(landingMs(2) - 360);
+    expect(fills()).toEqual([1, 1]);
     expect(count()).toBe('6 of 6 punches');
     expect(screen.getByText('Reward ready', hidden)).toBeTruthy();
     expect(screen.getAllByText('Now', hidden)).toHaveLength(2);
@@ -358,7 +373,7 @@ describe('7b: success', () => {
     expect(count()).toBe('6 of 6 punches');
     expect(screen.getByText('Reward ready', hidden)).toBeTruthy();
     expect(screen.getByText('1 punch on your new Grove card', hidden)).toBeTruthy();
-    expect(screen.getByText('+30 XP', hidden)).toBeTruthy();
+    expect(xpAdded()).toBe('+30 XP');
   });
 
   it('shows how close the reward is when the card is not full', async () => {
@@ -375,16 +390,17 @@ describe('7b: success', () => {
   });
 
   it('settles in from 96% on the page spring', async () => {
-    const spring = jest.spyOn(Animated, 'spring');
     await scanned('full');
-    expect(spring).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ toValue: 1, useNativeDriver: true }),
-    );
     const size = () =>
-      StyleSheet.flatten(screen.getByTestId('check-in-success', hidden).props.style).transform[0]
-        .scale;
+      (
+        drawnStyle(screen.getByTestId('check-in-success', hidden)).transform as { scale: number }[]
+      )[0]!.scale;
     expect(size()).toBeCloseTo(0.96);
+    // A critically damped spring: it grows without going past full size.
+    await pass(120);
+    const growing = size();
+    expect(growing).toBeGreaterThan(0.96);
+    expect(growing).toBeLessThan(1);
     await pass(1_000);
     expect(size()).toBeCloseTo(1, 2);
   });
@@ -414,38 +430,33 @@ describe('Reduced motion', () => {
 
   it('lands every cup together in one 120 ms fade, with no spring, growing or counting', async () => {
     const success = jest.spyOn(haptics, 'success');
-    const stagger = jest.spyOn(Animated, 'stagger');
-    const spring = jest.spyOn(Animated, 'spring');
-    const timing = jest.spyOn(Animated, 'timing');
     await open('full');
     await pass(INVENTED_SCAN_DELAY_MS);
-    expect(stagger).not.toHaveBeenCalled();
-    expect(spring).not.toHaveBeenCalled();
-    // The success screen only fades: each of its changes is the fast fade.
-    const successFades = timing.mock.calls.filter(([, config]) => config.toValue === 1);
-    expect(successFades.length).toBeGreaterThan(0);
-    successFades.forEach(([, config]) => expect(config.duration).toBe(120));
-    // Cups fade in place: no growing.
-    for (const cup of screen.getAllByTestId('punch-fill', hidden)) {
-      expect(StyleSheet.flatten(cup.props.style).transform[0].scale).toBe(1);
-    }
+    const look = (testID: string) => drawnStyle(screen.getByTestId(testID, hidden));
+    await pass(60);
+    // No spring: the screen is full size at once, and fades in.
+    expect((look('check-in-success').transform as { scale: number }[])[0]!.scale).toBe(1);
+    const cups = () => screen.getAllByTestId('punch-fill', hidden).map(drawnStyle);
+    // Every cup together, half way through the same fade, in place: no stagger, no growing.
+    const [first, second] = cups();
+    expect(first!.opacity).toBeGreaterThan(0);
+    expect(first!.opacity).toBeLessThan(1);
+    expect(second!.opacity).toBeCloseTo(first!.opacity as number);
+    for (const cup of cups()) expect((cup.transform as { scale: number }[])[0]!.scale).toBe(1);
     // XP shows its total at once.
-    expect(screen.getByText('+20 XP', hidden)).toBeTruthy();
-    await pass(120);
+    expect(xpAdded()).toBe('+20 XP');
+    await pass(80);
     expect(screen.getByText('6 of 6 punches', hidden)).toBeTruthy();
     expect(screen.getByText('Reward ready', hidden)).toBeTruthy();
     expect(success).toHaveBeenCalledTimes(1);
   });
 
   it('still runs the pass timer: it is information', async () => {
-    const timing = jest.spyOn(Animated, 'timing');
     await open();
-    expect(timing).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ duration: 18_000, easing: Easing.linear }),
-    );
-    await pass(1_000);
-    expect(countdown('0:17')).toBeTruthy();
+    await barMeasured();
+    await pass(9_000);
+    expect(barLeft()).toBeCloseTo(-210, 0);
+    expect(countdown('0:09')).toBeTruthy();
   });
 });
 

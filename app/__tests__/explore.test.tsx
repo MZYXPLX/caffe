@@ -7,6 +7,7 @@ import ExploreScreen from '../src/app/(tabs)/explore';
 import PreviewScreen from '../src/app/preview';
 import { getAppEnv } from '../src/lib/appEnv';
 import { colors } from '../src/theme';
+import { colourUses } from '../testing/screenJson';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
@@ -297,7 +298,7 @@ describe('4f you are here', () => {
 
   it('keeps one burgundy button on the screen', async () => {
     await renderExplore('here');
-    expect(JSON.stringify(screen.toJSON()).split(colors.action).length - 1).toBe(2);
+    expect(colourUses(colors.action)).toBe(2);
   });
 });
 

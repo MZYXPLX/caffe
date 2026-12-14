@@ -85,7 +85,7 @@ export function WalletList({
       ) : (
         <View style={styles.cards}>
           {cards.map((card, i) => (
-            <Arrive key={card.brand.id} order={i}>
+            <Arrive key={card.brand.id} order={i} testID={`arrive-${i}`}>
               <CardRow card={card} now={now} onPress={() => onOpen(card)} />
             </Arrive>
           ))}

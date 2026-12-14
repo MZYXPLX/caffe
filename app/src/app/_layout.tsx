@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { TextScalePreviewContext } from '../components/ui/textScale';
 import { UpdateNotice } from '../components/UpdateNotice';
@@ -37,7 +38,8 @@ export default function RootLayout() {
       <AuthProvider>
         <CounterProvider>
           <StatusBar style="light" />
-          <View style={styles.app}>
+          {/* Gestures run on the UI thread (D56): every screen sits inside the gesture root. */}
+          <GestureHandlerRootView style={styles.app}>
             <View style={styles.navigator}>
               <Stack
                 screenOptions={{
@@ -47,7 +49,7 @@ export default function RootLayout() {
               />
             </View>
             <UpdateNotice />
-          </View>
+          </GestureHandlerRootView>
           {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}
           <CounterGate />
         </CounterProvider>

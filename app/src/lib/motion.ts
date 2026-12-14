@@ -1,51 +1,109 @@
-// The motion tokens (theme/motion.ts) as React Native `Animated` needs them. Until gesture and
-// animation packages arrive with the next build, everything runs on `Animated` with the native
-// driver, and animates only transform and opacity.
-import { Animated, Easing, type EasingFunction } from 'react-native';
+// The motion kit: the tokens (theme/motion.ts) as Reanimated animations, so every movement runs
+// on the UI thread and can be caught mid-way. Only position, scale and opacity animate.
+//
+// Each animation here is a worklet: it can be started from a gesture on the UI thread or from
+// React. The app decides about reduced motion itself (useReduceMotion), so these never cut on
+// their own; `settleTo` and `arriveTo` take the setting and give the reduced version.
+import {
+  Easing,
+  ReduceMotion,
+  withDelay,
+  withSpring,
+  withTiming,
+  type AnimationCallback,
+  type EasingFunction,
+  type EasingFunctionFactory,
+} from 'react-native-reanimated';
 
-import { curve, duration, springPhysics, springs, type Curve, type SpringName } from '../theme';
+import { curve, duration, FLICK_SPEED, springPhysics, springs, type SpringName } from '../theme';
 
-const bezier = ([x1, y1, x2, y2]: Curve) => Easing.bezier(x1, y1, x2, y2);
+/** The easing curves, for `withTiming`. */
+export const easing: Record<keyof typeof curve | 'linear', EasingFunction | EasingFunctionFactory> =
+  {
+    out: Easing.bezier(...curve.out),
+    inOut: Easing.bezier(...curve.inOut),
+    in: Easing.bezier(...curve.in),
+    linear: Easing.linear,
+  };
 
-/** The easing curves as functions. */
-export const easing: Record<keyof typeof curve | 'linear', EasingFunction> = {
-  out: bezier(curve.out),
-  inOut: bezier(curve.inOut),
-  in: bezier(curve.in),
-  linear: Easing.linear,
+/** The easing curves as plain functions of progress, 0 to 1. */
+export const ease: Record<keyof typeof curve | 'linear', (t: number) => number> = {
+  out: Easing.bezierFn(...curve.out),
+  inOut: Easing.bezierFn(...curve.inOut),
+  in: Easing.bezierFn(...curve.in),
+  linear: (t: number) => {
+    'worklet';
+    return t;
+  },
 };
 
-/** `Animated.spring` settings for a named spring, on the native driver. */
-export function springTo(
-  value: Animated.Value,
-  toValue: number,
-  name: SpringName,
-): Animated.CompositeAnimation {
-  return Animated.spring(value, {
-    toValue,
-    ...springPhysics(springs[name]),
-    useNativeDriver: true,
-  });
+/** What `withSpring` takes for a named spring, starting at a speed in points a second. */
+export function springConfig(name: SpringName, velocity = 0) {
+  'worklet';
+  return { ...springPhysics(springs[name]), velocity, reduceMotion: ReduceMotion.Never };
 }
 
-/** A timed change on the native driver. */
+/** A named spring to `to`, carrying the speed the finger left it with. */
+export function springTo(to: number, name: SpringName, velocity = 0) {
+  'worklet';
+  return withSpring(to, springConfig(name, velocity));
+}
+
+/**
+ * A timed change, ease out unless said otherwise, after an optional delay. `onDone` is a worklet
+ * told whether the change finished or was interrupted.
+ */
 export function timeTo(
-  value: Animated.Value,
-  toValue: number,
+  to: number,
   ms: number,
-  ease: EasingFunction = easing.out,
+  curveFn: EasingFunction | EasingFunctionFactory = easing.out,
   delay = 0,
-): Animated.CompositeAnimation {
-  return Animated.timing(value, {
-    toValue,
-    duration: ms,
-    easing: ease,
-    delay,
-    useNativeDriver: true,
-  });
+  onDone?: AnimationCallback,
+) {
+  'worklet';
+  const timing = withTiming(
+    to,
+    { duration: ms, easing: curveFn, reduceMotion: ReduceMotion.Never },
+    onDone,
+  );
+  return delay > 0 ? withDelay(delay, timing, ReduceMotion.Never) : timing;
 }
 
-/** The reduced-motion change: a 120 ms fade, or a cut. */
-export function fadeTo(value: Animated.Value, toValue: number): Animated.CompositeAnimation {
-  return timeTo(value, toValue, duration.fast, easing.out);
+/** The reduced-motion change, and every fade: 120 ms, ease out. */
+export function fadeTo(to: number) {
+  'worklet';
+  return timeTo(to, duration.fast, easing.out);
+}
+
+/**
+ * Something moving to where it settles: on its spring, or a cut when the phone asks for less
+ * motion (canvas Motion, "Reduced motion": no spring and no momentum).
+ */
+export function settleTo(to: number, name: SpringName, reduced: boolean, velocity = 0) {
+  'worklet';
+  return reduced ? to : springTo(to, name, velocity);
+}
+
+/** Something arriving: on its spring, or a 120 ms fade when the phone asks for less motion. */
+export function arriveTo(to: number, name: SpringName, reduced: boolean, delay = 0) {
+  'worklet';
+  if (reduced) return fadeTo(to);
+  const spring = springTo(to, name);
+  return delay > 0 ? withDelay(delay, spring, ReduceMotion.Never) : spring;
+}
+
+/**
+ * How far something moves when dragged `over` past its end: a share of the finger, at most `max`
+ * either way (canvas Motion, "rubber band").
+ */
+export function stretch(over: number, share: number, max = Infinity): number {
+  'worklet';
+  const moved = over * share;
+  return Math.max(-max, Math.min(max, moved));
+}
+
+/** Whether a release was a flick: faster than 500 points a second, either way. */
+export function isFlick(velocity: number): boolean {
+  'worklet';
+  return Math.abs(velocity) > FLICK_SPEED;
 }

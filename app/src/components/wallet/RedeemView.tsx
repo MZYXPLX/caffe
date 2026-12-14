@@ -5,10 +5,11 @@ import { X } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import type { RedeemPass } from '../../data';
+import { useBrightScreen } from '../../lib/brightness';
 import type { PassWindow } from '../../lib/usePassWindow';
 import { expiryNotice, isChain, redeemNote } from '../../lib/wallet';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
-import { ChangingCode, ExpiredCode } from '../checkIn/PassCode';
+import { BrightLine, ChangingCode, ExpiredCode } from '../checkIn/PassCode';
 import { FormScreen } from '../FormScreen';
 import { Body, Button, formatSeconds, Heading, Icon, PressableScale, Text } from '../ui';
 import { ExpiryLine } from './parts';
@@ -36,6 +37,8 @@ export function RedeemView({
   const { card, reward } = pass;
   const { expired, window } = clock;
   const notice = expiryNotice(new Date(reward.expiresAt), now);
+  // Brighter while a live code shows, as on the check-in pass (7a).
+  const bright = useBrightScreen(!expired);
 
   return (
     <FormScreen
@@ -44,7 +47,9 @@ export function RedeemView({
         <>
           {expired ? (
             <Button label="Show a new code" onPress={clock.renew} testID="redeem-new-code" />
-          ) : null}
+          ) : (
+            <BrightLine bright={bright} />
+          )}
           <Button
             variant="secondary"
             size="compact"
