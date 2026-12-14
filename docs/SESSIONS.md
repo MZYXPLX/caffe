@@ -9,11 +9,10 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
-
 ## 14 Dec 2026 · Claude Code · PM (handover 2)
 Changed: S0 done and merged (PR #13): `expo-updates`, a `preview` channel, `npm run publish:preview`, `docs/PREVIEWS.md`, and the sign-in code countdown; the owner passed all seven phone checks. Designer PRs merged: #14 (sign-in countdown states), #16 (coffee cup punch slots, D53) and #17 (cups 3 across); spec sign-in copy matched; "Punch cards" rules added to CLAUDE.md. Sign-in screens moved from S4 to the start of S1. S1 (draft PR #15, branch `s1-customer-screens`, Sonnet): step 1 (data layer in `app/src/data/`, sign-in 1a to 1d with countdown states, `/preview` page, floating café, welcome animation, `PunchCups` and `MiniPunchRow` cups) and step 2 (tab bar, Home 2 and 2b) accepted on the phone. Step 3 (Explore map) was stopped by the owner: last pushed commit `280c8aa`, its data layer left uncommitted in the worker's worktree.
 Decided: D53 coffee cup slots, D54 Sidequest for later (listed under "Later" in MILESTONES.md); one new session per major task and a warning when the PM session gets long (both in CLAUDE.md, PM sessions).
-Next: Owner's go-ahead to resume S1 at step 3 (Explore map), then steps 4 to 7 (café sheet and page, list and search, check-in, Wallet and rewards; board names are in STATUS and the S1 row). Then S2 in a new session from the M4 branch (PR #11). PM know-how:
+Next: Owner's go-ahead to resume S1 at step 3 (Explore map), then steps 4 to 7 (café sheet and page, list and search, check-in, Wallet and rewards; boards 4a to 4f, 5a to 5c, 7a to 7c and 8a to 8d, titles in `design/canvas/canvas.json`). Then S2 in a new session from the M4 branch (PR #11). PM know-how:
 - The owner opens new screens from the Preview page: tap the grey status lines at the bottom of Home. Workers publish with `npm run publish:preview -- "<step>"` from `app/`; the script refuses an update the installed build cannot run.
 - No new native packages during S1, so no reinstall: the map uses `PanResponder`, not Gesture Handler or Reanimated. S2 needs `expo-camera` (already in PR #11), so S2 starts with one new preview build; add any other native packages planned (location, gestures) to that same build so the owner reinstalls once.
 - Android CI takes about 25 minutes: check it once, never poll. Admin CI fails if `admin/src/lib/authErrors.ts` no longer matches the app's copy.
