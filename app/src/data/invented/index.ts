@@ -3,6 +3,7 @@
 import type { DataSource } from '../source';
 import type { CounterInvite } from '../types';
 import { groveCoffee } from './cafes';
+import { inventedHome } from './home';
 
 /** The id of the invented invite, as the preview page opens it. M5 gets real ones from a link. */
 export const INVENTED_INVITE_ID = 'grove';
@@ -20,4 +21,5 @@ const counterInvite: CounterInvite = {
 
 export const inventedSource: DataSource = {
   counterInvite: async (id) => (id === counterInvite.id ? counterInvite : null),
+  home: async (scenario) => inventedHome(scenario, new Date()),
 };

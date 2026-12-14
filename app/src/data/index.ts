@@ -5,12 +5,24 @@ import { useCallback } from 'react';
 import { getAppEnv } from '../lib/appEnv';
 import { inventedSource } from './invented';
 import { emptySource, type DataSource } from './source';
-import type { CounterInvite } from './types';
+import type { CounterInvite, Home, HomeScenario } from './types';
 import { useData, type Loaded } from './useData';
 
 export { INVENTED_INVITE_ID } from './invented';
 export type { DataSource } from './source';
-export type { Cafe, CounterInvite, PunchCard } from './types';
+export { CHECK_IN_RADIUS_METRES } from './types';
+export type {
+  Cafe,
+  Challenge,
+  ChallengeSuggestion,
+  CounterInvite,
+  Home,
+  HomeScenario,
+  NextEvent,
+  PunchCard,
+  ReadyReward,
+  Season,
+} from './types';
 export type { Loaded } from './useData';
 
 /**
@@ -27,5 +39,11 @@ export function useCounterInvite(id: string | undefined): Loaded<CounterInvite |
     () => (id ? dataSource().counterInvite(id) : Promise.resolve(null)),
     [id],
   );
+  return useData(load);
+}
+
+/** What Home shows; null where there is no data (production, until the server source). */
+export function useHome(scenario: HomeScenario): Loaded<Home | null> {
+  const load = useCallback(() => dataSource().home(scenario), [scenario]);
   return useData(load);
 }

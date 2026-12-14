@@ -153,6 +153,8 @@ export const punchCup = {
 export const communityMarkSize = {
   map: 32,
   list: 40,
+  /** On Home, beside the next event. */
+  card: 44,
   page: 72,
 } as const;
 
@@ -191,3 +193,22 @@ export const hut = {
  * break mid-word. Section titles and body text still scale fully.
  */
 export const HEADING_MAX_FONT_SCALE = 1.5;
+
+/** Home (canvas 2 and 2b). */
+export const home = {
+  /** Initials circle and the tile behind the reward icon. */
+  avatar: 40,
+  /** A punch card tile in the row of cards. It widens with large text, up to 150%. */
+  cardTileWidth: 176,
+  cardTileMinHeight: 132,
+  cardTileHut: 48,
+  maxTileScale: 1.5,
+  progressHeight: 8,
+  /** The narrowest a column of words gets before it takes its own line. */
+  textColumn: 160,
+  /** The same beside an XP chip: wider, so long words are not cut in two. */
+  titleColumn: 200,
+  /** The dot on the bell: 8 across inside a 2 ring of bg. */
+  bellDot: 12,
+  diamond: 9,
+} as const;

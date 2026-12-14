@@ -1,85 +1,314 @@
+// S1 step 2: Home in each state (canvas 2 and 2b), where each part of it leads, and the dates it
+// writes.
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
-import HomeScreen from '../src/app/index';
-import { AuthProvider } from '../src/lib/auth';
+import HomeScreen from '../src/app/(tabs)/index';
+import * as invented from '../src/data/invented/home';
 import { getAppEnv } from '../src/lib/appEnv';
-import { checkServer, type TypedSupabaseClient } from '../src/lib/supabase';
-import { fakeSession, fakeSupabase } from '../testing/fakeSupabase';
-import { colors } from '../src/theme/colors';
+import { clock, daysLeftText, greeting, longDay, startsText } from '../src/lib/dates';
+import { checkServer } from '../src/lib/supabase';
+import { borderWidth, colors, home } from '../src/theme';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 jest.mock('../src/lib/supabase', () => ({ checkServer: jest.fn() }));
-const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
-
-function renderHome(client: TypedSupabaseClient | null = null) {
-  return render(
-    <AuthProvider client={client}>
-      <HomeScreen />
-    </AuthProvider>,
-  );
-}
+const mockRouter = { navigate: jest.fn(), push: jest.fn() };
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+let mockWindow = { width: 360, height: 780, scale: 3, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockWindow,
+}));
 
 const mockGetAppEnv = jest.mocked(getAppEnv);
-const mockCheckServer = jest.mocked(checkServer);
+const hidden = { includeHiddenElements: true };
 
-describe('Placeholder home screen', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockGetAppEnv.mockReturnValue('dev');
-    mockCheckServer.mockResolvedValue('reachable');
+/** The day the canvas draws: Thursday 29 October, in the evening. */
+const BOARD_NOW = new Date(2026, 9, 29, 20, 0);
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: BOARD_NOW });
+  jest.clearAllMocks();
+  mockParams = {};
+  mockWindow = { width: 360, height: 780, scale: 3, fontScale: 1 };
+  mockGetAppEnv.mockReturnValue('dev');
+  jest.mocked(checkServer).mockResolvedValue('reachable');
+});
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+async function renderHome(preview?: string) {
+  mockParams = preview ? { preview } : {};
+  await render(<HomeScreen />);
+  await screen.findByRole('button', { name: 'Profile' });
+}
+
+const styleOf = (element: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(element.props.style as never) as Record<string, unknown>;
+const header = (name: string) => screen.queryByRole('header', { name });
+const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const wentTo = () => mockRouter.navigate.mock.calls.at(-1)?.[0];
+
+describe('2 Home, a returning customer', () => {
+  it('greets by time of day, with initials, area and today', async () => {
+    await renderHome();
+    expect(screen.getByRole('header', { name: 'Evening, Ayesha.' })).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · Thursday 29 Oct')).toBeOnTheScreen();
+    expect(screen.getByText('AR')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Notifications, 2 new' })).toBeOnTheScreen();
   });
 
-  it('shows the app name in the text colour', async () => {
+  it('offers check-in at the café in reach, as the one primary button', async () => {
     await renderHome();
-    const title = screen.getByText('Caffe');
-    expect(title).toHaveStyle({ color: colors.text });
+    expect(screen.getByText('You are at Grove Coffee')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Check in at Grove' })).toHaveStyle({
+      backgroundColor: colors.action,
+    });
   });
 
-  it('shows the environment and a reachable server in the muted colour', async () => {
+  it('shows the reward with a pink border, and no other Home card has one', async () => {
     await renderHome();
-    const line = await screen.findByText('dev · server reachable');
-    expect(line).toHaveStyle({ color: colors.textMuted });
+    const reward = screen.getByTestId('home-reward');
+    expect(screen.getByText('1 free drink at Lantern')).toBeOnTheScreen();
+    expect(screen.getByText('9 min walk · show your code at the counter')).toBeOnTheScreen();
+    expect(styleOf(reward)).toMatchObject({
+      borderWidth: borderWidth.hairline,
+      borderColor: colors.pink,
+    });
+    for (const id of ['home-event', 'home-challenge', 'home-season']) {
+      expect(styleOf(screen.getByTestId(id)).borderWidth).toBeUndefined();
+    }
+    for (const card of screen.getAllByTestId('home-card')) {
+      expect(styleOf(card).borderWidth).toBeUndefined();
+    }
+  });
+
+  it('shows the next event with the community mark', async () => {
+    await renderHome();
+    expect(screen.getByText('October read, open discussion')).toBeOnTheScreen();
+    expect(screen.getByText('Margin Notes · Juniper · tonight 9 pm')).toBeOnTheScreen();
+    expect(screen.getByText('MN', hidden)).toBeOnTheScreen();
+  });
+
+  it('shows the cards with their cups, and how many there are', async () => {
+    await renderHome();
+    expect(screen.getAllByTestId('home-card')).toHaveLength(4);
+    expect(
+      screen.getByRole('button', {
+        name: 'Grove Coffee, Gulberg III, 4 of 6 punches, 2 more for your reward',
+      }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Lantern, Gulberg III, Card full, reward ready' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'All 4 cards' })).toBeOnTheScreen();
+  });
+
+  it('shows the challenge and the season in lime', async () => {
+    await renderHome();
+    expect(screen.getByText('+150 XP')).toHaveStyle({ color: colors.lime });
+    expect(styleOf(screen.getByTestId('challenge-progress'))).toMatchObject({
+      width: '60%',
+      backgroundColor: colors.lime,
+    });
+    expect(screen.getByText('3 of 5 neighbourhoods')).toBeOnTheScreen();
+    expect(screen.getByText('Ends 31 Oct')).toBeOnTheScreen();
+    expect(header('October leaderboard')).toBeOnTheScreen();
+    expect(screen.getByText('#47')).toHaveStyle({ color: colors.lime });
+    expect(screen.getByText('890 XP in Lahore')).toBeOnTheScreen();
+    expect(screen.getByText('30 XP behind #46 · 2 days left')).toHaveStyle({ color: colors.lime });
+  });
+
+  it('leads each part to its place', async () => {
+    await renderHome();
+    const goes: [() => Promise<unknown>, string][] = [
+      [() => press('Check in at Grove'), '/check-in'],
+      [() => fireEvent.press(screen.getByTestId('home-reward')), '/wallet'],
+      [() => fireEvent.press(screen.getByTestId('home-event')), '/communities'],
+      [() => fireEvent.press(screen.getAllByTestId('home-card')[2]!), '/wallet'],
+      [() => press('All 4 cards'), '/wallet'],
+      [() => fireEvent.press(screen.getByTestId('home-challenge')), '/leaderboard'],
+      [() => press('All 3'), '/leaderboard'],
+      [() => fireEvent.press(screen.getByTestId('home-season')), '/leaderboard'],
+      [() => press('Profile'), '/profile'],
+      [() => press(/^Notifications/), '/notifications'],
+    ];
+    for (const [tap, path] of goes) {
+      await tap();
+      expect(wentTo()).toBe(path);
+    }
+    expect(mockRouter.navigate).toHaveBeenCalledTimes(goes.length);
+  });
+
+  it('widens the card tiles with large text, up to half as much again', async () => {
+    await renderHome();
+    expect(styleOf(screen.getAllByTestId('home-card')[0]!).width).toBe(home.cardTileWidth);
+    await screen.unmount();
+    mockWindow = { ...mockWindow, fontScale: 2 };
+    await renderHome();
+    expect(styleOf(screen.getAllByTestId('home-card')[0]!).width).toBe(home.cardTileWidth * 1.5);
+  });
+
+  it('uses the narrow gutter at 360 wide', async () => {
+    await renderHome();
+    expect(screen.getByTestId('home').props.contentContainerStyle).toEqual(
+      expect.arrayContaining([expect.objectContaining({ paddingHorizontal: 16 })]),
+    );
+  });
+});
+
+describe('2b Home, the first day', () => {
+  it('shows one card, the way to the first reward, one challenge and the leaderboard', async () => {
+    await renderHome('firstDay');
+    expect(screen.getByRole('header', { name: 'Evening, Hira.' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('bell-dot')).toBeNull();
+    expect(
+      screen.getByText('Ordering another drink? Check in and it adds a punch.'),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByTestId('home-card')).toHaveLength(1);
+    expect(screen.getByText('Gulberg III · joined today')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^All/ })).toBeNull();
+    expect(screen.getByTestId('home-first-reward')).toHaveTextContent(
+      'Your first reward is 5 punches away at Grove Coffee.',
+    );
+    expect(screen.getByText('5 punches away')).toHaveStyle({ color: colors.pink });
+    expect(header('A challenge to start')).toBeOnTheScreen();
+    expect(screen.getByText('Try 3 partner cafés this month')).toBeOnTheScreen();
+    expect(screen.getByText('+100 XP')).toHaveStyle({ color: colors.lime });
+    expect(
+      screen.getByText('Check in once more to join the October leaderboard.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('has no rewards, event or challenge under way', async () => {
+    await renderHome('firstDay');
+    for (const title of ['Rewards ready', 'Your next event', 'Challenges']) {
+      expect(header(title)).toBeNull();
+    }
+  });
+
+  it('starts the challenge and joins the board from the leaderboard', async () => {
+    await renderHome('firstDay');
+    await press('Start');
+    expect(wentTo()).toBe('/leaderboard');
+    await fireEvent.press(screen.getByTestId('home-season'));
+    expect(wentTo()).toBe('/leaderboard');
+  });
+});
+
+describe('Home away from any café', () => {
+  it('has no check-in, and everything else stays', async () => {
+    await renderHome('away');
+    expect(screen.queryByTestId('home-check-in')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Check in/ })).toBeNull();
+    expect(screen.queryByText(/You are at/)).toBeNull();
+    expect(header('Rewards ready')).toBeOnTheScreen();
+    expect(header('Your cards')).toBeOnTheScreen();
+  });
+
+  it.each([
+    [150, true],
+    [151, false],
+  ])('offers check-in at %i m: %s', async (distanceMetres, offered) => {
+    const data = invented.inventedHome('returning', BOARD_NOW);
+    jest
+      .spyOn(invented, 'inventedHome')
+      .mockReturnValue({ ...data, nearby: { ...data.nearby!, distanceMetres } });
+    await renderHome();
+    expect(screen.queryByTestId('home-check-in') !== null).toBe(offered);
+  });
+
+  it('leaves out every section that has nothing to show', async () => {
+    const data = invented.inventedHome('returning', BOARD_NOW);
+    jest.spyOn(invented, 'inventedHome').mockReturnValue({
+      ...data,
+      nearby: null,
+      rewards: [],
+      nextEvent: null,
+      cards: [],
+      firstReward: null,
+      challenge: null,
+      challengeCount: 0,
+      suggestion: null,
+      season: null,
+    });
+    await renderHome();
+    expect(screen.getAllByRole('header')).toHaveLength(1);
+  });
+});
+
+describe('Home outside dev and staging', () => {
+  beforeEach(() => mockGetAppEnv.mockReturnValue('prod'));
+
+  it('shows nothing invented and no status lines', async () => {
+    await renderHome('firstDay');
+    expect(screen.getByRole('header', { name: 'Evening.' })).toBeOnTheScreen();
+    expect(screen.getByText('Thursday 29 Oct')).toBeOnTheScreen();
+    expect(screen.queryByText(/Ayesha|Hira|Grove|Lantern|XP/)).toBeNull();
+    expect(screen.queryByTestId('env-status')).toBeNull();
+    expect(checkServer).not.toHaveBeenCalled();
+    await press('Profile');
+    expect(wentTo()).toBe('/profile');
+  });
+});
+
+describe('Dev and staging status lines', () => {
+  it('shows the environment and server, and opens the preview page', async () => {
+    await renderHome();
+    expect(await screen.findByText('dev · server reachable')).toHaveStyle({
+      color: colors.textMuted,
+    });
+    await fireEvent.press(screen.getByTestId('env-status'));
+    expect(wentTo()).toBe('/preview');
   });
 
   it('says when the server did not answer', async () => {
     mockGetAppEnv.mockReturnValue('staging');
-    mockCheckServer.mockResolvedValue('unreachable');
+    jest.mocked(checkServer).mockResolvedValue('unreachable');
     await renderHome();
     expect(await screen.findByText('staging · server not reachable')).toBeOnTheScreen();
   });
+});
 
-  it('shows nothing extra in production', async () => {
-    mockGetAppEnv.mockReturnValue('prod');
-    await renderHome();
-    expect(screen.getByText('Caffe')).toBeOnTheScreen();
-    expect(screen.queryByText(/server/)).toBeNull();
-    expect(mockCheckServer).not.toHaveBeenCalled();
+describe('dates', () => {
+  const at = (hour: number, day = 29, minute = 0) => new Date(2026, 9, day, hour, minute);
+
+  it('greets morning, afternoon and evening', () => {
+    expect([4, 5, 11, 12, 16, 17, 23].map((hour) => greeting(at(hour)))).toEqual([
+      'Evening',
+      'Morning',
+      'Morning',
+      'Afternoon',
+      'Afternoon',
+      'Evening',
+      'Evening',
+    ]);
   });
 
-  it('opens the preview page from the status lines', async () => {
-    await renderHome();
-    await fireEvent.press(screen.getByTestId('env-status'));
-    expect(mockPush).toHaveBeenCalledWith('/preview');
-  });
-
-  it('has no way to the preview page in production', async () => {
-    mockGetAppEnv.mockReturnValue('prod');
-    await renderHome();
-    expect(screen.queryByTestId('env-status')).toBeNull();
-  });
-
-  it('offers sign-in when signed out (D45)', async () => {
-    await renderHome();
-    await fireEvent.press(screen.getByTestId('home-sign-in'));
-    expect(mockPush).toHaveBeenCalledWith('/sign-in');
-  });
-
-  it('shows the signed-in number and a Profile entry', async () => {
-    const fake = fakeSupabase({ session: fakeSession() });
-    await renderHome(fake.client);
-    expect(await screen.findByTestId('home-phone')).toHaveTextContent('+92 300 0000001');
-    await fireEvent.press(screen.getByTestId('home-profile'));
-    expect(mockPush).toHaveBeenCalledWith('/profile');
+  it('writes days and times as the app does', () => {
+    expect(longDay(at(20))).toBe('Thursday 29 Oct');
+    expect([clock(at(0)), clock(at(12)), clock(at(20, 29, 30))]).toEqual([
+      '12 am',
+      '12 pm',
+      '8:30 pm',
+    ]);
+    expect(startsText(at(21), at(9))).toBe('tonight 9 pm');
+    expect(startsText(at(15), at(9))).toBe('today 3 pm');
+    expect(startsText(at(21, 30), at(22))).toBe('tomorrow 9 pm');
+    expect(startsText(at(17, 31), at(9))).toBe('Saturday 31 Oct, 5 pm');
+    expect(daysLeftText(at(23, 31), at(20))).toBe('2 days left');
+    expect(daysLeftText(at(23, 30), at(20))).toBe('1 day left');
+    expect(daysLeftText(at(23), at(20))).toBe('last day');
   });
 });

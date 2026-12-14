@@ -320,6 +320,21 @@ describe('preview page', () => {
     expect(refused.params.phone).toBe('+923000000002');
   });
 
+  it('goes back to Home in each of its states, not to a second copy', async () => {
+    await render(<PreviewScreen />);
+    const states = [
+      ['2 Home, a returning customer', 'returning'],
+      ['2b Home, the first day', 'firstDay'],
+      ['2 Home, not near a café', 'away'],
+    ];
+    for (const [label, preview] of states) {
+      await fireEvent.press(screen.getByRole('button', { name: label }));
+      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith({ pathname: '/', params: { preview } });
+    }
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Component gallery' })).toBeOnTheScreen();
+  });
+
   it('is not there in production', async () => {
     mockGetAppEnv.mockReturnValue('prod');
     await render(<PreviewScreen />);
