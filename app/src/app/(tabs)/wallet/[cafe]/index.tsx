@@ -27,13 +27,6 @@ export default function CardScreen() {
       card={card}
       now={now}
       onBack={back}
-      // The walk to the café on Explore, as the café sheet's Route shows it (3b).
-      onRoute={() =>
-        router.navigate({
-          pathname: '/explore',
-          params: { route: nearest.id, at: String(Date.now()) },
-        } as unknown as Href)
-      }
       onReward={(reward) => router.push(redeemHref(nearest.id, reward.id, scenario) as Href)}
     />
   );

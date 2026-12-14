@@ -2,7 +2,7 @@
 // full page opens inside the Explore tab, over the map.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Communities from '../src/app/(tabs)/communities';
@@ -96,7 +96,8 @@ describe('a café in the Explore tab', () => {
     expect(within(screen.getByTestId('cafe-sheet')).getByText('Grove Coffee')).toBeOnTheScreen();
   });
 
-  it('goes back to the map showing the route from the page', async () => {
+  it('opens Google Maps from the page, and stays on it', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const view = await renderRouter(app, { initialUrl: '/explore' });
     await act(async () => {});
     await fireEvent(screen.getByTestId('map-area'), 'layout', {
@@ -106,11 +107,13 @@ describe('a café in the Explore tab', () => {
     await fireEvent.press(screen.getByTestId('cafe-sheet-handle'));
     await act(async () => {});
     await fireEvent.press(
-      within(screen.getByTestId('cafe-page')).getByRole('button', { name: 'Route · 4 min walk' }),
+      within(screen.getByTestId('cafe-page')).getByRole('button', {
+        name: 'Route to Grove Coffee, 4 min walk. Opens Google Maps',
+      }),
     );
     await act(async () => {});
-    expect(view.getPathname()).toBe('/explore');
-    expect(screen.getByTestId('route-card')).toBeOnTheScreen();
-    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining('travelmode=walking'));
+    expect(view.getPathname()).toBe('/explore/cafe/grove-coffee');
+    expect(screen.queryByTestId('route-card')).toBeNull();
   });
 });

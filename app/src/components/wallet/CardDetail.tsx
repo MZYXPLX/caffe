@@ -1,12 +1,17 @@
 // A punch card (canvas 8b): the cups and how close the reward is, the café's rule and where its
-// reward is used (D48), the rewards ready, every visit that punched it, and the route to the
-// nearest of its cafés.
+// reward is used (D48), the rewards ready, every visit that punched it, and Route, which opens
+// Google Maps with the walk to the nearest of its cafés (CLAUDE.md, Check-in).
 import { Navigation } from 'lucide-react-native';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CardVisit, WalletCard, WalletReward } from '../../data';
-import { walkText } from '../../lib/cafe';
+import {
+  cardRouteLabel,
+  DIRECTIONS_ERROR,
+  routeSpokenLabel,
+  useWalkingDirections,
+} from '../../lib/directions';
 import {
   brandAreas,
   cardFace,
@@ -17,6 +22,7 @@ import {
   visitTitle,
 } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
+import { ErrorLine } from '../ErrorLine';
 import { Hut } from '../map/Hut';
 import { Arrive, Button, Heading, PunchCups, RewardLine, Text } from '../ui';
 import { ActionBar, BackToWallet, RewardRow } from './parts';
@@ -28,14 +34,12 @@ export function CardDetail({
   card,
   now,
   onBack,
-  onRoute,
   onReward,
 }: {
   /** The card with only its ready rewards. */
   card: WalletCard;
   now: Date;
   onBack: () => void;
-  onRoute: () => void;
   onReward: (reward: WalletReward) => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -44,8 +48,8 @@ export function CardDetail({
   const { brand, slots, rewards } = card;
   const face = cardFace(card);
   const nearest = brand.cafes[0]!;
-  const walk = walkText(card.walkMinutes);
-  const route = [`Route to ${nearest.shortName}`, walk].filter(Boolean).join(' · ');
+  const directions = useWalkingDirections();
+  const { place } = card;
 
   return (
     <View style={styles.screen} testID="card-detail">
@@ -135,9 +139,18 @@ export function CardDetail({
         </View>
       </ScrollView>
 
-      <ActionBar gutter={gutter}>
-        <Button label={route} icon={Navigation} onPress={onRoute} testID="card-route" />
-      </ActionBar>
+      {place ? (
+        <ActionBar gutter={gutter}>
+          {directions.failed ? <ErrorLine text={DIRECTIONS_ERROR} testID="route-error" /> : null}
+          <Button
+            label={cardRouteLabel(nearest.shortName)}
+            accessibilityLabel={routeSpokenLabel(nearest.name, card.walkMinutes)}
+            icon={Navigation}
+            onPress={() => directions.open(place)}
+            testID="card-route"
+          />
+        </ActionBar>
+      ) : null}
     </View>
   );
 }

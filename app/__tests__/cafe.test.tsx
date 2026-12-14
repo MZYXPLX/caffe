@@ -1,7 +1,7 @@
 // S1 step 4: the café rules (the 150 m check-in, "New" under 5 reviews, open, closing soon and
 // closed) and the full café page (canvas 4e).
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 
 import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
 import NotBuiltScreen from '../src/app/not-built';
@@ -22,6 +22,13 @@ import {
   ratingText,
   statusChips,
 } from '../src/lib/cafe';
+import {
+  cardRouteLabel,
+  openWalkingDirections,
+  routeLabel,
+  routeSpokenLabel,
+  walkingDirectionsUrl,
+} from '../src/lib/directions';
 import { colors } from '../src/theme';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
@@ -99,8 +106,35 @@ describe('check in only within 150 m', () => {
 
   it('names the action as the canvas does', () => {
     expect(mainActionLabel('checkIn', cafe())).toBe('Check in at Grove');
-    expect(mainActionLabel('route', cafe())).toBe('Route · 4 min walk');
-    expect(mainActionLabel('route', cafe({ walkMinutes: null }))).toBe('Route');
+    expect(mainActionLabel('route', cafe())).toBe('Route in Google Maps · 4 min');
+    expect(mainActionLabel('route', cafe({ walkMinutes: null }))).toBe('Route in Google Maps');
+  });
+});
+
+describe('Route in Google Maps (CLAUDE.md, Check-in)', () => {
+  it('links to walking directions with only the café’s coordinates', () => {
+    const link = walkingDirectionsUrl({ lat: 31.5102, lon: 74.3456 });
+    expect(link).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=31.510200,74.345600&travelmode=walking',
+    );
+    expect(() => walkingDirectionsUrl({ lat: Number.NaN, lon: 74.3 })).toThrow();
+  });
+
+  it('says where it goes, as the boards do', () => {
+    expect(routeLabel(4)).toBe('Route in Google Maps · 4 min');
+    expect(routeLabel(null)).toBe('Route in Google Maps');
+    expect(cardRouteLabel('Grove')).toBe('Route to Grove in Google Maps');
+    expect(routeSpokenLabel('Grove Coffee', 4)).toBe(
+      'Route to Grove Coffee, 4 min walk. Opens Google Maps',
+    );
+    expect(routeSpokenLabel('Grove Coffee', null)).toBe('Route to Grove Coffee. Opens Google Maps');
+  });
+
+  it('tells the screen when the phone could not open it', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValueOnce(undefined);
+    expect(await openWalkingDirections({ lat: 31.5, lon: 74.3 })).toBe(true);
+    openURL.mockRejectedValueOnce(new Error('No app can open this link'));
+    expect(await openWalkingDirections({ lat: 31.5, lon: 74.3 })).toBe(false);
   });
 });
 
@@ -261,12 +295,20 @@ describe('4e the full café page', () => {
     });
   });
 
-  it('routes from afar: back to the map, showing the walk', async () => {
+  it('routes from afar in Google Maps, staying on the page', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderPage('grove-coffee');
     expect(page().queryByText(/^You are at/)).toBeNull();
-    await press('Route · 4 min walk');
-    expect(mockRouter.back).toHaveBeenCalled();
-    expect(screen.getByTestId('picked')).toHaveTextContent('grove-coffee route false');
+    expect(page().getByText('Route in Google Maps · 4 min')).toBeOnTheScreen();
+    await press('Route to Grove Coffee, 4 min walk. Opens Google Maps');
+    expect(openURL).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=31\.\d{6},74\.\d{6}&travelmode=walking$/,
+      ),
+    );
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    // Nothing is picked to draw a walk on the map.
+    expect(screen.getByTestId('picked')).not.toHaveTextContent(/route/);
   });
 
   it('goes back to the map from the back button', async () => {

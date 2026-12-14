@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native';
 
 import type { MapCafe } from '../../data';
 import { mainActionLabel, statusChips, type MainAction } from '../../lib/cafe';
+import { DIRECTIONS_ERROR, routeSpokenLabel, useWalkingDirections } from '../../lib/directions';
+import { ErrorLine } from '../ErrorLine';
 import { space, type ColorToken } from '../../theme';
 import { Button, Icon, StatusChip, Text } from '../ui';
 
@@ -62,7 +64,9 @@ const ICONS: Record<MainAction, LucideIcon | undefined> = {
 
 /**
  * The screen's one primary button: "Check in" within 150 m of the café, "Route" elsewhere. At a
- * closed café, check-in waits for opening time and the button is off.
+ * closed café, check-in waits for opening time and the button is off. Route opens Google Maps
+ * with the walk here, and says so in the danger colour if it could not; the other actions go to
+ * `onPress`.
  */
 export function MainActionButton({
   action,
@@ -73,14 +77,22 @@ export function MainActionButton({
   cafe: MapCafe;
   onPress: (action: MainAction) => void;
 }) {
+  const directions = useWalkingDirections();
+  const route = action === 'route';
   return (
-    <Button
-      label={mainActionLabel(action, cafe)}
-      icon={ICONS[action]}
-      disabled={action === 'checkInLater'}
-      onPress={() => onPress(action)}
-      testID="cafe-main-action"
-    />
+    <>
+      {route && directions.failed ? (
+        <ErrorLine text={DIRECTIONS_ERROR} testID="route-error" />
+      ) : null}
+      <Button
+        label={mainActionLabel(action, cafe)}
+        accessibilityLabel={route ? routeSpokenLabel(cafe.name, cafe.walkMinutes) : undefined}
+        icon={ICONS[action]}
+        disabled={action === 'checkInLater'}
+        onPress={() => (route ? directions.open(cafe) : onPress(action))}
+        testID="cafe-main-action"
+      />
+    </>
   );
 }
 

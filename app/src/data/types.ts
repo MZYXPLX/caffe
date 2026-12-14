@@ -330,6 +330,8 @@ export type WalletCard = {
   history: CardVisit[];
   /** The walk to the brand's nearest café; null with location off. */
   walkMinutes: number | null;
+  /** Where the brand's nearest café is, for Route to Google Maps; null where it is not known. */
+  place: { lat: number; lon: number } | null;
 };
 
 /** Every punch card the customer holds (canvas 8a). */

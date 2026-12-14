@@ -3,7 +3,7 @@
 // order Wallet shows the cards in, and the four screens. Nothing on the phone redeems a reward:
 // only a barista's scan does (M5).
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, AppState } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Linking } from 'react-native';
 
 import RewardScreen from '../src/app/(tabs)/wallet/[cafe]/reward';
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]/index';
@@ -17,6 +17,7 @@ import {
   lanternModelTown,
   oakline,
 } from '../src/data/invented/cafes';
+import { inventedExplore } from '../src/data/invented/explore';
 import { inventedWallet } from '../src/data/invented/wallet';
 import type { Brand, CardVisit } from '../src/data/types';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -159,7 +160,15 @@ function emptyGrove(): WalletCard {
     rewards: [],
     history: [],
     walkMinutes: 4,
+    place: { lat: 31.5102, lon: 74.3456 },
   };
+}
+
+/** Google Maps walking directions to a café on the map: its coordinates and nothing else. */
+function mapsLink(id: string) {
+  const { lat, lon } = inventedExplore('default').cafes.find((cafe) => cafe.id === id)!;
+  const at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=walking`;
 }
 
 /** The invented wallet's cards, unordered as the data layer returns them. */
@@ -390,6 +399,13 @@ describe('The invented wallet', () => {
     );
   });
 
+  it('knows where each card’s nearest café is, for Route', () => {
+    for (const card of invented()) {
+      const near = inventedExplore('default').cafes.find((c) => c.id === card.brand.cafes[0]!.id)!;
+      expect(card.place).toEqual({ lat: near.lat, lon: near.lon });
+    }
+  });
+
   it('has a card with nothing since it was started at the counter', () => {
     const card = invented().find((c) => c.brand.cafes[0]!.id === ferrow.id)!;
     expect(card.history).toEqual([expect.objectContaining({ joined: true, by: null, punches: 1 })]);
@@ -527,17 +543,43 @@ describe('8b: a card', () => {
     ]);
   });
 
-  it('routes to the café on Explore, and goes back to Wallet', async () => {
+  it('routes to the café in Google Maps, and goes back to Wallet', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await show(CardScreen, { cafe: 'grove-coffee' });
     const route = screen.getByTestId('card-route');
-    expect(route).toHaveAccessibleName('Route to Grove · 4 min walk');
+    expect(within(route).getByText('Route to Grove in Google Maps')).toBeTruthy();
+    expect(route).toHaveAccessibleName('Route to Grove Coffee, 4 min walk. Opens Google Maps');
     await fireEvent.press(route);
-    expect(mockRouter.navigate).toHaveBeenCalledWith({
-      pathname: '/explore',
-      params: { route: 'grove-coffee', at: expect.any(String) },
-    });
+    await pass(0);
+    expect(openURL).toHaveBeenCalledWith(mapsLink('grove-coffee'));
+    // The app's map never draws a route (D57): Explore is not asked to.
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('route-error')).toBeNull();
     await fireEvent.press(screen.getByTestId('back-to-wallet'));
     expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('routes a chain’s card to its nearest café', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await show(CardScreen, { cafe: 'lantern-model-town' });
+    const route = screen.getByTestId('card-route');
+    expect(within(route).getByText('Route to Lantern in Google Maps')).toBeTruthy();
+    await fireEvent.press(route);
+    await pass(0);
+    expect(openURL).toHaveBeenCalledWith(mapsLink('lantern'));
+  });
+
+  it('says so in the danger colour when Google Maps does not open', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No app can open this link'));
+    await show(CardScreen, { cafe: 'grove-coffee' });
+    await fireEvent.press(screen.getByTestId('card-route'));
+    await pass(0);
+    expect(screen.getByText('Google Maps did not open. Try again.')).toHaveStyle({
+      color: colors.danger,
+    });
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
+      'Google Maps did not open. Try again.',
+    );
   });
 
   it('shows a chain’s card from either café, with its reward and where it works', async () => {
