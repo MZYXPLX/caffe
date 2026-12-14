@@ -111,7 +111,6 @@ const SECTIONS: { title: string; note?: string; items: Item[] }[] = [
     note: 'The map is drawn from invented cafés and an invented time, 5 pm. The Events chip does nothing yet: events on the map come with S3.',
     items: [
       exploreState('3a Explore, the map', 'default'),
-      exploreState('3b Explore, the route to Grove', 'route'),
       exploreState('3c Explore, zoomed out', 'clusters'),
       exploreState('3d Explore, nothing open nearby', 'nothingOpen'),
       exploreState('3e Explore, location off', 'locationOff'),

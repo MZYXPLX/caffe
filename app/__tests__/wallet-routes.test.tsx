@@ -1,10 +1,10 @@
 // S1 step 7: Wallet in the real router. A card opens its page inside the Wallet tab, with the
 // list kept under it; a reward opens its page, and its code opens over the whole screen. The café
-// page's "Open my card" and a card's "Route to Grove" cross between the tabs.
+// page's "Open my card" crosses between the tabs; a card's Route opens Google Maps.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Communities from '../src/app/(tabs)/communities';
@@ -85,17 +85,14 @@ describe('Wallet in the app', () => {
     expect(tab('Wallet')).toBeSelected();
   });
 
-  it('routes to the café on Explore from the card', async () => {
+  it('opens Google Maps from the card, and stays on the card', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const view = await renderRouter(app, { initialUrl: '/wallet/grove-coffee' });
     await settle();
     await fireEvent.press(screen.getByTestId('card-route'));
     await settle();
-    expect(view.getPathname()).toBe('/explore');
-    expect(tab('Explore')).toBeSelected();
-    await fireEvent(screen.getByTestId('map-area'), 'layout', {
-      nativeEvent: { layout: { width: 360, height: 560 } },
-    });
-    await settle();
-    expect(screen.getByTestId('route-card')).toBeOnTheScreen();
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining('travelmode=walking'));
+    expect(view.getPathname()).toBe('/wallet/grove-coffee');
+    expect(tab('Wallet')).toBeSelected();
   });
 });

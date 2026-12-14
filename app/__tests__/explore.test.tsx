@@ -1,10 +1,11 @@
 // S1 steps 3 and 4: the Explore screen in each state (canvas 3a to 3e), its filters and buttons,
 // the café sheet over it (4a to 4d and 4f), and the preview page entries that open them.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { BackHandler, Linking } from 'react-native';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
 import PreviewScreen from '../src/app/preview';
+import { inventedExplore } from '../src/data/invented/explore';
 import { getAppEnv } from '../src/lib/appEnv';
 import { colors } from '../src/theme';
 import { colourUses } from '../testing/screenJson';
@@ -60,6 +61,14 @@ async function renderExplore(preview?: string) {
 }
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+/** Route as a screen reader hears it (canvas 4a): it opens Google Maps. */
+const ROUTE = 'Route to Grove Coffee, 4 min walk. Opens Google Maps';
+/** Google Maps walking directions to a café: its coordinates and nothing else. */
+function mapsLink(id: string) {
+  const { lat, lon } = inventedExplore('default').cafes.find((cafe) => cafe.id === id)!;
+  const at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=walking`;
+}
 const hut = (id: string) => screen.queryByTestId(`hut-${id}`);
 
 describe('3a Explore', () => {
@@ -113,33 +122,6 @@ describe('3a Explore', () => {
   });
 });
 
-describe('3b the route to a café', () => {
-  it('shows the walk with a small card, and the filters again', async () => {
-    await renderExplore('route');
-    expect(screen.getByRole('button', { name: /^Grove Coffee.*selected$/ })).toBeSelected();
-    const card = within(screen.getByTestId('route-card'));
-    expect(card.getByText('4 min walk · Open until 6 pm · 6-punch card')).toBeOnTheScreen();
-    expect(card.getByText('Swipe up to get to know this café')).toHaveStyle({ color: colors.pink });
-    expect(screen.getByRole('button', { name: 'Open now' })).toBeOnTheScreen();
-    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
-    expect(screen.queryByTestId('map-card')).toBeNull();
-  });
-
-  it('brings the sheet back from the card', async () => {
-    await renderExplore('route');
-    await press('Open Grove Coffee');
-    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
-    expect(screen.queryByTestId('route-card')).toBeNull();
-  });
-
-  it('clears the selection from the locate button', async () => {
-    await renderExplore('route');
-    await press('Centre on my location');
-    expect(screen.queryByTestId('route-card')).toBeNull();
-    expect(screen.getByTestId('map-card')).toBeOnTheScreen();
-  });
-});
-
 const sheet = () => within(screen.getByTestId('cafe-sheet'));
 const styleOf = (id: string) => screen.getByTestId(id).props.style;
 
@@ -165,7 +147,8 @@ describe('4a the café sheet', () => {
     expect(sheet().getByText('Open until 6 pm')).toHaveStyle({ color: colors.text });
     expect(sheet().getByText('Your card')).toBeOnTheScreen();
     expect(sheet().getByLabelText('4 of 6 punches, 2 more for your reward')).toBeOnTheScreen();
-    expect(sheet().getByRole('button', { name: 'Route · 4 min walk' })).toBeOnTheScreen();
+    expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
+    expect(sheet().getByText('Route in Google Maps · 4 min')).toBeOnTheScreen();
     expect(sheet().queryByText(/^You are at/)).toBeNull();
     expect(sheet().queryByRole('button', { name: /^Check in/ })).toBeNull();
   });
@@ -204,11 +187,25 @@ describe('4a the café sheet', () => {
     });
   });
 
-  it('puts the sheet away to show the route on the map (3b)', async () => {
+  it('opens Google Maps with the walk, and the map draws no route (D57)', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderExplore('selected');
-    await press('Route · 4 min walk');
-    expect(screen.queryByTestId('cafe-sheet')).toBeNull();
-    expect(screen.getByTestId('route-card')).toBeOnTheScreen();
+    await press(ROUTE);
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith(mapsLink('grove-coffee'));
+    expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
+    expect(screen.queryByTestId('route-card')).toBeNull();
+    expect(screen.queryByTestId('route-error')).toBeNull();
+  });
+
+  it('says so in the danger colour when Google Maps does not open', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('No app can open this link'));
+    await renderExplore('selected');
+    await press(ROUTE);
+    await act(async () => {});
+    expect(sheet().getByText('Google Maps did not open. Try again.')).toHaveStyle({
+      color: colors.danger,
+    });
   });
 
   it('goes away with the back button, back to the map', async () => {
@@ -238,7 +235,7 @@ describe('4a the café sheet', () => {
     expect(sheet().getByText('4.6 (128) · #2 in Gulberg')).toBeOnTheScreen();
     await press('Turn on location');
     await act(async () => {});
-    expect(sheet().getByRole('button', { name: 'Route · 4 min walk' })).toBeOnTheScreen();
+    expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
   });
 });
 
@@ -248,7 +245,7 @@ describe('4b to 4d the café sheet, by state', () => {
     expect(sheet().getByLabelText('Closing soon')).toBeOnTheScreen();
     expect(sheet().queryByLabelText('Open')).toBeNull();
     expect(sheet().getByText('Closing at 6 pm, in 25 min')).toHaveStyle({ color: colors.caution });
-    expect(sheet().getByRole('button', { name: 'Route · 4 min walk' })).toBeOnTheScreen();
+    expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
   });
 
   it('4c says when it opens again, muted, with the Closed chip', async () => {
@@ -257,7 +254,7 @@ describe('4b to 4d the café sheet, by state', () => {
     expect(sheet().getByText('Closed now · opens 7:30 am tomorrow')).toHaveStyle({
       color: colors.textMuted,
     });
-    expect(sheet().getByRole('button', { name: 'Route · 4 min walk' })).toBeOnTheScreen();
+    expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
   });
 
   it('4d shows New, not a rank, under 5 reviews', async () => {
@@ -306,7 +303,7 @@ describe('the café sheet with large text', () => {
   it('keeps the main action in view and lets the details scroll', async () => {
     mockWindow = { ...mockWindow, fontScale: 2 };
     await renderExplore('selected');
-    expect(sheet().getByRole('button', { name: 'Route · 4 min walk' })).toBeOnTheScreen();
+    expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
     expect(screen.getByTestId('cafe-sheet')).toHaveStyle({ maxHeight: 420 });
   });
 });
@@ -380,7 +377,6 @@ describe('a production build', () => {
 describe('preview page', () => {
   it.each([
     ['3a Explore, the map', 'default'],
-    ['3b Explore, the route to Grove', 'route'],
     ['3c Explore, zoomed out', 'clusters'],
     ['3d Explore, nothing open nearby', 'nothingOpen'],
     ['3e Explore, location off', 'locationOff'],

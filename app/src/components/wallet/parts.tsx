@@ -153,6 +153,7 @@ const styles = StyleSheet.create({
   },
   action: {
     paddingVertical: space[3],
+    gap: space[2],
     backgroundColor: colors.bg,
     borderTopWidth: borderWidth.hairline,
     borderTopColor: colors.line,

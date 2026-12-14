@@ -1,5 +1,5 @@
 // The full café page (canvas 4e), opened by swiping up the café sheet. Back returns to the map
-// with the café still picked; "Route" returns to it showing the walk (3b).
+// with the café still picked. "Route" opens Google Maps with the walk (MainActionButton).
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -60,8 +60,7 @@ export default function CafeScreen() {
         router.navigate({ pathname: '/check-in', params: { cafe: cafe.id } } as unknown as Href);
         return;
       case 'route':
-        select({ id: cafe.id, show: 'route' });
-        back();
+        // The button opens Google Maps itself; the app's map never draws a route.
         return;
       case 'turnOnLocation':
         setLocationOn(true);

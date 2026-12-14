@@ -3,6 +3,7 @@
 // drawing here, so the rules can be tested on their own.
 // From the types file, not src/data: the invented data uses these rules too.
 import { CHECK_IN_RADIUS_METRES, type MapCafe, type Place } from '../data/types';
+import { routeLabel } from './directions';
 import { isOpen, timeOfDay } from './map/cafes';
 import { toGround } from './map/geo';
 
@@ -91,8 +92,8 @@ export function isHere(position: Place | null, cafe: Place): boolean {
 
 /**
  * The one main action (CLAUDE.md, Check-in): "Check in" only within 150 m of the café, and
- * "Route" elsewhere. At a closed café, check-in waits for opening time. With location off
- * there is no route yet, so the action is to turn it on.
+ * "Route" elsewhere, which opens Google Maps with the walk (lib/directions.ts). At a closed café,
+ * check-in waits for opening time. With location off the action is to turn it on.
  */
 export type MainAction = 'checkIn' | 'checkInLater' | 'route' | 'turnOnLocation';
 
@@ -117,7 +118,7 @@ export function mainActionLabel(
     case 'checkInLater':
       return `Check in opens at ${timeOfDay(cafe.opens)}`;
     case 'route':
-      return cafe.walkMinutes === null ? 'Route' : `Route · ${cafe.walkMinutes} min walk`;
+      return routeLabel(cafe.walkMinutes);
     case 'turnOnLocation':
       return 'Turn on location';
   }

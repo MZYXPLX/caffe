@@ -1,6 +1,6 @@
 // Explore: the isometric night map (canvas 3a to 3e). Tapping a café opens its sheet over the
-// map (4a to 4d and 4f); swiping that up opens the full café page (4e). "Route" puts the sheet
-// away to show the walk on the map, with a small card (3b).
+// map (4a to 4d and 4f); swiping that up opens the full café page (4e). "Route" opens Google Maps
+// with the walk (D57): nothing here starts the map's own route any more.
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -59,8 +59,6 @@ function startOf(state: ExplorePreview): {
     case 'selected':
     case 'page':
       return { scenario: 'default', selection: grove(), filters };
-    case 'route':
-      return { scenario: 'default', selection: grove('route'), filters };
     case 'closingSoon':
     case 'newCafe':
     case 'here':
@@ -75,18 +73,13 @@ function startOf(state: ExplorePreview): {
 }
 
 export default function ExploreScreen() {
-  const { preview, at, route } = useLocalSearchParams<{
-    preview?: string;
-    at?: string;
-    /** A café to show the walk to (3b), as Wallet's "Route to Grove" asks (8b). */
-    route?: string;
-  }>();
+  const { preview, at } = useLocalSearchParams<{ preview?: string; at?: string }>();
   const state = previewExplore(preview);
-  // A state chosen on the preview page, or a route asked for, starts afresh each time.
-  return <ExploreMap key={`${state} ${at ?? ''} ${route ?? ''}`} state={state} routeTo={route} />;
+  // A state chosen on the preview page starts afresh each time.
+  return <ExploreMap key={`${state} ${at ?? ''}`} state={state} />;
 }
 
-function ExploreMap({ state, routeTo }: { state: ExplorePreview; routeTo?: string }) {
+function ExploreMap({ state }: { state: ExplorePreview }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height: windowHeight, fontScale } = useWindowDimensions();
@@ -117,15 +110,6 @@ function ExploreMap({ state, routeTo }: { state: ExplorePreview; routeTo?: strin
   const [moved, setMoved] = useState<Camera | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
   const map = useRef<MapHandle>(null);
-
-  // A route asked for from elsewhere: once the map is drawn, pick the café as the sheet's Route
-  // does, so the map eases to it and the walk draws in.
-  const routed = useRef(false);
-  useEffect(() => {
-    if (!routeTo || routed.current || !data || !view) return;
-    routed.current = true;
-    if (data.cafes.some((cafe) => cafe.id === routeTo)) select({ id: routeTo, show: 'route' });
-  }, [routeTo, data, view, select]);
 
   // The sheet is about 40% of the screen; large text grows it, up to most of the map.
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : windowHeight;
@@ -188,8 +172,6 @@ function ExploreMap({ state, routeTo }: { state: ExplorePreview; routeTo?: strin
     if (!picked) return;
     if (action === 'checkIn') {
       router.navigate({ pathname: '/check-in', params: { cafe: picked.id } } as unknown as Href);
-    } else if (action === 'route') {
-      select({ id: picked.id, show: 'route' });
     } else if (action === 'turnOnLocation') {
       setLocationOn(true);
     }

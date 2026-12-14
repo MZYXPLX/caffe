@@ -27,10 +27,14 @@ function ago(now: Date, days: number, hour: number, minute = 0): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour, minute);
 }
 
-/** The walk to the brand's nearest café, from the Explore map's invented customer. */
-function walkTo(of: Brand): number | null {
+/** The brand's nearest café on the Explore map, with the invented customer's walk to it. */
+function nearest(of: Brand): Pick<WalletCard, 'walkMinutes' | 'place'> {
   const near = of.cafes[0];
-  return inventedExplore('default').cafes.find((c) => c.id === near?.id)?.walkMinutes ?? null;
+  const onMap = inventedExplore('default').cafes.find((c) => c.id === near?.id);
+  return {
+    walkMinutes: onMap?.walkMinutes ?? null,
+    place: onMap ? { lat: onMap.lat, lon: onMap.lon } : null,
+  };
 }
 
 type Terms = { slots: number; item: string; note?: string };
@@ -49,7 +53,7 @@ function replay(of: Brand, terms: Terms, visits: Omit<Visit, 'id'>[]): WalletCar
     joinedAt: first.at.toISOString(),
     rewards: [],
     history: [],
-    walkMinutes: walkTo(of),
+    ...nearest(of),
   };
   return [{ ...first, joined: true }, ...later].reduce(
     (card, visit, i) => punchCard(card, { ...visit, id: `${of.id}-${i + 1}` }),

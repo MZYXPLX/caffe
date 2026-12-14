@@ -20,6 +20,8 @@ export type ButtonProps = {
   disabled?: boolean;
   /** An icon before the label. Destructive buttons should carry one (icon plus words). */
   icon?: LucideIcon;
+  /** What a screen reader says, where it says more than the words on the button. */
+  accessibilityLabel?: string;
   accessibilityHint?: string;
   /** Gallery only: show the pressed or focus look without touching the button. */
   previewState?: PreviewState;
@@ -73,6 +75,7 @@ export function Button({
   size = variant === 'quiet' ? 'compact' : 'regular',
   disabled = false,
   icon,
+  accessibilityLabel,
   accessibilityHint,
   previewState,
   style,
@@ -85,7 +88,7 @@ export function Button({
     <PressableScale
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
