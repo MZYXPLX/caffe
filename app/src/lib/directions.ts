@@ -33,9 +33,12 @@ export async function openWalkingDirections(place: CafePlace): Promise<boolean> 
 /** The card's Route button (canvas 8b): "Route to Grove in Google Maps". */
 export const cardRouteLabel = (shortName: string) => `Route to ${shortName} in Google Maps`;
 
-/** The café sheet's and page's Route button (canvas 4a to 4f): "Route in Google Maps · 4 min". */
+/**
+ * The café sheet's and page's Route button (canvas 4a to 4f): "Route in Google Maps · 4 min".
+ * A no-break space keeps "4 min" together when the button wraps on a narrow phone.
+ */
 export const routeLabel = (walkMinutes: number | null) =>
-  walkMinutes === null ? 'Route in Google Maps' : `Route in Google Maps · ${walkMinutes} min`;
+  walkMinutes === null ? 'Route in Google Maps' : `Route in Google Maps · ${walkMinutes}\u00A0min`;
 
 /** What a screen reader says for Route: "Route to Grove Coffee, 4 min walk. Opens Google Maps". */
 export function routeSpokenLabel(name: string, walkMinutes: number | null): string {

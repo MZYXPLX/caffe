@@ -106,7 +106,7 @@ describe('check in only within 150 m', () => {
 
   it('names the action as the canvas does', () => {
     expect(mainActionLabel('checkIn', cafe())).toBe('Check in at Grove');
-    expect(mainActionLabel('route', cafe())).toBe('Route in Google Maps · 4 min');
+    expect(mainActionLabel('route', cafe())).toBe('Route in Google Maps · 4\u00A0min');
     expect(mainActionLabel('route', cafe({ walkMinutes: null }))).toBe('Route in Google Maps');
   });
 });
@@ -121,7 +121,7 @@ describe('Route in Google Maps (CLAUDE.md, Check-in)', () => {
   });
 
   it('says where it goes, as the boards do', () => {
-    expect(routeLabel(4)).toBe('Route in Google Maps · 4 min');
+    expect(routeLabel(4)).toBe('Route in Google Maps · 4\u00A0min');
     expect(routeLabel(null)).toBe('Route in Google Maps');
     expect(cardRouteLabel('Grove')).toBe('Route to Grove in Google Maps');
     expect(routeSpokenLabel('Grove Coffee', 4)).toBe(
