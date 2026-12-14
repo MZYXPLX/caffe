@@ -267,6 +267,8 @@ Several sessions and people work from this repo, so the record has to stay true.
 ### PM sessions
 
 - **Starting a worker:** give it the cheapest model that can do the task well: Haiku for read-only checks and small edits, Sonnet for most build work (screens, admin pages, tests, wiring existing functions), Opus only for hard server rules (ledgers, transactions, security, auth) or tricky design. Step up only if its work comes back wrong.
+- **One session per task:** every task gets a new worker session: each step of a milestone sent to a worker (from S1 step 4 on), and each design request to Claude Design. Never reuse a finished or paused session for a new task; a new session can start from an old branch. When a worker's task is done, rename its session to end in "(completed)". (Owner, 14 Dec 2026.)
+- **Long PM sessions:** when the PM session gets long enough to risk context rot, tell the owner and offer a handover to a fresh PM session that starts from the repo, after making `docs/STATUS.md` and the `docs/SESSIONS.md` handover entry current.
 - **A task is prompted, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
 - **A decision is made or changed:** update `docs/DECISIONS.md`, and this file or the build spec if a rule changes.
 - **A task passes verification and CI is green:** merge it, then record it in `docs/STATUS.md`.
