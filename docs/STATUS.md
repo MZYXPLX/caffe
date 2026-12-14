@@ -48,7 +48,7 @@ States: prompted, in review, accepted, rejected.
 
 ## Next
 
-1. S1 started 14 Dec 2026 (one Sonnet worker, 7 steps, each sent to the owner's phone as an update). Then S2 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. S1 starts with the sign-in screens (moved from S4, owner, 14 Dec 2026). M4 continues as S2 ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)).
+1. S1 started 14 Dec 2026 (one Sonnet worker, 7 steps, each sent to the owner's phone as an update). Then S2 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. S1 starts with the sign-in screens (moved from S4, owner, 14 Dec 2026). S2 starts a new worker session from the M4 branch ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)), not the paused M4 session (one session per major task, owner 14 Dec); delete the M4 session once S2 has taken its branch.
 2. Owner, during S2: check the 10-minute idle lock on the phone (not yet tried).
 3. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
