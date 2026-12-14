@@ -327,25 +327,16 @@
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "3a Explore: default",
+   "title": "3a Explore: the map scrolls up, nearest café in focus",
    "w": 390,
    "x": 470,
-   "y": 1240
-  },
-  "ExploreClusters.dc.html": {
-   "h": 844,
-   "is_interactive": true,
-   "page": "customer",
-   "title": "3c Explore: zoomed out, clusters",
-   "w": 390,
-   "x": 1410,
    "y": 1240
   },
   "ExploreEvents.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "C1a Explore, Events on: Margin Notes tonight at Juniper, peek sheet",
+   "title": "C1a Explore, Events on: Margin Notes tonight at Juniper. Only host cafés stay on the map",
    "w": 390,
    "x": 0,
    "y": 2880
@@ -381,16 +372,25 @@
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "3e Explore: location off",
+   "title": "3e Explore: location off, best ranked café at the front",
    "w": 390,
    "x": 2350,
+   "y": 1240
+  },
+  "ExploreNarrow.dc.html": {
+   "h": 780,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "3f Explore at 360px wide: three columns",
+   "w": 360,
+   "x": 1410,
    "y": 1240
   },
   "ExploreNothingOpen.dc.html": {
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "3d Explore: nothing open nearby",
+   "title": "3d Explore: Open now on, nothing open. Filtered-out cafés leave the map",
    "w": 390,
    "x": 1880,
    "y": 1240
@@ -399,7 +399,7 @@
    "h": 844,
    "is_interactive": true,
    "page": "customer",
-   "title": "3b Explore: hut selected",
+   "title": "3b Explore: Lantern brought to the front, reward ready. Tap it and the sheet rises to peek (4a)",
    "w": 390,
    "x": 940,
    "y": 1240
@@ -464,7 +464,7 @@
    "y": 2980
   },
   "MapGuide.dc.html": {
-   "h": 2380,
+   "h": 2490,
    "page": "map",
    "title": "How the map behaves",
    "w": 1440,
@@ -488,7 +488,7 @@
    "y": 2980
   },
   "Motion.dc.html": {
-   "h": 7340,
+   "h": 7400,
    "page": "system",
    "title": "Motion",
    "w": 1440,
@@ -1127,9 +1127,9 @@
   "Home.dc.html",
   "Explore.dc.html",
   "ExploreSelected.dc.html",
-  "ExploreClusters.dc.html",
   "ExploreNothingOpen.dc.html",
   "ExploreLocationOff.dc.html",
+  "ExploreNarrow.dc.html",
   "CafeSheet.dc.html",
   "CafeSheetClosingSoon.dc.html",
   "CafeSheetClosed.dc.html",

@@ -81,7 +81,7 @@ There are two ways in.
 - Each code window is accepted once. A repeat scan returns the first result.
 - Max drinks per scan: 20 (per-café setting), so one scan covers a group order. A full card turns into a reward and the rest of the drinks go on a new card.
 - Group orders: the barista either scans the payer for all the drinks, or scans each friend who has the app for their own drinks. There is no in-app shared order.
-- "Check in" is the main action only within 150 m of the café. Elsewhere the main action is "Route".
+- "Check in" is the main action only within 150 m of the café. Elsewhere the main action is "Route", which opens Google Maps with walking directions to the café. The app's own map never draws a route.
 
 ### Rewards
 - Unused rewards expire after 90 days, with a notice 7 days before.
@@ -136,7 +136,7 @@ Every change to punches, rewards, XP or attendance runs in one database transact
 | Part | Choice |
 |---|---|
 | App | React Native with Expo, TypeScript. Customer and staff modes in one app. |
-| Map | React Native Skia drawing an isometric scene from real coordinates. Huts, routes and labels are custom drawing, not map tiles. |
+| Map | React Native Skia drawing an isometric scene from real coordinates. Huts and labels are custom drawing, not map tiles. |
 | Backend | Supabase: Postgres with PostGIS, auth, storage. Server logic in Postgres functions and edge functions. |
 | SMS | WhatsApp Business API first for sign-in codes and counter invite links, with a Pakistani SMS gateway as fallback (D20). Specific providers are chosen in M2. |
 | Push | Expo notifications. |
@@ -173,7 +173,7 @@ The app is dark only in Phase 1: an isometric night map where each café is a gl
 | line | `#384048` | Map grid, dividers, input edges |
 | text | `#F3F5F6` | Main text |
 | text-muted | `#8B96A0` | Secondary text |
-| pink | `#FF7ABF` | Punch cards, rewards, the walking route to a café, and the check-in pass timer. Nothing else. |
+| pink | `#FF7ABF` | Punch cards, rewards and the check-in pass timer. Nothing else. |
 | cyan | `#74E4DF` | Cafés, ratings, ranks, reviews. Nothing else. |
 | lime | `#DAF77F` | XP, leaderboard, challenges. Nothing else. |
 | action | `#962D4F` | Burgundy. The one primary button on a screen (white text) and the staff mode band |
@@ -209,10 +209,11 @@ Pink means you hold a card there, lime means the café counts toward an active c
 
 ### Navigation
 - **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
-- **Explore filters:** Open now, My cards, Events.
+- **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, all huts 96px, nearest at the front. Only the front café is in focus (dashed ring, filled label), with its details in a card above the tab bar; the others sit at 50%. The map shows cafés only: no route, no "You are here" dot. With location off, the best ranked café sits at the front and the rest follow in rank order, with names only. The board works at 360px wide with three columns of cafés in place of four.
+- **Explore filters:** Open now, My cards, Events. Cafés a filter leaves out are not on the map at all; the rest close up in the same order.
 - **Leaderboard switch:** People, Communities, Challenges.
 - **Staff mode** has no tab bar and a burgundy band showing "Staff mode" and the café name.
-- **The café sheet** is a short peek, about 40% of the screen, with the map still visible above it. Swiping up opens the full café page.
+- **The café sheet:** tapping the café in focus, or its card, raises the sheet to a short peek, about 40% of the screen, with the map still visible above it and the café clear of the sheet. Swiping up opens the full café page.
 
 ### Motion (D56)
 The Motion board on the canvas lists every interaction with its token, interruption, haptic and reduced-motion version.
@@ -220,12 +221,12 @@ The Motion board on the canvas lists every interaction with its token, interrupt
 - **Durations:** fast 120 ms, standard 240 ms, slow 400 ms, stagger 80 ms.
 - **Easing:** out `cubic-bezier(0.2, 0, 0, 1)` for arriving, in-out `(0.4, 0, 0.2, 1)` for moving, in `(0.4, 0, 1, 1)` for leaving, linear for time only (the pass timer).
 - **Springs (response, damping ratio):** sheet 0.38 s, 0.9; camera 0.5 s, 1; page 0.36 s, 1; snap (small controls) 0.26 s, 0.92.
-- **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop. Map momentum decays at 0.997 per ms; ends stretch (sheet 0.3, map 0.55 up to 64px).
-- **Set moments:** the route draws in 400 ms ease out; a punch lands at 240 ms per cup, 80 ms apart; XP counts up over 400 ms.
+- **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop, or the map one café. The map moves one café per 96px of finger and settles on the camera spring; ends stretch (sheet 0.3, map 0.35 up to half a row).
+- **Set moments:** a punch lands at 240 ms per cup, 80 ms apart; XP counts up over 400 ms.
 - **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm), warning (refused scan, wrong code, expired pass). None on scrolling, swiping, panning or ordinary taps.
-- **Reduced motion:** cuts and 120 ms fades only; the route appears whole; the pass timer still runs.
+- **Reduced motion:** cuts and 120 ms fades only; the map cuts from café to café; the pass timer still runs.
 - **Never:** confetti, parallax, scroll-triggered animation, cursor effects, or a new accent colour for motion. Staff mode is faster and plainer: no stagger, no overshoot.
-- **Accessibility:** every hut has a spoken label, for example "Grove Coffee, your card, 4 min walk, north-east, open until 6 pm".
+- **Accessibility:** every hut has a spoken label, for example "Grove Coffee, your card, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.
 
 ### Copy
 - **Words:** café, punch card, punches, reward, check in, XP, challenge, season, leaderboard, community, event, going, organiser. Never "points" or "club" in app copy; a community's own name stays as written.

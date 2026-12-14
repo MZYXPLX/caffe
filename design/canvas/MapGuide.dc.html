@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{margin:0;background:#090C10}</style>
 </helmet>
-<div style="width: 1440px; height: 2380px; box-sizing: border-box; padding: 72px 80px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px;">
+<div style="width: 1440px; height: 2490px; box-sizing: border-box; padding: 72px 80px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px;">
   <header style="display: flex; flex-direction: column; gap: 10px; max-width: 900px;">
     <span style="font-size: 14px; color: #8B96A0;">Caffe · map guide</span>
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 56px; line-height: 64px;">How the map behaves</h1>
@@ -21,7 +21,7 @@
   <div style="display: grid; grid-template-columns: 390px 1fr; gap: 56px;">
     <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
       <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048;">
-        <dc-import name="ExploreTest7" hint-size="390px,844px"></dc-import>
+        <dc-import name="Explore" hint-size="390px,844px"></dc-import>
       </div>
       <figcaption style="font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">Explore map, scrolling up.</span> Live: drag down on the map to move up to the next café.</figcaption>
     </figure>
@@ -42,11 +42,11 @@
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">The card</h2>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>The card always shows the café in focus: name, walk time, hours and its place in the order, for example "1 of 10".</li><li>Its accent line follows the hut colour: pink for the punch card ("2 more for your reward", "Reward ready"), lime for a challenge, cyan for the rating.</li><li>Tap the café in focus, or the arrow in the card, to open the café page. Tap any other café to bring it to the front.</li><li>The locate button goes back to the nearest café.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>The card always shows the café in focus: name, walk time, hours and its place in the order, for example "1 of 10".</li><li>Its accent line follows the hut colour: pink for the punch card ("2 more for your reward", "Reward ready"), lime for a challenge, cyan for the rating.</li><li>Tap the café in focus, or its card: the sheet rises to peek with that café. Swipe up for the full café page. Tap any other café to bring it to the front.</li><li>The locate button goes back to the nearest café.</li></ul>
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Only cafés</h2>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>The map shows cafés and nothing else: no route, no "You are here" dot, no street names. It is for choosing a café, not for directions.</li><li>Walk times stay on labels and in the card.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>The map shows cafés and nothing else: no route, no "You are here" dot, no street names. It is for choosing a café, not for directions.</li><li>Walk times stay on labels and in the card. Route, in the sheet, opens Google Maps with walking directions.</li><li>Filters (Open now, My cards, Events) take cafés that do not match off the map; the rest close up in the same order. With nothing left, the card says so.</li><li>Location off: the best ranked café sits at the front and the rest follow in rank order, with names only.</li></ul>
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">For screen readers</h2>
@@ -63,7 +63,7 @@
       <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
         <div style="position: relative; width: 390px; height: 484px; border-radius: 24px; overflow: hidden; border: 1px solid #384048;">
           <div style="position: absolute; left: 0; top: -276px; width: 390px; height: 844px; pointer-events: none;">
-            <dc-import name="ExploreTest7" hint-size="390px,844px"></dc-import>
+            <dc-import name="Explore" hint-size="390px,844px"></dc-import>
           </div>
           <span style="left: 78px; top: 186px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">1</span>
           <span style="left: 64px; top: 282px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">2</span>
@@ -128,7 +128,7 @@
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2380}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2490}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
