@@ -22,7 +22,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
 | M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | step 1 built ([PR #11](https://github.com/MZYXPLX/caffe/pull/11), not merged); paused for S0, continues as S2, Sonnet |
 | S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` ([PR #13](https://github.com/MZYXPLX/caffe/pull/13)) | 14 Dec 2026 | accepted, merged 14 Dec 2026; Sonnet |
-| S1: customer core screens with invented data, in 7 steps (1 data layer and sign-in, 2 tab bar and Home, 3 Explore map, 4 café sheet and page, 5 list and search, 6 check-in, 7 Wallet and rewards) | `s1-customer-screens` | 14 Dec 2026 | prompted (step 1 of 7), Sonnet |
+| S1: customer core screens with invented data, in 7 steps (1 data layer and sign-in, 2 tab bar and Home, 3 Explore map, 4 café sheet and page, 5 list and search, 6 check-in, 7 Wallet and rewards) | `s1-customer-screens` ([PR #15](https://github.com/MZYXPLX/caffe/pull/15)) | 14 Dec 2026 | step 1 accepted by the owner on the phone 14 Dec (sign-in screens, floating café, welcome animation, coffee cups); step 2 prompted; Sonnet |
 
 States: prompted, in review, accepted, rejected.
 
