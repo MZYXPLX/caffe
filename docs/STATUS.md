@@ -22,7 +22,7 @@ Keep this page short and true. Only the PM session edits it; workers log their w
 | M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
 | M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | step 1 built ([PR #11](https://github.com/MZYXPLX/caffe/pull/11), not merged); paused for S0, continues as S2, Sonnet |
 | S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` ([PR #13](https://github.com/MZYXPLX/caffe/pull/13)) | 14 Dec 2026 | accepted, merged 14 Dec 2026; Sonnet |
-| S1: customer core screens with invented data, in 7 steps (1 data layer and sign-in, 2 tab bar and Home, 3 Explore map, 4 café sheet and page, 5 list and search, 6 check-in, 7 Wallet and rewards) | `s1-customer-screens` ([PR #15](https://github.com/MZYXPLX/caffe/pull/15)) | 14 Dec 2026 | steps 1 (sign-in screens, animations, coffee cups) and 2 (tab bar and Home) accepted by the owner on the phone 14 Dec; step 3 (Explore map) stopped by the owner 14 Dec: last pushed commit `280c8aa`, step 3 data layer uncommitted in the worker worktree; waiting for the owner; Sonnet |
+| S1: customer core screens with invented data, in 7 steps (1 data layer and sign-in, 2 tab bar and Home, 3 Explore map, 4 café sheet and page, 5 list and search, 6 check-in, 7 Wallet and rewards) | `s1-customer-screens` ([PR #15](https://github.com/MZYXPLX/caffe/pull/15)) | 14 Dec 2026 | steps 1 (sign-in screens, animations, coffee cups) and 2 (tab bar and Home) accepted by the owner on the phone 14 Dec; step 3 (Explore map) stopped by the owner 14 Dec, then resumed the same day in the same worker session (owner), its last step there; steps 4 to 7 each go to a new session (owner, 14 Dec); Sonnet |
 
 States: prompted, in review, accepted, rejected.
 
@@ -48,7 +48,7 @@ States: prompted, in review, accepted, rejected.
 
 ## Next
 
-1. S1 started 14 Dec 2026 (one Sonnet worker, 7 steps, each sent to the owner's phone as an update). Then S2 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. S1 starts with the sign-in screens (moved from S4, owner, 14 Dec 2026). S2 starts a new worker session from the M4 branch ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)), not the paused M4 session (one session per major task, owner 14 Dec); delete the M4 session once S2 has taken its branch.
+1. S1 started 14 Dec 2026 (7 steps on one branch, each sent to the owner's phone as an update; steps 1 to 3 in the first Sonnet worker, then one new session per step). Then S2 to S5: every remaining screen with invented data, one batch at a time, each checked by the owner on the phone. S1 starts with the sign-in screens (moved from S4, owner, 14 Dec 2026). S2 starts a new worker session from the M4 branch ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)), not the paused M4 session (one session per major task, owner 14 Dec); delete the M4 session once S2 has taken its branch.
 2. Owner, during S2: check the 10-minute idle lock on the phone (not yet tried).
 3. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
