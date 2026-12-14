@@ -133,14 +133,15 @@ export const ScrollMap = forwardRef<ScrollMapHandle, ScrollMapProps>(function Sc
   );
   const firstSlots = useMemo(() => slotsFor(rows, null), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pos = useSharedValue(rows[startRow]?.shown ? firstSlots[startRow]! : 0);
+  const startPos = rows[startRow]?.shown ? firstSlots[startRow]! : 0;
+  const pos = useSharedValue(startPos);
   const frontAt = useSharedValue(front);
   const slots = useSharedValue<number[]>(firstSlots);
   const keeps = useSharedValue<number[]>(keepsOf(rows));
   const shown = useSharedValue<number[]>(keepsOf(rows));
   const lit = useSharedValue<number[]>(rows.map((_, k) => (k === startRow ? 1 : 0)));
   const last = useSharedValue(Math.max(0, shownCount - 1));
-  const target = useSharedValue(pos.value);
+  const target = useSharedValue(startPos);
   const drag = useSharedValue({ start: 0, from: 0, caught: false, moved: false });
   const hintOn = useSharedValue(0);
   const reduced = useSharedValue(reduceMotion);
@@ -373,7 +374,7 @@ function Grid({ width, height, offsetX }: { width: number; height: number; offse
     return parts.join('');
   }, [width, height, offsetX]);
   return (
-    <Svg width={width} height={height + ROW} accessible={false}>
+    <Svg width={width} height={height + ROW}>
       <Path
         d={path}
         fill="none"
@@ -460,7 +461,6 @@ function Row({
           left: tileX - TILE.width / 2 - 1,
           top: GROUND - TILE.above - TILE.height / 2 - 1,
         }}
-        accessible={false}
       >
         <Polygon
           points={`1,${TILE.height / 2 + 1} ${TILE.width / 2 + 1},1 ${TILE.width + 1},${TILE.height / 2 + 1} ${TILE.width / 2 + 1},${TILE.height + 1}`}
@@ -478,7 +478,7 @@ function Row({
           inFocus,
         ]}
       >
-        <Svg width={RING.width} height={RING.height} accessible={false}>
+        <Svg width={RING.width} height={RING.height}>
           <Ellipse
             cx={RING.width / 2}
             cy={RING.height / 2}
