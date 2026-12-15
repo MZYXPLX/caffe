@@ -127,8 +127,8 @@ const SECOND = 1000;
 
 /**
  * The time on the counter's clock, rounded up to the second, so a count of minutes is never one
- * too many. It moves on by itself while `running`, and at
- * once when the clock jumps: what is counted down on screen follows the preview page's clock.
+ * too many. It moves on by itself while `running`, and at once when the clock jumps: what is
+ * counted down on screen follows the preview page's clock.
  */
 export function useCounterNow(running: boolean): number {
   const source = useCounterSource();

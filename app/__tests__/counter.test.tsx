@@ -551,6 +551,27 @@ describe('counter screen', () => {
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
+  it('lets the owner try again when the phone cannot forget its set-up', async () => {
+    const fake = await renderWithCounter(<CounterScreen />, {
+      session: fakeSession(),
+      rpcs: {
+        ...counterRpcs(),
+        is_owner_at: () => ({ data: true }),
+        revoke_counter_device: () => ({ data: null }),
+      },
+    });
+    const forget = jest
+      .spyOn(SecureStore, 'deleteItemAsync')
+      .mockRejectedValueOnce(new Error('keystore'));
+    await fireEvent.press(await screen.findByTestId('counter-confirm-turn-off'));
+    expect(await screen.findByText(counterCopy.other)).toBeOnTheScreen();
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('counter-confirm-turn-off'));
+    expect(await screen.findByText('You turned off counter mode')).toBeOnTheScreen();
+    expect(fake.auth.signOut).toHaveBeenCalled();
+    forget.mockRestore();
+  });
+
   it('keeps counter mode, and the owner signed in, when turning it off fails', async () => {
     const fake = await renderWithCounter(<CounterScreen />, {
       session: fakeSession(),

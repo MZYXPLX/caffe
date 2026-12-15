@@ -200,7 +200,13 @@ export function CounterProvider({ children }: { children: ReactNode }) {
       setEnding(null);
       return result;
     }
-    await source.clearSetUp();
+    try {
+      await source.clearSetUp();
+    } catch {
+      // The phone could not forget its set-up: the owner stays here, and can try again.
+      setEnding(null);
+      return { ok: false as const, kind: 'other' as const };
+    }
     await signOutQuietly();
     keep(source, null);
     setEnding({ config: was, done: true });
