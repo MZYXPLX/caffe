@@ -1,7 +1,17 @@
 import { Minus, Plus } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { borderWidth, colors, opacity, PRESSED_SCALE, radii, space, tapTarget } from '../../theme';
+import {
+  borderWidth,
+  buttonHeight,
+  colors,
+  opacity,
+  PRESSED_SCALE,
+  radii,
+  space,
+  tapTarget,
+} from '../../theme';
+import { haptics } from '../../lib/haptics';
 import { focusRingStyle, useFocusRing } from './focus';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -16,6 +26,8 @@ export type StepperProps = {
   min?: number;
   /** The café's limit per scan. Default 20 (D23). */
   max?: number;
+  /** 'large' is the staff scan result: 64 buttons around a Lora 34/40 number. */
+  size?: 'regular' | 'large';
   /** What is being counted, read out with the value. */
   label?: string;
   /** Words for the buttons, read out by screen readers. */
@@ -27,12 +39,14 @@ export type StepperProps = {
 /**
  * The drinks stepper in staff mode: two 56 buttons around the number, which is 22/28 with
  * tabular figures. Lives in a surface box with a 1px line, radius 24 (canvas Components).
+ * The scan result uses the large size (canvas StaffScanResult).
  */
 export function Stepper({
   value,
   onChange,
   min = 1,
   max = DEFAULT_MAX_DRINKS,
+  size = 'regular',
   label = 'Drinks in this order',
   decreaseLabel = 'One fewer drink',
   increaseLabel = 'One more drink',
@@ -42,6 +56,10 @@ export function Stepper({
   const shown = clamp(value);
   const atMin = shown <= min;
   const atMax = shown >= max;
+  const step = (by: 1 | -1) => {
+    haptics.light();
+    onChange(clamp(shown + by));
+  };
 
   return (
     <View testID={testID} style={styles.box}>
@@ -49,12 +67,13 @@ export function Stepper({
         icon="minus"
         label={decreaseLabel}
         disabled={atMin}
-        onPress={() => onChange(clamp(shown - 1))}
+        large={size === 'large'}
+        onPress={() => step(-1)}
         testID={testID ? `${testID}-less` : undefined}
       />
       {/* The number is also the adjustable control for screen readers: swipe up or down. */}
       <Text
-        variant="stepper"
+        variant={size === 'large' ? 'headline' : 'stepper'}
         tabular
         accessible
         accessibilityRole="adjustable"
@@ -62,8 +81,8 @@ export function Stepper({
         accessibilityValue={{ min, max, now: shown, text: String(shown) }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'increment' && !atMax) onChange(clamp(shown + 1));
-          if (e.nativeEvent.actionName === 'decrement' && !atMin) onChange(clamp(shown - 1));
+          if (e.nativeEvent.actionName === 'increment' && !atMax) step(1);
+          if (e.nativeEvent.actionName === 'decrement' && !atMin) step(-1);
         }}
         accessibilityLiveRegion="polite"
         style={styles.value}
@@ -75,7 +94,8 @@ export function Stepper({
         icon="plus"
         label={increaseLabel}
         disabled={atMax}
-        onPress={() => onChange(clamp(shown + 1))}
+        large={size === 'large'}
+        onPress={() => step(1)}
         testID={testID ? `${testID}-more` : undefined}
       />
     </View>
@@ -86,12 +106,14 @@ function StepButton({
   icon,
   label,
   disabled,
+  large,
   onPress,
   testID,
 }: {
   icon: 'minus' | 'plus';
   label: string;
   disabled: boolean;
+  large: boolean;
   onPress: () => void;
   testID?: string;
 }) {
@@ -107,6 +129,7 @@ function StepButton({
       {...focusHandlers}
       style={({ pressed }) => [
         styles.button,
+        large ? styles.large : null,
         pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
         focused && !disabled ? focusRingStyle({ onBorder: true }) : null,
@@ -138,6 +161,10 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
     backgroundColor: colors.surfaceInner,
+  },
+  large: {
+    width: buttonHeight.staff,
+    height: buttonHeight.staff,
   },
   pressed: {
     transform: [{ scale: PRESSED_SCALE }],

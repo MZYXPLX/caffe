@@ -11,7 +11,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 
-import { borderWidth, colors, radii, sheet, sheetShadow, space, tapTarget } from '../../theme';
+import { colors, radii, sheet, sheetShadow, space, tapTarget } from '../../theme';
 
 export type SheetSnap = 'peek' | 'full';
 
@@ -55,7 +55,7 @@ const useNativeDriver = Platform.OS !== 'web';
 /**
  * Bottom sheet over the map. It fills its parent, which should be the screen or the map area:
  * the peek shows about 40% with the content behind still visible above it; swipe up, or tap
- * the handle, for full. Surface fill, radius 24, a 1px line on top and the one shadow.
+ * the handle, for full. Surface fill, radius 24 and the one shadow. No line on top (D49).
  */
 export function Sheet({
   children,
@@ -178,8 +178,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radii.card,
     borderTopRightRadius: radii.card,
-    borderTopWidth: borderWidth.hairline,
-    borderTopColor: colors.line,
     boxShadow: sheetShadow,
   },
   dragEdge: {

@@ -1,0 +1,613 @@
+// The counter phone on the simulated world (S2, boards 18 to 20): the server's rules, the same
+// screens as on the test server, the two sides of one phone, and what production never has.
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import * as SecureStore from 'expo-secure-store';
+import { Text } from 'react-native';
+
+import CounterScreen from '../src/app/counter';
+import CounterSetupScreen from '../src/app/counter-setup';
+import { WithPreviewBar } from '../src/components/PreviewBar';
+import { SimBanner } from '../src/components/SimBanner';
+import { HINA } from '../src/data/invented';
+import { dataSource } from '../src/data';
+import {
+  BOARD_SECTIONS,
+  currentWorld,
+  flushWorld,
+  loadWorld,
+  nextBanner,
+  ownerAt,
+  phoneSession,
+  pinsAt,
+  PLAYABLE_COUNTERS,
+  playAsCounter,
+  playAsCustomer,
+  setServices,
+  simCounterSource,
+  simSendCode,
+  simVerifyCode,
+  skipAhead,
+  turnOffCounterAsCaffe,
+} from '../src/data/sim';
+import {
+  addCounterDevice,
+  CounterError,
+  counterLock,
+  counterStaff,
+  counterUnlock,
+  liveShift,
+  registerCounterDevice,
+  revokeCounterDevice,
+  SHIFT_MS,
+  startCounter,
+} from '../src/data/sim/rules/counter';
+import { passPayload } from '../src/data/sim/rules/loyalty';
+import { forgetWorldForTests } from '../src/data/sim/store';
+import { windowOf } from '../src/data/sim/time';
+import type { CounterPart } from '../src/data/sim/types';
+import { getAppEnv } from '../src/lib/appEnv';
+import { AuthProvider, useAuth } from '../src/lib/auth';
+import { counterCopy, getCounterConfig } from '../src/lib/counter';
+import { CounterProvider, useCounter } from '../src/lib/counterMode';
+import { BOARD_START, openBoard, punchesOf } from '../testing/world';
+
+jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
+const mockEnv = jest.mocked(getAppEnv);
+
+const mockRouter = {
+  push: jest.fn(),
+  replace: jest.fn(),
+  navigate: jest.fn(),
+  back: jest.fn(),
+  dismissTo: jest.fn(),
+  dismissAll: jest.fn(),
+  canDismiss: jest.fn(() => false),
+  canGoBack: jest.fn(() => true),
+};
+let mockPathname = '/counter';
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  usePathname: () => mockPathname,
+  useLocalSearchParams: () => mockParams,
+}));
+
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+const GROVE = 'grove-coffee';
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const SCAN_HEADING = "Scan the customer's code";
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (SecureStore as unknown as { __reset: () => void }).__reset();
+  forgetWorldForTests();
+  mockEnv.mockReturnValue('staging');
+  mockPathname = '/counter';
+  mockParams = {};
+});
+
+afterEach(async () => {
+  jest.useRealTimers();
+  await flushWorld();
+});
+
+/** Closes the app and opens it again: only what was saved is left. */
+async function restart() {
+  await flushWorld();
+  forgetWorldForTests();
+  await loadWorld();
+}
+
+function Probe() {
+  const { mode } = useCounter();
+  const { status } = useAuth();
+  return <Text testID="probe">{`${mode}, ${status}`}</Text>;
+}
+
+/** The app around the counter, as the root layout has it. */
+const App = ({ children = <CounterScreen /> }: { children?: React.ReactNode }) => (
+  <AuthProvider>
+    <CounterProvider>
+      <WithPreviewBar>{children}</WithPreviewBar>
+      <SimBanner />
+      <Probe />
+    </CounterProvider>
+  </AuthProvider>
+);
+
+async function enterPin(pin: string) {
+  for (const digit of pin) await fireEvent.press(screen.getByTestId(`pin-pad-${digit}`));
+  await act(async () => {});
+}
+
+/** Grove's counter phone with Bilal on shift. */
+async function onShift() {
+  await playAsCounter(GROVE);
+  await render(<App />);
+  await fireEvent.press(await screen.findByText('Bilal Ahmed'));
+  await enterPin('2222');
+  expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
+}
+
+const live = () => currentWorld()!;
+const unlock = (staffId: string, pin: string) =>
+  simCounterSource
+    .rpc('counter_unlock', {
+      p_counter_secret: live().counter.phone!.secret,
+      p_staff_id: staffId,
+      p_pin: pin,
+    })
+    .then(({ data, error }) => data?.[0] ?? error);
+
+// ---------------------------------------------------------------------------
+describe("the server's rules", () => {
+  const start = startCounter(BOARD_START);
+  const { counter, device } = addCounterDevice(start, GROVE, null, BOARD_START);
+  const code = (run: () => unknown) => {
+    try {
+      run();
+    } catch (error) {
+      return error instanceof CounterError ? error.code : error;
+    }
+    return 'no error';
+  };
+  const tries = (from: CounterPart, staffId: string, pins: string[], at = BOARD_START) => {
+    let now = from;
+    const rows = pins.map((pin) => {
+      const made = counterUnlock(now, device.secret, staffId, pin, at);
+      now = made.counter;
+      return made.row;
+    });
+    return { counter: now, rows, last: rows.at(-1)! };
+  };
+
+  it('lists the current staff by name, with the café', () => {
+    expect(counterStaff(counter, device.secret)).toEqual({
+      cafe_name: 'Grove Coffee',
+      staff: [
+        { id: 'bilal', display_name: 'Bilal Ahmed', role: 'barista' },
+        { id: 'hina', display_name: 'Hina Saleem', role: 'owner' },
+        { id: 'sana', display_name: 'Sana Javed', role: 'barista' },
+      ],
+    });
+    expect(code(() => counterStaff(counter, 'not a secret'))).toBe('CF001');
+  });
+
+  it('lets only a current owner of the café set it up or turn it off', () => {
+    expect(code(() => registerCounterDevice(start, 'ayesha', GROVE, BOARD_START))).toBe('42501');
+    expect(code(() => registerCounterDevice(start, null, GROVE, BOARD_START))).toBe('42501');
+    expect(code(() => registerCounterDevice(start, 'hina', 'lantern', BOARD_START))).toBe('42501');
+    expect(registerCounterDevice(start, 'hina', GROVE, BOARD_START).device.secret).toMatch(
+      /^[0-9a-f]{64}$/,
+    );
+    const turnOff = (by: Parameters<typeof revokeCounterDevice>[1], id = device.id) =>
+      revokeCounterDevice(counter, by, id, BOARD_START);
+    expect(code(() => turnOff({ userId: 'ayesha' }))).toBe('42501');
+    expect(code(() => turnOff({ userId: 'hina' }, 'nothing'))).toBe('P0002');
+    expect(code(() => counterStaff(turnOff({ userId: 'hina' }), device.secret))).toBe('CF001');
+    expect(code(() => counterStaff(turnOff('caffe'), device.secret))).toBe('CF001');
+  });
+
+  it('counts wrong PINs down, then blocks that person for 5 minutes', () => {
+    const wrong = tries(counter, 'bilal', ['0000', '0001', '0002', '0003', '0004']);
+    expect(wrong.rows.map((r) => [r.status, r.attempts_left])).toEqual([
+      ['wrong_pin', 4],
+      ['wrong_pin', 3],
+      ['wrong_pin', 2],
+      ['wrong_pin', 1],
+      ['locked', 0],
+    ]);
+    const until = BOARD_START + 5 * MINUTE;
+    expect(Date.parse(wrong.last.locked_until!)).toBe(until);
+    // The right PIN is refused while it lasts, and does not make it longer.
+    const during = tries(wrong.counter, 'bilal', ['2222'], until - 1);
+    expect(during.last).toMatchObject({ status: 'locked', shift_token: null });
+    expect(Date.parse(during.last.locked_until!)).toBe(until);
+    // Nobody else is blocked.
+    expect(tries(wrong.counter, 'sana', ['3333']).last.status).toBe('ok');
+    // After it, the count starts again from five.
+    expect(tries(wrong.counter, 'bilal', ['0000'], until).last).toMatchObject({
+      status: 'wrong_pin',
+      attempts_left: 4,
+    });
+    expect(tries(wrong.counter, 'bilal', ['2222'], until).last.status).toBe('ok');
+  });
+
+  it('forgets wrong PINs after the right one', () => {
+    const { rows } = tries(counter, 'bilal', ['0000', '0000', '2222', '0000']);
+    expect(rows.map((r) => r.attempts_left)).toEqual([4, 3, null, 4]);
+  });
+
+  it('refuses someone with no PIN, no longer on the staff, or of another café', () => {
+    const noPin = {
+      ...counter,
+      staff: { ...counter.staff, bilal: { ...counter.staff.bilal!, pin: null } },
+    };
+    expect(tries(noPin, 'bilal', ['2222']).last.status).toBe('no_pin');
+    expect(code(() => tries(counter, 'hamza', ['2222']))).toBe('CF002');
+    expect(code(() => tries(counter, 'mahnoor', ['4444']))).toBe('CF002');
+  });
+
+  it('keeps one open shift on a phone, for at most 12 hours', () => {
+    const first = tries(counter, 'bilal', ['2222']);
+    const second = tries(first.counter, 'sana', ['3333']);
+    const token = second.last.shift_token!;
+    expect(code(() => liveShift(second.counter, first.last.shift_token!, BOARD_START))).toBe(
+      'CF003',
+    );
+    expect(liveShift(second.counter, token, BOARD_START + SHIFT_MS - 1).staffId).toBe('sana');
+    expect(code(() => liveShift(second.counter, token, BOARD_START + SHIFT_MS))).toBe('CF003');
+
+    const locked = counterLock(second.counter, token);
+    expect(locked.ended).toBe(true);
+    expect(code(() => liveShift(locked.counter, token, BOARD_START))).toBe('CF003');
+    expect(counterLock(locked.counter, token).ended).toBe(false);
+    const off = revokeCounterDevice(second.counter, 'caffe', device.id, BOARD_START);
+    expect(code(() => liveShift(off, token, BOARD_START))).toBe('CF003');
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('the counter screens on the world', () => {
+  it('opens a shift with the PIN listed on the preview page', async () => {
+    await playAsCounter(GROVE);
+    expect(pinsAt(live(), GROVE)).toEqual([
+      'Hina Saleem 1111',
+      'Bilal Ahmed 2222',
+      'Sana Javed 3333',
+    ]);
+    await render(<App />);
+    expect(await screen.findByText('Bilal Ahmed')).toBeOnTheScreen();
+    expect(screen.getByText('Staff mode · Grove Coffee')).toBeOnTheScreen();
+    expect(screen.queryByText('Hamza Iqbal')).toBeNull();
+    const names = screen
+      .getAllByRole('button')
+      .map((b) => b.props.testID as string | undefined)
+      .filter((id) => id?.startsWith('counter-name-'));
+    expect(names).toEqual(['counter-name-hina', 'counter-name-bilal', 'counter-name-sana']);
+
+    await fireEvent.press(screen.getByText('Bilal Ahmed'));
+    await enterPin('1111');
+    expect(await screen.findByText(counterCopy.wrongPin(4))).toBeOnTheScreen();
+    await enterPin('2222');
+    expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
+    expect(live().counter.shifts).toMatchObject([{ staffId: 'bilal', cafeId: GROVE }]);
+    // Nothing of the world's counter is in the keystore entry of a real one.
+    expect(await getCounterConfig()).toBeNull();
+  });
+
+  it('keeps a block from 5 wrong PINs through a restart, for that person only', async () => {
+    await playAsCounter(GROVE);
+    for (const pin of ['0000', '0001', '0002', '0003', '0004']) await unlock('bilal', pin);
+    await restart();
+    expect(await unlock('bilal', '2222')).toMatchObject({ status: 'locked' });
+    expect(await unlock('sana', '3333')).toMatchObject({ status: 'ok' });
+
+    await render(<App />);
+    await fireEvent.press(await screen.findByText('Bilal Ahmed'));
+    await enterPin('2222');
+    expect(await screen.findByTestId('counter-pin-blocked')).toBeOnTheScreen();
+    // The clock on the preview page moves the block on as well.
+    await act(() => skipAhead(5 * MINUTE));
+    expect(screen.queryByTestId('counter-pin-blocked')).toBeNull();
+    await enterPin('2222');
+    expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
+  });
+
+  it('locks an open shift when the clock moves on 10 minutes', async () => {
+    await onShift();
+    await act(() => skipAhead(9 * MINUTE));
+    expect(screen.getByText(SCAN_HEADING)).toBeOnTheScreen();
+    await act(() => skipAhead(10 * MINUTE));
+    expect(await screen.findByText(counterCopy.idle)).toBeOnTheScreen();
+    expect(live().counter.shifts).toEqual([]);
+  });
+
+  it('ends an open shift when the clock moves on a day: its 12 hours are up', async () => {
+    await onShift();
+    const { token } = live().counter.shifts[0]!;
+    await act(() => skipAhead(DAY));
+    expect(await screen.findByText(counterCopy.shiftEnded)).toBeOnTheScreen();
+    expect(screen.queryByText(counterCopy.idle)).toBeNull();
+    const scan = await simCounterSource.rpc('staff_scan', { p_shift_token: token, p_payload: '' });
+    expect(scan.error?.code).toBe('CF003');
+  });
+
+  it('starts locked after a restart, with nothing of the shift left on the phone', async () => {
+    await onShift();
+    await screen.unmount();
+    await restart();
+    await render(<App />);
+    expect(await screen.findByText('Tap your name')).toBeOnTheScreen();
+    expect(screen.queryByText(SCAN_HEADING)).toBeNull();
+  });
+
+  it('tells the phone when the Caffe team turned it off', async () => {
+    await playAsCounter(GROVE);
+    await turnOffCounterAsCaffe();
+    await render(<App />);
+    expect(await screen.findByText('This phone is no longer the counter')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('counter-revoked-continue'));
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('off, signedOut'));
+    expect(live().counter.phone).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('both sides on one phone', () => {
+  /** Signs a number in on the side that is showing, with the code it was sent. */
+  async function signIn(phone: string) {
+    expect(await simSendCode(phone)).toMatchObject({ ok: true });
+    const text = live().inbox.messages.at(-1)!.text;
+    expect(await simVerifyCode(phone, /^\d{6}/.exec(text)![0])).toEqual({ ok: true });
+  }
+
+  it('keeps each side its own sign-in through a restart', async () => {
+    await loadWorld();
+    await playAsCustomer('ayesha');
+    const ayeshas = live().auth.session!;
+    await playAsCounter(GROVE);
+    expect(phoneSession(live())).toBeNull();
+    await signIn(HINA.phone);
+
+    await restart();
+    expect(live().settings.side).toBe('counter');
+    expect(phoneSession(live())?.userId).toBe('hina');
+    expect(live().auth.session).toEqual(ayeshas);
+    await playAsCustomer('ayesha');
+    expect(phoneSession(live())).toEqual(ayeshas);
+    // Ayesha's pass still works: the owner's sign-in took nothing from that phone.
+    expect(live().auth.devices.find((d) => d.id === ayeshas.deviceId)?.revokedAt).toBeNull();
+    await playAsCounter(GROVE);
+    expect(phoneSession(live())?.userId).toBe('hina');
+  });
+
+  it('keeps a shift open while a customer is played, and the counter phone the same', async () => {
+    await onShift();
+    const { phone, shifts } = live().counter;
+    await act(() => playAsCustomer('ayesha'));
+    expect(screen.getByTestId('probe')).toHaveTextContent('off, signedIn');
+    expect(screen.queryByTestId('counter')).toBeNull();
+    await act(() => skipAhead(5 * MINUTE));
+    await act(() => playAsCounter(GROVE));
+    expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
+    expect(live().counter.phone).toEqual(phone);
+    expect(live().counter.shifts).toEqual(shifts);
+
+    // Ten minutes after the last touch on the counter it locks, whichever side shows.
+    await act(() => playAsCustomer('ayesha'));
+    await act(() => skipAhead(5 * MINUTE));
+    expect(live().counter.shifts).toEqual([]);
+    await act(() => playAsCounter(GROVE));
+    expect(await screen.findByText(counterCopy.idle)).toBeOnTheScreen();
+  });
+
+  it('holds what a customer is sent until their side shows', async () => {
+    await loadWorld();
+    await playAsCustomer('ayesha');
+    while (nextBanner(live())) await bannerGone();
+    await onShift();
+    const device = live().auth.devices.find((d) => d.id === live().auth.session!.deviceId)!;
+    const result = await act(() =>
+      simCounterSource.rpc('staff_record_visit', {
+        p_shift_token: live().counter.shifts[0]!.token,
+        p_payload: passPayload(device, windowOf(simCounterSource.now())),
+        p_drinks: 1,
+      }),
+    );
+    expect(result.data).toMatchObject({ status: 'recorded', punches_added: 1 });
+    expect(punchesOf(live(), 'ayesha', 'grove')).toBe(5);
+    expect(screen.queryByTestId('sim-banner')).toBeNull();
+
+    await act(() => playAsCustomer('ayesha'));
+    const banner = await screen.findByTestId('sim-banner');
+    expect(within(banner).getByText('Caffe')).toBeOnTheScreen();
+  });
+
+  it('shows a sign-in code only on the side that asked for it', async () => {
+    await loadWorld();
+    await playAsCounter(GROVE);
+    while (nextBanner(live())) await bannerGone();
+    await simSendCode(HINA.phone);
+    expect(nextBanner(live())).toMatchObject({ kind: 'message', text: /verification code/ });
+    await playAsCustomer('ayesha');
+    const onCustomers = nextBanner(live());
+    expect(onCustomers?.text ?? '').not.toMatch(/verification code/);
+  });
+
+  it('keeps the simulated barista away while the owner is at the counter', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    await loadWorld();
+    await playAsCustomer('ayesha');
+    await playAsCounter(GROVE);
+    const seen = jest.fn();
+    const stop = dataSource().watchCheckIns(GROVE, seen);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000);
+    });
+    expect(seen).not.toHaveBeenCalled();
+    expect(punchesOf(live(), 'ayesha', 'grove')).toBe(4);
+    stop();
+    // And back at it when the customer is played again, and shows the pass.
+    await playAsCustomer('ayesha');
+    const again = dataSource().watchCheckIns(GROVE, seen);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000);
+    });
+    again();
+    expect(punchesOf(live(), 'ayesha', 'grove')).toBe(5);
+  });
+
+  it("turns an owner's own phone into the counter, and signs them out of it", async () => {
+    mockPathname = '/counter-setup';
+    await loadWorld();
+    await playAsCustomer('hina');
+    await render(
+      <App>
+        <CounterSetupScreen />
+      </App>,
+    );
+    expect(await screen.findByText('Set up as the counter for Grove Coffee')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('counter-setup-confirm-button'));
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('on, signedOut'));
+    expect(live().counter.phone).toMatchObject({ cafeId: GROVE, cafeName: 'Grove Coffee' });
+    expect(live().counter.devices.at(-1)).toMatchObject({ createdBy: 'hina', revokedAt: null });
+    expect(live().auth.session).toBeNull();
+  });
+
+  it('lets an owner turn the counter off, and leaves an ordinary phone, signed out', async () => {
+    await playAsCounter(GROVE);
+    await signIn(HINA.phone);
+    await render(<App />);
+    await fireEvent.press(await screen.findByTestId('counter-confirm-turn-off'));
+    expect(await screen.findByText('You turned off counter mode')).toBeOnTheScreen();
+    expect(screen.getByTestId('probe')).toHaveTextContent('ended, signedOut');
+    await fireEvent.press(screen.getByTestId('counter-ended-home'));
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('off, signedOut'));
+    const { counter, settings, auth } = live();
+    expect(counter.phone).toBeNull();
+    expect(counter.session).toBeNull();
+    expect(counter.devices.every((d) => d.revokedAt !== null)).toBe(true);
+    expect(settings.side).toBe('customer');
+    expect(auth.session).toBeNull();
+  });
+
+  it('refuses a customer who signs in to turn it off', async () => {
+    await playAsCounter(GROVE);
+    const ayesha = live().auth.accounts.find((a) => a.id === 'ayesha')!;
+    await signIn(ayesha.phone);
+    await render(<App />);
+    expect(await screen.findByText('This account cannot turn off counter mode.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('counter-keep'));
+    expect(await screen.findByText('Tap your name')).toBeOnTheScreen();
+    expect(screen.getByTestId('probe')).toHaveTextContent('on, signedOut');
+    expect(live().counter.session).toBeNull();
+  });
+
+  it('puts the simulated counter down when the services change to the test server', async () => {
+    await playAsCounter(GROVE);
+    await setServices('server');
+    expect(live().settings.side).toBe('customer');
+    expect(live().counter.phone).not.toBeNull();
+  });
+
+  it('has an owner with a number to sign in with at Grove, and PINs at every counter', async () => {
+    await loadWorld();
+    expect(ownerAt(live(), GROVE)).toEqual({ name: 'Hina Saleem', phone: HINA.phone });
+    expect(PLAYABLE_COUNTERS.map((c) => c.cafeName)).toContain('Grove Coffee');
+    for (const { cafeId } of PLAYABLE_COUNTERS) {
+      expect(pinsAt(live(), cafeId).length).toBeGreaterThan(0);
+      for (const line of pinsAt(live(), cafeId)) expect(line).toMatch(/ \d{4}$/);
+    }
+  });
+
+  /** Marks the oldest waiting banner item as shown, as its timer does. */
+  async function bannerGone() {
+    const item = nextBanner(live())!;
+    const { markShown } = jest.requireActual<typeof import('../src/data/sim')>('../src/data/sim');
+    markShown({ kind: item.kind, id: item.id });
+  }
+});
+
+// ---------------------------------------------------------------------------
+describe('the way back to the preview page', () => {
+  it('is under every counter screen and the sign-in over it, and not on an ordinary phone', async () => {
+    await playAsCounter(GROVE);
+    await render(<App />);
+    expect(await screen.findByText('Tap your name')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('preview-bar-open'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/preview');
+    mockPathname = '/sign-in';
+    await screen.rerender(<App />);
+    expect(screen.getByTestId('preview-bar')).toBeOnTheScreen();
+    mockPathname = '/preview';
+    await screen.rerender(<App />);
+    expect(screen.queryByTestId('preview-bar')).toBeNull();
+    mockPathname = '/';
+    await act(() => playAsCustomer('ayesha'));
+    expect(screen.queryByTestId('preview-bar')).toBeNull();
+  });
+
+  it('does not exist in a production build, which never gets the world either', async () => {
+    mockEnv.mockReturnValue('prod');
+    const { saveCounterConfig } =
+      jest.requireActual<typeof import('../src/lib/counter')>('../src/lib/counter');
+    await saveCounterConfig({ deviceId: 'd', secret: 's', cafeId: 'c', cafeName: 'Larkspur' });
+    mockParams = { staff: 'bilal', pin: '2222', preview: 'turnOff' };
+    await render(<App />);
+    // A real counter phone: the server's source, here with no server to answer.
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('on, signedOut'));
+    expect(screen.getByText('Tap your name')).toBeOnTheScreen();
+    expect(screen.queryByTestId('preview-bar')).toBeNull();
+    expect(currentWorld()).toBeNull();
+    const { data } = await simCounterSource
+      .rpc('counter_staff', { p_counter_secret: 's' })
+      .catch(() => ({ data: 'refused' }));
+    expect(data).toBe('refused');
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('the boards on the preview page', () => {
+  const EXPECTED: Record<string, string | RegExp> = {
+    '18 Counter set-up': 'Set up as the counter for Grove Coffee',
+    '19a Counter, tap your name': 'Bilal Ahmed',
+    '19a Counter, locked after 10 minutes': 'Locked after 10 minutes without use.',
+    '19a Counter, no staff yet': 'No staff yet. The Caffe team adds staff and sets their PINs.',
+    '19b Counter, enter your PIN': 'PIN for Bilal Ahmed',
+    '19b Counter, wrong PIN': 'Wrong PIN. 3 tries left before a 5-minute lock.',
+    '19b Counter, too many wrong PINs': 'Too many wrong PINs. Try again in 4 minutes.',
+    '19b Counter, no PIN set': 'No PIN is set for you yet. Ask the Caffe team to set one.',
+    '19c Counter, shift ended': 'Shift ended.',
+    '20a Counter mode, sign in as an owner': /^Only an owner of Grove Coffee can turn off/,
+    '20a Counter mode, turn it off': /^This phone stops being the counter for Grove Coffee/,
+    '20a Counter mode, not an owner': 'This account cannot turn off counter mode.',
+    '20b Counter mode turned off elsewhere': 'This phone is no longer the counter',
+  };
+  const section = BOARD_SECTIONS.find((s) => s.title === 'Staff and counter')!;
+
+  it('open their own way once: not after a shift, nor when the world starts again', async () => {
+    mockParams = (await openBoard('19b Counter, wrong PIN')).params!;
+    await render(<App />);
+    expect(await screen.findByText(counterCopy.wrongPin(3))).toBeOnTheScreen();
+    await enterPin('2222');
+    expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
+    await act(() => skipAhead(10 * MINUTE));
+    expect(await screen.findByText('Tap your name')).toBeOnTheScreen();
+    expect(live().counter.staff.bilal?.failures).toBe(0);
+
+    // The old screen is still under the preview page while the next board sets its world.
+    mockParams = (await act(() => openBoard('19a Counter, locked after 10 minutes'))).params!;
+    await screen.rerender(<App />);
+    expect(await screen.findByText(counterCopy.idle)).toBeOnTheScreen();
+    const next = await act(() => openBoard('19a Counter, no staff yet'));
+    await act(async () => {});
+    mockParams = next.params!;
+    await screen.rerender(<App />);
+    expect(await screen.findByText(/^No staff yet/)).toBeOnTheScreen();
+    expect(screen.queryByText(counterCopy.idle)).toBeNull();
+  });
+
+  it('are all checked here', () => {
+    // Boards 18 to 20. The staff boards after them are checked in staff-world.
+    const labels = section.boards.map((b) => b.label).filter((l) => /^(18|19|20)/.test(l));
+    expect(labels).toEqual(Object.keys(EXPECTED));
+  });
+
+  it.each(Object.entries(EXPECTED))('%s', async (label, words) => {
+    // Something left over from before: a board starts the world again.
+    await playAsCounter('lantern');
+    const route = await openBoard(label);
+    mockPathname = route.pathname;
+    mockParams = route.params ?? {};
+    await render(
+      <App>{route.pathname === '/counter' ? <CounterScreen /> : <CounterSetupScreen />}</App>,
+    );
+    expect(await screen.findByText(words)).toBeOnTheScreen();
+  });
+});

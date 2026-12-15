@@ -34,6 +34,11 @@ export type FakeOptions = {
   ownedCafes?: { cafe_id: string; cafes: { name: string } | null }[];
   /** Answers for named RPCs, such as counter_staff or counter_unlock. */
   rpcs?: Record<string, (args: Record<string, unknown>) => RpcAnswer | Promise<RpcAnswer>>;
+  /**
+   * Answers for named edge functions. An error with a code is the function's own JSON error, as
+   * supabase-js wraps one; with an empty code the request never reached it.
+   */
+  functions?: Record<string, (body: Record<string, unknown>) => RpcAnswer | Promise<RpcAnswer>>;
 };
 
 export type RpcAnswer = { data?: unknown; error?: { code?: string; message?: string } | null };
@@ -86,6 +91,13 @@ export function fakeSupabase(options: FakeOptions = {}) {
     return { data: null, error: null };
   });
 
+  const invoke = jest.fn(async (name: string, { body }: { body: Record<string, unknown> }) => {
+    const { data = null, error = null } = (await options.functions?.[name]?.(body)) ?? {};
+    if (!error) return { data, error: null };
+    const kind = error.code ? 'FunctionsHttpError' : 'FunctionsFetchError';
+    return { data: null, error: { name: kind, context: { json: async () => ({ error }) } } };
+  });
+
   const updates: unknown[] = [];
   const from = jest.fn((table: string) => {
     if (table === 'cafe_staff') {
@@ -112,6 +124,6 @@ export function fakeSupabase(options: FakeOptions = {}) {
     return builder;
   });
 
-  const client = { auth, rpc, from } as unknown as TypedSupabaseClient;
-  return { client, auth, rpc, from, updates, emit };
+  const client = { auth, rpc, from, functions: { invoke } } as unknown as TypedSupabaseClient;
+  return { client, auth, rpc, invoke, from, updates, emit };
 }

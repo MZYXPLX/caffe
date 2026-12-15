@@ -1,27 +1,47 @@
-// Set up this phone as a café's counter (D44). An owner, signed in with their own number,
-// confirms the café; the phone is registered, the owner is signed out, and the phone opens in
-// counter mode from then on.
+// Set up this phone as a café's counter (D44, canvas 18). An owner, signed in with their own
+// number, confirms the café; the phone is registered, the owner is signed out, and the phone opens
+// in counter mode from then on.
 import { useRouter, type Href } from 'expo-router';
-import { Check } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { Check, Smartphone } from 'lucide-react-native';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { CounterPage, IconTile } from '../components/counter/CounterPage';
 import { ErrorLine } from '../components/ErrorLine';
-import { FormScreen } from '../components/FormScreen';
 import { SignInGate } from '../components/SignInGate';
 import { Body, Button, Heading, Icon, Text } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { fetchOwnedCafes, type OwnedCafe } from '../lib/counter';
+import type { OwnedCafe } from '../lib/counter';
 import { useCounter } from '../lib/counterMode';
 import { borderWidth, colors, radii, space, tapTarget } from '../theme';
 
 const SETUP_FAILED = 'Could not set up the counter. Check your connection and try again.';
 
+type Cafes = { status: 'loading' } | { status: 'ready'; cafes: OwnedCafe[] } | { status: 'error' };
+
 export default function CounterSetupScreen() {
   const router = useRouter();
-  const { setUp } = useCounter();
+  const { status, userId } = useAuth();
+  const { source, setUp } = useCounter();
+  const [cafes, setCafes] = useState<Cafes>({ status: 'loading' });
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [loadKey, setLoadKey] = useState(0);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!source || !userId) return;
+    let active = true;
+    source.ownedCafes(userId).then(
+      (list) => active && setCafes({ status: 'ready', cafes: list }),
+      () => active && setCafes({ status: 'error' }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [source, userId, loadKey]);
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
 
   async function onSetUp(cafe: OwnedCafe) {
     setWorking(true);
@@ -34,71 +54,34 @@ export default function CounterSetupScreen() {
     }
   }
 
-  return (
-    <FormScreen
+  const page = (children: ReactNode, footer?: ReactNode) => (
+    <CounterPage
       testID="counter-setup"
       title="Counter phone"
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
+      onBack={working ? undefined : back}
+      footer={footer}
     >
-      {working ? (
-        // Shown while the owner is signed out, so the sign-in card never flashes.
-        <View style={styles.loading}>
-          <ActivityIndicator color={colors.text} accessibilityLabel="Setting up the counter" />
-          <Body small color="textMuted">
-            Setting up the counter
-          </Body>
-        </View>
-      ) : (
-        <SignInGate
-          title="Sign in as the café owner"
-          body="Only a café owner can set up the counter phone."
-          next="/counter-setup"
-        >
-          <SetupBody error={error} onSetUp={onSetUp} />
-        </SignInGate>
-      )}
-    </FormScreen>
+      {children}
+    </CounterPage>
   );
-}
 
-type Cafes = { status: 'loading' } | { status: 'ready'; cafes: OwnedCafe[] } | { status: 'error' };
-
-function SetupBody({
-  error,
-  onSetUp,
-}: {
-  error: string | null;
-  onSetUp: (cafe: OwnedCafe) => void;
-}) {
-  const { client, userId } = useAuth();
-  const [cafes, setCafes] = useState<Cafes>({ status: 'loading' });
-  const [chosenId, setChosenId] = useState<string | null>(null);
-  const [loadKey, setLoadKey] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    const load =
-      client && userId
-        ? fetchOwnedCafes(client, userId)
-        : Promise.reject(new Error('not signed in'));
-    load
-      .then((list) => active && setCafes({ status: 'ready', cafes: list }))
-      .catch(() => active && setCafes({ status: 'error' }));
-    return () => {
-      active = false;
-    };
-  }, [client, userId, loadKey]);
-
-  if (cafes.status === 'loading') {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading your cafés" />
-      </View>
+  // Shown while the owner is signed out too, so the sign-in card never flashes.
+  if (working) return page(<Waiting label="Setting up the counter" shown />);
+  if (status !== 'signedIn') {
+    return page(
+      <SignInGate
+        title="Sign in as the café owner"
+        body="Only a café owner can set up the counter phone."
+        next="/counter-setup"
+      >
+        {null}
+      </SignInGate>,
     );
   }
+  if (cafes.status === 'loading') return page(<Waiting label="Loading your cafés" />);
   if (cafes.status === 'error') {
-    return (
-      <View style={styles.section}>
+    return page(
+      <>
         <ErrorLine text="Could not load your cafés. Check your connection and try again." />
         <Button
           variant="secondary"
@@ -108,31 +91,31 @@ function SetupBody({
             setLoadKey((key) => key + 1);
           }}
         />
-      </View>
+      </>,
     );
   }
-  if (cafes.cafes.length === 0) {
-    return (
+
+  const chosen = cafes.cafes.find((cafe) => cafe.cafeId === chosenId) ?? cafes.cafes[0];
+  if (!chosen) {
+    return page(
       <View style={styles.section} testID="counter-setup-not-owner">
         <Heading level="section">Only a café owner can do this</Heading>
         <Body color="textMuted">
           If you own a café on Caffe, ask the Caffe team to add you as its owner.
         </Body>
-      </View>
+      </View>,
     );
   }
 
-  const chosen = cafes.cafes.find((cafe) => cafe.cafeId === chosenId) ?? cafes.cafes[0];
-  if (!chosen) return null;
-  return (
-    <View style={styles.section} testID="counter-setup-confirm">
-      <View style={styles.heading}>
-        <Heading level="section">Set up this phone as the counter</Heading>
-        <Body color="textMuted">
-          {`Baristas at ${chosen.cafeName} will tap their name and enter their PIN on this phone. You will be signed out here, so owner actions stay on your own phone.`}
-        </Body>
-      </View>
-
+  return page(
+    <>
+      <IconTile icon={Smartphone} />
+      <Heading testID="counter-setup-confirm">
+        {`Set up as the counter for ${chosen.cafeName}`}
+      </Heading>
+      <Body color="textMuted">
+        {`Baristas at ${chosen.cafeName} will tap their name and enter their PIN on this phone. You will be signed out here, so owner actions stay on your own phone.`}
+      </Body>
       {cafes.cafes.length > 1 ? (
         <View style={styles.choices} accessibilityRole="radiogroup">
           {cafes.cafes.map((cafe) => (
@@ -145,19 +128,28 @@ function SetupBody({
           ))}
         </View>
       ) : null}
-
-      <Body small color="textMuted">
-        To turn counter mode off later, sign in on this phone again as an owner, or ask the Caffe
-        team.
-      </Body>
-
+    </>,
+    <>
       {error ? <ErrorLine text={error} testID="counter-setup-error" /> : null}
-
       <Button
         testID="counter-setup-confirm-button"
-        label={`Set up as the counter for ${chosen.cafeName}`}
+        label="Continue"
         onPress={() => onSetUp(chosen)}
       />
+      <Button variant="secondary" label="Back" onPress={back} />
+    </>,
+  );
+}
+
+function Waiting({ label, shown = false }: { label: string; shown?: boolean }) {
+  return (
+    <View style={styles.loading}>
+      <ActivityIndicator color={colors.text} accessibilityLabel={label} />
+      {shown ? (
+        <Body small color="textMuted">
+          {label}
+        </Body>
+      ) : null}
     </View>
   );
 }
@@ -189,9 +181,6 @@ function CafeChoice({
 
 const styles = StyleSheet.create({
   section: {
-    gap: space[5],
-  },
-  heading: {
     gap: space[2],
   },
   loading: {
@@ -203,7 +192,7 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   choice: {
-    minHeight: tapTarget.regular,
+    minHeight: tapTarget.staff,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],

@@ -1,7 +1,16 @@
 import { Delete } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { borderWidth, buttonHeight, colors, PRESSED_SCALE, radii, space } from '../theme';
+import {
+  borderWidth,
+  circle,
+  colors,
+  opacity,
+  PRESSED_SCALE,
+  radii,
+  space,
+  tapTarget,
+} from '../theme';
 import { focusRingStyle, useFocusRing } from './ui/focus';
 import { Icon, Text } from './ui';
 
@@ -21,51 +30,68 @@ const ROWS = [
   ['', '0', 'delete'],
 ] as const;
 
+const DOT = 18;
+
+/** The four dots over the pad, which fill as digits go in. The digits are never shown. */
+export function PinDots({
+  value,
+  label,
+  hidden = false,
+  testID,
+}: {
+  value: string;
+  /** Who the PIN is for, read out with the dots: "PIN for Bilal Ahmed". */
+  label: string;
+  /** Keeps their room but draws nothing: no PIN can be entered now. */
+  hidden?: boolean;
+  testID?: string;
+}) {
+  return (
+    <View
+      style={[styles.dots, hidden ? styles.hidden : null]}
+      accessible={!hidden}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      accessibilityLabel={`${label}, ${value.length} of ${PIN_LENGTH} digits entered`}
+      testID={testID}
+    >
+      {Array.from({ length: PIN_LENGTH }, (_, i) => (
+        <View key={i} style={[styles.dot, i < value.length ? styles.dotFilled : null]} />
+      ))}
+    </View>
+  );
+}
+
 export type PinPadProps = {
   value: string;
   onChange: (next: string) => void;
   disabled?: boolean;
-  /** Who the PIN is for, read out with the dots: "PIN for Bilal". */
-  label: string;
+  /** Drawn faint as well as disabled, while that person is blocked (canvas 19b). */
+  dimmed?: boolean;
   testID?: string;
 };
 
-/**
- * A 4-digit PIN pad for staff mode: four boxes that fill as digits go in, and keys at least
- * 56 tall (64 here, the staff button height). The digits themselves are never shown.
- */
-export function PinPad({ value, onChange, disabled = false, label, testID }: PinPadProps) {
+/** The staff mode number pad (canvas 19b): three columns of keys 56 tall. */
+export function PinPad({ value, onChange, disabled = false, dimmed = false, testID }: PinPadProps) {
   return (
-    <View style={styles.pad} testID={testID}>
-      <View
-        style={styles.boxes}
-        accessible
-        accessibilityLabel={`${label}, ${value.length} of ${PIN_LENGTH} digits entered`}
-        testID={testID ? `${testID}-boxes` : undefined}
-      >
-        {Array.from({ length: PIN_LENGTH }, (_, i) => (
-          <View key={i} style={[styles.box, i < value.length ? styles.boxFilled : null]} />
-        ))}
-      </View>
-      <View style={styles.keys}>
-        {ROWS.map((row, r) => (
-          <View key={r} style={styles.row}>
-            {row.map((key, k) =>
-              key === '' ? (
-                <View key={`spacer-${k}`} style={styles.spacer} />
-              ) : (
-                <PinKey
-                  key={key}
-                  pinKey={key}
-                  disabled={disabled}
-                  onPress={() => onChange(nextPin(value, key))}
-                  testID={testID ? `${testID}-${key}` : undefined}
-                />
-              ),
-            )}
-          </View>
-        ))}
-      </View>
+    <View style={[styles.keys, dimmed ? styles.dimmed : null]} testID={testID}>
+      {ROWS.map((row, r) => (
+        <View key={r} style={styles.row}>
+          {row.map((key, k) =>
+            key === '' ? (
+              <View key={`spacer-${k}`} style={styles.spacer} />
+            ) : (
+              <PinKey
+                key={key}
+                pinKey={key}
+                disabled={disabled || dimmed}
+                onPress={() => onChange(nextPin(value, key))}
+                testID={testID ? `${testID}-${key}` : undefined}
+              />
+            ),
+          )}
+        </View>
+      ))}
     </View>
   );
 }
@@ -95,16 +121,14 @@ function PinKey({
       style={({ pressed }) => [
         styles.key,
         isDelete ? null : styles.digitKey,
-        pressed && !disabled
-          ? { backgroundColor: colors.surfaceInner, transform: [{ scale: PRESSED_SCALE }] }
-          : null,
-        focused && !disabled ? focusRingStyle({ onBorder: !isDelete }) : null,
+        pressed && !disabled ? styles.pressed : null,
+        focused && !disabled ? focusRingStyle() : null,
       ]}
     >
       {isDelete ? (
-        <Icon icon={Delete} color={disabled ? 'textMuted' : 'text'} />
+        <Icon icon={Delete} />
       ) : (
-        <Text variant="stepper" tabular color={disabled ? 'textMuted' : 'text'}>
+        <Text variant="stepper" weight="semibold" tabular>
           {pinKey}
         </Text>
       )}
@@ -113,43 +137,49 @@ function PinKey({
 }
 
 const styles = StyleSheet.create({
-  pad: {
-    gap: space[6],
-  },
-  boxes: {
+  dots: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: space[4],
+    gap: space[5],
+    paddingVertical: space[2],
   },
-  box: {
-    width: 20,
-    height: 20,
-    borderRadius: radii.bar,
-    borderWidth: borderWidth.hairline,
+  hidden: {
+    opacity: 0,
+  },
+  dot: {
+    width: DOT,
+    height: DOT,
+    borderRadius: circle(DOT),
+    borderWidth: borderWidth.strong,
     borderColor: colors.line,
   },
-  boxFilled: {
+  dotFilled: {
     backgroundColor: colors.text,
     borderColor: colors.text,
   },
   keys: {
-    gap: space[3],
+    gap: 10,
+  },
+  dimmed: {
+    opacity: opacity.blocked,
   },
   row: {
     flexDirection: 'row',
-    gap: space[3],
+    gap: 10,
   },
   key: {
     flex: 1,
-    minHeight: buttonHeight.staff,
+    minHeight: tapTarget.staff,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.button,
   },
   digitKey: {
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceInner,
+  },
+  pressed: {
+    backgroundColor: colors.line,
+    transform: [{ scale: PRESSED_SCALE }],
   },
   spacer: {
     flex: 1,

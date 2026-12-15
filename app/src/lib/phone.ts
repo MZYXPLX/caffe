@@ -41,6 +41,12 @@ export function formatPkMobile(raw: string): string {
   return digits.length > head ? `${digits.slice(0, head)} ${digits.slice(head)}` : digits;
 }
 
+/** +923001234567 shown as +92 300 ••• 4567, where the number is not the reader's own. */
+export function maskE164(e164: string): string | null {
+  const match = /^\+92(3\d{2})\d{3}(\d{4})$/.exec(e164);
+  return match ? `+92 ${match[1]} ••• ${match[2]}` : null;
+}
+
 /** +923001234567 shown as +92 300 1234567. Anything else is returned as it came. */
 export function formatE164(e164: string): string {
   const match = /^\+92(3\d{2})(\d{7})$/.exec(e164);

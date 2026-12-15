@@ -243,7 +243,7 @@ All four are called by the counter phone as `anon` with the shift token from `co
 
 | status | Also returns |
 |---|---|
-| `ok` | `customer.display_name` (or "Caffe member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks` |
+| `ok` | `customer.display_name` (or "Caffe member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet) |
 | `invalid_pass` | `reason`: `format` (not a Caffe pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
 | `code_used` | This code was already recorded at another café. |
 | `undone` | This code was a visit here that was undone: ask for the next code. |

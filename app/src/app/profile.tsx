@@ -1,15 +1,28 @@
 // Profile basics (M2b): name, the two privacy switches and sign out. Photo, home area,
 // notifications and account deletion come in M11.
 import { useRouter, type Href } from 'expo-router';
+import { ChevronRight, Smartphone } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { ErrorLine } from '../components/ErrorLine';
 import { FormScreen } from '../components/FormScreen';
 import { SignInGate } from '../components/SignInGate';
-import { Body, Button, Card, Heading, Text, TextField, ToggleRow } from '../components/ui';
+import {
+  Body,
+  Button,
+  Card,
+  Heading,
+  Icon,
+  Label,
+  Text,
+  TextField,
+  ToggleRow,
+} from '../components/ui';
+import { focusRingStyle, useFocusRing } from '../components/ui/focus';
 import { useAuth } from '../lib/auth';
-import { fetchOwnedCafes, type OwnedCafe } from '../lib/counter';
+import type { OwnedCafe } from '../lib/counter';
+import { useCounterSource } from '../lib/counterSource';
 import { formatE164 } from '../lib/phone';
 import {
   cleanDisplayName,
@@ -18,7 +31,7 @@ import {
   type Profile,
   type ProfilePatch,
 } from '../lib/profile';
-import { colors, space } from '../theme';
+import { colors, press, radii, space } from '../theme';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -182,39 +195,53 @@ function ProfileEditor({
   );
 }
 
-/** Owners only: make this phone the café's shared counter phone (D44). */
+/** Owners only: make this phone the café's shared counter phone (D44, canvas 11b). */
 function CounterSetupCard() {
   const router = useRouter();
-  const { client, userId } = useAuth();
+  const { userId } = useAuth();
+  const source = useCounterSource();
+  const { focused, focusHandlers } = useFocusRing();
   const [cafes, setCafes] = useState<OwnedCafe[]>([]);
 
   useEffect(() => {
     let active = true;
-    if (!client || !userId) return;
-    fetchOwnedCafes(client, userId)
+    if (!source || !userId) return;
+    source
+      .ownedCafes(userId)
       .then((list) => active && setCafes(list))
-      // Not an owner, or offline: the card stays hidden.
+      // Not an owner, or offline: the row stays hidden.
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [client, userId]);
+  }, [source, userId]);
 
   if (cafes.length === 0) return null;
   const names = cafes.map((cafe) => cafe.cafeName).join(', ');
   return (
-    <Card bordered style={styles.counterCard} testID="profile-counter">
-      <Heading level="section">Counter phone</Heading>
-      <Body small color="textMuted">
+    <View style={styles.cafe} testID="profile-counter">
+      <Heading level="section">Your café</Heading>
+      <Card bordered style={styles.cafeCard}>
+        <Pressable
+          testID="profile-counter-setup"
+          accessibilityRole="button"
+          onPress={() => router.push('/counter-setup' as Href)}
+          {...focusHandlers}
+          style={({ pressed }) => [
+            styles.cafeRow,
+            pressed ? { opacity: press.opacity } : null,
+            focused ? focusRingStyle() : null,
+          ]}
+        >
+          <Icon icon={Smartphone} size="inline" />
+          <Text style={styles.cafeRowText}>Set up this phone as the counter</Text>
+          <Icon icon={ChevronRight} size="inline" color="textMuted" />
+        </Pressable>
+      </Card>
+      <Label color="textMuted">
         {`You own ${names}. Make this phone the café's shared counter phone: baristas unlock it with their name and PIN.`}
-      </Body>
-      <Button
-        testID="profile-counter-setup"
-        variant="secondary"
-        label="Set up this phone as the counter"
-        onPress={() => router.push('/counter-setup' as Href)}
-      />
-    </Card>
+      </Label>
+    </View>
   );
 }
 
@@ -232,7 +259,21 @@ const styles = StyleSheet.create({
     paddingVertical: space[8],
     alignItems: 'center',
   },
-  counterCard: {
+  cafe: {
+    gap: space[2],
+  },
+  cafeCard: {
+    paddingVertical: 0,
+    paddingHorizontal: space[4],
+  },
+  cafeRow: {
+    minHeight: 60,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: space[3],
+    borderRadius: radii.button,
+  },
+  cafeRowText: {
+    flex: 1,
   },
 });

@@ -5,6 +5,7 @@
 // statuses, so the counter's parsers read both. Nothing here keeps state: each takes the part and
 // the moment, and returns the part as it is after, with the result. Refusals return the part as
 // it was. Punches and XP stay separate currencies throughout.
+import { maskE164 } from '../../../lib/phone';
 import { BRANDS, CITY_CAFES, STAFF, rewardTextOf, type BrandTerms } from '../../invented';
 import { DAY_MS, MINUTE_MS, dayKey, dayStart, seasonKey, windowOf } from '../time';
 import { passCode } from '../totp';
@@ -73,7 +74,7 @@ function cafeOf(cafeId: string) {
 /** private.live_shift: the staff member must work at the shift's café. */
 function liveShift(shift: Shift): { brand: BrandTerms; city: string } {
   const staff = STAFF.find((s) => s.id === shift.staffId);
-  if (!staff || staff.cafeId !== shift.cafeId) {
+  if (!staff || staff.left || staff.cafeId !== shift.cafeId) {
     throw new LoyaltyError('CF003', 'This shift has ended. Unlock the counter again.');
   }
   return { brand: brandOfCafe(shift.cafeId), city: cafeOf(shift.cafeId).city };
@@ -131,7 +132,7 @@ export function customerName(people: People, userId: string): string {
 
 /** private.is_brand_staff: staff of any café of the brand, by their own account. */
 export function isBrandStaff(userId: string, brand: BrandTerms): boolean {
-  return STAFF.some((s) => s.userId === userId && brand.cafeIds.includes(s.cafeId));
+  return STAFF.some((s) => s.userId === userId && !s.left && brand.cafeIds.includes(s.cafeId));
 }
 
 export function cardOf(loyalty: LoyaltyPart, userId: string, brandId: string): SimCard | undefined {
@@ -211,12 +212,6 @@ export function xpDrinksLeft(
   const today = visitsToday(loyalty, userId, cafeId, now);
   if (today.length >= XP_CHECKINS_PER_DAY) return 0;
   return Math.max(0, XP_DRINKS_PER_DAY - drinksCountedToday(loyalty, today));
-}
-
-/** "+92 300 ••• 4567", as the counter shows a number (M4). */
-export function maskPhone(phone: string): string | null {
-  const match = /^\+92(3\d{2})\d{3}(\d{4})$/.exec(phone);
-  return match ? `+92 ${match[1]} ••• ${match[2]}` : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -310,7 +305,7 @@ export function staffScan(
     already_recorded: done !== undefined,
     max_drinks: brand.maxDrinks,
     // What M4's scan result screen adds (staff_scan_preview).
-    phone_masked: phone ? maskPhone(phone) : null,
+    phone_masked: phone ? maskE164(phone) : null,
     member_since: card?.joinedAt ?? null,
     xp_drinks_left: xpDrinksLeft(loyalty, pass.userId, shift.cafeId, now),
     first_visit: liveVisitsAt(loyalty, pass.userId, shift.cafeId).length === 0,

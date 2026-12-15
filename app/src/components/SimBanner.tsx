@@ -1,7 +1,8 @@
 // Dev and staging only (D63): the simulated world's messages and pushes, as a banner over the top
 // of the screen. A sign-in code or a counter invite arrives here as the WhatsApp message would;
-// a push shows to the person signed in; a note says what the simulated counter did. Tapping one
-// with a link opens it. Each shows once, for a few seconds, then the next.
+// a push shows to the person signed in; a note says what the simulated barista did. Tapping one
+// with a link opens it. Each shows once, for a few seconds, then the next. The counter phone shows
+// only a code it asked for: what a customer was sent waits for their side.
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
@@ -17,6 +18,7 @@ import {
   type BannerItem,
   type World,
 } from '../data/sim';
+import { useCounterMode } from '../lib/counterMode';
 import { haptics } from '../lib/haptics';
 import { formatE164 } from '../lib/phone';
 import { borderWidth, colors, radii, screenGutter, space } from '../theme';
@@ -35,6 +37,7 @@ function fromLine(item: BannerItem): string {
 
 export function SimBanner() {
   const on = worldAllowed();
+  const mode = useCounterMode();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -47,7 +50,7 @@ export function SimBanner() {
       const now = currentWorld();
       if (active && now) setWorld(now);
     };
-    const stop = watchWorld(['inbox', 'auth'], read);
+    const stop = watchWorld(['inbox', 'auth', 'settings'], read);
     loadWorld().then(read, () => {});
     return () => {
       active = false;
@@ -55,7 +58,9 @@ export function SimBanner() {
     };
   }, [on]);
 
-  const item = on && world ? nextBanner(world) : null;
+  // A counter phone of the test server, or one just turned off, is no customer's phone either.
+  const shows = mode === 'off' || (mode === 'on' && world?.settings.side === 'counter');
+  const item = on && world && shows ? nextBanner(world) : null;
   const key = item ? `${item.kind} ${item.id}` : null;
 
   useEffect(() => {

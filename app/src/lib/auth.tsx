@@ -14,6 +14,7 @@ import { AppState } from 'react-native';
 import {
   currentWorld,
   loadWorld,
+  phoneSession,
   simCodeSentAt,
   simSendCode,
   simSignOut,
@@ -232,21 +233,34 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
   );
 }
 
+type SimSignIn = { userId: string | null; phone: string | null };
+
+/** Who is signed in on the phone that is showing: a customer's, or the café's counter (S2). */
+function simSignIn(world: World | null): SimSignIn | null {
+  if (!world) return null;
+  const userId = phoneSession(world)?.userId ?? null;
+  return { userId, phone: world.auth.accounts.find((a) => a.id === userId)?.phone ?? null };
+}
+
 /**
  * Sign-in on the simulated world, while `on` (D63): any +92 number works, and the code comes as a
  * WhatsApp message on the in-app banner. Signing in registers the phone; signing out revokes it.
  */
 function useSimAuth(on: boolean): AuthContextValue {
-  const [auth, setAuth] = useState<World['auth'] | null>(() => currentWorld()?.auth ?? null);
+  const [signedIn, setSignedIn] = useState<SimSignIn | null>(() => simSignIn(currentWorld()));
 
   useEffect(() => {
     if (!on) return;
     let active = true;
     const read = () => {
-      const world = currentWorld();
-      if (active && world) setAuth(world.auth);
+      const next = simSignIn(currentWorld());
+      if (active && next) {
+        setSignedIn((was) =>
+          was?.userId === next.userId && was.phone === next.phone ? was : next,
+        );
+      }
     };
-    const stop = watchWorld(['auth'], read);
+    const stop = watchWorld(['auth', 'counter', 'settings'], read);
     loadWorld().then(read, () => {});
     return () => {
       active = false;
@@ -280,20 +294,20 @@ function useSimAuth(on: boolean): AuthContextValue {
   }, []);
 
   return useMemo<AuthContextValue>(() => {
-    const userId = auth?.session?.userId ?? null;
+    const userId = signedIn?.userId ?? null;
     return {
       client: null,
       simulated: true,
-      status: !auth ? 'loading' : userId ? 'signedIn' : 'signedOut',
+      status: !signedIn ? 'loading' : userId ? 'signedIn' : 'signedOut',
       session: null,
       userId,
-      phone: auth?.accounts.find((a) => a.id === userId)?.phone ?? null,
+      phone: signedIn?.phone ?? null,
       sendCode,
       codeSentAt: simCodeSentAt,
       verifyCode,
       signOut: simSignOut,
     };
-  }, [auth, sendCode, verifyCode]);
+  }, [signedIn, sendCode, verifyCode]);
 }
 
 const LOADING: AuthContextValue = {

@@ -18,6 +18,24 @@ jest.mock('@shopify/react-native-skia', () => {
   };
 });
 
+// expo-camera needs a real camera. Its view is a plain host element (fire 'barcodeScanned' on
+// it) and the permission is granted unless a test sets it with __setPermission.
+jest.mock('expo-camera', () => {
+  const React = require('react');
+  const granted = { granted: true, canAskAgain: true, status: 'granted' };
+  let permission = granted;
+  const request = jest.fn(async () => permission);
+  const get = jest.fn(async () => permission);
+  return {
+    CameraView: (props) => React.createElement('CameraView', props, props.children),
+    useCameraPermissions: () => [permission, request, get],
+    __setPermission: (next) => {
+      permission = next === undefined ? granted : next;
+    },
+    __request: request,
+  };
+});
+
 // expo-updates is native. Tests get a stand-in with updates switched off; a test switches them
 // on and says what is running by changing these fields. `__esModule` keeps those changes visible
 // through `import * as Updates`.

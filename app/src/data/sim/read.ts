@@ -56,7 +56,7 @@ import {
   XP_PER_DRINK,
 } from './rules/loyalty';
 import { DAY_MS, dayStart, MINUTE_MS, minutesOfDay } from './time';
-import type { Location, SimAccount, SimCard, SimVisit, World } from './types';
+import type { Location, Side, SimAccount, SimCard, SimVisit, World } from './types';
 
 /** The world at one moment, and where the customer stands (null with location off). */
 export type View = { world: World; now: number; position: Place | null };
@@ -310,8 +310,9 @@ export function homeOf(view: View): Home | null {
   };
 }
 
+/** Who recorded a visit, as the customer sees it (canvas 7b and 8b): a first name, "Bilal". */
 const staffName = (staffId: string | null) =>
-  staffId ? (STAFF.find((s) => s.id === staffId)?.name ?? null) : null;
+  STAFF.find((s) => s.id === staffId)?.name.split(' ')[0] ?? null;
 
 function walletCardOf(view: View, brand: BrandTerms, card: SimCard): WalletCard | null {
   const { world, now, position } = view;
@@ -471,14 +472,17 @@ export type BannerItem = {
 };
 
 /**
- * The oldest item not yet on the banner. Every simulated message shows, since the owner holds
- * every phone; pushes show only to the person signed in, as a phone shows its own.
+ * The oldest item not yet on the banner of the phone that is showing. The counter phone shows only
+ * a sign-in code it asked for (D44): everything for a customer waits until their side is back. The
+ * customer's side shows every other simulated message, since the owner holds every customer's
+ * phone, and pushes only to the person signed in, as a phone shows its own.
  */
-export function nextBanner(world: World): BannerItem | null {
+export function nextBanner(world: World, side: Side = world.settings.side): BannerItem | null {
   const userId = world.auth.session?.userId ?? null;
+  const customers = side === 'customer';
   const items: (BannerItem & { at: string })[] = [
     ...world.inbox.messages
-      .filter((m) => !m.bannered)
+      .filter((m) => !m.bannered && m.side === side)
       .map((m) => ({
         kind: 'message' as const,
         id: m.id,
@@ -489,7 +493,7 @@ export function nextBanner(world: World): BannerItem | null {
         at: m.at,
       })),
     ...world.inbox.pushes
-      .filter((p) => !p.bannered && p.userId === userId)
+      .filter((p) => customers && !p.bannered && p.userId === userId)
       .map((p) => ({
         kind: 'push' as const,
         id: p.id,
@@ -500,7 +504,7 @@ export function nextBanner(world: World): BannerItem | null {
         at: p.at,
       })),
     ...world.inbox.counter
-      .filter((n) => !n.bannered)
+      .filter((n) => customers && !n.bannered)
       .map((n) => ({
         kind: 'note' as const,
         id: n.id,

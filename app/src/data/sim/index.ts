@@ -2,10 +2,14 @@
 // whole app runs on until the server takes over. src/data hands its source out only outside
 // production, and its store refuses every call in a production build.
 export {
+  counterIsLive,
   markShown,
-  PLAYABLE_STAFF,
+  ownerAt,
+  pinsAt,
+  PLAYABLE_COUNTERS,
+  playAsCounter,
   playAsCustomer,
-  playAsStaff,
+  playSignedOut,
   setCounter,
   setLocation,
   setServices,
@@ -17,12 +21,14 @@ export {
   simSignOut,
   simVerifyCode,
   skipAhead,
+  turnOffCounterAsCaffe,
   type Shown,
   type SimProfile,
 } from './actions';
 export { BOARD_SECTIONS, type Board, type BoardRoute, type BoardSection } from './boards';
 export { counterAddCustomer, counterUndoLast, refusalText, worldNow } from './counter';
+export { phoneSession, simCounterSource } from './counterPhone';
 export { nextBanner, sessionAccount, type BannerItem } from './read';
 export { simSource } from './source';
 export { currentWorld, flushWorld, loadWorld, resetWorld, watchWorld, worldAllowed } from './store';
-export type { JsonObject, Location, PlayAs, Services, SimAccount, World } from './types';
+export type { JsonObject, Location, Services, Side, SimAccount, World } from './types';

@@ -508,12 +508,13 @@ describe('a production build', () => {
       .filter((file) => /['"][^'"]*\/data\/sim['"]/.test(readFileSync(join(src, file), 'utf8')))
       .map((file) => relative(src, join(src, file)).split(sep).join('/'))
       .sort();
-    // Each checks the build first: sign-in, the profile (simulated sign-in only), the banner and
-    // the preview page.
+    // Each checks the build first: sign-in, the profile and the counter phone (simulated sign-in
+    // only), the banner and the preview page.
     expect(users).toEqual([
       'app/preview.tsx',
       'components/SimBanner.tsx',
       'lib/auth.tsx',
+      'lib/counterSource.ts',
       'lib/profile.ts',
     ]);
   });

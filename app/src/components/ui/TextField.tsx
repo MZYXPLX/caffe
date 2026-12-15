@@ -28,6 +28,8 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   tabular?: boolean;
   /** The sign-in phone field: 18px text and prefix, a little wider spacing (canvas 1b). */
   large?: boolean;
+  /** The counter's phone field: 64 tall with 20px text (canvas 14). */
+  staff?: boolean;
   /** Gallery only: show the focus look without keyboard focus. */
   previewState?: 'focus';
 };
@@ -40,6 +42,7 @@ export function TextField({
   prefix,
   tabular = false,
   large = false,
+  staff = false,
   previewState,
   onFocus,
   onBlur,
@@ -63,6 +66,7 @@ export function TextField({
         testID={testID ? `${testID}-frame` : undefined}
         style={[
           styles.frame,
+          staff ? styles.frameStaff : null,
           {
             borderWidth: strong ? borderWidth.strong : borderWidth.hairline,
             borderColor: colors[hasError ? 'danger' : showFocus ? 'text' : 'line'],
@@ -75,7 +79,10 @@ export function TextField({
             style={[styles.prefix, large && styles.prefixLarge]}
             importantForAccessibility="no-hide-descendants"
           >
-            <Text color="textMuted" style={large ? styles.largeText : null}>
+            <Text
+              color="textMuted"
+              style={staff ? styles.staffText : large ? styles.largeText : null}
+            >
               {prefix}
             </Text>
           </View>
@@ -110,6 +117,7 @@ export function TextField({
           style={[
             styles.input,
             large ? styles.inputLarge : null,
+            staff ? styles.inputStaff : null,
             tabular ? tabularNums : null,
             contentHeight ? { minHeight: contentHeight } : null,
           ]}
@@ -182,6 +190,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceInner,
     overflow: 'hidden',
   },
+  frameStaff: {
+    minHeight: buttonHeight.staff,
+  },
   prefix: {
     justifyContent: 'center',
     paddingHorizontal: space[3],
@@ -194,6 +205,17 @@ const styles = StyleSheet.create({
   largeText: {
     fontSize: typeScale.topBar.fontSize,
     lineHeight: typeScale.topBar.lineHeight,
+  },
+  // The size of a section title, in the body face.
+  staffText: {
+    fontSize: typeScale.section.fontSize,
+    lineHeight: typeScale.section.lineHeight,
+  },
+  // Centres one line in the 64 frame, also where a multiline input starts at the top.
+  inputStaff: {
+    fontSize: typeScale.section.fontSize,
+    lineHeight: typeScale.section.lineHeight,
+    paddingVertical: (buttonHeight.staff - typeScale.section.lineHeight) / 2 - borderWidth.strong,
   },
   inputLarge: {
     paddingHorizontal: 14,

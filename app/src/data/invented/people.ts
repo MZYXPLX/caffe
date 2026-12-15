@@ -77,40 +77,69 @@ export type StaffMember = {
   id: string;
   cafeId: string;
   role: 'owner' | 'barista';
-  /** As the counter and the card history show it: "Bilal". */
+  /** In full, as the counter's name list shows it: "Bilal Ahmed". */
   name: string;
   /** Their own customer account, if they have one: staff earn nothing at their own café. */
   userId: string | null;
+  /** Invented, and shown on the preview page so the owner can unlock (S2). Never a real PIN. */
+  pin: string | null;
+  /** No longer works there: still named in old visits, and off the name list. */
+  left?: boolean;
 };
 
+const barista = (id: string, cafeId: string, name: string, pin: string | null): StaffMember => ({
+  id,
+  cafeId,
+  role: 'barista',
+  name,
+  userId: null,
+  pin,
+});
+
+/** Grove's staff and their PINs are the canvas's (19a) and the test server's (supabase/seed.sql). */
 const NAMED_STAFF: StaffMember[] = [
-  { id: 'bilal', cafeId: groveCoffee.id, role: 'barista', name: 'Bilal', userId: null },
-  { id: 'hamza', cafeId: groveCoffee.id, role: 'barista', name: 'Hamza', userId: null },
-  { id: 'nadia', cafeId: groveCoffee.id, role: 'owner', name: 'Nadia', userId: 'nadia' },
-  { id: 'sana', cafeId: lantern.id, role: 'barista', name: 'Sana', userId: null },
-  { id: 'usman', cafeId: lanternModelTown.id, role: 'barista', name: 'Usman', userId: null },
-  { id: 'zoya', cafeId: oakline.id, role: 'barista', name: 'Zoya', userId: null },
-  { id: 'imran', cafeId: ferrow.id, role: 'barista', name: 'Imran', userId: null },
+  barista('bilal', groveCoffee.id, 'Bilal Ahmed', '2222'),
+  barista('sana', groveCoffee.id, 'Sana Javed', '3333'),
+  // Board 8b's history names Hamza, who is not on board 19a's name list: someone who has left.
+  { ...barista('hamza', groveCoffee.id, 'Hamza Iqbal', null), left: true },
+  {
+    id: 'hina',
+    cafeId: groveCoffee.id,
+    role: 'owner',
+    name: 'Hina Saleem',
+    userId: 'hina',
+    pin: '1111',
+  },
+  barista('mahnoor', lantern.id, 'Mahnoor Shah', '4444'),
+  barista('usman', lanternModelTown.id, 'Usman Tariq', '5555'),
+  barista('zoya', oakline.id, 'Zoya Haider', '6666'),
+  barista('imran', ferrow.id, 'Imran Yousaf', '7777'),
 ];
 
-const MORE_NAMES = ['Ali', 'Mehwish', 'Kamran', 'Rabia', 'Danish', 'Amna', 'Faisal', 'Iqra'];
+const MORE_NAMES = [
+  'Ali Raza',
+  'Mehwish Anwar',
+  'Kamran Butt',
+  'Rabia Nadeem',
+  'Danish Aslam',
+  'Amna Farooq',
+  'Faisal Mirza',
+  'Iqra Latif',
+];
 
 /** Every café has someone at its counter: the named staff, and one barista at each other café. */
 export const STAFF: readonly StaffMember[] = [
   ...NAMED_STAFF,
-  ...CITY_CAFES.filter((cafe) => !NAMED_STAFF.some((s) => s.cafeId === cafe.id)).map((cafe, i) => ({
-    id: `${cafe.id}-barista`,
-    cafeId: cafe.id,
-    role: 'barista' as const,
-    name: MORE_NAMES[i % MORE_NAMES.length]!,
-    userId: null,
-  })),
+  ...CITY_CAFES.filter((cafe) => !NAMED_STAFF.some((s) => s.cafeId === cafe.id)).map((cafe, i) =>
+    barista(`${cafe.id}-barista`, cafe.id, MORE_NAMES[i % MORE_NAMES.length]!, '8888'),
+  ),
 ];
 
-/** The barista who scans at a café when nobody is chosen: the first one there. */
-export const counterStaffAt = (cafeId: string): StaffMember | undefined =>
-  STAFF.find((s) => s.cafeId === cafeId && s.role === 'barista') ??
-  STAFF.find((s) => s.cafeId === cafeId);
+/** The simulated barista, who scans at a café while a customer is played: the first one there. */
+export const counterStaffAt = (cafeId: string): StaffMember | undefined => {
+  const here = STAFF.filter((s) => s.cafeId === cafeId && !s.left);
+  return here.find((s) => s.role === 'barista') ?? here[0];
+};
 
 export type Person = {
   id: string;
@@ -131,15 +160,15 @@ export const HIRA: Person = {
   name: 'Hira Javed',
   area: 'Gulberg III',
 };
-/** Grove's owner, who is a customer too: she earns nothing at Grove. */
-export const NADIA: Person = {
-  id: 'nadia',
+/** Grove's owner, who has a customer account too and earns nothing at Grove. */
+export const HINA: Person = {
+  id: 'hina',
   phone: '+923000000013',
-  name: 'Nadia Qureshi',
+  name: 'Hina Saleem',
   area: 'Gulberg III',
 };
 
-export const PEOPLE: readonly Person[] = [AYESHA, HIRA, NADIA];
+export const PEOPLE: readonly Person[] = [AYESHA, HIRA, HINA];
 
 /** A visit before the world began: so many days before it started, at a time of day. */
 export type PastVisit = {
@@ -169,11 +198,11 @@ const visit = (
 export const PAST_VISITS: readonly PastVisit[] = [
   // Lantern: filled across both cafés 85 days ago, so its reward expires in 5 days.
   visit('ayesha', lanternModelTown.id, 150, [17, 20], 1, null, 'phone'),
-  visit('ayesha', lantern.id, 130, [9, 10], 3, 'sana'),
+  visit('ayesha', lantern.id, 130, [9, 10], 3, 'mahnoor'),
   visit('ayesha', lanternModelTown.id, 110, [18, 45], 2, 'usman'),
   // Grove at 4 of 6, since 3 Sep when it is 15 Dec (board 8b).
   visit('ayesha', groveCoffee.id, 103, [16, 30], 1, null, 'phone'),
-  visit('ayesha', lantern.id, 85, [18, 10], 2, 'sana'),
+  visit('ayesha', lantern.id, 85, [18, 10], 2, 'mahnoor'),
   visit('ayesha', groveCoffee.id, 64, [8, 5], 2, 'hamza'),
   visit('ayesha', groveCoffee.id, 52, [8, 40], 1, 'bilal'),
   visit('ayesha', oakline.id, 40, [12, 15], 2, null, 'phone'),

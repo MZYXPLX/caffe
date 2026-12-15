@@ -1,17 +1,22 @@
 // The simulated world's parts (D63). Each part is plain data, saved on its own and given its own
 // version, so a later step can add a part (communities, events, RSVPs, reviews, challenges,
 // seasons) without wiping the others. Dates are ISO strings; times in rules are milliseconds.
+import type { CounterConfig } from '../../lib/counter';
 
 /** Where the app's services come from: the world on the phone, or the caffe-dev test server. */
 export type Services = 'simulated' | 'server';
 
-/** Which side of the counter the phone shows. S2 opens the counter phone for staff. */
-export type PlayAs = { side: 'customer' } | { side: 'staff'; staffId: string };
+/**
+ * Which phone the owner is holding: a customer's, or the café's counter phone (D44). One phone
+ * plays both, and each keeps its own sign-in while the other shows.
+ */
+export type Side = 'customer' | 'counter';
 
 export type SettingsPart = {
   services: Services;
-  playAs: PlayAs;
-  /** What the simulated barista does while the counter screens wait for S2. */
+  /** 'counter' only while a counter phone is set up (`CounterPart.phone`). */
+  side: Side;
+  /** What the simulated barista does while a customer is played. */
   counter: {
     /** Drinks scanned once a pass shows; 0 means nobody scans. */
     scanDrinks: number;
@@ -72,6 +77,49 @@ export type AuthPart = {
   session: { userId: string; deviceId: string } | null;
   codes: SentCode[];
   seq: number;
+};
+
+/** A staff member as the server holds them: cafe_staff, staff_pins and staff_pin_failures. */
+export type SimStaff = {
+  /** Four invented digits; null until the Caffe team sets one. */
+  pin: string | null;
+  removedAt: string | null;
+  /** Wrong PINs in a row since the last right one, or the last block. */
+  failures: number;
+  lockedUntil: string | null;
+};
+
+/** A phone registered as a café's counter, as public.counter_devices. */
+export type SimCounterDevice = {
+  id: string;
+  secret: string;
+  cafeId: string;
+  /** The owner who set it up; null when the preview page did. */
+  createdBy: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+};
+
+/** An open shift, as private.staff_shifts. One that has ended is dropped: its token opens nothing. */
+export type SimShift = {
+  token: string;
+  counterDeviceId: string;
+  cafeId: string;
+  staffId: string;
+  startedAt: string;
+  expiresAt: string;
+};
+
+/** The counter phone (D44): the server's side of it, and what the phone itself keeps. */
+export type CounterPart = {
+  /** By staff id. */
+  staff: Record<string, SimStaff>;
+  devices: SimCounterDevice[];
+  shifts: SimShift[];
+  /** The counter phone's own set-up, which it keeps until it is told it is no longer the counter. */
+  phone: CounterConfig | null;
+  /** Who signed in on the counter phone, to turn counter mode off. */
+  session: { userId: string; deviceId: string } | null;
 };
 
 export type VisitMethod = 'pass' | 'phone';
@@ -172,7 +220,7 @@ export type LoyaltyPart = {
   seq: number;
 };
 
-/** A simulated WhatsApp or SMS message to a number: the owner holds every phone, so all show. */
+/** A simulated WhatsApp or SMS message to a number. */
 export type SimMessage = {
   id: string;
   channel: 'whatsapp' | 'sms';
@@ -180,6 +228,8 @@ export type SimMessage = {
   text: string;
   /** Opens in the app when the banner is tapped. */
   link: string | null;
+  /** The phone it shows on: a sign-in code, the one that asked for it; an invite, the customer's. */
+  side: Side;
   at: string;
   bannered: boolean;
 };
@@ -197,11 +247,13 @@ export type SimPush = {
   at: string;
   readAt: string | null;
   bannered: boolean;
+  /** Sent from the counter phone: it waits for that customer's side to show, however long. */
+  waits: boolean;
   /** What it is about, so a notice is sent once: a reward id for 'expiring'. */
   about: string | null;
 };
 
-/** A note from the simulated counter, until S2 shows the barista's own screens. */
+/** What the simulated barista says when the counter refuses, while a customer is played. */
 export type CounterNote = { id: string; text: string; at: string; bannered: boolean };
 
 export type InboxPart = {
@@ -236,6 +288,7 @@ export type World = {
   clock: ClockPart;
   place: PlacePart;
   auth: AuthPart;
+  counter: CounterPart;
   loyalty: LoyaltyPart;
   inbox: InboxPart;
   catalogue: CataloguePart;
@@ -248,6 +301,7 @@ export const PART_NAMES: readonly PartName[] = [
   'clock',
   'place',
   'auth',
+  'counter',
   'loyalty',
   'inbox',
   'catalogue',
@@ -255,16 +309,18 @@ export const PART_NAMES: readonly PartName[] = [
 
 /**
  * Each part's shape version. Bump one when its shape changes: a saved part of an older version
- * starts afresh from the start, and the other parts are kept.
+ * starts afresh from the start, and the other parts are kept. S2 renamed Grove's staff across
+ * parts, so every part went to 2 together.
  */
 export const PART_VERSIONS: Record<PartName, number> = {
-  settings: 1,
-  clock: 1,
-  place: 1,
-  auth: 1,
-  loyalty: 1,
-  inbox: 1,
-  catalogue: 1,
+  settings: 2,
+  clock: 2,
+  place: 2,
+  auth: 2,
+  counter: 1,
+  loyalty: 2,
+  inbox: 2,
+  catalogue: 2,
 };
 
 /** JSON, as the server's functions answer. */

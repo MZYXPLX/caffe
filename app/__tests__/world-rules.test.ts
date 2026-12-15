@@ -1,6 +1,6 @@
 // The simulated world's loyalty rules (D63), against the cases the server's own tests check in
 // supabase/tests/07_loyalty, 08_redeem_undo and 09_add_customer, so the two answer alike. Run on
-// the seeded world: Ayesha with her cards, Hira added at Grove, Nadia who owns Grove.
+// the seeded world: Ayesha with her cards, Hira added at Grove, Hina who owns Grove.
 import {
   cardOf,
   passPayload,
@@ -29,7 +29,7 @@ const people: People = { accounts: world.auth.accounts, devices: world.auth.devi
 const base = world.loyalty;
 
 const BILAL: Shift = { cafeId: 'grove-coffee', staffId: 'bilal' };
-const SANA: Shift = { cafeId: 'lantern', staffId: 'sana' };
+const MAHNOOR: Shift = { cafeId: 'lantern', staffId: 'mahnoor' };
 const USMAN: Shift = { cafeId: 'lantern-model-town', staffId: 'usman' };
 const JUNIPER: Shift = { cafeId: 'juniper', staffId: 'juniper-barista' };
 
@@ -109,7 +109,7 @@ describe('staff_scan', () => {
       xp_drinks_left: 3,
       first_visit: false,
     });
-    expect(staffScan(base, people, SANA, pass('ayesha'), START)).toMatchObject({
+    expect(staffScan(base, people, MAHNOOR, pass('ayesha'), START)).toMatchObject({
       card: { punches: 0, rewards_ready: 1 },
     });
     expect(staffScan(base, people, JUNIPER, pass('ayesha'), START)).toMatchObject({
@@ -119,8 +119,8 @@ describe('staff_scan', () => {
   });
 
   it('marks staff at their own brand, and refuses a shift at another café', () => {
-    expect(staffScan(base, people, BILAL, pass('nadia'), START).is_staff_here).toBe(true);
-    expect(staffScan(base, people, SANA, pass('nadia'), START).is_staff_here).toBe(false);
+    expect(staffScan(base, people, BILAL, pass('hina'), START).is_staff_here).toBe(true);
+    expect(staffScan(base, people, MAHNOOR, pass('hina'), START).is_staff_here).toBe(false);
     expect(() =>
       staffScan(base, people, { cafeId: 'lantern', staffId: 'bilal' }, pass('ayesha'), START),
     ).toThrow(expect.objectContaining({ code: 'CF003' }));
@@ -188,7 +188,7 @@ describe('staff_record_visit', () => {
     const three = record(two.loyalty, BILAL, 'ayesha', 1, later(2));
     expect(three.result).toMatchObject({ punches_added: 1, xp: { drinks: 0, first_visit: 0 } });
     // Another café has its own count, and so does the next day.
-    const elsewhere = record(three.loyalty, SANA, 'ayesha', 3, later(3));
+    const elsewhere = record(three.loyalty, MAHNOOR, 'ayesha', 3, later(3));
     expect(elsewhere.result).toMatchObject({ xp: { drinks: 30 } });
     const tomorrow = record(three.loyalty, BILAL, 'ayesha', 3, START + DAY_MS);
     expect(tomorrow.result).toMatchObject({ xp: { drinks: 30 } });
@@ -200,7 +200,7 @@ describe('staff_record_visit', () => {
     expect(again.result).toEqual({ ...first.result, repeat: true });
     expect(again.loyalty).toBe(first.loyalty);
     // The same code at another café has been used.
-    expect(record(first.loyalty, SANA, 'ayesha', 1).result).toEqual({ status: 'code_used' });
+    expect(record(first.loyalty, MAHNOOR, 'ayesha', 1).result).toEqual({ status: 'code_used' });
     // The next code is a new visit.
     expect(record(first.loyalty, BILAL, 'ayesha', 1, later(1)).result).toMatchObject({
       status: 'recorded',
@@ -209,8 +209,8 @@ describe('staff_record_visit', () => {
   });
 
   it('refuses staff at their own café, too many drinks, and no drinks', () => {
-    expect(record(base, BILAL, 'nadia', 1).result).toEqual({ status: 'staff_here' });
-    expect(record(base, SANA, 'nadia', 1).result).toMatchObject({ status: 'recorded' });
+    expect(record(base, BILAL, 'hina', 1).result).toEqual({ status: 'staff_here' });
+    expect(record(base, MAHNOOR, 'hina', 1).result).toMatchObject({ status: 'recorded' });
     expect(record(base, BILAL, 'ayesha', 21).result).toEqual({
       status: 'too_many_drinks',
       max_drinks: 20,
@@ -252,7 +252,7 @@ describe('staff_redeem_reward', () => {
       card: { punches: 1 },
     });
     // It cannot be used twice, and the counter hears where it went.
-    expect(redeem(used.loyalty, SANA, 'ayesha', lantern.id).result).toMatchObject({
+    expect(redeem(used.loyalty, MAHNOOR, 'ayesha', lantern.id).result).toMatchObject({
       status: 'already_redeemed',
       cafe_name: 'Lantern Model Town',
     });
@@ -260,14 +260,16 @@ describe('staff_redeem_reward', () => {
 
   it("refuses another brand, another customer's reward, an unknown one and an expired one", () => {
     expect(redeem(base, BILAL, 'ayesha', lantern.id).result).toEqual({ status: 'other_brand' });
-    expect(redeem(base, SANA, 'nadia', lantern.id).result).toEqual({ status: 'not_this_customer' });
-    expect(redeem(base, SANA, 'ayesha', 'nothing').result).toEqual({ status: 'not_found' });
+    expect(redeem(base, MAHNOOR, 'hina', lantern.id).result).toEqual({
+      status: 'not_this_customer',
+    });
+    expect(redeem(base, MAHNOOR, 'ayesha', 'nothing').result).toEqual({ status: 'not_found' });
     const expires = Date.parse(lantern.expiresAt);
-    expect(redeem(base, SANA, 'ayesha', lantern.id, expires).result).toEqual({
+    expect(redeem(base, MAHNOOR, 'ayesha', lantern.id, expires).result).toEqual({
       status: 'expired',
       expires_at: lantern.expiresAt,
     });
-    expect(redeem(base, SANA, 'ayesha', lantern.id, expires - 1).result).toMatchObject({
+    expect(redeem(base, MAHNOOR, 'ayesha', lantern.id, expires - 1).result).toMatchObject({
       status: 'redeemed',
     });
   });
@@ -315,7 +317,7 @@ describe('staff_undo_visit', () => {
     expect(undo(one.loyalty, BILAL, id, START + 10 * MINUTE_MS + 1).result).toEqual({
       status: 'too_late',
     });
-    expect(undo(one.loyalty, SANA, id).result).toEqual({ status: 'other_cafe' });
+    expect(undo(one.loyalty, MAHNOOR, id).result).toEqual({ status: 'other_cafe' });
     const two = record(one.loyalty, BILAL, 'ayesha', 1, later(1));
     expect(undo(two.loyalty, BILAL, id, later(2)).result).toEqual({ status: 'not_latest' });
     expect(undo(base, BILAL, 'nothing').result).toEqual({ status: 'not_found' });
