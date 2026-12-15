@@ -17,13 +17,12 @@ import {
   lanternModelTown,
   oakline,
 } from '../src/data/invented/cafes';
-import { inventedExplore } from '../src/data/invented/explore';
-import { inventedWallet } from '../src/data/invented/wallet';
+import { currentWorld, setCounter } from '../src/data/sim';
+import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import type { Brand, CardVisit } from '../src/data/types';
 import { getAppEnv } from '../src/lib/appEnv';
 import { windowAt } from '../src/lib/checkIn';
 import { haptics } from '../src/lib/haptics';
-import { previewWallet, walletAfterCheckIn } from '../src/lib/preview';
 import {
   brandAreas,
   cardFace,
@@ -51,6 +50,7 @@ import {
 } from '../src/lib/wallet';
 import { colors } from '../src/theme';
 import { drawnStyle } from '../testing/screenJson';
+import { boardExplore, boardWallet, openBoard, type WalletState } from '../testing/world';
 
 const mockRouter = {
   back: jest.fn(),
@@ -115,7 +115,13 @@ async function pass(ms: number) {
   });
 }
 
-async function show(Screen: () => React.ReactNode, params: Record<string, string> = {}) {
+/** A screen in a board's world: Ayesha's four cards at 5 pm, unless a board says more. */
+async function show(
+  Screen: () => React.ReactNode,
+  params: Record<string, string> = {},
+  board = '8a Wallet, all punch cards',
+) {
+  await openBoard(board);
   mockParams = params;
   const view = await render(<Screen />);
   await pass(0);
@@ -171,15 +177,20 @@ function emptyGrove(): WalletCard {
 
 /** Google Maps walking directions to a café on the map: its coordinates and nothing else. */
 function mapsLink(id: string) {
-  const { lat, lon } = inventedExplore('default').cafes.find((cafe) => cafe.id === id)!;
+  const { lat, lon } = boardExplore().cafes.find((cafe) => cafe.id === id)!;
   const at = `${lat.toFixed(6)},${lon.toFixed(6)}`;
   return `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=walking`;
 }
 
 /** The invented wallet's cards, unordered as the data layer returns them. */
-const invented = (scenario: Parameters<typeof inventedWallet>[0] = 'returning') =>
-  inventedWallet(scenario, new Date(OPENED_AT)).cards;
+const invented = (state: WalletState = 'returning') => boardWallet(state).cards;
 const named = (cards: WalletCard[]) => cards.map((card) => card.brand.name);
+
+const FULL = '8c Reward ready, card full today';
+const FULL_AND_NEW = '8c Reward kept, a new card (3 drinks)';
+/** The id of Ayesha's unused reward at a brand, in the live world. */
+const readyAt = (brandId: string) =>
+  currentWorld()!.loyalty.rewards.find((r) => r.brandId === brandId && !r.redeemedAt)!.id;
 
 describe('Rewards expire (CLAUDE.md "Rewards")', () => {
   it('expires an unused reward 90 days after it was earned, to the minute', () => {
@@ -363,25 +374,20 @@ describe('Wallet words (canvas 8a to 8d)', () => {
     expect(filledText(new Date(2026, 9, 24), NOW)).toBe('Card full on 24 Oct');
   });
 
-  it('leads each card, reward and code to its route, with the preview only off production', () => {
+  it('leads each card, reward and code to its route', () => {
     expect(cardHref('grove-coffee')).toBe('/wallet/grove-coffee');
     expect(rewardHref('lantern')).toBe('/wallet/lantern/reward');
-    expect(redeemHref('lantern', 'lantern-4-reward-1')).toBe(
-      '/redeem?cafe=lantern&reward=lantern-4-reward-1',
-    );
-    expect(cardHref('grove-coffee', 'firstDay')).toBe('/wallet/grove-coffee?preview=firstDay');
-    expect(redeemHref('grove-coffee', 'r', 'filled')).toBe(
-      '/redeem?cafe=grove-coffee&reward=r&preview=filled',
-    );
-    jest.mocked(getAppEnv).mockReturnValue('prod');
-    expect(cardHref('grove-coffee', 'firstDay')).toBe('/wallet/grove-coffee');
-    expect(previewWallet('filled')).toBe('returning');
+    expect(redeemHref('lantern', 'r1')).toBe('/redeem?cafe=lantern&reward=r1');
   });
 
   it('follows a check-in into the wallet it leaves', () => {
-    expect(walletAfterCheckIn('full')).toBe('filled');
-    expect(walletAfterCheckIn('newCard')).toBe('filledAndNew');
-    expect(walletAfterCheckIn('punch')).toBe('returning');
+    const grove = (state: WalletState) => {
+      const card = invented(state).find((c) => c.brand.id === 'grove')!;
+      return { punches: card.punches, rewards: card.rewards.length };
+    };
+    expect(grove('returning')).toEqual({ punches: 4, rewards: 0 });
+    expect(grove('filled')).toEqual({ punches: 0, rewards: 1 });
+    expect(grove('filledAndNew')).toEqual({ punches: 1, rewards: 1 });
   });
 
   it('plays a reward’s success once in a run', () => {
@@ -406,7 +412,7 @@ describe('The invented wallet', () => {
 
   it('knows where each card’s nearest café is, for Route', () => {
     for (const card of invented()) {
-      const near = inventedExplore('default').cafes.find((c) => c.id === card.brand.cafes[0]!.id)!;
+      const near = boardExplore().cafes.find((c) => c.id === card.brand.cafes[0]!.id)!;
       expect(card.place).toEqual({ lat: near.lat, lon: near.lon });
     }
   });
@@ -418,18 +424,18 @@ describe('The invented wallet', () => {
   });
 
   it('opens a chain’s card from any of its cafés', async () => {
-    const a = await dataSource().walletCard('lantern', 'returning');
-    const b = await dataSource().walletCard('lantern-model-town', 'returning');
+    const a = await dataSource().walletCard('lantern');
+    const b = await dataSource().walletCard('lantern-model-town');
     expect(a?.brand.id).toBe('lantern');
     expect(b?.brand.id).toBe('lantern');
-    expect(await dataSource().walletCard('no-such-cafe', 'returning')).toBeNull();
+    expect(await dataSource().walletCard('no-such-cafe')).toBeNull();
   });
 
   it('gives a production build no wallet, no card and no code', async () => {
     jest.mocked(getAppEnv).mockReturnValue('prod');
-    expect(await dataSource().wallet('returning')).toBeNull();
-    expect(await dataSource().walletCard('grove-coffee', 'returning')).toBeNull();
-    expect(await dataSource().redeemPass('lantern', 'lantern-4-reward-1', 'returning')).toBeNull();
+    expect(await dataSource().wallet()).toBeNull();
+    expect(await dataSource().walletCard('grove-coffee')).toBeNull();
+    expect(await dataSource().redeemPass('lantern', 'r1')).toBeNull();
   });
 });
 
@@ -491,8 +497,8 @@ describe('8a: Wallet', () => {
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/notifications');
   });
 
-  it('shows the first day’s one card, and keeps the preview along', async () => {
-    await show(WalletScreen, { preview: 'firstDay' });
+  it('shows the first day’s one card', async () => {
+    await show(WalletScreen, {}, '8a Wallet, the first day');
     expect(screen.getByTestId('wallet-summary')).toHaveTextContent(
       '1 card. Punches stay with the café that gave them.',
     );
@@ -501,7 +507,7 @@ describe('8a: Wallet', () => {
       'Grove Coffee, Gulberg III, 1 of 6 punches, 5 more for your reward, 6 = 1 standard drink',
     );
     await fireEvent.press(card!);
-    expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/grove-coffee?preview=firstDay');
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/grove-coffee');
   });
 
   /** Each card's opacity and rise as drawn now, top to bottom. */
@@ -565,7 +571,8 @@ describe('8b: a card', () => {
 
   it('routes to the café in Google Maps, and goes back to Wallet', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    await show(CardScreen, { cafe: 'grove-coffee' });
+    // Ayesha stands 4 min from Grove.
+    await show(CardScreen, { cafe: 'grove-coffee' }, '3a Explore, the map');
     const route = screen.getByTestId('card-route');
     expect(within(route).getByText('Route to Grove in Google Maps')).toBeTruthy();
     expect(route).toHaveAccessibleName('Route to Grove Coffee, 4 min walk. Opens Google Maps');
@@ -616,7 +623,7 @@ describe('8b: a card', () => {
     );
     await fireEvent.press(row);
     expect(mockRouter.push).toHaveBeenLastCalledWith(
-      '/redeem?cafe=lantern&reward=lantern-4-reward-1',
+      `/redeem?cafe=lantern&reward=${readyAt('lantern')}`,
     );
   });
 
@@ -646,7 +653,7 @@ describe('8c: a reward ready', () => {
   });
 
   it('shows the full card and its reward after the check-in fills it', async () => {
-    await show(RewardScreen, { cafe: 'grove-coffee', preview: 'filled' });
+    await show(RewardScreen, { cafe: 'grove-coffee' }, FULL);
     expect(screen.getByText('1 reward ready')).toBeTruthy();
     expect(screen.getByTestId('reward-ready-card')).toHaveStyle({ borderColor: colors.pink });
     expect(screen.getByTestId('reward-place')).toHaveTextContent(
@@ -660,12 +667,12 @@ describe('8c: a reward ready', () => {
     expect(redeem).toHaveAccessibleName('Redeem standard drink');
     await fireEvent.press(redeem);
     expect(mockRouter.push).toHaveBeenLastCalledWith(
-      '/redeem?cafe=grove-coffee&reward=grove-scan-reward-1&preview=filled',
+      `/redeem?cafe=grove-coffee&reward=${readyAt('grove')}`,
     );
   });
 
   it('keeps the reward while the rest of the order starts a new card', async () => {
-    await show(RewardScreen, { cafe: 'grove-coffee', preview: 'filledAndNew' });
+    await show(RewardScreen, { cafe: 'grove-coffee' }, FULL_AND_NEW);
     expect(screen.getByText('1 of 6 · new card')).toBeTruthy();
     expect(
       screen.getByText('Card full today. Your reward is kept, and new punches go on this card.'),
@@ -683,7 +690,7 @@ describe('8c: a reward ready', () => {
   };
 
   it('grows the sparkle once from 80%, standard and ease out', async () => {
-    await show(RewardScreen, { cafe: 'grove-coffee', preview: 'filled' });
+    await show(RewardScreen, { cafe: 'grove-coffee' }, FULL);
     await pass(16);
     expect(sparkle()).toEqual({ opacity: 1, scale: 0.8 });
     // It waits 240 ms, then grows over 240 ms: ease out, so most of the way in the first half.
@@ -696,7 +703,7 @@ describe('8c: a reward ready', () => {
 
   it('fades the sparkle in over 120 ms with less motion', async () => {
     reduceMotion.mockResolvedValue(true);
-    await show(RewardScreen, { cafe: 'grove-coffee', preview: 'filled' });
+    await show(RewardScreen, { cafe: 'grove-coffee' }, FULL);
     await pass(60);
     expect(sparkle().scale).toBe(1);
     expect(sparkle().opacity).toBeGreaterThan(0);
@@ -725,17 +732,19 @@ describe('8c: a reward ready', () => {
 describe('8d: redeem', () => {
   const W = windowAt(OPENED_AT);
   const shownCode = () => screen.getByTestId('redeem-qr', hidden).props.children as string;
-  async function codes(cafe: string, rewardId: string, scenario: 'filled' | 'returning') {
-    return (await dataSource().redeemPass(cafe, rewardId, scenario))!;
+  /** The redeem page in a board's world, at the reward that board is about. */
+  async function redeeming(cafe: string, brandId: string, board: string) {
+    await openBoard(board);
+    mockParams = { cafe, reward: readyAt(brandId) };
+    await render(<RedeemScreen />);
+    await pass(0);
   }
+  const AT_GROVE = '8d Redeem at Grove';
+  const AT_LANTERN = '8d Redeem at a chain (Lantern)';
 
   it('shows the code, the four digits to read out and when they change', async () => {
-    await show(RedeemScreen, {
-      cafe: 'grove-coffee',
-      reward: 'grove-scan-reward-1',
-      preview: 'filled',
-    });
-    const code = await codes('grove-coffee', 'grove-scan-reward-1', 'filled');
+    await redeeming('grove-coffee', 'grove', AT_GROVE);
+    const code = (await dataSource().redeemPass('grove-coffee', readyAt('grove')))!;
     expect(screen.getByText('Redeem at Grove Coffee')).toBeTruthy();
     expect(screen.getByText('1 standard drink')).toBeTruthy();
     expect(screen.getByText('Show this to the barista')).toBeTruthy();
@@ -762,21 +771,30 @@ describe('8d: redeem', () => {
   });
 
   it('keeps the reward from "Not now" and from Close: showing the code redeems nothing', async () => {
-    await show(RedeemScreen, {
-      cafe: 'grove-coffee',
-      reward: 'grove-scan-reward-1',
-      preview: 'filled',
-    });
+    await redeeming('grove-coffee', 'grove', AT_GROVE);
+    const reward = readyAt('grove');
     await fireEvent.press(screen.getByTestId('keep-reward'));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByTestId('redeem-close'));
     expect(mockRouter.back).toHaveBeenCalledTimes(2);
-    const card = await dataSource().walletCard('grove-coffee', 'filled');
-    expect(card?.rewards.map((r) => r.id)).toEqual(['grove-scan-reward-1']);
+    const card = await dataSource().walletCard('grove-coffee');
+    expect(card?.rewards.map((r) => r.id)).toEqual([reward]);
+  });
+
+  it('goes back once the barista has redeemed it, and the reward leaves the card', async () => {
+    await redeeming('grove-coffee', 'grove', AT_GROVE);
+    await act(async () => {
+      await setCounter({ redeem: true });
+    });
+    await pass(COUNTER_DELAY_MS);
+    await pass(0);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    const card = await dataSource().walletCard('grove-coffee');
+    expect(card).toMatchObject({ punches: 0, rewards: [] });
   });
 
   it('says a chain’s reward works at any of its cafés, and when it expires', async () => {
-    await show(RedeemScreen, { cafe: 'lantern', reward: 'lantern-4-reward-1' });
+    await redeeming('lantern', 'lantern', AT_LANTERN);
     expect(screen.getByText('Redeem at any Lantern café')).toBeTruthy();
     expect(screen.getByText('Expires in 5 days, on 20 Dec')).toHaveStyle({
       color: colors.caution,
@@ -784,11 +802,7 @@ describe('8d: redeem', () => {
   });
 
   it('tells a new card it stays as it is', async () => {
-    await show(RedeemScreen, {
-      cafe: 'grove-coffee',
-      reward: 'grove-scan-reward-1',
-      preview: 'filledAndNew',
-    });
+    await redeeming('grove-coffee', 'grove', FULL_AND_NEW);
     expect(screen.getByTestId('redeem-note')).toHaveTextContent(
       'They scan it to give you your drink. Your new card stays at 1 of 6.',
     );
@@ -796,7 +810,7 @@ describe('8d: redeem', () => {
 
   it('expires the code when the app comes back after its window, keeping the reward', async () => {
     const warning = jest.spyOn(haptics, 'warning');
-    await show(RedeemScreen, { cafe: 'lantern', reward: 'lantern-4-reward-1' });
+    await redeeming('lantern', 'lantern', AT_LANTERN);
     await appState('background');
     await pass(20_000);
     await appState('active');

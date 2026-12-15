@@ -1,8 +1,7 @@
 // Punch cards and rewards as Wallet shows them (CLAUDE.md "Rewards", D48, canvas 8a to 8d). Pure,
 // so the rules are tested without drawing. The server keeps the real cards and rewards (M3) and
 // redeems them only from a barista's scan; nothing here uses a reward up.
-import type { Brand, CardVisit, WalletCard, WalletReward, WalletScenario } from '../data/types';
-import { getAppEnv } from './appEnv';
+import type { Brand, CardVisit, WalletCard, WalletReward } from '../data/types';
 import { landPunches } from './checkIn';
 import { clock, dayMonth, daysBetween } from './dates';
 
@@ -244,27 +243,19 @@ export function firstSight(rewardId: string): boolean {
   return true;
 }
 
-/** Previews pass the invented wallet along. The real one needs none, and production gets none. */
-type Scenario = WalletScenario;
-const withPreview = (path: string, scenario: Scenario) =>
-  scenario === 'returning' || getAppEnv() === 'prod'
-    ? path
-    : `${path}${path.includes('?') ? '&' : '?'}preview=${scenario}`;
-
 /** A café's punch card, at its brand (canvas 8b): "/wallet/grove-coffee". */
-export function cardHref(cafeId: string, scenario: Scenario = 'returning'): string {
-  return withPreview(`/wallet/${encodeURIComponent(cafeId)}`, scenario);
+export function cardHref(cafeId: string): string {
+  return `/wallet/${encodeURIComponent(cafeId)}`;
 }
 
 /** The reward ready on a café's card (canvas 8c): "/wallet/grove-coffee/reward". */
-export function rewardHref(cafeId: string, scenario: Scenario = 'returning'): string {
-  return withPreview(`/wallet/${encodeURIComponent(cafeId)}/reward`, scenario);
+export function rewardHref(cafeId: string): string {
+  return `${cardHref(cafeId)}/reward`;
 }
 
 /** The code to redeem one reward (canvas 8d). */
-export function redeemHref(cafeId: string, rewardId: string, scenario: Scenario = 'returning') {
-  const query = `cafe=${encodeURIComponent(cafeId)}&reward=${encodeURIComponent(rewardId)}`;
-  return withPreview(`/redeem?${query}`, scenario);
+export function redeemHref(cafeId: string, rewardId: string): string {
+  return `/redeem?cafe=${encodeURIComponent(cafeId)}&reward=${encodeURIComponent(rewardId)}`;
 }
 
 /**

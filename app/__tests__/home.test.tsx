@@ -4,11 +4,13 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import HomeScreen from '../src/app/(tabs)/index';
-import * as invented from '../src/data/invented/home';
+import { dataSource } from '../src/data';
+import { currentWorld } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
 import { clock, daysLeftText, greeting, longDay, startsText } from '../src/lib/dates';
 import { checkServer } from '../src/lib/supabase';
 import { borderWidth, colors, home } from '../src/theme';
+import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 jest.mock('../src/lib/supabase', () => ({ checkServer: jest.fn() }));
@@ -47,8 +49,13 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-async function renderHome(preview?: string) {
-  mockParams = preview ? { preview } : {};
+const RETURNING = '2 Home, a returning customer';
+const FIRST_DAY = '2b Home, the first day';
+const AWAY = '2 Home, not near a café';
+
+/** Home in a board's world, at 5 pm on the day the canvas draws. */
+async function renderHome(board: string | null = RETURNING) {
+  if (board) await openBoard(board);
   await render(<HomeScreen />);
   await screen.findByRole('button', { name: 'Profile' });
 }
@@ -80,7 +87,7 @@ describe('2 Home, a returning customer', () => {
     await renderHome();
     const reward = screen.getByTestId('home-reward');
     expect(screen.getByText('1 free drink at Lantern')).toBeOnTheScreen();
-    expect(screen.getByText('9 min walk · show your code at the counter')).toBeOnTheScreen();
+    expect(screen.getByText('6 min walk · show your code at the counter')).toBeOnTheScreen();
     expect(styleOf(reward)).toMatchObject({
       borderWidth: borderWidth.hairline,
       borderColor: colors.pink,
@@ -170,7 +177,7 @@ describe('2 Home, a returning customer', () => {
 
 describe('2b Home, the first day', () => {
   it('shows one card, the way to the first reward, one challenge and the leaderboard', async () => {
-    await renderHome('firstDay');
+    await renderHome(FIRST_DAY);
     expect(screen.getByRole('header', { name: 'Evening, Hira.' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeOnTheScreen();
     expect(screen.queryByTestId('bell-dot')).toBeNull();
@@ -187,26 +194,38 @@ describe('2b Home, the first day', () => {
     expect(header('A challenge to start')).toBeOnTheScreen();
     expect(screen.getByText('Try 3 partner cafés this month')).toBeOnTheScreen();
     expect(screen.getByText('+100 XP')).toHaveStyle({ color: colors.lime });
+    // The counter visit earned 50 XP (10 for the drink, 40 for a first visit), so she is on it.
+    expect(screen.getByText('#88')).toHaveStyle({ color: colors.lime });
+    expect(screen.getByText('50 XP in Lahore')).toBeOnTheScreen();
+  });
+
+  it('says how to join the leaderboard before any XP this season', async () => {
+    await openBoard(FIRST_DAY);
+    const data = (await dataSource().home())!;
+    jest
+      .spyOn(dataSource(), 'home')
+      .mockResolvedValue({ ...data, season: { ...data.season!, standing: null } });
+    await renderHome(null);
     expect(
       screen.getByText('Check in once more to join the October leaderboard.'),
     ).toBeOnTheScreen();
   });
 
   it('has no rewards, event or challenge under way', async () => {
-    await renderHome('firstDay');
+    await renderHome(FIRST_DAY);
     for (const title of ['Rewards ready', 'Your next event', 'Challenges']) {
       expect(header(title)).toBeNull();
     }
   });
 
   it("opens the card the counter just started, in the first day's wallet", async () => {
-    await renderHome('firstDay');
+    await renderHome(FIRST_DAY);
     await fireEvent.press(screen.getByTestId('home-card'));
-    expect(wentTo()).toBe('/wallet/grove-coffee?preview=firstDay');
+    expect(wentTo()).toBe('/wallet/grove-coffee');
   });
 
   it('starts the challenge and joins the board from the leaderboard', async () => {
-    await renderHome('firstDay');
+    await renderHome(FIRST_DAY);
     await press('Start');
     expect(wentTo()).toBe('/leaderboard');
     await fireEvent.press(screen.getByTestId('home-season'));
@@ -216,7 +235,7 @@ describe('2b Home, the first day', () => {
 
 describe('Home away from any café', () => {
   it('has no check-in, and everything else stays', async () => {
-    await renderHome('away');
+    await renderHome(AWAY);
     expect(screen.queryByTestId('home-check-in')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Check in/ })).toBeNull();
     expect(screen.queryByText(/You are at/)).toBeNull();
@@ -228,17 +247,19 @@ describe('Home away from any café', () => {
     [150, true],
     [151, false],
   ])('offers check-in at %i m: %s', async (distanceMetres, offered) => {
-    const data = invented.inventedHome('returning', BOARD_NOW);
+    await openBoard(RETURNING);
+    const data = (await dataSource().home())!;
     jest
-      .spyOn(invented, 'inventedHome')
-      .mockReturnValue({ ...data, nearby: { ...data.nearby!, distanceMetres } });
-    await renderHome();
+      .spyOn(dataSource(), 'home')
+      .mockResolvedValue({ ...data, nearby: { ...data.nearby!, distanceMetres } });
+    await renderHome(null);
     expect(screen.queryByTestId('home-check-in') !== null).toBe(offered);
   });
 
   it('leaves out every section that has nothing to show', async () => {
-    const data = invented.inventedHome('returning', BOARD_NOW);
-    jest.spyOn(invented, 'inventedHome').mockReturnValue({
+    await openBoard(RETURNING);
+    const data = (await dataSource().home())!;
+    jest.spyOn(dataSource(), 'home').mockResolvedValue({
       ...data,
       nearby: null,
       rewards: [],
@@ -250,7 +271,7 @@ describe('Home away from any café', () => {
       suggestion: null,
       season: null,
     });
-    await renderHome();
+    await renderHome(null);
     expect(screen.getAllByRole('header')).toHaveLength(1);
   });
 });
@@ -259,12 +280,13 @@ describe('Home outside dev and staging', () => {
   beforeEach(() => mockGetAppEnv.mockReturnValue('prod'));
 
   it('shows nothing invented and no status lines', async () => {
-    await renderHome('firstDay');
+    await renderHome(null);
     expect(screen.getByRole('header', { name: 'Evening.' })).toBeOnTheScreen();
     expect(screen.getByText('Thursday 29 Oct')).toBeOnTheScreen();
     expect(screen.queryByText(/Ayesha|Hira|Grove|Lantern|XP/)).toBeNull();
     expect(screen.queryByTestId('env-status')).toBeNull();
     expect(checkServer).not.toHaveBeenCalled();
+    expect(currentWorld()).toBeNull();
     await press('Profile');
     expect(wentTo()).toBe('/profile');
   });

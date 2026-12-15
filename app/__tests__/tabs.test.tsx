@@ -1,7 +1,6 @@
 // S1 step 2: the five tabs, in the real router. Home is where the app opens. Step 4: a café's
 // full page opens inside the Explore tab, over the map.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import * as Location from 'expo-location';
 import { renderRouter } from 'expo-router/testing-library';
 import { Linking, Text } from 'react-native';
 
@@ -12,8 +11,8 @@ import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
 import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
-import { POSITION } from '../src/data/invented/explore';
 import { colors } from '../src/theme';
+import { openBoard } from '../testing/world';
 
 // A dev build, so Explore has its invented cafés.
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -79,18 +78,9 @@ describe('tab bar', () => {
 });
 
 describe('a café in the Explore tab', () => {
-  // The phone says where it is, so Grove, the nearest café, stands at the front.
-  beforeEach(() => {
-    jest
-      .mocked(Location.requestForegroundPermissionsAsync)
-      .mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true } as never);
-    jest
-      .mocked(Location.getLastKnownPositionAsync)
-      .mockResolvedValue({ coords: { latitude: POSITION.lat, longitude: POSITION.lon } } as never);
-  });
-  afterEach(() => {
-    jest.mocked(Location.requestForegroundPermissionsAsync).mockReset();
-    jest.mocked(Location.getLastKnownPositionAsync).mockReset();
+  // Ayesha is 4 min from Grove, the nearest café, so it stands at the front.
+  beforeEach(async () => {
+    await openBoard('3a Explore, the map');
   });
 
   it('opens its sheet, then its full page with the tab bar, and back to the sheet', async () => {

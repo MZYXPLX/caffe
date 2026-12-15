@@ -6,7 +6,8 @@ import { AccessibilityInfo, AppState } from 'react-native';
 
 import CheckInScreen from '../src/app/check-in';
 import { dataSource } from '../src/data';
-import { INVENTED_SCAN_DELAY_MS } from '../src/data/invented/checkIn';
+import { currentWorld } from '../src/data/sim';
+import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import { getAppEnv } from '../src/lib/appEnv';
 import {
   codeExpired,
@@ -16,10 +17,10 @@ import {
   windowAt,
   windowFractionLeft,
 } from '../src/lib/checkIn';
-import { clock } from '../src/lib/dates';
 import { haptics } from '../src/lib/haptics';
-import { previewCheckIn } from '../src/lib/preview';
+import { previewExpired } from '../src/lib/preview';
 import { drawnStyle } from '../testing/screenJson';
+import { openBoard, punchesOf } from '../testing/world';
 
 // Reanimated runs its JavaScript version under Jest: the fake timers step the animations.
 const mockRouter = {
@@ -84,8 +85,8 @@ async function pass(ms: number) {
   });
 }
 
-async function open(preview?: string) {
-  mockParams = { cafe: 'grove-coffee', ...(preview ? { preview } : {}) };
+async function open(board = '7a Check-in pass') {
+  mockParams = (await openBoard(board)).params ?? {};
   await render(<CheckInScreen />);
   await pass(0);
 }
@@ -103,7 +104,7 @@ async function appState(state: 'active' | 'background' | 'inactive') {
   });
 }
 
-/** The invented pass's code for a window, as the screen asks the data layer for it. */
+/** The pass's code for a window of the phone's clock, as the screen asks the data layer for it. */
 async function codeFor(window: number) {
   const grove = await dataSource().checkInPass('grove-coffee');
   return grove!.codeFor(window);
@@ -165,10 +166,10 @@ describe('The code window', () => {
     jest.mocked(getAppEnv).mockReturnValue('prod');
     expect(await dataSource().checkInPass('grove-coffee')).toBeNull();
     const onScan = jest.fn();
-    dataSource().watchCheckIns('grove-coffee', 'full', onScan)();
-    await pass(INVENTED_SCAN_DELAY_MS * 2);
+    dataSource().watchCheckIns('grove-coffee', onScan);
+    await pass(COUNTER_DELAY_MS * 2);
     expect(onScan).not.toHaveBeenCalled();
-    expect(previewCheckIn('expired')).toEqual({ scenario: 'none', expired: false });
+    expect(previewExpired('expired')).toBe(false);
   });
 });
 
@@ -290,7 +291,7 @@ describe('7c: the expired code', () => {
   });
 
   it('brings back 7a with a fresh code from "Show a new code" or a tap on the code', async () => {
-    await open('expired');
+    await open('7c Expired code');
     expect(screen.getByTestId('check-in-expired')).toBeTruthy();
     await pass(40_000);
     await fireEvent.press(screen.getByTestId('show-new-code'));
@@ -309,11 +310,16 @@ describe('7c: the expired code', () => {
 });
 
 describe('7b: success', () => {
-  /** Opens the pass and lets the invented barista scan it. */
-  async function scanned(scenario: 'punch' | 'full' | 'newCard') {
-    await open(scenario);
+  const BOARDS = {
+    punch: '7b Success, one drink',
+    full: '7b Success, the card fills (2 drinks)',
+    newCard: '7b Success, a new card (3 drinks)',
+  };
+  /** Opens the pass and lets the simulated barista scan it. */
+  async function scanned(scan: keyof typeof BOARDS) {
+    await open(BOARDS[scan]);
     expect(screen.getByTestId('check-in-pass')).toBeTruthy();
-    await pass(INVENTED_SCAN_DELAY_MS);
+    await pass(COUNTER_DELAY_MS);
   }
   const count = () => screen.getByTestId('success-count', hidden).props.children as string;
   /** 240 ms before the first cup, 80 ms between starts, 240 ms per cup. */
@@ -323,8 +329,10 @@ describe('7b: success', () => {
     const success = jest.spyOn(haptics, 'success');
     await scanned('full');
     expect(screen.getByText('2 punches added at Grove Coffee', hidden)).toBeTruthy();
-    const at = clock(new Date(OPENED_AT + INVENTED_SCAN_DELAY_MS));
-    expect(screen.getByText(`Confirmed by Bilal at the counter · ${at}`, hidden)).toBeTruthy();
+    // The world's time: 5 pm when the board opened.
+    expect(screen.getByText('Confirmed by Bilal at the counter · 5 pm', hidden)).toBeTruthy();
+    // The card itself has started again, with the reward apart.
+    expect(punchesOf(currentWorld()!, 'ayesha', 'grove')).toBe(0);
 
     // Before the cups land: the old count and line.
     expect(count()).toBe('4 of 6 punches');
@@ -409,7 +417,7 @@ describe('7b: success', () => {
     await scanned('full');
     await fireEvent.press(screen.getByTestId('see-reward'));
     // The wallet after this scan: Grove's card full, its reward ready (canvas 8c).
-    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee/reward?preview=filled');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee/reward');
     await fireEvent.press(screen.getByTestId('success-done'));
     expect(mockRouter.back).toHaveBeenCalled();
   });
@@ -430,8 +438,8 @@ describe('Reduced motion', () => {
 
   it('lands every cup together in one 120 ms fade, with no spring, growing or counting', async () => {
     const success = jest.spyOn(haptics, 'success');
-    await open('full');
-    await pass(INVENTED_SCAN_DELAY_MS);
+    await open('7b Success, the card fills (2 drinks)');
+    await pass(COUNTER_DELAY_MS);
     const look = (testID: string) => drawnStyle(screen.getByTestId(testID, hidden));
     await pass(60);
     // No spring: the screen is full size at once, and fades in.

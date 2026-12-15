@@ -3,7 +3,6 @@
 // phone and rebuilds its UI-thread handler, which it did mid-drag before), and bursts of focus
 // changes settle without a render loop.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import * as Location from 'expo-location';
 import { Profiler } from 'react';
 import {
   createGestureController,
@@ -11,8 +10,8 @@ import {
 } from 'react-native-gesture-handler/jest-utils';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
-import { POSITION } from '../src/data/invented/explore';
 import { drawnStyle } from '../testing/screenJson';
+import { openBoard } from '../testing/world';
 
 const mockHuts = jest.fn();
 jest.mock('../src/components/map/HutCanvasLoader', () => ({
@@ -47,16 +46,11 @@ const counted = () => {
   commits += 1;
 };
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   commits = 0;
   mockReduceMotion = true;
-  jest
-    .mocked(Location.requestForegroundPermissionsAsync)
-    .mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true } as never);
-  jest
-    .mocked(Location.getLastKnownPositionAsync)
-    .mockResolvedValue({ coords: { latitude: POSITION.lat, longitude: POSITION.lon } } as never);
+  await openBoard('3a Explore, the map');
 });
 
 async function renderMap() {

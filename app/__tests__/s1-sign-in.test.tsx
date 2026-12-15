@@ -8,10 +8,12 @@ import SignInCodeScreen from '../src/app/sign-in/code';
 import SignInLandingScreen from '../src/app/sign-in/landing';
 import SignInPhoneScreen from '../src/app/sign-in/index';
 import SignInWelcomeScreen from '../src/app/sign-in/welcome';
+import { currentWorld } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider } from '../src/lib/auth';
 import { colors } from '../src/theme/colors';
 import { fakeSupabase, TEST_PHONE } from '../testing/fakeSupabase';
+import { HIRA_INVITE } from '../testing/world';
 
 const mockRouter = {
   push: jest.fn(),
@@ -62,7 +64,7 @@ const redirectTarget = () => screen.getByTestId('redirect').props.href;
 
 describe('1a SMS landing', () => {
   beforeEach(() => {
-    mockParams = { invite: 'grove' };
+    mockParams = { invite: HIRA_INVITE };
   });
 
   it('says which café gave the card', async () => {
@@ -81,7 +83,7 @@ describe('1a SMS landing', () => {
     await fireEvent.press(await screen.findByTestId('landing-continue'));
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/sign-in',
-      params: { invite: 'grove' },
+      params: { invite: HIRA_INVITE },
     });
   });
 
@@ -117,7 +119,7 @@ describe('1b phone number', () => {
   afterEach(() => jest.useRealTimers());
 
   it('names the café when it came from an invite', async () => {
-    mockParams = { invite: 'grove' };
+    mockParams = { invite: HIRA_INVITE };
     await withAuth(<SignInPhoneScreen />);
     expect(
       await screen.findByText(
@@ -127,7 +129,7 @@ describe('1b phone number', () => {
   });
 
   it('takes the invite on to the code screen', async () => {
-    mockParams = { invite: 'grove' };
+    mockParams = { invite: HIRA_INVITE };
     const fake = fakeSupabase();
     await withAuth(<SignInPhoneScreen />, fake);
     await fireEvent.changeText(screen.getByTestId('phone-input'), '3000000001');
@@ -136,7 +138,7 @@ describe('1b phone number', () => {
       expect(mockRouter.push).toHaveBeenCalledWith(
         expect.objectContaining({
           pathname: '/sign-in/code',
-          params: expect.objectContaining({ phone: TEST_PHONE, invite: 'grove' }),
+          params: expect.objectContaining({ phone: TEST_PHONE, invite: HIRA_INVITE }),
         }),
       ),
     );
@@ -221,20 +223,20 @@ describe('1c code', () => {
   });
 
   it('from an invite, signing in opens the new card', async () => {
-    mockParams = { phone: TEST_PHONE, sentAt: sentAgo(1), invite: 'grove' };
+    mockParams = { phone: TEST_PHONE, sentAt: sentAgo(1), invite: HIRA_INVITE };
     await withAuth(<SignInCodeScreen />);
     await fireEvent.changeText(screen.getByTestId('code-input'), '123456');
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/sign-in/welcome',
-      params: { invite: 'grove' },
+      params: { invite: HIRA_INVITE },
     });
   });
 });
 
 describe('1d welcome', () => {
   beforeEach(() => {
-    mockParams = { invite: 'grove' };
+    mockParams = { invite: HIRA_INVITE };
   });
 
   it('shows the new card, one punch on it, and the XP apart from it', async () => {
@@ -256,14 +258,15 @@ describe('1d welcome', () => {
     expect(screen.getByLabelText('1 of 6 punches, 5 more for your reward')).toBeOnTheScreen();
     expect(screen.queryByText('1 of 6 punches')).toBeNull();
     expect(screen.getByText('6 punches = 1 standard drink')).toBeOnTheScreen();
-    expect(screen.getByText('+10 XP')).toHaveStyle({ color: colors.lime });
+    // 10 for the drink and 40 for a first visit to a new café.
+    expect(screen.getByText('+50 XP')).toHaveStyle({ color: colors.lime });
   });
 
   it('opens the card in Wallet, and cafés nearby on Explore', async () => {
     await withAuth(<SignInWelcomeScreen />);
     await fireEvent.press(await screen.findByTestId('open-card'));
     // The first day's wallet, where this is the only card (canvas 8b).
-    expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/wallet/grove-coffee?preview=firstDay');
+    expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/wallet/grove-coffee');
     await fireEvent.press(screen.getByTestId('explore-cafes'));
     expect(mockRouter.dismissTo).toHaveBeenCalledTimes(2);
     expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/explore');
@@ -276,7 +279,7 @@ describe('1d welcome', () => {
     await view.unmount();
 
     mockGetAppEnv.mockReturnValue('prod');
-    mockParams = { invite: 'grove' };
+    mockParams = { invite: HIRA_INVITE };
     await withAuth(<SignInWelcomeScreen />);
     await waitFor(() => expect(redirectTarget()).toBe('/'));
     expect(screen.queryByText(/Grove/)).toBeNull();
@@ -287,7 +290,7 @@ describe('preview page', () => {
   afterEach(() => jest.useRealTimers());
 
   const labels = [
-    '1a Landing from the SMS link',
+    '1a Landing from the WhatsApp link',
     '1b Phone number, from the invite',
     '1b Phone number, on its own',
     '1b Phone number, asked too soon',
@@ -307,7 +310,10 @@ describe('preview page', () => {
     jest.useFakeTimers();
     await render(<PreviewScreen />);
     const opened = async (label: string) => {
+      const calls = mockRouter.push.mock.calls.length;
       await fireEvent.press(screen.getByRole('button', { name: label }));
+      await act(async () => {});
+      expect(mockRouter.push).toHaveBeenCalledTimes(calls + 1);
       return mockRouter.push.mock.calls.at(-1)![0];
     };
 
@@ -319,19 +325,24 @@ describe('preview page', () => {
     const refused = await opened('1c Code, asked too soon');
     expect(refused.params.preview).toBe('tooSoon');
     // Only test numbers: nothing sent from a preview reaches a person.
-    expect(refused.params.phone).toBe('+923000000002');
+    expect(refused.params.phone).toBe('+923000000012');
   });
 
   it('goes back to Home in each of its states, not to a second copy', async () => {
     await render(<PreviewScreen />);
     const states = [
-      ['2 Home, a returning customer', 'returning'],
-      ['2b Home, the first day', 'firstDay'],
-      ['2 Home, not near a café', 'away'],
+      ['2 Home, a returning customer', 'ayesha', 'cafe'],
+      ['2b Home, the first day', 'hira', 'cafe'],
+      ['2 Home, not near a café', 'ayesha', 'away'],
     ];
-    for (const [label, preview] of states) {
+    for (const [i, [label, userId, place]] of states.entries()) {
       await fireEvent.press(screen.getByRole('button', { name: label }));
-      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith({ pathname: '/', params: { preview } });
+      await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledTimes(i + 1));
+      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith('/');
+      expect(currentWorld()).toMatchObject({
+        auth: { session: { userId } },
+        place: { location: { kind: place } },
+      });
     }
     expect(mockRouter.push).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Component gallery' })).toBeOnTheScreen();

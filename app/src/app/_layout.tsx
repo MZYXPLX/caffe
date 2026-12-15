@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { SimBanner } from '../components/SimBanner';
 import { TextScalePreviewContext } from '../components/ui/textScale';
 import { UpdateNotice } from '../components/UpdateNotice';
 import { getAppEnv } from '../lib/appEnv';
@@ -64,6 +65,8 @@ export default function RootLayout() {
               />
             </View>
             <UpdateNotice />
+            {/* Dev and staging: the simulated world's messages and pushes, over the screen. */}
+            <SimBanner />
             <TrackRoute />
           </GestureHandlerRootView>
           {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}

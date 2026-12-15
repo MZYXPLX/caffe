@@ -20,7 +20,11 @@ export function RewardsSection({
     <HomeSection title="Rewards ready">
       {rewards.map((reward) => {
         const title = `${reward.item} at ${reward.cafe.name}`;
-        const detail = `${reward.walkMinutes} min walk · show your code at the counter`;
+        // With location off there is no walk to tell.
+        const detail =
+          reward.walkMinutes === null
+            ? 'Show your code at the counter'
+            : `${reward.walkMinutes} min walk · show your code at the counter`;
         return (
           <CardLink
             key={reward.id}

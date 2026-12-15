@@ -1,64 +1,69 @@
+import { turnOnLocation } from './location';
 import type {
   CafePage,
   CafeSearch,
   CheckInPass,
-  CheckInScenario,
   CheckInVisit,
   CounterInvite,
   Explore,
-  ExploreScenario,
   Home,
-  HomeScenario,
   ListScope,
   RankedCafes,
   RedeemPass,
   Wallet,
   WalletCard,
-  WalletScenario,
 } from './types';
 
 /**
- * Where screen data comes from. Every read is asynchronous, so a screen written for invented
- * data keeps working when the server takes over. Later steps add reads here.
+ * What a read depends on, so it can run again when that changes: the signed-in person, their
+ * cards and rewards, where they are, the time, events, and what was sent to them.
+ */
+export type Topic = 'account' | 'cards' | 'location' | 'clock' | 'events' | 'inbox';
+
+/**
+ * Where screen data comes from. Every read is asynchronous, so a screen written for the simulated
+ * world keeps working when the server takes over (M5 onward). Later steps add reads here.
  */
 export type DataSource = {
   /** The invite a counter-added customer opened, or null when there is none. */
   counterInvite(id: string): Promise<CounterInvite | null>;
-  /** What Home shows. The scenario picks an invented customer; a real source ignores it. */
-  home(scenario: HomeScenario): Promise<Home | null>;
+  /** What Home shows; null when nobody is signed in. */
+  home(): Promise<Home | null>;
   /** The cafés on the Explore map. */
-  explore(scenario: ExploreScenario): Promise<Explore | null>;
+  explore(): Promise<Explore | null>;
   /**
    * The cafés of a neighbourhood or the whole city, ranked (canvas 5a); null when no such
-   * neighbourhood has partner cafés. The scenario picks the invented moment, as for the map.
+   * neighbourhood has partner cafés.
    */
-  rankedCafes(scope: ListScope, scenario: ExploreScenario): Promise<RankedCafes | null>;
+  rankedCafes(scope: ListScope): Promise<RankedCafes | null>;
   /** Cafés and neighbourhoods whose names match the search (canvas 5b and 5c). */
-  searchCafes(query: string, scenario: ExploreScenario): Promise<CafeSearch | null>;
+  searchCafes(query: string): Promise<CafeSearch | null>;
   /** One café's full page, or null when there is no such café. */
-  cafePage(id: string, scenario: ExploreScenario): Promise<CafePage | null>;
-  /** The check-in pass at a café, or null when there is no such café. */
+  cafePage(id: string): Promise<CafePage | null>;
+  /** The check-in pass at a café, or null when there is no such café or nobody signed in. */
   checkInPass(cafeId: string): Promise<CheckInPass | null>;
   /**
    * Follows scans of this phone's pass at a café and calls `onScan` with each visit a barista
-   * records. Returns a function that stops following. The scenario picks what the invented
-   * barista does; a real source ignores it.
+   * records. Returns a function that stops following.
    */
-  watchCheckIns(
-    cafeId: string,
-    scenario: CheckInScenario,
-    onScan: (visit: CheckInVisit) => void,
-  ): () => void;
-  /** Every punch card the customer holds. The scenario picks an invented customer. */
-  wallet(scenario: WalletScenario): Promise<Wallet | null>;
+  watchCheckIns(cafeId: string, onScan: (visit: CheckInVisit) => void): () => void;
+  /** Every punch card the customer holds. */
+  wallet(): Promise<Wallet | null>;
   /** The customer's card at the brand a café belongs to, or null if they hold none there. */
-  walletCard(cafeId: string, scenario: WalletScenario): Promise<WalletCard | null>;
+  walletCard(cafeId: string): Promise<WalletCard | null>;
   /** The code to show for redeeming one of that card's rewards, or null if it is not ready. */
-  redeemPass(
-    cafeId: string,
-    rewardId: string,
-    scenario: WalletScenario,
-  ): Promise<RedeemPass | null>;
+  redeemPass(cafeId: string, rewardId: string): Promise<RedeemPass | null>;
+  /**
+   * While a reward's code shows: lets the counter redeem it. Returns a function that stops. The
+   * redeemed reward leaves the card, which the reads then show.
+   */
+  watchRedeem(cafeId: string, rewardId: string): () => void;
+  /** Calls `onChange` when something a read depends on changes. Returns a stop function. */
+  watch(topics: readonly Topic[], onChange: () => void): () => void;
+  /** The customer allows location (Explore's "Turn on"). */
+  turnOnLocation(): Promise<void>;
+  /** Now, as the data has it. */
+  now(): Date;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -74,4 +79,10 @@ export const emptySource: DataSource = {
   wallet: async () => null,
   walletCard: async () => null,
   redeemPass: async () => null,
+  watchRedeem: () => () => {},
+  watch: () => () => {},
+  turnOnLocation: async () => {
+    await turnOnLocation();
+  },
+  now: () => new Date(),
 };

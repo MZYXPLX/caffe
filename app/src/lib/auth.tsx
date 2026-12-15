@@ -11,6 +11,18 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import {
+  currentWorld,
+  loadWorld,
+  simCodeSentAt,
+  simSendCode,
+  simSignOut,
+  simVerifyCode,
+  watchWorld,
+  worldAllowed,
+  type Services,
+  type World,
+} from '../data/sim';
 import { authCopy, sendCodeError, sendCodeWait, verifyCodeError } from './authErrors';
 import { ensureDeviceRegistered, revokeThisDevice } from './device';
 import { secondsLeft } from './otp';
@@ -24,8 +36,10 @@ export type AuthResult =
   | { ok: false; message: string; waitSeconds?: number };
 
 export type AuthContextValue = {
-  /** Null when Supabase is not configured in this build. */
+  /** Null when Supabase is not configured in this build, or sign-in is simulated. */
   client: TypedSupabaseClient | null;
+  /** Dev and staging: sign-in runs on the simulated world, not the test server (D63). */
+  simulated: boolean;
   status: AuthStatus;
   session: Session | null;
   userId: string | null;
@@ -53,37 +67,57 @@ function phoneOf(session: Session | null): string | null {
   return raw ? `+${raw.replace(/^\+/, '')}` : null;
 }
 
-export type AuthProviderProps = {
-  children: ReactNode;
-  /** Tests pass a fake client. Null means Supabase is not configured in this build. */
-  client?: TypedSupabaseClient | null;
+type Mode = Services | 'loading';
+
+/**
+ * Which services sign-in uses (D63): the simulated world's, or the test server's, as the preview
+ * page sets it. Production, and a provider given a client (tests), always use the server.
+ */
+function useServices(serverOnly: boolean): Mode {
+  const fixed = serverOnly || !worldAllowed();
+  const [mode, setMode] = useState<Mode>(() =>
+    fixed ? 'server' : (currentWorld()?.settings.services ?? 'loading'),
+  );
+  useEffect(() => {
+    if (fixed) return;
+    let active = true;
+    const read = () => {
+      const world = currentWorld();
+      if (active && world) setMode(world.settings.services);
+    };
+    const stop = watchWorld(['settings'], read);
+    loadWorld().then(read, () => active && setMode('server'));
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [fixed]);
+  return fixed ? 'server' : mode;
+}
+
+type ServerState = {
+  client: TypedSupabaseClient | null;
+  session: Session | null;
+  checked: boolean;
 };
 
-export function AuthProvider({ children, client: injected }: AuthProviderProps) {
-  const [client] = useState<TypedSupabaseClient | null>(() =>
-    injected === undefined ? tryGetClient() : injected,
-  );
-  const [session, setSession] = useState<Session | null>(null);
-  const [status, setStatus] = useState<AuthStatus>(client ? 'loading' : 'signedOut');
+/** Sign-in on the server, while `client` is set: Supabase Auth with phone codes. */
+function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
+  const [state, setState] = useState<ServerState>({ client: null, session: null, checked: false });
 
   useEffect(() => {
     if (!client) return;
     let active = true;
+    const keep = (session: Session | null) => {
+      if (active) setState({ client, session, checked: true });
+    };
 
     client.auth
       .getSession()
-      .then(({ data }) => {
-        if (!active) return;
-        setSession(data.session);
-        setStatus(data.session ? 'signedIn' : 'signedOut');
-      })
-      .catch(() => active && setStatus('signedOut'));
+      .then(({ data }) => keep(data.session))
+      .catch(() => keep(null));
 
-    const { data: listener } = client.auth.onAuthStateChange((_event, next) => {
-      if (!active) return;
-      setSession(next);
-      setStatus(next ? 'signedIn' : 'signedOut');
-    });
+    const { data: listener } = client.auth.onAuthStateChange((_event, next) => keep(next));
 
     // The refresh timer runs only while the app is in front. The client never starts it by
     // itself (autoRefreshToken is off in supabase.ts), so this is its only owner.
@@ -91,8 +125,8 @@ export function AuthProvider({ children, client: injected }: AuthProviderProps) 
     if (AppState.currentState !== 'background' && AppState.currentState !== 'inactive') {
       client.auth.startAutoRefresh();
     }
-    const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') client.auth.startAutoRefresh();
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next === 'active') client.auth.startAutoRefresh();
       else client.auth.stopAutoRefresh();
     });
 
@@ -103,6 +137,16 @@ export function AuthProvider({ children, client: injected }: AuthProviderProps) 
       client.auth.stopAutoRefresh();
     };
   }, [client]);
+
+  const current = client && state.client === client ? state : null;
+  const session = current?.session ?? null;
+  const status: AuthStatus = !client
+    ? 'signedOut'
+    : !current?.checked
+      ? 'loading'
+      : session
+        ? 'signedIn'
+        : 'signedOut';
 
   // First sign-in on this phone (or a restart after a failed attempt): register the device.
   const userId = session?.user.id ?? null;
@@ -167,14 +211,14 @@ export function AuthProvider({ children, client: injected }: AuthProviderProps) 
     } finally {
       // Only this phone's session; other phones stay signed in.
       await client.auth.signOut({ scope: 'local' });
-      setSession(null);
-      setStatus('signedOut');
+      setState({ client, session: null, checked: true });
     }
   }, [client]);
 
-  const value = useMemo<AuthContextValue>(
+  return useMemo<AuthContextValue>(
     () => ({
       client,
+      simulated: false,
       status,
       session,
       userId,
@@ -186,6 +230,100 @@ export function AuthProvider({ children, client: injected }: AuthProviderProps) 
     }),
     [client, status, session, userId, sendCode, codeSentAt, verifyCode, signOut],
   );
+}
+
+/**
+ * Sign-in on the simulated world, while `on` (D63): any +92 number works, and the code comes as a
+ * WhatsApp message on the in-app banner. Signing in registers the phone; signing out revokes it.
+ */
+function useSimAuth(on: boolean): AuthContextValue {
+  const [auth, setAuth] = useState<World['auth'] | null>(() => currentWorld()?.auth ?? null);
+
+  useEffect(() => {
+    if (!on) return;
+    let active = true;
+    const read = () => {
+      const world = currentWorld();
+      if (active && world) setAuth(world.auth);
+    };
+    const stop = watchWorld(['auth'], read);
+    loadWorld().then(read, () => {});
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [on]);
+
+  const sendCode = useCallback(async (phoneE164: string): Promise<AuthResult> => {
+    try {
+      const sent = await simSendCode(phoneE164);
+      return sent.ok
+        ? { ok: true }
+        : { ok: false, message: authCopy.tooMany, waitSeconds: sent.waitSeconds };
+    } catch {
+      return { ok: false, message: authCopy.generic };
+    }
+  }, []);
+
+  const verifyCode = useCallback(async (phoneE164: string, code: string): Promise<AuthResult> => {
+    if (!/^\d{6}$/.test(code)) return { ok: false, message: authCopy.incomplete };
+    try {
+      const done = await simVerifyCode(phoneE164, code);
+      if (done.ok) return { ok: true };
+      return {
+        ok: false,
+        message: done.reason === 'tooMany' ? authCopy.tooMany : authCopy.wrongOrExpired,
+      };
+    } catch {
+      return { ok: false, message: authCopy.generic };
+    }
+  }, []);
+
+  return useMemo<AuthContextValue>(() => {
+    const userId = auth?.session?.userId ?? null;
+    return {
+      client: null,
+      simulated: true,
+      status: !auth ? 'loading' : userId ? 'signedIn' : 'signedOut',
+      session: null,
+      userId,
+      phone: auth?.accounts.find((a) => a.id === userId)?.phone ?? null,
+      sendCode,
+      codeSentAt: simCodeSentAt,
+      verifyCode,
+      signOut: simSignOut,
+    };
+  }, [auth, sendCode, verifyCode]);
+}
+
+const LOADING: AuthContextValue = {
+  client: null,
+  simulated: false,
+  status: 'loading',
+  session: null,
+  userId: null,
+  phone: null,
+  sendCode: async () => ({ ok: false, message: authCopy.generic }),
+  codeSentAt: () => null,
+  verifyCode: async () => ({ ok: false, message: authCopy.generic }),
+  signOut: async () => {},
+};
+
+export type AuthProviderProps = {
+  children: ReactNode;
+  /** Tests pass a fake client, and sign in on it. Null means Supabase is not configured. */
+  client?: TypedSupabaseClient | null;
+};
+
+export function AuthProvider({ children, client: injected }: AuthProviderProps) {
+  const [client] = useState<TypedSupabaseClient | null>(() =>
+    injected === undefined ? tryGetClient() : injected,
+  );
+  const mode = useServices(injected !== undefined);
+  // Both run always, so switching services on the preview page never remounts the app.
+  const server = useServerAuth(mode === 'server' ? client : null);
+  const sim = useSimAuth(mode === 'simulated');
+  const value = mode === 'simulated' ? sim : mode === 'server' ? server : LOADING;
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

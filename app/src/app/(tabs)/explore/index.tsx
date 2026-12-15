@@ -15,10 +15,10 @@ import { useExploreState, type Selection } from '../../../components/explore/sel
 import { ScrollMap, type MapRow, type ScrollMapHandle } from '../../../components/map/ScrollMap';
 import { Button, Text } from '../../../components/ui';
 import {
+  dataNow,
+  turnOnLocation,
   useExplore,
-  usePhonePosition,
   type Explore,
-  type ExploreScenario,
   type MapCafe,
   type MapEvent,
 } from '../../../data';
@@ -65,16 +65,18 @@ const PREVIEW_CAFE = 'grove-coffee';
 const NARROW = 360;
 
 type Start = {
-  scenario: ExploreScenario;
   selection: Selection | null;
   filters: Filters;
   /** The café in front to begin with; null for the first. */
   focus: string | null;
 };
 
-/** How each preview state starts: the invented moment, the café picked, the filters. */
+/**
+ * How each preview state starts: the café picked, the filters, the café in front. The moment (the
+ * time, where the customer stands, the events) is the simulated world's, set by the preview page.
+ */
 function startOf(state: ExplorePreview): Start {
-  const plain: Start = { scenario: 'default', selection: null, filters: NO_FILTERS, focus: null };
+  const plain: Start = { selection: null, filters: NO_FILTERS, focus: null };
   const grove: Selection = { id: PREVIEW_CAFE, show: 'sheet' };
   switch (state) {
     case 'focus':
@@ -84,23 +86,12 @@ function startOf(state: ExplorePreview): Start {
       return { ...plain, filters: { ...NO_FILTERS, myCards: true } };
     case 'events':
       return { ...plain, filters: { ...NO_FILTERS, events: true } };
-    case 'eventsTwo':
-    case 'eventsNone':
-      return { ...plain, scenario: state, filters: { ...NO_FILTERS, events: true } };
-    case 'nothingOpen':
+    case 'openNow':
       // 3d: at 3:10 am with Open now on, every café nearby has left the map.
-      return { ...plain, scenario: state, filters: { ...NO_FILTERS, openNow: true } };
-    case 'locationOff':
-      return { ...plain, scenario: state };
+      return { ...plain, filters: { ...NO_FILTERS, openNow: true } };
     case 'selected':
     case 'page':
       return { ...plain, selection: grove };
-    case 'closingSoon':
-    case 'closed':
-    case 'newCafe':
-    case 'here':
-    case 'hereClosed':
-      return { ...plain, scenario: state, selection: grove };
     default:
       return plain;
   }
@@ -123,16 +114,9 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const reduceMotion = motion !== false;
   const [start] = useState(() => startOf(state));
 
-  // 3a on its own asks the phone where it is; a preview state sets the moment itself.
-  const live = state === 'default';
-  const [tries, setTries] = useState(0);
-  const { selection, select, locationOn, setLocationOn, filters, setFilters, focusOn, setFocusOn } =
-    useExploreState();
-  // "Turn on location" on the café page lands here as `locationOn`: one more ask.
-  const phone = usePhonePosition(live, tries + (live && locationOn ? 1 : 0));
+  const { selection, select, filters, setFilters, focusOn, setFocusOn } = useExploreState();
   useEffect(() => {
     select(start.selection);
-    setLocationOn(false);
     // The filters are shared with the ranked list; a new preview state starts with its own. The
     // map itself waits for its data, which comes after this.
     setFilters(start.filters);
@@ -140,15 +124,8 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  const scenario: ExploreScenario = live
-    ? phone === null
-      ? 'locationOff'
-      : 'default'
-    : start.scenario === 'locationOff' && locationOn
-      ? 'default'
-      : start.scenario;
-  const loaded = useExplore(scenario);
-  const data = loaded.status === 'ready' && !(live && phone === undefined) ? loaded.data : null;
+  const loaded = useExplore();
+  const data = loaded.status === 'ready' ? loaded.data : null;
 
   const [focusId, setFocusId] = useState<string | null>(start.focus);
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
@@ -158,7 +135,8 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
   const map = useRef<ScrollMapHandle>(null);
   const sheetRef = useRef<CafeSheetHandle>(null);
-  const today = useMemo(() => new Date(), []);
+  // Today as the data has it, for the events' days.
+  const today = useMemo(() => (data ? dataNow() : new Date()), [data]);
 
   const order = useMemo(() => (data ? mapOrder(data) : []), [data]);
   const shownList = useMemo(
@@ -187,8 +165,7 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const front = view ? frontRow(view.height, covered, sheetUp) : 0;
 
   function turnOn() {
-    if (live) setTries((n) => n + 1);
-    else setLocationOn(true);
+    void turnOnLocation();
   }
 
   function changeFilters(next: Filters) {
@@ -198,11 +175,10 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
 
   const openPage = useCallback(() => {
     if (!picked) return;
-    const params =
-      scenario === 'default' ? { id: picked.id } : { id: picked.id, preview: scenario };
+    const params = { id: picked.id };
     // Cast: typed routes are generated by the dev server and are absent in CI.
     router.push({ pathname: '/explore/cafe/[id]', params } as unknown as Href);
-  }, [picked, scenario, router]);
+  }, [picked, router]);
 
   // The preview page's 4e: Grove's full page, opened over its sheet as a swipe up would.
   const pageOpened = useRef(false);
@@ -267,8 +243,7 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
       notBuilt('Events as a list');
       return;
     }
-    const params = scenario === 'default' ? {} : { preview: scenario };
-    router.navigate({ pathname: '/explore/list', params } as unknown as Href);
+    router.navigate('/explore/list' as Href);
   }
 
   // Android back puts the sheet away before it leaves Explore.
@@ -318,8 +293,8 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
       >
         {data && view ? (
           <ScrollMap
-            // A new moment (location on or off) stands the cafés in a new order.
-            key={scenario}
+            // A new place (location on, off or moved) stands the cafés in a new order.
+            key={data.position ? `${data.position.lat},${data.position.lon}` : 'off'}
             ref={map}
             rows={rows}
             width={view.width}

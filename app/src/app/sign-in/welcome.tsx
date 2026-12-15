@@ -91,8 +91,7 @@ export default function SignInWelcomeScreen() {
   }
   if (invited.status === 'error' || !invited.data) return <Redirect href={'/' as Href} />;
   const { card, xpEarned } = invited.data;
-  // The invented wallet of a customer on their first day, as this card is (D51).
-  const toCard = () => router.dismissTo(cardHref(card.cafe.id, 'firstDay') as Href);
+  const toCard = () => router.dismissTo(cardHref(card.cafe.id) as Href);
   const toExplore = () => router.dismissTo('/explore' as Href);
 
   return (

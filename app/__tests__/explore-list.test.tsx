@@ -1,13 +1,11 @@
 // S1 step 5: Explore's ranked list and search (canvas 5a to 5c). The ranking rule and the "New"
 // rule, rank order per neighbourhood and per city, search by letter case, part words and
 // neighbourhoods, and each board state on screen.
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import CafeListScreen from '../src/app/(tabs)/explore/list';
 import PreviewScreen from '../src/app/preview';
 import type { MapCafe } from '../src/data';
-import { inventedCity, inventedExplore } from '../src/data/invented/explore';
-import { inventedRankedCafes, inventedSearch } from '../src/data/invented/list';
 import { getAppEnv } from '../src/lib/appEnv';
 import { NO_FILTERS } from '../src/lib/map/cafes';
 import {
@@ -34,6 +32,14 @@ import {
 import { foundNothing, matchParts, nameMatches, normalise, searchCity } from '../src/lib/search';
 import { colors } from '../src/theme';
 import { screenJson } from '../testing/screenJson';
+import {
+  boardCity,
+  boardExplore,
+  boardRanked,
+  boardSearch,
+  openBoard,
+  type ExploreState,
+} from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
@@ -72,9 +78,9 @@ beforeEach(() => {
   jest.mocked(getAppEnv).mockReturnValue('dev');
 });
 
-const city = () => inventedCity('default');
-const cafe = (id: string, scenario: Parameters<typeof inventedCity>[0] = 'default') =>
-  inventedCity(scenario).cafes.find((c) => c.id === id)!;
+const city = () => boardCity();
+const cafe = (id: string, state: ExploreState = 'default') =>
+  boardCity(state).cafes.find((c) => c.id === id)!;
 const names = (cafes: MapCafe[]) => cafes.map((c) => c.name);
 
 describe('the ranking rule (CLAUDE.md, Ranking)', () => {
@@ -153,7 +159,7 @@ describe('the ranking rule (CLAUDE.md, Ranking)', () => {
 
 describe('the invented cafés, ranked by the rule', () => {
   it('puts Gulberg III in the boards’ order (canvas 3a and 5a)', () => {
-    const list = inventedRankedCafes({ kind: 'nearby' }, 'default')!;
+    const list = boardRanked({ kind: 'nearby' })!;
     expect(list.area).toBe('Gulberg III');
     expect(names(list.cafes)).toEqual([
       'Oakline',
@@ -171,13 +177,13 @@ describe('the invented cafés, ranked by the rule', () => {
   });
 
   it('gives the map, the café page and the lists the same ranks', () => {
-    const grove = inventedExplore('default').cafes.find((c) => c.id === 'grove-coffee')!;
+    const grove = boardExplore().cafes.find((c) => c.id === 'grove-coffee')!;
     expect(grove.rank).toEqual({ area: 'Gulberg', inArea: 2, inCity: 2 });
     expect(cafe('ferrow').rank).toMatchObject({ area: 'Model Town', inArea: 1 });
   });
 
   it('ranks the whole city with every ranked café once, then the new ones', () => {
-    const list = inventedRankedCafes({ kind: 'city' }, 'default')!;
+    const list = boardRanked({ kind: 'city' })!;
     expect(list.area).toBeNull();
     const ranked = list.cafes.filter((c) => c.rank);
     expect(ranked.map((c) => c.rank!.inCity)).toEqual(ranked.map((_, k) => k + 1));
@@ -186,7 +192,7 @@ describe('the invented cafés, ranked by the rule', () => {
   });
 
   it('moves the others up when Grove is too new to rank (4d)', () => {
-    const list = inventedRankedCafes({ kind: 'nearby' }, 'newCafe')!;
+    const list = boardRanked({ kind: 'nearby' }, 'newCafe')!;
     expect(cafe('grove-coffee', 'newCafe').rank).toBeNull();
     expect(names(list.cafes).slice(0, 2)).toEqual(['Oakline', 'Lantern']);
     expect(cafe('lantern', 'newCafe').rank?.inArea).toBe(2);
@@ -194,7 +200,7 @@ describe('the invented cafés, ranked by the rule', () => {
   });
 
   it('has no list for a neighbourhood without partner cafés', () => {
-    expect(inventedRankedCafes({ kind: 'area', area: 'Johar Town' }, 'default')).toBeNull();
+    expect(boardRanked({ kind: 'area', area: 'Johar Town' })).toBeNull();
   });
 });
 
@@ -228,7 +234,7 @@ describe('what a row says (canvas 5a)', () => {
     expect(listMeta(oakline(), now, false)).toBe('14 min walk · Open until 11 pm');
     expect(listMeta(cafe('saltbox'), now, false)).toBe('10 min walk · Closed · opens 8 am');
     expect(listMeta(oakline(), now, true)).toBe('Gulberg III · 14 min walk · Open until 11 pm');
-    const off = inventedCity('locationOff').cafes.find((c) => c.id === 'oakline')!;
+    const off = boardCity('locationOff').cafes.find((c) => c.id === 'oakline')!;
     expect(listMeta(off, now, false)).toBe('Open until 11 pm');
     expect(walkLine(45)).toBe('45 min walk');
     expect(walkLine(60)).toBe('1 hr walk');
@@ -252,7 +258,7 @@ describe('what a row says (canvas 5a)', () => {
   });
 
   it('keeps what the map’s Open now and My cards keep', () => {
-    const list = inventedRankedCafes({ kind: 'nearby' }, 'default')!;
+    const list = boardRanked({ kind: 'nearby' })!;
     expect(names(shownInList(list, { ...NO_FILTERS, openNow: true }))).not.toContain('Saltbox');
     expect(names(shownInList(list, { ...NO_FILTERS, myCards: true }))).toEqual([
       'Oakline',
@@ -288,7 +294,7 @@ describe('search (canvas 5b and 5c)', () => {
   });
 
   it('finds neighbourhoods with their café counts, then the cafés in the first (5b)', () => {
-    const found = inventedSearch('Gulb', 'default');
+    const found = boardSearch('Gulb');
     expect(found.neighbourhoods).toEqual([
       { name: 'Gulberg III', cafes: 10 },
       { name: 'Gulberg II', cafes: 5 },
@@ -305,14 +311,14 @@ describe('search (canvas 5b and 5c)', () => {
   });
 
   it('finds cafés by name across the city', () => {
-    const found = inventedSearch('lantern', 'default');
+    const found = boardSearch('lantern');
     expect(found.neighbourhoods).toEqual([]);
     expect(found.inArea).toBeNull();
     expect(names(found.named)).toEqual(['Lantern', 'Lantern Model Town']);
   });
 
   it('lists every café in a neighbourhood found by name, best ranked first', () => {
-    const found = inventedSearch('model town', 'default');
+    const found = boardSearch('model town');
     expect(found.neighbourhoods).toEqual([{ name: 'Model Town', cafes: 4 }]);
     expect(names(found.inArea!.cafes)).toEqual([
       'Ferrow',
@@ -323,7 +329,7 @@ describe('search (canvas 5b and 5c)', () => {
   });
 
   it('lists the city and every neighbourhood when nothing is typed', () => {
-    const found = inventedSearch('', 'default');
+    const found = boardSearch('');
     expect(found.city).toEqual({ name: 'Lahore', cafes: city().cafes.length });
     expect(found.neighbourhoods.map((hood) => hood.name)).toEqual([
       'Gulberg III',
@@ -332,11 +338,11 @@ describe('search (canvas 5b and 5c)', () => {
       'DHA Phase 5',
     ]);
     expect(foundNothing(found)).toBe(false);
-    expect(inventedSearch('lah', 'default').city?.name).toBe('Lahore');
+    expect(boardSearch('lah').city?.name).toBe('Lahore');
   });
 
   it('finds nothing for a café that is not on Caffe (5c)', () => {
-    expect(foundNothing(inventedSearch('bluebird', 'default'))).toBe(true);
+    expect(foundNothing(boardSearch('bluebird'))).toBe(true);
     expect(foundNothing(searchCity({ city: 'Lahore', clock: 0, cafes: [] }, 'grove'))).toBe(true);
   });
 
@@ -354,7 +360,11 @@ describe('search (canvas 5b and 5c)', () => {
   });
 });
 
-async function renderList(params: Record<string, string> = {}) {
+async function renderList(
+  params: Record<string, string> = {},
+  board = '5a Ranked list, Gulberg III',
+) {
+  await openBoard(board);
   mockParams = params;
   await render(<CafeListScreen />);
   await act(async () => {});
@@ -476,7 +486,7 @@ describe('5a the ranked list', () => {
   });
 
   it('is in rank order with no walk times when location is off (as 3e)', async () => {
-    await renderList({ preview: 'locationOff' });
+    await renderList({}, '5a Ranked list, location off');
     expect(listed().slice(0, 3)).toEqual(['oakline', 'grove-coffee', 'lantern']);
     expect(row('oakline').getByText('Open until 11 pm')).toBeOnTheScreen();
     expect(screen.queryByText(/min walk/)).toBeNull();
@@ -616,7 +626,7 @@ describe('5b and 5c search', () => {
 describe('the preview page', () => {
   it.each([
     ['5a Ranked list, Gulberg III', { open: '1' }],
-    ['5a Ranked list, location off', { preview: 'locationOff' }],
+    ['5a Ranked list, location off', {}],
     ['5a Ranked list, all of Lahore', { scope: 'city' }],
     ['5a Ranked list, Gulberg II with a new café', { area: 'Gulberg II' }],
     ['5b Search, a neighbourhood ("Gulb")', { search: 'Gulb' }],
@@ -624,10 +634,13 @@ describe('the preview page', () => {
     ['5c Search, no results ("bluebird")', { search: 'bluebird' }],
   ])('opens %s in the Explore tab', async (label, params) => {
     await render(<PreviewScreen />);
+    await act(async () => {});
     await fireEvent.press(screen.getByRole('button', { name: label }));
-    expect(mockRouter.dismissTo).toHaveBeenLastCalledWith({
-      pathname: '/explore/list',
-      params: { ...params, at: expect.any(String) },
-    });
+    await waitFor(() =>
+      expect(mockRouter.dismissTo).toHaveBeenLastCalledWith({
+        pathname: '/explore/list',
+        params: { ...params, at: expect.any(String) },
+      }),
+    );
   });
 });

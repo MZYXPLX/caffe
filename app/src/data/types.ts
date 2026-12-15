@@ -41,7 +41,8 @@ export type ReadyReward = {
   cafe: Cafe;
   /** The café's own words, for example "1 free drink". */
   item: string;
-  walkMinutes: number;
+  /** The walk to the brand's nearest café; null with location off. */
+  walkMinutes: number | null;
 };
 
 /** The next event the customer is going to. */
@@ -96,9 +97,6 @@ export type Home = {
   suggestion: ChallengeSuggestion | null;
   season: Season | null;
 };
-
-/** Preview only: which invented customer Home shows. */
-export type HomeScenario = 'returning' | 'firstDay' | 'away';
 
 /** A spot on the ground in Lahore, in degrees. */
 export type Place = { lat: number; lon: number };
@@ -158,35 +156,6 @@ export type MapEvent = {
   /** Places, 4 to 60 (CLAUDE.md, Events). */
   capacity: number;
 };
-
-/**
- * Preview only: which invented moment Explore shows. The café states (canvas 4b to 4f) move the
- * clock or the customer: Grove closing soon, closed, new, or the customer standing in it.
- */
-export type ExploreScenario =
-  | 'default'
-  | 'nothingOpen'
-  | 'locationOff'
-  | 'closingSoon'
-  | 'closed'
-  | 'newCafe'
-  | 'here'
-  | 'hereClosed'
-  | 'eventsTwo'
-  | 'eventsNone';
-
-export const EXPLORE_SCENARIOS: readonly ExploreScenario[] = [
-  'default',
-  'nothingOpen',
-  'locationOff',
-  'closingSoon',
-  'closed',
-  'newCafe',
-  'here',
-  'hereClosed',
-  'eventsTwo',
-  'eventsNone',
-];
 
 /** A neighbourhood with partner cafés, and how many it has (canvas 5b: "Gulberg III, 12 cafés"). */
 export type Neighbourhood = { name: string; cafes: number };
@@ -315,15 +284,6 @@ export type CheckInVisit = {
 };
 
 /**
- * Preview only: what the invented barista does once the pass is showing. `none` never scans;
- * the others scan Grove's card at 4 of 6 a moment later: one drink, two (the card fills, as
- * board 7b draws), or three (the card fills and one punch goes on a new card).
- */
-export type CheckInScenario = 'none' | 'punch' | 'full' | 'newCard';
-
-export const CHECK_IN_SCENARIOS: readonly CheckInScenario[] = ['none', 'punch', 'full', 'newCard'];
-
-/**
  * A café brand: one café, or a chain whose cafés share one punch card. Punches and rewards belong
  * to the brand, and a reward is used at any of its cafés (D48).
  */
@@ -411,17 +371,3 @@ export type RedeemPass = {
    */
   readOutFor(window: number): string;
 };
-
-/**
- * Preview only: which invented wallet shows. `returning` is Ayesha's four cards (canvas 8a);
- * `firstDay` is Hira's one card, just started at the counter; `filled` and `filledAndNew` are
- * Ayesha's after the check-in boards' scan fills her Grove card with two drinks or three (7b).
- */
-export type WalletScenario = 'returning' | 'firstDay' | 'filled' | 'filledAndNew';
-
-export const WALLET_SCENARIOS: readonly WalletScenario[] = [
-  'returning',
-  'firstDay',
-  'filled',
-  'filledAndNew',
-];

@@ -1,0 +1,28 @@
+// The simulated world (D63), for dev and staging builds only: one state on the phone that the
+// whole app runs on until the server takes over. src/data hands its source out only outside
+// production, and its store refuses every call in a production build.
+export {
+  markShown,
+  PLAYABLE_STAFF,
+  playAsCustomer,
+  playAsStaff,
+  setCounter,
+  setLocation,
+  setServices,
+  setTimeOfDay,
+  simCodeSentAt,
+  simProfile,
+  simSaveProfile,
+  simSendCode,
+  simSignOut,
+  simVerifyCode,
+  skipAhead,
+  type Shown,
+  type SimProfile,
+} from './actions';
+export { BOARD_SECTIONS, type Board, type BoardRoute, type BoardSection } from './boards';
+export { counterAddCustomer, counterUndoLast, refusalText, worldNow } from './counter';
+export { nextBanner, sessionAccount, type BannerItem } from './read';
+export { simSource } from './source';
+export { currentWorld, flushWorld, loadWorld, resetWorld, watchWorld, worldAllowed } from './store';
+export type { JsonObject, Location, PlayAs, Services, SimAccount, World } from './types';

@@ -12,9 +12,6 @@ export type Selection = { id: string; show: 'sheet'; rise?: 'peek' | 'full' };
 type ExploreState = {
   selection: Selection | null;
   select: (selection: Selection | null) => void;
-  /** In this invented world, location stays off until the customer turns it on. */
-  locationOn: boolean;
-  setLocationOn: (on: boolean) => void;
   /** One set of filters for the map and the ranked list: a chip on one is on in the other. */
   filters: Filters;
   setFilters: (filters: Filters) => void;
@@ -27,21 +24,18 @@ const ExploreContext = createContext<ExploreState | null>(null);
 
 function useOwnState(): ExploreState {
   const [selection, select] = useState<Selection | null>(null);
-  const [locationOn, setLocationOn] = useState(false);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [focusOn, setFocusOn] = useState<string | null>(null);
   return useMemo(
     () => ({
       selection,
       select,
-      locationOn,
-      setLocationOn,
       filters,
       setFilters,
       focusOn,
       setFocusOn,
     }),
-    [selection, locationOn, filters, focusOn],
+    [selection, filters, focusOn],
   );
 }
 

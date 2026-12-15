@@ -1,39 +1,31 @@
 // The data layer (D51). Screens read everything except sign-in through this module. Connecting a
-// screen to the server later means changing the source here, not the screen.
+// screen to the server later means changing the source here, not the screen. Reads follow what
+// they depend on: when the world changes (a scan, the clock, where the customer stands), they
+// read again and the screen updates.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { getAppEnv } from '../lib/appEnv';
-import { inventedSource } from './invented';
-import { emptySource, type DataSource } from './source';
+import { dataSource } from './active';
+import type { Topic } from './source';
 import type {
   CafePage,
   CafeSearch,
   CheckInPass,
-  CheckInScenario,
   CheckInVisit,
   CounterInvite,
   Explore,
-  ExploreScenario,
   Home,
-  HomeScenario,
   ListScope,
   RankedCafes,
   RedeemPass,
   Wallet,
   WalletCard,
-  WalletScenario,
 } from './types';
 import { useData, type Loaded } from './useData';
 
-export { INVENTED_INVITE_ID, INVENTED_SCAN_DELAY_MS } from './invented';
-export { phonePosition, usePhonePosition } from './location';
-export type { DataSource } from './source';
-export {
-  CHECK_IN_RADIUS_METRES,
-  CHECK_IN_SCENARIOS,
-  EXPLORE_SCENARIOS,
-  WALLET_SCENARIOS,
-} from './types';
+export { dataSource } from './active';
+export { phonePosition } from './location';
+export type { DataSource, Topic } from './source';
+export { CHECK_IN_RADIUS_METRES } from './types';
 export type {
   MapEvent,
   Cafe,
@@ -47,14 +39,11 @@ export type {
   CafeReview,
   Challenge,
   CheckInPass,
-  CheckInScenario,
   CheckInVisit,
   ChallengeSuggestion,
   CounterInvite,
   Explore,
-  ExploreScenario,
   Home,
-  HomeScenario,
   MapCafe,
   NextEvent,
   Place,
@@ -67,17 +56,18 @@ export type {
   Wallet,
   WalletCard,
   WalletReward,
-  WalletScenario,
 } from './types';
 export type { Loaded } from './useData';
 
-/**
- * Invented data is for dev and staging builds only. A production build, or one whose environment
- * is unknown (see getAppEnv), gets nothing.
- */
-export function dataSource(): DataSource {
-  return getAppEnv() === 'prod' ? emptySource : inventedSource;
-}
+/** Now, as the data has it: the simulated world's clock in dev and staging. */
+export const dataNow = (): Date => dataSource().now();
+
+/** The customer allows location (Explore's "Turn on"); the reads that need it read again. */
+export const turnOnLocation = (): Promise<void> => dataSource().turnOnLocation();
+
+/** What the customer's own reads depend on. */
+const PERSONAL: Topic[] = ['account', 'cards', 'location', 'clock'];
+const EVERYTHING: Topic[] = [...PERSONAL, 'events', 'inbox'];
 
 /** The counter invite for this id; null when there is no id or no such invite. */
 export function useCounterInvite(id: string | undefined): Loaded<CounterInvite | null> {
@@ -85,29 +75,26 @@ export function useCounterInvite(id: string | undefined): Loaded<CounterInvite |
     () => (id ? dataSource().counterInvite(id) : Promise.resolve(null)),
     [id],
   );
-  return useData(load);
+  return useData(load, ['cards']);
 }
 
-/** What Home shows; null where there is no data (production, until the server source). */
-export function useHome(scenario: HomeScenario): Loaded<Home | null> {
-  const load = useCallback(() => dataSource().home(scenario), [scenario]);
-  return useData(load);
+/** What Home shows; null where there is no data (nobody signed in, or production). */
+export function useHome(): Loaded<Home | null> {
+  const load = useCallback(() => dataSource().home(), []);
+  return useData(load, EVERYTHING);
 }
 
 /** The cafés on the Explore map; null where there is no data. */
-export function useExplore(scenario: ExploreScenario): Loaded<Explore | null> {
-  const load = useCallback(() => dataSource().explore(scenario), [scenario]);
-  return useData(load);
+export function useExplore(): Loaded<Explore | null> {
+  const load = useCallback(() => dataSource().explore(), []);
+  return useData(load, [...PERSONAL, 'events']);
 }
 
 /**
  * A ranked list of cafés (canvas 5a): the customer's neighbourhood, one named, or the city; null
  * where there is no data or no such neighbourhood.
  */
-export function useRankedCafes(
-  scope: ListScope,
-  scenario: ExploreScenario,
-): Loaded<RankedCafes | null> {
+export function useRankedCafes(scope: ListScope): Loaded<RankedCafes | null> {
   const kind = scope.kind;
   const area = scope.kind === 'area' ? scope.area : null;
   const load = useCallback(
@@ -116,44 +103,41 @@ export function useRankedCafes(
         kind === 'area' && area !== null
           ? { kind, area }
           : { kind: kind === 'city' ? 'city' : 'nearby' },
-        scenario,
       ),
-    [kind, area, scenario],
+    [kind, area],
   );
-  return useData(load);
+  return useData(load, PERSONAL);
 }
 
 /**
  * What a search for cafés or neighbourhoods finds (canvas 5b, 5c); null where there is no data.
  * While the next search runs, the last one's results stay, so typing never flashes empty.
  */
-export function useCafeSearch(query: string, scenario: ExploreScenario): Loaded<CafeSearch | null> {
+export function useCafeSearch(query: string): Loaded<CafeSearch | null> {
   const [found, setFound] = useState<Loaded<CafeSearch | null>>({ status: 'loading' });
   useEffect(() => {
     let active = true;
-    dataSource()
-      .searchCafes(query, scenario)
-      .then(
-        (data) => active && setFound({ status: 'ready', data }),
-        () => active && setFound({ status: 'error' }),
-      );
+    const read = () =>
+      dataSource()
+        .searchCafes(query)
+        .then(
+          (data) => active && setFound({ status: 'ready', data }),
+          () => active && setFound({ status: 'error' }),
+        );
+    void read();
+    const stop = dataSource().watch(PERSONAL, () => void read());
     return () => {
       active = false;
+      stop();
     };
-  }, [query, scenario]);
+  }, [query]);
   return found;
 }
 
 /** One café's full page; null where there is no data or no such café. */
-export function useCafePage(
-  id: string | undefined,
-  scenario: ExploreScenario,
-): Loaded<CafePage | null> {
-  const load = useCallback(
-    () => (id ? dataSource().cafePage(id, scenario) : Promise.resolve(null)),
-    [id, scenario],
-  );
-  return useData(load);
+export function useCafePage(id: string | undefined): Loaded<CafePage | null> {
+  const load = useCallback(() => (id ? dataSource().cafePage(id) : Promise.resolve(null)), [id]);
+  return useData(load, PERSONAL);
 }
 
 /** The check-in pass at a café; null where there is no data or no such café. */
@@ -162,7 +146,7 @@ export function useCheckInPass(cafeId: string | undefined): Loaded<CheckInPass |
     () => (cafeId ? dataSource().checkInPass(cafeId) : Promise.resolve(null)),
     [cafeId],
   );
-  return useData(load);
+  return useData(load, ['account', 'cards']);
 }
 
 /**
@@ -171,7 +155,6 @@ export function useCheckInPass(cafeId: string | undefined): Loaded<CheckInPass |
  */
 export function useCheckInScans(
   cafeId: string | undefined,
-  scenario: CheckInScenario,
   watching: boolean,
   onScan: (visit: CheckInVisit) => void,
 ): void {
@@ -181,40 +164,45 @@ export function useCheckInScans(
   });
   useEffect(() => {
     if (!cafeId || !watching) return;
-    return dataSource().watchCheckIns(cafeId, scenario, (visit) => latest.current(visit));
-  }, [cafeId, scenario, watching]);
+    return dataSource().watchCheckIns(cafeId, (visit) => latest.current(visit));
+  }, [cafeId, watching]);
 }
 
 /** Every punch card the customer holds; null where there is no data. */
-export function useWallet(scenario: WalletScenario): Loaded<Wallet | null> {
-  const load = useCallback(() => dataSource().wallet(scenario), [scenario]);
-  return useData(load);
+export function useWallet(): Loaded<Wallet | null> {
+  const load = useCallback(() => dataSource().wallet(), []);
+  return useData(load, PERSONAL);
 }
 
 /** The customer's card at the brand a café belongs to; null where there is none. */
-export function useWalletCard(
-  cafeId: string | undefined,
-  scenario: WalletScenario,
-): Loaded<WalletCard | null> {
+export function useWalletCard(cafeId: string | undefined): Loaded<WalletCard | null> {
   const load = useCallback(
-    () => (cafeId ? dataSource().walletCard(cafeId, scenario) : Promise.resolve(null)),
-    [cafeId, scenario],
+    () => (cafeId ? dataSource().walletCard(cafeId) : Promise.resolve(null)),
+    [cafeId],
   );
-  return useData(load);
+  return useData(load, PERSONAL);
 }
 
 /** The code to show for redeeming a reward; null where it is not ready. */
 export function useRedeemPass(
   cafeId: string | undefined,
   rewardId: string | undefined,
-  scenario: WalletScenario,
 ): Loaded<RedeemPass | null> {
   const load = useCallback(
-    () =>
-      cafeId && rewardId
-        ? dataSource().redeemPass(cafeId, rewardId, scenario)
-        : Promise.resolve(null),
-    [cafeId, rewardId, scenario],
+    () => (cafeId && rewardId ? dataSource().redeemPass(cafeId, rewardId) : Promise.resolve(null)),
+    [cafeId, rewardId],
   );
-  return useData(load);
+  return useData(load, ['account', 'cards', 'clock']);
+}
+
+/** While a reward's code shows: the counter may redeem it. */
+export function useRedeemScans(
+  cafeId: string | undefined,
+  rewardId: string | undefined,
+  watching: boolean,
+): void {
+  useEffect(() => {
+    if (!cafeId || !rewardId || !watching) return;
+    return dataSource().watchRedeem(cafeId, rewardId);
+  }, [cafeId, rewardId, watching]);
 }

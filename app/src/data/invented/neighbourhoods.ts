@@ -3,10 +3,7 @@
 // the cafés near the customer. The names are made up; never add a real Lahore business.
 import type { MapCafe } from '../types';
 import { lanternModelTown } from './cafes';
-import { at, made, place, rated, type CafeName } from './places';
-
-/** An invented walking pace, in metres a minute, for cafés too far for the map. */
-const METRES_A_MINUTE = 78;
+import { at, made, METRES_A_MINUTE, place, rated, type CafeName } from './places';
 
 /** A café so many metres from the customer, with the walk that far takes. */
 function far(
@@ -59,7 +56,6 @@ export const FARTHER: MapCafe[] = [
     opens: at(8),
     closes: at(23),
     slots: 8,
-    punches: 8,
     ...rated(4.3, 52),
   }),
   far(made('Brambling', MODEL_TOWN), -1700, -3400, {

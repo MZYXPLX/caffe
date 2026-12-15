@@ -31,7 +31,7 @@ export function HomeHeader({
           testID="home-profile"
         >
           <View style={styles.avatar}>
-            {customer ? (
+            {customer?.initials ? (
               // Fixed: two letters in a 40 circle. The button's name says what it is.
               <Text variant="small" weight="semibold" maxFontSizeMultiplier={1}>
                 {customer.initials}
@@ -53,7 +53,7 @@ export function HomeHeader({
       </View>
       <View style={styles.greeting}>
         <Heading>
-          {customer ? `${greeting(now)}, ${customer.firstName}.` : `${greeting(now)}.`}
+          {customer?.firstName ? `${greeting(now)}, ${customer.firstName}.` : `${greeting(now)}.`}
         </Heading>
         <Text variant="small" color="textMuted">
           {customer ? `${customer.area} · ${longDay(now)}` : longDay(now)}

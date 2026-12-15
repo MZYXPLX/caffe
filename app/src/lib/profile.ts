@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { simProfile, simSaveProfile } from '../data/sim';
 import { useAuth } from './auth';
 import type { UserRow } from './supabase';
 
@@ -16,12 +17,19 @@ export function cleanDisplayName(raw: string): string | null {
 
 type State = { status: 'loading' } | { status: 'ready'; profile: Profile } | { status: 'error' };
 
-/** The signed-in person's own users row: name and the two privacy switches. */
+/**
+ * The signed-in person's own users row: name and the two privacy switches. With sign-in simulated
+ * (D63), the account in the simulated world.
+ */
 export function useProfile() {
-  const { userId, client } = useAuth();
+  const { userId, client, simulated } = useAuth();
   const [state, setState] = useState<State>({ status: 'loading' });
 
   const fetchProfile = useCallback(async (): Promise<State> => {
+    if (simulated && userId) {
+      const profile = await simProfile(userId).catch(() => null);
+      return profile ? { status: 'ready', profile } : { status: 'error' };
+    }
     if (!userId || !client) return { status: 'error' };
     try {
       const { data, error } = await client
@@ -33,7 +41,7 @@ export function useProfile() {
     } catch {
       return { status: 'error' };
     }
-  }, [userId, client]);
+  }, [userId, client, simulated]);
 
   useEffect(() => {
     let active = true;
@@ -53,6 +61,11 @@ export function useProfile() {
   /** Saves the changes. Resolves true when the server accepted them. */
   const save = useCallback(
     async (patch: ProfilePatch): Promise<boolean> => {
+      if (simulated && userId) {
+        const profile = await simSaveProfile(userId, patch).catch(() => null);
+        if (profile) setState({ status: 'ready', profile });
+        return profile !== null;
+      }
       if (!userId || !client) return false;
       try {
         const { data, error } = await client
@@ -68,7 +81,7 @@ export function useProfile() {
         return false;
       }
     },
-    [userId, client],
+    [userId, client, simulated],
   );
 
   return { state, reload, save };

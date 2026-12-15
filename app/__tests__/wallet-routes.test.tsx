@@ -17,6 +17,7 @@ import Card from '../src/app/(tabs)/wallet/[cafe]/index';
 import WalletLayout from '../src/app/(tabs)/wallet/_layout';
 import Wallet from '../src/app/(tabs)/wallet/index';
 import Redeem from '../src/app/redeem';
+import { currentWorld } from '../src/data/sim';
 
 // A dev build, so the wallet and Explore have their invented cards and cafés.
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -67,7 +68,8 @@ describe('Wallet in the app', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Redeem free drink' }));
     await settle();
     expect(view.getPathname()).toBe('/redeem');
-    expect(view.getSearchParams()).toMatchObject({ cafe: 'lantern', reward: 'lantern-4-reward-1' });
+    const reward = currentWorld()!.loyalty.rewards.find((r) => r.brandId === 'lantern')!.id;
+    expect(view.getSearchParams()).toMatchObject({ cafe: 'lantern', reward });
     expect(screen.getByText('Redeem at any Lantern café')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('keep-reward'));
