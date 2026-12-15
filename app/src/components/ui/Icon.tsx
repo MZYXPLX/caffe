@@ -8,6 +8,8 @@ export type IconProps = {
   icon: LucideIcon;
   color?: ColorToken;
   size?: keyof typeof iconSize;
+  /** Fills the shape too, as the canvas does for the star on a review. */
+  fill?: ColorToken;
   /**
    * Say what the icon means when it stands alone. Leave it out for icons next to words:
    * they are hidden from screen readers.
@@ -21,6 +23,7 @@ export function Icon({
   icon: Glyph,
   color = 'text',
   size = 'regular',
+  fill,
   accessibilityLabel,
   testID,
 }: IconProps) {
@@ -29,6 +32,7 @@ export function Icon({
       testID={testID}
       size={iconSize[size]}
       color={colors[color]}
+      fill={fill ? colors[fill] : 'none'}
       strokeWidth={ICON_STROKE}
       absoluteStrokeWidth
     />

@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{margin:0;background:#090C10}</style>
 </helmet>
-<div style="width: 1440px; height: 1960px; box-sizing: border-box; padding: 72px 80px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px;">
+<div style="width: 1440px; height: 2580px; box-sizing: border-box; padding: 72px 80px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 40px;">
   <header style="display: flex; flex-direction: column; gap: 10px; max-width: 900px;">
     <span style="font-size: 14px; color: #8B96A0;">Caffe · map guide</span>
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 56px; line-height: 64px;">How the map behaves</h1>
@@ -19,23 +19,58 @@
   </header>
 
   <div style="display: grid; grid-template-columns: 390px 1fr; gap: 56px;">
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048;">
+        <dc-import name="Explore" hint-size="390px,844px"></dc-import>
+      </div>
+      <figcaption style="font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">Explore map, scrolling up.</span> Live: drag down on the map to move up to the next café.</figcaption>
+    </figure>
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Scrolling up the map</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-content: start;">
+      <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Scrolls up the map only</h2>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>The map moves one way: up the map, away from you. Drag down to move up; drag up to come back nearer. A mouse wheel or trackpad does the same.</li><li>No sideways panning, no pinch, no zoom and no rotation.</li><li>Each move ends on one café in the front row, settled by the camera spring (0.5 s, damping 1). A fast flick can carry up to three cafés.</li><li>Past the nearest or the furthest café the map stretches at 35% of the finger, at most half a row, then springs back.</li></ul>
+      </section>
+      <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">One café per row</h2>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>Each horizontal row holds one café. Rows are 96px apart (two grid steps): the nearest café at the front, further cafés higher up the map.</li><li>Cafés step across four grid columns from row to row, so labels never stack on each other.</li><li>Every hut stays 96px and every label stays 13/18, whatever its row. Distance shows as order, not size.</li><li>The grid and its floor tiles move with the cafés.</li></ul>
+      </section>
+      <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">One café in focus</h2>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>Only the café in the front row, just above the card, is in focus: dashed ring and a filled label with its name.</li><li>Every other café sits at 50% strength with an outlined "Name · walk time" label. Closed cafés keep "Name · Closed" in grey.</li><li>A café leaving the front row fades out under the card; cafés near the top edge fade in as they arrive.</li></ul>
+      </section>
+      <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">The card</h2>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>The card always shows the café in focus: name, walk time, hours and its place in the order, for example "1 of 10".</li><li>Its accent line follows the hut colour: pink for the punch card ("2 more for your reward", "Reward ready"), lime for a challenge, cyan for the rating.</li><li>Tap the café in focus, or its card: the sheet rises to peek with that café. Swipe up for the full café page. Tap any other café to bring it to the front.</li><li>The locate button goes back to the nearest café.</li></ul>
+      </section>
+      <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Only cafés</h2>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>The map shows cafés and nothing else: no route, no "You are here" dot, no street names. It is for choosing a café, not for directions.</li><li>Walk times stay on labels and in the card. Route, in the sheet, opens Google Maps with walking directions.</li><li>Filters (Open now, My cards, Events) take cafés that do not match off the map; the rest close up in the same order. With nothing left, the card says so.</li><li>Location off: the best ranked café sits at the front and the rest follow in rank order, with names only.</li></ul>
+      </section>
+      <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">For screen readers</h2>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>The map offers Next café and Previous café actions. The card announces the café in focus when it changes.</li><li>Every hut keeps its spoken label: "Juniper, 7 min walk, open until 10 pm".</li></ul>
+      </section>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Huts and labels</h2>
+
+  <div style="display: grid; grid-template-columns: 390px 1fr; gap: 56px;">
     <div style="display: flex; flex-direction: column; gap: 32px;">
       <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
-        <div style="position: relative; width: 390px; height: 420px; border-radius: 24px; overflow: hidden; border: 1px solid #384048;">
-          <dc-import name="Map" state="selected" hint-size="390px,420px"></dc-import>
-          <span style="position: absolute; left: 266px; top: 52px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">1</span>
-          <span style="position: absolute; left: 170px; top: 150px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">2</span>
-          <span style="position: absolute; left: 70px; top: 290px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">3</span>
-          <span style="position: absolute; left: 350px; top: 100px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">4</span>
-          <span style="position: absolute; left: 14px; top: 56px; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">5</span>
+        <div style="position: relative; width: 390px; height: 484px; border-radius: 24px; overflow: hidden; border: 1px solid #384048;">
+          <div style="position: absolute; left: 0; top: -216px; width: 390px; height: 844px; pointer-events: none;">
+            <dc-import name="Explore" hint-size="390px,844px"></dc-import>
+          </div>
+          <span style="left: 78px; top: 186px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">1</span>
+          <span style="left: 64px; top: 282px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">2</span>
+          <span style="left: 278px; top: 90px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">3</span>
+          <span style="left: 102px; top: 16px; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: #F3F5F6; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">4</span>
         </div>
-        <figcaption style="font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">Street zoom, Grove selected.</span> 1 filled label with lime diamond (card and challenge). 2 dashed ring. 3 route from you. 4 reward sparkle on Lantern. 5 Saltbox closed.</figcaption>
-      </figure>
-      <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
-        <div style="width: 390px; height: 420px; border-radius: 24px; overflow: hidden; border: 1px solid #384048;">
-          <dc-import name="Map" state="clusters" hint-size="390px,420px"></dc-import>
-        </div>
-        <figcaption style="font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">City zoom.</span> Nearby huts merge into one stacked hut per area. The cluster takes the strongest colour inside it.</figcaption>
+        <figcaption style="font-size: 14px; line-height: 20px; color: #8B96A0;"><span style="color: #F3F5F6; font-weight: 600;">Grove Coffee in focus.</span> 1 filled label with lime diamond (card and challenge). 2 dashed ring. 3 outlined label on a café not in focus. 4 reward sparkle on Lantern.</figcaption>
       </figure>
     </div>
 
@@ -47,58 +82,28 @@
           <li>Priority when two apply: pink, then lime. A pink hut that also counts for a challenge gets the lime diamond on its label.</li>
           <li>Closed: glass at 4%, edges at 35%, no light strips, no halo. Label reads "Closed · opens 8 am".</li>
           <li>Reward ready: a pink sparkle above the top face. Shown on pink huts only.</li>
-          <li>Sizes: 96px at street zoom, 72px for a cluster, 48px for single huts at city zoom. Tap area is never under 48 × 48.</li>
+          <li>Size: every hut is 96px. Tap area is never under 48 × 48.</li>
         </ul>
       </section>
 
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Labels</h2>
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
-          <li>Unselected: outlined in the hut's colour, "Name · walk time". Selected: filled, name only, dark text.</li>
+          <li>Cafés not in focus: outlined in the hut's colour, "Name · walk time". The café in focus: filled, name only, dark text.</li>
           <li>Location off: names only, no walk times.</li>
           <li>Events on: a community mark on a 12px white stem stands above each host hut, at most two per café, then a +N square. Host café labels show the next event time in place of the walk time.</li>
-          <li>Collisions: when two labels overlap, the lower one hides and its hut stays. Order: selected, reward ready, pink, lime, cyan, closed.</li>
+          <li>Collisions: when two labels overlap, the lower one hides and its hut stays. Order: in focus, reward ready, pink, lime, cyan, closed.</li>
           <li>At most 6 labels at once. Names longer than 18 characters are shortened with a full stop at a word break, never an ellipsis character mid-word.</li>
           <li>Labels sit 6px above the top face on a #090C10 fill, so grid lines never run through text.</li>
         </ul>
       </section>
 
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
-        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Routes</h2>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
-          <li>One route at a time, only for the selected café, starting at the "You are here" dot.</li>
-          <li>Pink, 2px, dash 3 and gap 6. It follows the grid's two street directions with at most 3 turns, so it reads as a walk, not a straight line.</li>
-          <li>Draws itself from you to the café in 400 ms. With reduced motion it appears whole.</li>
-          <li>No route when location is off. The walk time in the sheet matches the route.</li>
-        </ul>
-      </section>
-
-      <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
-        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Clusters</h2>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
-          <li>Below neighbourhood zoom, huts closer than 56px on screen merge into one stacked hut.</li>
-          <li>Label: "Gulberg III · 6 cafés". Colour follows the same priority as huts; a lime diamond means a challenge café is inside.</li>
-          <li>Tap a cluster to zoom until its huts separate. The count includes closed cafés; the stack dims only when all of them are closed.</li>
-        </ul>
-      </section>
-
-      <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
-        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Camera</h2>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
-          <li>Fixed 2:1 isometric tilt. No rotation and no tilt gesture.</li>
-          <li>Pan with one finger, pinch or double-tap to zoom. Three stops: street, neighbourhood, city. The view stays inside Lahore.</li>
-          <li>Selecting a hut eases the map in 320 ms so the hut sits in the middle of the area above the sheet, not the middle of the screen.</li>
-          <li>The locate button returns to you at street zoom. With location off it asks for permission instead.</li>
-        </ul>
-      </section>
-
-      <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Sheet and map together</h2>
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
-          <li>Tap a hut: the sheet rises to peek with that café. Swipe up: half. Swipe again: the full café page.</li>
+          <li>Tap the café in focus: the sheet rises to peek with that café. Swipe up, or swipe the card up: the full café page.</li><li>Swipe up at the nearest café: the map stretches and a hint says "Swipe down for cafés further away". It leaves once the map moves on.</li>
           <li>Swipe down or tap the visible map to step back one height.</li>
-          <li>Tapping empty map clears the selection, the ring and the route.</li>
-          <li>The sheet never covers the selected hut: the camera moves first.</li>
+          <li>Closing the sheet returns to the map with the same café in focus.</li>
         </ul>
       </section>
 
@@ -106,8 +111,8 @@
         <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Mid-range phones</h2>
         <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;">
           <li>Halos are pre-rendered images, not live blur. Light strips are static lines.</li>
-          <li>The grid is one repeating tile. At most 60 huts are drawn; the rest become clusters.</li>
-          <li>Pan and zoom hold 60 fps, never below 30. The route is a dash offset, not a redraw.</li>
+          <li>The grid is one repeating tile. Huts outside the view are not drawn.</li>
+          <li>Scrolling holds 60 fps, never below 30.</li>
         </ul>
       </section>
 
@@ -123,7 +128,7 @@
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2580}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

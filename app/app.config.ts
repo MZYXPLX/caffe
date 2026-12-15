@@ -61,9 +61,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // expo-brightness asks for this to change the phone's own brightness setting. The app only
+    // brightens its own window while a code shows, which needs no permission.
+    blockedPermissions: ['android.permission.WRITE_SETTINGS'],
   },
   web: {
     favicon: './assets/favicon.png',
+  },
+  // Over-the-air updates for the preview build (D52). The runtime version is a fingerprint of
+  // everything native, so an update can only reach a build with the same native code.
+  runtimeVersion: {
+    policy: 'fingerprint',
+  },
+  updates: {
+    url: `https://u.expo.dev/${EAS_PROJECT_ID}`,
+    // Nothing ships to production: a prod build never asks for updates.
+    enabled: appEnv !== 'prod',
   },
   plugins: [
     'expo-router',
@@ -85,6 +98,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         backgroundColor: BG,
         image: './assets/splash-icon.png',
         imageWidth: 200,
+      },
+    ],
+    // Location only while the app is open, to put the nearest cafés first. Never in the
+    // background, and no motion or precise-location prompts.
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'Caffe uses your location while the app is open to show the nearest cafés first.',
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        locationFullAccuracyPermission: false,
+        motionUsagePermission: false,
+        isIosBackgroundLocationEnabled: false,
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
       },
     ],
   ],

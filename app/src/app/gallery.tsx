@@ -38,6 +38,7 @@ import {
 import {
   CheckInCodes,
   CommunityMarks,
+  Cups,
   Huts,
   Navigation,
   PunchRows,
@@ -120,6 +121,7 @@ function Gallery() {
         <Navigation />
         <SheetDemo />
         <PunchRows />
+        <Cups />
         <Huts />
         <CommunityMarks />
         <CheckInCodes />
@@ -140,9 +142,10 @@ export const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'text', use: 'Main text' },
   { token: 'textMuted', use: 'Secondary text' },
   { token: 'pink', use: 'Punch cards, rewards, check-in timer, route' },
+  { token: 'coffee', use: 'Coffee in a full cup' },
   { token: 'cyan', use: 'Cafés, ratings, reviews' },
   { token: 'lime', use: 'XP, leaderboard, challenges' },
-  { token: 'action', use: 'Primary button, active tab, staff band' },
+  { token: 'action', use: 'Primary button, staff band' },
   { token: 'caution', use: 'Closing soon' },
   { token: 'cautionBg', use: 'Closing soon chip fill' },
   { token: 'danger', use: 'Errors, destructive' },
@@ -373,7 +376,7 @@ function Cards() {
         <InnerBox>
           <View style={styles.rulesRow}>
             <Text variant="small" weight="semibold" color="pink" style={styles.rulesText}>
-              6 punches = 1 free drink
+              6 punches = 1 standard drink
             </Text>
             <Text variant="small" color="pink" tabular>
               Your card 4 of 6

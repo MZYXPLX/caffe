@@ -28,7 +28,7 @@ npm start                    # Expo dev server; press a for Android, w for web
 
 Different ids mean all three can be installed on one phone. Do not upload a `prod` build to Google Play or the App Store until D42 is decided: the id is permanent once uploaded.
 
-In dev and staging the home screen shows a small line under "Caffe" with the environment and whether Supabase answered, for example "dev · server reachable". Production shows nothing extra. For example:
+In dev and staging the home screen shows a small line under "Caffe" with the environment and whether Supabase answered, for example "dev · server reachable", and a second line naming the running update or "Built-in code". Production shows nothing extra. For example:
 
 ```sh
 APP_ENV=staging npx expo config --type public
@@ -58,11 +58,11 @@ Both `development` and `preview` point at `caffe-dev` for now. Staging and produ
 
 The app is linked to the EAS project `@mzyxplx/caffe` (id in `app.config.ts`). Profiles in `eas.json`:
 
-| Profile       | APP_ENV   | Output             | Use                                                                     |
-| ------------- | --------- | ------------------ | ----------------------------------------------------------------------- |
-| `development` | `dev`     | Android APK        | Development client. Loads JavaScript from `npm start` on your computer. |
-| `preview`     | `staging` | Android APK        | Standalone build to install on test phones. Needs no computer running.  |
-| `production`  | `prod`    | Android app bundle | Defined only. Do not build or upload until D42 is decided.              |
+| Profile       | APP_ENV   | Output             | Use                                                                       |
+| ------------- | --------- | ------------------ | ------------------------------------------------------------------------- |
+| `development` | `dev`     | Android APK        | Development client. Loads JavaScript from `npm start` on your computer.   |
+| `preview`     | `staging` | Android APK        | Standalone build for test phones. Takes updates on the `preview` channel. |
+| `production`  | `prod`    | Android app bundle | Defined only. Do not build or upload until D42 is decided.                |
 
 Log in once with `npx eas-cli login` (each person uses their own Expo account, added to the project). Then, in `app/`:
 
@@ -76,6 +76,8 @@ When the build finishes, EAS prints a link and a QR code. Open it on the Android
 To use the development client: install it, run `npm start` in `app/` on a computer on the same Wi-Fi, and scan the QR code from the app's launcher. Its Supabase values come from `app/.env.local` on that computer.
 
 Signing keys are generated and kept by EAS. CI does not run EAS; it still builds its own debug APK.
+
+**Preview updates.** The preview build takes over-the-air updates, so new screens reach a test phone without reinstalling. How to publish one, check it arrived and when a new build is needed instead: [`docs/PREVIEWS.md`](../docs/PREVIEWS.md).
 
 ## Supabase
 
@@ -150,6 +152,7 @@ The gallery shows every component in every state. It exists only in dev and stag
 | `src/components/`         | Other shared components.                                                                                                                         |
 | `src/app/gallery.tsx`     | Component gallery (dev and staging only).                                                                                                        |
 | `eas.json`                | EAS build profiles.                                                                                                                              |
+| `scripts/`                | Node scripts: publishing a preview update.                                                                                                       |
 | `__tests__/`              | Jest tests.                                                                                                                                      |
 | `app.config.ts`           | Expo config and environment selection.                                                                                                           |
 

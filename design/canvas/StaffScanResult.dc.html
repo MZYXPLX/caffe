@@ -12,7 +12,7 @@
 <style>body{margin:0}button{font:inherit;color:inherit}</style>
 </helmet>
 <div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column;">
-  <div style="box-sizing: border-box; height: 100px; padding: 44px 8px 0 20px; background: #BD4B2D; display: flex; align-items: center; justify-content: space-between;">
+  <div style="box-sizing: border-box; height: 100px; padding: 44px 8px 0 20px; background: #962D4F; display: flex; align-items: center; justify-content: space-between;">
     <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #FFFFFF;">Staff mode · Grove Coffee</span>
     <a href="StaffScanner.dc.html" aria-label="Cancel and scan again" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
@@ -28,18 +28,14 @@
           <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">+92 300 ••• 4567 · member since 3 Sep</span>
         </span>
       </div>
-      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;" aria-hidden="true">
-        <sc-for list="{{cells}}" as="cell" hint-placeholder-count="6">
-          <span style="height: 32px; box-sizing: border-box; border-radius: 10px; background: {{cell.bg}}; border: 1px solid {{cell.border}};"></span>
-        </sc-for>
-      </div>
+      <dc-import name="PunchCups" have="{{have}}" pending="{{pend}}" total="6" cols="6" tile="32" next="false" hint-size="316px,32px"></dc-import>
       <span style="font-size: 16px; line-height: 24px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">{{cardLine}}</span>
     </section>
 
-    <sc-if value="{{reward}}" hint-placeholder-val="{{false}}">
+    <sc-if value="{{rewardOk}}" hint-placeholder-val="{{false}}">
       <div role="status" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #FF7ABF; color: #090C10;">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#090C10" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"></path></svg>
-        <span style="display: flex; flex-direction: column;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">Reward ready: 1 standard drink</span><span style="font-size: 14px; line-height: 20px;">Also 1 bingo drink for row 2</span></span>
+        <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Reward ready: 1 standard drink</span>
       </div>
     </sc-if>
 
@@ -50,7 +46,7 @@
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
         </button>
         <span aria-live="polite" style="font-family: Lora, Georgia, serif; font-size: 34px; line-height: 40px; font-variant-numeric: tabular-nums;">{{drinks}}</span>
-        <button type="button" aria-label="One more drink" onClick="{{more}}" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; background: #242C31; cursor: pointer;">
+        <button type="button" aria-label="One more drink" onClick="{{more}}" disabled="{{atMax}}" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; background: #242C31; opacity: {{moreOpacity}}; cursor: pointer;">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
         </button>
       </div>
@@ -59,18 +55,24 @@
 
     <div style="flex: 1;"></div>
 
+    <sc-if value="{{hasProblem}}" hint-placeholder-val="{{false}}">
+      <div role="status" style="display: flex; align-items: center; gap: 10px; padding: 4px 0;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B66D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5M12 16.5h.01"></path></svg>
+        <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #F2B66D; font-variant-numeric: tabular-nums;">{{problemLine}}</span>
+      </div>
+    </sc-if>
     <sc-if value="{{notReward}}" hint-placeholder-val="{{true}}">
-      <a href="StaffUndo.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #BD4B2D; border: 1px solid #BD4B2D; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">{{addLabel}}</a>
+      <a href="StaffUndo.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">{{addLabel}}</a>
       <a href="StaffScanner.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Cancel</a>
     </sc-if>
-    <sc-if value="{{reward}}" hint-placeholder-val="{{false}}">
-      <a href="StaffScanner.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #BD4B2D; border: 1px solid #BD4B2D; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">Redeem free drink</a>
+    <sc-if value="{{rewardOk}}" hint-placeholder-val="{{false}}">
+      <a href="StaffScanner.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">Redeem free drink</a>
       <a href="StaffUndo.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">{{addLabel}} instead</a>
     </sc-if>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"reward":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"reward":{"editor":"boolean","default":false},"problem":{"editor":"enum","options":["none","used","expired"],"default":"none"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -78,28 +80,44 @@ class Component extends DCLogic {
   }
   renderVals() {
     const reward = this.props.reward === true || this.props.reward === 'true';
+    const problem = this.props.problem === 'used' || this.props.problem === 'expired' ? this.props.problem : null;
+    const rewardOk = reward && !problem;
+    const max = 20;
     const n = this.state.drinks;
-    const have = reward ? 6 : 4;
-    const after = Math.min(6, have + n);
-    const cells = Array.from({ length: 6 }, (_, i) => i < have
-      ? { bg: '#FF7ABF', border: '#FF7ABF' }
-      : (i < after ? { bg: '#242C31', border: '#FF7ABF' } : { bg: '#242C31', border: '#384048' }));
-    const plural = n === 1 ? 'punch' : 'punches';
+    const have = rewardOk ? 6 : 4;
+    const total = have + n;
+    const after = Math.min(6, total);
+    const pend = after - have;
+    const p = k => k === 1 ? 'punch' : 'punches';
+    let preview;
+    if (rewardOk) preview = 'Punches go on a new card after the reward.';
+    else if (total < 6) preview = 'Adds ' + n + ' ' + p(n) + '. Card goes to ' + total + ' of 6.';
+    else if (total === 6) preview = 'Adds ' + n + ' ' + p(n) + '. Card goes to 6 of 6, a standard drink will be ready.';
+    else {
+      const drinksReady = Math.floor(total / 6);
+      const rest = total % 6;
+      preview = 'Adds ' + n + ' ' + p(n) + '. ' + drinksReady + ' standard ' + (drinksReady === 1 ? 'drink' : 'drinks') + ' will be ready' + (rest ? ', and ' + rest + ' ' + p(rest) + ' go on a new card.' : '.');
+    }
+    const counted = Math.min(n, 3);
     return {
       reward,
-      notReward: !reward,
+      rewardOk,
+      notReward: !rewardOk,
+      hasProblem: !!problem,
+      problemLine: problem === 'used' ? 'Reward used on 3 Sep at Grove Coffee' : 'This reward expired on 3 Sep',
       drinks: n,
       atMin: n <= 1,
+      atMax: n >= max,
       lessOpacity: n <= 1 ? 0.4 : 1,
+      moreOpacity: n >= max ? 0.4 : 1,
       less: () => this.setState({ drinks: Math.max(1, n - 1) }),
-      more: () => this.setState({ drinks: Math.min(10, n + 1) }),
-      cells,
-      cardLine: reward ? 'Grove card full · 6 of 6' : 'Grove card 4 of 6 · 2 more for a drink',
-      preview: reward
-        ? 'Punches go on a new card after the reward.'
-        : 'Adds ' + n + ' ' + plural + '. Card goes to ' + after + ' of 6' + (have + n >= 6 ? ', a standard drink will be ready.' : '.'),
-      xpLine: '+' + (n * 10) + ' XP for Ayesha',
-      addLabel: 'Add ' + n + ' ' + plural
+      more: () => this.setState({ drinks: Math.min(max, n + 1) }),
+      have,
+      pend,
+      cardLine: rewardOk ? 'Grove card full · 6 of 6' : 'Grove card 4 of 6 · 2 more for a drink',
+      preview,
+      xpLine: '+' + (counted * 10) + ' XP for Ayesha' + (n > 3 ? ', 3 drinks a day count' : ''),
+      addLabel: 'Add ' + n + ' ' + p(n)
     };
   }
 }

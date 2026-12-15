@@ -26,12 +26,9 @@
       <span style="font-family: Lora, Georgia, serif; font-size: 20px; line-height: 26px;">Juniper</span>
       <span style="font-size: 14px; line-height: 20px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">5 of 8 punches</span>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;" aria-hidden="true">
-      <sc-for list="{{cells}}" as="c" hint-placeholder-count="8">
-        <span style="height: 40px; box-sizing: border-box; border-radius: 16px; background: {{c.bg}}; border: 1px solid {{c.border}}; outline: {{c.outline}}; outline-offset: 2px; color: #090C10; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600;">{{c.text}}</span>
-      </sc-for>
-    </div>
-    <span style="font-size: 14px; line-height: 20px; color: #FF7ABF; font-variant-numeric: tabular-nums;">2 punches for 1 drink, double punch at this event. 3 more for a free drink.</span>
+    <dc-import name="PunchCups" have="5" total="8" cols="4" tile="56" now="2" hint-size="316px,120px"></dc-import>
+    <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">2 punches for 1 drink, double punch at this event.</span>
+    <span style="font-size: 16px; line-height: 24px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">3 more for your reward</span>
   </section>
 
   <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #242C31;">
@@ -43,7 +40,7 @@
 
   <div style="flex: 1;"></div>
   <div style="display: flex; flex-direction: column; gap: 8px;">
-    <a href="CardDetail.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #BD4B2D; border: 1px solid #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">See my Juniper card</a>
+    <a href="CardDetail.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">See my Juniper card</a>
     <a href="EventPage.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Back to the event</a>
   </div>
 </div>
@@ -51,12 +48,7 @@
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    const cells = Array.from({ length: 8 }, (_, i) => {
-      if (i < 3) return { bg: '#FF7ABF', border: '#FF7ABF', outline: 'none', text: '' };
-      if (i < 5) return { bg: '#FF7ABF', border: '#FF7ABF', outline: '2px solid #F3F5F6', text: 'Now' };
-      return { bg: '#242C31', border: '#384048', outline: 'none', text: '' };
-    });
-    return { cells };
+    return {};
   }
 }
 </script>

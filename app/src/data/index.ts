@@ -1,0 +1,208 @@
+// The data layer (D51). Screens read everything except sign-in through this module. Connecting a
+// screen to the server later means changing the source here, not the screen. Reads follow what
+// they depend on: when the world changes (a scan, the clock, where the customer stands), they
+// read again and the screen updates.
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { dataSource } from './active';
+import type { Topic } from './source';
+import type {
+  CafePage,
+  CafeSearch,
+  CheckInPass,
+  CheckInVisit,
+  CounterInvite,
+  Explore,
+  Home,
+  ListScope,
+  RankedCafes,
+  RedeemPass,
+  Wallet,
+  WalletCard,
+} from './types';
+import { useData, type Loaded } from './useData';
+
+export { dataSource } from './active';
+export { phonePosition } from './location';
+export type { DataSource, Topic } from './source';
+export { CHECK_IN_RADIUS_METRES } from './types';
+export type {
+  MapEvent,
+  Cafe,
+  CafeSearch,
+  ListScope,
+  Neighbourhood,
+  RankedCafes,
+  CafeDetails,
+  CafePage,
+  CafeRank,
+  CafeReview,
+  Challenge,
+  CheckInPass,
+  CheckInVisit,
+  ChallengeSuggestion,
+  CounterInvite,
+  Explore,
+  Home,
+  MapCafe,
+  NextEvent,
+  Place,
+  PunchCard,
+  ReadyReward,
+  RedeemPass,
+  Season,
+  Brand,
+  CardVisit,
+  Wallet,
+  WalletCard,
+  WalletReward,
+} from './types';
+export type { Loaded } from './useData';
+
+/** Now, as the data has it: the simulated world's clock in dev and staging. */
+export const dataNow = (): Date => dataSource().now();
+
+/** The customer allows location (Explore's "Turn on"); the reads that need it read again. */
+export const turnOnLocation = (): Promise<void> => dataSource().turnOnLocation();
+
+/** What the customer's own reads depend on. */
+const PERSONAL: Topic[] = ['account', 'cards', 'location', 'clock'];
+const EVERYTHING: Topic[] = [...PERSONAL, 'events', 'inbox'];
+
+/** The counter invite for this id; null when there is no id or no such invite. */
+export function useCounterInvite(id: string | undefined): Loaded<CounterInvite | null> {
+  const load = useCallback(
+    () => (id ? dataSource().counterInvite(id) : Promise.resolve(null)),
+    [id],
+  );
+  return useData(load, ['cards']);
+}
+
+/** What Home shows; null where there is no data (nobody signed in, or production). */
+export function useHome(): Loaded<Home | null> {
+  const load = useCallback(() => dataSource().home(), []);
+  return useData(load, EVERYTHING);
+}
+
+/** The cafés on the Explore map; null where there is no data. */
+export function useExplore(): Loaded<Explore | null> {
+  const load = useCallback(() => dataSource().explore(), []);
+  return useData(load, [...PERSONAL, 'events']);
+}
+
+/**
+ * A ranked list of cafés (canvas 5a): the customer's neighbourhood, one named, or the city; null
+ * where there is no data or no such neighbourhood.
+ */
+export function useRankedCafes(scope: ListScope): Loaded<RankedCafes | null> {
+  const kind = scope.kind;
+  const area = scope.kind === 'area' ? scope.area : null;
+  const load = useCallback(
+    () =>
+      dataSource().rankedCafes(
+        kind === 'area' && area !== null
+          ? { kind, area }
+          : { kind: kind === 'city' ? 'city' : 'nearby' },
+      ),
+    [kind, area],
+  );
+  return useData(load, PERSONAL);
+}
+
+/**
+ * What a search for cafés or neighbourhoods finds (canvas 5b, 5c); null where there is no data.
+ * While the next search runs, the last one's results stay, so typing never flashes empty.
+ */
+export function useCafeSearch(query: string): Loaded<CafeSearch | null> {
+  const [found, setFound] = useState<Loaded<CafeSearch | null>>({ status: 'loading' });
+  useEffect(() => {
+    let active = true;
+    const read = () =>
+      dataSource()
+        .searchCafes(query)
+        .then(
+          (data) => active && setFound({ status: 'ready', data }),
+          () => active && setFound({ status: 'error' }),
+        );
+    void read();
+    const stop = dataSource().watch(PERSONAL, () => void read());
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [query]);
+  return found;
+}
+
+/** One café's full page; null where there is no data or no such café. */
+export function useCafePage(id: string | undefined): Loaded<CafePage | null> {
+  const load = useCallback(() => (id ? dataSource().cafePage(id) : Promise.resolve(null)), [id]);
+  return useData(load, PERSONAL);
+}
+
+/** The check-in pass at a café; null where there is no data or no such café. */
+export function useCheckInPass(cafeId: string | undefined): Loaded<CheckInPass | null> {
+  const load = useCallback(
+    () => (cafeId ? dataSource().checkInPass(cafeId) : Promise.resolve(null)),
+    [cafeId],
+  );
+  return useData(load, ['account', 'cards']);
+}
+
+/**
+ * Calls `onScan` when a barista records a visit from this phone's pass at the café, while
+ * `watching` is true. The latest `onScan` is used, so it need not be memoised.
+ */
+export function useCheckInScans(
+  cafeId: string | undefined,
+  watching: boolean,
+  onScan: (visit: CheckInVisit) => void,
+): void {
+  const latest = useRef(onScan);
+  useEffect(() => {
+    latest.current = onScan;
+  });
+  useEffect(() => {
+    if (!cafeId || !watching) return;
+    return dataSource().watchCheckIns(cafeId, (visit) => latest.current(visit));
+  }, [cafeId, watching]);
+}
+
+/** Every punch card the customer holds; null where there is no data. */
+export function useWallet(): Loaded<Wallet | null> {
+  const load = useCallback(() => dataSource().wallet(), []);
+  return useData(load, PERSONAL);
+}
+
+/** The customer's card at the brand a café belongs to; null where there is none. */
+export function useWalletCard(cafeId: string | undefined): Loaded<WalletCard | null> {
+  const load = useCallback(
+    () => (cafeId ? dataSource().walletCard(cafeId) : Promise.resolve(null)),
+    [cafeId],
+  );
+  return useData(load, PERSONAL);
+}
+
+/** The code to show for redeeming a reward; null where it is not ready. */
+export function useRedeemPass(
+  cafeId: string | undefined,
+  rewardId: string | undefined,
+): Loaded<RedeemPass | null> {
+  const load = useCallback(
+    () => (cafeId && rewardId ? dataSource().redeemPass(cafeId, rewardId) : Promise.resolve(null)),
+    [cafeId, rewardId],
+  );
+  return useData(load, ['account', 'cards', 'clock']);
+}
+
+/** While a reward's code shows: the counter may redeem it. */
+export function useRedeemScans(
+  cafeId: string | undefined,
+  rewardId: string | undefined,
+  watching: boolean,
+): void {
+  useEffect(() => {
+    if (!cafeId || !rewardId || !watching) return;
+    return dataSource().watchRedeem(cafeId, rewardId);
+  }, [cafeId, rewardId, watching]);
+}

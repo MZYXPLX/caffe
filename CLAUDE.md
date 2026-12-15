@@ -11,6 +11,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `docs/MILESTONES.md` | The 16-milestone plan with exit checks and progress ticks. |
 | `docs/DECISIONS.md` | Every product decision, confirmed or still a default. |
 | `docs/SESSIONS.md` | One entry per working session, newest first. |
+| `docs/ACCOUNTS.md` | Step-by-step set-up of the owner's accounts: Meta (WhatsApp), Google Play and Apple. No secrets go in it. |
 | `spec/index.html` | The build spec: screen mockups, flows, rules, data model, API, plan. Open it in a browser. |
 | `design/canvas/` | A snapshot of the "Caffe app design" canvas from Claude Design: the source of truth for how screens look. |
 | `design/prompts/` | Prompts sent to Claude Design, kept so the canvas can be rebuilt or extended. |
@@ -37,7 +38,7 @@ Caffe is a mobile app for café culture in Lahore, Pakistan. It is English only,
    - Monthly seasons, city by city.
 4. **Communities and events.**
    - Book circles, run crews, game nights and similar groups each have a community page, like cafés do.
-   - Communities hold events at partner cafés. While an event is on or coming up, the community's mark floats above the host café's hut on the map.
+   - Communities hold events at partner cafés. With the Events filter on, the community's mark floats above the host café's hut on the map while an event is on or coming up (D62).
    - Communities are a main reason people install the app. Treat them as core Phase 1, not an add-on.
 
 Punches and XP come from the same visit but are separate currencies. Never merge them in code, copy or colour.
@@ -80,7 +81,7 @@ There are two ways in.
 - Each code window is accepted once. A repeat scan returns the first result.
 - Max drinks per scan: 20 (per-café setting), so one scan covers a group order. A full card turns into a reward and the rest of the drinks go on a new card.
 - Group orders: the barista either scans the payer for all the drinks, or scans each friend who has the app for their own drinks. There is no in-app shared order.
-- "Check in" is the main action only within 150 m of the café. Elsewhere the main action is "Route".
+- "Check in" is the main action only within 150 m of the café. Elsewhere the main action is "Route", which opens Google Maps with walking directions to the café. The app's own map never draws a route.
 
 ### Rewards
 - Unused rewards expire after 90 days, with a notice 7 days before.
@@ -135,7 +136,7 @@ Every change to punches, rewards, XP or attendance runs in one database transact
 | Part | Choice |
 |---|---|
 | App | React Native with Expo, TypeScript. Customer and staff modes in one app. |
-| Map | React Native Skia drawing an isometric scene from real coordinates. Huts, routes and labels are custom drawing, not map tiles. |
+| Map | React Native Skia drawing an isometric scene from real coordinates. Huts and labels are custom drawing, not map tiles. |
 | Backend | Supabase: Postgres with PostGIS, auth, storage. Server logic in Postgres functions and edge functions. |
 | SMS | WhatsApp Business API first for sign-in codes and counter invite links, with a Pakistani SMS gateway as fallback (D20). Specific providers are chosen in M2. |
 | Push | Expo notifications. |
@@ -172,10 +173,10 @@ The app is dark only in Phase 1: an isometric night map where each café is a gl
 | line | `#384048` | Map grid, dividers, input edges |
 | text | `#F3F5F6` | Main text |
 | text-muted | `#8B96A0` | Secondary text |
-| pink | `#FF7ABF` | Punch cards, rewards, the walking route to a café, and the check-in pass timer. Nothing else. |
+| pink | `#FF7ABF` | Punch cards, rewards and the check-in pass timer. Nothing else. |
 | cyan | `#74E4DF` | Cafés, ratings, ranks, reviews. Nothing else. |
 | lime | `#DAF77F` | XP, leaderboard, challenges. Nothing else. |
-| action | `#BD4B2D` | The one primary button on a screen (white text), the active tab's icon and the staff mode band |
+| action | `#962D4F` | Burgundy. The one primary button on a screen (white text) and the staff mode band |
 | caution | `#F2B66D` | Closing soon, reward expiring |
 | danger | `#FF8F8F` | Errors and destructive actions |
 | open | `#61B8B2` on `#29342D` | The "Open" chip |
@@ -183,15 +184,20 @@ The app is dark only in Phase 1: an isometric night map where each café is a gl
 ### Map huts
 Pink means you hold a card there, lime means the café counts toward an active challenge, cyan means everything else.
 
+### Punch cards
+- Each slot is a coffee cup (D53): full and grey (`text-muted` outline, coffee `#5C6670`, steam at card size) until punched, empty and pink once punched. The next cup to fill is drawn in `text` white with a 2px ring at card size. Slots never name a drink.
+- Under every customer card a pink line says how close the reward is: "2 more for your reward", or "Reward ready" when full.
+- Components on the canvas: `PunchCups` (card size) and `MiniPunchRow` (14px cups).
+
 ### Communities
 - No new accent colour. A community is shown by its own mark inside a 2px white (`text`) ring on `bg`.
-- On the map the mark floats above the host café's hut: full brightness when the event is today, 50% when it is later this week.
+- On the map, with the Events filter on (D62), the mark floats above the host café's hut: full brightness when the event is today, 50% when it is later this week.
 - Until a community supplies its mark, show its initials in Lora inside the ring.
 
 ### Type
 - **Lora 500** for headings: screen headline 34/40, café name 30/36, section title 20/26.
 - **Atkinson Hyperlegible Next** for everything else: body 16/24, small 14/20, labels 13/18.
-- **Extra sizes from the design canvas:** top bar title 18/24, codes and profile initials 24, stepper numbers and map café labels 22/28 (the staff scan result stepper is Lora 34/40), tab labels 12.
+- **Extra sizes from the design canvas:** top bar title 18/24, codes and profile initials 24, stepper numbers 22/28, map café labels 13/18 (the staff scan result stepper is Lora 34/40), tab labels 12.
 - Use tabular figures for numbers in columns, codes and timers.
 
 ### Shape and space
@@ -202,11 +208,25 @@ Pink means you hold a card there, lime means the café counts toward an active c
 - **Icons:** a 1.5px outline set, Lucide style.
 
 ### Navigation
-- **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon is `action` orange and its label is `text` white at weight 600. Inactive tabs are `text-muted`.
-- **Explore filters:** Open now, My cards, Events.
+- **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
+- **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, all huts 96px, nearest at the front. Only the front café is in focus (dashed ring, filled label), with its details in a card above the tab bar; the others sit at 50%. The map shows cafés only: no route, no "You are here" dot. The screen has no headline, so the map gets the room. Swiping up at the nearest café stretches the map and shows a hint, "Swipe down for cafés further away", until the map moves on. With location off, the best ranked café sits at the front and the rest follow in rank order, with names only. The board works at 360px wide with three columns of cafés in place of four.
+- **Explore filters:** Open now, My cards, Events. Cafés a filter leaves out are not on the map at all; the rest close up in the same order.
 - **Leaderboard switch:** People, Communities, Challenges.
-- **Staff mode** has no tab bar and an orange band showing "Staff mode" and the café name.
-- **The café sheet** is a short peek, about 40% of the screen, with the map still visible above it. Swiping up opens the full café page.
+- **Staff mode** has no tab bar and a burgundy band showing "Staff mode" and the café name.
+- **The café sheet:** tapping the café in focus, or its card, raises the sheet to a short peek, about 40% of the screen, with the map still visible above it and the café clear of the sheet. Swiping up opens the full café page; swiping the card up goes straight there.
+
+### Motion (D56)
+The Motion board on the canvas lists every interaction with its token, interruption, haptic and reduced-motion version.
+- **Principles:** follow the finger one to one; everything can be interrupted; springs carry the flick speed; a press shows within one frame; hut, sheet and full page are one surface; calm, little overshoot, one main thing moving at a time; only position, scale and opacity animate; 60 fps on a mid-range Android phone, never below 30.
+- **Durations:** fast 120 ms, standard 240 ms, slow 400 ms, stagger 80 ms.
+- **Easing:** out `cubic-bezier(0.2, 0, 0, 1)` for arriving, in-out `(0.4, 0, 0.2, 1)` for moving, in `(0.4, 0, 1, 1)` for leaving, linear for time only (the pass timer).
+- **Springs (response, damping ratio):** sheet 0.38 s, 0.9; camera 0.5 s, 1; page 0.36 s, 1; snap (small controls) 0.26 s, 0.92.
+- **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop, or the map one café. The map moves one café per 96px of finger and settles on the camera spring; ends stretch (sheet 0.3, map 0.35 up to half a row).
+- **Set moments:** a punch lands at 240 ms per cup, 80 ms apart; XP counts up over 400 ms.
+- **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm), warning (refused scan, wrong code, expired pass). None on scrolling, swiping, panning or ordinary taps.
+- **Reduced motion:** cuts and 120 ms fades only; the map cuts from café to café; the pass timer still runs.
+- **Never:** confetti, parallax, scroll-triggered animation, cursor effects, or a new accent colour for motion. Staff mode is faster and plainer: no stagger, no overshoot.
+- **Accessibility:** every hut has a spoken label, for example "Grove Coffee, your card, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.
 
 ### Copy
 - **Words:** café, punch card, punches, reward, check in, XP, challenge, season, leaderboard, community, event, going, organiser. Never "points" or "club" in app copy; a community's own name stays as written.
@@ -228,6 +248,8 @@ Text contrast is at least 4.5:1. Every screen must work at 360px wide and with t
 ## Development plan
 
 Sixteen milestones, about 25 weeks for one developer: setup, design system in code, accounts and cafés, loyalty backend, staff mode, customer loyalty, pilot, explore map, reviews and ranking, communities and events, leaderboard and challenges, home and profile, admin and trust, hardening, launch, stabilise. The full list with exit checks and progress is in `docs/MILESTONES.md`. A milestone is done only when its exit check passes.
+
+**Screens first (D51).** After the loyalty backend, every remaining screen is built in the real app with invented data (S0 to S5 in `docs/MILESTONES.md`) and checked by the owner on their phone through preview updates (D52), before its server work and before costly integrations (WhatsApp and SMS for real numbers, push, invite links, monitoring). Screens read data through the app's data layer, so connecting them later swaps the source, not the screen. Invented data appears only in dev and staging builds, never in production. Server work already built stays connected.
 
 **Phase 1 is complete** four weeks after launch, when all five of these hold:
 - crash-free sessions above 99.5%;
@@ -259,7 +281,9 @@ Several sessions and people work from this repo, so the record has to stay true.
 
 ### PM sessions
 
-- **Starting a worker:** give it the cheapest model that can do the task well: Haiku for read-only checks and small edits, Sonnet for most build work (screens, admin pages, tests, wiring existing functions), Opus only for hard server rules (ledgers, transactions, security, auth) or tricky design. Step up only if its work comes back wrong.
+- **Starting a worker:** give it the cheapest model that can do the task well: Haiku for read-only checks and small edits, Sonnet for most build work (screens, admin pages, tests, wiring existing functions), Opus only for hard server rules (ledgers, transactions, security, auth) or tricky design. Step up only if its work comes back wrong. Exception (owner, 14 Dec 2026): worker sessions from S1 step 4 on run on Opus until the owner says otherwise.
+- **One session per task:** every task gets a new worker session: each step of a milestone sent to a worker (from S1 step 4 on), and each design request to Claude Design. Never reuse a finished or paused session for a new task; a new session can start from an old branch. When a worker's task is done, rename its session to end in "(completed)". (Owner, 14 Dec 2026.)
+- **Long PM sessions:** when the PM session gets long enough to risk context rot, tell the owner and offer a handover to a fresh PM session that starts from the repo, after making `docs/STATUS.md` and the `docs/SESSIONS.md` handover entry current.
 - **A task is prompted, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
 - **A decision is made or changed:** update `docs/DECISIONS.md`, and this file or the build spec if a rule changes.
 - **A task passes verification and CI is green:** merge it, then record it in `docs/STATUS.md`.

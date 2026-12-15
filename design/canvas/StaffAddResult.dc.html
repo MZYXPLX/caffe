@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff mode, add customer result</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column;">
+  <div style="box-sizing: border-box; height: 100px; padding: 44px 8px 0 20px; background: #962D4F; display: flex; align-items: center; justify-content: space-between;">
+    <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #FFFFFF;">Staff mode · Grove Coffee</span>
+    <a href="StaffScanner.dc.html" aria-label="Close" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+    </a>
+  </div>
+
+  <div style="flex: 1; box-sizing: border-box; padding: 24px 20px 32px; display: flex; flex-direction: column; gap: 20px;">
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">{{title}}</h1>
+    <sc-if value="{{added}}" hint-placeholder-val="{{true}}">
+      <section aria-label="Grove card" style="padding: 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 12px;">
+        <dc-import name="PunchCups" have="2" total="6" cols="6" tile="32" next="false" hint-size="316px,32px"></dc-import>
+        <span style="font-size: 16px; line-height: 24px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">Grove card 2 of 6</span>
+      </section>
+    </sc-if>
+    <p style="margin: 0; font-size: 16px; line-height: 24px; font-variant-numeric: tabular-nums;">{{line}}</p>
+    <sc-if value="{{notSent}}" hint-placeholder-val="{{false}}">
+      <p role="alert" style="margin: 0; display: flex; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #161C22; border: 1px solid #F2B66D; font-size: 16px; line-height: 24px; color: #F2B66D;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B66D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5M12 16.5h.01"></path></svg>The message did not go out. Ask them to download Caffe and sign in with this number.</p>
+    </sc-if>
+    <div style="flex: 1;"></div>
+    <a href="StaffScanner.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">{{button}}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["added","notSent","hasApp","staff"],"default":"added"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = ['added', 'notSent', 'hasApp', 'staff'].includes(this.props.state) ? this.props.state : 'added';
+    const added = s === 'added' || s === 'notSent';
+    const addedLine = "Ayesha's Grove card has 2 punches. A link is on its way to +92 300 ••• 4567.";
+    return {
+      added,
+      notSent: s === 'notSent',
+      title: added ? 'Customer added' : (s === 'hasApp' ? 'Already on Caffe' : 'Works at Grove Coffee'),
+      line: added ? addedLine : (s === 'hasApp' ? 'This number already uses Caffe. Scan their check-in code instead.' : 'This number belongs to staff at Grove Coffee. Staff cannot earn punches here.'),
+      button: s === 'hasApp' ? 'Scan code' : 'Scan next customer'
+    };
+  }
+}
+</script>
+</body>
+</html>

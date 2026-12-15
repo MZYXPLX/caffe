@@ -36,6 +36,21 @@ jest.mock('expo-camera', () => {
   };
 });
 
+// expo-updates is native. Tests get a stand-in with updates switched off; a test switches them
+// on and says what is running by changing these fields. `__esModule` keeps those changes visible
+// through `import * as Updates`.
+jest.mock('expo-updates', () => ({
+  __esModule: true,
+  isEnabled: false,
+  isEmbeddedLaunch: true,
+  updateId: null,
+  createdAt: null,
+  useUpdates: jest.fn(() => ({ isUpdatePending: false })),
+  checkForUpdateAsync: jest.fn(async () => ({ isAvailable: false, isRollBackToEmbedded: false })),
+  fetchUpdateAsync: jest.fn(async () => ({ isNew: false, isRollBackToEmbedded: false })),
+  reloadAsync: jest.fn(async () => {}),
+}));
+
 // expo-secure-store needs the OS keystore. Tests get an in-memory stand-in; clear it with
 // require('expo-secure-store').__reset().
 jest.mock('expo-secure-store', () => {
@@ -48,9 +63,92 @@ jest.mock('expo-secure-store', () => {
     deleteItemAsync: jest.fn(async (key) => {
       store.delete(key);
     }),
+    getItem: jest.fn((key) => (store.has(key) ? store.get(key) : null)),
+    setItem: jest.fn((key, value) => {
+      store.set(key, value);
+    }),
     __reset: () => {
       store = new Map();
     },
     __dump: () => new Map(store),
   };
 });
+
+// Reanimated runs its JavaScript version under Jest: animations step with the (fake) timers, and
+// tests read animated styles with `getAnimatedStyle` or the `toHaveAnimatedStyle` matcher.
+require('react-native-reanimated').setUpTests();
+
+// Haptics are native. Tests check which ones are asked for.
+jest.mock('expo-haptics', () => ({
+  __esModule: true,
+  impactAsync: jest.fn(async () => {}),
+  notificationAsync: jest.fn(async () => {}),
+  performAndroidHapticsAsync: jest.fn(async () => {}),
+  ImpactFeedbackStyle: {
+    Light: 'light',
+    Medium: 'medium',
+    Heavy: 'heavy',
+    Soft: 'soft',
+    Rigid: 'rigid',
+  },
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+  AndroidHaptics: {
+    Confirm: 'confirm',
+    Reject: 'reject',
+    Context_Click: 'context-click',
+    Long_Press: 'long-press',
+    Virtual_Key: 'virtual-key',
+  },
+}));
+
+// Screen brightness is native. The stand-in can set and read a level; a test makes it
+// unavailable or failing by changing the mocks.
+jest.mock('expo-brightness', () => {
+  let level = 0.4;
+  return {
+    __esModule: true,
+    isAvailableAsync: jest.fn(async () => true),
+    getBrightnessAsync: jest.fn(async () => level),
+    setBrightnessAsync: jest.fn(async (value) => {
+      level = value;
+    }),
+    restoreSystemBrightnessAsync: jest.fn(async () => {
+      level = 0.4;
+    }),
+    __level: () => level,
+    __reset: () => {
+      level = 0.4;
+    },
+  };
+});
+
+// Location is native. By default it is refused, so screens use the ranked order.
+jest.mock('expo-location', () => ({
+  __esModule: true,
+  requestForegroundPermissionsAsync: jest.fn(async () => ({
+    status: 'denied',
+    granted: false,
+    canAskAgain: true,
+  })),
+  getForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied', granted: false })),
+  hasServicesEnabledAsync: jest.fn(async () => true),
+  getLastKnownPositionAsync: jest.fn(async () => null),
+  getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: 0, longitude: 0 } })),
+  Accuracy: { Balanced: 3 },
+}));
+
+// Under Jest, Worklets runs its web version, which has no UI runtime for Gesture Handler to bind
+// to. The bindings only matter on a phone.
+jest.mock(
+  'react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings',
+  () => ({
+    installUIRuntimeBindings: () => {},
+  }),
+);
+
+// The app wraps every screen in GestureHandlerRootView (src/app/_layout.tsx). Tests render one
+// screen or component at a time, so the check for the root is switched off.
+jest.mock(
+  'react-native-gesture-handler/lib/module/v3/detectors/useEnsureGestureHandlerRootView',
+  () => ({ useEnsureGestureHandlerRootView: () => {} }),
+);

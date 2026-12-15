@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { borderWidth, circle, colors, punchDot, space } from '../../theme';
+import { colors, punchCup, space } from '../../theme';
+import { Cup } from './Cup';
 import { Text } from './Text';
 
 /** A café sets 6 to 12 slots on its punch card. */
@@ -21,9 +22,17 @@ export function punchCounts(punches: number, slots: number) {
   return { have, total, full: have >= total };
 }
 
+/** What a screen reader says for a card: the count and what is left. */
+export function spokenCount(punches: number, slots: number) {
+  const { have, total, full } = punchCounts(punches, slots);
+  return full
+    ? 'Card full, reward ready'
+    : `${have} of ${total} punches, ${total - have} more for your reward`;
+}
+
 /**
- * The small row of punch dots on a card: pink filled for punches, a line ring for empty slots,
- * then "4 of 6" or "Reward ready" in pink (canvas MiniPunchRow).
+ * The small row of cups on a card: empty pink cups for punches, full grey ones still to come,
+ * the next one in white, then "4 of 6" or "Reward ready" in pink (canvas MiniPunchRow, D53).
  */
 export function MiniPunchRow({ punches, slots, testID }: MiniPunchRowProps) {
   const { have, total, full } = punchCounts(punches, slots);
@@ -32,16 +41,18 @@ export function MiniPunchRow({ punches, slots, testID }: MiniPunchRowProps) {
       testID={testID}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={full ? 'Card full, reward ready' : `${have} of ${total} punches`}
+      accessibilityLabel={spokenCount(punches, slots)}
       style={styles.row}
     >
-      <View style={styles.dots}>
+      <View testID={testID ? `${testID}-cups` : undefined} style={styles.cups}>
         {Array.from({ length: total }, (_, i) => (
-          <View
-            key={i}
-            testID={testID ? `${testID}-dot-${i < have ? 'on' : 'off'}` : undefined}
-            style={[styles.dot, i < have ? styles.on : styles.off]}
-          />
+          <View key={i} testID={testID ? `${testID}-cup-${i < have ? 'on' : 'off'}` : undefined}>
+            <Cup
+              size={punchCup.mini}
+              color={i < have ? colors.pink : i === have ? colors.text : colors.textMuted}
+              full={i >= have}
+            />
+          </View>
         ))}
       </View>
       <Text variant="small" weight="semibold" color="pink" tabular style={styles.label}>
@@ -59,24 +70,12 @@ const styles = StyleSheet.create({
     columnGap: 10,
     rowGap: space[1],
   },
-  dots: {
+  cups: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: punchDot.gap,
-    maxWidth: punchDot.maxRowWidth,
-  },
-  dot: {
-    width: punchDot.size,
-    height: punchDot.size,
-    borderRadius: circle(punchDot.size),
-    borderWidth: borderWidth.hairline,
-  },
-  on: {
-    backgroundColor: colors.pink,
-    borderColor: colors.pink,
-  },
-  off: {
-    borderColor: colors.line,
+    gap: punchCup.miniGap,
+    // At most six to a line.
+    maxWidth: punchCup.perRow * punchCup.mini + (punchCup.perRow - 1) * punchCup.miniGap,
   },
   label: {
     flexShrink: 1,

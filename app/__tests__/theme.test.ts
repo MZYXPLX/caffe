@@ -26,7 +26,7 @@ describe('Theme tokens', () => {
       pink: '#FF7ABF',
       cyan: '#74E4DF',
       lime: '#DAF77F',
-      action: '#BD4B2D',
+      action: '#962D4F',
       caution: '#F2B66D',
       danger: '#FF8F8F',
       open: '#61B8B2',

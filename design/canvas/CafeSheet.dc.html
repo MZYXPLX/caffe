@@ -11,29 +11,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Lora:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}button{font:inherit;color:inherit}</style>
 </helmet>
-<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+<div style="--caution: #F2B66D; position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
 
-  <header style="position: absolute; left: 20px; right: 8px; top: 44px; height: 48px; display: flex; align-items: center; justify-content: space-between;">
-    <div style="display: flex; align-items: center; gap: 10px;">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><path d="M6 2v2M10 2v2M14 2v2"></path></svg>
-      <span style="font-size: 18px; line-height: 24px;">Explore cafés</span>
-    </div>
-    <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px;">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
-    </a>
-  </header>
+  <!-- The map stays in view above the sheet: Grove Coffee in focus, its row moved up clear of the sheet -->
+  <div style="position: absolute; left: 0; top: 0;">
+    <dc-import name="Explore" card="{{no}}" sheet="{{yes}}" hint-size="390px,844px"></dc-import>
+  </div>
+  <a href="Explore.dc.html" aria-label="Back to the map" style="position: absolute; left: 0; top: 184px; width: 390px; height: 272px; display: block;"></a>
 
-  <a href="ExploreSelected.dc.html" aria-label="Back to the map" style="position: absolute; left: 0; top: 92px; width: 390px; height: 340px; overflow: hidden; display: block;">
-    <svg width="390" height="340" style="position: absolute; inset: 0;" aria-hidden="true">
-      <defs><pattern id="sheetIso" width="96" height="48" patternUnits="userSpaceOnUse"><path d="M0 24L48 0L96 24L48 48Z" fill="none" stroke="#384048" stroke-opacity="0.6" stroke-width="1"></path></pattern></defs>
-      <rect width="390" height="340" fill="url(#sheetIso)"></rect>
-    </svg>
-    <div style="position: absolute; left: 0; top: 48px;">
-      <dc-import name="Map" state="selected" hint-size="390px,420px"></dc-import>
-    </div>
-  </a>
-
-  <section aria-label="Grove Coffee" style="position: absolute; left: 16px; right: 16px; top: 420px; bottom: 92px; box-sizing: border-box; padding: 10px 20px 16px; background: #161C22; border-top: 1px solid #384048; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 10px;">
+  <section aria-label="Grove Coffee" style="position: absolute; left: 16px; right: 16px; top: 456px; bottom: 92px; box-sizing: border-box; padding: 10px 20px 16px; background: #161C22; border-radius: 24px; box-shadow: 0 -12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 10px;">
     <a href="CafePage.dc.html" aria-label="Open the full page for Grove Coffee" style="align-self: center; width: 64px; height: 20px; display: flex; align-items: center; justify-content: center;">
       <span style="width: 36px; height: 4px; border-radius: 2px; background: #384048;"></span>
     </a>
@@ -43,7 +29,7 @@
       <div style="display: flex; gap: 6px;">
         <sc-if value="{{chipOpen}}" hint-placeholder-val="{{true}}"><span style="padding: 4px 10px; border-radius: 10px; background: #29342D; color: #61B8B2; font-size: 13px; line-height: 18px; font-weight: 600;">Open</span></sc-if>
         <sc-if value="{{chipNew}}" hint-placeholder-val="{{false}}"><span style="padding: 3px 9px; border-radius: 10px; border: 1px solid #74E4DF; color: #74E4DF; font-size: 13px; line-height: 18px; font-weight: 600;">New</span></sc-if>
-        <sc-if value="{{chipClosing}}" hint-placeholder-val="{{false}}"><span style="padding: 4px 10px; border-radius: 10px; background: #3A2E1F; color: #F2B66D; font-size: 13px; line-height: 18px; font-weight: 600;">Closing soon</span></sc-if>
+        <sc-if value="{{chipClosing}}" hint-placeholder-val="{{false}}"><span style="padding: 4px 10px; border-radius: 10px; background: #3A2E1F; color: var(--caution); font-size: 13px; line-height: 18px; font-weight: 600;">Closing soon</span></sc-if>
         <sc-if value="{{chipClosed}}" hint-placeholder-val="{{false}}"><span style="padding: 3px 9px; border-radius: 10px; border: 1px solid #384048; background: #242C31; color: #8B96A0; font-size: 13px; line-height: 18px; font-weight: 600;">Closed</span></sc-if>
       </div>
     </div>
@@ -74,7 +60,7 @@
     </sc-if>
 
     <sc-if value="{{showCheckIn}}" hint-placeholder-val="{{false}}">
-      <a href="CheckInPass.dc.html" style="min-height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; background: #BD4B2D; border: 1px solid #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">
+      <a href="CheckInPass.dc.html" style="min-height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"></path></svg>
         Check in at Grove
       </a>
@@ -83,10 +69,10 @@
       <button type="button" disabled="" style="min-height: 56px; flex-shrink: 0; border: 0; border-radius: 16px; background: #242C31; color: #8B96A0; font-size: 16px; font-weight: 600;">Check in opens at 7:30 am</button>
     </sc-if>
     <sc-if value="{{showRoute}}" hint-placeholder-val="{{true}}">
-      <a href="ExploreSelected.dc.html" style="min-height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; background: #BD4B2D; border: 1px solid #BD4B2D; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">
+      <button type="button" aria-label="Route to Grove Coffee, 4 min walk. Opens Google Maps" style="min-height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8z"></path></svg>
-        Route · 4 min walk
-      </a>
+        Route in Google Maps · 4 min
+      </button>
     </sc-if>
   </section>
 
@@ -108,13 +94,15 @@ class Component extends DCLogic {
       new: 'Open until 6 pm'
     };
     return {
+      no: false,
+      yes: true,
       here,
       chipOpen: st === 'open' || st === 'new',
       chipNew: st === 'new',
       chipClosing: st === 'closing',
       chipClosed: closed,
       hours: hours[st] || hours.open,
-      hoursColor: st === 'closing' ? '#F2B66D' : (closed ? '#8B96A0' : '#F3F5F6'),
+      hoursColor: st === 'closing' ? 'var(--caution)' : (closed ? '#8B96A0' : '#F3F5F6'),
       rating: st === 'new' ? 'New, not ranked yet · 4 min walk' : '4.6 (128) · #2 in Gulberg · 4 min walk',
       showCheckIn: here && !closed,
       closedHere: here && closed,

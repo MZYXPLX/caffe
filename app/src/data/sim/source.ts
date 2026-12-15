@@ -1,0 +1,190 @@
+// The simulated world as the app's data source (D63). Reads load the world and answer from it;
+// `watch` tells screens when the parts they read change, so they read again. Dev and staging only:
+// src/data hands this out only outside production.
+import { AppState } from 'react-native';
+
+import { phonePosition, positionIfAllowed, turnOnLocation } from '../location';
+import type { DataSource, Topic } from '../source';
+import type { Place } from '../types';
+import {
+  codeWasUsed,
+  COUNTER_DELAY_MS,
+  counterRedeem,
+  counterScanPass,
+  untilNextCode,
+  worldNow,
+} from './counter';
+import {
+  cafePageOf,
+  checkInPassOf,
+  checkInVisitOf,
+  counterInviteOf,
+  exploreOf,
+  homeOf,
+  placeOf,
+  rankedOf,
+  searchOf,
+  walletCardAt,
+  walletOf,
+  type View,
+} from './read';
+import { passPayload } from './rules/loyalty';
+import { currentWorld, loadWorld, updateWorld, watchWorld } from './store';
+import { WINDOW_MS } from './time';
+import type { PartName, World } from './types';
+
+/** The parts of the world each topic reads. */
+const PARTS: Record<Topic, PartName[]> = {
+  account: ['auth'],
+  cards: ['loyalty'],
+  location: ['place'],
+  clock: ['clock'],
+  events: ['catalogue'],
+  inbox: ['inbox'],
+};
+
+/** The last time the phone was asked where it is, and for which setting of the world. */
+let asked: { place: World['place']; answer: Promise<Place | null> } | null = null;
+
+/**
+ * Where the customer stands. With "The phone's own" picked, the phone's prompt shows once, not at
+ * every read: after that the phone answers only if it was allowed to.
+ */
+async function positionOf(world: World): Promise<Place | null> {
+  const { place } = world;
+  if (place.location.kind !== 'phone') return placeOf(place.location);
+  if (asked?.place === place) {
+    await asked.answer;
+    return positionIfAllowed();
+  }
+  asked = { place, answer: phonePosition() };
+  return asked.answer;
+}
+
+async function viewNow(): Promise<View> {
+  const world = await loadWorld();
+  return { world, now: worldNow(world), position: await positionOf(world) };
+}
+
+/** A pass that belongs to no phone, for a moment with nobody signed in. */
+const NO_PASS = 'caffe1:00000000-0000-4000-8000-000000000000:000000';
+
+/**
+ * The pass's text for a code window on the phone's clock. The world's clock is the phone's moved
+ * by whole windows, so the window is moved the same; the device is read at each call, so a pass
+ * on screen always belongs to whoever is signed in.
+ */
+function passCodeFor(window: number): string {
+  const world = currentWorld();
+  const session = world?.auth.session;
+  const device = session && world.auth.devices.find((d) => d.id === session.deviceId);
+  if (!world || !device) return NO_PASS;
+  return passPayload(device, window + Math.round(world.clock.offsetMs / WINDOW_MS));
+}
+
+/** Four digits that change with each window, keeping leading zeros: invented, as in S1. */
+function readOutFor(window: number): string {
+  return String(Math.abs((window * 6271 + 4821) % 10_000)).padStart(4, '0');
+}
+
+/** After a delay, unless stopped first. */
+function later(run: () => void, ms = COUNTER_DELAY_MS): () => void {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+}
+
+export const simSource: DataSource = {
+  counterInvite: async (id) => counterInviteOf(await loadWorld(), id),
+  home: async () => homeOf(await viewNow()),
+  explore: async () => exploreOf(await viewNow()),
+  rankedCafes: async (scope) => rankedOf(await viewNow(), scope),
+  searchCafes: async (query) => searchOf(await viewNow(), query),
+  cafePage: async (id) => cafePageOf(await viewNow(), id),
+  checkInPass: async (cafeId) => checkInPassOf(await viewNow(), cafeId, passCodeFor),
+
+  watchCheckIns(cafeId, onScan) {
+    let stopped = false;
+    let stopWatch = () => {};
+    let stopScan = () => {};
+    void loadWorld().then((world) => {
+      if (stopped) return;
+      const seen = new Set(world.loyalty.visits.map((v) => v.id));
+      stopWatch = watchWorld(['loyalty'], () => {
+        const now = currentWorld();
+        const deviceId = now?.auth.session?.deviceId;
+        if (!now || !deviceId) return;
+        const fresh = now.loyalty.visits.find(
+          (v) => !seen.has(v.id) && v.cafeId === cafeId && v.deviceId === deviceId,
+        );
+        for (const v of now.loyalty.visits) seen.add(v.id);
+        const visit = fresh && checkInVisitOf(now, fresh, worldNow(now));
+        if (visit) onScan(visit);
+      });
+      // The simulated barista scans, unless the preview page says nobody does (canvas 7a). A code
+      // that was used already adds nothing, so they wait for the next one while the pass shows.
+      const scan = async () => {
+        const drinks = currentWorld()?.settings.counter.scanDrinks ?? 0;
+        if (drinks <= 0) return;
+        const result = await counterScanPass(cafeId, drinks);
+        const now = currentWorld();
+        if (stopped || !now || !result || !codeWasUsed(result)) return;
+        stopScan = later(() => void scan(), untilNextCode(worldNow(now)));
+      };
+      stopScan = later(() => void scan());
+    });
+    return () => {
+      stopped = true;
+      stopWatch();
+      stopScan();
+    };
+  },
+
+  wallet: async () => walletOf(await viewNow()),
+  walletCard: async (cafeId) => walletCardAt(await viewNow(), cafeId),
+  redeemPass: async (cafeId, rewardId) => {
+    const card = walletCardAt(await viewNow(), cafeId);
+    const reward = card?.rewards.find((r) => r.id === rewardId);
+    return card && reward ? { card, reward, codeFor: passCodeFor, readOutFor } : null;
+  },
+
+  watchRedeem(cafeId, rewardId) {
+    return later(() => {
+      if (currentWorld()?.settings.counter.redeem) void counterRedeem(cafeId, rewardId);
+    });
+  },
+
+  watch(topics, onChange) {
+    const stop = watchWorld(
+      topics.flatMap((topic) => PARTS[topic]),
+      onChange,
+    );
+    if (!topics.includes('location')) return stop;
+    // Back from the phone's settings, or from a walk: the phone may have a new answer.
+    const front = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && currentWorld()?.place.location.kind === 'phone') onChange();
+    });
+    return () => {
+      stop();
+      front.remove();
+    };
+  },
+
+  async turnOnLocation() {
+    const { location } = (await loadWorld()).place;
+    if (location.kind === 'off') {
+      updateWorld(({ place }) => ({ place: { ...place, location: place.lastOn } }));
+    } else if (location.kind === 'phone') {
+      const answer = Promise.resolve(await turnOnLocation());
+      updateWorld((world) => {
+        const place = { ...world.place };
+        asked = { place, answer };
+        return { place };
+      });
+    }
+  },
+
+  now: () => {
+    const world = currentWorld();
+    return new Date(world ? worldNow(world) : Date.now());
+  },
+};

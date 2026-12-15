@@ -6,7 +6,7 @@
 //   pink    punch cards, punches, rewards, the check-in timer and the walking route
 //   cyan    cafés, ratings, ranks, reviews
 //   lime    XP, leaderboard, challenges
-//   action  the one primary button, the active tab icon, the staff mode band
+//   action  burgundy: the one primary button and the staff mode band
 // Punches and XP are separate currencies: never swap their colours.
 export const colors = {
   /** Screens and the map. */
@@ -32,9 +32,12 @@ export const colors = {
   /** XP, leaderboard, challenges. Nothing else. */
   lime: '#DAF77F',
 
-  /** The one primary button on a screen, the active tab icon and the staff mode band. */
-  action: '#BD4B2D',
-  /** Text and icons on `action`. 5.0:1. */
+  /** The coffee in a cup still to come on a punch card. Decorative fill. */
+  coffee: '#5C6670',
+
+  /** Burgundy. The one primary button on a screen and the staff mode band. Too dark for icons on surface (2.3:1), so the active tab icon uses `text`. */
+  action: '#962D4F',
+  /** Text and icons on `action`. 7.5:1. */
   onAction: '#FFFFFF',
   /** Text and icons on neon fills (pink, cyan, lime) and on the selected filter chip. */
   onNeon: '#090C10',
