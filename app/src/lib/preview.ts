@@ -108,3 +108,8 @@ export function walletAfterCheckIn(scenario: CheckInScenario): WalletScenario {
   if (scenario === 'newCard') return 'filledAndNew';
   return 'returning';
 }
+
+/** Whether a route asks the ranked list to open with Open now on, as board 5a draws it. */
+export function previewOpenNow(param: string | undefined): boolean {
+  return getAppEnv() !== 'prod' && param === '1';
+}

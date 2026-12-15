@@ -258,7 +258,8 @@ describe('4e the full café page', () => {
     await renderPage('grove-coffee');
     const rating = within(page().getByTestId('cafe-rating'));
     expect(rating.getByText('4.6')).toHaveStyle({ color: colors.cyan, fontSize: 34 });
-    expect(rating.getByText('#2 in Gulberg · #14 in Lahore')).toBeOnTheScreen();
+    // Second in the invented city too, by the ranking rule (lib/ranking).
+    expect(rating.getByText('#2 in Gulberg · #2 in Lahore')).toBeOnTheScreen();
     expect(rating.getByText('128 reviews from verified visits')).toBeOnTheScreen();
     expect(rating.getByLabelText('Coffee, 4.8 out of 5')).toBeOnTheScreen();
     expect(rating.getByLabelText('Atmosphere, 4.5 out of 5')).toBeOnTheScreen();

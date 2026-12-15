@@ -126,12 +126,16 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   // 3a on its own asks the phone where it is; a preview state sets the moment itself.
   const live = state === 'default';
   const [tries, setTries] = useState(0);
-  const { selection, select, locationOn, setLocationOn } = useExploreState();
+  const { selection, select, locationOn, setLocationOn, filters, setFilters, focusOn, setFocusOn } =
+    useExploreState();
   // "Turn on location" on the café page lands here as `locationOn`: one more ask.
   const phone = usePhonePosition(live, tries + (live && locationOn ? 1 : 0));
   useEffect(() => {
     select(start.selection);
     setLocationOn(false);
+    // The filters are shared with the ranked list; a new preview state starts with its own. The
+    // map itself waits for its data, which comes after this.
+    setFilters(start.filters);
     // Only a new preview state starts over; the café page leaves this state as it finds it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
@@ -146,7 +150,6 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const loaded = useExplore(scenario);
   const data = loaded.status === 'ready' && !(live && phone === undefined) ? loaded.data : null;
 
-  const [filters, setFilters] = useState<Filters>(start.filters);
   const [focusId, setFocusId] = useState<string | null>(start.focus);
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
@@ -158,7 +161,10 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const today = useMemo(() => new Date(), []);
 
   const order = useMemo(() => (data ? mapOrder(data) : []), [data]);
-  const shownList = data ? order.filter((cafe) => keeps(data, filters, cafe)) : [];
+  const shownList = useMemo(
+    () => (data ? order.filter((cafe) => keeps(data, filters, cafe)) : []),
+    [data, order, filters],
+  );
   const focus = shownList.find((cafe) => cafe.id === focusId) ?? shownList[0] ?? null;
   const picked = (data && selection && data.cafes.find((c) => c.id === selection.id)) || null;
   const sheetUp = picked !== null;
@@ -244,6 +250,27 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
     }
   }
 
+  // Back from the ranked list's mini map: its first café comes to the front, if it is here. Once
+  // the map shows again, not while it is hidden under the list.
+  useFocusEffect(
+    useCallback(() => {
+      if (focusOn === null || !data) return;
+      setFocusOn(null);
+      const place = shownList.findIndex((cafe) => cafe.id === focusOn);
+      if (place >= 0) map.current?.goTo(place);
+    }, [focusOn, data, shownList, setFocusOn]),
+  );
+
+  function openList() {
+    // With Events on the button shows events as a list: Communities builds that (S3).
+    if (filters.events) {
+      notBuilt('Events as a list');
+      return;
+    }
+    const params = scenario === 'default' ? {} : { preview: scenario };
+    router.navigate({ pathname: '/explore/list', params } as unknown as Href);
+  }
+
   // Android back puts the sheet away before it leaves Explore.
   useFocusEffect(
     useCallback(() => {
@@ -272,7 +299,7 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
         filters={filters}
         located={data ? data.position !== null : true}
         onFilters={changeFilters}
-        onList={() => router.navigate((filters.events ? '/communities' : '/cafe-list') as Href)}
+        onList={openList}
         onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
         onNotifications={() => router.navigate('/notifications' as Href)}
       />

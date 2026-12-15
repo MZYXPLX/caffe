@@ -73,14 +73,18 @@ export function mapOrder(explore: Explore): MapCafe[] {
 }
 
 /** A café's events this week, soonest first. */
-export function eventsAt(explore: Explore, cafeId: string): MapEvent[] {
+export function eventsAt(explore: Pick<Explore, 'events'>, cafeId: string): MapEvent[] {
   return explore.events
     .filter((event) => event.cafeId === cafeId)
     .sort((a, b) => a.day - b.day || a.starts - b.starts);
 }
 
 /** Whether a filter keeps a café on the map. */
-export function keeps(explore: Explore, filters: Filters, cafe: MapCafe): boolean {
+export function keeps(
+  explore: Pick<Explore, 'clock' | 'events'>,
+  filters: Filters,
+  cafe: MapCafe,
+): boolean {
   if (filters.openNow && !isOpen(cafe, explore.clock)) return false;
   if (filters.myCards && cafe.punches === null) return false;
   if (filters.events && eventsAt(explore, cafe.id).length === 0) return false;

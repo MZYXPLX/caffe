@@ -54,6 +54,22 @@ describe('invented data', () => {
     },
   );
 
+  it('has no ranked list and finds nothing in production (5a to 5c)', async () => {
+    mockExtra = { appEnv: 'prod' };
+    expect(await dataSource().rankedCafes({ kind: 'nearby' }, 'default')).toBeNull();
+    expect(await dataSource().rankedCafes({ kind: 'city' }, 'default')).toBeNull();
+    expect(await dataSource().searchCafes('Gulb', 'default')).toBeNull();
+  });
+
+  it('ranks and searches the invented cafés in staging (5a to 5c)', async () => {
+    mockExtra = { appEnv: 'staging' };
+    const list = await dataSource().rankedCafes({ kind: 'nearby' }, 'default');
+    expect(list).toMatchObject({ area: 'Gulberg III', city: 'Lahore' });
+    expect(list?.cafes[0]?.name).toBe('Oakline');
+    const found = await dataSource().searchCafes('Gulb', 'default');
+    expect(found?.neighbourhoods.map((hood) => hood.name)).toEqual(['Gulberg III', 'Gulberg II']);
+  });
+
   it('reaches screens as nothing in production', async () => {
     mockExtra = { appEnv: 'prod' };
     const hook = await renderHook(() => useCounterInvite(INVENTED_INVITE_ID));

@@ -188,6 +188,46 @@ export const EXPLORE_SCENARIOS: readonly ExploreScenario[] = [
   'eventsNone',
 ];
 
+/** A neighbourhood with partner cafés, and how many it has (canvas 5b: "Gulberg III, 12 cafés"). */
+export type Neighbourhood = { name: string; cafes: number };
+
+/** Which cafés a ranked list holds: the customer's own neighbourhood, one named, or the city. */
+export type ListScope = { kind: 'nearby' } | { kind: 'area'; area: string } | { kind: 'city' };
+
+/**
+ * A ranked list of cafés (canvas 5a). Cafés are ranked per neighbourhood and per city from
+ * verified visitors' reviews; rank is never paid for (CLAUDE.md, Ranking).
+ */
+export type RankedCafes = {
+  /** The neighbourhood ranked; null when the list is the whole city. */
+  area: string | null;
+  city: string;
+  /** Minutes after midnight, now. */
+  clock: number;
+  /** Where the customer is; null with location off. */
+  position: Place | null;
+  /**
+   * The ranked cafés best first, by place in the neighbourhood (or the city), then the cafés too
+   * new to rank, the most reviewed first.
+   */
+  cafes: MapCafe[];
+};
+
+/** What a search for cafés or neighbourhoods finds (canvas 5b, and 5c when it finds nothing). */
+export type CafeSearch = {
+  query: string;
+  /** The whole city, when the search is empty or names it: "All of Lahore". */
+  city: Neighbourhood | null;
+  /** Neighbourhoods whose names match, the most cafés first; every one when the search is empty. */
+  neighbourhoods: Neighbourhood[];
+  /** Every café in the first neighbourhood found, best ranked first; null when none was found. */
+  inArea: { area: string; cafes: MapCafe[] } | null;
+  /** Cafés whose names match, best ranked in the city first, leaving out those in `inArea`. */
+  named: MapCafe[];
+  /** Minutes after midnight, now. */
+  clock: number;
+};
+
 /** A review from a verified visit, as the café page shows it. */
 export type CafeReview = {
   id: string;

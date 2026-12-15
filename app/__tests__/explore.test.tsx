@@ -2,11 +2,13 @@
 // C1c), its filters, gestures and buttons, the café sheet over it (4a to 4d and 4f), and the
 // preview page entries that open them.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { useEffect } from 'react';
 import * as Location from 'expo-location';
 import { AccessibilityInfo, BackHandler, Linking } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
+import { ExploreStateProvider, useExploreState } from '../src/components/explore/selection';
 import PreviewScreen from '../src/app/preview';
 import { inventedExplore, POSITION } from '../src/data/invented/explore';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -194,9 +196,18 @@ describe('3a Explore, the scroll-up map', () => {
   it('opens the list and notifications from the top bar', async () => {
     await renderExplore();
     await press('Show as a ranked list');
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/cafe-list');
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith({ pathname: '/explore/list', params: {} });
     await press('Notifications');
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/notifications');
+  });
+
+  it('opens the list at the same moment, location off included (5a)', async () => {
+    await renderExplore('locationOff');
+    await press('Show as a ranked list');
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith({
+      pathname: '/explore/list',
+      params: { preview: 'locationOff' },
+    });
   });
 
   it('goes back to the nearest café from the locate button', async () => {
@@ -206,6 +217,34 @@ describe('3a Explore, the scroll-up map', () => {
     await press('Back to the nearest café');
     await act(async () => {});
     expect(focused()).toHaveAccessibleName(GROVE);
+  });
+});
+
+describe('back from the ranked list (5a)', () => {
+  it('brings the café the mini map asks for to the front', async () => {
+    const asker: { set: ((id: string | null) => void) | null } = { set: null };
+    function Asker() {
+      const { setFocusOn } = useExploreState();
+      useEffect(() => {
+        asker.set = setFocusOn;
+      });
+      return null;
+    }
+    await render(
+      <ExploreStateProvider>
+        <ExploreScreen />
+        <Asker />
+      </ExploreStateProvider>,
+    );
+    await act(async () => {});
+    await fireEvent(screen.getByTestId('map-area'), 'layout', {
+      nativeEvent: { layout: { width: 390, height: 560 } },
+    });
+    await act(async () => {});
+    expect(focused()).toHaveAccessibleName(GROVE);
+    await act(async () => asker.set?.('oakline'));
+    await act(async () => {});
+    expect(focused()).toHaveAccessibleName(/^Oakline/);
   });
 });
 
@@ -263,6 +302,12 @@ describe('C1a to C1c Events on', () => {
       screen.getByRole('button', { name: 'Margin Notes at Juniper, tonight' }),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Show events as a list' })).toBeOnTheScreen();
+    // Communities builds events as a list (S3): a marked stand-in until then.
+    await press('Show events as a list');
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/not-built',
+      params: { title: 'Events as a list' },
+    });
   });
 
   it('shows the one event at the café in focus, with Going', async () => {

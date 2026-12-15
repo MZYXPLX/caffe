@@ -7,6 +7,7 @@ import { groveCoffee } from './cafes';
 import { inventedCheckInPass, inventedWatchCheckIns } from './checkIn';
 import { inventedExplore } from './explore';
 import { inventedHome } from './home';
+import { inventedRankedCafes, inventedSearch } from './list';
 import { inventedRedeemPass, inventedWallet, inventedWalletCard } from './wallet';
 
 /** The id of the invented invite, as the preview page opens it. M5 gets real ones from a link. */
@@ -29,6 +30,8 @@ export const inventedSource: DataSource = {
   counterInvite: async (id) => (id === counterInvite.id ? counterInvite : null),
   home: async (scenario) => inventedHome(scenario, new Date()),
   explore: async (scenario) => inventedExplore(scenario),
+  rankedCafes: async (scope, scenario) => inventedRankedCafes(scope, scenario),
+  searchCafes: async (query, scenario) => inventedSearch(query, scenario),
   cafePage: async (id, scenario) => inventedCafePage(id, scenario, new Date()),
   checkInPass: async (cafeId) => inventedCheckInPass(cafeId),
   watchCheckIns: inventedWatchCheckIns,

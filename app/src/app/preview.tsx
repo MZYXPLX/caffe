@@ -32,6 +32,13 @@ const exploreState = (label: string, preview: string): Item => ({
   tab: true,
 });
 
+/** The ranked list and its search (canvas 5a to 5c) live in the Explore tab, over the map. */
+const listState = (label: string, params: Record<string, string>): Item => ({
+  label,
+  open: () => ({ pathname: '/explore/list', params: { ...params, at: String(Date.now()) } }),
+  tab: true,
+});
+
 /** Grove Coffee, the café on the check-in boards. */
 const GROVE = 'grove-coffee';
 
@@ -119,6 +126,19 @@ const SECTIONS: { title: string; note?: string; items: Item[] }[] = [
       exploreState('C1a Events on, one tonight', 'events'),
       exploreState('C1b Events on, three at Grove tonight', 'eventsTwo'),
       exploreState('C1c Events on, none this week', 'eventsNone'),
+    ],
+  },
+  {
+    title: 'List and search',
+    note: "Ranked from the invented reviews by the ranking rule, so a café has the same place on the map, its page and every list. 5a opens with Open now on, as drawn; the filters are the map's own. Change picks another neighbourhood or all of Lahore. Thistle and Dovecote have under 5 reviews, so they show New.",
+    items: [
+      listState('5a Ranked list, Gulberg III', { open: '1' }),
+      listState('5a Ranked list, location off', { preview: 'locationOff' }),
+      listState('5a Ranked list, all of Lahore', { scope: 'city' }),
+      listState('5a Ranked list, Gulberg II with a new café', { area: 'Gulberg II' }),
+      listState('5b Search, a neighbourhood ("Gulb")', { search: 'Gulb' }),
+      listState('5b Search, a café by name ("lantern")', { search: 'lantern' }),
+      listState('5c Search, no results ("bluebird")', { search: 'bluebird' }),
     ],
   },
   {

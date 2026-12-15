@@ -4,7 +4,7 @@
 import { hoursText } from '../../lib/cafe';
 import type { CafeDetails, CafePage, CafeReview, ExploreScenario, MapCafe } from '../types';
 import { groveCoffee, juniper } from './cafes';
-import { inventedExplore } from './explore';
+import { inventedCity } from './explore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysAgo = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS).toISOString();
@@ -114,7 +114,8 @@ export function inventedCafePage(
   scenario: ExploreScenario,
   now: Date,
 ): CafePage | null {
-  const explore = inventedExplore(scenario);
+  // Any café in the city: the ranked lists and search open cafés that are not on the map.
+  const explore = inventedCity(scenario);
   const cafe = explore.cafes.find((c) => c.id === id);
   if (!cafe) return null;
   return {

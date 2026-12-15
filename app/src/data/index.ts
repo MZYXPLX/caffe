@@ -1,12 +1,13 @@
 // The data layer (D51). Screens read everything except sign-in through this module. Connecting a
 // screen to the server later means changing the source here, not the screen.
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getAppEnv } from '../lib/appEnv';
 import { inventedSource } from './invented';
 import { emptySource, type DataSource } from './source';
 import type {
   CafePage,
+  CafeSearch,
   CheckInPass,
   CheckInScenario,
   CheckInVisit,
@@ -15,6 +16,8 @@ import type {
   ExploreScenario,
   Home,
   HomeScenario,
+  ListScope,
+  RankedCafes,
   RedeemPass,
   Wallet,
   WalletCard,
@@ -34,6 +37,10 @@ export {
 export type {
   MapEvent,
   Cafe,
+  CafeSearch,
+  ListScope,
+  Neighbourhood,
+  RankedCafes,
   CafeDetails,
   CafePage,
   CafeRank,
@@ -91,6 +98,50 @@ export function useHome(scenario: HomeScenario): Loaded<Home | null> {
 export function useExplore(scenario: ExploreScenario): Loaded<Explore | null> {
   const load = useCallback(() => dataSource().explore(scenario), [scenario]);
   return useData(load);
+}
+
+/**
+ * A ranked list of cafés (canvas 5a): the customer's neighbourhood, one named, or the city; null
+ * where there is no data or no such neighbourhood.
+ */
+export function useRankedCafes(
+  scope: ListScope,
+  scenario: ExploreScenario,
+): Loaded<RankedCafes | null> {
+  const kind = scope.kind;
+  const area = scope.kind === 'area' ? scope.area : null;
+  const load = useCallback(
+    () =>
+      dataSource().rankedCafes(
+        kind === 'area' && area !== null
+          ? { kind, area }
+          : { kind: kind === 'city' ? 'city' : 'nearby' },
+        scenario,
+      ),
+    [kind, area, scenario],
+  );
+  return useData(load);
+}
+
+/**
+ * What a search for cafés or neighbourhoods finds (canvas 5b, 5c); null where there is no data.
+ * While the next search runs, the last one's results stay, so typing never flashes empty.
+ */
+export function useCafeSearch(query: string, scenario: ExploreScenario): Loaded<CafeSearch | null> {
+  const [found, setFound] = useState<Loaded<CafeSearch | null>>({ status: 'loading' });
+  useEffect(() => {
+    let active = true;
+    dataSource()
+      .searchCafes(query, scenario)
+      .then(
+        (data) => active && setFound({ status: 'ready', data }),
+        () => active && setFound({ status: 'error' }),
+      );
+    return () => {
+      active = false;
+    };
+  }, [query, scenario]);
+  return found;
 }
 
 /** One café's full page; null where there is no data or no such café. */

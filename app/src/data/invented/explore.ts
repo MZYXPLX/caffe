@@ -1,58 +1,38 @@
 // The Explore map's invented cafés and events (canvas 3a to 3f, C1a to C1c). The names are the
 // canvas's own or made up; the coordinates are real places in Lahore with no real café meant. The
 // clock is invented too, so the map shows the same cafés open whenever the owner looks.
+import { rankCafes } from '../../lib/ranking';
 import type { CafeRank, Explore, ExploreScenario, MapCafe, MapEvent, Place } from '../types';
 import { ferrow, groveCoffee, juniper, lantern, oakline } from './cafes';
+import { FARTHER } from './neighbourhoods';
+import { at, made, place, POSITION, rated, spot } from './places';
 
-/** Where the invented customer stands, in Gulberg III. */
-export const POSITION: Place = { lat: 31.5102, lon: 74.3456 };
+export { POSITION } from './places';
 
-const METRES_PER_DEGREE_LAT = 111_320;
-const METRES_PER_DEGREE_LON = 94_900;
+/** The ranking rule's sums: the invented reviews are all recent, so each weighs 1 (lib/ranking). */
+const sumsOf = (cafe: MapCafe) => ({
+  weight: cafe.reviews,
+  weightedStars: (cafe.rating ?? 0) * cafe.reviews,
+});
 
-/** A spot so many metres east and north of where the customer stands. */
-function spot(east: number, north: number): Place {
-  return {
-    lat: POSITION.lat + north / METRES_PER_DEGREE_LAT,
-    lon: POSITION.lon + east / METRES_PER_DEGREE_LON,
-  };
+/**
+ * How a rank names its neighbourhood: the canvas writes Gulberg III as "#2 in Gulberg". Every
+ * other neighbourhood goes by its own name.
+ */
+const RANK_AREA: Record<string, string> = { 'Gulberg III': 'Gulberg' };
+
+/** Every café ranked by the ranking rule, in its neighbourhood and in the city. */
+function withRanks(cafes: MapCafe[]): MapCafe[] {
+  const places = rankCafes(cafes.map((cafe) => ({ ...cafe, sums: sumsOf(cafe) })));
+  return cafes.map((cafe) => {
+    const got = places.get(cafe.id);
+    const rank: CafeRank | null = got ? { area: RANK_AREA[cafe.area] ?? cafe.area, ...got } : null;
+    return { ...cafe, rank };
+  });
 }
 
-const at = (hour: number, minute = 0) => hour * 60 + minute;
-
-type Facts = Omit<MapCafe, keyof Place | 'id' | 'name' | 'shortName' | 'area' | 'city'>;
-
-/** Stars and reviews; a rank only from 5 reviews (the invented ranks follow the stars). */
-const rated = (rating: number, reviews: number, rank: CafeRank | null) => ({
-  rating,
-  reviews,
-  rank,
-});
-const ranked = (area: string, inArea: number, inCity: number): CafeRank => ({
-  area,
-  inArea,
-  inCity,
-});
 /** Too few reviews to be ranked yet: the café shows "New". */
-const fresh = (rating: number, reviews: number) => rated(rating, reviews, null);
-
-function place(
-  cafe: { id: string; name: string; shortName: string; area: string; city: string },
-  east: number,
-  north: number,
-  facts: Partial<Facts> &
-    Pick<Facts, 'opens' | 'closes' | 'walkMinutes' | 'rating' | 'reviews' | 'rank'>,
-): MapCafe {
-  return { ...cafe, ...spot(east, north), slots: 6, punches: null, challenge: false, ...facts };
-}
-
-const made = (name: string, area: string) => ({
-  id: name.toLowerCase().replace(/ /g, '-'),
-  name,
-  shortName: name,
-  area,
-  city: 'Lahore',
-});
+const fresh = rated;
 
 const CAFES: MapCafe[] = [
   // Gulberg III, as the Explore board draws it: ten cafés from a 4 to a 21 min walk.
@@ -63,14 +43,14 @@ const CAFES: MapCafe[] = [
     punches: 4,
     challenge: true,
     challengeTitle: 'Late shift',
-    ...rated(4.6, 128, ranked('Gulberg', 2, 14)),
+    ...rated(4.6, 128),
   }),
   place(juniper, 0, 160, {
     opens: at(9),
     closes: at(22),
     walkMinutes: 7,
     slots: 8,
-    ...rated(4.3, 47, ranked('Gulberg', 4, 28)),
+    ...rated(4.3, 47),
   }),
   place(lantern, 200, 200, {
     opens: at(8),
@@ -78,13 +58,13 @@ const CAFES: MapCafe[] = [
     walkMinutes: 9,
     slots: 8,
     punches: 8,
-    ...rated(4.4, 86, ranked('Gulberg', 3, 21)),
+    ...rated(4.4, 86),
   }),
   place(made('Saltbox', 'Gulberg III'), -40, 360, {
     opens: at(8),
     closes: at(14),
     walkMinutes: 10,
-    ...rated(4.1, 57, ranked('Gulberg', 6, 44)),
+    ...rated(4.1, 57),
   }),
   place(made('Nightjar', 'Gulberg III'), 160, 0, {
     opens: at(16),
@@ -92,7 +72,7 @@ const CAFES: MapCafe[] = [
     walkMinutes: 12,
     challenge: true,
     challengeTitle: 'Late shift',
-    ...rated(4.2, 41, ranked('Gulberg', 5, 40)),
+    ...rated(4.2, 41),
   }),
   place(oakline, 420, 330, {
     opens: at(8),
@@ -100,19 +80,19 @@ const CAFES: MapCafe[] = [
     walkMinutes: 14,
     slots: 10,
     punches: 3,
-    ...rated(4.7, 203, ranked('Gulberg', 1, 9)),
+    ...rated(4.7, 203),
   }),
   place(made('Fernhouse', 'Gulberg III'), -260, 520, {
     opens: at(9),
     closes: at(21),
     walkMinutes: 16,
-    ...rated(4, 33, ranked('Gulberg', 7, 52)),
+    ...rated(4, 33),
   }),
   place(made('Tiller', 'Gulberg III'), 560, 140, {
     opens: at(10),
     closes: at(22),
     walkMinutes: 18,
-    ...rated(3.9, 26, ranked('Gulberg', 8, 60)),
+    ...rated(3.9, 26),
   }),
   place(made('Sable', 'Gulberg III'), -140, -420, {
     opens: at(12),
@@ -120,13 +100,14 @@ const CAFES: MapCafe[] = [
     walkMinutes: 19,
     challenge: true,
     challengeTitle: 'Late shift',
-    ...rated(3.9, 19, ranked('Gulberg', 9, 66)),
+    // 3.8, so the ranking rule puts Sable ninth, after Tiller, as the board does.
+    ...rated(3.8, 19),
   }),
   place(made('Marigold', 'Gulberg III'), 680, -320, {
     opens: at(8),
     closes: at(21),
     walkMinutes: 21,
-    ...rated(3.8, 24, ranked('Gulberg', 10, 71)),
+    ...rated(3.8, 24),
   }),
 
   // Model Town, to the south-west: the customer holds a card here (Wallet).
@@ -135,7 +116,7 @@ const CAFES: MapCafe[] = [
     closes: at(22),
     walkMinutes: 45,
     punches: 1,
-    ...rated(4.5, 95, ranked('Model Town', 1, 18)),
+    ...rated(4.5, 95),
   }),
 ];
 
@@ -241,16 +222,38 @@ function groveFor(scenario: ExploreScenario, cafe: MapCafe): MapCafe {
   return cafe;
 }
 
-export function inventedExplore(scenario: ExploreScenario): Explore {
+/** The customer's own neighbourhood, where Explore and its ranked list open. */
+export const HOME_AREA = 'Gulberg III';
+export const CITY = 'Lahore';
+
+/** The cafés on the Explore map: Gulberg III, and Ferrow for the Wallet. The rest are farther. */
+const ON_MAP = new Set(CAFES.map((cafe) => cafe.id));
+
+/** Every invented café in the city at a preview moment, ranked, and where the customer is. */
+export type InventedCity = Omit<Explore, 'events'>;
+
+export function inventedCity(scenario: ExploreScenario): InventedCity {
   const located = scenario !== 'locationOff';
   const here = scenario === 'here' || scenario === 'hereClosed';
-  const cafes = CAFES.map((cafe) => (cafe.id === groveCoffee.id ? groveFor(scenario, cafe) : cafe));
+  const cafes = withRanks(
+    [...CAFES, ...FARTHER].map((cafe) =>
+      cafe.id === groveCoffee.id ? groveFor(scenario, cafe) : cafe,
+    ),
+  );
   return {
-    area: 'Gulberg III',
-    city: 'Lahore',
+    area: HOME_AREA,
+    city: CITY,
     position: located ? (here ? AT_GROVE : POSITION) : null,
     clock: clockFor(scenario),
     cafes: located ? cafes : cafes.map((cafe) => ({ ...cafe, walkMinutes: null })),
+  };
+}
+
+export function inventedExplore(scenario: ExploreScenario): Explore {
+  const city = inventedCity(scenario);
+  return {
+    ...city,
+    cafes: city.cafes.filter((cafe) => ON_MAP.has(cafe.id)),
     events: eventsFor(scenario),
   };
 }

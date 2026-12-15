@@ -1,5 +1,6 @@
 import type {
   CafePage,
+  CafeSearch,
   CheckInPass,
   CheckInScenario,
   CheckInVisit,
@@ -8,6 +9,8 @@ import type {
   ExploreScenario,
   Home,
   HomeScenario,
+  ListScope,
+  RankedCafes,
   RedeemPass,
   Wallet,
   WalletCard,
@@ -25,6 +28,13 @@ export type DataSource = {
   home(scenario: HomeScenario): Promise<Home | null>;
   /** The cafés on the Explore map. */
   explore(scenario: ExploreScenario): Promise<Explore | null>;
+  /**
+   * The cafés of a neighbourhood or the whole city, ranked (canvas 5a); null when no such
+   * neighbourhood has partner cafés. The scenario picks the invented moment, as for the map.
+   */
+  rankedCafes(scope: ListScope, scenario: ExploreScenario): Promise<RankedCafes | null>;
+  /** Cafés and neighbourhoods whose names match the search (canvas 5b and 5c). */
+  searchCafes(query: string, scenario: ExploreScenario): Promise<CafeSearch | null>;
   /** One café's full page, or null when there is no such café. */
   cafePage(id: string, scenario: ExploreScenario): Promise<CafePage | null>;
   /** The check-in pass at a café, or null when there is no such café. */
@@ -56,6 +66,8 @@ export const emptySource: DataSource = {
   counterInvite: async () => null,
   home: async () => null,
   explore: async () => null,
+  rankedCafes: async () => null,
+  searchCafes: async () => null,
   cafePage: async () => null,
   checkInPass: async () => null,
   watchCheckIns: () => () => {},
