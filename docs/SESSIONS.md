@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 15 Dec 2026 · Claude Code · worker (simulated world, part A)
+Changed: Branch `sim-world` from `main` after PR #15 merged. Part A only: the plan for the simulated world (D63) is in the draft pull request's description. No app code yet.
+Decided: Nothing yet. Two questions for the PM in the pull request: do board buttons on `/preview` reset the world first, and does the simulated clock start at 5 pm or at the phone's time.
+Next: The PM answers and gives the OK for part B (build the world, move S1's screens onto it, tests, CI, preview update). Stopped after the commit adding this entry.
+
 ## 15 Dec 2026 · Claude Code · worker (S1, step 5, list and search)
 Changed: Explore ranked list and search 5a to 5c with invented data on branch `s1-customer-screens` (draft PR #15), commit `d1db530`. Route `explore/list` from the map's "Show as a ranked list"; the Map and List switch, the mini map and Back return to the map; Events on opens a marked not-built page. Open now and My cards are one shared state for map and list. `app/src/lib/ranking.ts` is the ranking rule; invented ranks per neighbourhood and city come from it ("New" under 5 reviews), so Grove is now #2 in Lahore. Search (`app/src/lib/search.ts`): letter case, part words, Roman numerals, neighbourhood rows with counts, 5c with Clear search. `DataSource` gains `rankedCafes` and `searchCafes` (empty in production); eleven invented cafés in Gulberg II, Model Town and DHA Phase 5, in list and search only. Preview page has "List and search". Local checks (CI off): typecheck, lint and format clean; 601 Jest tests pass; web checked at 360 wide. Published as preview update group `2f2356de-92f5-4282-b0e8-b07d535fd8e2` (Android `01a27718`), runtime `cbe23e99`; no new build needed. Not checked on a phone or at the largest font.
 Decided: Nothing new. For the PM (PR #15, "For the PM (step 5)"): ranks changed with the rule; board counts differ from the data (5b 12 cafés, 5a review counts, Saltbox "New"); "#2 in Gulberg" may confuse now Gulberg II exists; copy built plainly where the canvas has none.
