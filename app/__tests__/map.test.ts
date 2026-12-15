@@ -1,7 +1,7 @@
 // S1 step 8: the scroll-up map's rules with nothing drawn (D57, canvas 3a to 3f, C1a to C1c and
 // the map guide): the order up the map with location on and off, the filters, hut colours,
 // labels and the card's lines, and how a drag, a flick and the ends move the map.
-import { inventedExplore, POSITION } from '../src/data/invented/explore';
+import { POSITION } from '../src/data/invented/explore';
 import {
   closedNearby,
   eventDay,
@@ -40,10 +40,11 @@ import {
   settleOn,
   tileColumn,
 } from '../src/lib/map/scroll';
+import { boardExplore } from '../testing/world';
 
-const data = inventedExplore('default');
-const off = inventedExplore('locationOff');
-const night = inventedExplore('nothingOpen');
+const data = boardExplore();
+const off = boardExplore('locationOff');
+const night = boardExplore('nothingOpen');
 const cafe = (id: string) => data.cafes.find((c) => c.id === id)!;
 const ids = (cafes: { id: string }[]) => cafes.map((c) => c.id);
 const at = (hour: number, minute = 0) => hour * 60 + minute;
@@ -109,12 +110,12 @@ describe('filters', () => {
 
   it('keeps only cafés with an event this week with Events on (C1a)', () => {
     expect(ids(shownCafes(data, { ...NO_FILTERS, events: true }))).toEqual(['juniper', 'nightjar']);
-    const two = inventedExplore('eventsTwo');
+    const two = boardExplore('eventsTwo');
     expect(ids(shownCafes(two, { ...NO_FILTERS, events: true }))).toEqual([
       'grove-coffee',
       'juniper',
     ]);
-    expect(shownCafes(inventedExplore('eventsNone'), { ...NO_FILTERS, events: true })).toEqual([]);
+    expect(shownCafes(boardExplore('eventsNone'), { ...NO_FILTERS, events: true })).toEqual([]);
   });
 
   it('leaves nothing on the map at night with Open now on (3d)', () => {
@@ -239,7 +240,7 @@ describe('events', () => {
   });
 
   it('lists a café’s events soonest first', () => {
-    const two = inventedExplore('eventsTwo');
+    const two = boardExplore('eventsTwo');
     expect(eventsAt(two, 'grove-coffee').map((e) => e.community.name)).toEqual([
       'Open Verse',
       'Second Draft',

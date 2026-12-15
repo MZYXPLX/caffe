@@ -1,10 +1,10 @@
 // The full café page for the invented cafés (canvas 4e). Grove's words are the canvas's own;
 // the others are made up, or plain where nothing is written for them yet. Every person and
-// review here is invented. Review dates follow the phone's clock, like Home's.
+// review here is invented. Review dates follow the world's clock.
 import { hoursText } from '../../lib/cafe';
-import type { CafeDetails, CafePage, CafeReview, ExploreScenario, MapCafe } from '../types';
+import type { CafeDetails, CafePage, CafeReview, MapCafe } from '../types';
 import { groveCoffee, juniper } from './cafes';
-import { inventedCity } from './explore';
+import type { InventedCity } from './explore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysAgo = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS).toISOString();
@@ -109,19 +109,15 @@ function detailsFor(cafe: MapCafe, now: Date): CafeDetails {
   return plain(cafe);
 }
 
-export function inventedCafePage(
-  id: string,
-  scenario: ExploreScenario,
-  now: Date,
-): CafePage | null {
+/** A café's full page in a city at a moment; null when there is no such café. */
+export function cafePageIn(city: InventedCity, id: string, now: Date): CafePage | null {
   // Any café in the city: the ranked lists and search open cafés that are not on the map.
-  const explore = inventedCity(scenario);
-  const cafe = explore.cafes.find((c) => c.id === id);
+  const cafe = city.cafes.find((c) => c.id === id);
   if (!cafe) return null;
   return {
     cafe,
-    clock: explore.clock,
-    position: explore.position,
+    clock: city.clock,
+    position: city.position,
     details: detailsFor(cafe, now),
   };
 }

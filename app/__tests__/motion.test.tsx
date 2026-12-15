@@ -6,15 +6,17 @@ import { AccessibilityInfo } from 'react-native';
 
 import SignInLandingScreen from '../src/app/sign-in/landing';
 import SignInWelcomeScreen, { ENTRANCE } from '../src/app/sign-in/welcome';
+import { HIRA_INVITE } from '../testing/world';
 import { FLOAT_MS, FLOAT_PX, floatLift } from '../src/components/InviteArt';
 import { AuthProvider } from '../src/lib/auth';
 import { fakeSupabase } from '../testing/fakeSupabase';
 import { drawnStyle } from '../testing/screenJson';
 
 // Reanimated runs its JavaScript version under Jest: the fake timers step the animations.
+const mockInvite = HIRA_INVITE;
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), dismissTo: jest.fn() }),
-  useLocalSearchParams: () => ({ invite: 'grove' }),
+  useLocalSearchParams: () => ({ invite: mockInvite }),
   Redirect: () => null,
 }));
 jest.mock(

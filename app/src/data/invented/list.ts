@@ -3,14 +3,10 @@
 // rule (lib/ranking), so a café's place is the same on the map, its page and every list.
 import { rankOrder } from '../../lib/rankedList';
 import { searchCity } from '../../lib/search';
-import type { CafeSearch, ExploreScenario, ListScope, RankedCafes } from '../types';
-import { inventedCity } from './explore';
+import type { CafeSearch, ListScope, RankedCafes } from '../types';
+import type { InventedCity } from './explore';
 
-export function inventedRankedCafes(
-  scope: ListScope,
-  scenario: ExploreScenario,
-): RankedCafes | null {
-  const city = inventedCity(scenario);
+export function rankedIn(city: InventedCity, scope: ListScope): RankedCafes | null {
   const area = scope.kind === 'city' ? null : scope.kind === 'area' ? scope.area : city.area;
   const cafes = area === null ? city.cafes : city.cafes.filter((cafe) => cafe.area === area);
   if (cafes.length === 0) return null;
@@ -23,6 +19,6 @@ export function inventedRankedCafes(
   };
 }
 
-export function inventedSearch(query: string, scenario: ExploreScenario): CafeSearch {
-  return searchCity(inventedCity(scenario), query);
+export function searchIn(city: InventedCity, query: string): CafeSearch {
+  return searchCity(city, query);
 }

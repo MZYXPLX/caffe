@@ -31,16 +31,10 @@ import {
 import { useExploreState } from '../../../components/explore/selection';
 import { ViewSwitch } from '../../../components/explore/ViewSwitch';
 import { Body, FilterChip, Icon, Text } from '../../../components/ui';
-import {
-  useCafeSearch,
-  useRankedCafes,
-  type ExploreScenario,
-  type ListScope,
-  type MapCafe,
-} from '../../../data';
+import { useCafeSearch, useRankedCafes, type ListScope, type MapCafe } from '../../../data';
 import { haptics } from '../../../lib/haptics';
 import { NO_FILTERS, type Filters } from '../../../lib/map/cafes';
-import { previewOpenNow, previewScenario } from '../../../lib/preview';
+import { previewOpenNow } from '../../../lib/preview';
 import { placeIn, scaleOf, shownInList } from '../../../lib/rankedList';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import {
@@ -59,8 +53,6 @@ const FIXED_TOP_MAX_FONT_SCALE = 1.3;
 const FIXED_TOP_MIN_HEIGHT = 640;
 
 type Params = {
-  /** The invented moment, as the map was showing it (dev and staging). */
-  preview?: string;
   /** A neighbourhood to rank; the customer's own when absent. */
   area?: string;
   /** `city`: the whole city. */
@@ -97,11 +89,7 @@ function CafeList({ params }: { params: Params }) {
   const motion = useReduceMotion();
   // Until the phone says, keep still.
   const reduceMotion = motion !== false;
-  const { filters, setFilters, locationOn, select, setFocusOn } = useExploreState();
-
-  // "Turn on location" on a café page turns it on here too, as on the map.
-  const asked = previewScenario(params.preview);
-  const scenario: ExploreScenario = asked === 'locationOff' && locationOn ? 'default' : asked;
+  const { filters, setFilters, select, setFocusOn } = useExploreState();
 
   const [scope, setScope] = useState<ListScope>(() => startScope(params));
   const [searching, setSearching] = useState(params.search !== undefined);
@@ -117,7 +105,7 @@ function CafeList({ params }: { params: Params }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.at]);
 
-  const loaded = useRankedCafes(scope, scenario);
+  const loaded = useRankedCafes(scope);
   const list = loaded.status === 'ready' ? loaded.data : null;
   const shown = useMemo(() => (list ? shownInList(list, filters) : []), [list, filters]);
   const scale = list ? scaleOf(list) : 'area';
@@ -138,10 +126,9 @@ function CafeList({ params }: { params: Params }) {
 
   const openCafe = useCallback(
     (cafe: MapCafe) => {
-      const page = scenario === 'default' ? { id: cafe.id } : { id: cafe.id, preview: scenario };
-      router.push({ pathname: '/explore/cafe/[id]', params: page } as unknown as Href);
+      router.push({ pathname: '/explore/cafe/[id]', params: { id: cafe.id } } as unknown as Href);
     },
-    [router, scenario],
+    [router],
   );
 
   function search(typing: boolean) {
@@ -191,7 +178,6 @@ function CafeList({ params }: { params: Params }) {
           />
           <SearchBody
             query={query}
-            scenario={scenario}
             picked={picked}
             reduceMotion={reduceMotion}
             onPick={pick}
@@ -327,7 +313,6 @@ function CafeList({ params }: { params: Params }) {
 /** Search's results, read as the customer types. */
 function SearchBody({
   query,
-  scenario,
   picked,
   reduceMotion,
   onPick,
@@ -335,14 +320,13 @@ function SearchBody({
   onClear,
 }: {
   query: string;
-  scenario: ExploreScenario;
   picked: Picked;
   reduceMotion: boolean;
   onPick: (area: string | null) => void;
   onCafe: (cafe: MapCafe) => void;
   onClear: () => void;
 }) {
-  const found = useCafeSearch(query, scenario);
+  const found = useCafeSearch(query);
   if (found.status === 'loading') return null;
   if (found.status === 'error') {
     return <ErrorLine text="Could not search. Check your connection and try again." />;

@@ -2,7 +2,6 @@
 // map and the list share one set of filters, Map and the mini map go back to
 // the map, and a row opens the café's page.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import * as Location from 'expo-location';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
@@ -14,7 +13,7 @@ import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
 import CafeList from '../src/app/(tabs)/explore/list';
 import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
-import { POSITION } from '../src/data/invented/explore';
+import { openBoard } from '../testing/world';
 
 // A dev build, so Explore has its invented cafés.
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -37,13 +36,8 @@ const settle = () => act(async () => {});
 const map = () => within(screen.getByTestId('explore'));
 const list = () => within(screen.getByTestId('cafe-list'));
 
-beforeEach(() => {
-  jest
-    .mocked(Location.requestForegroundPermissionsAsync)
-    .mockResolvedValue({ status: 'granted', granted: true, canAskAgain: true } as never);
-  jest
-    .mocked(Location.getLastKnownPositionAsync)
-    .mockResolvedValue({ coords: { latitude: POSITION.lat, longitude: POSITION.lon } } as never);
+beforeEach(async () => {
+  await openBoard('3a Explore, the map');
 });
 
 async function openMap() {

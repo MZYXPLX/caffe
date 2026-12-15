@@ -31,6 +31,7 @@ import {
 } from '../src/lib/directions';
 import { colors } from '../src/theme';
 import { colourUses } from '../testing/screenJson';
+import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 const mockRouter = {
@@ -201,14 +202,18 @@ describe('dragging the sheet', () => {
 
 /** Shows what the page leaves picked on the map. */
 function Picked() {
-  const { selection, locationOn } = useExploreState();
-  return (
-    <Text testID="picked">{`${selection?.id ?? 'none'} ${selection?.show ?? ''} ${locationOn}`}</Text>
-  );
+  const { selection } = useExploreState();
+  return <Text testID="picked">{`${selection?.id ?? 'none'} ${selection?.show ?? ''}`}</Text>;
 }
 
-async function renderPage(id: string, preview?: string) {
-  mockParams = preview ? { id, preview } : { id };
+/** The café's page in a board's world: Ayesha in Gulberg III at 5 pm, unless a board says more. */
+async function renderPage(id: string, board = '4e Full café page') {
+  await openBoard(board);
+  await renderHere(id);
+}
+
+async function renderHere(id: string) {
+  mockParams = { id };
   await render(
     <ExploreStateProvider>
       <CafeScreen />
@@ -320,7 +325,7 @@ describe('4e the full café page', () => {
   });
 
   it('checks in from inside the café', async () => {
-    await renderPage('grove-coffee', 'here');
+    await renderPage('grove-coffee', '4f Café sheet, you are here');
     expect(page().getByText('You are at Grove Coffee')).toBeOnTheScreen();
     expect(page().getByText('18-B MM Alam Road, Gulberg III')).toBeOnTheScreen();
     await press('Check in at Grove');
@@ -331,15 +336,15 @@ describe('4e the full café page', () => {
   });
 
   it('shows the closing soon and closed states', async () => {
-    await renderPage('grove-coffee', 'closingSoon');
+    await renderPage('grove-coffee', '4b Café sheet, closing soon');
     expect(page().getByLabelText('Closing soon')).toBeOnTheScreen();
-    await renderPage('grove-coffee', 'hereClosed');
+    await renderPage('grove-coffee', '4f You are here, after closing');
     expect(page().getByLabelText('Closed')).toBeOnTheScreen();
     expect(page().getByRole('button', { name: 'Check in opens at 7:30 am' })).toBeDisabled();
   });
 
   it('shows New, not a rank, under 5 reviews', async () => {
-    await renderPage('grove-coffee', 'newCafe');
+    await renderPage('grove-coffee', '4d Café sheet, a new café');
     expect(page().getByLabelText('New')).toBeOnTheScreen();
     const rating = within(page().getByTestId('cafe-rating-new'));
     expect(rating.getByText('New')).toHaveStyle({ color: colors.cyan });
@@ -366,7 +371,7 @@ describe('4e the full café page', () => {
 
   it('is empty in a production build', async () => {
     mockGetAppEnv.mockReturnValue('prod');
-    await renderPage('grove-coffee');
+    await renderHere('grove-coffee');
     expect(screen.getByText('This café is not on Caffe.')).toBeOnTheScreen();
     expect(screen.queryByText('Grove Coffee')).toBeNull();
   });

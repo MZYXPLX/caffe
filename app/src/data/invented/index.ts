@@ -1,42 +1,43 @@
-// Invented data for dev and staging builds only (D51). Screens never import this folder: they
-// read through src/data, which hands it out only outside production.
-import type { DataSource } from '../source';
-import type { CounterInvite } from '../types';
-import { inventedCafePage } from './cafePages';
-import { groveCoffee } from './cafes';
-import { inventedCheckInPass, inventedWatchCheckIns } from './checkIn';
-import { inventedExplore } from './explore';
-import { inventedHome } from './home';
-import { inventedRankedCafes, inventedSearch } from './list';
-import { inventedRedeemPass, inventedWallet, inventedWalletCard } from './wallet';
-
-/** The id of the invented invite, as the preview page opens it. M5 gets real ones from a link. */
-export const INVENTED_INVITE_ID = 'grove';
-
-export { INVENTED_SCAN_DELAY_MS } from './checkIn';
-
-const counterInvite: CounterInvite = {
-  id: INVENTED_INVITE_ID,
-  card: {
-    cafe: groveCoffee,
-    slots: 6,
-    punches: 1,
-    rewardText: '6 punches = 1 standard drink',
-  },
-  xpEarned: 10,
-};
-
-export const inventedSource: DataSource = {
-  counterInvite: async (id) => (id === counterInvite.id ? counterInvite : null),
-  home: async (scenario) => inventedHome(scenario, new Date()),
-  explore: async (scenario) => inventedExplore(scenario),
-  rankedCafes: async (scope, scenario) => inventedRankedCafes(scope, scenario),
-  searchCafes: async (query, scenario) => inventedSearch(query, scenario),
-  cafePage: async (id, scenario) => inventedCafePage(id, scenario, new Date()),
-  checkInPass: async (cafeId) => inventedCheckInPass(cafeId),
-  watchCheckIns: inventedWatchCheckIns,
-  wallet: async (scenario) => inventedWallet(scenario, new Date()),
-  walletCard: async (cafeId, scenario) => inventedWalletCard(cafeId, scenario, new Date()),
-  redeemPass: async (cafeId, rewardId, scenario) =>
-    inventedRedeemPass(cafeId, rewardId, scenario, new Date()),
-};
+// Invented data for dev and staging builds only (D51): the cafés, people and past visits the
+// simulated world starts from (src/data/sim). Screens never import this folder: they read through
+// src/data, which hands the world out only outside production.
+export { cafePageIn } from './cafePages';
+export {
+  AT_A_CAFE_METRES,
+  awaySpot,
+  CITY,
+  CITY_CAFES,
+  cityAt,
+  EVENT_PLANS,
+  exploreAt,
+  HOME_AREA,
+  MARGIN_NOTES_EVENT,
+  ON_MAP,
+  POSITION,
+  spotAt,
+  type EventPlan,
+  type EventSet,
+  type InventedCity,
+  type Moment,
+} from './explore';
+export { challengeCafesFor, challengeCountFor, challengeFor, endOfMonth, SUGGESTION } from './home';
+export { rankedIn, searchIn } from './list';
+export {
+  AYESHA,
+  AYESHA_SEASON_XP,
+  BRANDS,
+  brandOfCafe,
+  counterStaffAt,
+  fieldXp,
+  HIRA,
+  HIRA_ADDED_MINUTES_AGO,
+  NADIA,
+  PAST_VISITS,
+  PEOPLE,
+  rewardTextOf,
+  STAFF,
+  type BrandTerms,
+  type PastVisit,
+  type Person,
+  type StaffMember,
+} from './people';

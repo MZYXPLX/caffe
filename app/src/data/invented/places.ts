@@ -16,6 +16,9 @@ export function spot(east: number, north: number): Place {
   };
 }
 
+/** An invented walking pace, in metres a minute: walk times come from it (D25 is still open). */
+export const METRES_A_MINUTE = 78;
+
 /** Minutes after midnight. */
 export const at = (hour: number, minute = 0) => hour * 60 + minute;
 
@@ -52,3 +55,19 @@ export const made = (name: string, area: string): CafeName => ({
   area,
   city: 'Lahore',
 });
+
+/**
+ * A café on the Explore map: in the direction so many metres east and north of where the customer
+ * stands (the board's layout), as far away as its walk on the board takes at the invented pace.
+ * Walk times are worked out from the distance, so standing elsewhere changes them.
+ */
+export function placeOnMap(
+  cafe: CafeName,
+  east: number,
+  north: number,
+  facts: Parameters<typeof place>[3] & { walkMinutes: number },
+): MapCafe {
+  const length = Math.hypot(east, north);
+  const metres = facts.walkMinutes * METRES_A_MINUTE;
+  return place(cafe, (east / length) * metres, (north / length) * metres, facts);
+}

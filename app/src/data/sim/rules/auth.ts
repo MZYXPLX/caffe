@@ -1,0 +1,145 @@
+// Sign-in, simulated (D63): any +92 number works. A code goes out as a simulated WhatsApp message,
+// and the waits and refusals follow the server's (supabase/config.toml: one code a minute per
+// number, codes good for 10 minutes). Signing in registers a phone with its check-in secret, as
+// register_device does; signing out revokes it, as revoke_device does. Pure, like the loyalty rules.
+import { base32Encode } from '../totp';
+import type { AuthPart, SimAccount, SimDevice } from '../types';
+
+/** One code a minute per number (auth.sms.max_frequency). */
+export const RESEND_MS = 60_000;
+/** A code works for 10 minutes. */
+export const CODE_LIFE_MS = 10 * 60_000;
+/** Wrong codes before the number must ask for a new one. */
+export const MAX_TRIES = 5;
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** Random bits, enough for invented phones and codes. Never a real secret. */
+function randomBytes(count: number): Uint8Array {
+  return Uint8Array.from({ length: count }, () => Math.floor(Math.random() * 256));
+}
+
+export const newSecret = () => base32Encode(randomBytes(20));
+
+/** A version 4 UUID, as a device id must be for the pass. */
+export function newUuid(): string {
+  const b = randomBytes(16);
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const hex = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export const newCode = () => String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0');
+
+export type SendResult = { ok: true; code: string } | { ok: false; waitSeconds: number };
+
+/** A new code for a number, unless one went less than a minute ago. */
+export function sendCode(
+  auth: AuthPart,
+  phone: string,
+  now: number,
+  code = newCode(),
+): { auth: AuthPart; result: SendResult } {
+  const last = auth.codes.find((c) => c.phone === phone);
+  if (last && now - last.sentAt < RESEND_MS) {
+    const waitSeconds = Math.max(1, Math.ceil((RESEND_MS - (now - last.sentAt)) / 1000));
+    return { auth, result: { ok: false, waitSeconds } };
+  }
+  const codes = [
+    ...auth.codes.filter((c) => c.phone !== phone),
+    { phone, code, sentAt: now, tries: 0 },
+  ];
+  return { auth: { ...auth, codes }, result: { ok: true, code } };
+}
+
+/** When the last code to a number went, while it is too soon to ask for another. */
+export function codeSentAt(auth: AuthPart, phone: string, now: number): number | null {
+  const last = auth.codes.find((c) => c.phone === phone);
+  return last && now - last.sentAt < RESEND_MS ? last.sentAt : null;
+}
+
+export type VerifyResult =
+  { ok: true; userId: string; created: boolean } | { ok: false; reason: 'wrong' | 'tooMany' };
+
+/** A new phone for an account, with its own check-in secret. */
+export function registerDevice(
+  auth: AuthPart,
+  userId: string,
+  now: number,
+  device: Pick<SimDevice, 'id' | 'secret'> = { id: newUuid(), secret: newSecret() },
+): { auth: AuthPart; device: SimDevice } {
+  const made: SimDevice = { ...device, userId, createdAt: iso(now), revokedAt: null };
+  return { auth: { ...auth, devices: [...auth.devices, made] }, device: made };
+}
+
+/** A new account for a number, with no name yet. */
+export function createAccount(
+  auth: AuthPart,
+  phone: string,
+  now: number,
+): { auth: AuthPart; account: SimAccount } {
+  const seq = auth.seq + 1;
+  const account: SimAccount = {
+    id: `u${seq}`,
+    phone,
+    name: null,
+    area: 'Gulberg III',
+    showName: false,
+    hiddenFromBoards: false,
+    createdAt: iso(now),
+  };
+  return { auth: { ...auth, seq, accounts: [...auth.accounts, account] }, account };
+}
+
+/**
+ * Signs in with a code: a new number becomes a new account. The phone is registered, and it is
+ * the one the screens read from now on.
+ */
+export function verifyCode(
+  auth: AuthPart,
+  phone: string,
+  code: string,
+  now: number,
+): { auth: AuthPart; result: VerifyResult } {
+  const sent = auth.codes.find((c) => c.phone === phone);
+  if (!sent || now - sent.sentAt > CODE_LIFE_MS) {
+    return { auth, result: { ok: false, reason: 'wrong' } };
+  }
+  if (sent.tries >= MAX_TRIES) return { auth, result: { ok: false, reason: 'tooMany' } };
+  if (sent.code !== code) {
+    const codes = auth.codes.map((c) => (c === sent ? { ...c, tries: c.tries + 1 } : c));
+    return { auth: { ...auth, codes }, result: { ok: false, reason: 'wrong' } };
+  }
+  let next: AuthPart = { ...auth, codes: auth.codes.filter((c) => c !== sent) };
+  let account = next.accounts.find((a) => a.phone === phone);
+  const created = !account;
+  if (!account) ({ auth: next, account } = createAccount(next, phone, now));
+  return {
+    auth: signInAs(next, account.id, now),
+    result: { ok: true, userId: account.id, created },
+  };
+}
+
+/**
+ * Puts an account on the customer's phone: its live phone if it has one (Play as), or a new one.
+ */
+export function signInAs(auth: AuthPart, userId: string, now: number): AuthPart {
+  const live = auth.devices.find((d) => d.userId === userId && d.revokedAt === null);
+  if (live) return { ...auth, session: { userId, deviceId: live.id } };
+  const { auth: next, device } = registerDevice(auth, userId, now);
+  return { ...next, session: { userId, deviceId: device.id } };
+}
+
+/** Signs out of this phone and revokes it: its pass stops working. */
+export function signOut(auth: AuthPart, now: number): AuthPart {
+  const session = auth.session;
+  if (!session) return auth;
+  return {
+    ...auth,
+    session: null,
+    devices: auth.devices.map((d) =>
+      d.id === session.deviceId && d.revokedAt === null ? { ...d, revokedAt: iso(now) } : d,
+    ),
+  };
+}
