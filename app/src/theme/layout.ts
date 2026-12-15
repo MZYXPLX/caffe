@@ -70,6 +70,10 @@ export const iconSize = {
   regular: 24,
   inline: 20,
   small: 16,
+  /** The mark beside an error line (canvas sign-in "asked too soon"). */
+  alert: 18,
+  /** Beside a line of small text: hours, rating, address (canvas café sheet and page). */
+  detail: 18,
 } as const;
 
 /** Icon stroke: a 1.5px outline set, Lucide style. */
@@ -93,11 +97,14 @@ export const focusRing = {
   color: 'text',
 } as const;
 
-/** Pressed buttons scale to 98% (canvas). */
+/**
+ * Staff pads (PIN pad, stepper, counter rows) scale to 98% when pressed (canvas Components). The
+ * shared button and pressable use the Motion board's press instead (`press` in motion.ts).
+ */
 export const PRESSED_SCALE = 0.98;
 
 /**
- * Round parts (punch dots, community marks) are circles, not pills: a circle's radius is half
+ * Round parts (community marks, toggle thumbs) are circles, not pills: a circle's radius is half
  * its size. Use this rather than a radius literal.
  */
 export function circle(size: number): number {
@@ -128,22 +135,34 @@ export const sheet = {
   /** Visible area around the handle (canvas 64 by 20); the touch area is extended to 48. */
   handleAreaWidth: 64,
   handleAreaHeight: 20,
-  /** Snap animation, 280 ms ease out (canvas tokens, Motion). */
+  /**
+   * Snap animation, 280 ms ease out (canvas tokens). The Motion board (D56) moves the sheet to the
+   * sheet spring; the street redesign changes it.
+   */
   snapMs: 280,
 } as const;
 
-/** Punch dots in the mini punch row: 12 across, 6 apart (canvas MiniPunchRow). */
-export const punchDot = {
-  size: 12,
-  gap: 6,
-  /** Wraps after 8 dots, so a 12-slot card shows as 8 and 4. */
-  maxRowWidth: 138,
+/** Coffee cups on punch cards (canvas PunchCups, MiniPunchRow). */
+export const punchCup = {
+  /** At most six cups to a row, so a 12-slot card shows as 6 and 6. */
+  perRow: 6,
+  /** The mini row: 14 cups, 3 apart (canvas MiniPunchRow). */
+  mini: 14,
+  miniGap: 3,
+  /** Cup size in tiles of 56 and up, of 40 and up, and under 40. */
+  large: 30,
+  medium: 24,
+  small: 18,
+  /** Gap between tiles under 48 tall; taller tiles are 8 apart. */
+  smallTileGap: 6,
 } as const;
 
 /** Community mark sizes on the canvas: 32 floating on the map, 40 in lists, 72 on a page. */
 export const communityMarkSize = {
   map: 32,
   list: 40,
+  /** On Home, beside the next event. */
+  card: 44,
   page: 72,
 } as const;
 
@@ -182,3 +201,53 @@ export const hut = {
  * break mid-word. Section titles and body text still scale fully.
  */
 export const HEADING_MAX_FONT_SCALE = 1.5;
+
+/** Home (canvas 2 and 2b). */
+export const home = {
+  /** Initials circle and the tile behind the reward icon. */
+  avatar: 40,
+  /** A punch card tile in the row of cards. It widens with large text, up to 150%. */
+  cardTileWidth: 176,
+  cardTileMinHeight: 132,
+  cardTileHut: 48,
+  maxTileScale: 1.5,
+  progressHeight: 8,
+  /** The narrowest a column of words gets before it takes its own line. */
+  textColumn: 160,
+  /** The same beside an XP chip: wider, so long words are not cut in two. */
+  titleColumn: 200,
+  /** The dot on the bell: 8 across inside a 2 ring of bg. */
+  bellDot: 12,
+  diamond: 9,
+} as const;
+
+/** The Explore map (canvas 3a to 3e, "Map scene" and "How the map behaves"). */
+export const explore = {
+  /** Every hut on the scroll-up map is this wide, whatever its row (map guide, D57). */
+  hut: 96,
+  /** Labels stop growing at this, so the map stays a map. */
+  maxLabelScale: 1.5,
+  /** The card over the map never takes more than this share of it. */
+  cardMaxShare: 0.55,
+  /** The café sheet sits this far above the tab bar (canvas 4a). */
+  sheetGap: 8,
+  /** With large text the sheet grows to this share of the map, then scrolls. */
+  sheetMaxShare: 0.75,
+  /** The card over the map sits this far above the tab bar (canvas 3a). */
+  cardGap: 16,
+  /** "Location is off" sits this far below the top of the map (canvas 3e). */
+  bannerTop: 8,
+} as const;
+
+/** The full café page (canvas 4e). */
+export const cafePage = {
+  /** Photo placeholders, side by side; the next one peeks in from the right. */
+  photoWidth: 300,
+  photoHeight: 210,
+  /** Initials beside a review. */
+  avatar: 40,
+  /** The bars for coffee, atmosphere and service. */
+  scoreBar: 6,
+  scoreLabel: 90,
+  scoreValue: 28,
+} as const;

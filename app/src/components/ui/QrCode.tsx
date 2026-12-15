@@ -1,6 +1,7 @@
 import { create, type QRCodeErrorCorrectionLevel } from 'qrcode';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { colors, opacity, radii, space, timerBar } from '../../theme';
@@ -81,6 +82,13 @@ export type CodeTimerProps = {
   secondsLeft: number;
   /** Length of one code window. Default 30. */
   period?: number;
+  /**
+   * Drives the bar on the UI thread, from 1 (full) to 0, so it runs down smoothly between the
+   * seconds. Without it the bar follows `secondsLeft`.
+   */
+  progress?: SharedValue<number>;
+  /** The code has expired: an empty bar, "Expired" in danger and 0:00 (canvas 7c). */
+  expired?: boolean;
   testID?: string;
 };
 
@@ -92,11 +100,19 @@ export function formatSeconds(seconds: number): string {
 
 /**
  * The pink timer under the check-in code: a 6px bar and "New code in 0:18" (canvas CheckInPass).
- * Driven by props only; the real code window comes with the check-in pass.
+ * The bar moves by transform only, so `progress` runs on the UI thread.
  */
-export function CodeTimer({ secondsLeft, period = 30, testID }: CodeTimerProps) {
-  const left = Math.min(period, Math.max(0, secondsLeft));
+export function CodeTimer({
+  secondsLeft,
+  period = 30,
+  progress,
+  expired = false,
+  testID,
+}: CodeTimerProps) {
+  const left = expired ? 0 : Math.min(period, Math.max(0, secondsLeft));
   const fraction = period > 0 ? left / period : 0;
+  const [width, setWidth] = useState(0);
+  const fillId = testID ? `${testID}-fill` : undefined;
   return (
     <View style={styles.timer} testID={testID}>
       <View
@@ -105,15 +121,17 @@ export function CodeTimer({ secondsLeft, period = 30, testID }: CodeTimerProps) 
         accessibilityLabel="Time until a new code"
         accessibilityValue={{ min: 0, max: period, now: Math.round(left) }}
         style={styles.track}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       >
-        <View
-          testID={testID ? `${testID}-fill` : undefined}
-          style={[styles.fill, { width: `${fraction * 100}%` }]}
-        />
+        {expired ? null : progress ? (
+          <RunningFill progress={progress} width={width} testID={fillId} />
+        ) : (
+          <View testID={fillId} style={[styles.fill, { width: `${fraction * 100}%` }]} />
+        )}
       </View>
       <View style={styles.timerRow}>
-        <Text variant="small" color="textMuted" tabular>
-          New code in
+        <Text variant="small" color={expired ? 'danger' : 'textMuted'} tabular>
+          {expired ? 'Expired' : 'New code in'}
         </Text>
         <Text variant="small" weight="semibold" tabular>
           {formatSeconds(left)}
@@ -137,6 +155,24 @@ export function CheckInCode({ secondsLeft, period, testID, ...qr }: CheckInCodeP
       />
     </View>
   );
+}
+
+/** The bar's fill, slid left as `progress` runs from 1 to 0. Transform only, on the UI thread. */
+function RunningFill({
+  progress,
+  width,
+  testID,
+}: {
+  progress: SharedValue<number>;
+  width: number;
+  testID?: string;
+}) {
+  const look = useAnimatedStyle(() => ({
+    // Hidden until the track is measured, so it never shows full by mistake.
+    opacity: width > 0 ? 1 : 0,
+    transform: [{ translateX: (progress.value - 1) * width }],
+  }));
+  return <Animated.View testID={testID} style={[styles.fill, { width: '100%' }, look]} />;
 }
 
 const styles = StyleSheet.create({

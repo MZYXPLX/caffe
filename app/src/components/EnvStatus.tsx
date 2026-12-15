@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import type { AppEnv } from '../lib/appEnv';
 import { checkServer, type ServerStatus } from '../lib/supabase';
 import { runningUpdate } from '../lib/updates';
-import { space } from '../theme';
+import { space, tapTarget } from '../theme';
 import { Text } from './ui';
 
 type Status = ServerStatus | 'checking';
@@ -17,8 +17,8 @@ const LABELS: Record<Status, string> = {
 };
 
 // Dev and staging only: which environment this build is, whether Supabase answered, and which
-// code is running.
-export function EnvStatus({ appEnv }: { appEnv: AppEnv }) {
+// code is running. Tapping the lines opens `onPress` (the preview page).
+export function EnvStatus({ appEnv, onPress }: { appEnv: AppEnv; onPress?: () => void }) {
   const [status, setStatus] = useState<Status>('checking');
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function EnvStatus({ appEnv }: { appEnv: AppEnv }) {
 
   if (appEnv === 'prod') return null;
 
-  return (
+  const lines = (
     <>
       <Text variant="small" color="textMuted" style={styles.line}>
         {`${appEnv} · ${LABELS[status]}`}
@@ -45,9 +45,26 @@ export function EnvStatus({ appEnv }: { appEnv: AppEnv }) {
       </Text>
     </>
   );
+  if (!onPress) return lines;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="Opens the preview page"
+      onPress={onPress}
+      style={styles.press}
+      testID="env-status"
+    >
+      {lines}
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
+  press: {
+    alignSelf: 'stretch',
+    minHeight: tapTarget.regular,
+    justifyContent: 'center',
+  },
   line: {
     marginTop: space[2],
     textAlign: 'center',

@@ -1,0 +1,63 @@
+// Dates as the app writes them (CLAUDE.md "Formats": "31 Oct", "6 pm"), in the phone's own time.
+// Written out here rather than with Intl, so every phone says the same words.
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Morning from 5, afternoon from noon, evening from 5 pm until 5 am. */
+export function greeting(now: Date): 'Morning' | 'Afternoon' | 'Evening' {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 12) return 'Morning';
+  return hour >= 12 && hour < 17 ? 'Afternoon' : 'Evening';
+}
+
+export const monthName = (date: Date) => MONTHS[date.getMonth()]!;
+
+/** "31 Oct". */
+export const dayMonth = (date: Date) => `${date.getDate()} ${monthName(date).slice(0, 3)}`;
+
+/** "Thursday 29 Oct". */
+export const longDay = (date: Date) => `${DAYS[date.getDay()]} ${dayMonth(date)}`;
+
+/** "9 pm", "8:30 am". */
+export function clock(date: Date): string {
+  const hour = date.getHours() % 12 || 12;
+  const minutes = date.getMinutes();
+  const half = date.getHours() < 12 ? 'am' : 'pm';
+  return `${hour}${minutes ? `:${String(minutes).padStart(2, '0')}` : ''} ${half}`;
+}
+
+/** Calendar days from `from` to `to`: 0 on the same day. */
+export function daysBetween(from: Date, to: Date): number {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((day(to) - day(from)) / DAY_MS);
+}
+
+/** "tonight 9 pm", "tomorrow 9 pm", "Saturday 31 Oct, 9 pm". */
+export function startsText(start: Date, now: Date): string {
+  const days = daysBetween(now, start);
+  if (days === 0) return `${start.getHours() >= 17 ? 'tonight' : 'today'} ${clock(start)}`;
+  if (days === 1) return `tomorrow ${clock(start)}`;
+  return `${longDay(start)}, ${clock(start)}`;
+}
+
+/** "2 days left", "1 day left", "last day". */
+export function daysLeftText(end: Date, now: Date): string {
+  const days = Math.max(0, daysBetween(now, end));
+  if (days === 0) return 'last day';
+  return `${days} ${days === 1 ? 'day' : 'days'} left`;
+}

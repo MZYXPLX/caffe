@@ -1,17 +1,10 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import {
-  borderWidth,
-  buttonHeight,
-  colors,
-  PRESSED_SCALE,
-  radii,
-  space,
-  type ColorToken,
-} from '../../theme';
+import { borderWidth, buttonHeight, colors, radii, space, type ColorToken } from '../../theme';
 import { focusRingStyle, useFocusRing, type PreviewState } from './focus';
 import { Icon } from './Icon';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive';
@@ -27,6 +20,8 @@ export type ButtonProps = {
   disabled?: boolean;
   /** An icon before the label. Destructive buttons should carry one (icon plus words). */
   icon?: LucideIcon;
+  /** What a screen reader says, where it says more than the words on the button. */
+  accessibilityLabel?: string;
   accessibilityHint?: string;
   /** Gallery only: show the pressed or focus look without touching the button. */
   previewState?: PreviewState;
@@ -69,7 +64,10 @@ function lookFor(variant: ButtonVariant, disabled: boolean, pressed: boolean): L
   }
 }
 
-/** Caffe button. Radius 16, never pill-shaped. Minimum height 48, 56 or 64 by size. */
+/**
+ * Caffe button. Radius 16, never pill-shaped. Minimum height 48, 56 or 64 by size. Pressed, it
+ * takes the shared press (97%, 88% opacity) with the fill from the canvas Components board.
+ */
 export function Button({
   label,
   onPress,
@@ -77,6 +75,7 @@ export function Button({
   size = variant === 'quiet' ? 'compact' : 'regular',
   disabled = false,
   icon,
+  accessibilityLabel,
   accessibilityHint,
   previewState,
   style,
@@ -86,17 +85,17 @@ export function Button({
   const minHeight = buttonHeight[size];
 
   return (
-    <Pressable
+    <PressableScale
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
+      showPressed={previewState === 'pressed'}
       {...focusHandlers}
-      style={({ pressed: touching }) => {
-        const pressed = !disabled && (touching || previewState === 'pressed');
+      style={({ pressed }) => {
         const look = lookFor(variant, disabled, pressed);
         const showFocus = !disabled && (focused || previewState === 'focus');
         return [
@@ -110,7 +109,6 @@ export function Button({
                 borderStyle: look.dashed ? 'dashed' : 'solid',
               }
             : null,
-          pressed && variant !== 'quiet' ? { transform: [{ scale: PRESSED_SCALE }] } : null,
           showFocus
             ? focusRingStyle({
                 onBorder: Boolean(look.border),
@@ -121,8 +119,7 @@ export function Button({
         ];
       }}
     >
-      {({ pressed: touching }) => {
-        const pressed = !disabled && (touching || previewState === 'pressed');
+      {({ pressed }) => {
         const look = lookFor(variant, disabled, pressed);
         return (
           <>
@@ -136,7 +133,7 @@ export function Button({
           </>
         );
       }}
-    </Pressable>
+    </PressableScale>
   );
 }
 

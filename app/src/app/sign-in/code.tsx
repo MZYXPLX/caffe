@@ -1,21 +1,28 @@
-// Sign in, step 2: the 6-digit code. Verifies by itself when the last digit is in.
+// Sign in, step 2: the 6-digit code (canvas 1c). Verifies by itself when the last digit is in.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FormScreen } from '../../components/FormScreen';
 import { ResendWait } from '../../components/ResendWait';
-import { Body, Button, CodeInput, formatSeconds, Heading, Text } from '../../components/ui';
+import { Body, Button, CodeInput, formatSeconds, Heading, Label, Text } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { RESEND_SECONDS, useSecondsLeft, type Wait } from '../../lib/otp';
 import { formatE164 } from '../../lib/phone';
+import { PREVIEW_WAIT_SECONDS, previewTooSoon } from '../../lib/preview';
 import { space, tapTarget } from '../../theme';
 
 export default function SignInCodeScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ phone?: string; next?: string; sentAt?: string }>();
+  const params = useLocalSearchParams<{
+    phone?: string;
+    next?: string;
+    sentAt?: string;
+    invite?: string;
+    preview?: string;
+  }>();
   const phone = params.phone ?? '';
-  const next = params.next;
+  const { next, invite } = params;
   const { verifyCode, sendCode } = useAuth();
 
   const [code, setCode] = useState('');
@@ -26,7 +33,9 @@ export default function SignInCodeScreen() {
     seconds: RESEND_SECONDS,
   }));
   // The server's "not yet" to "Send a new code".
-  const [refused, setRefused] = useState<Wait | null>(null);
+  const [refused, setRefused] = useState<Wait | null>(() =>
+    previewTooSoon(params.preview) ? { since: Date.now(), seconds: PREVIEW_WAIT_SECONDS } : null,
+  );
   const verifying = useRef(false);
 
   const left = useSecondsLeft(sent);
@@ -44,9 +53,14 @@ export default function SignInCodeScreen() {
       setError(result.message);
       return;
     }
-    // Back to the start, then on to where the person was going (D45).
+    // Back to the start, then on: to the new card from a counter invite (canvas 1d), otherwise
+    // to where the person was going (D45).
     router.dismissTo('/' as Href);
-    if (next && next !== '/') router.push(next as Href);
+    if (invite) {
+      router.push({ pathname: '/sign-in/welcome', params: { invite } } as unknown as Href);
+    } else if (next && next !== '/') {
+      router.push(next as Href);
+    }
   }
 
   async function resend() {
@@ -80,7 +94,8 @@ export default function SignInCodeScreen() {
       <View style={styles.intro}>
         <Heading>Enter the code</Heading>
         <Body color="textMuted">
-          We sent 6 digits to <Text tabular>{formatE164(phone)}</Text>.
+          {/* Non-breaking spaces: the number stays on one line. */}
+          We sent 6 digits to <Text tabular>{formatE164(phone).replace(/ /g, '\u00a0')}</Text>.
         </Body>
         <Pressable
           accessibilityRole="button"
@@ -88,7 +103,7 @@ export default function SignInCodeScreen() {
           style={styles.change}
           testID="change-number"
         >
-          <Text variant="small" weight="semibold">
+          <Text variant="small" weight="semibold" style={styles.underline}>
             Change number
           </Text>
         </Pressable>
@@ -106,23 +121,31 @@ export default function SignInCodeScreen() {
           error={error}
           disabled={busy}
           autoFocus
-          helper={
-            left > 0
-              ? `The code fills in by itself when it arrives. Resend in ${formatSeconds(left)}.`
-              : undefined
-          }
         />
-        {left === 0 ? (
-          <Button
-            variant="secondary"
-            size="compact"
-            label="Send a new code"
-            onPress={resend}
-            disabled={busy || refusedLeft > 0}
-            testID="resend-code"
-          />
-        ) : null}
-        {left === 0 && refusedLeft > 0 ? <ResendWait seconds={refusedLeft} /> : null}
+        {left > 0 ? (
+          <Text
+            tabular
+            accessibilityRole="timer"
+            style={styles.countdown}
+            testID="resend-countdown"
+          >
+            {`Send a new code in ${formatSeconds(left)}`}
+          </Text>
+        ) : (
+          <View style={styles.resend}>
+            <Button
+              variant="secondary"
+              size="compact"
+              label="Send a new code"
+              onPress={resend}
+              disabled={busy || refusedLeft > 0}
+              style={styles.resendButton}
+              testID="resend-code"
+            />
+            {refusedLeft > 0 ? <ResendWait seconds={refusedLeft} /> : null}
+          </View>
+        )}
+        <Label color="textMuted">The code fills in by itself when it arrives.</Label>
       </View>
     </FormScreen>
   );
@@ -138,7 +161,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: -space[3],
   },
+  underline: {
+    textDecorationLine: 'underline',
+  },
   codeBlock: {
-    gap: space[4],
+    gap: 10,
+  },
+  countdown: {
+    marginTop: 6,
+  },
+  resend: {
+    marginTop: 6,
+    gap: space[2],
+  },
+  resendButton: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: space[4],
   },
 });

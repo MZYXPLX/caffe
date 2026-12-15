@@ -1,13 +1,15 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { TextScalePreviewContext } from '../components/ui/textScale';
 import { UpdateNotice } from '../components/UpdateNotice';
 import { getAppEnv } from '../lib/appEnv';
+import { installCrashCatcher, setCrashRoute } from '../lib/crashLog';
 import { AuthProvider } from '../lib/auth';
 import { CounterGate, CounterProvider } from '../lib/counterMode';
 import { colors } from '../theme/colors';
@@ -15,6 +17,20 @@ import { fontAssets } from '../theme/fonts';
 
 // Keep the splash up until the fonts are ready, so no screen draws in a fallback face.
 SplashScreen.preventAutoHideAsync();
+// Dev and staging: keep the error that closes the app, for the next launch to show on Home.
+installCrashCatcher();
+
+/** Dev and staging: a screen's error is kept and shown, with Try again (see CaughtError). */
+export { ErrorBoundary } from '../components/CaughtError';
+
+/** Keeps the crash catcher told which screen is showing. */
+function TrackRoute() {
+  const path = usePathname();
+  useEffect(() => {
+    setCrashRoute(path);
+  }, [path]);
+  return null;
+}
 
 /** Web previews only (dev and staging): open any screen with ?text=200 to draw text at 200%. */
 function initialTextScale(): number {
@@ -37,7 +53,8 @@ export default function RootLayout() {
       <AuthProvider>
         <CounterProvider>
           <StatusBar style="light" />
-          <View style={styles.app}>
+          {/* Gestures run on the UI thread (D56): every screen sits inside the gesture root. */}
+          <GestureHandlerRootView style={styles.app}>
             <View style={styles.navigator}>
               <Stack
                 screenOptions={{
@@ -47,7 +64,8 @@ export default function RootLayout() {
               />
             </View>
             <UpdateNotice />
-          </View>
+            <TrackRoute />
+          </GestureHandlerRootView>
           {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}
           <CounterGate />
         </CounterProvider>

@@ -61,6 +61,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // expo-brightness asks for this to change the phone's own brightness setting. The app only
+    // brightens its own window while a code shows, which needs no permission.
+    blockedPermissions: ['android.permission.WRITE_SETTINGS'],
   },
   web: {
     favicon: './assets/favicon.png',
@@ -80,12 +83,37 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     // Session and check-in secret live in the OS keystore. Keeps them out of Android backups.
     'expo-secure-store',
+    // Staff mode scans check-in codes. No microphone: the app records nothing.
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'Caffe uses the camera to scan check-in codes in staff mode.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
     [
       'expo-splash-screen',
       {
         backgroundColor: BG,
         image: './assets/splash-icon.png',
         imageWidth: 200,
+      },
+    ],
+    // Location only while the app is open, to put the nearest cafés first. Never in the
+    // background, and no motion or precise-location prompts.
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'Caffe uses your location while the app is open to show the nearest cafés first.',
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        locationFullAccuracyPermission: false,
+        motionUsagePermission: false,
+        isIosBackgroundLocationEnabled: false,
+        isAndroidBackgroundLocationEnabled: false,
+        isAndroidForegroundServiceEnabled: false,
       },
     ],
   ],

@@ -128,13 +128,14 @@ describe('StaffBand', () => {
 });
 
 describe('MiniPunchRow', () => {
-  it('draws one dot per slot, pink for punches', async () => {
+  it('draws one cup per slot and says the count and what is left', async () => {
     await render(<MiniPunchRow punches={4} slots={6} testID="row" />);
-    expect(screen.getAllByTestId('row-dot-on')).toHaveLength(4);
-    expect(screen.getAllByTestId('row-dot-off')).toHaveLength(2);
-    expect(screen.getAllByTestId('row-dot-on')[0]).toHaveStyle({ backgroundColor: colors.pink });
-    expect(screen.getAllByTestId('row-dot-off')[0]).toHaveStyle({ borderColor: colors.line });
-    expect(screen.getByRole('image', { name: '4 of 6 punches' })).toBeOnTheScreen();
+    const hidden = { includeHiddenElements: true };
+    expect(screen.getAllByTestId('row-cup-on', hidden)).toHaveLength(4);
+    expect(screen.getAllByTestId('row-cup-off', hidden)).toHaveLength(2);
+    expect(
+      screen.getByRole('image', { name: '4 of 6 punches, 2 more for your reward' }),
+    ).toBeOnTheScreen();
     expect(screen.getByText('4 of 6')).toHaveStyle({ color: colors.pink });
   });
 

@@ -21,6 +21,8 @@ export type FormScreenProps = {
   onBack?: () => void;
   /** Top bar title, for screens such as Profile that show one beside the back button. */
   title?: string;
+  /** Room under the footer, on top of the system bar. */
+  bottomSpace?: number;
   testID?: string;
 };
 
@@ -28,7 +30,14 @@ export type FormScreenProps = {
  * A full screen with a back button, scrolling content and the main action at the bottom.
  * Everything scrolls, so the largest system font and a 360 wide phone never clip.
  */
-export function FormScreen({ children, footer, onBack, title, testID }: FormScreenProps) {
+export function FormScreen({
+  children,
+  footer,
+  onBack,
+  title,
+  bottomSpace = space[8],
+  testID,
+}: FormScreenProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
@@ -45,7 +54,7 @@ export function FormScreen({ children, footer, onBack, title, testID }: FormScre
           styles.content,
           {
             paddingTop: insets.top + space[2],
-            paddingBottom: insets.bottom + space[8],
+            paddingBottom: insets.bottom + bottomSpace,
             paddingHorizontal: gutter,
           },
         ]}

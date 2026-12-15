@@ -190,9 +190,9 @@ describe('Button', () => {
     expect(screen.getByText('Delete my data')).toHaveStyle({ color: colors.danger });
   });
 
-  it('shows the pressed look: overlay, scale 98%', async () => {
+  it('shows the pressed look: overlay, 88% opacity', async () => {
     await render(<Button label="Go" previewState="pressed" />);
-    expect(screen.getByRole('button')).toHaveStyle({ transform: [{ scale: 0.98 }] });
+    expect(screen.getByRole('button')).toHaveStyle({ opacity: 0.88 });
   });
 
   it('draws the focus ring over the 1px border on bordered buttons, with no gap', async () => {
