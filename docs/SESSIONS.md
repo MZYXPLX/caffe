@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 15 Dec 2026 · Claude Code · worker (S2, part A)
+Changed: Branch `s2-staff-screens`, cut from `m4-staff-mode` at `b16982b`, with `origin/main` merged in (S0, S1, the simulated world). Package files are main's; `jest.setup.js` keeps both the camera and the updates stand-ins. No screen changed. Lint, typecheck and 760 Jest tests pass.
+Decided: Nothing. The plan and the open questions, each with a suggested answer, are in the draft pull request, which replaces PR #11.
+Next: The PM answers the questions. Then part B, the counter phone on the simulated world (boards 18 to 20), and part C, the staff screens (boards 12 to 15 and 21 to 24). Stopped after the commit adding this entry.
+
 ## 15 Dec 2026 · Claude Code · worker (simulated world, part B)
 Changed: Branch `sim-world`, PR #21. The simulated world (D63) is in `app/src/data/sim/`: one state in seven parts, saved on the phone in chunks (no new package), started again by Reset at 5 pm today. Rules are plain functions in `sim/rules/`, one per server function (`staff_scan`, `staff_record_visit`, `staff_redeem_reward`, `staff_undo_visit`, add by number), answering in the server's own shapes. S1's screens (sign-in, profile, Home, Explore, list and search, café page, check-in, Wallet, redeem) read it and update when it changes; the scenarios are gone. `/preview` has the world's controls (services, play as, location, clock, counter, messages, reset) and the boards, each of which resets the world first. Banner for WhatsApp messages and notifications. Production gets `emptySource`, with tests. Lint, typecheck and 704 Jest tests pass. Before the review fixes, the world and screen tests also ran as if on three other dates, and the web build at 360 wide was checked: check-in, reward, redeem, reload, sign-in with a banner code.
 Decided: The PM's two answers (boards reset the world; the clock starts at 5 pm and runs). Points for the PM are in the pull request, among them: Hira's counter visit earns 50 XP, so board 2b shows her rank; the world starts with Ayesha at Grove.
