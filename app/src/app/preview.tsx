@@ -24,6 +24,7 @@ import {
   setLocation,
   setServices,
   setTimeOfDay,
+  simSignOut,
   skipAhead,
   watchWorld,
   worldAllowed,
@@ -44,6 +45,9 @@ const DAY = 24 * 60 * MINUTE;
 /** The places the customer can stand. */
 const LOCATIONS: { label: string; location: Location }[] = [
   { label: 'At Grove', location: { kind: 'cafe', cafeId: 'grove-coffee' } },
+  { label: 'At Juniper', location: { kind: 'cafe', cafeId: 'juniper' } },
+  { label: 'At Lantern', location: { kind: 'cafe', cafeId: 'lantern' } },
+  { label: 'At Lantern Model Town', location: { kind: 'cafe', cafeId: 'lantern-model-town' } },
   { label: 'In Gulberg III', location: { kind: 'spot' } },
   { label: 'Away from cafés', location: { kind: 'away' } },
   { label: 'Location off', location: { kind: 'off' } },
@@ -54,6 +58,8 @@ const sameLocation = (a: Location, b: Location) =>
   a.kind === b.kind && (a.kind !== 'cafe' || (b.kind === 'cafe' && a.cafeId === b.cafeId));
 
 const SCAN_DRINKS = [0, 1, 2, 3, 15];
+/** How many messages and pushes are listed. */
+const SENT_SHOWN = 6;
 
 /** The world, as it changes. */
 function useWorld(): World | null {
@@ -92,6 +98,28 @@ function counterLine(result: JsonObject | null): string {
     default:
       return refusalText(result);
   }
+}
+
+/** The last messages and pushes, newest first: a code stays here after its banner has gone. */
+function latestSent(world: World): { id: string; line: string }[] {
+  const nameOf = (userId: string) => {
+    const account = world.auth.accounts.find((a) => a.id === userId);
+    return account ? (account.name ?? formatE164(account.phone)) : 'Someone';
+  };
+  return [
+    ...world.inbox.messages.map((m) => ({
+      id: m.id,
+      at: m.at,
+      line: `WhatsApp to ${formatE164(m.to)}: ${m.text}`,
+    })),
+    ...world.inbox.pushes.map((p) => ({
+      id: p.id,
+      at: p.at,
+      line: `Notification to ${nameOf(p.userId)}: ${p.title}. ${p.body}`,
+    })),
+  ]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, SENT_SHOWN);
 }
 
 export default function PreviewScreen() {
@@ -181,6 +209,7 @@ function WorldControls() {
 
   const person = sessionAccount(world);
   const now = new Date(worldNow(world));
+  const sent = latestSent(world);
   const { services, playAs, counter } = world.settings;
   const personLine = person
     ? `${person.name ?? 'No name yet'}, ${formatE164(person.phone)}`
@@ -236,6 +265,11 @@ function WorldControls() {
               onPress={() => void playAsCustomer(account.id)}
             />
           ))}
+          <FilterChip
+            label="Signed out"
+            selected={person === null}
+            onPress={() => void simSignOut()}
+          />
         </Row>
         <Body small color="textMuted">
           Staff at the counter, until S2 draws the counter phone. The simulated barista is the one
@@ -320,6 +354,19 @@ function WorldControls() {
         />
         <Button variant="secondary" size="compact" label="Add the customer" onPress={add} />
         {line ? <Body small>{line}</Body> : null}
+      </Part>
+
+      <Part title="Messages and notifications">
+        {sent.length === 0 ? (
+          <Body small color="textMuted">
+            Nothing sent yet.
+          </Body>
+        ) : null}
+        {sent.map((item) => (
+          <Body key={item.id} small color="textMuted">
+            {item.line}
+          </Body>
+        ))}
       </Part>
 
       <Button

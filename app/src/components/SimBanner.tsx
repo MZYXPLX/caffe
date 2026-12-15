@@ -22,8 +22,9 @@ import { formatE164 } from '../lib/phone';
 import { borderWidth, colors, radii, screenGutter, space } from '../theme';
 import { Text } from './ui';
 
-/** How long one item stays up. */
+/** How long a push stays up, and a message: a code has to be read and typed. A tap clears either. */
 export const BANNER_MS = 6000;
+export const MESSAGE_MS = 20_000;
 
 function fromLine(item: BannerItem): string {
   if (item.from === 'caffe') return 'Caffe';
@@ -61,7 +62,8 @@ export function SimBanner() {
     if (!key) return;
     const [kind, id] = key.split(' ') as [BannerItem['kind'], string];
     haptics.light();
-    const timer = setTimeout(() => markShown({ kind, id }), BANNER_MS);
+    const stays = kind === 'message' ? MESSAGE_MS : BANNER_MS;
+    const timer = setTimeout(() => markShown({ kind, id }), stays);
     return () => clearTimeout(timer);
   }, [key]);
 

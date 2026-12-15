@@ -200,5 +200,5 @@ export const PLAYABLE_STAFF: { id: string; cafeId: string; label: string }[] = S
 ).map((s) => ({
   id: s.id,
   cafeId: s.cafeId,
-  label: `${s.name}, ${s.role} at ${cafeById(s.cafeId)?.shortName ?? s.cafeId}`,
+  label: `${s.name}, ${s.role} at ${cafeById(s.cafeId)?.name ?? s.cafeId}`,
 }));

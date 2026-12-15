@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 15 Dec 2026 · Claude Code · worker (simulated world, part B)
+Changed: Branch `sim-world`, PR #21. The simulated world (D63) is in `app/src/data/sim/`: one state in seven parts, saved on the phone in chunks (no new package), started again by Reset at 5 pm today. Rules are plain functions in `sim/rules/`, one per server function (`staff_scan`, `staff_record_visit`, `staff_redeem_reward`, `staff_undo_visit`, add by number), answering in the server's own shapes. S1's screens (sign-in, profile, Home, Explore, list and search, café page, check-in, Wallet, redeem) read it and update when it changes; the scenarios are gone. `/preview` has the world's controls (services, play as, location, clock, counter, messages, reset) and the boards, each of which resets the world first. Banner for WhatsApp messages and notifications. Production gets `emptySource`, with tests. Lint, typecheck and 696 Jest tests pass, also on three other dates; checked in the web build at 360 wide: check-in, reward, redeem, reload, sign-in with a banner code.
+Decided: The PM's two answers (boards reset the world; the clock starts at 5 pm and runs). Points for the PM are in the pull request, among them: Hira's counter visit earns 50 XP, so board 2b shows her rank; the world starts with Ayesha at Grove.
+Next: The PM reviews PR #21 and tries the preview update on the phone. S2 puts the counter phone on the world: `playAs` and the rules are ready for it, and the M4 counter screens still need a client in simulated mode. Not checked on a phone or at the largest font.
+
 ## 15 Dec 2026 · Claude Code · worker (simulated world, part A)
 Changed: Branch `sim-world` from `main` after PR #15 merged. Part A only: the plan for the simulated world (D63) is in the draft pull request's description. No app code yet.
 Decided: Nothing yet. Two questions for the PM in the pull request: do board buttons on `/preview` reset the world first, and does the simulated clock start at 5 pm or at the phone's time.

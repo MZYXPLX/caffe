@@ -36,6 +36,7 @@ import {
   simVerifyCode,
   skipAhead,
 } from '../src/data/sim';
+import { counterScanPass } from '../src/data/sim/counter';
 import { forgetWorldForTests } from '../src/data/sim/store';
 import { emptySource } from '../src/data/source';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -344,6 +345,43 @@ describe('the preview page', () => {
     expect(await screen.findByText(/^Added\. The invite went by WhatsApp/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Undo the last visit' }));
     expect(await screen.findByText('Undone: 1 punch and 50 XP taken off.')).toBeOnTheScreen();
+  });
+
+  it('signs out, and keeps a code listed after its banner has gone', async () => {
+    await render(<PreviewScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Signed out' }));
+    expect(await screen.findByText('Nobody is signed in.')).toBeOnTheScreen();
+    await act(async () => {
+      await simSendCode('+923211234567');
+    });
+    expect(
+      screen.getByText(/^WhatsApp to \+92 321 1234567: \d{6} is your verification code\./),
+    ).toBeOnTheScreen();
+  });
+
+  it('checks in at each café it can stand the customer at', async () => {
+    await render(<PreviewScreen />);
+    for (const [name, cafeId] of [
+      ['At Juniper', 'juniper'],
+      ['At Lantern', 'lantern'],
+      ['At Lantern Model Town', 'lantern-model-town'],
+      ['At Grove', 'grove-coffee'],
+    ] as const) {
+      await fireEvent.press(screen.getByRole('button', { name }));
+      await act(async () => {});
+      const home = (await dataSource().home())!;
+      expect(home.nearby?.cafe.id).toBe(cafeId);
+      expect(home.nearby!.distanceMetres).toBeLessThanOrEqual(150);
+      expect(await dataSource().checkInPass(cafeId)).not.toBeNull();
+    }
+  });
+
+  it('gives the first-visit bonus at a new café, from its own barista', async () => {
+    await loadWorld();
+    expect(await counterScanPass('juniper', 1)).toMatchObject({
+      status: 'recorded',
+      xp: { drinks: 10, first_visit: 40 },
+    });
   });
 });
 
