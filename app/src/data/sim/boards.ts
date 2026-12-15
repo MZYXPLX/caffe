@@ -552,7 +552,7 @@ export const BOARD_SECTIONS: BoardSection[] = [
   },
   {
     title: 'Staff and counter',
-    note: "Grove's counter phone. The PINs are invented: Hina Saleem 1111, Bilal Ahmed 2222, Sana Javed 3333. The Preview bar under the counter leads back here.",
+    note: 'Grove\'s counter phone. The PINs are invented: Hina Saleem 1111, Bilal Ahmed 2222, Sana Javed 3333. From board 12, Bilal is on shift and the PIN is typed for you; "Simulated scan" on the scanner stands in for a second phone. Pushes and the invite reach the customer when you play them again. The Preview bar under the counter leads back here.',
     boards: [
       board(
         '18 Counter set-up',
@@ -600,12 +600,6 @@ export const BOARD_SECTIONS: BoardSection[] = [
         },
         () => counter(),
       ),
-    ],
-  },
-  {
-    title: 'Staff shift',
-    note: 'Bilal Ahmed is on shift at Grove and his PIN is typed for you. The pushes and the invite reach the customer when you play them again. "Simulated scan" on the scanner stands in for a second phone.',
-    boards: [
       shiftBoard('12 Scanner', async () => ({ last: (await visitAgo(3, 2)).last })),
       shiftBoard('12 Scanner, camera off', () => ({ cameraOff: true })),
       shiftBoard('13 Scan result', async () => ({ scan: await codeFor(AYESHA.name), drinks: 2 })),

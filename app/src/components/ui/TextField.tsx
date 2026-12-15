@@ -117,7 +117,7 @@ export function TextField({
           style={[
             styles.input,
             large ? styles.inputLarge : null,
-            staff ? styles.staffText : null,
+            staff ? styles.inputStaff : null,
             tabular ? tabularNums : null,
             contentHeight ? { minHeight: contentHeight } : null,
           ]}
@@ -210,6 +210,12 @@ const styles = StyleSheet.create({
   staffText: {
     fontSize: typeScale.section.fontSize,
     lineHeight: typeScale.section.lineHeight,
+  },
+  // Centres one line in the 64 frame, also where a multiline input starts at the top.
+  inputStaff: {
+    fontSize: typeScale.section.fontSize,
+    lineHeight: typeScale.section.lineHeight,
+    paddingVertical: (buttonHeight.staff - typeScale.section.lineHeight) / 2 - borderWidth.strong,
   },
   inputLarge: {
     paddingHorizontal: 14,

@@ -157,7 +157,7 @@ function LiveCamera({
   const [torch, setTorch] = useState(false);
   const [failed, setFailed] = useState(false);
   const [drawnOff, setDrawnOff] = useState(off);
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
 
   // Back from the phone's settings: the permission may have changed there.
   useEffect(() => {
@@ -186,7 +186,7 @@ function LiveCamera({
   if (running) {
     middle = (
       <>
-        <Corners size={Math.max(SMALL_FRAME, Math.min(FRAME, height - AROUND_FRAME))} />
+        <Corners />
         <View style={styles.prompt}>
           <Heading level="section" style={styles.centre}>
             {"Scan the customer's code"}
@@ -253,11 +253,11 @@ function LiveCamera({
       ) : null}
       <View style={styles.tools}>
         {running ? (
-          <Label color="textMuted" style={styles.flex}>
+          <Label color="textMuted" style={styles.view}>
             Camera view
           </Label>
         ) : (
-          <View style={styles.flex} />
+          <View style={styles.view} />
         )}
         {onSimulate ? <SimulateButton onPress={onSimulate} /> : null}
         {running ? <TorchButton on={torch} onPress={() => setTorch((v) => !v)} /> : null}
@@ -329,17 +329,24 @@ function SimulateButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-function Corners({ size }: { size: number }) {
+/** The frame the code is held in: as drawn, or what a short phone has room for. */
+function Corners() {
+  const [size, setSize] = useState(SMALL_FRAME);
   return (
     <View
-      style={{ width: size, height: size }}
+      style={styles.finder}
+      onLayout={({ nativeEvent: { layout } }) =>
+        setSize(Math.floor(Math.min(FRAME, layout.width, layout.height)))
+      }
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <View style={[styles.corner, styles.topLeft]} />
-      <View style={[styles.corner, styles.topRight]} />
-      <View style={[styles.corner, styles.bottomLeft]} />
-      <View style={[styles.corner, styles.bottomRight]} />
+      <View style={{ width: size, height: size }}>
+        <View style={[styles.corner, styles.topLeft]} />
+        <View style={[styles.corner, styles.topRight]} />
+        <View style={[styles.corner, styles.bottomLeft]} />
+        <View style={[styles.corner, styles.bottomRight]} />
+      </View>
     </View>
   );
 }
@@ -367,11 +374,9 @@ function UndoLink({ minutesLeft, onPress }: { minutesLeft: number; onPress: () =
   );
 }
 
-/** The frame the code is held in, and how small it gets on a short phone. */
+/** The frame on the canvas, and the smallest it gets. */
 const FRAME = 248;
 const SMALL_FRAME = 168;
-/** What the rest of the scanner takes of the window's height. */
-const AROUND_FRAME = 570;
 const CORNER = 44;
 const EDGE = 4;
 
@@ -406,14 +411,19 @@ const styles = StyleSheet.create({
     minHeight: 320,
     backgroundColor: colors.mapTile,
   },
+  // Large text puts the words on a line above the buttons.
   tools: {
     minHeight: tapTarget.staff,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: space[2],
     paddingTop: space[2],
     paddingLeft: space[5],
     paddingRight: space[2],
+  },
+  view: {
+    flexGrow: 1,
   },
   simulate: {
     minHeight: tapTarget.staff,
@@ -460,6 +470,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
     borderRadius: radii.inner,
     backgroundColor: colors.scrim,
+  },
+  finder: {
+    flexGrow: 1,
+    flexBasis: SMALL_FRAME,
+    maxHeight: FRAME,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   corner: {
     position: 'absolute',
