@@ -352,8 +352,7 @@ describe('counter screen', () => {
     await enterPin('1111');
     expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByTestId('staff-settings'));
-    expect(screen.getByText('On shift')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bilal on shift')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('counter-end-shift'));
     expect(await screen.findByText(counterCopy.shiftEnded)).toBeOnTheScreen();
     expect(fake.rpc).toHaveBeenCalledWith('counter_lock', { p_shift_token: TOKEN });

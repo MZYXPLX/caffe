@@ -4,8 +4,13 @@ import { initials } from '../../lib/staffCopy';
 import { borderWidth, circle, colors } from '../../theme';
 import { Text } from '../ui';
 
-/** A staff member's initials in a circle: 44 in the name list, 56 over the PIN pad. */
-export function InitialsCircle({ name, size }: { name: string; size: 44 | 56 }) {
+const WORDS = { 32: 'label', 44: 'body', 56: 'topBar' } as const;
+
+/**
+ * Initials in a circle: 44 in the name list, 56 over the PIN pad and for a scanned customer, 32
+ * on the scanner's "on shift" line.
+ */
+export function InitialsCircle({ name, size }: { name: string; size: keyof typeof WORDS }) {
   return (
     <View
       accessibilityElementsHidden
@@ -13,7 +18,7 @@ export function InitialsCircle({ name, size }: { name: string; size: 44 | 56 }) 
       style={[styles.circle, { width: size, height: size, borderRadius: circle(size) }]}
     >
       {/* The name is beside it, so these stay at one size rather than outgrow the circle. */}
-      <Text variant={size === 56 ? 'topBar' : 'body'} weight="semibold" maxFontSizeMultiplier={1.2}>
+      <Text variant={WORDS[size]} weight="semibold" maxFontSizeMultiplier={1.2}>
         {initials(name)}
       </Text>
     </View>

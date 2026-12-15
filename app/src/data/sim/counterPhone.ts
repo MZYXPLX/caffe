@@ -9,8 +9,18 @@ import type {
   CounterSource,
   FunctionArgs,
   FunctionReturns,
+  RpcAnswer,
 } from '../../lib/counterSource';
-import { peopleOf, recordAt, redeemAt, undoAt, worldNow, type CounterAct } from './counter';
+import {
+  addCustomerAt,
+  peopleOf,
+  recordAt,
+  redeemAt,
+  undoAt,
+  worldNow,
+  type CounterAct,
+} from './counter';
+import { keepCode, takeMeanwhile, type CallName } from './meanwhile';
 import { registerDevice, revokeDevice, signOut } from './rules/auth';
 import {
   cafesOwnedBy,
@@ -25,6 +35,7 @@ import {
 } from './rules/counter';
 import { markNewPushes } from './rules/inbox';
 import { LoyaltyError, staffScan, type Shift } from './rules/loyalty';
+import { simulatedCodes } from './scans';
 import { actOnWorld, currentWorld, loadWorld, updateWorld, watchWorld } from './store';
 import type { World } from './types';
 
@@ -64,7 +75,7 @@ const shiftOf = (world: World, token: string, now: number): Shift => {
 };
 
 /** A staff action: its customer is not on this phone, so what they are sent waits for them. */
-function forLater(world: World, { patch, result }: CounterAct): Done<CounterAct['result']> {
+export function forLater(world: World, { patch, result }: CounterAct): Done<CounterAct['result']> {
   const inbox = markNewPushes(world.inbox, patch.inbox, { waits: true });
   return { patch: { ...patch, inbox }, result };
 }
@@ -135,9 +146,22 @@ const FUNCTIONS: Functions = {
   },
 };
 
-const rpc: CounterRpc = async (name, args) => {
+const NO_ANSWER = { data: null, error: { code: '' } };
+
+/** One call to the simulated server: its answer, or its error as supabase-js gives one. */
+async function answer<T>(
+  name: CallName,
+  act: (world: World, now: number, inviteGoes: boolean) => Done<T>,
+): Promise<RpcAnswer<T>> {
+  const due = takeMeanwhile(name);
+  if (due === 'offline') return NO_ANSWER;
   try {
-    const data = await actOnWorld((world) => FUNCTIONS[name](world, args, worldNow(world)));
+    const data = await actOnWorld((world) => {
+      const now = worldNow(world);
+      const other = typeof due === 'function' ? due(world, now) : null;
+      const done = act(other ? { ...world, ...other } : world, now, due !== 'inviteFails');
+      return { patch: other ? { ...other, ...done.patch } : done.patch, result: done.result };
+    });
     return { data, error: null };
   } catch (error) {
     if (error instanceof CounterError || error instanceof LoyaltyError) {
@@ -145,6 +169,27 @@ const rpc: CounterRpc = async (name, args) => {
     }
     throw error;
   }
+}
+
+const rpc: CounterRpc = (name, args) => {
+  if (name === 'staff_scan') keepCode((args as FunctionArgs<'staff_scan'>).p_payload);
+  return answer(name, (world, now) => FUNCTIONS[name](world, args, now));
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The edge function staff-add-customer: the same checks, answers and error codes. */
+const addCustomer: CounterSource['addCustomer'] = async (request) => {
+  const { shift_token: token, phone, drinks, request_id: requestId } = request;
+  if (!token || !UUID.test(requestId)) return { data: null, error: { code: 'bad_request' } };
+  const { data, error } = await answer('add_customer', (world, now, inviteGoes) => {
+    const shift = shiftOf(world, token, now);
+    const act = addCustomerAt(world, shift, phone, drinks, requestId, now, inviteGoes);
+    // The invite is for the customer's side of the phone, where it shows. No push goes: a number
+    // that can be added has no phone signed in.
+    return act;
+  });
+  return { data, error: error?.code === '22023' ? { ...error, code: 'bad_request' } : error };
 };
 
 // What the phone keeps ---------------------------------------------------------------------------
@@ -155,6 +200,8 @@ const setUpOf = (world: World | null): CounterConfig | null =>
 
 export const simCounterSource: CounterSource = {
   rpc,
+  addCustomer,
+  simulatedCodes,
   ownedCafes: async (userId) => cafesOwnedBy((await loadWorld()).counter, userId),
 
   now: () => {

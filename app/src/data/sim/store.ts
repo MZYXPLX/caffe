@@ -7,6 +7,7 @@ import { AppState } from 'react-native';
 import { getAppEnv } from '../../lib/appEnv';
 import { getSecureItem, setSecureItem } from '../../lib/secureStorage';
 import { seedWorld, startOffset } from './seed';
+import { forgetMeanwhile } from './meanwhile';
 import { PART_NAMES, PART_VERSIONS, type PartName, type World } from './types';
 
 /** The world exists only in dev and staging builds. */
@@ -183,6 +184,7 @@ export async function resetWorld(): Promise<World> {
   const services = world?.settings.services ?? (await loadWorld()).settings.services;
   const offsetMs = startOffset(Date.now());
   world = seedWorld(Date.now() + offsetMs, offsetMs, services);
+  forgetMeanwhile();
   for (const part of PART_NAMES) unsaved.add(part);
   await flushWorld();
   tell(new Set(PART_NAMES));
@@ -195,6 +197,7 @@ export function forgetWorldForTests() {
   saveTimer = null;
   world = null;
   loading = null;
+  forgetMeanwhile();
   unsaved.clear();
   listeners.clear();
   background?.remove();

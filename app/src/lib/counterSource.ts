@@ -45,8 +45,33 @@ export type CounterRpc = <N extends CounterFunction>(
   args: FunctionArgs<N>,
 ) => Promise<RpcAnswer<FunctionReturns<N>>>;
 
+/** What staff-add-customer is sent: the same request_id when a tap of "Send invite" is retried. */
+export type AddCustomerRequest = {
+  shift_token: string;
+  phone: string;
+  drinks: number;
+  request_id: string;
+};
+
+/** A check-in code handed to the scanner without a camera. The simulated world only. */
+export type SimulatedCode = {
+  label: string;
+  /** What to expect of it, under the label. */
+  note?: string;
+  problem: boolean;
+  /** The code's text, as the camera would read it now. */
+  read(): Promise<string>;
+};
+
 export type CounterSource = {
   rpc: CounterRpc;
+  /**
+   * Adds a customer by number (the edge function staff-add-customer, not an rpc). The answer is
+   * the function's JSON; an error has its code, CF003 once the shift is over.
+   */
+  addCustomer(request: AddCustomerRequest): Promise<RpcAnswer<unknown>>;
+  /** The codes the scanner offers in place of a camera. Only the simulated world has any. */
+  simulatedCodes?: () => SimulatedCode[];
   /** The cafés where a signed-in person is a current owner. Rejects when they cannot be read. */
   ownedCafes(userId: string): Promise<OwnedCafe[]>;
 
@@ -65,6 +90,23 @@ export type CounterSource = {
 
 const neverChanges = () => () => {};
 
+const FUNCTION_FAILED = { code: 'function_failed' };
+
+/**
+ * An edge function's error as an rpc's: the code in its answer, or an empty code when there was
+ * no answer at all. supabase-js keeps the response of one that answered in `context`.
+ */
+async function functionError(error: unknown): Promise<RpcAnswer<never>['error']> {
+  const { name, context } = error as { name?: string; context?: Response };
+  if (name === 'FunctionsFetchError') return { code: '' };
+  try {
+    const body = (await context?.json()) as { error?: { code?: string; message?: string } };
+    return body?.error?.code ? body.error : FUNCTION_FAILED;
+  } catch {
+    return FUNCTION_FAILED;
+  }
+}
+
 /** The server: caffe-dev in dev and staging. Null when Supabase is not configured. */
 function serverCounterSource(client: TypedSupabaseClient | null): CounterSource {
   const rpc: CounterRpc = async (name, args) => {
@@ -74,6 +116,14 @@ function serverCounterSource(client: TypedSupabaseClient | null): CounterSource 
   };
   return {
     rpc,
+
+    async addCustomer(request) {
+      if (!client) return { data: null, error: { code: 'unconfigured' } };
+      const { data, error } = await client.functions.invoke<unknown>('staff-add-customer', {
+        body: request,
+      });
+      return error ? { data: null, error: await functionError(error) } : { data, error: null };
+    },
 
     async ownedCafes(userId) {
       if (!client) throw new Error('Supabase is not configured');

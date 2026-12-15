@@ -5,6 +5,7 @@
 // statuses, so the counter's parsers read both. Nothing here keeps state: each takes the part and
 // the moment, and returns the part as it is after, with the result. Refusals return the part as
 // it was. Punches and XP stay separate currencies throughout.
+import { maskE164 } from '../../../lib/phone';
 import { BRANDS, CITY_CAFES, STAFF, rewardTextOf, type BrandTerms } from '../../invented';
 import { DAY_MS, MINUTE_MS, dayKey, dayStart, seasonKey, windowOf } from '../time';
 import { passCode } from '../totp';
@@ -213,12 +214,6 @@ export function xpDrinksLeft(
   return Math.max(0, XP_DRINKS_PER_DAY - drinksCountedToday(loyalty, today));
 }
 
-/** "+92 300 ••• 4567", as the counter shows a number (M4). */
-export function maskPhone(phone: string): string | null {
-  const match = /^\+92(3\d{2})\d{3}(\d{4})$/.exec(phone);
-  return match ? `+92 ${match[1]} ••• ${match[2]}` : null;
-}
-
 // ---------------------------------------------------------------------------
 // Seasons.
 // ---------------------------------------------------------------------------
@@ -310,7 +305,7 @@ export function staffScan(
     already_recorded: done !== undefined,
     max_drinks: brand.maxDrinks,
     // What M4's scan result screen adds (staff_scan_preview).
-    phone_masked: phone ? maskPhone(phone) : null,
+    phone_masked: phone ? maskE164(phone) : null,
     member_since: card?.joinedAt ?? null,
     xp_drinks_left: xpDrinksLeft(loyalty, pass.userId, shift.cafeId, now),
     first_visit: liveVisitsAt(loyalty, pass.userId, shift.cafeId).length === 0,

@@ -1,22 +1,29 @@
-// The small shift screens: checking a code, a scan that added nothing, and staff settings.
-import { CircleAlert, LogOut, X } from 'lucide-react-native';
-import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+// The small shift screens: checking a code, and a scan that added nothing (canvas 21).
+import {
+  CircleAlert,
+  Clock,
+  CheckCheck,
+  LogOut,
+  QrCode,
+  Undo2,
+  UserX,
+  WifiOff,
+  X,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import type { Problem } from '../../lib/staffCopy';
-import { colors, screenGutter, space } from '../../theme';
-import { Body, Button, Card, Heading, Icon, Label } from '../ui';
-import { BandButton, StaffFrame } from './StaffFrame';
+import type { Problem, ProblemKind } from '../../lib/staffCopy';
+import { colors, space } from '../../theme';
+import { IconTile } from '../counter/CounterPage';
+import { Body, Button, Heading } from '../ui';
+import { BandButton, StaffFrame, StaffPage, type StaffScreen } from './StaffFrame';
 
-type Frame = { cafeName: string; onActivity: () => void };
-
-function useContentPadding() {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  return { paddingHorizontal: screenGutter(width), paddingBottom: insets.bottom + space[8] };
-}
-
-export function Checking({ cafeName, onActivity, onClose }: Frame & { onClose: () => void }) {
+export function Checking({
+  cafeName,
+  onActivity,
+  onClose,
+}: Omit<StaffScreen, 'moves'> & { onClose: () => void }) {
   return (
     <StaffFrame
       cafeName={cafeName}
@@ -31,79 +38,52 @@ export function Checking({ cafeName, onActivity, onClose }: Frame & { onClose: (
   );
 }
 
-/** A scan or record that added nothing, in plain words. */
+const ICONS: Record<ProblemKind, LucideIcon> = {
+  notCaffe: QrCode,
+  stale: Clock,
+  signedOut: LogOut,
+  used: CheckCheck,
+  undone: Undo2,
+  staff: UserX,
+  offline: WifiOff,
+  other: CircleAlert,
+};
+
+/** A scan or record that added nothing, in plain words, and the one thing to do next. */
 export function ScanProblem({
-  cafeName,
-  onActivity,
   problem,
   onRetry,
   onScanAgain,
-}: Frame & { problem: Problem; onRetry?: () => void; onScanAgain: () => void }) {
-  const padding = useContentPadding();
+  ...screen
+}: StaffScreen & { problem: Problem; onRetry?: () => void; onScanAgain: () => void }) {
+  const failed = problem.kind === 'offline' || problem.kind === 'other';
   return (
-    <StaffFrame
-      cafeName={cafeName}
-      onActivity={onActivity}
-      trailing={<BandButton icon={X} label="Close" onPress={onScanAgain} />}
+    <StaffPage
+      {...screen}
+      arrive="rise"
+      top={56}
+      gap={space[4]}
+      testID="scan-problem"
+      close={{ onPress: onScanAgain }}
+      footer={
+        onRetry ? (
+          <Button testID="problem-retry" size="staff" label="Try again" onPress={onRetry} />
+        ) : (
+          <Button
+            testID="problem-scan-again"
+            size="staff"
+            label="Scan again"
+            onPress={onScanAgain}
+          />
+        )
+      }
     >
-      <ScrollView testID="scan-problem" contentContainerStyle={[styles.content, padding]}>
-        <Card bordered>
-          <View style={styles.title} accessibilityLiveRegion="assertive">
-            <Icon icon={CircleAlert} color="danger" />
-            <Heading level="section" style={styles.titleText}>
-              {problem.title}
-            </Heading>
-          </View>
-          <Body color="textMuted">{problem.message}</Body>
-        </Card>
-        <View style={styles.spacer} />
-        {onRetry ? <Button size="staff" label="Try again" onPress={onRetry} /> : null}
-        <Button
-          testID="problem-scan-again"
-          variant={onRetry ? 'secondary' : 'primary'}
-          size="staff"
-          label="Scan again"
-          onPress={onScanAgain}
-        />
-      </ScrollView>
-    </StaffFrame>
-  );
-}
-
-/** Behind the settings button: who is on shift, and End shift. */
-export function ShiftSettings({
-  cafeName,
-  onActivity,
-  displayName,
-  onEndShift,
-  onClose,
-}: Frame & { displayName: string; onEndShift: () => void; onClose: () => void }) {
-  const padding = useContentPadding();
-  return (
-    <StaffFrame
-      cafeName={cafeName}
-      onActivity={onActivity}
-      trailing={<BandButton icon={X} label="Close" onPress={onClose} testID="settings-close" />}
-    >
-      <ScrollView testID="counter-shift" contentContainerStyle={[styles.content, padding]}>
-        <View style={styles.heading}>
-          <Label color="textMuted">On shift</Label>
-          <Heading level="section">{displayName}</Heading>
-          <Body small color="textMuted">
-            The phone locks after 10 minutes without use.
-          </Body>
-        </View>
-        <View style={styles.spacer} />
-        <Button
-          testID="counter-end-shift"
-          variant="secondary"
-          size="staff"
-          icon={LogOut}
-          label="End shift"
-          onPress={onEndShift}
-        />
-      </ScrollView>
-    </StaffFrame>
+      <IconTile icon={ICONS[problem.kind]} tone={failed ? 'danger' : 'caution'} />
+      <View style={styles.words} accessibilityLiveRegion="assertive">
+        <Heading>{problem.title}</Heading>
+        <Body color="textMuted">{problem.message}</Body>
+      </View>
+    </StaffPage>
   );
 }
 
@@ -113,24 +93,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space[3],
+    backgroundColor: colors.mapTile,
   },
-  content: {
-    flexGrow: 1,
-    paddingTop: space[5],
-    gap: space[5],
-  },
-  heading: {
-    gap: space[1],
-  },
-  title: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-  },
-  titleText: {
-    flex: 1,
-  },
-  spacer: {
-    flexGrow: 1,
+  words: {
+    gap: space[4],
   },
 });

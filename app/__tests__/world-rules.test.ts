@@ -1,6 +1,6 @@
 // The simulated world's loyalty rules (D63), against the cases the server's own tests check in
 // supabase/tests/07_loyalty, 08_redeem_undo and 09_add_customer, so the two answer alike. Run on
-// the seeded world: Ayesha with her cards, Hira added at Grove, Nadia who owns Grove.
+// the seeded world: Ayesha with her cards, Hira added at Grove, Hina who owns Grove.
 import {
   cardOf,
   passPayload,

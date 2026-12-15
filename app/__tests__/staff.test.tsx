@@ -7,20 +7,27 @@ import CounterScreen from '../src/app/counter';
 import { AuthProvider } from '../src/lib/auth';
 import { counterCopy, saveCounterConfig, type CounterConfig } from '../src/lib/counter';
 import { CounterProvider } from '../src/lib/counterMode';
+import { haptics } from '../src/lib/haptics';
 import {
   addedLine,
-  cardCells,
+  cardCups,
   cardLine,
   cardPreview,
   connectionProblem,
+  customerAddedLine,
   customerLine,
   formatDay,
   formatTime,
   initials,
   lastVisitFrom,
+  newCardLine,
+  noInviteLine,
+  notAddedCopy,
   previewLine,
   punchesBefore,
+  redeemProblem,
   repeatNotice,
+  rewardLine,
   scanProblem,
   shortName,
   tooManyDrinks,
@@ -33,12 +40,21 @@ import {
   xpPreview,
   type LastVisit,
 } from '../src/lib/staffCopy';
-import { parseRecord, parseScan, parseUndo, UNDO_REFUSALS } from '../src/lib/staffVisits';
+import {
+  parseAdd,
+  parseRecord,
+  parseRedeem,
+  parseScan,
+  parseUndo,
+  UNDO_REFUSALS,
+  type CardState,
+} from '../src/lib/staffVisits';
 import { fakeSupabase, type FakeOptions, type RpcAnswer } from '../testing/fakeSupabase';
 
+let mockPathname = '/counter';
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn() }),
-  usePathname: () => '/counter',
+  usePathname: () => mockPathname,
   useLocalSearchParams: () => ({}),
 }));
 
@@ -51,6 +67,8 @@ const camera = Camera as unknown as {
   __setPermission: (next?: object | null) => void;
   __request: jest.Mock;
 };
+/** The cups are drawing: the line under them says it to screen readers. */
+const HIDDEN = { includeHiddenElements: true };
 const secureStoreReset = (SecureStore as unknown as { __reset: () => void }).__reset;
 
 // Invented café and people. Never real businesses or people.
@@ -65,15 +83,29 @@ const TOKEN = 'b'.repeat(64);
 const PASS = 'caffe1:d0000000-0000-4000-8000-000000000001:123456';
 const VISIT = '10000000-0000-4000-8000-000000000001';
 
-const card = (punches: number) => ({
+const card = (punches: number, rewards: object[] = []) => ({
   brand_id: 'b0000000-0000-4000-8000-000000000001',
   brand_name: 'Larkspur',
   slots: 6,
   reward_text: '6 punches = 1 free drink',
   punches,
-  rewards_ready: 0,
-  rewards: [],
+  rewards_ready: rewards.length,
+  rewards,
 });
+const reward = (id: string, expires = '2027-03-13T00:00:00+00:00') => ({
+  id,
+  reward_text: '6 punches = 1 free drink',
+  expires_at: expires,
+});
+
+/** The same card as the screens hold it. */
+const held = (punches: number, rewards: CardState['rewards'] = []): CardState => ({
+  brandName: 'Larkspur',
+  slots: 6,
+  punches,
+  rewards,
+});
+const ready = { id: 'r1', item: '1 free drink', expiresAt: '2027-03-13T00:00:00+00:00' };
 
 const SCAN = {
   status: 'ok',
@@ -128,6 +160,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   secureStoreReset();
   camera.__setPermission();
+  mockPathname = '/counter';
 });
 
 afterEach(() => {
@@ -146,7 +179,11 @@ describe('XP preview', () => {
     [2, 3, true, 60, 40],
     [20, 0, true, 40, 40],
   ])('%i drinks with %i left, first visit %s', (drinks, left, first, total, bonus) => {
-    expect(xpPreview(drinks, left, first)).toEqual({ total, firstVisitXp: bonus });
+    expect(xpPreview(drinks, left, first)).toEqual({
+      total,
+      firstVisitXp: bonus,
+      capped: drinks > left,
+    });
   });
 
   it('says whose XP it is, never a gender', () => {
@@ -156,6 +193,9 @@ describe('XP preview', () => {
     );
     expect(xpLine('Ayesha Rana', xpPreview(2, 0, false))).toBe('No more XP for Ayesha here today.');
     expect(xpLine('Caffe member', xpPreview(1, 3, false))).toBe('+10 XP for this customer.');
+    expect(xpLine('Ayesha Rana', xpPreview(5, 3, false))).toBe(
+      '+30 XP for Ayesha, 3 drinks a day count.',
+    );
   });
 });
 
@@ -168,10 +208,21 @@ describe('card preview', () => {
     expect(cardPreview(0, 6, 20)).toEqual({ rewards: 3, after: 2 });
   });
 
-  it('marks punched, new and empty cells', () => {
-    expect(cardCells(4, 6, 1)).toEqual(['filled', 'filled', 'filled', 'filled', 'new', 'empty']);
-    expect(cardCells(4, 6, 9).filter((cell) => cell === 'new')).toHaveLength(2);
-    expect(cardCells(0, 8, 3)).toHaveLength(8);
+  it('marks the cups punched and about to be', () => {
+    expect(cardCups(held(4), 1)).toEqual({ have: 4, pending: 1 });
+    expect(cardCups(held(4), 9)).toEqual({ have: 4, pending: 2 });
+    // A card that has just filled shows full while its reward waits: new punches start another.
+    expect(cardCups(held(0, [ready]), 2)).toEqual({ have: 6, pending: 0 });
+    expect(cardCups(held(1, [ready]), 2)).toEqual({ have: 1, pending: 2 });
+  });
+
+  it('says when the punches go on a new card, after the reward', () => {
+    const full = held(0, [ready]);
+    expect(cardLine(full)).toBe('Larkspur card full · 6 of 6');
+    expect(previewLine(full, 2)).toBe('Punches go on a new card after the reward.');
+    expect(previewLine(full, 6)).toMatch(/a reward will be ready/);
+    expect(rewardLine([ready])).toBe('Reward ready: 1 free drink');
+    expect(rewardLine([ready, ready])).toBe('2 rewards ready: 1 free drink each');
   });
 
   it.each<[number, number, string]>([
@@ -181,11 +232,11 @@ describe('card preview', () => {
     [4, 5, 'Adds 5 punches. A reward will be ready and the card goes to 3 of 6.'],
     [4, 14, 'Adds 14 punches. 3 rewards will be ready and the card goes to 0 of 6.'],
   ])('from %i punches, adding %i', (punches, drinks, line) => {
-    expect(previewLine(punches, 6, drinks)).toBe(line);
+    expect(previewLine(held(punches), drinks)).toBe(line);
   });
 
   it('describes the card and the customer', () => {
-    expect(cardLine('Larkspur', 4, 6)).toBe('Larkspur card 4 of 6 · 2 more for a reward');
+    expect(cardLine(held(4))).toBe('Larkspur card 4 of 6 · 2 more for a reward');
     expect(customerLine('+92 300 ••• 4567', '2026-09-03T10:00:00Z')).toMatch(
       /^\+92 300 ••• 4567 · member since 3 Sep/,
     );
@@ -277,7 +328,7 @@ describe('status copy', () => {
       expect(problem.message).toBeTruthy();
     }
     expect(new Set(refusals.map((p) => p.message)).size).toBe(refusals.length);
-    expect(scanProblem({ status: 'undone' }).message).toContain('Ask for the next code');
+    expect(scanProblem({ status: 'undone' }).message).toContain('Ask them for the next code');
   });
 
   it('has copy for every undo refusal', () => {
@@ -288,6 +339,12 @@ describe('status copy', () => {
     const all = [
       ...refusals.flatMap((p) => [p.title, p.message]),
       ...Object.values(undoRefusalCopy),
+      ...Object.values(notAddedCopy('has_app', 'Larkspur Coffee')),
+      ...Object.values(notAddedCopy('staff_here', 'Larkspur Coffee')),
+      noInviteLine,
+      newCardLine(1),
+      newCardLine(8),
+      redeemProblem({ status: 'other_brand' }),
       tooManyDrinks(20),
       repeatNotice,
       undoBody(VISIT_HELD),
@@ -322,10 +379,19 @@ describe('reading the server answers', () => {
     });
     expect(parseRecord({ status: 'staff_here' })).toEqual({ status: 'staff_here' });
     for (const status of UNDO_REFUSALS) expect(parseUndo({ status })).toEqual({ status });
+    for (const status of ['invalid_phone', 'staff_here', 'has_app', 'undone']) {
+      expect(parseAdd({ status })).toEqual({ status });
+    }
+    expect(parseAdd({ status: 'too_many_drinks', max_drinks: 5 })).toMatchObject({ maxDrinks: 5 });
+    for (const status of ['not_found', 'not_this_customer', 'other_brand']) {
+      expect(parseRedeem({ status })).toEqual({ status });
+    }
     for (const bad of [null, {}, { status: 'ok' }, { status: 'surprise' }]) {
       expect(parseScan(bad)).toEqual({ status: 'error', kind: 'other' });
       expect(parseRecord(bad)).toEqual({ status: 'error', kind: 'other' });
       expect(parseUndo(bad)).toEqual({ status: 'error', kind: 'other' });
+      expect(parseRedeem(bad)).toEqual({ status: 'error', kind: 'other' });
+      expect(parseAdd(bad)).toEqual({ status: 'error', kind: 'other' });
     }
   });
 });
@@ -333,10 +399,20 @@ describe('reading the server answers', () => {
 // ---------------------------------------------------------------------------
 type Rpcs = NonNullable<FakeOptions['rpcs']>;
 
+const ADDED = {
+  ...RECORDED,
+  status: 'added',
+  customer: { phone: '+923000000031' },
+  rewards_created: [],
+  card: card(2),
+  invite_sent: true,
+};
+
 /** Starts a shift on a counter phone with these answers for the loyalty functions. */
-async function onShift(rpcs: Rpcs = {}) {
+async function onShift(rpcs: Rpcs = {}, functions: FakeOptions['functions'] = {}) {
   await saveCounterConfig(CONFIG);
   const fake = fakeSupabase({
+    functions,
     rpcs: {
       counter_staff: () => ({
         data: {
@@ -398,7 +474,7 @@ describe('a scan on the counter', () => {
     expect(screen.getByTestId('scan-preview')).toHaveTextContent(
       'Adds 2 punches. Card goes to 6 of 6, a reward will be ready. +20 XP for Ayesha.',
     );
-    expect(screen.getAllByTestId('punch-cell-new')).toHaveLength(2);
+    expect(screen.getAllByTestId('cup-pending', HIDDEN)).toHaveLength(2);
 
     await fireEvent.press(screen.getByTestId('scan-add'));
     expect(await screen.findByText('2 punches added for Ayesha Rana')).toBeOnTheScreen();
@@ -464,7 +540,6 @@ describe('a scan on the counter', () => {
     await scan();
     await fireEvent.press(await screen.findByTestId('scan-add'));
     await fireEvent.press(await screen.findByTestId('added-next'));
-    await fireEvent.press(screen.getByTestId('staff-settings'));
     await fireEvent.press(screen.getByTestId('counter-end-shift'));
     await fireEvent.press(await screen.findByText('Bilal'));
     for (const digit of '1111') await fireEvent.press(screen.getByTestId(`pin-pad-${digit}`));
@@ -557,7 +632,8 @@ describe('a scan on the counter', () => {
     await fireEvent.press(await screen.findByTestId('scan-add'));
     await fireEvent.press(await screen.findByTestId('added-undo'));
     await fireEvent.press(screen.getByTestId('undo-yes'));
-    expect(await screen.findByTestId('undo-error')).toHaveTextContent(undoRefusalCopy[status]);
+    expect(await screen.findByTestId('undo-refused')).toHaveTextContent(undoRefusalCopy[status]);
+    expect(screen.queryByText(/^Undo is available/)).toBeNull();
     expect(screen.queryByTestId('added-undo')).toBeNull();
     await fireEvent.press(screen.getByTestId('added-next'));
     expect(screen.queryByTestId('scanner-undo')).toBeNull();
@@ -623,11 +699,12 @@ describe('the camera', () => {
   it('explains how to turn the camera on after it was refused', async () => {
     camera.__setPermission({ granted: false, canAskAgain: false, status: 'denied' });
     await onShift();
-    expect(screen.getByText('Camera access is off')).toBeOnTheScreen();
+    expect(screen.getByText(/^Turn on the camera for Caffe/)).toBeOnTheScreen();
     expect(screen.getByTestId('scanner-open-settings')).toBeOnTheScreen();
     expect(screen.queryByTestId('scanner-allow')).toBeNull();
     // The shift still works around it.
-    expect(screen.getByRole('button', { name: 'Staff settings' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add a new customer' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'End shift' })).toBeOnTheScreen();
   });
 
   it('waits while the permission is loading, and offers a retry if the camera fails', async () => {
@@ -636,13 +713,400 @@ describe('the camera', () => {
     expect(screen.getByLabelText('Starting the camera')).toBeOnTheScreen();
 
     camera.__setPermission();
-    await fireEvent.press(screen.getByTestId('staff-settings'));
-    await fireEvent.press(screen.getByTestId('settings-close'));
+    await fireEvent.press(screen.getByTestId('scanner-add'));
+    await fireEvent.press(screen.getByTestId('add-close'));
     await act(async () => {
       screen.getByTestId('scanner-camera').props.onMountError({ message: 'no camera' });
     });
     await waitFor(() => expect(screen.getByText('The camera could not start')).toBeOnTheScreen());
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(screen.getByTestId('scanner-camera')).toBeOnTheScreen();
+  });
+});
+
+describe('the camera behind another screen', () => {
+  const again = (fake: Awaited<ReturnType<typeof onShift>>) =>
+    screen.rerender(
+      <AuthProvider client={fake.client}>
+        <CounterProvider>
+          <CounterScreen />
+        </CounterProvider>
+      </AuthProvider>,
+    );
+
+  it('stops with its torch while the preview page is over it, and starts again on return', async () => {
+    const fake = await onShift();
+    await fireEvent.press(screen.getByTestId('scanner-torch'));
+
+    mockPathname = '/preview';
+    await again(fake);
+    expect(screen.queryByTestId('scanner-camera')).toBeNull();
+    expect(screen.queryByTestId('scanner-torch')).toBeNull();
+    // Still mounted under the preview page, with the shift as it was.
+    expect(screen.getByTestId('scanner')).toBeOnTheScreen();
+    expect(callsTo(fake, 'staff_scan')).toHaveLength(0);
+
+    mockPathname = '/counter';
+    await again(fake);
+    expect(screen.getByTestId('scanner-camera').props.enableTorch).toBe(false);
+    await scan();
+    expect(await screen.findByTestId('scan-result')).toBeOnTheScreen();
+  });
+});
+
+// ---------------------------------------------------------------------------
+const FULL = { ...SCAN, card: card(0, [reward('r1')]) };
+const REDEEMED = {
+  status: 'redeemed',
+  reward: {
+    id: 'r1',
+    reward_text: '6 punches = 1 free drink',
+    redeemed_at: '2026-12-15T12:00:00Z',
+  },
+  customer: { display_name: 'Ayesha Rana' },
+  card: card(0),
+};
+
+describe('a reward on the counter', () => {
+  it('redeems the one that runs out first, then takes the drinks of the same order', async () => {
+    const success = jest.spyOn(haptics, 'success');
+    const two = {
+      ...SCAN,
+      card: card(1, [reward('late'), reward('soon', '2026-12-20T00:00:00Z')]),
+    };
+    const fake = await onShift({
+      staff_scan: inTurn({ data: two }, { data: { ...SCAN, card: card(1, [reward('late')]) } }),
+      staff_redeem_reward: () => ({ data: { ...REDEEMED, card: card(1, [reward('late')]) } }),
+    });
+    await scan();
+    expect(await screen.findByText('2 rewards ready: 1 free drink each')).toBeOnTheScreen();
+    success.mockClear();
+    await fireEvent.press(screen.getByTestId('scan-redeem'));
+    expect(await screen.findByText('Reward redeemed: 1 free drink')).toBeOnTheScreen();
+    expect(success).toHaveBeenCalledTimes(1);
+    expect(callsTo(fake, 'staff_redeem_reward')).toEqual([
+      { p_shift_token: TOKEN, p_payload: PASS, p_reward_id: 'soon' },
+    ]);
+    expect(screen.queryByTestId('drinks')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Scan next customer' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('redeem-add-drinks'));
+    expect(await screen.findByTestId('drinks')).toBeOnTheScreen();
+    expect(callsTo(fake, 'staff_scan').map((args) => args?.p_payload)).toEqual([PASS, PASS]);
+    expect(screen.getByRole('button', { name: 'Add 1 punch instead' })).toBeOnTheScreen();
+  });
+
+  it('keeps the reward when the drinks are added instead', async () => {
+    const fake = await onShift({ staff_scan: () => ({ data: FULL }) });
+    await scan();
+    expect(await screen.findByText('Larkspur card full · 6 of 6')).toBeOnTheScreen();
+    expect(screen.getByTestId('scan-preview')).toHaveTextContent(
+      /^Punches go on a new card after the reward\./,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Add 1 punch instead' }));
+    expect(await screen.findByTestId('punches-added')).toBeOnTheScreen();
+    expect(callsTo(fake, 'staff_redeem_reward')).toHaveLength(0);
+  });
+
+  it.each([
+    [
+      { status: 'already_redeemed', redeemed_at: '2026-09-03T10:00:00Z', cafe_name: 'Elm Café' },
+      /^Reward used on 3 Sep( 2026)? at Elm Café$/,
+    ],
+    [{ status: 'expired', expires_at: '2026-09-03T10:00:00Z' }, /^This reward expired on 3 Sep/],
+    [{ status: 'other_brand' }, 'This reward cannot be used here'],
+  ])('says why it could not be used, and still takes the order: %j', async (answer, words) => {
+    const warning = jest.spyOn(haptics, 'warning');
+    await onShift({
+      staff_scan: () => ({ data: FULL }),
+      staff_redeem_reward: () => ({ data: answer }),
+    });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-redeem'));
+    expect(await screen.findByText(words)).toBeOnTheScreen();
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('scan-redeem')).toBeNull();
+    expect(screen.queryByTestId('reward-bar')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add 1 punch' }));
+    expect(await screen.findByTestId('punches-added')).toBeOnTheScreen();
+  });
+
+  it('is never used twice: a try whose answer was lost counts when tried again', async () => {
+    const used = (cafe: string) => ({
+      data: { status: 'already_redeemed', redeemed_at: '2026-12-15T12:00:00Z', cafe_name: cafe },
+    });
+    await onShift({
+      staff_scan: () => ({ data: FULL }),
+      staff_redeem_reward: inTurn({ error: { code: '' } }, used(CONFIG.cafeName)),
+    });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-redeem'));
+    expect(await screen.findByTestId('scan-error')).toHaveTextContent(
+      'Could not reach Caffe. Tap Redeem again. A reward is never used twice.',
+    );
+    await fireEvent.press(screen.getByTestId('scan-redeem'));
+    expect(await screen.findByText('Reward redeemed: 1 free drink')).toBeOnTheScreen();
+    expect(screen.getByTestId('scan-card-line')).toHaveTextContent(/^Larkspur card 0 of 6/);
+  });
+
+  it('shows the out of date problem when the code has gone stale', async () => {
+    await onShift({
+      staff_scan: () => ({ data: FULL }),
+      staff_redeem_reward: () => ({ data: { status: 'invalid_pass', reason: 'code' } }),
+    });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-redeem'));
+    expect(await screen.findByText('That code is out of date')).toBeOnTheScreen();
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('adding a customer on the test server', () => {
+  type Answers = NonNullable<FakeOptions['functions']>[string];
+  const bodies = (fake: Awaited<ReturnType<typeof onShift>>) =>
+    fake.invoke.mock.calls.map(
+      ([name, { body }]) => ({ name, ...body }) as Record<string, unknown>,
+    );
+  async function addForm(answers: Answers, number = '0300 0000031') {
+    const fake = await onShift({}, { 'staff-add-customer': answers });
+    await fireEvent.press(screen.getByTestId('scanner-add'));
+    await fireEvent.changeText(screen.getByTestId('add-phone'), number);
+    return fake;
+  }
+  const send = () => fireEvent.press(screen.getByTestId('add-send'));
+
+  it('sends the number, the drinks and a request id to staff-add-customer', async () => {
+    const fake = await addForm(() => ({ data: ADDED }));
+    expect(screen.getByTestId('add-preview')).toHaveTextContent('Their card starts with 1 punch.');
+    await fireEvent.press(screen.getByTestId('add-drinks-more'));
+    await send();
+    expect(await screen.findByText('Customer added')).toBeOnTheScreen();
+    expect(bodies(fake)).toEqual([
+      {
+        name: 'staff-add-customer',
+        shift_token: TOKEN,
+        phone: '+923000000031',
+        drinks: 2,
+        request_id: expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),
+      },
+    ]);
+    expect(screen.getByText('Larkspur card 2 of 6')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Their Larkspur card has 2 punches. A link is on its way to +92 300 ••• 0031.',
+      ),
+    ).toBeOnTheScreen();
+
+    // It is a visit like any other: the scanner offers to undo it.
+    await fireEvent.press(screen.getByTestId('add-result-next'));
+    await fireEvent.press(screen.getByTestId('scanner-undo'));
+    await fireEvent.press(screen.getByTestId('added-undo'));
+    expect(screen.getByText('Undo 2 punches for this customer?')).toBeOnTheScreen();
+  });
+
+  it('checks the number before anything is sent', async () => {
+    const fake = await addForm(() => ({ data: ADDED }), '300 00000');
+    await send();
+    expect(screen.getByText('Type 10 digits starting with 3.')).toBeOnTheScreen();
+    expect(fake.invoke).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('add-phone'), '300 0000031');
+    expect(screen.queryByText('Type 10 digits starting with 3.')).toBeNull();
+  });
+
+  it('asks as the same request after no answer, and as a new one for another number', async () => {
+    const fake = await addForm(
+      inTurn({ error: { code: '' } }, { error: { code: 'account_failed' } }, { data: ADDED }),
+    );
+    await send();
+    expect(await screen.findByTestId('add-error')).toHaveTextContent(
+      'Could not reach Caffe. Tap Send invite again. Nobody is added twice.',
+    );
+    await send();
+    expect(await screen.findByTestId('add-error')).toHaveTextContent(/^Something went wrong\./);
+    await fireEvent.changeText(screen.getByTestId('add-phone'), '300 0000032');
+    await send();
+    expect(await screen.findByText('Customer added')).toBeOnTheScreen();
+    const [first, second, third] = bodies(fake).map((body) => body.request_id);
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
+  });
+
+  it.each([
+    ['has_app', 'Already on Caffe', 'Scan code'],
+    ['staff_here', 'Works at Larkspur Coffee', 'Scan next customer'],
+  ])('says why a number was not added: %s', async (status, title, next) => {
+    await addForm(() => ({ data: { status } }));
+    await send();
+    expect(await screen.findByText(title)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: next }));
+    expect(screen.getByTestId('scanner-camera')).toBeOnTheScreen();
+    expect(screen.queryByTestId('scanner-undo')).toBeNull();
+  });
+
+  it('stays on the form for a refused number, too many drinks and an undone visit', async () => {
+    const fake = await addForm(
+      inTurn(
+        { data: { status: 'invalid_phone' } },
+        { data: { status: 'too_many_drinks', max_drinks: 2 } },
+        { data: { status: 'undone' } },
+      ),
+    );
+    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('add-drinks-more'));
+    await send();
+    expect(await screen.findByText('Type 10 digits starting with 3.')).toBeOnTheScreen();
+    await send();
+    expect(await screen.findByTestId('add-error')).toHaveTextContent(tooManyDrinks(2));
+    expect(screen.getByTestId('add-drinks-value')).toHaveTextContent('2');
+    await send();
+    expect(await screen.findByTestId('add-error')).toHaveTextContent(/^That visit was undone/);
+    expect(new Set(bodies(fake).map((body) => body.request_id)).size).toBe(3);
+  });
+
+  it('says so when no new message went out', async () => {
+    await addForm(() => ({ data: { ...ADDED, invite_sent: false } }));
+    await send();
+    expect(await screen.findByTestId('add-not-sent')).toHaveTextContent(noInviteLine);
+    expect(screen.getByText('Their Larkspur card has 2 punches.')).toBeOnTheScreen();
+  });
+
+  it('describes a card that filled as they were added', () => {
+    const added = (drinks: number, state: object) => {
+      const answer = parseAdd({ ...ADDED, punches_added: drinks, card: state });
+      if (answer.status !== 'added') throw new Error(answer.status);
+      return customerAddedLine(answer);
+    };
+    expect(added(6, card(0, [reward('r1')]))).toBe(
+      'Their Larkspur card is full, with 1 reward ready. A link is on its way to +92 300 ••• 0031.',
+    );
+    expect(added(8, card(2, [reward('r1')]))).toMatch(/^Their Larkspur card has 2 punches and 1 r/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('a shift that ends while the server is asked', () => {
+  /** An answer that comes when the test says so. */
+  function later(answer: RpcAnswer) {
+    let give = () => {};
+    const wait = new Promise<RpcAnswer>((resolve) => {
+      give = () => resolve(answer);
+    });
+    return { ask: () => wait, arrive: () => act(async () => give()) };
+  }
+  const tenMinutes = () =>
+    act(async () => {
+      jest.advanceTimersByTime(10 * 60_000);
+    });
+  async function unlockAgain() {
+    await fireEvent.press(await screen.findByText('Bilal'));
+    for (const digit of '1111') await fireEvent.press(screen.getByTestId(`pin-pad-${digit}`));
+    await screen.findByTestId('scanner');
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+  });
+
+  it('goes to the name list mid-scan, and a late answer cannot pull it back', async () => {
+    const slow = later({ data: SCAN });
+    await onShift({ staff_scan: slow.ask });
+    await scan();
+    expect(screen.getByTestId('scan-checking')).toBeOnTheScreen();
+    await tenMinutes();
+    expect(await screen.findByText(counterCopy.idle)).toBeOnTheScreen();
+    await slow.arrive();
+    expect(screen.getByTestId('counter-names')).toBeOnTheScreen();
+    expect(screen.queryByText('Ayesha Rana')).toBeNull();
+  });
+
+  it('keeps a visit recorded as the shift ended: the next shift can undo it', async () => {
+    const slow = later({ data: RECORDED });
+    await onShift({ staff_record_visit: slow.ask });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-add'));
+    await tenMinutes();
+    expect(await screen.findByText(counterCopy.idle)).toBeOnTheScreen();
+    await slow.arrive();
+    expect(screen.getByTestId('counter-names')).toBeOnTheScreen();
+    await unlockAgain();
+    await fireEvent.press(screen.getByTestId('scanner-undo'));
+    expect(screen.getByText('2 punches added for Ayesha Rana')).toBeOnTheScreen();
+  });
+
+  it('keeps a customer added as the shift ended', async () => {
+    const slow = later({ data: ADDED });
+    await onShift({}, { 'staff-add-customer': slow.ask });
+    await fireEvent.press(screen.getByTestId('scanner-add'));
+    await fireEvent.changeText(screen.getByTestId('add-phone'), '300 0000031');
+    await fireEvent.press(screen.getByTestId('add-send'));
+    await tenMinutes();
+    expect(await screen.findByText(counterCopy.idle)).toBeOnTheScreen();
+    await slow.arrive();
+    expect(screen.getByTestId('counter-names')).toBeOnTheScreen();
+    await unlockAgain();
+    await fireEvent.press(screen.getByTestId('scanner-undo'));
+    expect(screen.getByText('2 punches added for +92 300 ••• 0031')).toBeOnTheScreen();
+  });
+
+  it('goes to the name list mid-redeem', async () => {
+    const slow = later({ data: REDEEMED });
+    await onShift({ staff_scan: () => ({ data: FULL }), staff_redeem_reward: slow.ask });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('scan-redeem'));
+    await tenMinutes();
+    expect(await screen.findByText(counterCopy.idle)).toBeOnTheScreen();
+    await slow.arrive();
+    expect(screen.getByTestId('counter-names')).toBeOnTheScreen();
+    expect(screen.queryByTestId('reward-redeemed')).toBeNull();
+  });
+
+  it.each(['redeem', 'add'])(
+    'keeps the last visit when a %s finds the shift over',
+    async (what) => {
+      const over = () => ({ error: { code: 'CF003' } });
+      await onShift(
+        { staff_scan: () => ({ data: FULL }), staff_redeem_reward: over },
+        { 'staff-add-customer': over },
+      );
+      await scan();
+      await fireEvent.press(await screen.findByTestId('scan-add'));
+      await fireEvent.press(await screen.findByTestId('added-next'));
+      if (what === 'redeem') {
+        await scan();
+        await fireEvent.press(await screen.findByTestId('scan-redeem'));
+      } else {
+        await fireEvent.press(screen.getByTestId('scanner-add'));
+        await fireEvent.changeText(screen.getByTestId('add-phone'), '300 0000031');
+        await fireEvent.press(screen.getByTestId('add-send'));
+      }
+      expect(await screen.findByText(counterCopy.shiftEnded)).toBeOnTheScreen();
+      expect(screen.getByTestId('counter-names')).toBeOnTheScreen();
+      await unlockAgain();
+      expect(screen.getByTestId('scanner-undo')).toBeOnTheScreen();
+    },
+  );
+});
+
+// ---------------------------------------------------------------------------
+describe('haptics on the counter', () => {
+  it('plays success for a scan and Add, light for a step, medium for Undo, warning for a refusal', async () => {
+    const played: string[] = [];
+    for (const kind of ['light', 'medium', 'success', 'warning'] as const) {
+      jest.spyOn(haptics, kind).mockImplementation(() => void played.push(kind));
+    }
+    await onShift({
+      staff_scan: inTurn({ data: SCAN }, { data: { status: 'code_used' } }),
+      staff_undo_visit: () => ({ data: { status: 'too_late' } }),
+    });
+    await scan();
+    await fireEvent.press(await screen.findByTestId('drinks-more'));
+    await fireEvent.press(screen.getByTestId('scan-add'));
+    await fireEvent.press(await screen.findByTestId('added-undo'));
+    await fireEvent.press(screen.getByTestId('undo-yes'));
+    await screen.findByTestId('undo-refused');
+    await fireEvent.press(screen.getByTestId('added-next'));
+    await scan();
+    await screen.findByTestId('scan-problem');
+    expect(played).toEqual(['success', 'light', 'success', 'medium', 'warning', 'warning']);
+    jest.restoreAllMocks();
   });
 });

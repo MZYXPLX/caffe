@@ -15,7 +15,7 @@ import { fetchCounterStaff, type CounterConfig, type CounterStaffMember } from '
 import { useCounter } from '../lib/counterMode';
 import type { CounterShift } from '../lib/counterShift';
 import type { CounterSource } from '../lib/counterSource';
-import { previewCounter, type CounterPreview } from '../lib/preview';
+import { previewCounter, previewStaff, type CounterPreview } from '../lib/preview';
 import { useIdleLock } from '../lib/useIdleLock';
 
 export default function CounterScreen() {
@@ -25,13 +25,16 @@ export default function CounterScreen() {
     staff?: string;
     pin?: string;
     preview?: string;
+    shift?: string;
     at?: string;
   }>();
   // A board of the preview page opens the name list its own way once: not again after a shift, nor
-  // on the next counter phone when the world starts again.
+  // on the next counter phone when the world starts again. Its shift opens its own way once too.
   const { at } = params;
   const [openedAt, setOpenedAt] = useState<string>();
   const onOpened = useCallback(() => setOpenedAt(at), [at]);
+  const [startedAt, setStartedAt] = useState<string>();
+  const onStarted = useCallback(() => setStartedAt(at), [at]);
   if (mode === 'ended') return <TurnedOff here cafeName={config.cafeName} />;
   // The counter gate moves the app off this screen when the phone is not a counter.
   if (mode !== 'on' || !source) return null;
@@ -51,6 +54,8 @@ export default function CounterScreen() {
         onActivity={shifts.poke}
         onEndShift={() => shifts.endShift('ended')}
         onShiftGone={() => shifts.endShift('ended')}
+        start={at === startedAt ? {} : previewStaff(params.shift)}
+        onStarted={onStarted}
       />
     );
   }

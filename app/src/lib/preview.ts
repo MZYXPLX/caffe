@@ -2,6 +2,7 @@
 // such as a filter on or a sheet raised. What the screen shows comes from the simulated world,
 // which each board sets first (D63). A production build ignores these params.
 import { getAppEnv } from './appEnv';
+import type { LastVisit } from './staffCopy';
 
 /** "You can ask for a new code in 0:42", as the canvas draws it. */
 export const PREVIEW_WAIT_SECONDS = 42;
@@ -67,6 +68,36 @@ export function previewCounter(params: {
     notice: preview === 'ended' || preview === 'idle' ? preview : undefined,
     turnOff: preview === 'turnOff',
   };
+}
+
+/**
+ * How a shift opens from the preview page (canvas 12 to 15, 21 to 24), once its PIN is in. The
+ * flow then makes the same calls a barista's taps would, so what it shows is the rules' answer.
+ */
+export type StaffPreview = {
+  /** The text of a code to scan, with the drinks to start on. */
+  scan?: string;
+  drinks?: number;
+  /** What to tap on the result. */
+  then?: 'add' | 'redeem';
+  /** As if the phone had refused the camera. */
+  cameraOff?: boolean;
+  /** The last visit this phone recorded, and what of it to show: nothing leaves the scanner. */
+  last?: LastVisit;
+  show?: 'last' | 'confirm' | 'undo';
+  /** A number typed into Add a customer, and the request id to send it with. */
+  add?: string;
+  send?: string;
+};
+
+/** The whole of it travels as JSON in one param, which a production build ignores. */
+export function previewStaff(param: string | undefined): StaffPreview {
+  if (getAppEnv() === 'prod' || !param) return {};
+  try {
+    return JSON.parse(param) as StaffPreview;
+  } catch {
+    return {};
+  }
 }
 
 /** Whether a route asks the ranked list to open with Open now on, as board 5a draws it. */

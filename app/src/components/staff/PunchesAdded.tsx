@@ -1,10 +1,12 @@
-// "Punches added" and the last punch (canvas StaffUndo), with the undo confirmation over it
-// (canvas StaffUndoConfirm). Also where the scanner's "Undo last punch" leads.
-import { Check, CircleAlert, Undo2, X } from 'lucide-react-native';
+// "Punches added" and the last punch (canvas 15), with the undo confirmation over it, what a code
+// scanned twice shows (21c), and why an undo was refused (22). Also where the scanner's "Undo last
+// punch" leads.
+import { Check, CircleAlert, Info, Undo2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { haptics } from '../../lib/haptics';
 import {
   addedLine,
   formatTime,
@@ -13,45 +15,51 @@ import {
   repeatNotice,
   UNDO_WINDOW_MINUTES,
   undoBody,
+  undoRefusalCopy,
   undoTitle,
   type LastVisit,
 } from '../../lib/staffCopy';
-import { borderWidth, colors, radii, screenGutter, space, timerBar } from '../../theme';
+import { borderWidth, colors, radii, space, timerBar } from '../../theme';
 import { useCounterBack } from '../counter/useCounterBack';
 import { ErrorLine } from '../ErrorLine';
 import { Body, Button, Card, Heading, Icon, Text } from '../ui';
-import { BandButton, StaffFrame } from './StaffFrame';
+import { FadeIn, NoteBox, StaffPage, type StaffScreen } from './StaffFrame';
 import { useUndoMinutes } from './useUndoMinutes';
 
 /** Why an undo did not happen; `final` when trying again cannot help. */
 export type UndoOutcome = { message: string; final: boolean };
 
-export type PunchesAddedProps = {
-  cafeName: string;
-  onActivity: () => void;
+export type PunchesAddedProps = StaffScreen & {
   visit: LastVisit;
   /** The scan was of a code already recorded: this is that first result. */
   repeat?: boolean;
+  /** Opens with the question already asked, or answered, for a board of the preview page. */
+  startConfirm?: boolean;
+  startOutcome?: UndoOutcome;
   /** Takes the visit back. Returns something only when it did not. */
   onUndo: () => Promise<UndoOutcome | undefined>;
   onDone: () => void;
 };
 
 export function PunchesAdded({
-  cafeName,
-  onActivity,
   visit,
   repeat = false,
+  startConfirm = false,
+  startOutcome,
   onUndo,
   onDone,
+  ...screen
 }: PunchesAddedProps) {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const minutesLeft = useUndoMinutes(visit.recordedAt);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState(startConfirm);
   const [undoing, setUndoing] = useState(false);
-  const [outcome, setOutcome] = useState<UndoOutcome | null>(null);
-  const canUndo = minutesLeft > 0 && !outcome?.final;
+  const [outcome, setOutcome] = useState(startOutcome ?? null);
+  // The server's reason, or this phone's own clock once the 10 minutes are over.
+  const why = outcome?.final
+    ? outcome.message
+    : minutesLeft > 0 || undoing
+      ? null
+      : undoRefusalCopy.too_late;
 
   // Back closes the confirmation, but not while the undo is on its way.
   useCounterBack(
@@ -63,6 +71,8 @@ export function PunchesAdded({
   );
 
   async function undo() {
+    if (undoing) return;
+    haptics.medium();
     setUndoing(true);
     setOutcome(null);
     const result = await onUndo();
@@ -72,13 +82,15 @@ export function PunchesAdded({
   }
 
   return (
-    <StaffFrame
-      cafeName={cafeName}
-      onActivity={onActivity}
-      trailing={<BandButton icon={X} label="Close" onPress={onDone} testID="added-close" />}
+    <StaffPage
+      {...screen}
+      top={space[5]}
+      testID="punches-added"
+      close={{ onPress: onDone, testID: 'added-close' }}
       overlay={
-        confirming ? (
+        confirming && !why ? (
           <ConfirmUndo
+            moves={screen.moves}
             visit={visit}
             undoing={undoing}
             onConfirm={undo}
@@ -86,36 +98,46 @@ export function PunchesAdded({
           />
         ) : null
       }
+      footer={
+        <>
+          {why ? null : (
+            <Button
+              testID="added-undo"
+              variant="destructive"
+              size="staff"
+              icon={Undo2}
+              label="Undo last punch"
+              onPress={() => {
+                setOutcome(null);
+                setConfirming(true);
+              }}
+            />
+          )}
+          <Button testID="added-next" size="staff" label="Scan next customer" onPress={onDone} />
+        </>
+      }
     >
-      <ScrollView
-        testID="punches-added"
-        contentContainerStyle={[
-          styles.content,
-          {
-            paddingHorizontal: screenGutter(width),
-            paddingBottom: insets.bottom + space[8],
-          },
-        ]}
-      >
-        <View style={styles.banner} accessibilityLiveRegion="polite">
-          <Icon icon={Check} color="pink" />
-          <Text weight="semibold" style={styles.bannerText}>
-            {`${punchCount(visit.punchesAdded)} added for ${visit.customerName}`}
-          </Text>
-        </View>
-        {repeat ? (
-          <Body small color="textMuted" testID="added-repeat">
-            {repeatNotice}
-          </Body>
-        ) : null}
+      <View accessibilityLiveRegion="polite">
+        <NoteBox
+          icon={Check}
+          tone="pink"
+          text={`${punchCount(visit.punchesAdded)} added for ${visit.customerName}`}
+        />
+      </View>
+      {repeat ? (
+        <Body small color="textMuted" testID="added-repeat">
+          {repeatNotice}
+        </Body>
+      ) : null}
 
-        <Card bordered padding="compact" style={styles.card}>
-          <Heading level="section">Last punch</Heading>
-          <View style={styles.rows}>
-            <Row label="Customer" value={visit.customerName} />
-            <Row label="Added" value={addedLine(visit)} pink />
-            <Row label="When" value={`${formatTime(visit.recordedAt)} by ${visit.by}`} />
-          </View>
+      <Card bordered padding="compact" style={styles.card}>
+        <Heading level="section">Last punch</Heading>
+        <View style={styles.rows}>
+          <Row label="Customer" value={visit.customerName} />
+          <Row label="Added" value={addedLine(visit)} pink />
+          <Row label="When" value={`${formatTime(visit.recordedAt)} by ${firstName(visit.by)}`} />
+        </View>
+        {why ? null : (
           <View style={styles.timer}>
             <View
               style={styles.track}
@@ -129,35 +151,24 @@ export function PunchesAdded({
               />
             </View>
             <Body small color="textMuted" tabular>
-              {minutesLeft > 0
-                ? `Undo is available for ${minutesLeft} more ${minutesLeft === 1 ? 'minute' : 'minutes'}`
-                : 'Undo is no longer available'}
+              {`Undo is available for ${minutesLeft} more ${minutesLeft === 1 ? 'minute' : 'minutes'}`}
             </Body>
           </View>
-        </Card>
+        )}
+      </Card>
 
-        {outcome ? <ErrorLine text={outcome.message} testID="undo-error" /> : null}
-
-        <View style={styles.spacer} />
-
-        {canUndo ? (
-          <Button
-            testID="added-undo"
-            variant="destructive"
-            size="staff"
-            icon={Undo2}
-            label="Undo last punch"
-            onPress={() => {
-              setOutcome(null);
-              setConfirming(true);
-            }}
-          />
-        ) : null}
-        <Button testID="added-next" size="staff" label="Scan next customer" onPress={onDone} />
-      </ScrollView>
-    </StaffFrame>
+      {why ? (
+        <FadeIn moves={screen.moves && !startOutcome}>
+          <NoteBox icon={Info} tone="textMuted" text={why} testID="undo-refused" />
+        </FadeIn>
+      ) : outcome ? (
+        <ErrorLine text={outcome.message} testID="undo-error" />
+      ) : null}
+    </StaffPage>
   );
 }
+
+const firstName = (name: string) => name.split(' ')[0];
 
 function Row({ label, value, pink = false }: { label: string; value: string; pink?: boolean }) {
   return (
@@ -173,11 +184,13 @@ function Row({ label, value, pink = false }: { label: string; value: string; pin
 }
 
 function ConfirmUndo({
+  moves,
   visit,
   undoing,
   onConfirm,
   onKeep,
 }: {
+  moves: boolean;
   visit: LastVisit;
   undoing: boolean;
   onConfirm: () => void;
@@ -185,7 +198,8 @@ function ConfirmUndo({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View
+    <FadeIn
+      moves={moves}
       style={[
         styles.scrim,
         { paddingTop: insets.top + space[4], paddingBottom: insets.bottom + space[4] },
@@ -195,7 +209,7 @@ function ConfirmUndo({
         <ScrollView contentContainerStyle={styles.dialogContent}>
           <View style={styles.dialogTitle}>
             <Icon icon={CircleAlert} color="danger" />
-            <Heading level="section" style={styles.bannerText}>
+            <Heading level="section" style={styles.flex}>
               {undoTitle(visit)}
             </Heading>
           </View>
@@ -219,28 +233,12 @@ function ConfirmUndo({
           />
         </ScrollView>
       </View>
-    </View>
+    </FadeIn>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    paddingTop: space[5],
-    gap: space[5],
-  },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    paddingVertical: 14,
-    paddingHorizontal: space[4],
-    borderRadius: radii.inner,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.pink,
-    backgroundColor: colors.surface,
-  },
-  bannerText: {
+  flex: {
     flex: 1,
   },
   card: {
@@ -275,9 +273,6 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: timerBar.radius,
     backgroundColor: colors.textMuted,
-  },
-  spacer: {
-    flexGrow: 1,
   },
   scrim: {
     ...StyleSheet.absoluteFill,

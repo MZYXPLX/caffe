@@ -1,13 +1,25 @@
 // The counter's loyalty calls (M3 functions, see supabase/README.md "Counter functions"): scan a
-// pass, record a visit, undo one. Every server status comes back as a typed result; anything
-// that is not one is an 'error' with the counter's error kind (CF003 is 'shiftEnded').
+// pass, record a visit, redeem a reward, undo a visit, add a customer by number. Every server
+// status comes back as a typed result; anything that is not one is an 'error' with the counter's
+// error kind (CF003 is 'shiftEnded').
 import { counterErrorKind, type CounterErrorKind } from './counter';
-import type { CounterSource } from './counterSource';
+import type { AddCustomerRequest, CounterSource } from './counterSource';
+import { maskE164 } from './phone';
+
+/** A reward ready to use. */
+export type CardReward = {
+  id: string;
+  /** What it gives, in the café's words: "1 standard drink". */
+  item: string;
+  expiresAt: string;
+};
 
 export type CardState = {
   brandName: string;
   slots: number;
   punches: number;
+  /** The rewards waiting on the card, the one that expires first at the front. */
+  rewards: CardReward[];
 };
 
 export type ScanOk = {
@@ -65,6 +77,30 @@ export type UndoRefusal = (typeof UNDO_REFUSALS)[number];
 export type UndoResult =
   { status: 'undone'; card: CardState } | { status: UndoRefusal } | CallError;
 
+export type RedeemResult =
+  | { status: 'redeemed'; card: CardState }
+  | Extract<PassProblem, { status: 'invalid_pass' }>
+  | { status: 'already_redeemed'; redeemedAt: string; cafeName: string | null }
+  | { status: 'expired'; expiresAt: string }
+  | { status: 'not_found' | 'not_this_customer' | 'other_brand' }
+  | CallError;
+
+export type Added = {
+  status: 'added';
+  /** The visit, which can be undone as any other. Its customer is the masked number. */
+  visit: Recorded;
+  /** The number as the result shows it: "+92 300 ••• 4567". */
+  phone: string;
+  /** False when no message went: it failed, or this number had today's already. */
+  inviteSent: boolean;
+};
+
+export type AddResult =
+  | Added
+  | { status: 'invalid_phone' | 'staff_here' | 'has_app' | 'undone' }
+  | { status: 'too_many_drinks'; maxDrinks: number }
+  | CallError;
+
 type Json = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Json =>
@@ -76,12 +112,29 @@ const whole = (value: unknown) =>
 const OTHER: CallError = { status: 'error', kind: 'other' };
 const NETWORK: CallError = { status: 'error', kind: 'network' };
 
+/** "1 standard drink" from the brand's "6 punches = 1 standard drink". */
+const rewardItem = (rewardText: string) => rewardText.split('=').pop()!.trim();
+
+function cardRewards(value: unknown): CardReward[] {
+  const rewards = (Array.isArray(value) ? value : []).flatMap((reward): CardReward[] => {
+    if (!isObject(reward)) return [];
+    const id = text(reward.id);
+    const expiresAt = text(reward.expires_at);
+    return id && expiresAt
+      ? [{ id, item: rewardItem(text(reward.reward_text) ?? '') || 'free drink', expiresAt }]
+      : [];
+  });
+  return rewards.sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));
+}
+
 function cardState(value: unknown): CardState | null {
   if (!isObject(value)) return null;
   const brandName = text(value.brand_name);
   const slots = whole(value.slots);
   const punches = whole(value.punches);
-  return brandName !== null && slots && punches !== null ? { brandName, slots, punches } : null;
+  return brandName !== null && slots && punches !== null
+    ? { brandName, slots, punches, rewards: cardRewards(value.rewards) }
+    : null;
 }
 
 function customerName(value: unknown): string {
@@ -126,32 +179,88 @@ export function parseScan(data: unknown): ScanResult {
   };
 }
 
-export function parseRecord(data: unknown): RecordResult {
-  if (!isObject(data)) return OTHER;
-  const problem = passProblem(data);
-  if (problem) return problem;
-  if (data.status === 'staff_here') return { status: 'staff_here' };
-  if (data.status === 'too_many_drinks') {
-    const maxDrinks = whole(data.max_drinks);
-    return maxDrinks ? { status: 'too_many_drinks', maxDrinks } : OTHER;
-  }
+function tooMany(data: Json): { status: 'too_many_drinks'; maxDrinks: number } | CallError {
+  const maxDrinks = whole(data.max_drinks);
+  return maxDrinks ? { status: 'too_many_drinks', maxDrinks } : OTHER;
+}
+
+/** The visit in an answer to a scan ('recorded') or an add by number ('added'). */
+function recordedVisit(data: Json, name: string): Recorded | null {
   const card = cardState(data.card);
   const visitId = text(data.visit_id);
   const punchesAdded = whole(data.punches_added);
   const xpAdded = whole(data.xp_added);
-  if (data.status !== 'recorded' || !card || !visitId || !punchesAdded || xpAdded === null) {
-    return OTHER;
-  }
+  if (!card || !visitId || !punchesAdded || xpAdded === null) return null;
   return {
     status: 'recorded',
     repeat: data.repeat === true,
     visitId,
-    customerName: customerName(data.customer),
+    customerName: name,
     punchesAdded,
     rewardsCreated: Array.isArray(data.rewards_created) ? data.rewards_created.length : 0,
     card,
     xpAdded,
   };
+}
+
+export function parseRecord(data: unknown): RecordResult {
+  if (!isObject(data)) return OTHER;
+  const problem = passProblem(data);
+  if (problem) return problem;
+  if (data.status === 'staff_here') return { status: 'staff_here' };
+  if (data.status === 'too_many_drinks') return tooMany(data);
+  if (data.status !== 'recorded') return OTHER;
+  return recordedVisit(data, customerName(data.customer)) ?? OTHER;
+}
+
+export function parseRedeem(data: unknown): RedeemResult {
+  if (!isObject(data)) return OTHER;
+  const problem = passProblem(data);
+  if (problem?.status === 'invalid_pass') return problem;
+  switch (data.status) {
+    case 'redeemed': {
+      const card = cardState(data.card);
+      return card ? { status: 'redeemed', card } : OTHER;
+    }
+    case 'already_redeemed': {
+      const redeemedAt = text(data.redeemed_at);
+      return redeemedAt
+        ? { status: 'already_redeemed', redeemedAt, cafeName: text(data.cafe_name) }
+        : OTHER;
+    }
+    case 'expired': {
+      const expiresAt = text(data.expires_at);
+      return expiresAt ? { status: 'expired', expiresAt } : OTHER;
+    }
+    case 'not_found':
+    case 'not_this_customer':
+    case 'other_brand':
+      return { status: data.status };
+    default:
+      return OTHER;
+  }
+}
+
+export function parseAdd(data: unknown): AddResult {
+  if (!isObject(data)) return OTHER;
+  switch (data.status) {
+    case 'invalid_phone':
+    case 'staff_here':
+    case 'has_app':
+    case 'undone':
+      return { status: data.status };
+    case 'too_many_drinks':
+      return tooMany(data);
+    case 'added': {
+      const phone = maskE164((isObject(data.customer) && text(data.customer.phone)) || '');
+      const visit = phone ? recordedVisit(data, phone) : null;
+      return phone && visit
+        ? { status: 'added', visit, phone, inviteSent: data.invite_sent === true }
+        : OTHER;
+    }
+    default:
+      return OTHER;
+  }
 }
 
 export function parseUndo(data: unknown): UndoResult {
@@ -204,6 +313,32 @@ export function recordVisit(
       }),
     parseRecord,
   );
+}
+
+/** Uses a reward. Once only: a second try says when and where it was used. */
+export function redeemReward(
+  source: CounterSource,
+  shiftToken: string,
+  payload: string,
+  rewardId: string,
+): Promise<RedeemResult> {
+  return call(
+    () =>
+      source.rpc('staff_redeem_reward', {
+        p_shift_token: shiftToken,
+        p_payload: payload,
+        p_reward_id: rewardId,
+      }),
+    parseRedeem,
+  );
+}
+
+/** Adds a customer by number. The same request id a second time returns the first result. */
+export function addCustomer(
+  source: CounterSource,
+  request: AddCustomerRequest,
+): Promise<AddResult> {
+  return call(() => source.addCustomer(request), parseAdd);
 }
 
 export function undoVisit(

@@ -31,7 +31,7 @@ import { cafeById } from './read';
 import { inviteLink } from './seed';
 import { actOnWorld } from './store';
 import { WINDOW_MS, windowOf } from './time';
-import type { InboxPart, JsonObject, LoyaltyPart, World } from './types';
+import type { InboxPart, JsonObject, World } from './types';
 
 /** How long the simulated barista takes to scan once a code shows, so the code shows first. */
 export const COUNTER_DELAY_MS = 2500;
@@ -245,12 +245,58 @@ export function counterUndoLast(): Promise<JsonObject | null> {
   });
 }
 
-let addSeq = 0;
+/** What an add by number did: it can make an account too. */
+export type AddAct = { patch: Pick<World, 'auth' | 'loyalty' | 'inbox'>; result: JsonObject };
 
 /**
- * The barista adds a customer by number (staff-add-customer): checks, makes the account for a new
- * number, records the visit, and sends the day's WhatsApp invite with the link to the card.
+ * staff-add-customer: checks, makes the account for a new number, records the visit, and sends the
+ * day's WhatsApp invite with the link to the card, unless `inviteGoes` is false. Throws as the
+ * server raises.
  */
+export function addCustomerAt(
+  world: World,
+  shift: Shift,
+  rawPhone: string,
+  drinks: number,
+  requestId: string,
+  now: number,
+  inviteGoes = true,
+): AddAct {
+  let { auth, loyalty, inbox } = world;
+  const check = staffAddCustomerCheck(loyalty, peopleOf(world), shift, rawPhone, drinks, requestId);
+  if (check.status !== 'ok') return { patch: { auth, loyalty, inbox }, result: check };
+  if (!check.user_id) auth = createAccount(auth, check.phone as string, now).auth;
+  const people = { accounts: auth.accounts, devices: auth.devices };
+  const added = staffAddCustomer(loyalty, people, shift, rawPhone, drinks, requestId, now);
+  loyalty = added.loyalty;
+  let result = added.result.result;
+  const visitId = result.visit_id as string | undefined;
+  const invite = visitId && loyalty.invites.find((i) => i.visitId === visitId);
+  if (added.result.invite_due && invite && added.result.phone) {
+    if (inviteGoes) {
+      const link = inviteLink(invite.id);
+      inbox = sendMessage(
+        inbox,
+        {
+          channel: 'whatsapp',
+          to: added.result.phone,
+          text: cardInviteText(added.result.brand_name ?? cafeName(shift.cafeId), link),
+          link,
+        },
+        now,
+      );
+    }
+    const channel = inviteGoes ? 'whatsapp' : null;
+    const sent = staffAddCustomerInvited(loyalty, invite.visitId, inviteGoes, channel);
+    loyalty = sent.loyalty;
+    result = sent.result ?? result;
+  }
+  return { patch: { auth, loyalty, inbox }, result };
+}
+
+let addSeq = 0;
+
+/** The simulated barista adds a customer by number. */
 export function counterAddCustomer(
   cafeId: string,
   rawPhone: string,
@@ -261,48 +307,14 @@ export function counterAddCustomer(
     const shift = shiftAt(cafeId);
     if (!shift) return { patch: null, result: null };
     const requestId = `add-${now}-${++addSeq}`;
-    let auth = world.auth;
-    let loyalty: LoyaltyPart = world.loyalty;
-    let inbox = world.inbox;
+    let result: JsonObject;
     try {
-      const check = staffAddCustomerCheck(
-        loyalty,
-        peopleOf(world),
-        shift,
-        rawPhone,
-        drinks,
-        requestId,
-      );
-      if (check.status !== 'ok') {
-        return { patch: { inbox: noteAt(inbox, cafeId, refusalText(check), now) }, result: check };
-      }
-      if (!check.user_id) auth = createAccount(auth, check.phone as string, now).auth;
-      const people = { accounts: auth.accounts, devices: auth.devices };
-      const added = staffAddCustomer(loyalty, people, shift, rawPhone, drinks, requestId, now);
-      loyalty = added.loyalty;
-      let result = added.result.result;
-      const visitId = result.visit_id as string | undefined;
-      const invite = visitId && loyalty.invites.find((i) => i.visitId === visitId);
-      if (added.result.invite_due && invite && added.result.phone) {
-        const link = inviteLink(invite.id);
-        inbox = sendMessage(
-          inbox,
-          {
-            channel: 'whatsapp',
-            to: added.result.phone,
-            text: cardInviteText(added.result.brand_name ?? cafeName(cafeId), link),
-            link,
-          },
-          now,
-        );
-        const sent = staffAddCustomerInvited(loyalty, invite.visitId, true, 'whatsapp');
-        loyalty = sent.loyalty;
-        result = sent.result ?? result;
-      }
-      return { patch: { auth, loyalty, inbox }, result };
+      const act = addCustomerAt(world, shift, rawPhone, drinks, requestId, now);
+      if (act.result.status === 'added') return act;
+      result = act.result;
     } catch (error) {
-      const result = asRefusal(error);
-      return { patch: { inbox: noteAt(inbox, cafeId, refusalText(result), now) }, result };
+      result = asRefusal(error);
     }
+    return { patch: { inbox: noteAt(world.inbox, cafeId, refusalText(result), now) }, result };
   });
 }

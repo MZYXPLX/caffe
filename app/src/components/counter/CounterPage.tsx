@@ -101,11 +101,21 @@ function BackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** The 72 tile over a counter screen's headline (canvas 18, 20a, 20b). */
-export function IconTile({ icon, muted = false }: { icon: LucideIcon; muted?: boolean }) {
+/**
+ * The 72 tile over a counter or staff screen's headline (canvas 18, 20a, 20b, 21). A problem's
+ * tile takes its tone on the edge too.
+ */
+export function IconTile({
+  icon,
+  tone = 'text',
+}: {
+  icon: LucideIcon;
+  tone?: 'text' | 'textMuted' | 'caution' | 'danger';
+}) {
+  const edge = tone === 'caution' || tone === 'danger' ? tone : 'line';
   return (
-    <View style={styles.tile}>
-      <Icon icon={icon} size="tile" color={muted ? 'textMuted' : 'text'} />
+    <View style={[styles.tile, { borderColor: colors[edge] }]}>
+      <Icon icon={icon} size="tile" color={tone} />
     </View>
   );
 }
@@ -150,7 +160,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radii.card,
     borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
     backgroundColor: colors.surface,
   },
 });

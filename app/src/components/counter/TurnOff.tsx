@@ -236,7 +236,7 @@ export function TurnedOff({ cafeName, here = false }: { cafeName: string; here?:
         />
       }
     >
-      <IconTile icon={Power} muted />
+      <IconTile icon={Power} tone="textMuted" />
       <Heading>
         {here ? 'You turned off counter mode' : 'This phone is no longer the counter'}
       </Heading>

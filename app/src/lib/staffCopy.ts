@@ -1,7 +1,15 @@
-// What the counter's scan, result and undo screens work out and say. All pure, so it is tested.
+// What the staff screens (canvas 12 to 15, 21 to 24) work out and say. All pure, so it is tested.
 // The server decides everything; these previews only describe what it will do or did.
-import { counterCopy } from './counter';
-import type { PassProblem, Recorded, RecordResult, UndoRefusal } from './staffVisits';
+import type {
+  Added,
+  CardReward,
+  CardState,
+  PassProblem,
+  Recorded,
+  RecordResult,
+  RedeemResult,
+  UndoRefusal,
+} from './staffVisits';
 
 /** A visit can be undone for this long (staff_undo_visit). */
 export const UNDO_WINDOW_MS = 10 * 60_000;
@@ -59,7 +67,7 @@ export function undoMinutesLeft(recordedAt: number, now = Date.now()): number {
 export function xpPreview(drinks: number, xpDrinksLeft: number, firstVisit: boolean) {
   const drinksXp = Math.max(0, Math.min(drinks, xpDrinksLeft)) * XP_PER_DRINK;
   const firstVisitXp = firstVisit ? FIRST_VISIT_XP : 0;
-  return { total: drinksXp + firstVisitXp, firstVisitXp };
+  return { total: drinksXp + firstVisitXp, firstVisitXp, capped: drinks > xpDrinksLeft };
 }
 
 /** The card after `drinks` more punches: each full card becomes a reward and a new card starts. */
@@ -68,13 +76,17 @@ export function cardPreview(punches: number, slots: number, drinks: number) {
   return { rewards: Math.floor(total / slots), after: total % slots };
 }
 
-export type CellState = 'filled' | 'new' | 'empty';
+/**
+ * Whether the card shows full: its last punch made a reward that still waits, and nothing is on
+ * the new card yet (canvas 13 with a reward, as on 8a).
+ */
+export const showsFull = (card: CardState): boolean =>
+  card.punches === 0 && card.rewards.length > 0;
 
-/** The current card's slots: punched, about to be punched, or empty. */
-export function cardCells(punches: number, slots: number, drinks: number): CellState[] {
-  return Array.from({ length: slots }, (_, i) =>
-    i < punches ? 'filled' : i < punches + drinks ? 'new' : 'empty',
-  );
+/** The cups on the card, punched and about to be punched by `drinks` more. */
+export function cardCups(card: CardState, drinks = 0): { have: number; pending: number } {
+  if (showsFull(card)) return { have: card.slots, pending: 0 };
+  return { have: card.punches, pending: Math.min(drinks, card.slots - card.punches) };
 }
 
 /** The punches on the card before a visit, from the card after it. */
@@ -87,7 +99,8 @@ export function punchesBefore(
 export const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 export const punchCount = (n: number) => `${n} ${punchWord(n)}`;
 
-const isUnnamed = (name: string) => name === 'Caffe member';
+/** No name to use: the server gave none, or the customer was added by number and is never named. */
+const isUnnamed = (name: string) => name === 'Caffe member' || name.startsWith('+');
 
 /** How the staff screens call a customer in a sentence: their first name. Never "he" or "her". */
 export function shortName(customerName: string): string {
@@ -128,12 +141,17 @@ export function customerLine(phoneMasked: string | null, memberSince: string | n
     .join(' · ');
 }
 
-export function cardLine(brandName: string, punches: number, slots: number): string {
+export function cardLine(card: CardState): string {
+  const { brandName, punches, slots } = card;
+  if (showsFull(card)) return `${brandName} card full · ${slots} of ${slots}`;
   return `${brandName} card ${punches} of ${slots} · ${slots - punches} more for a reward`;
 }
 
-export function previewLine(punches: number, slots: number, drinks: number): string {
+/** What Add will do. After a full card whose reward still waits, the punches start a new one. */
+export function previewLine(card: CardState, drinks: number): string {
+  const { punches, slots } = card;
   const { rewards, after } = cardPreview(punches, slots, drinks);
+  if (showsFull(card) && rewards === 0) return 'Punches go on a new card after the reward.';
   const adds = `Adds ${punchCount(drinks)}.`;
   if (rewards === 0) return `${adds} Card goes to ${after} of ${slots}.`;
   if (rewards === 1 && after === 0) {
@@ -143,11 +161,40 @@ export function previewLine(punches: number, slots: number, drinks: number): str
   return `${adds} ${ready} will be ready and the card goes to ${after} of ${slots}.`;
 }
 
-export function xpLine(customerName: string, xp: { total: number; firstVisitXp: number }): string {
+export function xpLine(customerName: string, xp: ReturnType<typeof xpPreview>): string {
   const who = shortName(customerName);
   if (xp.total === 0) return `No more XP for ${who} here today.`;
   const bonus = xp.firstVisitXp ? `, including ${xp.firstVisitXp} for a first visit` : '';
-  return `+${xp.total} XP for ${who}${bonus}.`;
+  const cap = xp.capped ? ', 3 drinks a day count' : '';
+  return `+${xp.total} XP for ${who}${bonus}${cap}.`;
+}
+
+/** The pink bar over the stepper: "Reward ready: 1 standard drink". */
+export function rewardLine(rewards: readonly CardReward[]): string {
+  const item = rewards[0]?.item ?? '';
+  return rewards.length > 1
+    ? `${rewards.length} rewards ready: ${item} each`
+    : `Reward ready: ${item}`;
+}
+
+/** Why a reward was not used, in place of its bar and button (canvas 23). */
+export function redeemProblem(
+  result: Extract<
+    RedeemResult,
+    { status: 'already_redeemed' | 'expired' | 'not_found' | 'not_this_customer' | 'other_brand' }
+  >,
+  now?: Date,
+): string {
+  switch (result.status) {
+    case 'already_redeemed': {
+      const where = result.cafeName ? ` at ${result.cafeName}` : '';
+      return `Reward used on ${formatDay(result.redeemedAt, now)}${where}`;
+    }
+    case 'expired':
+      return `This reward expired on ${formatDay(result.expiresAt, now)}`;
+    default:
+      return 'This reward cannot be used here';
+  }
 }
 
 /** The "Added" row on the punches added screen. */
@@ -188,7 +235,11 @@ export function undoneNotice(customerName: string, punches: number, slots: numbe
 
 // Statuses ------------------------------------------------------------------------------
 
-export type Problem = { title: string; message: string };
+/** Each scan problem has its own icon (canvas 21). */
+export type ProblemKind =
+  'notCaffe' | 'stale' | 'signedOut' | 'used' | 'undone' | 'staff' | 'offline' | 'other';
+
+export type Problem = { kind: ProblemKind; title: string; message: string };
 
 type Refused = PassProblem | Extract<RecordResult, { status: 'staff_here' }>;
 
@@ -198,30 +249,36 @@ export function scanProblem(result: Refused): Problem {
     case 'invalid_pass':
       return {
         format: {
+          kind: 'notCaffe' as const,
           title: 'Not a Caffe code',
           message: 'Ask them to open Check in in the Caffe app and show that code.',
         },
         device: {
+          kind: 'signedOut' as const,
           title: 'Signed out of Caffe',
           message: 'Ask them to sign in again on their phone, then show the new code.',
         },
         code: {
+          kind: 'stale' as const,
           title: 'That code is out of date',
           message: 'Ask them to show the code on their screen now. A screenshot does not work.',
         },
       }[result.reason];
     case 'code_used':
       return {
+        kind: 'used',
         title: 'Code already used',
-        message: 'This code was used at another café. Ask for the next code.',
+        message: 'It was used at another café. Ask them for the next code.',
       };
     case 'undone':
       return {
+        kind: 'undone',
         title: 'That punch was undone',
-        message: 'This code was for a visit that was undone. Ask for the next code.',
+        message: 'Ask them for the next code.',
       };
     case 'staff_here':
       return {
+        kind: 'staff',
         title: 'They work here',
         message: 'Staff cannot earn punches or XP where they work. Nothing was added.',
       };
@@ -230,15 +287,26 @@ export function scanProblem(result: Refused): Problem {
 
 export function connectionProblem(kind: string): Problem {
   return kind === 'network'
-    ? { title: 'No connection', message: counterCopy.network }
-    : { title: 'Something went wrong', message: counterCopy.other };
+    ? {
+        kind: 'offline',
+        title: 'No connection',
+        message: 'Nothing was added. Check the connection, then try again.',
+      }
+    : { kind: 'other', title: 'Something went wrong', message: 'Nothing was added. Try again.' };
 }
 
-/** Under the Add button when recording did not reach the server. The retry is safe. */
-export function addFailed(kind: string): string {
-  const what = kind === 'network' ? 'Could not reach Caffe.' : 'Something went wrong.';
-  return `${what} Tap Add again. The same code is never counted twice.`;
-}
+const whatFailed = (kind: string) =>
+  kind === 'network' ? 'Could not reach Caffe.' : 'Something went wrong.';
+
+/** When recording did not reach the server. The retry is safe. */
+export const addFailed = (kind: string) =>
+  `${whatFailed(kind)} Tap Add again. The same code is never counted twice.`;
+
+export const redeemFailed = (kind: string) =>
+  `${whatFailed(kind)} Tap Redeem again. A reward is never used twice.`;
+
+export const inviteFailed = (kind: string) =>
+  `${whatFailed(kind)} Tap Send invite again. Nobody is added twice.`;
 
 export function tooManyDrinks(maxDrinks: number): string {
   return `This café allows up to ${maxDrinks} drinks per scan. Check the number and add again.`;
@@ -254,3 +322,49 @@ export const undoRefusalCopy: Record<UndoRefusal, string> = {
 };
 
 export const repeatNotice = 'This code was already recorded. Nothing was added twice.';
+
+// Add a customer by number (canvas 14 and 24) ---------------------------------------------
+
+/** The fewest slots a card can have. With fewer drinks than this, a new card cannot fill. */
+const FEWEST_SLOTS = 6;
+
+/** Under the stepper, before the server has said anything about the card. */
+export const newCardLine = (drinks: number) =>
+  drinks < FEWEST_SLOTS
+    ? `Their card starts with ${punchCount(drinks)}.`
+    : `Adds ${punchCount(drinks)}. Each full card becomes a reward.`;
+
+/** The card under "Customer added": "Grove Coffee card 2 of 6". */
+export function addedCardLine(card: CardState): string {
+  const { have } = cardCups(card);
+  return `${card.brandName} card ${have} of ${card.slots}`;
+}
+
+/** What the customer now has. Never whose number it is: the server does not say. */
+export function customerAddedLine({ visit, phone, inviteSent }: Added): string {
+  const { card } = visit;
+  const ready = `${card.rewards.length} ${card.rewards.length === 1 ? 'reward' : 'rewards'} ready`;
+  const has = showsFull(card)
+    ? `is full, with ${ready}`
+    : `has ${punchCount(card.punches)}${card.rewards.length ? ` and ${ready}` : ''}`;
+  const line = `Their ${card.brandName} card ${has}.`;
+  return inviteSent ? `${line} A link is on its way to ${phone}.` : line;
+}
+
+/** Why a number was not added (canvas 24). */
+export const notAddedCopy = (status: 'has_app' | 'staff_here', cafeName: string) =>
+  status === 'has_app'
+    ? {
+        title: 'Already on Caffe',
+        message: 'This number already uses Caffe. Scan their check-in code instead.',
+      }
+    : {
+        title: `Works at ${cafeName}`,
+        message: `This number belongs to staff at ${cafeName}. Staff cannot earn punches here.`,
+      };
+
+/** True when the message failed, and when this number was sent today's already. */
+export const noInviteLine =
+  'No new message went out. Ask them to download Caffe and sign in with this number.';
+
+export const undoneAdd = 'That visit was undone. Tap Send invite to add it again.';

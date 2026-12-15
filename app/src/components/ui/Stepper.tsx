@@ -11,6 +11,7 @@ import {
   space,
   tapTarget,
 } from '../../theme';
+import { haptics } from '../../lib/haptics';
 import { focusRingStyle, useFocusRing } from './focus';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -55,6 +56,10 @@ export function Stepper({
   const shown = clamp(value);
   const atMin = shown <= min;
   const atMax = shown >= max;
+  const step = (by: 1 | -1) => {
+    haptics.light();
+    onChange(clamp(shown + by));
+  };
 
   return (
     <View testID={testID} style={styles.box}>
@@ -63,7 +68,7 @@ export function Stepper({
         label={decreaseLabel}
         disabled={atMin}
         large={size === 'large'}
-        onPress={() => onChange(clamp(shown - 1))}
+        onPress={() => step(-1)}
         testID={testID ? `${testID}-less` : undefined}
       />
       {/* The number is also the adjustable control for screen readers: swipe up or down. */}
@@ -76,8 +81,8 @@ export function Stepper({
         accessibilityValue={{ min, max, now: shown, text: String(shown) }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'increment' && !atMax) onChange(clamp(shown + 1));
-          if (e.nativeEvent.actionName === 'decrement' && !atMin) onChange(clamp(shown - 1));
+          if (e.nativeEvent.actionName === 'increment' && !atMax) step(1);
+          if (e.nativeEvent.actionName === 'decrement' && !atMin) step(-1);
         }}
         accessibilityLiveRegion="polite"
         style={styles.value}
@@ -90,7 +95,7 @@ export function Stepper({
         label={increaseLabel}
         disabled={atMax}
         large={size === 'large'}
-        onPress={() => onChange(clamp(shown + 1))}
+        onPress={() => step(1)}
         testID={testID ? `${testID}-more` : undefined}
       />
     </View>
