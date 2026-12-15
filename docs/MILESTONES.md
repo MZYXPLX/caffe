@@ -14,7 +14,7 @@ Weeks count from the start of M0. Overlapping milestones (for example the pilot 
   *Exit: a barista and a customer sign in on two phones.*
 - [x] **M3 Loyalty backend** (done 13 Dec 2026) (weeks 4 to 5): visits, ledgers, cards, rewards, XP, and the scan, visit, redeem, undo and add-customer endpoints, all transactional and idempotent.
   *Exit: tests cover every punch, reward and undo rule; repeat scans never double count.*
-- [ ] **M4 Staff mode** (weeks 5 to 6): scanner, scan result with stepper, redeem, add customer, undo with confirmation. Step 1 is built ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)); the rest is built in S2, connected to the server as it goes, since that server work is done.
+- [ ] **M4 Staff mode** (weeks 5 to 6): scanner, scan result with stepper, redeem, add customer, undo with confirmation. Built and merged with S2, 15 Dec 2026 ([PR #22](https://github.com/MZYXPLX/caffe/pull/22)), connected to the server; its exit check is part of S5 (D63).
   *Exit: scan to done takes two taps on a mid-range Android phone.*
 ### Screens first (D51)
 
