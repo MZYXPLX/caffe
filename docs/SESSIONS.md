@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 15 Dec 2026 · Claude Code · worker (S2, part B, the counter phone)
+Changed: Branch `s2-staff-screens`, PR #22. Boards 18 to 20 and 11b's counter row, on the simulated world and the test server through one interface (`app/src/lib/counterSource.ts`); production only ever gets the server. The world has a new part, `counter` (phones, PINs, wrong tries and blocks, shifts, the owner signed in there), with the server's rules in `sim/rules/counter.ts`. Grove's staff are Hina Saleem (owner), Bilal Ahmed and Sana Javed. `/preview` plays the counter of five cafés beside the customers, lists the PINs and has a "Staff and counter" section with 13 boards; a "Preview" bar under the counter's screens leads back (dev and staging). The shift and the 10-minute lock live above the screens (`lib/counterShift.ts`), so switching sides keeps a shift. Lint, typecheck and 824 Jest tests pass; the web build was checked at 360 wide. No preview update yet.
+Decided: The PM's answers to the five questions; canvas differences for S5 are listed in the pull request.
+Next: The PM checks part B. Then part C, the staff screens (boards 12 to 15 and 21 to 24), with the marked simulated scan, and one preview update at its end. Not checked on a phone, at the largest font or against the live test server (tests use a stand-in). The world on the phone starts again once after the update. Stopped after the commit adding this entry.
+
 ## 15 Dec 2026 · Claude Code · worker (S2, part A)
 Changed: Branch `s2-staff-screens`, cut from `m4-staff-mode` at `b16982b`, with `origin/main` merged in (S0, S1, the simulated world). Package files are main's; `jest.setup.js` keeps both the camera and the updates stand-ins. No screen changed. Lint, typecheck and 760 Jest tests pass.
 Decided: Nothing. The plan and the open questions, each with a suggested answer, are in the draft pull request, which replaces PR #11.

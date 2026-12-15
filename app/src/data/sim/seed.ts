@@ -9,15 +9,16 @@ import {
   CITY_CAFES,
   EVENT_PLANS,
   fieldXp,
+  HINA,
   HIRA,
   HIRA_ADDED_MINUTES_AGO,
   MARGIN_NOTES_EVENT,
-  NADIA,
   PAST_VISITS,
   PEOPLE,
   type EventSet,
 } from '../invented';
 import { registerDevice, signInAs } from './rules/auth';
+import { startCounter } from './rules/counter';
 import { cardInviteText, dueNotices, sendMessage, sendPush } from './rules/inbox';
 import {
   recordVisitCore,
@@ -122,7 +123,7 @@ export function seedWorld(
     seq: 0,
   };
   auth = registerDevice(auth, AYESHA.id, earliest, inventedDevice(1, AYESHA.id)).auth;
-  auth = registerDevice(auth, NADIA.id, earliest, inventedDevice(3, NADIA.id)).auth;
+  auth = registerDevice(auth, HINA.id, earliest, inventedDevice(3, HINA.id)).auth;
   const people = (): People => ({ accounts: auth.accounts, devices: auth.devices });
 
   // Ayesha's cards, visit by visit.
@@ -238,13 +239,15 @@ export function seedWorld(
   return {
     settings: {
       services,
-      playAs: { side: 'customer' },
+      side: 'customer',
       counter: { scanDrinks: 1, redeem: true },
     },
     clock: { offsetMs },
     // At Grove, as Home's board has it (canvas 2), so Check in works from the start.
     place: { location: AT_GROVE, lastOn: AT_GROVE },
     auth,
+    // No phone is a café's counter yet: an owner sets one up, or the preview page does.
+    counter: startCounter(start),
     loyalty,
     inbox,
     catalogue,

@@ -120,11 +120,13 @@ export const simSource: DataSource = {
         const visit = fresh && checkInVisitOf(now, fresh, worldNow(now));
         if (visit) onScan(visit);
       });
-      // The simulated barista scans, unless the preview page says nobody does (canvas 7a). A code
-      // that was used already adds nothing, so they wait for the next one while the pass shows.
+      // The simulated barista scans, unless the preview page says nobody does (canvas 7a) or the
+      // owner is at the counter themselves. A code that was used already adds nothing, so they
+      // wait for the next one while the pass shows.
       const scan = async () => {
-        const drinks = currentWorld()?.settings.counter.scanDrinks ?? 0;
-        if (drinks <= 0) return;
+        const settings = currentWorld()?.settings;
+        const drinks = settings?.counter.scanDrinks ?? 0;
+        if (drinks <= 0 || settings?.side !== 'customer') return;
         const result = await counterScanPass(cafeId, drinks);
         const now = currentWorld();
         if (stopped || !now || !result || !codeWasUsed(result)) return;
@@ -149,7 +151,10 @@ export const simSource: DataSource = {
 
   watchRedeem(cafeId, rewardId) {
     return later(() => {
-      if (currentWorld()?.settings.counter.redeem) void counterRedeem(cafeId, rewardId);
+      const settings = currentWorld()?.settings;
+      if (settings?.counter.redeem && settings.side === 'customer') {
+        void counterRedeem(cafeId, rewardId);
+      }
     });
   },
 

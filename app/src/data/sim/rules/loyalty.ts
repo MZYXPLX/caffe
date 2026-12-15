@@ -73,7 +73,7 @@ function cafeOf(cafeId: string) {
 /** private.live_shift: the staff member must work at the shift's café. */
 function liveShift(shift: Shift): { brand: BrandTerms; city: string } {
   const staff = STAFF.find((s) => s.id === shift.staffId);
-  if (!staff || staff.cafeId !== shift.cafeId) {
+  if (!staff || staff.left || staff.cafeId !== shift.cafeId) {
     throw new LoyaltyError('CF003', 'This shift has ended. Unlock the counter again.');
   }
   return { brand: brandOfCafe(shift.cafeId), city: cafeOf(shift.cafeId).city };
@@ -131,7 +131,7 @@ export function customerName(people: People, userId: string): string {
 
 /** private.is_brand_staff: staff of any café of the brand, by their own account. */
 export function isBrandStaff(userId: string, brand: BrandTerms): boolean {
-  return STAFF.some((s) => s.userId === userId && brand.cafeIds.includes(s.cafeId));
+  return STAFF.some((s) => s.userId === userId && !s.left && brand.cafeIds.includes(s.cafeId));
 }
 
 export function cardOf(loyalty: LoyaltyPart, userId: string, brandId: string): SimCard | undefined {

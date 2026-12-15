@@ -1,12 +1,14 @@
-// The simulated counter (D63): until S2 draws the barista's screens, a barista at the café scans
-// the customer's pass, redeems a reward that shows, undoes the last visit and adds a customer by
-// number, through the simulated loyalty server. What the customer would be sent follows: pushes,
-// and a WhatsApp invite with its link. A refusal leaves a note from the counter on the banner.
-import { counterStaffAt, STAFF } from '../invented';
+// The simulated barista (D63): while a customer is played, a barista at the café scans the pass,
+// redeems a reward that shows, undoes the last visit and adds a customer by number, through the
+// simulated loyalty server. What the customer would be sent follows: pushes, and a WhatsApp invite
+// with its link. A refusal leaves a note from the counter on the banner. While the counter phone
+// is played, the owner is the barista (counterPhone.ts) and this one stays out of the way.
+import { counterStaffAt } from '../invented';
 import { createAccount } from './rules/auth';
 import {
   cardInviteText,
   counterNote,
+  markNewPushes,
   redeemedPush,
   sendMessage,
   undonePush,
@@ -34,18 +36,13 @@ import type { InboxPart, JsonObject, LoyaltyPart, World } from './types';
 /** How long the simulated barista takes to scan once a code shows, so the code shows first. */
 export const COUNTER_DELAY_MS = 2500;
 
-/** Who is at a café's counter: the staff member played, if they work there; else its barista. */
-export function shiftAt(world: World, cafeId: string): Shift | null {
-  const play = world.settings.playAs;
-  if (play.side === 'staff') {
-    const played = STAFF.find((s) => s.id === play.staffId);
-    if (played?.cafeId === cafeId) return { cafeId, staffId: played.id };
-  }
+/** The simulated barista's shift at a café. */
+export function shiftAt(cafeId: string): Shift | null {
   const barista = counterStaffAt(cafeId);
   return barista ? { cafeId, staffId: barista.id } : null;
 }
 
-const peopleOf = (world: World): People => ({
+export const peopleOf = (world: World): People => ({
   accounts: world.auth.accounts,
   devices: world.auth.devices,
 });
@@ -61,7 +58,7 @@ function passOnScreen(world: World, now: number): string | null {
 
 const cafeName = (cafeId: string) => cafeById(cafeId)?.name ?? 'the café';
 
-/** What the counter says when the server refuses: the barista's words, until S2 shows them. */
+/** What the simulated barista says when the server refuses. */
 export function refusalText(result: JsonObject): string {
   switch (result.status) {
     case 'invalid_pass':
@@ -121,10 +118,89 @@ export const untilNextCode = (now: number): number =>
 const noteAt = (inbox: InboxPart, cafeId: string, text: string, now: number) =>
   counterNote(inbox, `${cafeName(cafeId)} counter: ${text}`, now);
 
+/** What a counter function did: the parts it changed, and its answer. */
+export type CounterAct = { patch: Pick<World, 'loyalty' | 'inbox'>; result: JsonObject };
+
+/** staff_record_visit, and the pushes its customer is sent. Throws as the server raises. */
+export function recordAt(
+  world: World,
+  shift: Shift,
+  payload: string,
+  drinks: number,
+  now: number,
+): CounterAct {
+  const people = peopleOf(world);
+  const { loyalty, result } = staffRecordVisit(world.loyalty, people, shift, payload, drinks, now);
+  const visit =
+    result.status === 'recorded' && !result.repeat
+      ? loyalty.visits.find((v) => v.id === result.visit_id)
+      : undefined;
+  const punches = visit ? (cardOf(loyalty, visit.userId, visit.brandId)?.punches ?? 0) : 0;
+  const inbox = visit ? visitPushes(world.inbox, visit, punches, now) : world.inbox;
+  return { patch: { loyalty, inbox }, result };
+}
+
+/** staff_redeem_reward, and the push its customer is sent. */
+export function redeemAt(
+  world: World,
+  shift: Shift,
+  payload: string,
+  rewardId: string,
+  now: number,
+): CounterAct {
+  const people = peopleOf(world);
+  const { loyalty, result } = staffRedeemReward(
+    world.loyalty,
+    people,
+    shift,
+    payload,
+    rewardId,
+    now,
+  );
+  const reward =
+    result.status === 'redeemed' ? loyalty.rewards.find((r) => r.id === rewardId) : undefined;
+  const punches = reward ? (cardOf(loyalty, reward.userId, reward.brandId)?.punches ?? 0) : 0;
+  const inbox = reward
+    ? redeemedPush(world.inbox, { ...reward, cafeId: shift.cafeId }, punches, now)
+    : world.inbox;
+  return { patch: { loyalty, inbox }, result };
+}
+
+/** staff_undo_visit, and the push its customer is sent. */
+export function undoAt(world: World, shift: Shift, visitId: string, now: number): CounterAct {
+  const people = peopleOf(world);
+  const { loyalty, result } = staffUndoVisit(world.loyalty, people, shift, visitId, now);
+  const visit =
+    result.status === 'undone' ? loyalty.visits.find((v) => v.id === visitId) : undefined;
+  const inbox = visit ? undonePush(world.inbox, visit, now) : world.inbox;
+  return { patch: { loyalty, inbox }, result };
+}
+
 /** A server error as a refusal: a shift that has ended, or input the server turns away. */
 function asRefusal(error: unknown): JsonObject {
   if (error instanceof LoyaltyError) return { status: 'error', code: error.code };
   throw error;
+}
+
+/** The simulated barista does one thing, and says on the banner why when it was refused. */
+function tryAct(
+  world: World,
+  cafeId: string,
+  done: 'recorded' | 'redeemed' | 'undone',
+  now: number,
+  act: () => CounterAct,
+): CounterAct {
+  let acted: CounterAct;
+  try {
+    acted = act();
+  } catch (error) {
+    acted = { patch: { loyalty: world.loyalty, inbox: world.inbox }, result: asRefusal(error) };
+  }
+  const { patch, result } = acted;
+  if (result.status === done && result.repeat !== true) return acted;
+  const why =
+    result.status === done ? 'This code was used. Waiting for the next code.' : refusalText(result);
+  return { patch: { ...patch, inbox: noteAt(patch.inbox, cafeId, why, now) }, result };
 }
 
 /**
@@ -134,40 +210,14 @@ function asRefusal(error: unknown): JsonObject {
 export function counterScanPass(cafeId: string, drinks: number): Promise<JsonObject | null> {
   return actOnWorld((world) => {
     const now = worldNow(world);
-    const shift = shiftAt(world, cafeId);
+    const shift = shiftAt(cafeId);
     const pass = passOnScreen(world, now);
     if (!shift || !pass) return { patch: null, result: null };
-    let loyalty: LoyaltyPart = world.loyalty;
-    let result: JsonObject;
-    try {
-      ({ loyalty, result } = staffRecordVisit(
-        world.loyalty,
-        peopleOf(world),
-        shift,
-        pass,
-        drinks,
-        now,
-      ));
-    } catch (error) {
-      result = asRefusal(error);
-    }
-    let inbox = world.inbox;
-    if (result.status === 'recorded' && result.repeat) {
-      inbox = noteAt(inbox, cafeId, 'This code was used. Waiting for the next code.', now);
-    } else if (result.status === 'recorded') {
-      const visit = loyalty.visits.find((v) => v.id === result.visit_id);
-      if (visit) {
-        const punches = cardOf(loyalty, visit.userId, visit.brandId)?.punches ?? 0;
-        inbox = visitPushes(inbox, visit, punches, now);
-        inbox = {
-          ...inbox,
-          pushes: inbox.pushes.map((p) => (p.bannered ? p : { ...p, bannered: true })),
-        };
-      }
-    } else {
-      inbox = noteAt(inbox, cafeId, refusalText(result), now);
-    }
-    return { patch: { loyalty, inbox }, result };
+    const { patch, result } = tryAct(world, cafeId, 'recorded', now, () =>
+      recordAt(world, shift, pass, drinks, now),
+    );
+    const inbox = markNewPushes(world.inbox, patch.inbox, { bannered: true });
+    return { patch: { ...patch, inbox }, result };
   });
 }
 
@@ -175,32 +225,12 @@ export function counterScanPass(cafeId: string, drinks: number): Promise<JsonObj
 export function counterRedeem(cafeId: string, rewardId: string): Promise<JsonObject | null> {
   return actOnWorld((world) => {
     const now = worldNow(world);
-    const shift = shiftAt(world, cafeId);
+    const shift = shiftAt(cafeId);
     const pass = passOnScreen(world, now);
     if (!shift || !pass) return { patch: null, result: null };
-    let loyalty: LoyaltyPart = world.loyalty;
-    let result: JsonObject;
-    try {
-      ({ loyalty, result } = staffRedeemReward(
-        world.loyalty,
-        peopleOf(world),
-        shift,
-        pass,
-        rewardId,
-        now,
-      ));
-    } catch (error) {
-      result = asRefusal(error);
-    }
-    let inbox = world.inbox;
-    const reward = loyalty.rewards.find((r) => r.id === rewardId);
-    if (result.status === 'redeemed' && reward) {
-      const punches = cardOf(loyalty, reward.userId, reward.brandId)?.punches ?? 0;
-      inbox = redeemedPush(inbox, { ...reward, cafeId }, punches, now);
-    } else {
-      inbox = noteAt(inbox, cafeId, refusalText(result), now);
-    }
-    return { patch: { loyalty, inbox }, result };
+    return tryAct(world, cafeId, 'redeemed', now, () =>
+      redeemAt(world, shift, pass, rewardId, now),
+    );
   });
 }
 
@@ -209,20 +239,9 @@ export function counterUndoLast(): Promise<JsonObject | null> {
   return actOnWorld((world) => {
     const now = worldNow(world);
     const visit = [...world.loyalty.visits].reverse().find((v) => v.undoneAt === null);
-    const shift = visit ? shiftAt(world, visit.cafeId) : null;
+    const shift = visit ? shiftAt(visit.cafeId) : null;
     if (!visit || !shift) return { patch: null, result: null };
-    let loyalty: LoyaltyPart = world.loyalty;
-    let result: JsonObject;
-    try {
-      ({ loyalty, result } = staffUndoVisit(world.loyalty, peopleOf(world), shift, visit.id, now));
-    } catch (error) {
-      result = asRefusal(error);
-    }
-    const inbox =
-      result.status === 'undone'
-        ? undonePush(world.inbox, visit, now)
-        : noteAt(world.inbox, visit.cafeId, refusalText(result), now);
-    return { patch: { loyalty, inbox }, result };
+    return tryAct(world, visit.cafeId, 'undone', now, () => undoAt(world, shift, visit.id, now));
   });
 }
 
@@ -239,7 +258,7 @@ export function counterAddCustomer(
 ): Promise<JsonObject | null> {
   return actOnWorld((world) => {
     const now = worldNow(world);
-    const shift = shiftAt(world, cafeId);
+    const shift = shiftAt(cafeId);
     if (!shift) return { patch: null, result: null };
     const requestId = `add-${now}-${++addSeq}`;
     let auth = world.auth;

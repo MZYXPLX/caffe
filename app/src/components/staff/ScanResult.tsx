@@ -2,8 +2,8 @@
 // order previewed on it, the drinks stepper and one button that adds the punches. Scan to done
 // is two taps: the scan, then Add.
 import { X } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -17,6 +17,7 @@ import {
 } from '../../lib/staffCopy';
 import type { ScanOk } from '../../lib/staffVisits';
 import { borderWidth, circle, colors, screenGutter, space } from '../../theme';
+import { useCounterBack } from '../counter/useCounterBack';
 import { ErrorLine } from '../ErrorLine';
 import { Body, Button, Card, Heading, Stepper, Text } from '../ui';
 import { PunchCells } from './PunchCells';
@@ -48,11 +49,7 @@ export function ScanResult({ cafeName, onActivity, scan, onAdd, onCancel }: Scan
   const xp = xpPreview(drinks, scan.xpDrinksLeft, scan.firstVisit);
 
   // Once Add is sent it cannot be taken back here, so Back waits too.
-  useEffect(() => {
-    if (!adding) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
-    return () => subscription.remove();
-  }, [adding]);
+  useCounterBack(adding ? () => {} : null);
 
   async function add() {
     if (busy.current) return;

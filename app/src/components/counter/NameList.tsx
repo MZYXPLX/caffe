@@ -1,0 +1,251 @@
+// The locked counter phone (canvas 19a and 19c): the café's staff, owner first, and why the phone
+// is back here when a shift ended or nobody used it.
+import { Check, ChevronRight, Users } from 'lucide-react-native';
+import { useEffect } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+
+import { counterCopy, type CounterStaffMember } from '../../lib/counter';
+import type { ShiftNotice } from '../../lib/counterShift';
+import { easing, timeTo } from '../../lib/motion';
+import {
+  borderWidth,
+  colors,
+  duration,
+  press,
+  PRESSED_SCALE,
+  radii,
+  space,
+  tapTarget,
+} from '../../theme';
+import { ErrorLine } from '../ErrorLine';
+import { Body, Button, Heading, Icon, Text } from '../ui';
+import { focusRingStyle, useFocusRing } from '../ui/focus';
+import { CounterPage } from './CounterPage';
+import { InitialsCircle } from './InitialsCircle';
+
+export type StaffList =
+  { status: 'loading' } | { status: 'ready'; staff: CounterStaffMember[] } | { status: 'error' };
+
+/** "Shift ended." is read in a moment, and then it goes (canvas 19c, "notice fades"). */
+export const ENDED_NOTICE_MS = 3000;
+
+const NOTICE: Record<ShiftNotice, string> = {
+  ended: counterCopy.shiftEnded,
+  idle: counterCopy.idle,
+  notStaff: counterCopy.notStaff,
+};
+
+export function NameList({
+  cafeName,
+  list,
+  notice,
+  onActivity,
+  onPick,
+  onRetry,
+  onTurnOff,
+}: {
+  cafeName: string;
+  list: StaffList;
+  notice: ShiftNotice | null;
+  onActivity: () => void;
+  onPick: (member: CounterStaffMember) => void;
+  onRetry: () => void;
+  onTurnOff: () => void;
+}) {
+  return (
+    <CounterPage
+      testID="counter"
+      cafeName={cafeName}
+      onActivity={onActivity}
+      top={space[6]}
+      footer={
+        <>
+          {notice ? <Notice key={notice} notice={notice} /> : null}
+          <TurnOffLink onPress={onTurnOff} />
+        </>
+      }
+    >
+      <Heading testID="counter-names">Tap your name</Heading>
+      {list.status === 'loading' ? (
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.text} accessibilityLabel="Loading the staff list" />
+        </View>
+      ) : list.status === 'error' ? (
+        <View style={styles.error}>
+          <ErrorLine text="Could not load the staff list. Check the connection and try again." />
+          <Button variant="secondary" label="Try again" onPress={onRetry} />
+        </View>
+      ) : list.staff.length === 0 ? (
+        <View style={[styles.card, styles.empty]}>
+          <Icon icon={Users} color="textMuted" />
+          <Body style={styles.name}>
+            No staff yet. The Caffe team adds staff and sets their PINs.
+          </Body>
+        </View>
+      ) : (
+        <View style={styles.card}>
+          {list.staff.map((member, i) => (
+            <NameRow
+              key={member.id}
+              member={member}
+              last={i === list.staff.length - 1}
+              onPress={() => onPick(member)}
+            />
+          ))}
+        </View>
+      )}
+    </CounterPage>
+  );
+}
+
+function NameRow({
+  member,
+  last,
+  onPress,
+}: {
+  member: CounterStaffMember;
+  last: boolean;
+  onPress: () => void;
+}) {
+  const { focused, focusHandlers } = useFocusRing();
+  const owner = member.role === 'owner';
+  return (
+    <Pressable
+      testID={`counter-name-${member.id}`}
+      accessibilityRole="button"
+      accessibilityLabel={owner ? `${member.displayName}, owner` : member.displayName}
+      onPress={onPress}
+      {...focusHandlers}
+      style={({ pressed }) => [
+        styles.row,
+        last ? null : styles.divider,
+        pressed ? styles.pressed : null,
+        focused ? focusRingStyle() : null,
+      ]}
+    >
+      <InitialsCircle name={member.displayName} size={44} />
+      <Text weight="semibold" style={styles.name}>
+        {member.displayName}
+      </Text>
+      {owner ? (
+        <View style={styles.chip}>
+          <Text variant="label" weight="semibold" color="textMuted">
+            Owner
+          </Text>
+        </View>
+      ) : null}
+      <Icon icon={ChevronRight} size="inline" color="textMuted" />
+    </Pressable>
+  );
+}
+
+function Notice({ notice }: { notice: ShiftNotice }) {
+  const shown = useSharedValue(1);
+  const fades = notice === 'ended';
+  useEffect(() => {
+    if (fades) shown.set(timeTo(0, duration.fast, easing.in, ENDED_NOTICE_MS));
+  }, [fades, shown]);
+  const look = useAnimatedStyle(() => ({ opacity: shown.value }));
+  return (
+    <Animated.View style={[styles.notice, look]}>
+      {fades ? <Icon icon={Check} size="detail" color="textMuted" /> : null}
+      <Body
+        small
+        color="textMuted"
+        accessibilityLiveRegion="polite"
+        style={styles.noticeText}
+        testID="counter-notice"
+      >
+        {NOTICE[notice]}
+      </Body>
+    </Animated.View>
+  );
+}
+
+function TurnOffLink({ onPress }: { onPress: () => void }) {
+  const { focused, focusHandlers } = useFocusRing();
+  return (
+    <Pressable
+      testID="counter-turn-off"
+      accessibilityRole="button"
+      onPress={onPress}
+      {...focusHandlers}
+      style={({ pressed }) => [
+        styles.link,
+        pressed ? styles.pressed : null,
+        focused ? focusRingStyle() : null,
+      ]}
+    >
+      <Text weight="semibold" style={styles.linkText}>
+        Turn off counter mode
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: {
+    paddingVertical: space[8],
+    alignItems: 'center',
+  },
+  error: {
+    gap: space[4],
+  },
+  card: {
+    paddingHorizontal: space[4],
+    backgroundColor: colors.surface,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    borderRadius: radii.card,
+  },
+  empty: {
+    flexDirection: 'row',
+    gap: space[3],
+    padding: space[5],
+  },
+  row: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: space[2],
+  },
+  divider: {
+    borderBottomWidth: borderWidth.hairline,
+    borderBottomColor: colors.line,
+  },
+  pressed: {
+    opacity: press.opacity,
+    transform: [{ scale: PRESSED_SCALE }],
+  },
+  name: {
+    flex: 1,
+  },
+  chip: {
+    paddingVertical: space[1],
+    paddingHorizontal: 10,
+    borderRadius: radii.chip,
+    backgroundColor: colors.surfaceInner,
+  },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+  },
+  noticeText: {
+    flexShrink: 1,
+    textAlign: 'center',
+  },
+  link: {
+    minHeight: tapTarget.staff,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.button,
+  },
+  linkText: {
+    textAlign: 'center',
+    textDecorationLine: 'underline',
+  },
+});

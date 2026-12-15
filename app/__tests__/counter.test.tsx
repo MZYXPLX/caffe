@@ -14,21 +14,26 @@ import { AppState, StyleSheet, Text } from 'react-native';
 import CounterScreen from '../src/app/counter';
 import CounterSetupScreen from '../src/app/counter-setup';
 import ProfileScreen from '../src/app/profile';
-import { nextPin, PinPad } from '../src/components/PinPad';
+import { nextPin, PinDots, PinPad } from '../src/components/PinPad';
 import { AuthProvider } from '../src/lib/auth';
 import {
+  blockEnds,
   counterCopy,
   getCounterConfig,
   saveCounterConfig,
   type CounterConfig,
 } from '../src/lib/counter';
+import { getAppEnv } from '../src/lib/appEnv';
 import {
   CounterGate,
   CounterProvider,
   counterRedirect,
+  previewBarShows,
   useCounter,
   type CounterMode,
 } from '../src/lib/counterMode';
+import { SHIFT_MS } from '../src/lib/counterShift';
+import { haptics } from '../src/lib/haptics';
 import { COUNTER_IDLE_MS, useIdleLock } from '../src/lib/useIdleLock';
 import {
   fakeSession,
@@ -46,6 +51,9 @@ const mockRouter = {
   canDismiss: jest.fn(() => false),
   canGoBack: jest.fn(() => true),
 };
+jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
+const mockEnv = jest.mocked(getAppEnv);
+
 let mockPathname = '/';
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
@@ -83,6 +91,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   secureStoreReset();
   mockPathname = '/';
+  mockEnv.mockReturnValue('staging');
 });
 
 afterEach(() => {
@@ -138,25 +147,20 @@ describe('PIN pad', () => {
     const [value, setValue] = useState('');
     return (
       <>
-        <PinPad
-          testID="pin-pad"
-          label="PIN for Bilal"
-          value={value}
-          onChange={setValue}
-          disabled={disabled}
-        />
+        <PinDots testID="pin-pad-dots" label="PIN for Bilal" value={value} />
+        <PinPad testID="pin-pad" value={value} onChange={setValue} disabled={disabled} />
         <Text testID="value">{value}</Text>
       </>
     );
   }
 
-  it('fills the boxes as keys are pressed, never showing the digits', async () => {
+  it('fills the dots as keys are pressed, never showing the digits', async () => {
     await render(<Controlled />);
     await fireEvent.press(screen.getByTestId('pin-pad-4'));
     await fireEvent.press(screen.getByTestId('pin-pad-2'));
     expect(screen.getByTestId('value')).toHaveTextContent('42');
     expect(screen.getByLabelText('PIN for Bilal, 2 of 4 digits entered')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('pin-pad-boxes')).queryByText(/\d/)).toBeNull();
+    expect(within(screen.getByTestId('pin-pad-dots')).queryByText(/\d/)).toBeNull();
     await fireEvent.press(screen.getByTestId('pin-pad-delete'));
     expect(screen.getByTestId('value')).toHaveTextContent('4');
   });
@@ -264,7 +268,9 @@ describe('counter mode routing', () => {
     ['/', 'on', '/counter'],
     ['/profile', 'on', '/counter'],
     ['/counter-setup', 'on', '/counter'],
-    ['/gallery', 'on', '/counter'],
+    ['/preview', 'on', null],
+    ['/gallery', 'on', null],
+    ['/previews', 'on', '/counter'],
     ['/counter', 'on', null],
     ['/sign-in', 'on', null],
     ['/sign-in/code', 'on', null],
@@ -272,8 +278,21 @@ describe('counter mode routing', () => {
     ['/counter-setup', 'off', null],
     ['/', 'off', null],
     ['/profile', 'off', null],
+    ['/counter', 'ended', null],
+    ['/', 'ended', null],
   ])('%s in mode %s goes to %s', (pathname, mode, target) => {
     expect(counterRedirect(pathname, mode)).toBe(target);
+  });
+
+  it('refuses the preview page and the gallery in a production build', () => {
+    mockEnv.mockReturnValue('prod');
+    expect(counterRedirect('/preview', 'on')).toBe('/counter');
+    expect(counterRedirect('/gallery', 'on')).toBe('/counter');
+    expect(counterRedirect('/sign-in', 'on')).toBeNull();
+    for (const mode of ['on', 'ended'] as const) {
+      expect(previewBarShows('/counter', mode)).toBe(false);
+      expect(previewBarShows('/sign-in', mode)).toBe(false);
+    }
   });
 
   it('opens the counter screen on launch when the phone is a counter', async () => {
@@ -365,21 +384,109 @@ describe('counter screen', () => {
     expect(fake.rpc).toHaveBeenCalledWith('counter_lock', { p_shift_token: TOKEN });
   });
 
-  it('explains a lockout and a missing PIN', async () => {
+  it('locks the pad while that person is blocked, counts down, and gives it back', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
     const lockedUntil = new Date(Date.now() + 5 * 60_000).toISOString();
-    await renderWithCounter(<CounterScreen />, {
+    const fake = await renderWithCounter(<CounterScreen />, {
       rpcs: counterRpcs([
         { data: [{ status: 'locked', locked_until: lockedUntil, attempts_left: 0 }] },
-        { data: [{ status: 'no_pin' }] },
+        ok,
       ]),
     });
     await fireEvent.press(await screen.findByText('Bilal'));
     await enterPin('0000');
     expect(
-      await screen.findByText(/Too many wrong PINs. Try again in 5 minutes./),
+      await screen.findByText('Too many wrong PINs. Try again in 5 minutes.'),
     ).toBeOnTheScreen();
+    expect(screen.getByTestId('pin-pad-1')).toBeDisabled();
+    const unlocks = () => fake.rpc.mock.calls.filter(([name]) => name === 'counter_unlock').length;
+    await enterPin('1111');
+    expect(unlocks()).toBe(1);
+
+    // It is Bilal's block: Hina's pad works, and coming back to Bilal still shows it.
+    await fireEvent.press(screen.getByTestId('counter-back-to-names'));
+    await fireEvent.press(screen.getByTestId(`counter-name-${HINA}`));
+    expect(screen.getByTestId('pin-pad-1')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('counter-back'));
+    await act(async () => {
+      jest.advanceTimersByTime(2 * 60_000);
+    });
+    await fireEvent.press(screen.getByTestId(`counter-name-${BILAL}`));
+    expect(screen.getByText('Too many wrong PINs. Try again in 3 minutes.')).toBeOnTheScreen();
+
+    await act(async () => {
+      jest.advanceTimersByTime(3 * 60_000 + 1000);
+    });
+    expect(screen.queryByTestId('counter-pin-blocked')).toBeNull();
+    await enterPin('1111');
+    expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
+  });
+
+  it('never shows a block as longer than five minutes, or as nothing, when the clocks differ', () => {
+    const now = Date.parse('2026-12-15T12:00:00Z');
+    const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
+    expect(blockEnds(at(4), now)).toBe(now + 4 * 60_000);
+    expect(blockEnds(at(90), now)).toBe(now + 5 * 60_000);
+    expect(blockEnds(at(-90), now)).toBeGreaterThan(now);
+    expect(blockEnds('', now)).toBeGreaterThan(now);
+  });
+
+  it('says when no PIN is set, with no pad to type on', async () => {
+    await renderWithCounter(<CounterScreen />, {
+      rpcs: counterRpcs([{ data: [{ status: 'no_pin' }] }]),
+    });
+    await fireEvent.press(await screen.findByText('Bilal'));
     await enterPin('0000');
     expect(await screen.findByText(counterCopy.noPin)).toBeOnTheScreen();
+    expect(screen.queryByTestId('pin-pad')).toBeNull();
+    await fireEvent.press(screen.getByTestId('counter-back-to-names'));
+    expect(screen.getByTestId('counter-names')).toBeOnTheScreen();
+  });
+
+  it('gives a warning haptic for a wrong PIN and a block, and none for the right one', async () => {
+    const warning = jest.spyOn(haptics, 'warning').mockImplementation(() => {});
+    const lockedUntil = new Date(Date.now() + 5 * 60_000).toISOString();
+    await renderWithCounter(<CounterScreen />, {
+      rpcs: counterRpcs([
+        { data: [{ status: 'wrong_pin', attempts_left: 1 }] },
+        { data: [{ status: 'locked', locked_until: lockedUntil, attempts_left: 0 }] },
+      ]),
+    });
+    await fireEvent.press(await screen.findByText('Bilal'));
+    await enterPin('0000');
+    expect(await screen.findByText(counterCopy.wrongPin(1))).toBeOnTheScreen();
+    expect(warning).toHaveBeenCalledTimes(1);
+    await enterPin('0000');
+    expect(await screen.findByTestId('counter-pin-blocked')).toBeOnTheScreen();
+    expect(warning).toHaveBeenCalledTimes(2);
+    warning.mockRestore();
+  });
+
+  it('lists owners first, then the order the server gives', async () => {
+    await renderWithCounter(<CounterScreen />, { rpcs: counterRpcs() });
+    await screen.findByText('Bilal');
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.props.testID as string | undefined)
+      .filter((id) => id?.startsWith('counter-name-'));
+    expect(names).toEqual([`counter-name-${HINA}`, `counter-name-${BILAL}`]);
+  });
+
+  it('ends a shift after 12 hours, however recent the last touch', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
+    const fake = await renderWithCounter(<CounterScreen />, { rpcs: counterRpcs([ok]) });
+    await fireEvent.press(await screen.findByText('Bilal'));
+    await enterPin('1111');
+    expect(await screen.findByText(SCAN_HEADING)).toBeOnTheScreen();
+    for (let passed = 0; passed < SHIFT_MS; passed += 5 * 60_000) {
+      expect(screen.getByText(SCAN_HEADING)).toBeOnTheScreen();
+      await fireEvent(screen.getByTestId('counter'), 'touchStart');
+      await act(async () => {
+        jest.advanceTimersByTime(5 * 60_000);
+      });
+    }
+    expect(await screen.findByText(counterCopy.shiftEnded)).toBeOnTheScreen();
+    expect(fake.rpc).toHaveBeenCalledWith('counter_lock', { p_shift_token: TOKEN });
   });
 
   it('goes back to the list when the person was removed from the staff', async () => {
@@ -410,7 +517,20 @@ describe('counter screen', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
   });
 
-  it('lets a signed-in owner turn counter mode off, then signs them out', async () => {
+  it('goes from a phone that was turned off to sign-in, over Home', async () => {
+    await renderWithCounter(
+      <>
+        <CounterScreen />
+        <CounterGate />
+      </>,
+      { rpcs: { counter_staff: () => ({ error: { code: 'CF001', message: 'not a counter' } }) } },
+    );
+    await fireEvent.press(await screen.findByTestId('counter-revoked-continue'));
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
+  });
+
+  it('lets a signed-in owner turn counter mode off, then signs them out and says so', async () => {
     const fake = await renderWithCounter(<CounterScreen />, {
       session: fakeSession(),
       rpcs: {
@@ -420,12 +540,31 @@ describe('counter screen', () => {
       },
     });
     await fireEvent.press(await screen.findByTestId('counter-confirm-turn-off'));
-    await waitFor(() => expect(screen.getByTestId('mode')).toHaveTextContent('off'));
+    expect(await screen.findByText('You turned off counter mode')).toBeOnTheScreen();
     expect(fake.rpc).toHaveBeenCalledWith('revoke_counter_device', {
       p_counter_device_id: CONFIG.deviceId,
     });
     expect(fake.auth.signOut).toHaveBeenCalled();
     expect(await getCounterConfig()).toBeNull();
+    await fireEvent.press(screen.getByTestId('counter-ended-home'));
+    await waitFor(() => expect(screen.getByTestId('mode')).toHaveTextContent('off'));
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('keeps counter mode, and the owner signed in, when turning it off fails', async () => {
+    const fake = await renderWithCounter(<CounterScreen />, {
+      session: fakeSession(),
+      rpcs: {
+        ...counterRpcs(),
+        is_owner_at: () => ({ data: true }),
+        revoke_counter_device: () => ({ error: { code: '', message: 'fetch failed' } }),
+      },
+    });
+    await fireEvent.press(await screen.findByTestId('counter-confirm-turn-off'));
+    expect(await screen.findByText(counterCopy.network)).toBeOnTheScreen();
+    expect(screen.getByTestId('mode')).toHaveTextContent('on');
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+    expect(await getCounterConfig()).toEqual(CONFIG);
   });
 
   it('signs out anyone else who signs in on the counter phone', async () => {
@@ -433,8 +572,8 @@ describe('counter screen', () => {
       session: fakeSession(),
       rpcs: { ...counterRpcs(), is_owner_at: () => ({ data: false }) },
     });
-    expect(await screen.findByText('This account cannot turn off counter mode')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('counter-sign-out'));
+    expect(await screen.findByText('This account cannot turn off counter mode.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('counter-keep'));
     await waitFor(() => expect(fake.auth.signOut).toHaveBeenCalled());
     expect(await screen.findByText('Bilal')).toBeOnTheScreen();
     expect(screen.getByTestId('mode')).toHaveTextContent('on');

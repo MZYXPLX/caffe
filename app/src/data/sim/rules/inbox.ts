@@ -1,11 +1,19 @@
 // What the simulated world sends: WhatsApp messages to numbers (sign-in codes, counter invites),
 // pushes to people (canvas Notifications: punches added, reward ready, and the notice 7 days
-// before a reward expires), and notes from the simulated counter until S2 draws the barista's own
-// screens. Pure: each takes the inbox and returns it with the new item.
+// before a reward expires), and notes from the simulated barista, who has no screens of their own.
+// Pure: each takes the inbox and returns it with the new item.
 import { CITY_CAFES } from '../../invented';
 import { expiryNotice, EXPIRY_NOTICE_DAYS, rewardName } from '../../../lib/wallet';
 import { DAY_MS } from '../time';
-import type { CounterNote, InboxPart, LoyaltyPart, PushKind, SimMessage, SimPush } from '../types';
+import type {
+  CounterNote,
+  InboxPart,
+  LoyaltyPart,
+  PushKind,
+  Side,
+  SimMessage,
+  SimPush,
+} from '../types';
 import { brandById } from './loyalty';
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -18,12 +26,13 @@ function nextId(inbox: InboxPart, prefix: string): [string, InboxPart] {
 
 export function sendMessage(
   inbox: InboxPart,
-  message: Omit<SimMessage, 'id' | 'at' | 'bannered'>,
+  message: Omit<SimMessage, 'id' | 'at' | 'bannered' | 'side'> & { side?: Side },
   now: number,
   bannered = false,
 ): InboxPart {
   const [id, next] = nextId(inbox, 'm');
-  return { ...next, messages: [...next.messages, { ...message, id, at: iso(now), bannered }] };
+  const made: SimMessage = { side: 'customer', ...message, id, at: iso(now), bannered };
+  return { ...next, messages: [...next.messages, made] };
 }
 
 /** Meta's fixed text for the sign-in template (supabase/README.md, caffe_sign_in_code). */
@@ -52,8 +61,20 @@ export function sendPush(inbox: InboxPart, push: PushInput, now: number, bannere
     at: iso(now),
     readAt: null,
     bannered,
+    waits: false,
   };
   return { ...next, pushes: [...next.pushes, made] };
+}
+
+/** Changes only the pushes sent since `before`: to wait for their customer, or to stay quiet. */
+export function markNewPushes(
+  before: InboxPart,
+  after: InboxPart,
+  mark: Partial<Pick<SimPush, 'bannered' | 'waits'>>,
+): InboxPart {
+  const known = new Set(before.pushes.map((p) => p.id));
+  if (after.pushes.every((p) => known.has(p.id))) return after;
+  return { ...after, pushes: after.pushes.map((p) => (known.has(p.id) ? p : { ...p, ...mark })) };
 }
 
 export function counterNote(inbox: InboxPart, text: string, now: number): InboxPart {

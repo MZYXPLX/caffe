@@ -2,7 +2,7 @@
 // pass, record a visit, undo one. Every server status comes back as a typed result; anything
 // that is not one is an 'error' with the counter's error kind (CF003 is 'shiftEnded').
 import { counterErrorKind, type CounterErrorKind } from './counter';
-import type { TypedSupabaseClient } from './supabase';
+import type { CounterSource } from './counterSource';
 
 export type CardState = {
   brandName: string;
@@ -178,26 +178,26 @@ async function call<T>(
 
 /** Reads a scanned pass. Writes nothing. */
 export function scanPass(
-  client: TypedSupabaseClient,
+  source: CounterSource,
   shiftToken: string,
   payload: string,
 ): Promise<ScanResult> {
   return call(
-    () => client.rpc('staff_scan', { p_shift_token: shiftToken, p_payload: payload }),
+    () => source.rpc('staff_scan', { p_shift_token: shiftToken, p_payload: payload }),
     parseScan,
   );
 }
 
 /** Records one visit. The same code a second time returns the first result (`repeat`). */
 export function recordVisit(
-  client: TypedSupabaseClient,
+  source: CounterSource,
   shiftToken: string,
   payload: string,
   drinks: number,
 ): Promise<RecordResult> {
   return call(
     () =>
-      client.rpc('staff_record_visit', {
+      source.rpc('staff_record_visit', {
         p_shift_token: shiftToken,
         p_payload: payload,
         p_drinks: drinks,
@@ -207,12 +207,12 @@ export function recordVisit(
 }
 
 export function undoVisit(
-  client: TypedSupabaseClient,
+  source: CounterSource,
   shiftToken: string,
   visitId: string,
 ): Promise<UndoResult> {
   return call(
-    () => client.rpc('staff_undo_visit', { p_shift_token: shiftToken, p_visit_id: visitId }),
+    () => source.rpc('staff_undo_visit', { p_shift_token: shiftToken, p_visit_id: visitId }),
     parseUndo,
   );
 }

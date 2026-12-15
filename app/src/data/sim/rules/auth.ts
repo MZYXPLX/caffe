@@ -21,6 +21,10 @@ function randomBytes(count: number): Uint8Array {
 
 export const newSecret = () => base32Encode(randomBytes(20));
 
+/** 64 hexadecimal characters, as the server's counter secrets and shift tokens are. */
+export const newToken = () =>
+  [...randomBytes(32)].map((x) => x.toString(16).padStart(2, '0')).join('');
+
 /** A version 4 UUID, as a device id must be for the pass. */
 export function newUuid(): string {
   const b = randomBytes(16);
@@ -92,10 +96,7 @@ export function createAccount(
   return { auth: { ...auth, seq, accounts: [...auth.accounts, account] }, account };
 }
 
-/**
- * Signs in with a code: a new number becomes a new account. The phone is registered, and it is
- * the one the screens read from now on.
- */
+/** Checks a code and uses it up: a new number becomes a new account. Signs no phone in. */
 export function verifyCode(
   auth: AuthPart,
   phone: string,
@@ -115,10 +116,7 @@ export function verifyCode(
   let account = next.accounts.find((a) => a.phone === phone);
   const created = !account;
   if (!account) ({ auth: next, account } = createAccount(next, phone, now));
-  return {
-    auth: signInAs(next, account.id, now),
-    result: { ok: true, userId: account.id, created },
-  };
+  return { auth: next, result: { ok: true, userId: account.id, created } };
 }
 
 /**
@@ -131,15 +129,17 @@ export function signInAs(auth: AuthPart, userId: string, now: number): AuthPart 
   return { ...next, session: { userId, deviceId: device.id } };
 }
 
-/** Signs out of this phone and revokes it: its pass stops working. */
-export function signOut(auth: AuthPart, now: number): AuthPart {
-  const session = auth.session;
-  if (!session) return auth;
+/** Revokes a phone, as revoke_device does: its pass stops working. */
+export function revokeDevice(auth: AuthPart, deviceId: string, now: number): AuthPart {
   return {
     ...auth,
-    session: null,
     devices: auth.devices.map((d) =>
-      d.id === session.deviceId && d.revokedAt === null ? { ...d, revokedAt: iso(now) } : d,
+      d.id === deviceId && d.revokedAt === null ? { ...d, revokedAt: iso(now) } : d,
     ),
   };
+}
+
+/** Signs out of the customer's phone and revokes it. */
+export function signOut(auth: AuthPart, now: number): AuthPart {
+  return auth.session ? { ...revokeDevice(auth, auth.session.deviceId, now), session: null } : auth;
 }

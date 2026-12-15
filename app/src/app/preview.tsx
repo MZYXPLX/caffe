@@ -1,7 +1,8 @@
 // Dev and staging only: the simulated world's controls (D63) and the canvas's boards. The whole
 // app runs on one world on this phone: who is signed in, where they stand, the time, and what the
-// simulated counter does are set here, and every screen follows. A board resets the world and sets
-// what it draws. Opened from the status lines at the bottom of Home.
+// simulated barista does are set here, and every screen follows. A board resets the world and sets
+// what it draws. Opened from the status lines at the bottom of Home, and from the bar under the
+// counter phone's screens.
 import { Redirect, useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -11,12 +12,16 @@ import { Body, Button, FilterChip, Heading, PhoneField, Text, ToggleRow } from '
 import {
   BOARD_SECTIONS,
   counterAddCustomer,
+  counterIsLive,
   counterUndoLast,
   currentWorld,
   loadWorld,
-  PLAYABLE_STAFF,
+  ownerAt,
+  pinsAt,
+  PLAYABLE_COUNTERS,
+  playAsCounter,
   playAsCustomer,
-  playAsStaff,
+  playSignedOut,
   refusalText,
   resetWorld,
   sessionAccount,
@@ -24,8 +29,8 @@ import {
   setLocation,
   setServices,
   setTimeOfDay,
-  simSignOut,
   skipAhead,
+  turnOffCounterAsCaffe,
   watchWorld,
   worldAllowed,
   worldNow,
@@ -35,6 +40,7 @@ import {
   type World,
 } from '../data/sim';
 import { getAppEnv } from '../lib/appEnv';
+import { COUNTER_PATH, startAt, useCounterMode } from '../lib/counterMode';
 import { clock, longDay } from '../lib/dates';
 import { formatE164, normalisePkMobile, pkMobileError } from '../lib/phone';
 import { space } from '../theme';
@@ -124,6 +130,9 @@ function latestSent(world: World): { id: string; line: string }[] {
 
 export default function PreviewScreen() {
   const router = useRouter();
+  const mode = useCounterMode();
+  // Opened from the counter's bar, this page lies over the counter and not over the tabs.
+  const [overCounter] = useState(mode === 'on');
   if (getAppEnv() === 'prod' || !worldAllowed()) return <Redirect href={'/' as Href} />;
 
   const go = (route: BoardRoute) => {
@@ -131,21 +140,23 @@ export default function PreviewScreen() {
     const to = (route.params
       ? { pathname: route.pathname, params: route.params }
       : route.pathname) as unknown as Href;
-    if (route.tab) router.dismissTo(to);
+    if (route.alone || (route.tab && overCounter)) startAt(router, to);
+    else if (route.tab) router.dismissTo(to);
     else router.push(to);
+  };
+  const back = () => {
+    if (overCounter && mode !== 'on') startAt(router, '/' as Href);
+    else if (router.canGoBack()) router.back();
+    else router.replace('/' as Href);
   };
 
   return (
-    <FormScreen
-      testID="preview"
-      title="Preview"
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
-    >
+    <FormScreen testID="preview" title="Preview" onBack={back}>
       <Body color="textMuted">
         The app runs on a simulated world on this phone: it keeps its state when the app closes. The
         cafés, people and numbers are invented.
       </Body>
-      <WorldControls />
+      <WorldControls onCounter={() => startAt(router, COUNTER_PATH as Href)} />
       <View style={{ gap: space[2] }}>
         <Heading level="section">Boards</Heading>
         <Body small color="textMuted">
@@ -199,7 +210,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function WorldControls() {
+function WorldControls({ onCounter }: { onCounter: () => void }) {
   const world = useWorld();
   const [number, setNumber] = useState('');
   const [numberError, setNumberError] = useState<string | undefined>();
@@ -210,23 +221,22 @@ function WorldControls() {
   const person = sessionAccount(world);
   const now = new Date(worldNow(world));
   const sent = latestSent(world);
-  const { services, playAs, counter } = world.settings;
+  const { services, side, counter } = world.settings;
   const personLine = person
     ? `${person.name ?? 'No name yet'}, ${formatE164(person.phone)}`
     : 'Nobody is signed in.';
-  const counterCafe =
-    playAs.side === 'staff'
-      ? (PLAYABLE_STAFF.find((s) => s.id === playAs.staffId)?.cafeId ?? 'grove-coffee')
-      : 'grove-coffee';
+  const { phone } = world.counter;
+  const pinsCafe = phone ?? PLAYABLE_COUNTERS[0];
+  const owner = pinsCafe ? ownerAt(world, pinsCafe.cafeId) : null;
 
   async function add() {
-    const phone = normalisePkMobile(number);
-    if (!phone) {
+    const mobile = normalisePkMobile(number);
+    if (!mobile) {
       setNumberError(pkMobileError(number));
       return;
     }
     setNumberError(undefined);
-    const result = await counterAddCustomer(counterCafe, phone, 1);
+    const result = await counterAddCustomer('grove-coffee', mobile, 1);
     setLine(counterLine(result));
   }
 
@@ -261,30 +271,63 @@ function WorldControls() {
             <FilterChip
               key={account.id}
               label={account.name ?? formatE164(account.phone)}
-              selected={playAs.side === 'customer' && person?.id === account.id}
+              selected={side === 'customer' && person?.id === account.id}
               onPress={() => void playAsCustomer(account.id)}
             />
           ))}
           <FilterChip
             label="Signed out"
-            selected={person === null}
-            onPress={() => void simSignOut()}
+            selected={side === 'customer' && person === null}
+            onPress={() => void playSignedOut()}
           />
         </Row>
-        <Body small color="textMuted">
-          Staff at the counter, until S2 draws the counter phone. The simulated barista is the one
-          picked here at their café, or the café&apos;s first barista.
-        </Body>
-        <Row>
-          {PLAYABLE_STAFF.map((staff) => (
-            <FilterChip
-              key={staff.id}
-              label={staff.label}
-              selected={playAs.side === 'staff' && playAs.staffId === staff.id}
-              onPress={() => void playAsStaff(staff.id)}
-            />
-          ))}
-        </Row>
+      </Part>
+
+      <Part title="Counter phone">
+        {services === 'server' ? (
+          <Body small color="textMuted">
+            On the test server a real counter phone is used: an owner sets this phone up from
+            Profile.
+          </Body>
+        ) : (
+          <>
+            <Body small color="textMuted">
+              Opens a café&apos;s counter phone. The customer stays signed in, and a shift stays
+              open, while the other side shows.
+            </Body>
+            <Row>
+              {PLAYABLE_COUNTERS.map((cafe) => (
+                <FilterChip
+                  key={cafe.cafeId}
+                  label={`Counter at ${cafe.cafeName}`}
+                  selected={side === 'counter' && phone?.cafeId === cafe.cafeId}
+                  onPress={() => {
+                    void playAsCounter(cafe.cafeId).then(onCounter);
+                  }}
+                />
+              ))}
+            </Row>
+            {pinsCafe ? (
+              <Body small testID="counter-pins">
+                {`Invented PINs at ${pinsCafe.cafeName}: ${pinsAt(world, pinsCafe.cafeId).join(', ')}.`}
+              </Body>
+            ) : null}
+            {owner && pinsCafe ? (
+              <Body small color="textMuted">
+                {`${owner.name} owns ${pinsCafe.cafeName}: to turn its counter off, sign in there with ${formatE164(owner.phone)}.`}
+              </Body>
+            ) : null}
+            {counterIsLive(world) ? (
+              <Button
+                testID="counter-off-as-caffe"
+                variant="secondary"
+                size="compact"
+                label="Turn the counter off, as the Caffe team"
+                onPress={() => void turnOffCounterAsCaffe()}
+              />
+            ) : null}
+          </>
+        )}
       </Part>
 
       <Part title="Location">
@@ -315,9 +358,10 @@ function WorldControls() {
         </Row>
       </Part>
 
-      <Part title="Counter">
+      <Part title="Simulated barista">
         <Body small color="textMuted">
-          Drinks the barista scans when a check-in pass shows. 0: nobody scans.
+          While a customer is on the phone, the café&apos;s first barista does these. Drinks scanned
+          when a check-in pass shows. 0: nobody scans.
         </Body>
         <Row>
           {SCAN_DRINKS.map((drinks) => (
@@ -349,7 +393,7 @@ function WorldControls() {
             setNumber(text);
             if (numberError) setNumberError(undefined);
           }}
-          helper="Add a customer by number, with 1 drink."
+          helper="Add a customer at Grove Coffee by number, with 1 drink."
           error={numberError}
         />
         <Button variant="secondary" size="compact" label="Add the customer" onPress={add} />

@@ -127,7 +127,13 @@ export function Button({
               <View pointerEvents="none" style={styles.pressedOverlay} />
             ) : null}
             {icon ? <Icon icon={icon} size="inline" color={look.content} /> : null}
-            <Text weight="semibold" color={look.content} style={styles.label}>
+            {/* Staff buttons carry larger words, 18/24 (canvas counter and staff boards). */}
+            <Text
+              variant={size === 'staff' ? 'topBar' : 'body'}
+              weight="semibold"
+              color={look.content}
+              style={styles.label}
+            >
               {label}
             </Text>
           </>

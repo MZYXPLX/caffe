@@ -1,11 +1,12 @@
-import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
+import type { CounterSource } from './counterSource';
 import type { Database } from './database.types';
-import type { TypedSupabaseClient } from './supabase';
+import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
 
 // The café's shared counter phone (D44). An owner sets it up once, while signed in; the server
 // returns a counter secret, kept here in the OS keystore, and the owner signs out. From then on
 // the phone has no user session: the counter functions take the secret, a staff PIN unlocks a
 // shift, and the shift token (kept in memory only) goes with every staff action in M3 and M4.
+// Every call goes to a source (lib/counterSource): the server, or the simulated world.
 
 const COUNTER_KEY = 'caffe.counter';
 
@@ -50,6 +51,20 @@ export function counterErrorKind(error: ErrorLike): CounterErrorKind {
   }
 }
 
+/** Wrong PINs block that person for this long (D47). */
+const PIN_BLOCK_MS = 5 * 60_000;
+/** How long a block shows when the phone's clock says it is over already. */
+const SKEWED_BLOCK_MS = 10_000;
+
+/**
+ * When a block ends, on the counter's own clock. The server's time may not be the phone's: a block
+ * is never shown as longer than it can be, and never as nothing at all.
+ */
+export function blockEnds(lockedUntil: string, now: number): number {
+  const until = Date.parse(lockedUntil);
+  return until > now ? Math.min(until, now + PIN_BLOCK_MS) : now + SKEWED_BLOCK_MS;
+}
+
 /** What the counter screens say when something goes wrong. */
 export const counterCopy = {
   network: 'Could not reach Caffe. Check the connection and try again.',
@@ -60,8 +75,8 @@ export const counterCopy = {
   idle: 'Locked after 10 minutes without use.',
   wrongPin: (attemptsLeft: number) =>
     `Wrong PIN. ${attemptsLeft} ${attemptsLeft === 1 ? 'try' : 'tries'} left before a 5-minute lock.`,
-  locked: (lockedUntil: string, now = Date.now()) => {
-    const minutes = Math.max(1, Math.ceil((Date.parse(lockedUntil) - now) / 60_000));
+  locked: (until: number, now: number) => {
+    const minutes = Math.max(1, Math.ceil((until - now) / 60_000));
     return `Too many wrong PINs. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
   },
 };
@@ -98,30 +113,12 @@ export function clearCounterConfig(): Promise<void> {
 
 export type OwnedCafe = { cafeId: string; cafeName: string };
 
-/** The cafés where the signed-in user is a current owner. */
-export async function fetchOwnedCafes(
-  client: TypedSupabaseClient,
-  userId: string,
-): Promise<OwnedCafe[]> {
-  const { data, error } = await client
-    .from('cafe_staff')
-    .select('cafe_id, cafes(name)')
-    .eq('user_id', userId)
-    .eq('role', 'owner')
-    .is('removed_at', null);
-  if (error) throw error;
-  return (data ?? [])
-    .map((row) => ({ cafeId: row.cafe_id, cafeName: row.cafes?.name ?? '' }))
-    .filter((cafe) => cafe.cafeName !== '')
-    .sort((a, b) => a.cafeName.localeCompare(b.cafeName));
-}
-
 /** Registers this phone as the café's counter and keeps its secret. Owners only. */
 export async function registerCounter(
-  client: TypedSupabaseClient,
+  source: CounterSource,
   cafe: OwnedCafe,
 ): Promise<CounterConfig> {
-  const { data, error } = await client.rpc('register_counter_device', { p_cafe_id: cafe.cafeId });
+  const { data, error } = await source.rpc('register_counter_device', { p_cafe_id: cafe.cafeId });
   if (error) throw error;
   const row = data?.[0];
   if (!row) throw new Error('register_counter_device returned nothing');
@@ -131,17 +128,17 @@ export async function registerCounter(
     cafeId: cafe.cafeId,
     cafeName: cafe.cafeName,
   };
-  await saveCounterConfig(config);
+  await source.saveSetUp(config);
   return config;
 }
 
 /** Turns this counter phone off on the server. An owner of its café must be signed in. */
 export async function revokeCounter(
-  client: TypedSupabaseClient,
+  source: CounterSource,
   deviceId: string,
 ): Promise<{ ok: true } | { ok: false; kind: CounterErrorKind }> {
   try {
-    const { error } = await client.rpc('revoke_counter_device', {
+    const { error } = await source.rpc('revoke_counter_device', {
       p_counter_device_id: deviceId,
     });
     // Already gone on the server (P0002) is as good as turned off.
@@ -153,8 +150,8 @@ export async function revokeCounter(
 }
 
 /** True when the signed-in user is a current owner of the café. */
-export async function isOwnerOf(client: TypedSupabaseClient, cafeId: string): Promise<boolean> {
-  const { data, error } = await client.rpc('is_owner_at', { p_cafe_id: cafeId });
+export async function isOwnerOf(source: CounterSource, cafeId: string): Promise<boolean> {
+  const { data, error } = await source.rpc('is_owner_at', { p_cafe_id: cafeId });
   if (error) throw error;
   return data === true;
 }
@@ -167,26 +164,28 @@ export type CounterStaffResult =
 
 type StaffJson = { cafe_name?: unknown; staff?: unknown };
 
-/** The name list: the café's name and its current staff. */
+/** The name list: the café's name and its current staff, owners first (canvas 19a), then by name. */
 export async function fetchCounterStaff(
-  client: TypedSupabaseClient,
+  source: CounterSource,
   secret: string,
 ): Promise<CounterStaffResult> {
   try {
-    const { data, error } = await client.rpc('counter_staff', { p_counter_secret: secret });
+    const { data, error } = await source.rpc('counter_staff', { p_counter_secret: secret });
     if (error) return { ok: false, kind: counterErrorKind(error) };
     const json = (data ?? {}) as StaffJson;
-    const staff = Array.isArray(json.staff) ? json.staff : [];
-    return {
-      ok: true,
-      cafeName: typeof json.cafe_name === 'string' ? json.cafe_name : '',
-      staff: staff.flatMap((entry: { id?: unknown; display_name?: unknown; role?: unknown }) =>
+    const staff = (Array.isArray(json.staff) ? json.staff : []).flatMap(
+      (entry: { id?: unknown; display_name?: unknown; role?: unknown }): CounterStaffMember[] =>
         typeof entry.id === 'string' &&
         typeof entry.display_name === 'string' &&
         (entry.role === 'owner' || entry.role === 'barista')
           ? [{ id: entry.id, displayName: entry.display_name, role: entry.role }]
           : [],
-      ),
+    );
+    return {
+      ok: true,
+      cafeName: typeof json.cafe_name === 'string' ? json.cafe_name : '',
+      // The server sends them by name; the sort keeps that order within each role.
+      staff: staff.sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner')),
     };
   } catch {
     return { ok: false, kind: 'network' };
@@ -209,13 +208,13 @@ export type UnlockResult =
 
 /** Checks a staff member's PIN on the server and, when it is right, opens their shift. */
 export async function unlockCounter(
-  client: TypedSupabaseClient,
+  source: CounterSource,
   secret: string,
   member: CounterStaffMember,
   pin: string,
 ): Promise<UnlockResult> {
   try {
-    const { data, error } = await client.rpc('counter_unlock', {
+    const { data, error } = await source.rpc('counter_unlock', {
       p_counter_secret: secret,
       p_staff_id: member.id,
       p_pin: pin,
@@ -250,9 +249,9 @@ export async function unlockCounter(
 }
 
 /** Ends a shift on the server. Best effort: the phone locks either way. */
-export async function lockCounter(client: TypedSupabaseClient, token: string): Promise<void> {
+export async function lockCounter(source: CounterSource, token: string): Promise<void> {
   try {
-    await client.rpc('counter_lock', { p_shift_token: token });
+    await source.rpc('counter_lock', { p_shift_token: token });
   } catch {
     // The token expires by itself within 12 hours.
   }

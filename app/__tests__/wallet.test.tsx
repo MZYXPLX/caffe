@@ -619,7 +619,7 @@ describe('8b: a card', () => {
       color: colors.caution,
     });
     expect(screen.getAllByTestId('card-visit')[0]).toHaveAccessibleName(
-      '2 punches, 21 Sep, 6:10 pm · Lantern · by Sana',
+      '2 punches, 21 Sep, 6:10 pm · Lantern · by Mahnoor',
     );
     await fireEvent.press(row);
     expect(mockRouter.push).toHaveBeenLastCalledWith(

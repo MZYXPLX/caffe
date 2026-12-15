@@ -1,8 +1,8 @@
 // "Punches added" and the last punch (canvas StaffUndo), with the undo confirmation over it
 // (canvas StaffUndoConfirm). Also where the scanner's "Undo last punch" leads.
 import { Check, CircleAlert, Undo2, X } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -17,6 +17,7 @@ import {
   type LastVisit,
 } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, screenGutter, space, timerBar } from '../../theme';
+import { useCounterBack } from '../counter/useCounterBack';
 import { ErrorLine } from '../ErrorLine';
 import { Body, Button, Card, Heading, Icon, Text } from '../ui';
 import { BandButton, StaffFrame } from './StaffFrame';
@@ -53,14 +54,13 @@ export function PunchesAdded({
   const canUndo = minutesLeft > 0 && !outcome?.final;
 
   // Back closes the confirmation, but not while the undo is on its way.
-  useEffect(() => {
-    if (!confirming) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!undoing) setConfirming(false);
-      return true;
-    });
-    return () => subscription.remove();
-  }, [confirming, undoing]);
+  useCounterBack(
+    confirming
+      ? () => {
+          if (!undoing) setConfirming(false);
+        }
+      : null,
+  );
 
   async function undo() {
     setUndoing(true);

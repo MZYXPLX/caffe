@@ -3,9 +3,10 @@ import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { WithPreviewBar } from '../components/PreviewBar';
 import { SimBanner } from '../components/SimBanner';
 import { TextScalePreviewContext } from '../components/ui/textScale';
 import { UpdateNotice } from '../components/UpdateNotice';
@@ -56,14 +57,15 @@ export default function RootLayout() {
           <StatusBar style="light" />
           {/* Gestures run on the UI thread (D56): every screen sits inside the gesture root. */}
           <GestureHandlerRootView style={styles.app}>
-            <View style={styles.navigator}>
+            {/* Dev and staging: the way back from the counter phone to the preview page. */}
+            <WithPreviewBar>
               <Stack
                 screenOptions={{
                   headerShown: false,
                   contentStyle: { backgroundColor: colors.bg },
                 }}
               />
-            </View>
+            </WithPreviewBar>
             <UpdateNotice />
             {/* Dev and staging: the simulated world's messages and pushes, over the screen. */}
             <SimBanner />
@@ -81,8 +83,5 @@ const styles = StyleSheet.create({
   app: {
     flex: 1,
     backgroundColor: colors.bg,
-  },
-  navigator: {
-    flex: 1,
   },
 });

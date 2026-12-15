@@ -1,22 +1,33 @@
 // The canvas's boards, each as a state of the simulated world (D63). Opening a board resets the
 // world, sets what the board draws (who is on the phone, where they stand, the time, the counter),
 // and opens the screen. Screens read the world as for live play: a board is never faked on screen.
-import { HIRA, type EventSet } from '../invented';
+import { AYESHA, HINA, HIRA, STAFF, type EventSet } from '../invented';
 import {
+  playAsCounter,
   playAsCustomer,
   setCounter,
   setLocation,
   setTimeOfDay,
   simSendCode,
   simSignOut,
+  turnOffCounterAsCaffe,
 } from './actions';
-import { counterScanPass } from './counter';
+import { counterScanPass, worldNow } from './counter';
+import { signInOnCounter } from './counterPhone';
 import { eventsFrom } from './seed';
 import { currentWorld, loadWorld, resetWorld, updateWorld } from './store';
-import type { Location } from './types';
+import type { Location, SimStaff } from './types';
 
-/** Where a board opens: a route, and whether it is a tab already open underneath. */
-export type BoardRoute = { pathname: string; params?: Record<string, string>; tab?: boolean };
+/**
+ * Where a board opens: a route, and whether it is a tab already open underneath. `alone` opens it
+ * with nothing underneath, as counter mode does.
+ */
+export type BoardRoute = {
+  pathname: string;
+  params?: Record<string, string>;
+  tab?: boolean;
+  alone?: boolean;
+};
 
 export type Board = { label: string; open: () => Promise<BoardRoute> };
 
@@ -121,6 +132,56 @@ function lanternReward(): string {
     currentWorld()?.loyalty.rewards.find((r) => r.brandId === 'lantern' && !r.redeemedAt)?.id ?? ''
   );
 }
+
+/** Grove's counter phone, as these params open it. */
+const counter = (params: Record<string, string> = {}): BoardRoute => ({
+  pathname: '/counter',
+  params: { ...params, at: fresh() },
+  alone: true,
+});
+
+const atCounter = () => playAsCounter(GROVE);
+
+/** Grove's counter phone, with Bilal as the server would hold him: wrong tries, a block, no PIN. */
+async function bilalHas(change: (now: number) => Partial<SimStaff>) {
+  await atCounter();
+  updateWorld((world) => {
+    const bilal = world.counter.staff.bilal;
+    return bilal
+      ? {
+          counter: {
+            ...world.counter,
+            staff: {
+              ...world.counter.staff,
+              bilal: { ...bilal, ...change(worldNow(world)) },
+            },
+          },
+        }
+      : null;
+  });
+}
+
+/** Nobody on Grove's staff yet. */
+async function noStaff() {
+  await atCounter();
+  updateWorld((world) => {
+    const removedAt = new Date(worldNow(world)).toISOString();
+    const staff = { ...world.counter.staff };
+    for (const { id, cafeId } of STAFF) {
+      const member = staff[id];
+      if (cafeId === GROVE && member) staff[id] = { ...member, removedAt };
+    }
+    return { counter: { ...world.counter, staff } };
+  });
+}
+
+/** Someone signed in on Grove's counter phone with their own number. */
+async function signedInOnCounter(userId: string) {
+  await atCounter();
+  updateWorld((world) => signInOnCounter(world, userId, worldNow(world)));
+}
+
+const BILAL_PIN = { staff: 'bilal', pin: '0000' };
 
 export const BOARD_SECTIONS: BoardSection[] = [
   {
@@ -411,6 +472,58 @@ export const BOARD_SECTIONS: BoardSection[] = [
         '8d Redeem at a chain (Lantern)',
         () => setCounter({ redeem: false }),
         () => ({ pathname: '/redeem', params: { cafe: 'lantern', reward: lanternReward() } }),
+      ),
+    ],
+  },
+  {
+    title: 'Staff and counter',
+    note: "Grove's counter phone. The PINs are invented: Hina Saleem 1111, Bilal Ahmed 2222, Sana Javed 3333. The Preview bar under the counter leads back here.",
+    boards: [
+      board(
+        '18 Counter set-up',
+        () => playAsCustomer(HINA.id),
+        () => ({ pathname: '/counter-setup' }),
+      ),
+      board('19a Counter, tap your name', atCounter, () => counter()),
+      board('19a Counter, locked after 10 minutes', atCounter, () => counter({ preview: 'idle' })),
+      board('19a Counter, no staff yet', noStaff, () => counter()),
+      board('19b Counter, enter your PIN', atCounter, () => counter({ staff: 'bilal' })),
+      board(
+        '19b Counter, wrong PIN',
+        () => bilalHas(() => ({ failures: 1 })),
+        () => counter(BILAL_PIN),
+      ),
+      board(
+        '19b Counter, too many wrong PINs',
+        () => bilalHas((now) => ({ lockedUntil: new Date(now + 4 * 60_000).toISOString() })),
+        () => counter(BILAL_PIN),
+      ),
+      board(
+        '19b Counter, no PIN set',
+        () => bilalHas(() => ({ pin: null })),
+        () => counter(BILAL_PIN),
+      ),
+      board('19c Counter, shift ended', atCounter, () => counter({ preview: 'ended' })),
+      board('20a Counter mode, sign in as an owner', atCounter, () =>
+        counter({ preview: 'turnOff' }),
+      ),
+      board(
+        '20a Counter mode, turn it off',
+        () => signedInOnCounter(HINA.id),
+        () => counter(),
+      ),
+      board(
+        '20a Counter mode, not an owner',
+        () => signedInOnCounter(AYESHA.id),
+        () => counter(),
+      ),
+      board(
+        '20b Counter mode turned off elsewhere',
+        async () => {
+          await atCounter();
+          await turnOffCounterAsCaffe();
+        },
+        () => counter(),
       ),
     ],
   },

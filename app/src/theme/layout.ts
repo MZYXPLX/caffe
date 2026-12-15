@@ -74,6 +74,8 @@ export const iconSize = {
   alert: 18,
   /** Beside a line of small text: hours, rating, address (canvas café sheet and page). */
   detail: 18,
+  /** In the 72 tile over a counter screen's headline (canvas 18, 20a, 20b). */
+  tile: 32,
 } as const;
 
 /** Icon stroke: a 1.5px outline set, Lucide style. */
@@ -115,6 +117,8 @@ export function circle(size: number): number {
 export const opacity = {
   /** A disabled stepper button (canvas Components, Stepper). */
   disabled: 0.4,
+  /** The PIN pad while that person is blocked (canvas 19b). */
+  blocked: 0.35,
   /** A community mark for an event later this week (canvas CommunityMark, "dim"). */
   later: 0.5,
   /** An expired check-in code (canvas QR, "dim"). */

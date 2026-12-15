@@ -42,6 +42,33 @@ export function previewExpired(param: string | undefined): boolean {
   return getAppEnv() !== 'prod' && param === 'expired';
 }
 
+/**
+ * How the counter opens from the preview page (canvas 19 and 20): on one person's PIN, with a PIN
+ * tried as if it had been typed; with the line that says why the phone locked; or on "Turn off
+ * counter mode". Who is blocked, has no PIN or is signed in comes from the simulated world.
+ */
+export type CounterPreview = {
+  staffId?: string;
+  pin?: string;
+  notice?: 'ended' | 'idle';
+  turnOff?: boolean;
+};
+
+export function previewCounter(params: {
+  staff?: string;
+  pin?: string;
+  preview?: string;
+}): CounterPreview {
+  if (getAppEnv() === 'prod') return {};
+  const { staff, pin, preview } = params;
+  return {
+    staffId: staff,
+    pin,
+    notice: preview === 'ended' || preview === 'idle' ? preview : undefined,
+    turnOff: preview === 'turnOff',
+  };
+}
+
 /** Whether a route asks the ranked list to open with Open now on, as board 5a draws it. */
 export function previewOpenNow(param: string | undefined): boolean {
   return getAppEnv() !== 'prod' && param === '1';

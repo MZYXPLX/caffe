@@ -9,10 +9,9 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-import { BackHandler } from 'react-native';
 
-import { useAuth } from '../../lib/auth';
 import { counterCopy, type Shift } from '../../lib/counter';
+import type { CounterSource } from '../../lib/counterSource';
 import {
   addFailed,
   connectionProblem,
@@ -32,6 +31,7 @@ import {
   type RecordResult,
   type ScanOk,
 } from '../../lib/staffVisits';
+import { useCounterBack } from '../counter/useCounterBack';
 import { PunchesAdded, type UndoOutcome } from './PunchesAdded';
 import { Scanner } from './Scanner';
 import { ScanResult, type AddOutcome } from './ScanResult';
@@ -46,6 +46,7 @@ type View =
   | { name: 'added'; visit: LastVisit; repeat: boolean };
 
 export type ShiftFlowProps = {
+  source: CounterSource;
   shift: Shift;
   cafeName: string;
   /** The last visit this phone recorded. Kept above the shift, so a new shift can undo it. */
@@ -58,6 +59,7 @@ export type ShiftFlowProps = {
 };
 
 export function ShiftFlow({
+  source,
   shift,
   cafeName,
   lastVisit,
@@ -66,7 +68,6 @@ export function ShiftFlow({
   onEndShift,
   onShiftGone,
 }: ShiftFlowProps) {
-  const { client } = useAuth();
   const [view, setView] = useState<View>({ name: 'scanner' });
   // Bumped whenever the barista moves on, so a late answer cannot pull them back.
   const turn = useRef(0);
@@ -87,14 +88,7 @@ export function ShiftFlow({
   const moved = (at: number) => !open.current || turn.current !== at;
 
   // Android Back from any screen but the scanner goes back to the scanner.
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (view.name === 'scanner') return false;
-      toScanner();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [view.name, toScanner]);
+  useCounterBack(view.name === 'scanner' ? null : () => toScanner());
 
   /**
    * Records the visit and shows it. Returns only what the caller still has to say: a refusal or
@@ -104,11 +98,10 @@ export function ShiftFlow({
     payload: string,
     drinks: number,
   ): Promise<Exclude<RecordResult, Recorded> | null> {
-    if (!client) return { status: 'error', kind: 'other' };
     const at = turn.current;
-    const result = await recordVisit(client, shift.token, payload, drinks);
+    const result = await recordVisit(source, shift.token, payload, drinks);
     if (result.status === 'recorded') {
-      const visit = lastVisitFrom(result, shift.displayName, lastVisit);
+      const visit = lastVisitFrom(result, shift.displayName, lastVisit, source.now());
       // Kept even if the barista has moved on: it happened, and it can be undone.
       onLastVisit(visit);
       if (!moved(at)) setView({ name: 'added', visit, repeat: result.repeat });
@@ -123,7 +116,6 @@ export function ShiftFlow({
   }
 
   async function onScanned(payload: string) {
-    if (!client) return setView({ name: 'problem', problem: connectionProblem('other') });
     onActivity();
     turn.current += 1;
     const at = turn.current;
@@ -131,7 +123,7 @@ export function ShiftFlow({
       onScanned(payload);
     };
     setView({ name: 'checking' });
-    const scan = await scanPass(client, shift.token, payload);
+    const scan = await scanPass(source, shift.token, payload);
     if (moved(at)) return;
 
     if (scan.status === 'error') {
@@ -170,9 +162,8 @@ export function ShiftFlow({
   }
 
   async function undo(visit: LastVisit): Promise<UndoOutcome | undefined> {
-    if (!client) return { message: counterCopy.other, final: false };
     const at = turn.current;
-    const result = await undoVisit(client, shift.token, visit.visitId);
+    const result = await undoVisit(source, shift.token, visit.visitId);
     // Undone, or never to be undone: either way this phone stops offering it.
     if (result.status !== 'error') {
       onLastVisit((current) => (current?.visitId === visit.visitId ? null : current));
