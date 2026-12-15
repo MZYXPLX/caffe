@@ -167,6 +167,99 @@ describe('what happens in the world', () => {
     }
   });
 
+  describe('a second check-in while the code that was scanned still shows', () => {
+    /** A code window's start, so the phone's clock is the window's. */
+    const T0 = 1_800_000_000_000;
+    const wait = (ms: number) => jest.advanceTimersByTimeAsync(ms);
+    const groveVisits = () =>
+      currentWorld()!.loyalty.visits.filter(
+        (v) => v.userId === 'ayesha' && v.cafeId === 'grove-coffee' && v.method === 'pass',
+      );
+    const notes = () => currentWorld()!.inbox.counter.map((n) => n.text);
+    const USED = 'Grove Coffee counter: This code was used. Waiting for the next code.';
+    let before = 0;
+
+    /** Ayesha checks in at Grove one second into a code window, and closes the pass. */
+    beforeEach(async () => {
+      jest.useFakeTimers({ now: T0 + 1000 });
+      await loadWorld();
+      await setCounter({ scanDrinks: 1 });
+      before = groveVisits().length;
+      const onScan = jest.fn();
+      const stop = dataSource().watchCheckIns('grove-coffee', onScan);
+      await wait(3000);
+      stop();
+      expect(onScan).toHaveBeenCalledTimes(1);
+      expect(groveVisits()).toHaveLength(before + 1);
+      expect(notes()).toEqual([]);
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('waits for the next code, then records one visit for each', async () => {
+      const onScan = jest.fn();
+      const stop = dataSource().watchCheckIns('grove-coffee', onScan);
+      await wait(3000);
+      expect(onScan).not.toHaveBeenCalled();
+      expect(notes()).toEqual([USED]);
+      // To the end of the window: nothing more.
+      await wait(T0 + 30_000 - Date.now());
+      expect(groveVisits()).toHaveLength(before + 1);
+      // The next code shows, and is scanned as the first one was.
+      await wait(3000);
+      expect(onScan).toHaveBeenCalledTimes(1);
+      expect(onScan.mock.calls[0]![0]).toMatchObject({ punches: 1 });
+      await wait(90_000);
+      stop();
+      expect(onScan).toHaveBeenCalledTimes(1);
+      expect(notes()).toEqual([USED]);
+      const made = groveVisits().slice(before);
+      expect(made).toHaveLength(2);
+      expect(made[1]!.codeWindow).toBe(made[0]!.codeWindow! + 1);
+    });
+
+    it('waits too when the visit on that code was undone', async () => {
+      expect(await counterUndoLast()).toMatchObject({ status: 'undone' });
+      const onScan = jest.fn();
+      const stop = dataSource().watchCheckIns('grove-coffee', onScan);
+      await wait(3000);
+      expect(onScan).not.toHaveBeenCalled();
+      expect(notes()).toEqual([
+        'Grove Coffee counter: That visit was undone. Waiting for the next code.',
+      ]);
+      await wait(30_000);
+      stop();
+      expect(onScan).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops waiting when the pass closes', async () => {
+      const onScan = jest.fn();
+      const stop = dataSource().watchCheckIns('grove-coffee', onScan);
+      await wait(3000);
+      expect(notes()).toEqual([USED]);
+      stop();
+      await wait(90_000);
+      expect(onScan).not.toHaveBeenCalled();
+      expect(groveVisits()).toHaveLength(before + 1);
+    });
+
+    it('never scans with the drinks at 0, at first or after the wait', async () => {
+      const onScan = jest.fn();
+      const stop = dataSource().watchCheckIns('grove-coffee', onScan);
+      await wait(3000);
+      await setCounter({ scanDrinks: 0 });
+      await wait(90_000);
+      stop();
+      const stopAgain = dataSource().watchCheckIns('grove-coffee', onScan);
+      await wait(90_000);
+      stopAgain();
+      expect(onScan).not.toHaveBeenCalled();
+      expect(notes()).toEqual([USED]);
+      expect(groveVisits()).toHaveLength(before + 1);
+    });
+  });
+
   it('undoes the last visit, with its punches, XP and reward', async () => {
     await loadWorld();
     const before = (await dataSource().home())!;

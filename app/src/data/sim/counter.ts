@@ -28,7 +28,7 @@ import {
 import { cafeById } from './read';
 import { inviteLink } from './seed';
 import { actOnWorld } from './store';
-import { windowOf } from './time';
+import { WINDOW_MS, windowOf } from './time';
 import type { InboxPart, JsonObject, LoyaltyPart, World } from './types';
 
 /** How long the simulated barista takes to scan once a code shows, so the code shows first. */
@@ -69,9 +69,9 @@ export function refusalText(result: JsonObject): string {
         ? 'This pass belongs to a phone that signed out. Sign in again for a new pass.'
         : 'The code did not scan. Wait for the next code and try again.';
     case 'code_used':
-      return 'This code was used at another café. Wait for the next code.';
+      return 'This code was used at another café. Waiting for the next code.';
     case 'undone':
-      return 'That visit was undone. Wait for the next code.';
+      return 'That visit was undone. Waiting for the next code.';
     case 'staff_here':
       return 'Staff cannot earn punches or XP at their own café.';
     case 'too_many_drinks':
@@ -104,6 +104,19 @@ export function refusalText(result: JsonObject): string {
       return 'The counter could not do that. Try again.';
   }
 }
+
+/**
+ * Whether a scan added nothing only because the code on screen was used before: each code window is
+ * accepted once, so the next code will do.
+ */
+export const codeWasUsed = (result: JsonObject): boolean =>
+  result.status === 'code_used' ||
+  result.status === 'undone' ||
+  (result.status === 'recorded' && result.repeat === true);
+
+/** How long until the barista scans the code after the one showing at `now`. */
+export const untilNextCode = (now: number): number =>
+  (windowOf(now) + 1) * WINDOW_MS - now + COUNTER_DELAY_MS;
 
 const noteAt = (inbox: InboxPart, cafeId: string, text: string, now: number) =>
   counterNote(inbox, `${cafeName(cafeId)} counter: ${text}`, now);
@@ -139,17 +152,17 @@ export function counterScanPass(cafeId: string, drinks: number): Promise<JsonObj
       result = asRefusal(error);
     }
     let inbox = world.inbox;
-    if (result.status === 'recorded') {
-      if (!result.repeat) {
-        const visit = loyalty.visits.find((v) => v.id === result.visit_id);
-        if (visit) {
-          const punches = cardOf(loyalty, visit.userId, visit.brandId)?.punches ?? 0;
-          inbox = visitPushes(inbox, visit, punches, now);
-          inbox = {
-            ...inbox,
-            pushes: inbox.pushes.map((p) => (p.bannered ? p : { ...p, bannered: true })),
-          };
-        }
+    if (result.status === 'recorded' && result.repeat) {
+      inbox = noteAt(inbox, cafeId, 'This code was used. Waiting for the next code.', now);
+    } else if (result.status === 'recorded') {
+      const visit = loyalty.visits.find((v) => v.id === result.visit_id);
+      if (visit) {
+        const punches = cardOf(loyalty, visit.userId, visit.brandId)?.punches ?? 0;
+        inbox = visitPushes(inbox, visit, punches, now);
+        inbox = {
+          ...inbox,
+          pushes: inbox.pushes.map((p) => (p.bannered ? p : { ...p, bannered: true })),
+        };
       }
     } else {
       inbox = noteAt(inbox, cafeId, refusalText(result), now);

@@ -11,8 +11,10 @@ import ExploreScreen from '../src/app/(tabs)/explore';
 import { ExploreStateProvider, useExploreState } from '../src/components/explore/selection';
 import PreviewScreen from '../src/app/preview';
 import { POSITION } from '../src/data/invented/explore';
-import { setLocation } from '../src/data/sim';
+import { dataSource } from '../src/data';
+import { setLocation, skipAhead } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
+import { mapOrder } from '../src/lib/map/cafes';
 import { colors } from '../src/theme';
 import { colourUses } from '../testing/screenJson';
 import { boardExplore, openBoard } from '../testing/world';
@@ -398,6 +400,47 @@ describe('3e location off', () => {
     await press('Turn on');
     await waitFor(() => expect(screen.queryByTestId('location-off')).toBeNull());
     expect(focused()).toHaveAccessibleName(GROVE);
+  });
+
+  describe('a new fix from the phone', () => {
+    /** The phone's fix this far north of where it was, read again as when the app comes back. */
+    async function moved(metres: number) {
+      const lat = POSITION.lat + metres / 111_320;
+      jest
+        .mocked(Location.getLastKnownPositionAsync)
+        .mockResolvedValue({ coords: { latitude: lat, longitude: POSITION.lon } } as never);
+      await act(async () => {
+        await skipAhead(30_000);
+      });
+      await act(async () => {});
+      expect((await dataSource().explore())!.position!.lat).toBeCloseTo(lat, 8);
+    }
+    const order = async () => mapOrder((await dataSource().explore())!).map((cafe) => cafe.id);
+
+    beforeEach(() => {
+      jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(granted);
+    });
+
+    it('leaves the map where it is when the cafés keep their order', async () => {
+      await renderOnThePhonesLocation();
+      const before = await order();
+      await drag(2 * 96);
+      const there = focused().props.testID;
+      expect(there).not.toBe('hut-grove-coffee');
+      await moved(5);
+      expect(await order()).toEqual(before);
+      expect(focused().props.testID).toBe(there);
+    });
+
+    it('starts at the front when the cafés stand in a new order', async () => {
+      await renderOnThePhonesLocation();
+      const before = await order();
+      await drag(2 * 96);
+      await moved(1500);
+      const now = await order();
+      expect(now).not.toEqual(before);
+      expect(focused().props.testID).toBe(`hut-${now[0]}`);
+    });
   });
 
   it('sends you to settings once the phone will not ask again', async () => {

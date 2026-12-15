@@ -6,7 +6,14 @@ import { AppState } from 'react-native';
 import { phonePosition, positionIfAllowed, turnOnLocation } from '../location';
 import type { DataSource, Topic } from '../source';
 import type { Place } from '../types';
-import { COUNTER_DELAY_MS, counterRedeem, counterScanPass, worldNow } from './counter';
+import {
+  codeWasUsed,
+  COUNTER_DELAY_MS,
+  counterRedeem,
+  counterScanPass,
+  untilNextCode,
+  worldNow,
+} from './counter';
 import {
   cafePageOf,
   checkInPassOf,
@@ -81,8 +88,8 @@ function readOutFor(window: number): string {
 }
 
 /** After a delay, unless stopped first. */
-function later(run: () => void): () => void {
-  const timer = setTimeout(run, COUNTER_DELAY_MS);
+function later(run: () => void, ms = COUNTER_DELAY_MS): () => void {
+  const timer = setTimeout(run, ms);
   return () => clearTimeout(timer);
 }
 
@@ -113,11 +120,17 @@ export const simSource: DataSource = {
         const visit = fresh && checkInVisitOf(now, fresh, worldNow(now));
         if (visit) onScan(visit);
       });
-      // The simulated barista scans, unless the preview page says nobody does (canvas 7a).
-      stopScan = later(() => {
+      // The simulated barista scans, unless the preview page says nobody does (canvas 7a). A code
+      // that was used already adds nothing, so they wait for the next one while the pass shows.
+      const scan = async () => {
         const drinks = currentWorld()?.settings.counter.scanDrinks ?? 0;
-        if (drinks > 0) void counterScanPass(cafeId, drinks);
-      });
+        if (drinks <= 0) return;
+        const result = await counterScanPass(cafeId, drinks);
+        const now = currentWorld();
+        if (stopped || !now || !result || !codeWasUsed(result)) return;
+        stopScan = later(() => void scan(), untilNextCode(worldNow(now)));
+      };
+      stopScan = later(() => void scan());
     });
     return () => {
       stopped = true;

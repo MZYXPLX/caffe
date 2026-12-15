@@ -18,11 +18,11 @@ export function SeasonSection({
   onOpen: () => void;
 }) {
   const end = new Date(season.endsAt);
-  const { standing, city } = season;
+  const { standing, city, checkedIn } = season;
   const title = `${monthName(end)} leaderboard`;
 
   if (!standing) {
-    const nudge = `Check in once more to join the ${title}.`;
+    const nudge = `${checkedIn ? 'Check in once more' : 'Check in'} to join the ${title}.`;
     return (
       <HomeSection title={title}>
         <CardLink label={nudge} onPress={onOpen} style={styles.row} testID="home-season">

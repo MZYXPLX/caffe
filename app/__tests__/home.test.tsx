@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 
 import HomeScreen from '../src/app/(tabs)/index';
 import { dataSource } from '../src/data';
-import { currentWorld } from '../src/data/sim';
+import { currentWorld, simSendCode, simSignOut, simVerifyCode } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
 import { clock, daysLeftText, greeting, longDay, startsText } from '../src/lib/dates';
 import { checkServer } from '../src/lib/supabase';
@@ -209,6 +209,17 @@ describe('2b Home, the first day', () => {
     expect(
       screen.getByText('Check in once more to join the October leaderboard.'),
     ).toBeOnTheScreen();
+  });
+
+  it('asks someone who has never checked in to check in, not once more', async () => {
+    await openBoard(FIRST_DAY);
+    await simSignOut();
+    await simSendCode('+923211234567');
+    const { code } = currentWorld()!.auth.codes.find((c) => c.phone === '+923211234567')!;
+    expect(await simVerifyCode('+923211234567', code)).toMatchObject({ ok: true });
+    await renderHome(null);
+    expect(screen.getByText('Check in to join the October leaderboard.')).toBeOnTheScreen();
+    expect(screen.queryByText(/once more/)).toBeNull();
   });
 
   it('has no rewards, event or challenge under way', async () => {

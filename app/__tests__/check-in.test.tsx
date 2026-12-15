@@ -309,6 +309,35 @@ describe('7c: the expired code', () => {
   });
 });
 
+describe('checking in again', () => {
+  it('waits on the pass for the next code, then shows the second check-in', async () => {
+    const first = await openAt7b();
+    await pass(COUNTER_DELAY_MS);
+    expect(screen.getByText('1 punch added at Grove Coffee', hidden)).toBeTruthy();
+    await first.unmount();
+
+    // Straight back to the pass, on the code the barista has just scanned.
+    await render(<CheckInScreen />);
+    await pass(0);
+    expect(shownCode()).toBe(await codeFor(W0));
+    await pass(COUNTER_DELAY_MS);
+    expect(screen.getByTestId('check-in-pass')).toBeTruthy();
+    // The next code shows at the end of the window, and is scanned in its turn.
+    await pass(T0 + 30_000 - Date.now());
+    expect(shownCode()).toBe(await codeFor(W0 + 1));
+    await pass(COUNTER_DELAY_MS);
+    expect(screen.getByText('1 punch added at Grove Coffee', hidden)).toBeTruthy();
+    expect(punchesOf(currentWorld()!, 'ayesha', 'grove')).toBe(0);
+  });
+
+  async function openAt7b() {
+    mockParams = (await openBoard('7b Success, one drink')).params ?? {};
+    const shown = await render(<CheckInScreen />);
+    await pass(0);
+    return shown;
+  }
+});
+
 describe('7b: success', () => {
   const BOARDS = {
     punch: '7b Success, one drink',

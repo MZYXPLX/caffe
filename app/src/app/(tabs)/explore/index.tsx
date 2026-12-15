@@ -139,6 +139,9 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const today = useMemo(() => (data ? dataNow() : new Date()), [data]);
 
   const order = useMemo(() => (data ? mapOrder(data) : []), [data]);
+  // Location on or off, and the order the cafés stand in. A new one starts the map at the front;
+  // a fix a few metres away, with the cafés in the same order, leaves it where it is.
+  const standing = `${data?.position ? 'on' : 'off'} ${order.map((cafe) => cafe.id).join(' ')}`;
   const shownList = useMemo(
     () => (data ? order.filter((cafe) => keeps(data, filters, cafe)) : []),
     [data, order, filters],
@@ -293,8 +296,7 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
       >
         {data && view ? (
           <ScrollMap
-            // A new place (location on, off or moved) stands the cafés in a new order.
-            key={data.position ? `${data.position.lat},${data.position.lon}` : 'off'}
+            key={standing}
             ref={map}
             rows={rows}
             width={view.width}

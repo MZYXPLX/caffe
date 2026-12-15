@@ -304,6 +304,7 @@ export function homeOf(view: View): Home | null {
     season: {
       city: CITY,
       endsAt: endOfMonth(today),
+      checkedIn: world.loyalty.visits.some((v) => v.userId === userId && v.undoneAt === null),
       standing: standingOf(world.loyalty, userId, CITY, now),
     },
   };

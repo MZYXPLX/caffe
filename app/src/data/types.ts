@@ -71,6 +71,8 @@ export type ChallengeSuggestion = { id: string; title: string; note: string; xp:
 export type Season = {
   city: string;
   endsAt: string;
+  /** Whether the customer has ever checked in, this season or before. */
+  checkedIn: boolean;
   /** Null until the customer is on the board. */
   standing: {
     rank: number;
