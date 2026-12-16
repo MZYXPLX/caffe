@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/auth';
 import { saveCafe } from '../actions';
 import { CafeForm } from '../CafeForm';
 
-export const metadata: Metadata = { title: 'Add café · Caffe admin' };
+export const metadata: Metadata = { title: 'Add café · Commotion admin' };
 
 export default async function NewCafePage() {
   const { supabase } = await requireAdmin();

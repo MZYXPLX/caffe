@@ -66,7 +66,7 @@ export const INVITE_TEMPLATE = 'caffe_card_invite';
 
 /** The SMS fallback's text: the template's words, without its closing line. */
 export function inviteText({ brandName, link }: Invite): string {
-  return `Caffe: ${brandName} gave you a punch card. Sign in to the Caffe app with this number to see it: ${link}`;
+  return `Commotion: ${brandName} gave you a punch card. Sign in to the Commotion app with this number to see it: ${link}`;
 }
 
 export function sendersFromEnv(env: Env, fetchFn?: FetchLike): InviteSender[] {

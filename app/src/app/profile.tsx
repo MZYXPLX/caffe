@@ -157,7 +157,7 @@ function ProfileEditor({
         <ToggleRow
           testID="toggle-hide-boards"
           label="Hide me from the leaderboard"
-          help={'You keep earning XP. Others see "A Caffe member".'}
+          help={'You keep earning XP. Others see "A Commotion member".'}
           value={draft.hidden_from_boards}
           onValueChange={(v) => {
             setDraft((d) => ({ ...d, hidden_from_boards: v }));

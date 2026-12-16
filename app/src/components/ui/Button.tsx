@@ -65,7 +65,7 @@ function lookFor(variant: ButtonVariant, disabled: boolean, pressed: boolean): L
 }
 
 /**
- * Caffe button. Radius 16, never pill-shaped. Minimum height 48, 56 or 64 by size. Pressed, it
+ * Commotion button. Radius 16, never pill-shaped. Minimum height 48, 56 or 64 by size. Pressed, it
  * takes the shared press (97%, 88% opacity) with the fill from the canvas Components board.
  */
 export function Button({

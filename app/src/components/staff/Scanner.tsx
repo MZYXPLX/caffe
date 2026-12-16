@@ -207,7 +207,7 @@ function LiveCamera({
     );
   } else if (permission.canAskAgain || drawnOff) {
     middle = (
-      <CameraMessage title="Caffe needs the camera to scan codes.">
+      <CameraMessage title="Commotion needs the camera to scan codes.">
         <Button
           testID="scanner-allow"
           size="staff"
@@ -223,8 +223,8 @@ function LiveCamera({
     // Refused for good: the phone no longer asks, so the way on is its settings.
     middle = (
       <CameraMessage
-        title="Caffe needs the camera to scan codes."
-        line="Turn on the camera for Caffe in this phone's settings, then come back."
+        title="Commotion needs the camera to scan codes."
+        line="Turn on the camera for Commotion in this phone's settings, then come back."
       >
         {Platform.OS === 'web' ? null : (
           <Button

@@ -13,8 +13,8 @@ const atkinson = Atkinson_Hyperlegible_Next({
 });
 
 export const metadata: Metadata = {
-  title: 'Caffe admin',
-  description: 'For the Caffe team: brands, cafés and café staff.',
+  title: 'Commotion admin',
+  description: 'For the Commotion team: brands, cafés and café staff.',
   robots: { index: false, follow: false },
 };
 

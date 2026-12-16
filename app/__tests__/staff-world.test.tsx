@@ -291,9 +291,9 @@ describe('the simulated scan', () => {
   });
 
   it.each([
-    ['Not a Caffe code', 'Not a Caffe code'],
+    ['Not a Commotion code', 'Not a Commotion code'],
     ['Out of date', 'That code is out of date'],
-    ['Signed out', 'Signed out of Caffe'],
+    ['Signed out', 'Signed out of Commotion'],
     ['Used at another café', 'Code already used'],
     ['Undone', 'That punch was undone'],
     ['Works here', 'They work here'],
@@ -371,7 +371,7 @@ describe('the simulated scan', () => {
 describe('the staff boards on the preview page', () => {
   const EXPECTED: Record<string, string | RegExp> = {
     '12 Scanner': /7 min left/,
-    '12 Scanner, camera off': 'Caffe needs the camera to scan codes.',
+    '12 Scanner, camera off': 'Commotion needs the camera to scan codes.',
     '13 Scan result': 'Grove Coffee card 4 of 6 · 2 more for a reward',
     '13 Scan result, reward ready': 'Reward ready: 1 standard drink',
     '13 Reward redeemed': 'Reward redeemed: 1 standard drink',
@@ -379,9 +379,9 @@ describe('the staff boards on the preview page', () => {
     '14 Add a customer, number too short': 'Type 10 digits starting with 3.',
     '15 Punches added': 'Undo is available for 7 more minutes',
     '15 Undo, are you sure': 'Undo 2 punches for Ayesha?',
-    '21 Not a Caffe code': 'Not a Caffe code',
+    '21 Not a Commotion code': 'Not a Commotion code',
     '21 Code out of date': 'That code is out of date',
-    '21 Signed out of Caffe': 'Signed out of Caffe',
+    '21 Signed out of Commotion': 'Signed out of Commotion',
     '21 Code used at another café': 'Code already used',
     '21 Punch undone': 'That punch was undone',
     '21 They work here': 'They work here',
@@ -394,7 +394,7 @@ describe('the staff boards on the preview page', () => {
     '23 Reward expired': /^This reward expired on/,
     '24 Customer added': /A link is on its way to \+92 300 ••• 0031\.$/,
     '24 Customer added, no message went out': /^No new message went out/,
-    '24 Number already on Caffe': 'Already on Caffe',
+    '24 Number already on Commotion': 'Already on Commotion',
     '24 Number of someone who works here': 'Works at Grove Coffee',
   };
 

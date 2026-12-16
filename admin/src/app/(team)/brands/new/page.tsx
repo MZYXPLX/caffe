@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/auth';
 import { saveBrand } from '../actions';
 import { BrandForm } from '../BrandForm';
 
-export const metadata: Metadata = { title: 'Add brand · Caffe admin' };
+export const metadata: Metadata = { title: 'Add brand · Commotion admin' };
 
 export default async function NewBrandPage() {
   await requireAdmin();

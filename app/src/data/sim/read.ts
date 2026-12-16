@@ -464,7 +464,7 @@ export function counterInviteOf(world: World, inviteId: string): CounterInvite |
 export type BannerItem = {
   kind: 'message' | 'push' | 'note';
   id: string;
-  /** Who it is from or to: a WhatsApp number, "Caffe", or "Counter". */
+  /** Who it is from or to: a WhatsApp number, "Commotion", or "Counter". */
   from: { channel: 'whatsapp' | 'sms'; to: string } | 'caffe' | 'counter';
   title: string | null;
   text: string;

@@ -372,7 +372,7 @@ describe('4e the full café page', () => {
   it('is empty in a production build', async () => {
     mockGetAppEnv.mockReturnValue('prod');
     await renderHere('grove-coffee');
-    expect(screen.getByText('This café is not on Caffe.')).toBeOnTheScreen();
+    expect(screen.getByText('This café is not on Commotion.')).toBeOnTheScreen();
     expect(screen.queryByText('Grove Coffee')).toBeNull();
   });
 });

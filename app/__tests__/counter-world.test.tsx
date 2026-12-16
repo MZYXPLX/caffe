@@ -27,7 +27,7 @@ import {
   simSendCode,
   simVerifyCode,
   skipAhead,
-  turnOffCounterAsCaffe,
+  turnOffCounterAsCommotion,
 } from '../src/data/sim';
 import {
   addCounterDevice,
@@ -327,9 +327,9 @@ describe('the counter screens on the world', () => {
     expect(screen.queryByText(SCAN_HEADING)).toBeNull();
   });
 
-  it('tells the phone when the Caffe team turned it off', async () => {
+  it('tells the phone when the Commotion team turned it off', async () => {
     await playAsCounter(GROVE);
-    await turnOffCounterAsCaffe();
+    await turnOffCounterAsCommotion();
     await render(<App />);
     expect(await screen.findByText('This phone is no longer the counter')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('counter-revoked-continue'));
@@ -406,7 +406,7 @@ describe('both sides on one phone', () => {
 
     await act(() => playAsCustomer('ayesha'));
     const banner = await screen.findByTestId('sim-banner');
-    expect(within(banner).getByText('Caffe')).toBeOnTheScreen();
+    expect(within(banner).getByText('Commotion')).toBeOnTheScreen();
   });
 
   it('shows a sign-in code only on the side that asked for it', async () => {
@@ -558,11 +558,11 @@ describe('the boards on the preview page', () => {
     '18 Counter set-up': 'Set up as the counter for Grove Coffee',
     '19a Counter, tap your name': 'Bilal Ahmed',
     '19a Counter, locked after 10 minutes': 'Locked after 10 minutes without use.',
-    '19a Counter, no staff yet': 'No staff yet. The Caffe team adds staff and sets their PINs.',
+    '19a Counter, no staff yet': 'No staff yet. The Commotion team adds staff and sets their PINs.',
     '19b Counter, enter your PIN': 'PIN for Bilal Ahmed',
     '19b Counter, wrong PIN': 'Wrong PIN. 3 tries left before a 5-minute lock.',
     '19b Counter, too many wrong PINs': 'Too many wrong PINs. Try again in 4 minutes.',
-    '19b Counter, no PIN set': 'No PIN is set for you yet. Ask the Caffe team to set one.',
+    '19b Counter, no PIN set': 'No PIN is set for you yet. Ask the Commotion team to set one.',
     '19c Counter, shift ended': 'Shift ended.',
     '20a Counter mode, sign in as an owner': /^Only an owner of Grove Coffee can turn off/,
     '20a Counter mode, turn it off': /^This phone stops being the counter for Grove Coffee/,

@@ -81,6 +81,6 @@ export function smsSenderFor(provider: string | undefined): CodeSender {
   if (gateway instanceof NotConfiguredSmsGateway) return new NotConfiguredSmsSender();
   return {
     name: gateway.name,
-    send: (to, code) => gateway.sendText(to, `${code} is your Caffe code. Do not share it.`),
+    send: (to, code) => gateway.sendText(to, `${code} is your Commotion code. Do not share it.`),
   };
 }

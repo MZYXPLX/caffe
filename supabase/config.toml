@@ -260,7 +260,7 @@ enable_signup = true
 # If enabled, users need to confirm their phone number before signing in.
 enable_confirmations = false
 # Not used while the send_sms hook is on: the hook builds the WhatsApp or SMS message itself.
-template = "Your Caffe code is {{ .Code }}"
+template = "Your Commotion code is {{ .Code }}"
 # Resend interval for a sign-in code. The app counts down the same 60 seconds.
 max_frequency = "60s"
 # The code is 6 digits (Auth's default; GOTRUE_SMS_OTP_LENGTH on hosted projects).

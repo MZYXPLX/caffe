@@ -88,7 +88,7 @@ export function registerCounterDevice(
   return addCounterDevice(counter, cafeId, userId, now);
 }
 
-/** revoke_counter_device: an owner of its café, or the Caffe team. Ends its shift too. */
+/** revoke_counter_device: an owner of its café, or the Commotion team. Ends its shift too. */
 export function revokeCounterDevice(
   counter: CounterPart,
   by: { userId: string | null } | 'caffe',
@@ -98,7 +98,10 @@ export function revokeCounterDevice(
   const device = counter.devices.find((d) => d.id === deviceId);
   if (!device) throw new CounterError('P0002', 'no such counter phone');
   if (by !== 'caffe' && !isOwnerAt(counter, by.userId, device.cafeId)) {
-    throw new CounterError('42501', 'only an owner or the Caffe team can turn off a counter phone');
+    throw new CounterError(
+      '42501',
+      'only an owner or the Commotion team can turn off a counter phone',
+    );
   }
   return {
     ...counter,

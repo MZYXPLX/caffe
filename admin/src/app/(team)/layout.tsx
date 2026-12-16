@@ -15,7 +15,7 @@ export default async function TeamLayout({ children }: { children: ReactNode }) 
     <>
       <header className="top-bar">
         <Link className="brand" href="/cafes">
-          Caffe admin
+          Commotion admin
         </Link>
         <Nav />
         <div className="who">

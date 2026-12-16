@@ -100,7 +100,7 @@ export const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 export const punchCount = (n: number) => `${n} ${punchWord(n)}`;
 
 /** No name to use: the server gave none, or the customer was added by number and is never named. */
-const isUnnamed = (name: string) => name === 'Caffe member' || name.startsWith('+');
+const isUnnamed = (name: string) => name === 'Commotion member' || name.startsWith('+');
 
 /** How the staff screens call a customer in a sentence: their first name. Never "he" or "her". */
 export function shortName(customerName: string): string {
@@ -237,7 +237,7 @@ export function undoneNotice(customerName: string, punches: number, slots: numbe
 
 /** Each scan problem has its own icon (canvas 21). */
 export type ProblemKind =
-  'notCaffe' | 'stale' | 'signedOut' | 'used' | 'undone' | 'staff' | 'offline' | 'other';
+  'notCommotion' | 'stale' | 'signedOut' | 'used' | 'undone' | 'staff' | 'offline' | 'other';
 
 export type Problem = { kind: ProblemKind; title: string; message: string };
 
@@ -249,13 +249,13 @@ export function scanProblem(result: Refused): Problem {
     case 'invalid_pass':
       return {
         format: {
-          kind: 'notCaffe' as const,
-          title: 'Not a Caffe code',
-          message: 'Ask them to open Check in in the Caffe app and show that code.',
+          kind: 'notCommotion' as const,
+          title: 'Not a Commotion code',
+          message: 'Ask them to open Check in in the Commotion app and show that code.',
         },
         device: {
           kind: 'signedOut' as const,
-          title: 'Signed out of Caffe',
+          title: 'Signed out of Commotion',
           message: 'Ask them to sign in again on their phone, then show the new code.',
         },
         code: {
@@ -296,7 +296,7 @@ export function connectionProblem(kind: string): Problem {
 }
 
 const whatFailed = (kind: string) =>
-  kind === 'network' ? 'Could not reach Caffe.' : 'Something went wrong.';
+  kind === 'network' ? 'Could not reach Commotion.' : 'Something went wrong.';
 
 /** When recording did not reach the server. The retry is safe. */
 export const addFailed = (kind: string) =>
@@ -355,8 +355,8 @@ export function customerAddedLine({ visit, phone, inviteSent }: Added): string {
 export const notAddedCopy = (status: 'has_app' | 'staff_here', cafeName: string) =>
   status === 'has_app'
     ? {
-        title: 'Already on Caffe',
-        message: 'This number already uses Caffe. Scan their check-in code instead.',
+        title: 'Already on Commotion',
+        message: 'This number already uses Commotion. Scan their check-in code instead.',
       }
     : {
         title: `Works at ${cafeName}`,
@@ -365,6 +365,6 @@ export const notAddedCopy = (status: 'has_app' | 'staff_here', cafeName: string)
 
 /** True when the message failed, and when this number was sent today's already. */
 export const noInviteLine =
-  'No new message went out. Ask them to download Caffe and sign in with this number.';
+  'No new message went out. Ask them to download Commotion and sign in with this number.';
 
 export const undoneAdd = 'That visit was undone. Tap Send invite to add it again.';

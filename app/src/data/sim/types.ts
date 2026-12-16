@@ -81,7 +81,7 @@ export type AuthPart = {
 
 /** A staff member as the server holds them: cafe_staff, staff_pins and staff_pin_failures. */
 export type SimStaff = {
-  /** Four invented digits; null until the Caffe team sets one. */
+  /** Four invented digits; null until the Commotion team sets one. */
   pin: string | null;
   removedAt: string | null;
   /** Wrong PINs in a row since the last right one, or the last block. */

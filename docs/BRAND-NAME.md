@@ -1,6 +1,6 @@
 # Brand name
 
-The owner chose **Commotion** on 13 Dec 2026 to replace the working name Caffe (D1). This file records why, what was checked, and what is still open. The PM records the decision in `DECISIONS.md`.
+The app is called **Commotion** (D1). It was proposed on 13 Dec 2026, set aside, and confirmed by the owner on 16 Dec 2026, when the app, admin, docs and spec were renamed from the working name Caffe. This file records why, what was checked, and what is still open.
 
 ## Why Commotion
 
@@ -37,8 +37,8 @@ The owner chose **Commotion** on 13 Dec 2026 to replace the working name Caffe (
 1. A trademark lawyer clears Commotion in Pakistan, the UK and the US, and advises on classes (apps, loyalty, events, social networking).
 2. The owner registers getcommotion.com and getcommotion.app.
 3. The owner checks @commotion and @getcommotion on Instagram and TikTok by hand.
-4. PM: record the decision (replaces D1's working name) and link D42. The production app id is permanent once uploaded, so it should come from the owned domain, for example `com.getcommotion`.
-5. Renaming the app, docs, spec and canvas from Caffe is a separate task; nothing has been renamed yet.
+4. The production app id (D42) is permanent once uploaded, so it should come from the owned domain, for example `com.getcommotion`.
+5. The design canvases still say Caffe. Rename them with the next canvas change.
 
 ## Feature words that came out of the search
 

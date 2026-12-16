@@ -16,7 +16,7 @@ import { revokeCounter } from './counter/actions';
 import { addStaff, removeStaff, restoreStaff, setPin } from './staff/actions';
 import { PinForm, RowAction, StaffForm } from './staff/StaffForms';
 
-export const metadata: Metadata = { title: 'Café · Caffe admin' };
+export const metadata: Metadata = { title: 'Café · Commotion admin' };
 
 export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
   const { id } = await params;
@@ -94,7 +94,7 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Role</th>
-                  <th scope="col">Caffe account</th>
+                  <th scope="col">Commotion account</th>
                   <th scope="col">PIN</th>
                   <th scope="col">
                     <span className="sr-only">Actions</span>
@@ -196,8 +196,8 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
       <section className="card" aria-labelledby="counters-title">
         <h2 id="counters-title">Counter phones</h2>
         <p className="muted small">
-          An owner sets up the counter phone from Profile in the Caffe app. Turn a phone off if it
-          is lost or replaced: baristas can no longer unlock it, and an open shift on it ends.
+          An owner sets up the counter phone from Profile in the Commotion app. Turn a phone off if
+          it is lost or replaced: baristas can no longer unlock it, and an open shift on it ends.
         </p>
         {countersError ? (
           <p className="error" role="alert">

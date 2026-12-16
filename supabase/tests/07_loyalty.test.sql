@@ -102,7 +102,7 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 -- Fixtures (as postgres) ------------------------------------------------------
 -- Customers 1 to 20, each with one phone (device n). Ali Raza (1) has a name; 2 has none.
 -- 4 is a barista at café 1, 5 at café 2 (same brand), 6 at café 3 (another brand), 7 was a
--- barista at café 1 and was removed, 8 owns café 1, 9 is on the Caffe team.
+-- barista at café 1 and was removed, 8 owns café 1, 9 is on the Commotion team.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230073000' || lpad(n::text, 2, '0') from generate_series(1, 20) n;
 
@@ -290,8 +290,8 @@ select is(public.staff_scan('tok-a1', 'caffe1:' || upper(pg_temp.dev(1)::text) |
 -- staff_scan: what the counter sees
 -- =============================================================================
 select is(pg_temp.scan('tok-a1', 1) -> 'customer' ->> 'display_name', 'Ali Raza', 'scan: the customer''s name');
-select is(pg_temp.scan('tok-a1', 2) -> 'customer' ->> 'display_name', 'Caffe member',
-  'scan: "Caffe member" for a customer with no name');
+select is(pg_temp.scan('tok-a1', 2) -> 'customer' ->> 'display_name', 'Commotion member',
+  'scan: "Commotion member" for a customer with no name');
 select is(pg_temp.scan('tok-a1', 1) -> 'card',
   jsonb_build_object('brand_id', pg_temp.brand(1), 'brand_name', 'Chain Brand', 'slots', 6,
                      'reward_text', '6 punches = 1 free drink', 'punches', 0, 'rewards_ready', 0,
@@ -480,7 +480,7 @@ select ok(exists (
      where f.kind = 'large_order' and f.status = 'open' and f.visit_id = (pg_temp.j('o2') ->> 'visit_id')::uuid
        and f.cafe_id = pg_temp.cafe(1) and f.user_id = pg_temp.uid(15) and f.staff_id = pg_temp.staff(1)
        and f.detail = '{"drinks": 15}'::jsonb),
-  'flag: a 15 drink scan is flagged for the Caffe team');
+  'flag: a 15 drink scan is flagged for the Commotion team');
 
 select pg_temp.keep('o3', pg_temp.rec('tok-a2', 15, 5, 1));
 select ok((select cafe_id from public.rewards where id = (pg_temp.j('o3') -> 'rewards_created' -> 0 ->> 'id')::uuid) = pg_temp.cafe(2)

@@ -6,7 +6,7 @@ import { readSupabaseEnv } from './lib/env';
 const SIGN_IN = '/sign-in';
 
 // Runs before every page: refreshes the Supabase session cookies and sends anyone who is not
-// signed in to the sign-in page. Whether they are on the Caffe team is checked on each page and
+// signed in to the sign-in page. Whether they are on the Commotion team is checked on each page and
 // action (see lib/auth.ts), and row-level security checks it again on every query.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

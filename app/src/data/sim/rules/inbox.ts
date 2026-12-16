@@ -41,7 +41,7 @@ export const signInCodeText = (code: string) =>
 
 /** The counter invite (caffe_card_invite), with the link that opens the card in the app. */
 export const cardInviteText = (brandName: string, link: string) =>
-  `Caffe: ${brandName} gave you a punch card. Sign in to the Caffe app with this number to see it: ${link}`;
+  `Commotion: ${brandName} gave you a punch card. Sign in to the Commotion app with this number to see it: ${link}`;
 
 export type PushInput = {
   userId: string;

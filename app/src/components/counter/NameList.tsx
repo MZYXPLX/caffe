@@ -80,7 +80,7 @@ export function NameList({
         <View style={[styles.card, styles.empty]}>
           <Icon icon={Users} color="textMuted" />
           <Body style={styles.name}>
-            No staff yet. The Caffe team adds staff and sets their PINs.
+            No staff yet. The Commotion team adds staff and sets their PINs.
           </Body>
         </View>
       ) : (

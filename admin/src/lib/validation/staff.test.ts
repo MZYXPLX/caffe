@@ -22,7 +22,7 @@ describe('parseStaffForm', () => {
   it('needs a number for an owner (D44)', () => {
     const result = parseStaffForm(form({ display_name: 'Hina', role: 'owner', phone: '' }));
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.phone).toMatch(/owner needs their own Caffe account/);
+    if (!result.ok) expect(result.errors.phone).toMatch(/owner needs their own Commotion account/);
   });
 
   it('rejects a number that is not a +92 mobile, with the app wording', () => {

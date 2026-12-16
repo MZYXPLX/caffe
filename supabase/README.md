@@ -1,6 +1,6 @@
 # Supabase
 
-Database schema, row-level security, seed and tests for Caffe. Hosted dev project: `caffe-dev` (Mumbai).
+Database schema, row-level security, seed and tests for Commotion. Hosted dev project: `caffe-dev` (Mumbai).
 
 ## Layout
 
@@ -44,7 +44,7 @@ The seed gives Grove Coffee one owner and two baristas (D44), all invented:
 | Bilal Ahmed | barista | no, counter phone only | 2222 |
 | Sana Javed | barista | no, counter phone only | 3333 |
 
-These PINs exist only in the local seed. Real PINs are set by the Caffe team and never written down in the repo.
+These PINs exist only in the local seed. Real PINs are set by the Commotion team and never written down in the repo.
 
 ## Making a local admin, owner or barista
 
@@ -60,7 +60,7 @@ curl -X POST http://127.0.0.1:54321/auth/v1/admin/users \
 The sign-up trigger creates the matching `public.users` row. Then, in the SQL editor (Studio at http://127.0.0.1:54323) or `psql`:
 
 ```
--- Caffe team member
+-- Commotion team member
 insert into public.admins (user_id)
 select id from public.users where phone = '+923000000001';
 
@@ -83,10 +83,10 @@ Use invented numbers such as `+92300000000x`. Never put a real person's number i
 
 ## Making someone an admin on caffe-dev (M2c)
 
-The admin site (`admin/`) lets in only accounts listed in `public.admins`. It never creates accounts, so the person signs in to the Caffe app once first (any test number such as `+92 300 0000001` already works on caffe-dev). Then, in the caffe-dev dashboard, SQL Editor (it runs as `postgres`), replace the number and run:
+The admin site (`admin/`) lets in only accounts listed in `public.admins`. It never creates accounts, so the person signs in to the Commotion app once first (any test number such as `+92 300 0000001` already works on caffe-dev). Then, in the caffe-dev dashboard, SQL Editor (it runs as `postgres`), replace the number and run:
 
 ```
--- Add a Caffe team member. Returns their user id, or no row if that number has no account yet.
+-- Add a Commotion team member. Returns their user id, or no row if that number has no account yet.
 insert into public.admins (user_id)
 select id from public.users where phone = '+923000000001'
 on conflict (user_id) do nothing
@@ -228,7 +228,7 @@ caffe1:<device_id>:<code>
 | `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `undo` keyed by the id of the row it reverses. | own; admins |
 | `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
 | `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there. | anyone |
-| `flags` | For the Caffe team: `large_order` (more than 10 drinks). | admins |
+| `flags` | For the Commotion team: `large_order` (more than 10 drinks). | admins |
 | `private.visit_results` | The first result of each visit, returned again for a repeat. | nobody |
 | `private.add_customer_requests` | The counter phone's request id for each add by phone, per café, so a retry returns the first result. | nobody |
 | `private.card_invites` | One row per number per brand per Asia/Karachi day: `sending`, `sent` (with the channel) or `failed`. | nobody |
@@ -243,8 +243,8 @@ All four are called by the counter phone as `anon` with the shift token from `co
 
 | status | Also returns |
 |---|---|
-| `ok` | `customer.display_name` (or "Caffe member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet) |
-| `invalid_pass` | `reason`: `format` (not a Caffe pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
+| `ok` | `customer.display_name` (or "Commotion member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet) |
+| `invalid_pass` | `reason`: `format` (not a Commotion pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
 | `code_used` | This code was already recorded at another café. |
 | `undone` | This code was a visit here that was undone: ask for the next code. |
 
@@ -336,13 +336,13 @@ The three SQL functions are for the service role only. Locally, `SMS_DELIVERY_MO
 - **Language:** English (`en`), the same as `caffe_sign_in_code`
 - **Body:**
   ```
-  Caffe: {{1}} gave you a punch card. Sign in to the Caffe app with this number to see it: {{2}}
+  Commotion: {{1}} gave you a punch card. Sign in to the Commotion app with this number to see it: {{2}}
 
   You are getting this because you gave your number at the counter.
   ```
 - **Samples for review:** {{1}} `Grove Coffee`, {{2}} the `INVITE_LINK_URL` value.
 
-Meta refuses a body that starts or ends with a variable, which is why it opens with "Caffe:" and ends with a fixed line. The SMS fallback sends the same words without the last line.
+Meta refuses a body that starts or ends with a variable, which is why it opens with "Commotion:" and ends with a fixed line. The SMS fallback sends the same words without the last line.
 
 ### Hosted project (caffe-dev): for the PM
 

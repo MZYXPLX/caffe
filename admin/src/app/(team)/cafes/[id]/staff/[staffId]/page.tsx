@@ -8,7 +8,7 @@ import { formatPkMobile } from '@/lib/phone';
 import { updateStaff } from '../actions';
 import { StaffForm } from '../StaffForms';
 
-export const metadata: Metadata = { title: 'Edit staff · Caffe admin' };
+export const metadata: Metadata = { title: 'Edit staff · Commotion admin' };
 
 export default async function EditStaffPage({ params }: PageProps<'/cafes/[id]/staff/[staffId]'>) {
   const { id, staffId } = await params;

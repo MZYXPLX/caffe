@@ -29,7 +29,7 @@ export const BANNER_MS = 6000;
 export const MESSAGE_MS = 20_000;
 
 function fromLine(item: BannerItem): string {
-  if (item.from === 'caffe') return 'Caffe';
+  if (item.from === 'caffe') return 'Commotion';
   if (item.from === 'counter') return 'Counter, simulated';
   const channel = item.from.channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
   return `${channel} to ${formatE164(item.from.to)}, simulated`;

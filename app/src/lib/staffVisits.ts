@@ -138,7 +138,7 @@ function cardState(value: unknown): CardState | null {
 }
 
 function customerName(value: unknown): string {
-  return (isObject(value) && text(value.display_name)) || 'Caffe member';
+  return (isObject(value) && text(value.display_name)) || 'Commotion member';
 }
 
 /** invalid_pass, code_used and undone, which scan and record share. */

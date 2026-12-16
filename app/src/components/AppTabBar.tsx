@@ -1,4 +1,4 @@
-// The router's tab bar drawn with Caffe's own (canvas TabBar): it only turns route names into
+// The router's tab bar drawn with Commotion's own (canvas TabBar): it only turns route names into
 // tabs and back.
 import type { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';

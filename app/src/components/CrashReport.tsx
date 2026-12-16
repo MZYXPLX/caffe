@@ -18,7 +18,7 @@ export function CrashReport() {
         {record.fatal ? 'The app closed with an error' : 'A screen hit an error'}
       </Heading>
       <Text variant="small" color="textMuted">
-        Send this to the Caffe team. It is only shown on test builds.
+        Send this to the Commotion team. It is only shown on test builds.
       </Text>
       <InnerBox style={styles.box}>
         <Text variant="label" selectable>

@@ -217,7 +217,7 @@ export function TurnOffConfirm({
 }
 
 /**
- * Counter mode is off (canvas 20b): an owner or the Caffe team turned it off somewhere else and the
+ * Counter mode is off (canvas 20b): an owner or the Commotion team turned it off somewhere else and the
  * phone has just found out, or an owner did it here a moment ago (`here`).
  */
 export function TurnedOff({ cafeName, here = false }: { cafeName: string; here?: boolean }) {
@@ -243,7 +243,7 @@ export function TurnedOff({ cafeName, here = false }: { cafeName: string; here?:
       <Body color="textMuted">
         {here
           ? `This phone is no longer the counter for ${cafeName}, and you are signed out. An owner can set it up again from Profile.`
-          : `The counter phone for ${cafeName} was turned off by an owner or the Caffe team. An owner can set it up again from Profile.`}
+          : `The counter phone for ${cafeName} was turned off by an owner or the Commotion team. An owner can set it up again from Profile.`}
       </Body>
     </CounterPage>
   );

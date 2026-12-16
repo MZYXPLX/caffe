@@ -1,6 +1,6 @@
 # Preview updates
 
-The owner's phone has the **preview build**, Caffe staging (`com.caffeapp.staging`). Workers send new screens to it over the air with EAS Update (D52): no computer and no reinstall, unless native code changes.
+The owner's phone has the **preview build**, Commotion staging (`com.caffeapp.staging`). Builds made before 16 Dec 2026 are called Caffe staging. Workers send new screens to it over the air with EAS Update (D52): no computer and no reinstall, unless native code changes.
 
 There is **one preview channel**, so the newest update wins. Publishing replaces what was on the phone, including another branch's screens. Before publishing, merge the latest `main` into your branch, and publish only when the PM asks (one worker at a time, D46).
 
@@ -41,7 +41,7 @@ npm run publish:preview -- --check
 
 On the phone:
 
-1. Open Caffe staging, or bring it back to the front. Once the update has downloaded, a bar at the bottom says "An update is ready". Tap **Restart**. (Closing the app fully and opening it again also applies a downloaded update.)
+1. Open Commotion staging, or bring it back to the front. Once the update has downloaded, a bar at the bottom says "An update is ready". Tap **Restart**. (Closing the app fully and opening it again also applies a downloaded update.)
 2. The home screen's status lines read like this:
 
    ```

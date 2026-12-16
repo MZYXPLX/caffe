@@ -122,8 +122,8 @@ export async function playAsCounter(cafeId: string): Promise<void> {
   });
 }
 
-/** The Caffe team turns the counter phone off from the admin: the phone finds out when it asks. */
-export async function turnOffCounterAsCaffe(): Promise<void> {
+/** The Commotion team turns the counter phone off from the admin: the phone finds out when it asks. */
+export async function turnOffCounterAsCommotion(): Promise<void> {
   await loadWorld();
   updateWorld((world) => {
     const { phone } = world.counter;

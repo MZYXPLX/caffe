@@ -16,7 +16,7 @@ export const DISPLAY_NAME_MAX = 40;
 export type StaffInput = {
   display_name: string;
   role: StaffRoleValue;
-  /** E.164 +92 mobile of the person's own Caffe account, or null for a PIN-only barista. */
+  /** E.164 +92 mobile of the person's own Commotion account, or null for a PIN-only barista. */
   phone: string | null;
 };
 
@@ -44,7 +44,7 @@ export function parseStaffForm(form: FormSource): Parsed<StaffInput> {
     phone = normalisePkMobile(rawPhone);
     if (!phone) errors.phone = pkMobileError(rawPhone) ?? 'Type 10 digits starting with 3.';
   } else if (role === 'owner') {
-    errors.phone = 'An owner needs their own Caffe account. Enter their +92 number.';
+    errors.phone = 'An owner needs their own Commotion account. Enter their +92 number.';
   }
 
   if (failed(errors) || !isRole(role)) return { ok: false, errors };

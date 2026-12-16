@@ -30,7 +30,7 @@ import {
   setServices,
   setTimeOfDay,
   skipAhead,
-  turnOffCounterAsCaffe,
+  turnOffCounterAsCommotion,
   watchWorld,
   worldAllowed,
   worldNow,
@@ -322,8 +322,8 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
                 testID="counter-off-as-caffe"
                 variant="secondary"
                 size="compact"
-                label="Turn the counter off, as the Caffe team"
-                onPress={() => void turnOffCounterAsCaffe()}
+                label="Turn the counter off, as the Commotion team"
+                onPress={() => void turnOffCounterAsCommotion()}
               />
             ) : null}
           </>

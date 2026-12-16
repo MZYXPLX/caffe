@@ -1,4 +1,4 @@
-// Turns a PostgREST or Postgres error into copy for the Caffe team. Decide by code and
+// Turns a PostgREST or Postgres error into copy for the Commotion team. Decide by code and
 // constraint name, never by the English message.
 
 type DbErrorLike = { code?: string; message?: string; details?: string | null } | null | undefined;
@@ -8,7 +8,7 @@ const CONSTRAINT_COPY: Record<string, string> = {
     'Someone at this café already has that name. Add a surname or initial so the counter list can tell them apart.',
   cafe_staff_cafe_user_key:
     'This person is already on the staff list at this café, perhaps as removed staff. Add them back from the removed list instead.',
-  cafe_staff_owner_has_account: 'An owner needs their own Caffe account.',
+  cafe_staff_owner_has_account: 'An owner needs their own Commotion account.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {

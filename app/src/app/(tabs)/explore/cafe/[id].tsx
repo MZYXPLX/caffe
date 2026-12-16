@@ -43,7 +43,7 @@ export default function CafeScreen() {
           ) : loaded.status === 'error' ? (
             <ErrorLine text="Could not load this café. Check your connection and try again." />
           ) : (
-            <Body color="textMuted">This café is not on Caffe.</Body>
+            <Body color="textMuted">This café is not on Commotion.</Body>
           )}
         </View>
       </View>

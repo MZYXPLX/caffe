@@ -341,7 +341,7 @@ describe('search (canvas 5b and 5c)', () => {
     expect(boardSearch('lah').city?.name).toBe('Lahore');
   });
 
-  it('finds nothing for a café that is not on Caffe (5c)', () => {
+  it('finds nothing for a café that is not on Commotion (5c)', () => {
     expect(foundNothing(boardSearch('bluebird'))).toBe(true);
     expect(foundNothing(searchCity({ city: 'Lahore', clock: 0, cafes: [] }, 'grove'))).toBe(true);
   });
@@ -592,7 +592,7 @@ describe('5b and 5c search', () => {
     expect(screen.getByRole('header', { name: 'No cafés match "bluebird"' })).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Check the spelling, or search by neighbourhood, like Model Town or DHA Phase 5. Caffe adds partner cafés one at a time, so yours may not be here yet.',
+        'Check the spelling, or search by neighbourhood, like Model Town or DHA Phase 5. Commotion adds partner cafés one at a time, so yours may not be here yet.',
       ),
     ).toBeOnTheScreen();
     const clears = screen.getAllByRole('button', { name: 'Clear search' });
