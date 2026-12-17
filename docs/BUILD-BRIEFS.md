@@ -69,3 +69,28 @@ A path a group needs that is not here: choose a plain one and list it in the pul
 - **N8.** XP is cyan. The season result opens by itself once, then lives in Past seasons.
 - **N9a.** Announcements: one a day. Time and café locked in the last 3 hours before the start; cancelling still works.
 - **N9b.** Report answered within 3 days, not 2. Building and colour: once every 30 days, and say the next date after a save. A changed building shows on the map and everywhere else.
+
+## Next workers
+
+Written 17 Dec 2026, not started yet. Start N7 first; the other two can run beside it. Each is its own session on Opus, with its own worktree.
+
+### For all three
+Commotion is a café app for Lahore (Expo React Native, TypeScript, Skia), being rebuilt to the numbered boards in `design/` on invented data. N1 to N4 (shared parts, map, café, check in and wallet) are merged in `main`. Push after every board or two.
+Start: `git fetch origin && git checkout -b <branch> origin/main`, then `cd app && npm ci`. Read `CLAUDE.md`, then `docs/BUILD-BRIEFS.md`: "For every worker", your row, "Routes" and your note. Those are your rules.
+Shared parts: `app/src/components/ui` and `components/map` (see `/gallery`). Data is split by group; keep edits to shared files in `src/data` small.
+Pictures: `app/scripts/shoot-boards.mjs` (how to is in `app/README.md`) at 390, 360 and 360 with 200% text, into the folder the PM names. Compare each with its board.
+Pull request: draft after the first two boards, its text kept current (done, exact next step). Small visual differences are listed; broken flows, wrong rules and unreadable text are fixed.
+Done: green CI, pictures, one line to the PM with SendMessage, a report of five lines at most. Never merge.
+
+No native changes: the owner's test build (17 Dec 2026) is installed once and later screens reach it as updates. Add no native package, and leave `app.config.ts`, the `scripts` in `app/package.json` and `app/.gitignore` as they are.
+
+### N7 Communities and events (first; four groups wait for its data)
+Read pages 12, 13 and 17 of `design/BOARDS.md`.
+1. `n7-world`, data only, under 45 minutes: communities, organisers, followers, members, show-my-name, invite links, announcements (one a day); events with every status, capacity 4 to 60, RSVP and the waitlist moving up, approval events, repeats, the 3 hour lock, perks, attendance from a scan with its window and XP limits, walk-ins, community season totals. Use the places kept for communities and events in `src/data`. Seeds match the boards; a test for every rule. It must serve 12, 13, 17.1 to 17.4, 9.4, Home's next event and the events already on the map. One line to the PM when green, then carry on.
+2. `n7-communities`, from `n7-world`: boards 12.1 to 12.14.
+
+### N6a Sign in and Home (`n6a-home`)
+Boards 6.1 to 6.10, 7.1, 7.2. The old screens work: keep data and rules, rebuild the layout. When signed out, Home is empty today with no way to sign in: fix it. Both ways in (counter punch waiting, community invite) work end to end. Home draws the sections for next event, season and challenge from what the data layer has, and links to the routes in the table. Also owns `app/_layout`, `(tabs)/_layout` and the tab bar (3.2).
+
+### N5 Counter phone and staff scan (`n5-counter`)
+Boards 15.1 to 15.11, 16.1 to 16.14, then 17.1 to 17.4 once `n7-world` is in `main`. Take pictures first and change only what differs. No settings icon on 16.1. Keep the test that counts two taps from scan to done. 56px targets, no stagger, no overshoot.

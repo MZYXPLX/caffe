@@ -29,11 +29,13 @@ Several workers at once after N1 (D69). Order of work and board numbers: `MILEST
 
 States: next, prompted, in review, accepted, merged, rejected.
 
-**All work pauses at 7 pm on 17 Dec 2026** (owner). After that nothing starts or merges until the owner says to carry on.
+**Paused by the owner since 7 pm on 17 Dec 2026.** Nothing starts or merges until the owner says to carry on. At the pause: no worker running, no open pull request, no unmerged branch, CI green on `main`.
+
+**Finished in the new design:** shared parts, Explore map, café screens, check in and wallet (N1 to N4), except check in at an event (9.4). **Not started in the new design:** communities and events, sign in and Home, counter and staff, leaderboard and challenges, organiser, owner, profile, offline and error states, and joining it all up (N5 to N11, and 9.4).
 
 ## Next
 
-1. N1, then N2 to N10 side by side in the order in `BUILD-BRIEFS.md`, each merged after the PM has checked it. The design session (`local_53782ce8-b7c2-4879-a69f-2f4efb9e1e87`) compares each merged group with the sheet and sends one list of fixes; small differences go on that list instead of holding up a merge.
+1. When the owner says carry on: start N7 (`n7-world` first), then N6a and N5, with the briefs in `BUILD-BRIEFS.md` under "Next workers". The rest follow in the order there, each merged after the PM has checked it. The design session (`local_53782ce8-b7c2-4879-a69f-2f4efb9e1e87`) compares each merged group with the sheet and sends one list of fixes; small differences go on that list instead of holding up a merge.
 2. N11: every journey on board 1.2 works with no dead ends.
 3. **New test build: ready 17 Dec 2026, 4:39 pm, from `b775f29`** ([build page](https://expo.dev/accounts/mzyxplx/projects/caffe/builds/449496d1-adbd-4798-9c9e-f642ca9b806c)). It is the one build the owner allowed (free: 7 of 30 used this month before it), and replaces `771a61e3`. Not yet opened on a phone. The update check passes against it. It holds N1 to N4; sign in, Home, profile and the counter are in the old look; Communities and Leaderboard say "not built yet". Later groups reach it as preview updates, so **until the owner allows another build, add no native package and do not change `app.config.ts`, the `scripts` in `app/package.json` or `app/.gitignore`** (`docs/PREVIEWS.md`).
 4. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
