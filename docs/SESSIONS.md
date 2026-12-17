@@ -26,7 +26,7 @@ Then 17.1 to 17.4 on N7's data, in a second pull request: a scan during an event
 Next: Both pull requests are merged (#52, #58). `n5-fixes`, the design fixes for pages 15 and 16. Not checked on a phone.
 
 ## 17 Dec 2026 · Claude Code · PM 3 (new design build), running handover
-Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules` (PR #56, merged). Merged N5 part one (PR #52) after comparing its pictures with the boards, and published a preview update from `56eb477`. Then merged N7's screens (PR #55), sign in and Home (PR #49) and the counter's event screens (PR #58), and published a second update with the first two. Reviewed N8 (PR #53) and sent seven points back. The owner approved 9.4, N9a and N9b; 9.4 is running, the other two wait for a free place.
+Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules` (PR #56, merged). Merged N5 part one (PR #52) after comparing its pictures with the boards, and published a preview update from `56eb477`. Then merged N7's screens (PR #55), sign in and Home (PR #49) and the counter's event screens (PR #58), and published a second update with the first two. Reviewed N8 (PR #53) and sent seven points back. The owner approved 9.4, N9a and N9b; all three are running.
 Decided: Nothing new. The owner said to carry on at about 7:30 pm.
 Next: The table and "Next" in `docs/STATUS.md`. This entry is kept current after every merge.
 

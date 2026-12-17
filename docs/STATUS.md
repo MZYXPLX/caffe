@@ -28,8 +28,8 @@ Several workers at once after N1 (D69). Order of work and board numbers: `MILEST
 | N5 Counter and staff scan | `n5-counter`, then `n5-fixes` | 15.1 to 16.14 and 17.1 to 17.4 merged 17 Dec 2026 (PRs [#52](https://github.com/MZYXPLX/caffe/pull/52), [#58](https://github.com/MZYXPLX/caffe/pull/58)). `n5-fixes` under way: the design fixes for part one (worker `local_2de69aa5-463f-4d04-b6e6-76a36e1df60a`) |
 | N8 Leaderboard and challenges | `n8-season` | reviewed 17 Dec 2026 ([PR #53](https://github.com/MZYXPLX/caffe/pull/53)), seven points sent back before the merge (worker `local_065021e6-9f0c-4c63-b52c-1acc55c7f2c9`) |
 | 9.4 Check in at an event | `n4-event` | under way since 17 Dec 2026, evening (worker `local_c624cbf4-4e6c-4e65-a444-1a8e1b94b947`) |
-| N9b Café owner | `n9b-owner` | approved by the owner 17 Dec 2026, not started: waits for a free place (the app runs five workers at once). It is a card in the manager session, which starts it; do not start it from the PM session |
-| N9a Organiser | `n9a-organiser` | approved by the owner 17 Dec 2026, not started: waits for a free place (the app runs five workers at once), same as N9b |
+| N9b Café owner | `n9b-owner` | under way since 17 Dec 2026, evening (worker `local_00f2e577-37c9-4d00-b201-28771f317669`) |
+| N9a Organiser | `n9a-organiser` | under way since 17 Dec 2026, evening (worker `local_4d1154de-9f74-4d17-a9da-03e4967d1519`) |
 | N6b, N10 | named after the step | after those, in this order |
 | N11 join it up | `n11-join` | last |
 
@@ -41,7 +41,7 @@ States: next, prompted, in review, accepted, merged, rejected.
 
 ## Next
 
-1. N9b and N9a start when a worker finishes for good (tell the manager session when one does), then N6b and N10, with the briefs under "Next workers" in `BUILD-BRIEFS.md`, each merged after the PM has checked it. If the app refuses to start a session (it can while the owner uses Remote Control), tell the design session (`local_53782ce8-b7c2-4879-a69f-2f4efb9e1e87`), which asks the owner. That session also compares each merged group with the sheet and sends one list of fixes; small differences go on that list instead of holding up a merge. Publish a preview update after each merged group (`docs/PREVIEWS.md`).
+1. N6b and N10 start when workers finish for good (the app runs a limited number at once; tell the manager session when one does, and it asks the owner), with the briefs under "Next workers" in `BUILD-BRIEFS.md`, each merged after the PM has checked it. If the app refuses to start a session (it can while the owner uses Remote Control), tell the design session (`local_53782ce8-b7c2-4879-a69f-2f4efb9e1e87`), which asks the owner. That session also compares each merged group with the sheet and sends one list of fixes; small differences go on that list instead of holding up a merge. Publish a preview update after each merged group (`docs/PREVIEWS.md`).
 2. N11: every journey on board 1.2 works with no dead ends.
 3. **New test build: ready 17 Dec 2026, 4:39 pm, from `b775f29`** ([build page](https://expo.dev/accounts/mzyxplx/projects/caffe/builds/449496d1-adbd-4798-9c9e-f642ca9b806c)). It is the one build the owner allowed (free: 7 of 30 used this month before it), and replaces `771a61e3`. Not yet opened on a phone. The update check passes against it. The build itself holds N1 to N4. Last update: 17 Dec 2026, about 9:30 pm, the code of `459b6b2` (adds N5 part one, sign in, Home and communities; update group `77417e56-e284-45ec-a23c-0a837e775d02`), not yet seen on a phone. With it, profile is still in the old look and Leaderboard says "not built yet"; the counter's event screens (PR #58) go out with the next one. Later groups reach it as preview updates, so **until the owner allows another build, add no native package and do not change `app.config.ts`, the `scripts` in `app/package.json` or `app/.gitignore`** (`docs/PREVIEWS.md`).
 4. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
@@ -53,7 +53,7 @@ States: next, prompted, in review, accepted, merged, rejected.
 - **Tests time out on the owner's computer** when several workers run at once (the gallery and other heavy screens pass 5 seconds). Trust CI, or run the failing file again with `--testTimeout=60000`.
 - **Not checked in the design:** screens other than the map at 360px and at the largest text, and how fast the new map runs on a real phone. Workers check the first two as they build; the last needs the owner's phone.
 - **Café building and colour** are in the app's data layer only. The `cafes` table and the admin need the two fields before M7.
-- **Open design question:** the map shows Grove, Nightjar and Sable in cyan for the challenge "Late shift" (4.2, 5.1), which is not one of the three challenges on 11.3. The app keeps the map as drawn until the manager answers.
+- **Map challenge colour changes** (manager, 17 Dec 2026): "Late shift" goes, and cyan follows the person's unfinished challenges, the same list as 11.4. N8 does it on `n8-map` after PR #53. Merge it only after the manager has seen the new map pictures.
 - **The sheet still says Caffe** in its copy. The app says Commotion.
 
 **Carried over, still true**
