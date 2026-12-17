@@ -25,6 +25,8 @@ export type CardState = {
 export type ScanOk = {
   status: 'ok';
   customerName: string;
+  /** Who it is, to ask what the scan means at an event on now. Null when the server sends none. */
+  customerId: string | null;
   card: CardState;
   isStaffHere: boolean;
   alreadyRecorded: boolean;
@@ -54,6 +56,8 @@ export type Recorded = {
   rewardsCreated: number;
   card: CardState;
   xpAdded: number;
+  /** The event this visit checked them in to, when it did (17.2, 17.3). */
+  checkedIn: { eventId: string; walkIn: boolean } | null;
 };
 
 export type RecordResult =
@@ -168,6 +172,7 @@ export function parseScan(data: unknown): ScanResult {
   return {
     status: 'ok',
     customerName: customerName(data.customer),
+    customerId: isObject(data.customer) ? text(data.customer.id) : null,
     card,
     isStaffHere: data.is_staff_here === true,
     alreadyRecorded: data.already_recorded === true,
@@ -190,7 +195,10 @@ function recordedVisit(data: Json, name: string): Recorded | null {
   const visitId = text(data.visit_id);
   const punchesAdded = whole(data.punches_added);
   const xpAdded = whole(data.xp_added);
-  if (!card || !visitId || !punchesAdded || xpAdded === null) return null;
+  // No punches only when the visit checked someone in to an event without a drink (17.2).
+  const event = isObject(data.event) ? text(data.event.event_id) : null;
+  if (!card || !visitId || punchesAdded === null || xpAdded === null) return null;
+  if (punchesAdded === 0 && !event) return null;
   return {
     status: 'recorded',
     repeat: data.repeat === true,
@@ -200,6 +208,10 @@ function recordedVisit(data: Json, name: string): Recorded | null {
     rewardsCreated: Array.isArray(data.rewards_created) ? data.rewards_created.length : 0,
     card,
     xpAdded,
+    checkedIn:
+      event && isObject(data.event)
+        ? { eventId: event, walkIn: data.event.walk_in === true }
+        : null,
   };
 }
 
