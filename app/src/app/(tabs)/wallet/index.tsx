@@ -34,6 +34,7 @@ export default function WalletScreen() {
       onOpen={open}
       onLeaderboard={() => router.navigate('/leaderboard' as Href)}
       onNotifications={() => router.navigate('/notifications' as Href)}
+      onFindCafe={() => router.navigate('/explore' as Href)}
     />
   );
 }

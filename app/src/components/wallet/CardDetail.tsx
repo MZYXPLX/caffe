@@ -23,12 +23,14 @@ import {
 } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { CafeIcon } from '../ui/CafeIcon';
 import { Arrive, Button, Heading, PunchCups, RewardLine, Text } from '../ui';
-import { ActionBar, BackToWallet, RewardRow } from './parts';
+import { ActionBar, BackToWallet, CafeScene, RewardRow } from './parts';
 
 /** The hut beside a card's or reward's title (canvas 8b, 8c). */
 export const TITLE_HUT = 72;
+
+/** The street at the top of a card's page, as board 10.3 draws it. */
+const HEADER_HEIGHT = 290;
 
 export function CardDetail({
   card,
@@ -59,17 +61,24 @@ export function CardDetail({
           { paddingTop: insets.top + space[2], paddingHorizontal: gutter },
         ]}
       >
-        <BackToWallet onPress={onBack} />
+        <View
+          style={[
+            styles.header,
+            { marginTop: -(insets.top + space[2]), marginHorizontal: -gutter },
+          ]}
+        >
+          <CafeScene
+            cafe={brand.cafes[0] ?? brand}
+            width={width}
+            height={HEADER_HEIGHT}
+            rewardReady={rewards.length > 0}
+          />
+          <View style={[styles.headerBack, { top: insets.top + space[2], left: gutter }]}>
+            <BackToWallet onPress={onBack} />
+          </View>
+        </View>
 
         <View style={styles.title}>
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <CafeIcon
-              cafe={brand.cafes[0] ?? brand}
-              tone="pink"
-              width={TITLE_HUT}
-              rewardReady={rewards.length > 0}
-            />
-          </View>
           <View style={styles.titleWords}>
             <Heading level="cafeName">{`${brand.name} card`}</Heading>
             <Text variant="small" color="textMuted">
@@ -191,6 +200,12 @@ const styles = StyleSheet.create({
   content: {
     gap: space[6],
     paddingBottom: space[8],
+  },
+  header: {
+    height: HEADER_HEIGHT,
+  },
+  headerBack: {
+    position: 'absolute',
   },
   title: {
     marginTop: -space[2],

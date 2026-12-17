@@ -55,6 +55,7 @@ import {
   standingOf,
   XP_PER_DRINK,
 } from './rules/loyalty';
+import { isOpen } from '../../lib/map/cafes';
 import { DAY_MS, dayStart, MINUTE_MS, minutesOfDay } from './time';
 import type { Location, Side, SimAccount, SimCard, SimVisit, World } from './types';
 
@@ -359,6 +360,7 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): WalletCard 
     history,
     walkMinutes: walk ?? null,
     place: { lat: nearest.lat, lon: nearest.lon },
+    open: cafes.some((c) => isOpen(c, minutesOfDay(now))),
   };
 }
 

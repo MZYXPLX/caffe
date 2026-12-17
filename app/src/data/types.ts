@@ -360,6 +360,8 @@ export type WalletCard = {
   walkMinutes: number | null;
   /** Where the brand's nearest café is, for Route to Google Maps; null where it is not known. */
   place: { lat: number; lon: number } | null;
+  /** False when every café of the brand is closed now, so a reward cannot be redeemed. */
+  open?: boolean;
 };
 
 /** Every punch card the customer holds (canvas 8a). */

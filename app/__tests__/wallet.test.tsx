@@ -17,7 +17,7 @@ import {
   lanternModelTown,
   oakline,
 } from '../src/data/invented/cafes';
-import { currentWorld, setCounter } from '../src/data/sim';
+import { currentWorld, setCounter, setTimeOfDay } from '../src/data/sim';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import type { Brand, CardVisit } from '../src/data/types';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -510,6 +510,21 @@ describe('8a: Wallet', () => {
     expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/grove-coffee');
   });
 
+  it('shows what a card is and three steps when there is no card yet (board 10.2)', async () => {
+    await show(WalletScreen, {}, '10.2 Wallet, no cards yet');
+    expect(screen.getByTestId('wallet-empty')).toBeTruthy();
+    expect(screen.getByText('Each café keeps its own card for you.')).toBeTruthy();
+    expect(screen.getByText('Your first card starts with your first drink')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Step 2. Order, then show your code at the counter.'),
+    ).toBeTruthy();
+    // No fake card and no sample café.
+    expect(screen.queryAllByTestId('wallet-card')).toHaveLength(0);
+    expect(screen.queryByTestId('wallet-leaderboard')).toBeNull();
+    await fireEvent.press(screen.getByTestId('wallet-find-cafe'));
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/explore');
+  });
+
   /** Each card's opacity and rise as drawn now, top to bottom. */
   const arriving = () =>
     [0, 1, 2, 3].map((i) => {
@@ -828,5 +843,20 @@ describe('8d: redeem', () => {
   it('goes back to Wallet when the reward is not there', async () => {
     await show(RedeemScreen, { cafe: 'grove-coffee', reward: 'no-such-reward' });
     expect(mockRouter.replace).toHaveBeenCalledWith('/wallet');
+  });
+});
+
+describe('10.4: a closed café', () => {
+  it('turns Redeem off while every café of the brand is closed', async () => {
+    await openBoard('8c Reward ready at a chain, expiring');
+    await setTimeOfDay(3 * 60 + 10);
+    mockParams = { cafe: 'lantern' };
+    await render(<RewardScreen />);
+    await pass(0);
+    expect(screen.getByTestId('redeem-closed')).toHaveTextContent(
+      'Lantern is closed now. Redeem when it opens.',
+    );
+    await fireEvent.press(screen.getByTestId('redeem'));
+    expect(mockRouter.push).not.toHaveBeenCalled();
   });
 });
