@@ -555,24 +555,25 @@ describe('the way back to the preview page', () => {
 // ---------------------------------------------------------------------------
 describe('the boards on the preview page', () => {
   const EXPECTED: Record<string, string | RegExp> = {
-    '18 Counter set-up': 'Set up as the counter for Grove Coffee',
-    '19a Counter, tap your name': 'Bilal Ahmed',
-    '19a Counter, locked after 10 minutes': 'Locked after 10 minutes without use.',
-    '19a Counter, no staff yet': 'No staff yet. The Commotion team adds staff and sets their PINs.',
-    '19b Counter, enter your PIN': 'PIN for Bilal Ahmed',
-    '19b Counter, wrong PIN': 'Wrong PIN. 3 tries left before a 5-minute lock.',
-    '19b Counter, too many wrong PINs': 'Too many wrong PINs. Try again in 4 minutes.',
-    '19b Counter, no PIN set': 'No PIN is set for you yet. Ask the Commotion team to set one.',
-    '19c Counter, shift ended': 'Shift ended.',
-    '20a Counter mode, sign in as an owner': /^Only an owner of Grove Coffee can turn off/,
-    '20a Counter mode, turn it off': /^This phone stops being the counter for Grove Coffee/,
-    '20a Counter mode, not an owner': 'This account cannot turn off counter mode.',
-    '20b Counter mode turned off elsewhere': 'This phone is no longer the counter',
+    '15.1 Counter set-up': 'Set up as the counter for Grove Coffee',
+    '15.6 Counter, tap your name': 'Bilal Ahmed',
+    '15.7 Counter, locked after 10 minutes': 'Locked after 10 minutes without use.',
+    '15.8 Counter, no staff yet':
+      'No staff yet. The Commotion team adds staff and sets their PINs.',
+    '15.9 Counter, enter your PIN': 'PIN for Bilal Ahmed',
+    '15.11 Counter, wrong PIN': 'Wrong PIN. 3 tries left before a 5-minute lock.',
+    '15.11 Counter, too many wrong PINs': 'Too many wrong PINs. Try again in 4 minutes.',
+    '15.11 Counter, no PIN set': 'No PIN is set for you yet. Ask the Commotion team to set one.',
+    '15.10 Counter, shift ended': 'Shift ended.',
+    '15.2 Counter mode, sign in as an owner': /^Only an owner of Grove Coffee can turn off/,
+    '15.3 Counter mode, turn it off': /^This phone stops being the counter for Grove Coffee/,
+    '15.4 Counter mode, not an owner': 'This account cannot turn off counter mode.',
+    '15.5 Counter mode turned off elsewhere': 'This phone is no longer the counter',
   };
-  const section = BOARD_SECTIONS.find((s) => s.title === 'Staff and counter')!;
+  const section = BOARD_SECTIONS.find((s) => s.title === 'Counter phone')!;
 
   it('open their own way once: not after a shift, nor when the world starts again', async () => {
-    mockParams = (await openBoard('19b Counter, wrong PIN')).params!;
+    mockParams = (await openBoard('15.11 Counter, wrong PIN')).params!;
     await render(<App />);
     expect(await screen.findByText(counterCopy.wrongPin(3))).toBeOnTheScreen();
     await enterPin('2222');
@@ -582,10 +583,10 @@ describe('the boards on the preview page', () => {
     expect(live().counter.staff.bilal?.failures).toBe(0);
 
     // The old screen is still under the preview page while the next board sets its world.
-    mockParams = (await act(() => openBoard('19a Counter, locked after 10 minutes'))).params!;
+    mockParams = (await act(() => openBoard('15.7 Counter, locked after 10 minutes'))).params!;
     await screen.rerender(<App />);
     expect(await screen.findByText(counterCopy.idle)).toBeOnTheScreen();
-    const next = await act(() => openBoard('19a Counter, no staff yet'));
+    const next = await act(() => openBoard('15.8 Counter, no staff yet'));
     await act(async () => {});
     mockParams = next.params!;
     await screen.rerender(<App />);
@@ -595,7 +596,7 @@ describe('the boards on the preview page', () => {
 
   it('are all checked here', () => {
     // Boards 18 to 20. The staff boards after them are checked in staff-world.
-    const labels = section.boards.map((b) => b.label).filter((l) => /^(18|19|20)/.test(l));
+    const labels = section.boards.map((b) => b.label);
     expect(labels).toEqual(Object.keys(EXPECTED));
   });
 

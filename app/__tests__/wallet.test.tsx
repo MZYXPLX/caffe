@@ -119,7 +119,7 @@ async function pass(ms: number) {
 async function show(
   Screen: () => React.ReactNode,
   params: Record<string, string> = {},
-  board = '8a Wallet, all punch cards',
+  board = '10.1 Wallet, all punch cards',
 ) {
   await openBoard(board);
   mockParams = params;
@@ -186,8 +186,8 @@ function mapsLink(id: string) {
 const invented = (state: WalletState = 'returning') => boardWallet(state).cards;
 const named = (cards: WalletCard[]) => cards.map((card) => card.brand.name);
 
-const FULL = '8c Reward ready, card full today';
-const FULL_AND_NEW = '8c Reward kept, a new card (3 drinks)';
+const FULL = '10.4 Reward ready, card full today';
+const FULL_AND_NEW = '10.4 Reward kept, a new card (3 drinks)';
 /** The id of Ayesha's unused reward at a brand, in the live world. */
 const readyAt = (brandId: string) =>
   currentWorld()!.loyalty.rewards.find((r) => r.brandId === brandId && !r.redeemedAt)!.id;
@@ -498,7 +498,7 @@ describe('8a: Wallet', () => {
   });
 
   it('shows the first day’s one card', async () => {
-    await show(WalletScreen, {}, '8a Wallet, the first day');
+    await show(WalletScreen, {}, '10.2 Wallet, the first day');
     expect(screen.getByTestId('wallet-summary')).toHaveTextContent(
       '1 card. Punches stay with the café that gave them.',
     );
@@ -572,7 +572,7 @@ describe('8b: a card', () => {
   it('routes to the café in Google Maps, and goes back to Wallet', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     // Ayesha stands 4 min from Grove.
-    await show(CardScreen, { cafe: 'grove-coffee' }, '3a Explore, the map');
+    await show(CardScreen, { cafe: 'grove-coffee' }, '5.1 Explore, the map');
     const route = screen.getByTestId('card-route');
     expect(within(route).getByText('Route to Grove in Google Maps')).toBeTruthy();
     expect(route).toHaveAccessibleName('Route to Grove Coffee, 4 min walk. Opens Google Maps');
@@ -739,8 +739,8 @@ describe('8d: redeem', () => {
     await render(<RedeemScreen />);
     await pass(0);
   }
-  const AT_GROVE = '8d Redeem at Grove';
-  const AT_LANTERN = '8d Redeem at a chain (Lantern)';
+  const AT_GROVE = '10.5 Redeem at Grove';
+  const AT_LANTERN = '10.5 Redeem at a chain (Lantern)';
 
   it('shows the code, the four digits to read out and when they change', async () => {
     await redeeming('grove-coffee', 'grove', AT_GROVE);

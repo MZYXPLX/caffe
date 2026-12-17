@@ -1,0 +1,93 @@
+// Boards of page 5, the Explore map.
+import { type EventSet } from '../../invented';
+import { setLocation, setTimeOfDay } from '../actions';
+import { eventsFrom } from '../seed';
+import { loadWorld, updateWorld } from '../store';
+import { SPOT, board, minutes, explore, type BoardSection } from './kit';
+
+async function events(set: EventSet) {
+  await loadWorld();
+  updateWorld((world) => ({
+    catalogue: {
+      ...world.catalogue,
+      events: eventsFrom(set, Date.now() + world.clock.offsetMs),
+      going: set === 'week' ? world.catalogue.going : { ayesha: [] },
+    },
+  }));
+}
+
+export const MAP_SECTIONS: BoardSection[] = [
+  {
+    title: 'Explore map',
+    note: 'The map scrolls up only: drag down to move up to cafés further away. Ayesha stands in Gulberg III, 4 min from Grove, at 5 pm. Event pages come with S3.',
+    boards: [
+      board(
+        '5.1 Explore, the map',
+        () => setLocation(SPOT),
+        () => explore(),
+      ),
+      board(
+        '5.2 Explore, Lantern in focus',
+        () => setLocation(SPOT),
+        () => explore('focus'),
+      ),
+      board(
+        '5.3 Explore, café sheet at peek',
+        () => setLocation(SPOT),
+        () => explore('selected'),
+      ),
+      board(
+        '5.5 Explore, nothing open nearby',
+        async () => {
+          await setLocation(SPOT);
+          await setTimeOfDay(minutes(3, 10));
+        },
+        () => explore('openNow'),
+      ),
+      board(
+        '5.9 Explore, location off',
+        async () => {
+          await setLocation(SPOT);
+          await setLocation({ kind: 'off' });
+        },
+        () => explore(),
+      ),
+      board(
+        '5.10 Explore, 360 wide',
+        () => setLocation(SPOT),
+        () => explore('narrow'),
+      ),
+      board(
+        '5.11 Explore, 360 wide, for the largest text',
+        () => setLocation(SPOT),
+        () => explore('narrow'),
+      ),
+      board(
+        '5.4 Explore, My cards on',
+        () => setLocation(SPOT),
+        () => explore('myCards'),
+      ),
+      board(
+        '5.6 Events on, one tonight',
+        () => setLocation(SPOT),
+        () => explore('events'),
+      ),
+      board(
+        '5.7 Events on, three at Grove tonight',
+        async () => {
+          await setLocation(SPOT);
+          await events('groveTonight');
+        },
+        () => explore('events'),
+      ),
+      board(
+        '5.8 Events on, none this week',
+        async () => {
+          await setLocation(SPOT);
+          await events('none');
+        },
+        () => explore('events'),
+      ),
+    ],
+  },
+];

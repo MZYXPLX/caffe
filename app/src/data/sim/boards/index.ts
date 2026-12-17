@@ -1,0 +1,40 @@
+// The design sheet's boards, each as a state of the simulated world (D63). Opening a board resets
+// the world, sets what the board draws (who is on the phone, where they stand, the time, the
+// counter), and opens the screen. Screens read the world as for live play: a board is never faked
+// on screen. Each page group has its own file, so workers on different pages never share one.
+import { CAFE_SECTIONS } from './cafe';
+import { CHECK_IN_WALLET_SECTIONS } from './checkInWallet';
+import { COMMUNITIES_SECTIONS } from './communities';
+import { COUNTER_STAFF_SECTIONS } from './counterStaff';
+import type { Board, BoardSection } from './kit';
+import { MAP_SECTIONS } from './map';
+import { ORGANISER_OWNER_SECTIONS } from './organiserOwner';
+import { SEASON_SECTIONS } from './season';
+import { SIGN_IN_HOME_SECTIONS } from './signInHome';
+import { STATES_SECTIONS } from './states';
+
+export type { Board, BoardRoute, BoardSection } from './kit';
+
+/** Every board, in the sheet's page order. */
+export const BOARD_SECTIONS: BoardSection[] = [
+  ...MAP_SECTIONS,
+  ...SIGN_IN_HOME_SECTIONS,
+  ...CAFE_SECTIONS,
+  ...CHECK_IN_WALLET_SECTIONS,
+  ...SEASON_SECTIONS,
+  ...COMMUNITIES_SECTIONS,
+  ...ORGANISER_OWNER_SECTIONS,
+  ...COUNTER_STAFF_SECTIONS,
+  ...STATES_SECTIONS,
+];
+
+/**
+ * The board with this number on the sheet, such as "5.1"; with several, the `nth` (from 1). A
+ * full label also finds its board. Null when there is none.
+ */
+export function findBoard(number: string, nth = 1): Board | null {
+  const all = BOARD_SECTIONS.flatMap((section) => section.boards);
+  const byLabel = all.find((board) => board.label === number);
+  if (byLabel) return byLabel;
+  return all.filter((board) => board.number === number)[nth - 1] ?? null;
+}

@@ -34,10 +34,14 @@ function TrackRoute() {
   return null;
 }
 
-/** Web previews only (dev and staging): open any screen with ?text=200 to draw text at 200%. */
+/**
+ * Web previews only (dev and staging): open any screen with ?text=2 (or ?text=200) to draw text
+ * at 200%. It holds for the whole visit, so /preview?board=5.1&text=2 opens the board at 200%.
+ */
 function initialTextScale(): number {
   if (Platform.OS !== 'web' || typeof window === 'undefined' || getAppEnv() === 'prod') return 1;
-  return new URLSearchParams(window.location.search).get('text') === '200' ? 2 : 1;
+  const text = new URLSearchParams(window.location.search).get('text');
+  return text === '2' || text === '200' ? 2 : 1;
 }
 
 export default function RootLayout() {
