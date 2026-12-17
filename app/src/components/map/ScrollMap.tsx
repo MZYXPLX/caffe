@@ -131,8 +131,6 @@ const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
 /** Marks closer than this to the top of the map move beside the label, over this many px. */
 const MARKS_ROOM = 4;
 const BESIDE_OVER = 24;
-/** Beside the label, the marks drop to sit on its middle. */
-const BESIDE_DROP = STEM + MARK + 13 - MARK / 2;
 /** Rows a screen reader can reach above the front one: what is on screen. */
 const ROWS_IN_VIEW = 6;
 
@@ -492,10 +490,16 @@ const Row = memo(function Row({
   });
   // With no room above the label, near the top of the map, the marks slide beside it (5.3), a
   // clear gap from the label as drawn.
-  const [labelWide, setLabelWide] = useState<number | null>(null);
+  const [labelSize, setLabelSize] = useState<LabelSize | null>(null);
   const beside = useMemo(
-    () => besideShift(row, x, width, labelWide ?? labelGuess(row)),
-    [row, x, width, labelWide],
+    () =>
+      besideShift(
+        row,
+        x,
+        width,
+        labelSize ?? { width: labelGuess(row), height: LABEL_GUESS_HEIGHT },
+      ),
+    [row, x, width, labelSize],
   );
   const besideAmount = useDerivedValue(() => {
     const slot = slots.value[index] ?? index;
@@ -580,7 +584,7 @@ const Row = memo(function Row({
           width={width}
           filled={false}
           style={outOfFocus}
-          onWidth={setLabelWide}
+          onSize={setLabelSize}
         />
         <Label row={row} x={x} width={width} filled style={inFocus} />
       </Animated.View>
@@ -606,6 +610,11 @@ const Row = memo(function Row({
 
 /** Out of focus, a label's colour is mixed this far towards the night (4.5:1 still holds). */
 export const LABEL_MIX = 0.18;
+
+type LabelSize = { width: number; height: number };
+
+/** A label's height before it is measured: 18px text and its padding and edge. */
+const LABEL_GUESS_HEIGHT = 26;
 
 /** A label's width before it is measured: 13px text, its padding and the diamond. */
 const labelGuess = (row: MapRow) => row.label.length * 7.4 + 22 + (row.diamond ? 15 : 0);
@@ -634,12 +643,19 @@ export function besideAcross(amount: number): number {
 const BESIDE_GAP = 6;
 
 /** How far the marks move to sit beside the label: to its right, or its left if no room. */
-export function besideShift(row: MapRow, x: number, width: number, wide: number) {
+export function besideShift(row: MapRow, x: number, width: number, label: LabelSize) {
   const { left, rowWidth } = marksPlace(row, x, width);
+  const wide = label.width;
   const labelLeft = Math.min(Math.max(x - wide / 2, space[2]), width - space[2] - wide);
-  const right = labelLeft + wide + BESIDE_GAP;
-  const to = right + rowWidth <= width - space[2] ? right : labelLeft - BESIDE_GAP - rowWidth;
-  return { dx: to - left, dy: BESIDE_DROP };
+  const rightRoom = width - space[2] - (labelLeft + wide + BESIDE_GAP);
+  const leftRoom = labelLeft - BESIDE_GAP - space[2];
+  // Level with the label: its middle on the label's middle.
+  const level = STEM + MARK + label.height / 2 - MARK / 2;
+  if (rightRoom >= rowWidth) return { dx: labelLeft + wide + BESIDE_GAP - left, dy: level };
+  if (leftRoom >= rowWidth) return { dx: labelLeft - BESIDE_GAP - rowWidth - left, dy: level };
+  // No room either side (large text): just under the label, against the roomier edge.
+  const to = rightRoom >= leftRoom ? width - space[2] - rowWidth : space[2];
+  return { dx: to - left, dy: STEM + MARK + label.height + BESIDE_GAP };
 }
 
 /** Where a café `width` px wide stands on a ground point: its box in the row. */
@@ -704,15 +720,15 @@ const Label = memo(function Label({
   width,
   filled,
   style,
-  onWidth,
+  onSize,
 }: {
   row: MapRow;
   x: number;
   width: number;
   filled: boolean;
   style: ReturnType<typeof useAnimatedStyle>;
-  /** Told the label's width once drawn. */
-  onWidth?: (width: number) => void;
+  /** Told the label's size once drawn. */
+  onSize?: (size: LabelSize) => void;
 }) {
   const text = filled ? row.focusLabel : row.label;
   const fill = filled && !row.closed;
@@ -734,7 +750,7 @@ const Label = memo(function Label({
       onLayout={(event) => {
         const drawn = event.nativeEvent.layout.width;
         setMeasured({ text, width: drawn });
-        onWidth?.(drawn);
+        onSize?.({ width: drawn, height: event.nativeEvent.layout.height });
       }}
       style={[
         styles.label,

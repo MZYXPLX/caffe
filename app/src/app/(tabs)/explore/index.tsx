@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { ExploreTop } from '../../../components/explore/ExploreTop';
+import { useLargeText } from '../../../components/ui/textScale';
 import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
 import { useExploreState, type Selection } from '../../../components/explore/selection';
 import { cafeLook } from '../../../lib/cafeIcon';
@@ -131,6 +132,7 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const data = loaded.status === 'ready' ? loaded.data : null;
 
   const [focusId, setFocusId] = useState<string | null>(start.focus);
+  const largeText = useLargeText();
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
   // line, and the front row standing on a changing height would jump during a flick.
@@ -168,7 +170,7 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
     : cardHeight > 0
       ? cardHeight + size.cardGap
       : 0;
-  const front = view ? frontRow(view.height, covered, sheetUp) : 0;
+  const front = view ? frontRow(view.height, covered, sheetUp, largeText) : 0;
 
   function turnOn() {
     void turnOnLocation();
@@ -332,7 +334,7 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
         {card && view ? (
           <MapCard
             content={card}
-            maxHeight={cardMaxHeight(view.height)}
+            maxHeight={cardMaxHeight(view.height, largeText)}
             onLayout={(event) => {
               const { kind } = card;
               const height = Math.round(event.nativeEvent.layout.height);

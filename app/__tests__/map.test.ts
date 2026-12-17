@@ -502,8 +502,22 @@ describe('marks beside the label', () => {
     expect(0.25 * (12 + 32 + 13 - 16)).toBeLessThan(12);
     // The measured label width sets the place: the marks start 6px past its end.
     const row = { marks: [{}], more: 0 } as never;
-    const { dx } = besideShift(row, 200, 390, 120);
+    const { dx, dy } = besideShift(row, 200, 390, { width: 120, height: 26 });
     const left = 200 - 32 / 2;
     expect(left + dx).toBe(200 - 120 / 2 + 120 + 6);
+    // Level with the label's middle.
+    expect(dy).toBe(12 + 32 + 13 - 16);
+  });
+
+  it('go just under the label when neither side has room (large text)', () => {
+    // Three marks, 104 wide, beside a 154 wide label in the middle of a 360 map.
+    const row = { marks: [{}, {}], more: 1 } as never;
+    const label = { width: 154, height: 37 };
+    const { dx, dy } = besideShift(row, 180, 360, label);
+    const left = 180 - 104 / 2;
+    // Against an edge, on the screen.
+    expect([8, 360 - 8 - 104]).toContain(left + dx);
+    // Their top 6px under the label's bottom.
+    expect(dy).toBe(12 + 32 + 37 + 6);
   });
 });

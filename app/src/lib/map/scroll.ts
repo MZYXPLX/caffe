@@ -55,12 +55,27 @@ export function columnBetween(slot: number, cols: number[]): number {
   return from + (to - from) * (slot - low);
 }
 
-/** Where the front row stands: above the card, or just above the sheet while it is up. */
-export function frontRow(mapHeight: number, covered: number, sheetUp: boolean): number {
+/**
+ * With large text the front row's ground may stand this high: room for its label only; its marks
+ * move beside the label (5.11).
+ */
+export const FRONT_HIGHEST_LARGE = 112;
+
+/**
+ * Where the front row stands: above the card, or just above the sheet while it is up. With large
+ * text the card is taller, so the café sits just above it as it does over the sheet (5.11).
+ */
+export function frontRow(
+  mapHeight: number,
+  covered: number,
+  sheetUp: boolean,
+  largeText = false,
+): number {
+  const over = largeText ? FRONT_OVER_SHEET : FRONT_OVER_CARD;
   const front = sheetUp
     ? mapHeight - covered - FRONT_OVER_SHEET
-    : mapHeight - Math.max(FRONT_LOWEST, covered + FRONT_OVER_CARD);
-  return Math.max(FRONT_HIGHEST, Math.round(front));
+    : mapHeight - Math.max(FRONT_LOWEST, covered + over);
+  return Math.max(largeText ? FRONT_HIGHEST_LARGE : FRONT_HIGHEST, Math.round(front));
 }
 
 /** The ground of the row in `slot` when the map is at `pos`: further rows sit higher. */

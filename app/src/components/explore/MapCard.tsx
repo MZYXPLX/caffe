@@ -26,6 +26,7 @@ import {
   rewardReady,
   type Tone,
 } from '../../lib/map/cafes';
+import { FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';
 import {
   borderWidth,
   colors,
@@ -39,6 +40,7 @@ import {
 } from '../../theme';
 import { FLICK_SPEED } from '../../theme/motion';
 import { Button, CommunityMark, Cup, EventButton, Heading, Icon, punchCounts, Text } from '../ui';
+import { useLargeText } from '../ui/textScale';
 
 /** A swipe up this far on the café's card opens its full page. */
 const SWIPE_OPEN = 40;
@@ -377,6 +379,8 @@ function SeveralEvents({
   onEvent: (event: MapEvent) => void;
 }) {
   const tonight = events.every((event) => event.day === 0);
+  // With large text the going count joins the name and time, so the name keeps its width.
+  const large = useLargeText();
   return (
     <>
       <View style={styles.severalHead}>
@@ -402,7 +406,11 @@ function SeveralEvents({
               accessibilityLabel={`${event.community.name}, ${when}, ${goingText(event)}`}
               accessibilityHint="Opens the event"
               onPress={() => onEvent(event)}
-              style={[styles.listRow, k > 0 ? styles.listRule : null]}
+              style={[
+                styles.listRow,
+                large ? styles.listRowLarge : null,
+                k > 0 ? styles.listRule : null,
+              ]}
             >
               <CommunityMark name={event.community.name} size="list" />
               <View style={styles.shrink}>
@@ -410,10 +418,17 @@ function SeveralEvents({
                 <Text variant="small" color={event.day === 0 ? 'text' : 'textMuted'} tabular>
                   {when}
                 </Text>
+                {large ? (
+                  <Text variant="small" tabular>
+                    {goingText(event)}
+                  </Text>
+                ) : null}
               </View>
-              <Text variant="small" tabular>
-                {goingText(event)}
-              </Text>
+              {large ? null : (
+                <Text variant="small" tabular>
+                  {goingText(event)}
+                </Text>
+              )}
               <Icon icon={ChevronRight} size="detail" color="textMuted" />
             </Pressable>
           );
@@ -504,6 +519,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[3],
   },
+  listRowLarge: {
+    alignItems: 'flex-start',
+    paddingVertical: space[2],
+  },
   listRule: {
     borderTopWidth: borderWidth.hairline,
     borderTopColor: colors.line,
@@ -536,5 +555,16 @@ const styles = StyleSheet.create({
   },
 });
 
+/**
+ * With large text the card may take up to this much of the map: shorten the map, never the text
+ * (5.11). It still leaves the front café and its label clear above it, the café just over it.
+ */
+export const LARGE_TEXT_CARD_SHARE = 0.72;
+
 /** The card never takes more than this share of the map. */
-export const cardMaxHeight = (mapHeight: number) => Math.round(mapHeight * explore.cardMaxShare);
+export function cardMaxHeight(mapHeight: number, largeText = false): number {
+  const usual = Math.round(mapHeight * explore.cardMaxShare);
+  if (!largeText) return usual;
+  const clear = mapHeight - FRONT_HIGHEST_LARGE - FRONT_OVER_SHEET;
+  return Math.max(usual, Math.min(Math.round(mapHeight * LARGE_TEXT_CARD_SHARE), clear));
+}

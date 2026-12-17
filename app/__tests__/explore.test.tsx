@@ -9,12 +9,16 @@ import { createGestureController } from 'react-native-gesture-handler/jest-utils
 
 import ExploreScreen from '../src/app/(tabs)/explore';
 import { ExploreStateProvider, useExploreState } from '../src/components/explore/selection';
+import { cardMaxHeight } from '../src/components/explore/MapCard';
+import { ExploreTop } from '../src/components/explore/ExploreTop';
+import { TextScalePreviewContext } from '../src/components/ui/textScale';
 import PreviewScreen from '../src/app/preview';
 import { POSITION } from '../src/data/invented/explore';
 import { dataSource } from '../src/data';
 import { setLocation, skipAhead } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
 import { mapOrder } from '../src/lib/map/cafes';
+import { frontRow } from '../src/lib/map/scroll';
 import { colors } from '../src/theme';
 import { colourUses } from '../testing/screenJson';
 import { boardExplore, openBoard } from '../testing/world';
@@ -749,10 +753,11 @@ describe('large text', () => {
     expect(screen.getByTestId('cafe-sheet')).toHaveStyle({ maxHeight: 420 });
   });
 
-  it('keeps the card to at most 55% of the map', async () => {
+  it('lets the card take up to 72% of the map, shortening the map, never the text (5.11)', async () => {
     mockWindow = { ...mockWindow, fontScale: 2 };
     await renderExplore();
-    expect(screen.getByTestId('map-card')).toHaveStyle({ maxHeight: 308 });
+    // A 560 map: 72% is 403, and the front café still clears it.
+    expect(screen.getByTestId('map-card')).toHaveStyle({ maxHeight: 403 });
   });
 });
 
@@ -822,5 +827,42 @@ describe('preview page', () => {
   it('opens My cards with the filter on', async () => {
     await renderExplore('5.4 Explore, My cards on');
     expect(screen.getByRole('button', { name: 'My cards' })).toBeSelected();
+  });
+});
+
+describe('5.11 the map with the largest text', () => {
+  it('wraps the filter chips rather than scrolling them off the screen', async () => {
+    await render(
+      <TextScalePreviewContext.Provider value={2}>
+        <ExploreTop
+          sub="Gulberg III · 11 cafés nearby"
+          gutter={16}
+          filters={{ openNow: false, myCards: false, events: false }}
+          located
+          onFilters={() => {}}
+          onList={() => {}}
+          onLocate={() => {}}
+          onNotifications={() => {}}
+        />
+      </TextScalePreviewContext.Provider>,
+    );
+    for (const label of ['Open now', 'My cards', 'Events']) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+    // A plain wrapping row: no sideways scroller to hide a chip in.
+    expect(JSON.stringify(screen.toJSON())).not.toContain('RCTScrollView');
+  });
+
+  it('lets the card take more of the map, shortening the map, never the text', () => {
+    expect(cardMaxHeight(1000)).toBe(550);
+    expect(cardMaxHeight(1000, true)).toBe(720);
+    // On a short map it stops where the front café and its label still clear it.
+    expect(cardMaxHeight(600, true)).toBe(432);
+    expect(cardMaxHeight(450, true)).toBe(450 - 112 - 30);
+    // The front café then sits just above the card, its label still on the map.
+    expect(frontRow(450, 308, false, true)).toBe(112);
+    expect(frontRow(450, 200, false, true)).toBe(450 - 256);
+    expect(frontRow(800, 300, false, true)).toBe(800 - 330);
+    expect(frontRow(800, 300, false)).toBe(800 - 400);
   });
 });
