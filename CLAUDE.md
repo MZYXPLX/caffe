@@ -25,7 +25,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 
 The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where a board says Caffe, the app says Commotion (D1).
 
-Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1797487909-6dd6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
+Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1797493176-86e6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
 
 ## The product
 
@@ -122,7 +122,7 @@ There are two ways in.
 
 ### Communities
 - Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each.
-- Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name. Hidden is the default; the app asks once, the first time someone taps Going.
+- Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name. Hidden is the default; the app asks once per person, at their first Going or Request to join (12.14), and the answer counts for every community until changed.
 - The page's About is up to 400 characters, with up to 6 photos.
 - Announcements from organisers only, one a day; messages about a changed or cancelled event do not count. No in-app chat; a community can link its WhatsApp group.
 - The community board ranks communities each season by verified attendances at their events, never by member count. Ties go to whoever reached the total first.
@@ -142,7 +142,7 @@ There are two ways in.
 ### Account and notifications
 - Signing in on a new phone stops the old phone's code.
 - Notifications are kept for 30 days. Permission for them is asked for at most twice: the second time after the first full card.
-- Help is answered on WhatsApp, 12 to 8 pm every day, within a day. Production never ships without a real number.
+- Help is answered on WhatsApp, 12 to 8 pm every day, within a day. Until there is a real number the button is hidden in production, and launch needs one.
 
 ### Server-side only
 Every change to punches, rewards, XP or attendance runs in one database transaction on the server. The app never writes these tables directly.
