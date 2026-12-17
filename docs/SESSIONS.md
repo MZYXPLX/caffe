@@ -14,6 +14,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 17 Dec 2026 · Claude Code · worker (N1, shared parts)
+Changed: Branch `n1-shared-parts`, PR #27 (A to C, merged), then `n1-tools` (D and E). A: tokens to boards 2.1 to 2.3 (white for cafés and ratings, cyan for XP, no lime, six building paints, type and weights). B: café icons, eight buildings in six paints ported from `design/source/cafes.js` into `src/lib/cafeIcon/`, drawn by `CafeIcon` (SVG) and on the map by cached Skia pictures; the glass hut is gone; every invented café has its look. C: every part on board 3.1 plus 3.3, 3.7, 3.10 and 3.11 in `src/components/ui` and `src/components/map`, all on `/gallery`. D: `scripts/shoot-boards.mjs` (Chrome over DevTools, no new package) and `/preview?board=5.1&text=2`. E: boards, data types, sim types, reads, seed, invented data and the gallery split into one file per page group, boards labelled by their new numbers. Lint, typecheck and 961 Jest tests pass. Gallery pictures at 390, 360 and 360 with 200% text are in the PM notes folder, `shots/n1`.
+Decided: Nothing new. Where the boards and `CLAUDE.md` differ, the boards won on looks; listed in the pull request (the Open chip, old to new board numbers).
+Next: The PM reviews the `n1-tools` pull request. Page workers who started before it should take `src/data` and the boards from it. Not checked on a phone or with a screen reader. Stopped after the commit adding this entry.
+
 ## 16 Dec 2026 · Claude Code · PM (rename to Commotion)
 Changed: Branch `rename-commotion`. Everything a person reads says Commotion: the app's name and copy, staff mode, the admin, the sign-in and invite messages, `CLAUDE.md`, the spec and the docs. New migration `20261216120000_customer_name_commotion.sql` changes the counter's name for a customer with none to "Commotion member". Brought in `docs/BRAND-NAME.md` from PR #7. Kept on purpose: the repo, app ids, Expo slug and link scheme, Supabase project, storage keys, the `caffe1:` pass format and the WhatsApp template names, as changing them breaks installed apps or accounts. Old log entries, design prompts, `archive/` and applied migrations are history and stay as written.
 Decided: The app is called Commotion (D1). The production app id (D42) is still open.
