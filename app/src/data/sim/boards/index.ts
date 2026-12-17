@@ -9,6 +9,7 @@ import { COUNTER_STAFF_SECTIONS } from './counterStaff';
 import type { Board, BoardSection } from './kit';
 import { MAP_SECTIONS } from './map';
 import { ORGANISER_OWNER_SECTIONS } from './organiserOwner';
+import { OWNER_SECTIONS } from './owner';
 import { SEASON_SECTIONS } from './season';
 import { SIGN_IN_HOME_SECTIONS } from './signInHome';
 import { STATES_SECTIONS } from './states';
@@ -24,6 +25,7 @@ export const BOARD_SECTIONS: BoardSection[] = [
   ...SEASON_SECTIONS,
   ...COMMUNITIES_SECTIONS,
   ...ORGANISER_OWNER_SECTIONS,
+  ...OWNER_SECTIONS,
   ...COUNTER_STAFF_SECTIONS,
   ...STATES_SECTIONS,
 ];
