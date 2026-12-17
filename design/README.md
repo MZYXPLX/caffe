@@ -1,6 +1,6 @@
 # Design
 
-The approved design sheet (D64): the canvas "Caffe map directions", https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY. Snapshot: version `1797487909-6dd6`, taken 17 Dec 2026.
+The approved design sheet (D64): the canvas "Caffe map directions", https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY. Snapshot: version `1797493176-86e6`, taken 17 Dec 2026, with the owner's answers (D71) drawn in.
 
 | Path | What it is |
 |---|---|
