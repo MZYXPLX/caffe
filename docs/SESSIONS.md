@@ -10,7 +10,7 @@ Next: ...
 ```
 
 ## 17 Dec 2026 · Claude Code · PM 3 (new design build), running handover
-Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date.
+Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules`.
 Decided: Nothing new. The owner said to carry on at about 7:30 pm.
 Next: The table and "Next" in `docs/STATUS.md`. This entry is kept current after every merge.
 
