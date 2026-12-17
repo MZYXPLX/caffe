@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   dim: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(9, 12, 16, 0.72)',
+    backgroundColor: colors.scrim,
   },
   sheet: {
     marginHorizontal: space[4],

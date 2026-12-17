@@ -1,0 +1,279 @@
+// The community and event screens (boards 12.1 to 12.14), each opened from its board in the
+// simulated world and driven through its route: what shows, and what a tap writes.
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
+
+import CommunitiesScreen from '../src/app/(tabs)/communities';
+import CommunityScreen from '../src/app/(tabs)/communities/[id]';
+import CommunitySettingsScreen from '../src/app/(tabs)/communities/[id]/settings';
+import EventScreen from '../src/app/(tabs)/communities/event/[id]';
+import ReportCommunityScreen from '../src/app/(tabs)/communities/report';
+import { getAppEnv } from '../src/lib/appEnv';
+import { currentWorld } from '../src/data/sim/store';
+import { openBoard } from '../testing/world';
+
+jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
+const mockRouter = {
+  navigate: jest.fn(),
+  push: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  canGoBack: () => true,
+};
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+beforeEach(() => {
+  jest.mocked(getAppEnv).mockReturnValue('dev');
+  jest.clearAllMocks();
+  jest.mocked(getAppEnv).mockReturnValue('dev');
+});
+
+/** Opens a board and renders its screen with the board's params. */
+async function show(label: string, Screen: () => React.ReactElement | null) {
+  const route = await openBoard(label);
+  mockParams = route.params ?? {};
+  await render(<Screen />);
+  await act(async () => {});
+}
+
+/** Lets a write land and the screen read again. */
+const settle = () => act(async () => new Promise((done) => setTimeout(done, 50)));
+const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const world = () => currentWorld()!.communities;
+const ME = 'ayesha';
+
+describe('12.1 and 12.2 the Communities tab', () => {
+  it('shows this week, yours and the rest', async () => {
+    await show('12.1 Communities tab', CommunitiesScreen);
+    expect(screen.getByRole('header', { name: 'Communities' })).toBeOnTheScreen();
+    expect(screen.getByText('This week')).toBeOnTheScreen();
+    expect(screen.getByText('Your communities')).toBeOnTheScreen();
+    expect(screen.getByText('Discover')).toBeOnTheScreen();
+  });
+
+  it('says what to do with nothing joined', async () => {
+    await show('12.2 Communities tab: nothing joined', CommunitiesScreen);
+    expect(screen.getByText(/You have not joined a community yet/)).toBeOnTheScreen();
+  });
+});
+
+describe('12.3 to 12.5 and 12.8 the community page', () => {
+  it('not joined: Join counts you, Follow only hears about events', async () => {
+    await show('12.3 Community page', CommunityScreen);
+    expect(screen.getByRole('header', { name: 'Margin Notes' })).toBeOnTheScreen();
+    expect(
+      screen.getByText('Join to count as a member. Follow to hear about events only.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/Hosted by Zara Iqbal and Omar Siddiqui/)).toBeOnTheScreen();
+    expect(screen.getByText('14 of 20 going')).toBeOnTheScreen();
+    expect(screen.getByText('Double punch')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('join'));
+    await settle();
+    expect(
+      world().memberships.find((m) => m.userId === ME && m.communityId === 'margin-notes')?.kind,
+    ).toBe('member');
+    expect(screen.getByTestId('joined')).toBeOnTheScreen();
+  });
+
+  it('joined: Joined and the alerts line open the settings', async () => {
+    await show('12.4 Community page: joined', CommunityScreen);
+    expect(screen.getByText('Event alerts on')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('alerts-change'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/communities/[id]/settings',
+      params: { id: 'margin-notes' },
+    });
+  });
+
+  it('from an invite: the welcome line, and Going on the next event', async () => {
+    await show('12.5 Community page: from an invite', CommunityScreen);
+    expect(screen.getByTestId('community-welcome')).toBeOnTheScreen();
+    expect(screen.getByTestId('welcome-going')).toBeOnTheScreen();
+  });
+
+  it('following: Join stays, Following opens the settings', async () => {
+    await show('12.8 Community page: following', CommunityScreen);
+    expect(screen.getByTestId('join')).toBeOnTheScreen();
+    expect(screen.getByTestId('following')).toBeOnTheScreen();
+  });
+
+  it('past events say how many came, never who', async () => {
+    await show('12.4 Community page: joined', CommunityScreen);
+    const past = within(screen.getByTestId('past-events'));
+    expect(past.getAllByText(/\d+ attended/).length).toBeGreaterThan(0);
+  });
+
+  it('opens WhatsApp and Report', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await show('12.4 Community page: joined', CommunityScreen);
+    await fireEvent.press(screen.getByTestId('whatsapp'));
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/chat\.whatsapp\.com\//));
+    await fireEvent.press(screen.getByTestId('report-community'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/communities/report',
+      params: { kind: 'community', id: 'margin-notes' },
+    });
+  });
+});
+
+describe('12.6 and 12.7 the event page and its button', () => {
+  it('shows who, when, where, the perk and only names people chose to show', async () => {
+    await show('12.6 Event page', EventScreen);
+    expect(screen.getByRole('header', { name: /read, open discussion$/ })).toBeOnTheScreen();
+    expect(screen.getByText(/14 of 20 going · open to all/)).toBeOnTheScreen();
+    expect(screen.getByTestId('event-perk')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Only people who chose to show their name appear here.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('At the event, show your check-in code to the barista.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('Going takes a place, then asks once about the name (12.14)', async () => {
+    await openBoard('12.6 Event page');
+    // Ayesha has not been asked yet.
+    const part = currentWorld()!.communities;
+    delete part.nameAnswer[ME];
+    mockParams = { id: 'margin-notes' };
+    await render(<EventScreen />);
+    await act(async () => {});
+    await press('Going');
+    await settle();
+    expect(world().rsvps.find((r) => r.eventId === 'margin-notes' && r.userId === ME)?.status).toBe(
+      'going',
+    );
+    expect(screen.getByText('Show your name?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('name-show'));
+    await settle();
+    expect(world().nameAnswer[ME]).toBe(true);
+    expect(screen.getByText('You are going')).toBeOnTheScreen();
+  });
+
+  it('Cancel gives the place back', async () => {
+    await show('12.7 Event button: you are going', EventScreen);
+    await press('Cancel');
+    await settle();
+    expect(world().rsvps.find((r) => r.eventId === 'margin-notes' && r.userId === ME)?.status).toBe(
+      'cancelled',
+    );
+  });
+
+  it('full: Join waitlist puts you on the list', async () => {
+    await show('12.7 Event button: join waitlist', EventScreen);
+    await press('Join waitlist');
+    await settle();
+    expect(screen.getByText(/on the waitlist$/)).toBeOnTheScreen();
+  });
+
+  it('on the waitlist: says where', async () => {
+    await show('12.7 Event button: on the waitlist', EventScreen);
+    expect(screen.getByText('You are 2nd on the waitlist')).toBeOnTheScreen();
+  });
+
+  it('an approval event: Request to join, then Request sent', async () => {
+    await show('12.7 Event button: request to join', EventScreen);
+    expect(screen.getByText(/women-only, so the organisers approve/)).toBeOnTheScreen();
+    await show('12.7 Event button: request sent', EventScreen);
+    expect(screen.getByText('Request sent')).toBeOnTheScreen();
+    expect(screen.getByText(/Zara or Omar will answer before the event/)).toBeOnTheScreen();
+  });
+
+  it('cancelled: says who and when, and the perk and names are gone', async () => {
+    await show('12.7 Event button: event cancelled', EventScreen);
+    expect(screen.getByText('Event cancelled')).toBeOnTheScreen();
+    expect(screen.getByText(/^Zara Iqbal cancelled this event on/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('event-perk')).toBeNull();
+    expect(screen.queryByTestId('who-is-going')).toBeNull();
+  });
+});
+
+describe('12.12 on now', () => {
+  it('at the café: Check in opens the code', async () => {
+    await show('12.12 Event page: on now', EventScreen);
+    expect(screen.getByText('On now, until 11 pm')).toBeOnTheScreen();
+    await press('Check in');
+    expect(mockRouter.navigate).toHaveBeenCalledWith({
+      pathname: '/check-in',
+      params: { cafe: 'juniper' },
+    });
+  });
+
+  it('away: Route in place of Check in', async () => {
+    await show('12.12 Event page: on now, away from the café', EventScreen);
+    expect(screen.queryByRole('button', { name: 'Check in' })).toBeNull();
+    expect(screen.getByTestId('route')).toBeOnTheScreen();
+  });
+
+  it('not going and there is room: Walk in', async () => {
+    await show('12.12 Event page: on now, walk in', EventScreen);
+    expect(screen.getByRole('button', { name: 'Walk in' })).toBeOnTheScreen();
+  });
+});
+
+describe('12.13 over', () => {
+  it('how many came and your XP', async () => {
+    await show('12.13 Event page: over', EventScreen);
+    expect(screen.getByText('This event is over')).toBeOnTheScreen();
+    expect(screen.getByText('+30 XP')).toBeOnTheScreen();
+    expect(screen.queryByTestId('who-is-going')).toBeNull();
+    await press('See what is next');
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/communities/[id]',
+      params: { id: 'margin-notes' },
+    });
+  });
+
+  it('going but not scanned: we did not see you, with Help', async () => {
+    await show('12.13 Event page: over, not scanned', EventScreen);
+    expect(screen.getByText('We did not see you at the counter')).toBeOnTheScreen();
+    expect(screen.getByTestId('missed-help')).toBeOnTheScreen();
+  });
+});
+
+describe('12.9 and 12.10 settings and leaving', () => {
+  it('a switch changes at once', async () => {
+    await show('12.9 Your settings for one community', CommunitySettingsScreen);
+    await fireEvent(screen.getByTestId('show-name'), 'valueChange', true);
+    await settle();
+    expect(screen.getByText('Leave Margin Notes')).toBeOnTheScreen();
+  });
+
+  it('leave asks first, names the event still going to, and leaves', async () => {
+    await show('12.10 Leave: are you sure', CommunitySettingsScreen);
+    expect(screen.getByText('Leave Margin Notes?')).toBeOnTheScreen();
+    expect(screen.getByText(/You are still going to \w+ read, open discussion/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('leave-confirm'));
+    await settle();
+    expect(
+      world().memberships.some((m) => m.userId === ME && m.communityId === 'margin-notes'),
+    ).toBe(false);
+    // The place at the event stays until cancelled.
+    expect(world().rsvps.find((r) => r.eventId === 'margin-notes' && r.userId === ME)?.status).toBe(
+      'going',
+    );
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+});
+
+describe('12.11 report', () => {
+  it('five reasons, safety first, and the organisers are not told who', async () => {
+    await show('12.11 Report a community or event', ReportCommunityScreen);
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(screen.getByRole('radio', { name: 'Someone made me feel unsafe' })).toBeChecked();
+    expect(screen.getByText(/Call the police on 15 first/)).toBeOnTheScreen();
+    expect(screen.getByText('The organisers are not told who reported it.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('report-send'));
+    await settle();
+    expect(world().reports).toHaveLength(1);
+    expect(screen.getByText('Thank you for telling us')).toBeOnTheScreen();
+  });
+});

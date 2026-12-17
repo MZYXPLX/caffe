@@ -8,9 +8,10 @@ import { communitiesData, useCommunitySettings } from '../../../../data';
 
 export default function CommunitySettingsScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `leave` opens with the check of 12.10 up (the board preview).
+  const { id, leave: asked } = useLocalSearchParams<{ id: string; leave?: string }>();
   const loaded = useCommunitySettings(id);
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState(asked === '1');
   const [busy, setBusy] = useState(false);
   const settings = loaded.status === 'ready' ? loaded.data : null;
 
