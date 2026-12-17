@@ -43,7 +43,7 @@ export function boardView(state: ExploreState = 'default'): View {
   const view: View = { world, now: BOARD_START, position: POSITION };
   const events = (set: 'week' | 'groveTonight' | 'none'): World => ({
     ...world,
-    catalogue: { ...world.catalogue, events: eventsFrom(set, BOARD_START) },
+    communities: { ...world.communities, events: eventsFrom(set, BOARD_START) },
   });
   switch (state) {
     case 'nothingOpen':

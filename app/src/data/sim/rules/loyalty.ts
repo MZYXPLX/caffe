@@ -498,9 +498,11 @@ export function staffRecordVisit(
   payload: string,
   drinks: number,
   now: number,
+  /** 0 only for a check-in at an event (CLAUDE.md, Events): the caller has checked there is one. */
+  minDrinks: 0 | 1 = 1,
 ): Outcome {
   const { brand } = liveShift(shift);
-  if (!Number.isInteger(drinks) || drinks < 1) {
+  if (!Number.isInteger(drinks) || drinks < minDrinks) {
     throw new LoyaltyError('22023', 'drinks must be at least 1');
   }
   const pass = verifyPass(payload, people.devices, now);

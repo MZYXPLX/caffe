@@ -8,10 +8,9 @@ import { SPOT, board, minutes, explore, type BoardSection } from './kit';
 async function events(set: EventSet) {
   await loadWorld();
   updateWorld((world) => ({
-    catalogue: {
-      ...world.catalogue,
+    communities: {
+      ...world.communities,
       events: eventsFrom(set, Date.now() + world.clock.offsetMs),
-      going: set === 'week' ? world.catalogue.going : { ayesha: [] },
     },
   }));
 }
