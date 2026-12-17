@@ -128,21 +128,32 @@ export function PageTitle({
   title,
   line,
   level = 'headline',
+  aside,
 }: {
   title: string;
   line?: string;
-  level?: 'headline' | 'cafeName';
+  level?: 'headline' | 'cafeName' | 'section';
+  /** Beside the line, at its end: a link such as "Past seasons". Wraps under it at large text. */
+  aside?: ReactNode;
 }) {
+  const under = line ? (
+    <Text variant="small" color="textMuted" style={aside ? styles.titleLine : null}>
+      {line}
+    </Text>
+  ) : null;
   return (
     <View style={styles.title}>
       <Text variant={level} accessibilityRole="header">
         {title}
       </Text>
-      {line ? (
-        <Text variant="small" color="textMuted">
-          {line}
-        </Text>
-      ) : null}
+      {aside ? (
+        <View style={styles.titleRow}>
+          {under}
+          {aside}
+        </View>
+      ) : (
+        under
+      )}
     </View>
   );
 }
@@ -262,6 +273,16 @@ const styles = StyleSheet.create({
   },
   title: {
     gap: space[1],
+  },
+  titleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space[3],
+  },
+  titleLine: {
+    flexShrink: 1,
   },
   initials: {
     alignItems: 'center',

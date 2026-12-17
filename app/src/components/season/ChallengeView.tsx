@@ -11,6 +11,7 @@ import { borderWidth, colors, radii, space } from '../../theme';
 import { CafeIcon } from '../ui/CafeIcon';
 import { Heading, PressableScale, Text } from '../ui';
 import { progressText } from './ChallengeList';
+import { useLargeText } from '../ui/textScale';
 import { PageTitle, StepMark, XpChip } from './parts';
 
 /** Segments up to this many goals; a longer goal is one bar. */
@@ -43,12 +44,14 @@ export function ChallengeView({
   onCafe: (cafeId: string) => void;
 }) {
   const { challenge: c, steps, cafes } = detail;
+  // At large text a café-name title breaks inside its long words: a section title keeps them.
+  const large = useLargeText();
   const segments = c.goal <= MAX_SEGMENTS ? c.goal : 1;
   return (
     <>
       <View style={styles.head}>
         <XpChip text={detailChip(detail)} filled={c.completedAt !== null} />
-        <PageTitle title={c.shortTitle} level="cafeName" />
+        <PageTitle title={c.shortTitle} level={large ? 'section' : 'cafeName'} />
       </View>
 
       <View

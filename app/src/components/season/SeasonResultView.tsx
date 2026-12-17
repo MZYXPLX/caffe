@@ -149,8 +149,11 @@ const styles = StyleSheet.create({
     fontSize: 48,
     lineHeight: 56,
   },
+  // The counting XP is a text input: on the web it has a width of its own, so its text sits at
+  // the end of it, as on the board.
   xp: {
     paddingBottom: space[2],
+    textAlign: 'right',
   },
   facts: {
     flexDirection: 'row',

@@ -33,20 +33,23 @@ export function PeopleBoard({
   const { you } = people;
   return (
     <>
-      <View style={[styles.heading, large ? styles.headingStacked : null]}>
-        <PageTitle title={`${people.month} season`} line={seasonLine(people, now)} />
-        <PressableScale
-          accessibilityRole="link"
-          accessibilityLabel="Past seasons"
-          onPress={onPastSeasons}
-          style={styles.past}
-          testID="season-past"
-        >
-          <Text variant="small" weight="semibold">
-            Past seasons
-          </Text>
-        </PressableScale>
-      </View>
+      <PageTitle
+        title={`${people.month} season`}
+        line={seasonLine(people, now)}
+        aside={
+          <PressableScale
+            accessibilityRole="link"
+            accessibilityLabel="Past seasons"
+            onPress={onPastSeasons}
+            style={styles.past}
+            testID="season-past"
+          >
+            <Text variant="small" weight="semibold">
+              Past seasons
+            </Text>
+          </PressableScale>
+        }
+      />
 
       {people.top.length ? (
         large ? (
@@ -188,20 +191,11 @@ const shownName = (p: BoardPlace) =>
   p.hidden ? HIDDEN_MEMBER : p.you ? `${p.name} (you)` : p.name;
 
 const styles = StyleSheet.create({
-  heading: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: space[3],
-  },
-  headingStacked: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-  },
+  // A 48 tap area that takes no more room than its line.
   past: {
     minHeight: 48,
-    justifyContent: 'flex-end',
-    paddingBottom: 2,
+    marginVertical: -space[3],
+    justifyContent: 'center',
   },
   podium: {
     flexDirection: 'row',

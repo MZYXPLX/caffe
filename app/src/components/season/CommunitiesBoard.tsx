@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import type { CommunityBoard } from '../../data';
 import { borderWidth, colors, radii, space } from '../../theme';
 import { CommunityMark, PressableScale, Text } from '../ui';
+import { useLargeText } from '../ui/textScale';
 import { PageTitle } from './parts';
 
 export const COMMUNITIES_LINE = 'Ranked by verified attendances at events this season.';
@@ -66,45 +67,66 @@ function CommunityRow({
   const spoken = ranked
     ? `Number ${row.rank}, ${name}, ${meta}, ${row.attended} attended`
     : `${name}, ${meta}`;
+  const large = useLargeText();
+  const rank = ranked ? (
+    <Text
+      variant="small"
+      weight={row.yours ? 'semibold' : 'regular'}
+      color={row.yours ? 'cyan' : 'textMuted'}
+      tabular
+      style={styles.rank}
+    >
+      {`#${row.rank}`}
+    </Text>
+  ) : null;
+  const names = (
+    <View style={styles.names}>
+      <Text variant="small" weight="semibold">
+        {name}
+      </Text>
+      <Text variant="label" color="textMuted">
+        {meta}
+      </Text>
+    </View>
+  );
+  const count = ranked ? (
+    <View style={styles.count}>
+      <Text weight="semibold" color="cyan" tabular>
+        {String(row.attended)}
+      </Text>
+      <Text variant="tab" color="textMuted">
+        attended
+      </Text>
+    </View>
+  ) : null;
   return (
     <PressableScale
       accessibilityRole="link"
       accessibilityLabel={spoken}
       accessibilityState={row.yours ? { selected: true } : undefined}
       onPress={onPress}
-      style={[styles.row, row.yours ? styles.yours : null]}
+      style={[styles.row, large ? styles.rowStacked : null, row.yours ? styles.yours : null]}
       testID={`community-row-${row.community.id}`}
     >
-      {ranked ? (
-        <Text
-          variant="small"
-          weight={row.yours ? 'semibold' : 'regular'}
-          color={row.yours ? 'cyan' : 'textMuted'}
-          tabular
-          style={styles.rank}
-        >
-          {`#${row.rank}`}
-        </Text>
-      ) : null}
-      <CommunityMark name={row.community.name} size="list" />
-      <View style={styles.names}>
-        <Text variant="small" weight="semibold">
-          {name}
-        </Text>
-        <Text variant="label" color="textMuted">
-          {meta}
-        </Text>
-      </View>
-      {ranked ? (
-        <View style={styles.count}>
-          <Text weight="semibold" color="cyan" tabular>
-            {String(row.attended)}
-          </Text>
-          <Text variant="tab" color="textMuted">
-            attended
-          </Text>
-        </View>
-      ) : null}
+      {large ? (
+        // At large text the names take the whole width, under the rank, mark and count.
+        <>
+          <View style={styles.top}>
+            {rank}
+            <CommunityMark name={row.community.name} size="list" />
+            <View style={styles.fill} />
+            {count}
+          </View>
+          {names}
+        </>
+      ) : (
+        <>
+          {rank}
+          <CommunityMark name={row.community.name} size="list" />
+          {names}
+          {count}
+        </>
+      )}
     </PressableScale>
   );
 }
@@ -124,6 +146,19 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
     borderRadius: radii.inner,
+  },
+  rowStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: space[2],
+  },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  fill: {
+    flex: 1,
   },
   yours: {
     backgroundColor: colors.surfaceInner,

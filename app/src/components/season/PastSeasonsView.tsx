@@ -7,6 +7,7 @@ import type { PastSeasons, SeasonResult } from '../../data';
 import { dayMonth, monthName } from '../../lib/dates';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { PressableScale, Text } from '../ui';
+import { useLargeText } from '../ui/textScale';
 import { PageTitle, ProgressBar, xpText } from './parts';
 
 /** Past seasons' own switch: back to the board or the challenges, or here. */
@@ -102,12 +103,14 @@ export function PastSeasonsView({
 }
 
 function Fact({ label, value, cyan = false }: { label: string; value: string; cyan?: boolean }) {
+  // At large text the three facts stack, so no word breaks inside.
+  const large = useLargeText();
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, large ? styles.factStacked : null]}>
       <Text variant="label" color="textMuted">
         {label}
       </Text>
-      <Text variant="section" color={cyan ? 'cyan' : 'text'} tabular>
+      <Text variant="section" color={cyan ? 'cyan' : 'text'} tabular={cyan}>
         {value}
       </Text>
     </View>
@@ -181,6 +184,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: 90,
     gap: 2,
+  },
+  factStacked: {
+    flexBasis: '100%',
   },
   list: {
     gap: 10,
