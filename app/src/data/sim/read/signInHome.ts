@@ -1,16 +1,9 @@
 // Sign-in and Home (pages 6 and 7).
 import { distanceMetres } from '../../../lib/cafe';
-import {
-  challengeCountFor,
-  challengeFor,
-  CITY,
-  CITY_CAFES,
-  endOfMonth,
-  rewardTextOf,
-  SUGGESTION,
-} from '../../invented';
+import { CITY, CITY_CAFES, endOfMonth, rewardTextOf, SUGGESTION } from '../../invented';
 import type { CounterInvite, Home, ReadyReward } from '../../types';
 import { brandById, cardOf, readyRewardsOf, standingOf } from '../rules/loyalty';
+import { challengesUnderWay, homeChallengeOf } from './challenges';
 import type { World } from '../types';
 import {
   View,
@@ -102,7 +95,7 @@ export function homeOf(view: View): Home | null {
   )[0];
 
   const today = new Date(now);
-  const challenge = challengeFor(userId, today);
+  const challenge = homeChallengeOf(world, userId, now);
   return {
     customer: {
       ...nameParts(account.name),
@@ -130,7 +123,7 @@ export function homeOf(view: View): Home | null {
           }
         : null,
     challenge,
-    challengeCount: challengeCountFor(userId),
+    challengeCount: challengesUnderWay(world, userId, now),
     suggestion: challenge ? null : SUGGESTION,
     season: {
       city: CITY,
