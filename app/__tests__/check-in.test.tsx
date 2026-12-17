@@ -388,14 +388,14 @@ describe('7b: success', () => {
     expect(screen.queryByTestId('success-new-card', hidden)).toBeNull();
     expect(success).toHaveBeenCalledTimes(1);
 
-    // XP counts up over 400 ms, in lime, apart from the punches.
+    // XP counts up over 400 ms, in cyan, apart from the punches.
     await pass(200);
     const midway = Number(xpAdded().replace(/\D/g, ''));
     expect(midway).toBeGreaterThan(0);
     expect(midway).toBeLessThan(20);
     await pass(400);
     expect(xpAdded()).toBe('+20 XP');
-    expect(screen.getByTestId('success-xp-added', hidden)).toHaveStyle({ color: '#DAF77F' });
+    expect(screen.getByTestId('success-xp-added', hidden)).toHaveStyle({ color: '#74E4DF' });
     expect(
       screen.getByText('910 XP this season · 10 XP behind #46 on the leaderboard', hidden),
     ).toBeTruthy();

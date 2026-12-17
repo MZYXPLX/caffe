@@ -121,19 +121,19 @@ describe('2 Home, a returning customer', () => {
     expect(screen.getByRole('button', { name: 'All 4 cards' })).toBeOnTheScreen();
   });
 
-  it('shows the challenge and the season in lime', async () => {
+  it('shows the challenge and the season in cyan', async () => {
     await renderHome();
-    expect(screen.getByText('+150 XP')).toHaveStyle({ color: colors.lime });
+    expect(screen.getByText('+150 XP')).toHaveStyle({ color: colors.cyan });
     expect(styleOf(screen.getByTestId('challenge-progress'))).toMatchObject({
       width: '60%',
-      backgroundColor: colors.lime,
+      backgroundColor: colors.cyan,
     });
     expect(screen.getByText('3 of 5 neighbourhoods')).toBeOnTheScreen();
     expect(screen.getByText('Ends 31 Oct')).toBeOnTheScreen();
     expect(header('October leaderboard')).toBeOnTheScreen();
-    expect(screen.getByText('#47')).toHaveStyle({ color: colors.lime });
+    expect(screen.getByText('#47')).toHaveStyle({ color: colors.cyan });
     expect(screen.getByText('890 XP in Lahore')).toBeOnTheScreen();
-    expect(screen.getByText('30 XP behind #46 · 2 days left')).toHaveStyle({ color: colors.lime });
+    expect(screen.getByText('30 XP behind #46 · 2 days left')).toHaveStyle({ color: colors.cyan });
   });
 
   it('leads each part to its place', async () => {
@@ -193,9 +193,9 @@ describe('2b Home, the first day', () => {
     expect(screen.getByText('5 punches away')).toHaveStyle({ color: colors.pink });
     expect(header('A challenge to start')).toBeOnTheScreen();
     expect(screen.getByText('Try 3 partner cafés this month')).toBeOnTheScreen();
-    expect(screen.getByText('+100 XP')).toHaveStyle({ color: colors.lime });
+    expect(screen.getByText('+100 XP')).toHaveStyle({ color: colors.cyan });
     // The counter visit earned 50 XP (10 for the drink, 40 for a first visit), so she is on it.
-    expect(screen.getByText('#88')).toHaveStyle({ color: colors.lime });
+    expect(screen.getByText('#88')).toHaveStyle({ color: colors.cyan });
     expect(screen.getByText('50 XP in Lahore')).toBeOnTheScreen();
   });
 

@@ -2,8 +2,8 @@
 // Skia drawing so it can be tested without a canvas.
 import { colors, hut, type ColorToken } from '../../theme';
 
-/** pink: you hold a card here. lime: counts toward an active challenge. cyan: any other café. */
-export type HutTone = 'pink' | 'lime' | 'cyan';
+/** pink: you hold a card here. cyan: counts toward an active challenge. white: any other café. */
+export type HutTone = 'pink' | 'cyan' | 'white';
 
 export type HutState = {
   tone: HutTone;
@@ -19,8 +19,8 @@ export type HutState = {
 
 export const HUT_TONE_MEANING: Record<HutTone, string> = {
   pink: 'you hold a card here',
-  lime: 'counts toward a challenge',
-  cyan: 'café',
+  cyan: 'counts toward a challenge',
+  white: 'café',
 };
 
 export function hutLook({

@@ -66,7 +66,7 @@ export const MiniMap = memo(function MiniMap({
   const first = cafes[0] ?? null;
   const x = (left: number) => Math.round((left / BOARD_WIDTH) * width);
   const label = first ? `${rank === null ? '' : `${rank} `}${labelName(first)}` : null;
-  const tone = first ? hutTone(first) : 'cyan';
+  const tone = first ? hutTone(first) : 'white';
 
   return (
     <PressableScale

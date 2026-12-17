@@ -259,7 +259,7 @@ describe('1d welcome', () => {
     expect(screen.queryByText('1 of 6 punches')).toBeNull();
     expect(screen.getByText('6 punches = 1 standard drink')).toBeOnTheScreen();
     // 10 for the drink and 40 for a first visit to a new café.
-    expect(screen.getByText('+50 XP')).toHaveStyle({ color: colors.lime });
+    expect(screen.getByText('+50 XP')).toHaveStyle({ color: colors.cyan });
   });
 
   it('opens the card in Wallet, and cafés nearby on Explore', async () => {

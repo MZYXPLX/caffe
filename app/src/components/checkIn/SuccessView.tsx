@@ -1,5 +1,5 @@
 // Check-in success (canvas 7b): what the barista's scan added. Punches land on the card one by
-// one; a full card turns into a reward and the rest go on a new card; XP counts up apart, in lime.
+// one; a full card turns into a reward and the rest go on a new card; XP counts up apart, in cyan.
 import { Check } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -305,7 +305,7 @@ function xpAdded(value: number): string {
 }
 
 /**
- * "+20 XP" in lime, counting up on the UI thread once the punches have landed, and the season
+ * "+20 XP" in cyan, counting up on the UI thread once the punches have landed, and the season
  * line, which shows the new total once the count is done.
  */
 function XpEarned({
@@ -335,7 +335,7 @@ function XpEarned({
         reduceMotion={reduceMotion}
         format={xpAdded}
         onDone={() => setCounted(true)}
-        color="lime"
+        color="cyan"
         testID="success-xp-added"
       />
       <Text variant="label" color="textMuted" tabular style={styles.season}>

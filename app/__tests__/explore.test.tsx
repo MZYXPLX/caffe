@@ -160,7 +160,7 @@ describe('3a Explore, the scroll-up map', () => {
     await drag(96);
     expect(focused()).toHaveAccessibleName(/^Juniper/);
     expect(card().getByText('7 min walk · Open until 10 pm · 2 of 11')).toBeOnTheScreen();
-    expect(card().getByText('4.3 · #4 in Gulberg')).toHaveStyle({ color: colors.cyan });
+    expect(card().getByText('4.3 · #4 in Gulberg')).toHaveStyle({ color: colors.white });
     await drag(-96);
     expect(focused()).toHaveAccessibleName(GROVE);
   });
@@ -323,7 +323,7 @@ describe('C1a to C1c Events on', () => {
     await renderExplore('C1a Events on, one tonight');
     expect(card().getByText('Margin Notes at Juniper')).toBeOnTheScreen();
     expect(card().getByText('14 of 20 going')).toBeOnTheScreen();
-    expect(card().getByText('Juniper · 7 min walk')).toHaveStyle({ color: colors.cyan });
+    expect(card().getByText('Juniper · 7 min walk')).toHaveStyle({ color: colors.white });
     await fireEvent.press(card().getByRole('button', { name: 'Going' }));
     expect(mockRouter.push).toHaveBeenLastCalledWith({
       pathname: '/not-built',

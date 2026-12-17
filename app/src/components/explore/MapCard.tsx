@@ -45,7 +45,11 @@ export type MapCardProps = {
   onCommunities: () => void;
 };
 
-const TONE: Record<Tone, 'pink' | 'lime' | 'cyan'> = { pink: 'pink', lime: 'lime', cyan: 'cyan' };
+const TONE: Record<Tone, 'pink' | 'cyan' | 'white'> = {
+  pink: 'pink',
+  cyan: 'cyan',
+  white: 'white',
+};
 
 export function MapCard(props: MapCardProps) {
   const { content, maxHeight, onLayout } = props;
@@ -259,7 +263,7 @@ function OneEvent({
       </Pressable>
       <View style={styles.spread}>
         <Text variant="small" tabular>{`${event.going} of ${event.capacity} going`}</Text>
-        <Text variant="small" color="cyan" style={styles.right}>
+        <Text variant="small" color="white" style={styles.right}>
           {where(cafe)}
         </Text>
       </View>
@@ -296,7 +300,7 @@ function SeveralEvents({
     <>
       <View>
         <Heading level="section">{`${events.length} events at ${cafe.name} ${when}`}</Heading>
-        <Text variant="small" color="cyan">
+        <Text variant="small" color="white">
           {where(cafe)}
         </Text>
       </View>

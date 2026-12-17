@@ -1,4 +1,4 @@
-// Challenges in lime: the one under way, or one to start. XP only, never punches.
+// Challenges in cyan: the one under way, or one to start. XP only, never punches.
 import { StyleSheet, View } from 'react-native';
 
 import type { Challenge, ChallengeSuggestion } from '../../data';
@@ -84,7 +84,7 @@ export function SuggestionSection({
 function XpChip({ xp }: { xp: number }) {
   return (
     <View style={styles.chip}>
-      <Text variant="label" color="lime" tabular>
+      <Text variant="label" color="cyan" tabular>
         {`+${xp} XP`}
       </Text>
     </View>
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[2],
     borderRadius: radii.chip,
     borderWidth: borderWidth.hairline,
-    borderColor: colors.lime,
+    borderColor: colors.cyan,
   },
   track: {
     height: home.progressHeight,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   fill: {
     height: '100%',
     borderRadius: radii.bar,
-    backgroundColor: colors.lime,
+    backgroundColor: colors.cyan,
   },
   foot: {
     flexDirection: 'row',

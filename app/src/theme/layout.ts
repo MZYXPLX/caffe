@@ -65,9 +65,9 @@ export const buttonHeight = {
   staff: 64,
 } as const;
 
-/** Icon sizes: 24 standalone, 20 inline with text. */
+/** Icon sizes: 22 standalone, 20 inline with text (board 2.3: icons are 20 or 22). */
 export const iconSize = {
-  regular: 24,
+  regular: 22,
   inline: 20,
   small: 16,
   /** The mark beside an error line (canvas sign-in "asked too soon"). */

@@ -75,7 +75,7 @@ export function Radii() {
 
 const ACCENT_BORDERS: { token: ColorToken; use: string }[] = [
   { token: 'pink', use: 'Pink: a reward that is ready' },
-  { token: 'lime', use: 'Lime: your own leaderboard row, an active challenge' },
+  { token: 'cyan', use: 'Cyan: your own leaderboard row, an active challenge' },
 ];
 
 export function Borders() {

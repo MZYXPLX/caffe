@@ -402,11 +402,11 @@ describe('5a the ranked list', () => {
     ]);
   });
 
-  it('draws the rank and stars in cyan and the card line in pink', async () => {
+  it('draws the rank and stars in white and the card line in pink', async () => {
     await renderList();
-    expect(row('oakline').getByText('#1')).toHaveStyle({ color: colors.cyan });
+    expect(row('oakline').getByText('#1')).toHaveStyle({ color: colors.white });
     expect(row('oakline').getByText('Oakline')).toHaveStyle({ fontSize: 20 });
-    expect(row('oakline').getByText('4.7 (203)')).toHaveStyle({ color: colors.cyan });
+    expect(row('oakline').getByText('4.7 (203)')).toHaveStyle({ color: colors.white });
     expect(row('oakline').getByText('14 min walk · Open until 11 pm')).toHaveStyle({
       color: colors.textMuted,
     });
@@ -506,7 +506,7 @@ describe('5a the ranked list', () => {
   it('shows a café too new to rank as New, after the ranked ones', async () => {
     await renderList({ area: 'Gulberg II' });
     expect(listed().at(-1)).toBe('thistle');
-    expect(row('thistle').getByText('New')).toHaveStyle({ color: colors.cyan });
+    expect(row('thistle').getByText('New')).toHaveStyle({ color: colors.white });
     expect(row('thistle').getByText('3 reviews so far')).toBeOnTheScreen();
   });
 
@@ -554,7 +554,7 @@ describe('5b and 5c search', () => {
     expect(screen.getByRole('header', { name: 'Cafés in Gulberg III' })).toBeOnTheScreen();
     const oakline = within(screen.getByTestId('search-row-oakline'));
     expect(oakline.getByText('14 min walk · Open until 11 pm')).toBeOnTheScreen();
-    expect(oakline.getByText('#1 · 4.7')).toHaveStyle({ color: colors.cyan });
+    expect(oakline.getByText('#1 · 4.7')).toHaveStyle({ color: colors.white });
     expect(
       within(screen.getByTestId('search-row-saltbox')).getByText(
         '10 min walk · Closed · opens 8 am',

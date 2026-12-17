@@ -12,8 +12,8 @@ export type HutProps = HutState & {
 };
 
 /**
- * A café on the map: a glowing glass hut. Pink if you hold a card there, lime if it counts
- * toward an active challenge, cyan otherwise, with a soft halo under it. Only the hut; the map
+ * A café on the map: a glowing glass hut. Pink if you hold a card there, cyan if it counts
+ * toward an active challenge, white otherwise, with a soft halo under it. Only the hut; the map
  * scene comes in M7.
  */
 export function Hut({ name, width, testID, ...state }: HutProps) {

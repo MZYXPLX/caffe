@@ -19,7 +19,7 @@ import {
   TextField,
   type ButtonVariant,
 } from '../src/components/ui';
-import { buttonHeight, colors, radii, tapTarget, typeScale } from '../src/theme';
+import { buttonHeight, colors, iconSize, radii, tapTarget, typeScale } from '../src/theme';
 
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'quiet', 'destructive'];
 
@@ -34,7 +34,7 @@ describe('Text', () => {
     expect(heading).toHaveStyle({ ...typeScale.headline, color: colors.text });
   });
 
-  it('renders the extra canvas sizes, at 600 where the canvas sets it', async () => {
+  it('renders the extra sizes of board 2.2: top bar at 400, codes in Lora', async () => {
     await render(
       <>
         <Text variant="topBar">Leaderboard</Text>
@@ -45,7 +45,7 @@ describe('Text', () => {
     expect(screen.getByText('Leaderboard')).toHaveStyle({
       fontSize: 18,
       lineHeight: 24,
-      fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
+      fontFamily: 'AtkinsonHyperlegibleNext_400Regular',
     });
     expect(screen.getByText('3')).toHaveStyle({
       fontSize: 22,
@@ -54,8 +54,8 @@ describe('Text', () => {
     });
     expect(screen.getByText('4821')).toHaveStyle({
       fontSize: 24,
-      lineHeight: 32,
-      fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
+      lineHeight: 30,
+      fontFamily: 'Lora_500Medium',
     });
   });
 
@@ -77,7 +77,7 @@ describe('Text', () => {
         <Body small color="textMuted">
           Small copy
         </Body>
-        <Label color="cyan">Label copy</Label>
+        <Label color="white">Label copy</Label>
       </>,
     );
     expect(screen.getByText('Body copy')).toHaveStyle({ fontSize: 16, lineHeight: 24 });
@@ -89,7 +89,7 @@ describe('Text', () => {
     expect(screen.getByText('Label copy')).toHaveStyle({
       fontSize: 13,
       lineHeight: 18,
-      color: colors.cyan,
+      color: colors.white,
     });
   });
 
@@ -108,10 +108,11 @@ describe('Text', () => {
 
 describe('Icon', () => {
   it('draws a 1.5px outline in a token colour and is hidden when decorative', async () => {
-    await render(<Icon icon={Coffee} color="cyan" testID="icon" />);
+    await render(<Icon icon={Coffee} color="white" testID="icon" />);
     const icon = screen.getByTestId('icon', { includeHiddenElements: true });
-    expect(icon.props.stroke).toBe(colors.cyan);
-    expect(icon.props.strokeWidth).toBe(1.5);
+    expect(icon.props.stroke).toBe(colors.white);
+    // Lucide draws on a 24 grid: an absolute 1.5px stroke at 22px is 1.5 × 24 / 22 in its units.
+    expect((icon.props.strokeWidth * iconSize.regular) / 24).toBeCloseTo(1.5);
     expect(screen.queryByTestId('icon')).toBeNull();
   });
 
@@ -259,7 +260,7 @@ describe('FilterChip', () => {
       <>
         <FilterChip label="On" selected testID="on" />
         <FilterChip label="Off" selected={false} testID="off" />
-        <FilterChip label="Tag" selected tone="cyan" testID="tag" />
+        <FilterChip label="Tag" selected tone="white" testID="tag" />
       </>,
     );
     expect(screen.getByText('On')).toHaveStyle({ color: colors.onNeon });
@@ -270,7 +271,7 @@ describe('FilterChip', () => {
     expect(screen.getByTestId('off-visual')).toHaveStyle({
       backgroundColor: colors.surfaceInner,
     });
-    expect(screen.getByTestId('tag-visual')).toHaveStyle({ backgroundColor: colors.cyan });
+    expect(screen.getByTestId('tag-visual')).toHaveStyle({ backgroundColor: colors.white });
   });
 
   it('toggles through onPress and is not pressable when disabled', async () => {
@@ -312,10 +313,10 @@ describe('StatusChip', () => {
     });
   });
 
-  it('shows New in cyan with a cyan edge', async () => {
+  it('shows New in white with a white edge', async () => {
     await render(<StatusChip status="new" testID="chip" />);
-    expect(screen.getByText('New')).toHaveStyle({ color: colors.cyan });
-    expect(screen.getByTestId('chip')).toHaveStyle({ borderColor: colors.cyan });
+    expect(screen.getByText('New')).toHaveStyle({ color: colors.white });
+    expect(screen.getByTestId('chip')).toHaveStyle({ borderColor: colors.white });
   });
 });
 

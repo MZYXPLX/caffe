@@ -155,13 +155,13 @@ describe('MiniPunchRow', () => {
 describe('Hut', () => {
   it('uses the tone colour for each state and no other', () => {
     expect(hutLook({ tone: 'pink' }).glass).toBe(colors.pink);
-    expect(hutLook({ tone: 'lime' }).glass).toBe(colors.lime);
     expect(hutLook({ tone: 'cyan' }).glass).toBe(colors.cyan);
+    expect(hutLook({ tone: 'white' }).glass).toBe(colors.white);
   });
 
   it('puts the halo out and dims the glass when closed', () => {
-    expect(hutLook({ tone: 'cyan' }).haloOpacity).toBeGreaterThan(0);
-    const closed = hutLook({ tone: 'cyan', closed: true });
+    expect(hutLook({ tone: 'white' }).haloOpacity).toBeGreaterThan(0);
+    const closed = hutLook({ tone: 'white', closed: true });
     expect(closed.haloOpacity).toBe(0);
     expect(closed.strips).toBe(0);
     expect(closed.top).toBeLessThan(1);
@@ -182,7 +182,7 @@ describe('Hut', () => {
   });
 
   it('says what the colour means to screen readers', async () => {
-    expect(hutLabel('Oakline', { tone: 'lime', closed: true })).toBe(
+    expect(hutLabel('Oakline', { tone: 'cyan', closed: true })).toBe(
       'Oakline, counts toward a challenge, closed',
     );
     await render(<Hut name="Grove Coffee" tone="pink" rewardReady />);

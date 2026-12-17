@@ -71,7 +71,7 @@ export function FormScreen({
               <Icon icon={ChevronLeft} />
             </Pressable>
             {title ? (
-              <Text variant="topBar" accessibilityRole="header">
+              <Text variant="topBar" weight="semibold" accessibilityRole="header">
                 {title}
               </Text>
             ) : null}

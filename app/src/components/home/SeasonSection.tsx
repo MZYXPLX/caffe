@@ -1,4 +1,4 @@
-// This month's leaderboard, in lime: where the customer stands, or how to get on it.
+// This month's leaderboard, in cyan: where the customer stands, or how to get on it.
 import { ChevronRight } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
@@ -47,14 +47,14 @@ export function SeasonSection({
       >
         {/* With large text the words drop under the rank rather than squeeze beside it. */}
         <View style={styles.place}>
-          <Text variant="headline" color="lime" tabular accessibilityRole="none">
+          <Text variant="headline" color="cyan" tabular accessibilityRole="none">
             {`#${rank}`}
           </Text>
           <View style={styles.standingWords}>
             <Text weight="semibold" tabular>
               {`${xp} XP in ${city}`}
             </Text>
-            <Text variant="small" color="lime" tabular>
+            <Text variant="small" color="cyan" tabular>
               {`${chase} · ${left}`}
             </Text>
           </View>
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   diamond: {
     width: home.diamond,
     height: home.diamond,
-    backgroundColor: colors.lime,
+    backgroundColor: colors.cyan,
     transform: [{ rotate: '45deg' }],
   },
 });

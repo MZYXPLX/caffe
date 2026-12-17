@@ -123,7 +123,7 @@ export default function SignInWelcomeScreen() {
           <View style={styles.diamond} />
           <Text variant="small" color="textMuted" style={styles.xpText}>
             The same visit earned{' '}
-            <Text variant="small" weight="semibold" color="lime" tabular>
+            <Text variant="small" weight="semibold" color="cyan" tabular>
               {`+${xpEarned} XP`}
             </Text>{' '}
             {`on the ${card.cafe.city} leaderboard. XP is separate from punches and is never spent.`}
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     marginTop: 6,
-    backgroundColor: colors.lime,
+    backgroundColor: colors.cyan,
     transform: [{ rotate: '45deg' }],
   },
   xpText: {

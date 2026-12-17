@@ -259,10 +259,10 @@ describe('4e the full café page', () => {
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/wallet/grove-coffee');
   });
 
-  it('shows the rating and rank in cyan, with the three parts and tags', async () => {
+  it('shows the rating and rank in white, with the three parts and tags', async () => {
     await renderPage('grove-coffee');
     const rating = within(page().getByTestId('cafe-rating'));
-    expect(rating.getByText('4.6')).toHaveStyle({ color: colors.cyan, fontSize: 34 });
+    expect(rating.getByText('4.6')).toHaveStyle({ color: colors.white, fontSize: 34 });
     // Second in the invented city too, by the ranking rule (lib/ranking).
     expect(rating.getByText('#2 in Gulberg · #2 in Lahore')).toBeOnTheScreen();
     expect(rating.getByText('128 reviews from verified visits')).toBeOnTheScreen();
@@ -280,7 +280,7 @@ describe('4e the full café page', () => {
     expect(first.getByText('Zainab Qureshi')).toBeOnTheScreen();
     expect(first.getByText(/^Verified visit · \d{1,2} [A-Z][a-z]{2}$/)).toBeOnTheScreen();
     expect(first.getByLabelText('5 stars')).toBeOnTheScreen();
-    expect(first.getByText('Reply from Grove Coffee')).toHaveStyle({ color: colors.cyan });
+    expect(first.getByText('Reply from Grove Coffee')).toHaveStyle({ color: colors.white });
     await press('See all 128 reviews');
     expect(mockRouter.push).toHaveBeenLastCalledWith({
       pathname: '/not-built',
@@ -347,7 +347,7 @@ describe('4e the full café page', () => {
     await renderPage('grove-coffee', '4d Café sheet, a new café');
     expect(page().getByLabelText('New')).toBeOnTheScreen();
     const rating = within(page().getByTestId('cafe-rating-new'));
-    expect(rating.getByText('New')).toHaveStyle({ color: colors.cyan });
+    expect(rating.getByText('New')).toHaveStyle({ color: colors.white });
     expect(
       rating.getByText('3 reviews from verified visits. Cafés are ranked from 5.'),
     ).toBeOnTheScreen();

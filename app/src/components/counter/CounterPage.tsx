@@ -60,7 +60,12 @@ export function CounterPage({
         {title ? (
           <View style={styles.topBar}>
             {onBack ? <BackButton onPress={onBack} /> : null}
-            <Text variant="topBar" accessibilityRole="header" style={styles.title}>
+            <Text
+              variant="topBar"
+              weight="semibold"
+              accessibilityRole="header"
+              style={styles.title}
+            >
               {title}
             </Text>
           </View>

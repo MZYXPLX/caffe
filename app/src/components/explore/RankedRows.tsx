@@ -1,5 +1,5 @@
 // The ranked list's heading and rows (canvas 5a). Each row opens the café's full page. The rank
-// and stars are cyan, the card line pink; nothing else carries a colour. A filter fades the cafés
+// and stars are white, the card line pink; nothing else carries a colour. A filter fades the cafés
 // it leaves out and the rest close up (listMotion).
 import { ChevronDown, Image as ImageIcon } from 'lucide-react-native';
 import { memo } from 'react';
@@ -88,14 +88,14 @@ export const RankedRow = memo(function RankedRow({
         </View>
         <View style={styles.words}>
           <View style={styles.nameLine}>
-            <Text variant="small" weight="semibold" color="cyan" tabular>
+            <Text variant="small" weight="semibold" color="white" tabular>
               {rankLabel(cafe, scale)}
             </Text>
             <Heading level="section" style={styles.name}>
               {cafe.name}
             </Heading>
           </View>
-          <Body small color="cyan" tabular>
+          <Body small color="white" tabular>
             {ratingLine(cafe)}
           </Body>
           <Body small color="textMuted">

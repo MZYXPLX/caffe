@@ -143,8 +143,8 @@ export const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'textMuted', use: 'Secondary text' },
   { token: 'pink', use: 'Punch cards, rewards, check-in timer, route' },
   { token: 'coffee', use: 'Coffee in a full cup' },
-  { token: 'cyan', use: 'Cafés, ratings, reviews' },
-  { token: 'lime', use: 'XP, leaderboard, challenges' },
+  { token: 'white', use: 'Cafés, ratings, reviews' },
+  { token: 'cyan', use: 'XP, leaderboard, challenges' },
   { token: 'action', use: 'Primary button, staff band' },
   { token: 'caution', use: 'Closing soon' },
   { token: 'cautionBg', use: 'Closing soon chip fill' },
@@ -219,7 +219,6 @@ function TypeScale() {
         <View style={styles.typeRow}>
           <StateLabel>Body semibold and bold</StateLabel>
           <Text weight="semibold">Names in rows and button labels</Text>
-          <Text weight="bold">Bold for strong emphasis</Text>
         </View>
         <View style={styles.typeRow}>
           <StateLabel>Tabular figures</StateLabel>
@@ -234,9 +233,9 @@ function TypeScale() {
 
 const ICONS: { icon: LucideIcon; color: ColorToken; name: string }[] = [
   { icon: Ticket, color: 'pink', name: 'Punch card' },
-  { icon: Coffee, color: 'cyan', name: 'Café' },
-  { icon: Star, color: 'cyan', name: 'Rating' },
-  { icon: Trophy, color: 'lime', name: 'Leaderboard' },
+  { icon: Coffee, color: 'white', name: 'Café' },
+  { icon: Star, color: 'white', name: 'Rating' },
+  { icon: Trophy, color: 'cyan', name: 'Leaderboard' },
   { icon: Users, color: 'text', name: 'Community' },
   { icon: MapPin, color: 'text', name: 'Location' },
   { icon: Search, color: 'textMuted', name: 'Search' },
@@ -321,7 +320,7 @@ function Chips() {
   return (
     <Section
       title="Chips"
-      note="Filter chips are 38 tall inside a 48 tap area. Review tags turn cyan because they describe cafés."
+      note="Filter chips are 38 tall inside a 48 tap area. Review tags turn white because they describe cafés."
     >
       <View style={styles.group}>
         <StateLabel>Filter chips, tap to change</StateLabel>
@@ -344,8 +343,8 @@ function Chips() {
         </View>
         <StateLabel>Review tags, off and on</StateLabel>
         <View style={styles.chipRow}>
-          <FilterChip label="Quiet" tone="cyan" selected={false} />
-          <FilterChip label="Good for work" tone="cyan" selected />
+          <FilterChip label="Quiet" tone="white" selected={false} />
+          <FilterChip label="Good for work" tone="white" selected />
         </View>
       </View>
       <View style={styles.group}>

@@ -77,7 +77,7 @@ export type MapRow = {
   tone: Tone;
   closed: boolean;
   rewardReady: boolean;
-  /** A pink hut that also counts for a challenge: a lime diamond on its label. */
+  /** A pink hut that also counts for a challenge: a cyan diamond on its label. */
   diamond: boolean;
   /** "Grove Coffee, your card, 4 min walk, open until 6 pm". */
   spoken: string;
@@ -126,7 +126,7 @@ const RING = { width: 94, height: 46, rx: 45.4, ry: 21.4, dash: '3.4 3.4', strok
 /** Rows a screen reader can reach above the front one: what is on screen. */
 const ROWS_IN_VIEW = 6;
 
-const TONE: Record<Tone, ColorToken> = { pink: 'pink', lime: 'lime', cyan: 'cyan' };
+const TONE: Record<Tone, ColorToken> = { pink: 'pink', cyan: 'cyan', white: 'white' };
 
 /** Where each shown café stands in order; a café a filter leaves out keeps its last place. */
 function slotsFor(rows: MapRow[], before: readonly number[] | null): number[] {
@@ -820,7 +820,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     marginRight: space[2],
-    backgroundColor: colors.lime,
+    backgroundColor: colors.cyan,
     transform: [{ rotate: '45deg' }],
   },
   diamondFilled: {

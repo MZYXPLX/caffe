@@ -75,7 +75,7 @@ export function SheetDemo() {
     >
       <View style={styles.sheetFrame}>
         <View style={styles.mapBehind} importantForAccessibility="no-hide-descendants">
-          <Hut name="Juniper" tone="cyan" width={72} />
+          <Hut name="Juniper" tone="white" width={72} />
           <Hut name="Grove Coffee" tone="pink" width={72} selected />
         </View>
         <Sheet testID="gallery-sheet" expandLabel="Show all of Grove Coffee">
@@ -146,16 +146,16 @@ export function Huts() {
   return (
     <Section
       title="Hut"
-      note="Drawn with React Native Skia. Pink: you hold a card. Lime: counts toward a challenge. Cyan: any other café. The halo under it is the only gradient in the app."
+      note="Drawn with React Native Skia. Pink: you hold a card. Cyan: counts toward a challenge. White: any other café. The halo under it is the only gradient in the app."
     >
       <View style={styles.hutStage}>
         <HutCell label="Pink" name="Grove Coffee" tone="pink" />
-        <HutCell label="Lime" name="Oakline" tone="lime" />
-        <HutCell label="Cyan" name="Juniper" tone="cyan" />
+        <HutCell label="Cyan" name="Oakline" tone="cyan" />
+        <HutCell label="White" name="Juniper" tone="white" />
         <HutCell label="Selected" name="Grove Coffee" tone="pink" selected />
         <HutCell label="Reward ready" name="Grove Coffee" tone="pink" rewardReady />
-        <HutCell label="Closed" name="Nightjar" tone="cyan" closed />
-        <HutCell label="Cluster" name="Three cafés" tone="cyan" cluster />
+        <HutCell label="Closed" name="Nightjar" tone="white" closed />
+        <HutCell label="Cluster" name="Three cafés" tone="white" cluster />
       </View>
     </Section>
   );
@@ -196,7 +196,7 @@ export function CommunityMarks() {
           </View>
           <View style={styles.floating}>
             <CommunityMark name="Tuesday Boards" size="map" event="thisWeek" />
-            <Hut name="Nightjar" tone="cyan" width={64} />
+            <Hut name="Nightjar" tone="white" width={64} />
           </View>
         </View>
       </Group>

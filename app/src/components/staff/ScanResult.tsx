@@ -241,7 +241,7 @@ export function ScanResult({
             />
             <Body small color="textMuted" tabular testID="scan-preview">
               {previewLine(card, drinks)}{' '}
-              <Text variant="small" color="lime" tabular>
+              <Text variant="small" color="cyan" tabular>
                 {xpLine(scan.customerName, xp)}
               </Text>
             </Body>
