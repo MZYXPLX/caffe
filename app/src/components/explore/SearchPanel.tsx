@@ -8,11 +8,12 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import Animated from 'react-native-reanimated';
 
 import type { CafeSearch, MapCafe, Neighbourhood } from '../../data';
-import { cafesWord } from '../../lib/map/cafes';
+import { hoursStatus } from '../../lib/cafe';
+import { cafesWord, hutTone } from '../../lib/map/cafes';
 import { listMeta, searchRank, spokenRow } from '../../lib/rankedList';
 import { foundNothing, matchParts } from '../../lib/search';
 import { borderWidth, colors, radii, space, tapTarget, typeScale } from '../../theme';
-import { Body, Heading, Icon, Label, PressableScale, Text } from '../ui';
+import { Body, CafeIcon, Heading, Icon, Label, PressableScale, Text } from '../ui';
 import { rowEntering, rowExiting } from './listMotion';
 
 /** The words on the field, for a screen reader and as its hint while it is empty. */
@@ -242,6 +243,12 @@ function CafeRow({
       onPress={() => onPress(cafe)}
       style={styles.cafe}
     >
+      <CafeIcon
+        cafe={cafe}
+        width={40}
+        tone={hutTone(cafe)}
+        closed={hoursStatus(cafe, now) === 'closed'}
+      />
       <View style={styles.grow}>
         <Text weight="semibold">{cafe.name}</Text>
         <Body small color="textMuted">

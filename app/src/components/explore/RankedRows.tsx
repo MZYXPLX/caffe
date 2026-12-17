@@ -1,12 +1,14 @@
 // The ranked list's heading and rows (canvas 5a). Each row opens the café's full page. The rank
 // and stars are white, the card line pink; nothing else carries a colour. A filter fades the cafés
 // it leaves out and the rest close up (listMotion).
-import { ChevronDown, Image as ImageIcon } from 'lucide-react-native';
+import { ChevronDown } from 'lucide-react-native';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { MapCafe, RankedCafes } from '../../data';
+import { hoursStatus } from '../../lib/cafe';
+import { hutTone } from '../../lib/map/cafes';
 import {
   cardLine,
   listMeta,
@@ -17,10 +19,10 @@ import {
   type RankScale,
 } from '../../lib/rankedList';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
-import { Body, Heading, Icon, Label, PressableScale, Text } from '../ui';
+import { Body, CafeIcon, Heading, Icon, Label, PressableScale, Text } from '../ui';
 import { rowEntering, rowExiting, rowLayout } from './listMotion';
 
-/** The marked stand-in for a café's photo, until cafés supply their own. */
+/** The café's own building, as on the map (D65). */
 const PHOTO = 64;
 
 export function ListHeading({
@@ -83,9 +85,13 @@ export const RankedRow = memo(function RankedRow({
         onPress={() => onOpen(cafe)}
         style={styles.row}
       >
-        <View style={styles.photo}>
-          <Icon icon={ImageIcon} size="inline" color="textMuted" />
-        </View>
+        <CafeIcon
+          cafe={cafe}
+          width={PHOTO}
+          tone={hutTone(cafe)}
+          closed={hoursStatus(cafe, now) === 'closed'}
+          rewardReady={cardLine(cafe).ready}
+        />
         <View style={styles.words}>
           <View style={styles.nameLine}>
             <Text variant="small" weight="semibold" color="white" tabular>
@@ -163,17 +169,6 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
     backgroundColor: colors.surface,
-  },
-  photo: {
-    width: PHOTO,
-    height: PHOTO,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.inner,
-    borderWidth: borderWidth.hairline,
-    borderStyle: 'dashed',
-    borderColor: colors.line,
-    backgroundColor: colors.surfaceInner,
   },
   words: {
     flex: 1,
