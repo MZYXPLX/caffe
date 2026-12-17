@@ -13,6 +13,8 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D3 | Phase 1: per-café punch cards, café ranking from reviews, and a user leaderboard of XP from coffees and challenges, kept separate from punches. | Oct 2026 |
 | D4 | Cafés are onboarded one by one by the Commotion team. | Oct 2026 |
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
+| D72 | The design sheet is the app's default spec for screens, flows, copy and behaviour. Owner: "the design sheet serves as the default app spec". Where it clashes with a rule in `CLAUDE.md`, ask; the design session manages the PM and takes design questions. | 17 Dec 2026 |
+| D71 | The owner accepted the designer's suggestion for all 21 open questions on the sheet, which releases every held board except page 20 (people and cars, later). Owner: "Ill go with your suggestions to get a completed app, then after using it myself ill suggest changes". All of it may change once they have used the app. The answers are in the table below. | 17 Dec 2026 |
 | D70 | Build what is approved now, review the rest later. Every screen is judged against the new sheet; no screen built before it counts as done. Working server code, the data layer and code that fits are kept. The owner, asked which screens are safe: "Which screens do you think are safe enough to build right now ill leave the ones that need review for later", and "Ignore whats already built since the design has changed a lot". The held boards are marked "wait" in `design/BOARDS.md`. | 17 Dec 2026 |
 | D69 | Several workers at once for the new design build, after the shared parts are merged (changes D46 for this build). Each has its own page group, branch, worktree and pull request; the PM names one owner for shared files and merges in a set order. Owner: "Several workers". | 17 Dec 2026 |
 | D68 | The map has quiet night streets, low buildings and trees around the cafés (changes D57, where the map showed cafés only). Nothing around a café may be louder than the café. Still no route, no "You are here" dot and no street names. Cars, people and restaurants come later. Owner, with the sheet. | 17 Dec 2026 |
@@ -68,33 +70,32 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D39 | Paid event tickets | Not in Phase 1 | After launch |
 | D41 | Shared orders in the app | Not in Phase 1; a payer passing punches to friends could come later | After launch |
 
-## Open questions from the design sheet
+## Answers to the design sheet's questions (D71)
 
-The 21 questions on board 1.4. Each line gives the question and the designer's suggestion, which the board shows. None is answered: ask the owner, and do not settle them alone. "Waits" means the board is not built until the owner has reviewed it.
+The 21 questions on board 1.4, answered by the owner on 17 Dec 2026. Nothing is open. Each board's note in `design/BOARDS.md` repeats its answer.
 
-| Board | Question and suggestion | Build |
+| Board | Answer | Change to what is drawn |
 |---|---|---|
-| 4.1 Eight buildings in six colours | Can two cafés on one street have the same building and colour? I assumed the team avoids it, but an owner can still pick any pair. | Built as drawn |
-| 4.3 Every addition, on the eight buildings | Popular and busy need a number before they can be built. My start: popular is the top 3 by check-ins this month in the neighbourhood, busy is 10 check-ins in the last hour. OK? | Waits |
-| 7.3 Profile and settings | Cards nearby sends an alert when you are near a café where you hold a card. That needs your location in the background, and the rest of the app only uses it while open. Keep it or drop it? I would drop it. | Waits |
-| 7.5 Delete account: what goes | Do your reviews go too, or stay as "A Caffe member"? I drew them as deleted. If they stay, café scores do not jump. | Waits |
-| 7.8 Notifications | Is keeping notifications for 30 days right? It is my default. | Built as drawn |
-| 7.10 Help | Two things here need your yes. Signing in on a new phone makes the old phone's code stop. And the team answers help on WhatsApp: who answers, and at what hours? | Waits |
-| 8.13 Report sent | I let people hide one person's reviews and name for good, only for themselves. OK? | Waits |
-| 10.3 One punch card | A café changes from 6 to 8 punches while you are on 4. I assumed your open card keeps the old rule. Right? | Built as drawn |
-| 11.6 The season is over | Should it open by itself once, or only wait in Past seasons with a push? I made it open once. | Waits |
-| 12.9 Your settings for one community | Names are off until a person turns them on. "Who is going" will look empty at first. Keep it off, or ask each person when they tap Going? | Waits |
-| 13.2 Edit the page | I assumed About can be 400 characters and a page can have 6 photos. OK? | Waits |
-| 13.3 Write an announcement | How many announcements a day? I assumed one, so nobody turns alerts off. | Waits |
-| 13.8 Change an event | I locked the time and café in the last 3 hours, to match the reminder push. Is that right? | Waits |
-| 14.1 Manage café | Are these four numbers the ones café owners will ask for first? Show this to one real owner before building it. | Waits |
-| 14.5 Reply to a review | I assumed 300 characters for a reply. OK? | Waits |
-| 14.7 Report sent | It promises an answer within 2 days. Can the team keep that? | Waits |
-| 14.8 Icon and colour | Can an owner change it any time? I put no limit. If it changes every day, regulars may not find the café on the map. | Waits |
-| 16.1 Scanner | The small icon at the top right is called Staff settings, but it has no screen and nothing needs one. Drop it? | Built as drawn |
-| 18.3 Ask for notifications | Asking a second time, after the first full card, is my choice. OK? | Waits |
-| 20.1 People: three styles | Which people style: A, B or C? My pick is B Rounded, because it still reads at real size. | Waits |
-| 20.3 Cars and other vehicles | Any vehicles to leave out? | Waits |
+| 4.1 | Two cafés on one street may share building and colour. The team avoids it when adding a café; an owner can pick any pair. | None |
+| 4.3 to 4.5 | Busy: 10 or more check-ins in the last hour. Popular: top 3 in the neighbourhood by check-ins this month. Top rated: top 3 in the neighbourhood by score, with 5 or more reviews. New: the first 30 days after the café joins. Popular and top rated show only in neighbourhoods with 10 or more partner cafés. At most two additions on one café, the first two in this order: reward ready, event tonight, closing soon, busy, top rated, popular, new. | None |
+| 7.3, 7.4 | No "Cards nearby" alert. | Remove that row |
+| 7.5 | Deleting the account deletes the person's reviews too. | None |
+| 7.8 | Notifications are kept for 30 days. | None |
+| 7.10 | Signing in on a new phone stops the old phone's code. The owner answers help on WhatsApp, 12 to 8 pm every day. The number does not exist yet: dev and staging show a simulated result, and production must not ship without it. | Add the hours and "We reply within a day" |
+| 8.13 | A customer can hide one person's reviews and name, for themselves only. | None |
+| 10.3 | A card already started keeps its old number of slots. Server rule for M5. | None |
+| 11.6 | Opens by itself once after a season ends, then lives in Past seasons. | None |
+| 12.9 | Names are hidden until turned on. The app asks once, the first time a person taps Going. Hidden is the default. | Add that question |
+| 13.2 | About: 400 characters. Up to 6 photos. | None |
+| 13.3 | One announcement a day. Messages about a changed or cancelled event do not count. | None |
+| 13.8 | Time and café are locked in the last 3 hours before the start. Cancelling still works. | None |
+| 14.1 | The four numbers as drawn. Show them to a real café owner before the pilot. | None |
+| 14.5 | Reply: 300 characters. | None |
+| 14.7 | Promise an answer within 3 days. | Change the number from 2 |
+| 14.8 | An owner can change building and colour once every 30 days; the Commotion team any time. | Say when it can be changed next |
+| 16.1 | No Staff settings icon. | Remove it |
+| 18.3 | Ask a second time after the first full card, then never again. | None |
+| 20.1, 20.3 | People style B, Rounded. Start with the rickshaw, the motorbike and the small car. Later work. | None |
 
 ## Rejected or superseded
 

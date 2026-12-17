@@ -38,19 +38,19 @@ Board numbers are in `design/BOARDS.md`. N1 is finished and merged first; N2 to 
   *Exit: nothing a worker reads still describes the old look.*
 - [ ] **N1 Shared parts and café icons**: new colour tokens; boards 3.1 to 3.11; the eight café icons in six paints (4.1, 4.2).
   *Exit: the gallery matches the boards, and no lime or hut is left in the app.*
-- [ ] **N2 Explore map**: 5.1 to 5.11, by the rules on 5.12 and 5.13.
+- [ ] **N2 Explore map**: 5.1 to 5.11 and the additions 4.3 to 4.5, by the rules on 5.12 and 5.13.
   *Exit: matches the boards; scrolls smoothly on the owner's phone.*
-- [ ] **N3 Café**: 8.1 to 8.11 (sheet, page, list, search, reviews).
+- [ ] **N3 Café**: 8.1 to 8.13 (sheet, page, list, search, reviews).
 - [ ] **N4 Check in and wallet**: 9.1 to 9.4, 10.1 to 10.5.
 - [ ] **N5 Counter phone, staff scan, staff events**: 15.1 to 15.11, 16.1 to 16.14, 17.1 to 17.4.
-- [ ] **N6 Sign in, Home, notifications**: 6.1 to 6.10, 7.1, 7.2, 7.8.
-- [ ] **N7 Communities and events**: 12.1 to 12.8, 12.12, 12.13.
-- [ ] **N8 Leaderboard and challenges**: 11.1 to 11.5.
-- [ ] **N9 Organiser and owner**: 13.1, 13.5 to 13.7, 13.9 to 13.12, 14.3, 14.4.
+- [ ] **N6 Sign in, Home, notifications**: 6.1 to 6.10, 7.1 to 7.8, 7.10, 7.11, 18.3.
+- [ ] **N7 Communities and events**: 12.1 to 12.13.
+- [ ] **N8 Leaderboard and challenges**: 11.1 to 11.6.
+- [ ] **N9 Organiser and owner**: 13.1 to 13.12, 14.1 to 14.9.
 - [ ] **N10 Permissions, offline, errors**: 18.1, 18.2, 18.4 to 18.10.
   *Exit for N3 to N10: every screen matches its board and works end to end on the simulated world.*
-- [ ] **N11 Held boards**: 4.3 to 4.5, 7.3 to 7.7, 7.10, 7.11, 8.12, 8.13, 11.6, 12.9 to 12.11, 13.2 to 13.4, 13.8, 14.1, 14.2, 14.5 to 14.9, 18.3. Not started until the owner has reviewed them and answered their questions (`docs/DECISIONS.md`).
-  *Exit: no board in `design/BOARDS.md` says "wait", apart from page 20.*
+- [ ] **N11 Join it up**: every tab and journey on board 1.2 works with no dead ends, and a new test build is ready for the owner's phone. (The held boards this step used to cover are now in their groups, D71.)
+  *Exit: the owner can walk every journey on their phone.*
 
 - [ ] **S5 Flow review** (week 8): the owner walks every flow end to end as a customer, barista, owner and organiser; the fix list is cleared; the design sheet is updated wherever the app changed the design.
   *Exit: the owner signs off the look and flow of every screen.*

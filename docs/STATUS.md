@@ -19,18 +19,18 @@ Several workers at once after N1 (D69). Order of work and board numbers: `MILEST
 | Step | Branch | State |
 |---|---|---|
 | N0 records | `design-lit-block` ([PR #24](https://github.com/MZYXPLX/caffe/pull/24)) | merged 17 Dec 2026 |
-| N1 shared parts and café icons | `n1-shared-parts` | prompted 17 Dec 2026 on Opus, session `local_c5943036-f92a-4eab-b414-e331fafbf9da`; the owner said to start N2 to N10 once it is merged |
-| N2 to N10 page groups | one branch each | after N1; briefs, file owners and order in `BUILD-BRIEFS.md` |
-| N11 held boards | | waits for the owner's review |
+| N1 shared parts and café icons | `n1-shared-parts` ([PR #27](https://github.com/MZYXPLX/caffe/pull/27)), then `n1-tools` | in review; session `local_c5943036-f92a-4eab-b414-e331fafbf9da` |
+| N2 to N10 page groups | one branch each, named after the step (`n2-map`, `n3-cafe` and so on) | next; started in the order in `BUILD-BRIEFS.md` as the parts of N1 they need reach `main` |
+| N11 join it up | `n11-join` | last |
 
 States: next, prompted, in review, accepted, merged, rejected.
 
 ## Next
 
-1. N1, then N2 to N10 side by side, each merged after the PM has checked it against its boards.
-2. New test build for the owner's phone. The app's name and permission texts are native, so the installed build (`771a61e3`) gets no more updates. Ask the owner before building.
-3. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
-4. The owner reviews the held boards and answers the 21 design questions (`DECISIONS.md`, "Open questions from the design sheet").
+1. N1, then N2 to N10 side by side in the order in `BUILD-BRIEFS.md`, each merged after the PM has checked it. The design session (`local_53782ce8-b7c2-4879-a69f-2f4efb9e1e87`) compares each merged group with the sheet and sends one list of fixes; small differences go on that list instead of holding up a merge.
+2. N11: every journey on board 1.2 works with no dead ends.
+3. New test build for the owner's phone. The app's name and permission texts are native, so the installed build (`771a61e3`) gets no more updates. **Not before the owner says yes.**
+4. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
 5. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
 ## Known issues
@@ -63,7 +63,8 @@ States: next, prompted, in review, accepted, merged, rejected.
 
 ## Blocked on the owner
 
-- Review of the held boards and the 21 design questions.
+- A yes to a new test build for the phone.
+- A WhatsApp number for help (7.10) before production.
 - Trademark check of "Commotion" by a lawyer before launch, and the domains in `docs/BRAND-NAME.md`.
 - Accounts, step by step in `docs/ACCOUNTS.md`: Google Play Console (needed by M6), Apple Developer (later), Meta business verification for WhatsApp (needed by M6).
 - Main is not protected on the free plan, so "only the PM merges" is by agreement.
