@@ -15,7 +15,7 @@ Decided: Nothing new.
 Next: 17.1 to 17.4 once `n7-world` is in `main`, on this branch or a new one. Not checked on a phone. Stopped after the commit adding this entry.
 
 ## 17 Dec 2026 · Claude Code · PM 3 (new design build), running handover
-Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules`.
+Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules` (PR #56, merged). Merged N5 part one (PR #52) after comparing its pictures with the boards, and published a preview update from `56eb477`.
 Decided: Nothing new. The owner said to carry on at about 7:30 pm.
 Next: The table and "Next" in `docs/STATUS.md`. This entry is kept current after every merge.
 
