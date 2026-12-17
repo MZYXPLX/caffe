@@ -7,11 +7,11 @@ import { Calendar, ChevronRight, Coffee, PaintRoller, Star, Users } from 'lucide
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { ManageCafe, WeekFigure } from '../../data';
-import { cafeIconHeight, BUILDING_NAME } from '../../lib/cafeIcon';
+import { BUILDING_NAME } from '../../lib/cafeIcon';
 import { hutTone } from '../../lib/map/cafes';
-import { borderWidth, colors, PAINT_NAME, radii, space, tapTarget } from '../../theme';
+import { borderWidth, colors, PAINT_NAME, radii, space } from '../../theme';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
-import { sheetMap } from '../map/streets/sheetMap';
+import { ownerStreet } from '../map/streets/ownerStreet';
 import {
   Body,
   Button,
@@ -26,25 +26,19 @@ import {
 } from '../ui';
 import { changeLine, dayLine, OwnerBar, OwnerPage, rangeLine, ratingText, shortDay } from './parts';
 
-/** Board 14.1 draws the street 390 by 240, the café standing at the middle. */
-const HERO = { width: 390, height: 240, ground: 186 };
-/** The street scene of board 3.11, where the café in focus stands. */
-const SCENE = { width: 390, height: 576, ground: { x: 147, y: 242 } };
-const ICON = 96;
-/** The street is drawn 1.4 times the map's size so it fills the width, as on the café page. */
-const STREET_ZOOM = 1.4;
+/**
+ * Board 14.1 draws its own street 390 by 220, with the café 110 wide (the map's 96 at the board's
+ * scale) and its top 71 down, in the middle.
+ */
+const HERO = { width: 390, height: 220 };
+const HUT = { top: 71.3, width: 110.4 };
 
-/** The café lit up on its street, as on the map. Decorative: the page says everything. */
+/** The café lit up on its street, as on the board. Decorative: the page says everything. */
 export function OwnerHero({ cafe }: { cafe: ManageCafe['cafe'] }) {
   const { width } = useWindowDimensions();
   const scale = width / HERO.width;
-  const height = HERO.height * scale;
-  const groundX = width / 2;
-  const groundY = HERO.ground * scale;
-  const iconWidth = ICON * scale;
-  const iconHeight = cafeIconHeight(iconWidth);
-  const sceneScale = scale * STREET_ZOOM;
-  const sceneWidth = SCENE.width * sceneScale;
+  const height = Math.round(HERO.height * scale);
+  const iconWidth = HUT.width * scale;
   return (
     <View
       pointerEvents="none"
@@ -53,29 +47,13 @@ export function OwnerHero({ cafe }: { cafe: ManageCafe['cafe'] }) {
       style={[styles.hero, { height }]}
       testID="owner-hero"
     >
-      <View
-        style={{
-          position: 'absolute',
-          left: groundX - SCENE.ground.x * sceneScale,
-          top: groundY - SCENE.ground.y * sceneScale,
-        }}
-      >
-        <StreetCanvasLoader
-          scene={sheetMap}
-          width={sceneWidth}
-          height={(SCENE.height * sceneWidth) / SCENE.width}
-        />
-      </View>
+      <StreetCanvasLoader scene={ownerStreet} width={width} height={height} />
       <CafeIcon
         cafe={cafe}
         tone={hutTone(cafe)}
         focused
         width={iconWidth}
-        style={{
-          position: 'absolute',
-          left: groundX - (56 / 112) * iconWidth,
-          top: groundY - (88 / 118) * iconHeight,
-        }}
+        style={{ position: 'absolute', left: width / 2 - iconWidth / 2, top: HUT.top * scale }}
       />
     </View>
   );
@@ -166,7 +144,7 @@ function Row({
       <Icon icon={icon} />
       <View style={styles.rowText}>
         <Text>{title}</Text>
-        <Text variant="small" color="textMuted">
+        <Text variant="label" color="textMuted">
           {line}
         </Text>
       </View>
@@ -432,10 +410,11 @@ const styles = StyleSheet.create({
   },
   figure: {
     flex: 1,
-    padding: space[4],
-    gap: space[1],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
+    paddingVertical: 14,
+    paddingHorizontal: space[4],
+    gap: 2,
+    borderRadius: radii.inner,
+    backgroundColor: colors.surfaceInner,
   },
   chart: {
     gap: space[4],
@@ -457,19 +436,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   list: {
-    paddingTop: space[1],
-    paddingBottom: space[1],
+    paddingTop: 0,
+    paddingBottom: 0,
   },
+  // As drawn: 64 high with one line under the title, well over the 48 tap target.
   row: {
-    minHeight: tapTarget.regular + space[4],
-    paddingVertical: space[3],
+    minHeight: 64,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[4],
+    gap: space[3],
   },
   rowText: {
     flex: 1,
-    gap: 2,
   },
   divider: {
     borderBottomWidth: borderWidth.hairline,

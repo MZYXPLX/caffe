@@ -5,7 +5,7 @@ import { Check } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { LookView } from '../../data';
-import { BUILDING_NAME, BUILDINGS, cafeIconHeight, type CafeLook } from '../../lib/cafeIcon';
+import { BUILDING_NAME, BUILDINGS, type CafeLook } from '../../lib/cafeIcon';
 import { dayMonth } from '../../lib/dates';
 import { hutTone } from '../../lib/map/cafes';
 import {
@@ -19,26 +19,25 @@ import {
   space,
 } from '../../theme';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
-import { sheetMap } from '../map/streets/sheetMap';
+import { lookStreet } from '../map/streets/lookStreet';
 import { Button, CafeIcon, Heading, Icon, InnerBox, PressableScale, Text } from '../ui';
 import { OwnerBar, OwnerPage } from './parts';
 
-/** Board 14.8 draws the picture 350 by 210, the café standing a little below the middle. */
-const LOOK_PREVIEW = { width: 350, height: 210, ground: 150 };
-/** The street scene of board 3.11, where the café in focus stands. */
-const SCENE = { width: 390, height: 576, ground: { x: 147, y: 242 } };
+/**
+ * Board 14.8 draws its own street 350 by 220, the café 144 wide with its top 47 down, in the
+ * middle, and the name label ending 42 down. The label grows upwards, so large text stays clear
+ * of the cup sign.
+ */
+const LOOK_PREVIEW = { width: 350, height: 220 };
+const HUT = { top: 46.9, width: 144 };
+const LABEL_BOTTOM = 42;
 
 function Preview({ cafe, look }: { cafe: LookView['cafe']; look: CafeLook }) {
   const { width: screen } = useWindowDimensions();
   const width = screen - 2 * screenGutter(screen);
   const scale = width / LOOK_PREVIEW.width;
-  const height = LOOK_PREVIEW.height * scale;
-  const groundX = width / 2;
-  const groundY = LOOK_PREVIEW.ground * scale;
-  const iconWidth = 112 * scale;
-  const iconHeight = cafeIconHeight(iconWidth);
-  const sceneWidth = SCENE.width * scale * 1.15;
-  const sceneScale = sceneWidth / SCENE.width;
+  const height = Math.round(LOOK_PREVIEW.height * scale);
+  const iconWidth = HUT.width * scale;
   return (
     <View
       style={[styles.preview, { height }]}
@@ -47,31 +46,15 @@ function Preview({ cafe, look }: { cafe: LookView['cafe']; look: CafeLook }) {
       accessibilityLabel={`${cafe.name} as a ${BUILDING_NAME[look.building].toLowerCase()} in ${PAINT_NAME[look.paint].toLowerCase()}`}
       testID="look-preview"
     >
-      <View
-        style={{
-          position: 'absolute',
-          left: groundX - SCENE.ground.x * sceneScale,
-          top: groundY - SCENE.ground.y * sceneScale,
-        }}
-      >
-        <StreetCanvasLoader
-          scene={sheetMap}
-          width={sceneWidth}
-          height={(SCENE.height * sceneWidth) / SCENE.width}
-        />
-      </View>
+      <StreetCanvasLoader scene={lookStreet} width={width} height={height} />
       <CafeIcon
         cafe={{ ...cafe, look }}
         tone={hutTone(cafe)}
         width={iconWidth}
-        style={{
-          position: 'absolute',
-          left: groundX - (56 / 112) * iconWidth,
-          top: groundY - (88 / 118) * iconHeight,
-        }}
+        style={{ position: 'absolute', left: width / 2 - iconWidth / 2, top: HUT.top * scale }}
       />
-      <View style={[styles.label, { top: groundY - iconHeight * 0.95 }]}>
-        <Text variant="label" weight="semibold" numberOfLines={1}>
+      <View style={[styles.label, { bottom: height - LABEL_BOTTOM * scale }]}>
+        <Text variant="label" color="white" numberOfLines={1}>
           {cafe.name}
         </Text>
       </View>
@@ -109,7 +92,7 @@ export function CafeLookView({
   const { width: screen } = useWindowDimensions();
   const inner = screen - 2 * screenGutter(screen);
   const tile = Math.floor((inner - 3 * space[3]) / 4);
-  const swatch = Math.floor((inner - 5 * space[3]) / 6);
+  const swatch = Math.floor((inner - 5 * space[2]) / 6);
 
   const action = saved ? (
     <Button label="Back to Manage café" variant="secondary" onPress={onBack} testID="look-back" />
@@ -206,16 +189,10 @@ export function CafeLookView({
                 accessibilityState={{ checked: on, disabled: locked || saved }}
                 disabled={locked || saved}
                 onPress={() => onPick({ ...look, paint })}
-                style={[styles.swatchTap, { width: swatch, height: Math.max(48, swatch) }]}
+                style={[styles.swatchTap, { width: swatch }, on ? styles.swatchOn : null]}
                 testID={`paint-${paint}`}
               >
-                <View
-                  style={[
-                    styles.swatch,
-                    { width: swatch, height: swatch, backgroundColor: paints[paint] },
-                    on ? styles.swatchOn : null,
-                  ]}
-                />
+                <View style={[styles.swatch, { backgroundColor: paints[paint] }]} />
               </PressableScale>
             );
           })}
@@ -266,7 +243,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[1],
     borderRadius: radii.chip,
     borderWidth: borderWidth.hairline,
-    borderColor: colors.text,
+    borderColor: colors.white,
     backgroundColor: colors.bg,
   },
   group: {
@@ -298,16 +275,19 @@ const styles = StyleSheet.create({
   },
   swatches: {
     flexDirection: 'row',
-    gap: space[3],
+    gap: space[2],
   },
+  // As drawn: a thin outer line with a small gap inside, white when chosen.
   swatchTap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  swatch: {
-    borderRadius: 12,
+    height: 52,
+    padding: space[1],
+    borderRadius: radii.button,
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
+  },
+  swatch: {
+    flex: 1,
+    borderRadius: radii.chip,
   },
   swatchOn: {
     borderWidth: 2,
