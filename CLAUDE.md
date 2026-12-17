@@ -23,7 +23,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `design/prompts/` | Prompts sent to Claude Design for the old canvas, kept for history. |
 | `archive/` | Superseded material. Do not build from it. |
 
-When the design sheet and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where a board says Caffe, the app says Commotion (D1).
+The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where a board says Caffe, the app says Commotion (D1).
 
 Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1797487909-6dd6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
 
@@ -92,6 +92,7 @@ There are two ways in.
 ### Rewards
 - Unused rewards expire after 90 days, with a notice 7 days before.
 - Rewards are redeemed at any café of the brand that gave them (D48).
+- A card already started keeps its number of slots when the café changes them.
 - If a customer saves a reward for later, drinks in the same order punch a new card.
 
 ### XP
@@ -101,6 +102,7 @@ There are two ways in.
 - Each challenge pays its XP once.
 - Ties go to whoever reached the total first.
 - Customers can hide from public boards and keep their XP.
+- The season result opens by itself once after a season ends, then stays in Past seasons.
 
 ### Ranking
 - `score = (C * m + sum(w * r)) / (C + sum(w))`, where `m` is the city average, `C = 10` and `w` halves every 12 months.
@@ -110,7 +112,9 @@ There are two ways in.
 ### Reviews
 - One per customer per café, editable.
 - Overall 1 to 5 stars, plus coffee, atmosphere and service, up to 3 tags and up to 600 characters.
-- Cafés can reply and report. Only the Commotion team removes reviews.
+- Cafés can reply (up to 300 characters) and report; a report is answered within 3 days. Only the Commotion team removes reviews.
+- A customer can report a review, and hide one person's reviews and name for themselves only.
+- Deleting an account deletes that person's reviews.
 
 ### Trust
 - Staff cannot earn punches or XP at their own café, or review it.
@@ -118,8 +122,9 @@ There are two ways in.
 
 ### Communities
 - Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each.
-- Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name.
-- Announcements from organisers only. No in-app chat; a community can link its WhatsApp group.
+- Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name. Hidden is the default; the app asks once, the first time someone taps Going.
+- The page's About is up to 400 characters, with up to 6 photos.
+- Announcements from organisers only, one a day; messages about a changed or cancelled event do not count. No in-app chat; a community can link its WhatsApp group.
 - The community board ranks communities each season by verified attendances at their events, never by member count. Ties go to whoever reached the total first.
 
 ### Events
@@ -130,9 +135,14 @@ There are two ways in.
 - +30 XP per event attended, once per event, at most 2 events a day. Organisers and the host café's staff earn no attendance XP at their own events.
 - The café can set an event perk, such as a double punch for attendees. Commotion never sets it.
 - Attendance is written in the same transaction as the visit, unique on `(event_id, user_id)`.
-- Event status: requested, then confirmed, declined or lapsed (48 hours); confirmed, then cancelled or done. Changing the time or café after confirmation sends a new request to the café.
+- Event status: requested, then confirmed, declined or lapsed (48 hours); confirmed, then cancelled or done. Changing the time or café after confirmation sends a new request to the café. Both are locked in the last 3 hours before the start; cancelling still works.
 - RSVP status: going, waitlist (in order of joining), pending (approval events), cancelled. When someone cancels, the first on the waitlist becomes going and gets a push. Anyone can cancel until the start.
 - The event page button has seven states: Going, You are going (Cancel), Join waitlist, You are Nth on the waitlist (Leave waitlist), Request to join, Request sent, Event cancelled. The full flow is in the build spec under Flows.
+
+### Account and notifications
+- Signing in on a new phone stops the old phone's code.
+- Notifications are kept for 30 days. Permission for them is asked for at most twice: the second time after the first full card.
+- Help is answered on WhatsApp, 12 to 8 pm every day, within a day. Production never ships without a real number.
 
 ### Server-side only
 Every change to punches, rewards, XP or attendance runs in one database transaction on the server. The app never writes these tables directly.
@@ -190,9 +200,9 @@ The app is dark only in Phase 1: an isometric night map of quiet streets, where 
 Lime is gone (D66). Building paints, used only on a café's building and never for a meaning, a button or text: brick `#C4583F`, mustard `#C2A038`, olive `#8C9452`, bottle `#3E8060`, denim `#5A7DB5`, cream `#DCCFB4`.
 
 ### Café icons (D65)
-- Eight buildings: corner shop, kiosk, cottage, pavement café, garden café, roof terrace, round café, coffee van. Each comes in the six paints. Every café has a building and a colour from the day it is added; the Commotion team picks them, and the owner can change both later (14.8, waits for the owner).
+- Eight buildings: corner shop, kiosk, cottage, pavement café, garden café, roof terrace, round café, coffee van. Each comes in the six paints. Every café has a building and a colour from the day it is added; the Commotion team picks them, and the owner can change both later, once every 30 days (14.8).
 - **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, cyan where the café counts toward an active challenge, white for every other café.
-- Closed dims the whole café and turns its lights off. What is going on (a reward waiting, for example) is drawn into the scene, never stuck on as a badge.
+- Closed dims the whole café and turns its lights off. What is going on (a reward waiting, for example) is drawn into the scene, never stuck on as a badge. At most two additions on one café, the first two that are true in this order: reward ready, event tonight, closing soon (30 minutes), busy (10 or more check-ins in the last hour), top rated (top 3 in the neighbourhood by score, 5 or more reviews), popular (top 3 in the neighbourhood by check-ins this month), new (first 30 days). Top rated and popular show only in neighbourhoods with 10 or more partner cafés.
 - The same icon is used on the map, in lists, on cards and in headers, at any size.
 
 ### Punch cards
@@ -261,7 +271,7 @@ Text contrast is at least 4.5:1. Every screen must work at 360px wide and with t
 
 Sixteen milestones, about 25 weeks for one developer: setup, design system in code, accounts and cafés, loyalty backend, staff mode, customer loyalty, pilot, explore map, reviews and ranking, communities and events, leaderboard and challenges, home and profile, admin and trust, hardening, launch, stabilise. The full list with exit checks and progress is in `docs/MILESTONES.md`. A milestone is done only when its exit check passes.
 
-**New design build (D64, D70).** On 17 Dec 2026 the owner approved a redesign of the whole app. Every screen is judged against the new sheet, and no screen built before it counts as done; working server code, the data layer and any code that fits are kept. The order is N1 to N10 in `docs/MILESTONES.md`. Boards marked "wait" in `design/BOARDS.md` are not built until the owner has reviewed them.
+**New design build (D64, D70).** On 17 Dec 2026 the owner approved a redesign of the whole app. Every screen is judged against the new sheet, and no screen built before it counts as done; working server code, the data layer and any code that fits are kept. The order is N1 to N10 in `docs/MILESTONES.md`. The held boards were released the same day (D71): build them as drawn, with the answers in `docs/DECISIONS.md`. Only page 20 (people and cars) is still marked "wait".
 
 **Screens first (D51).** After the loyalty backend, every remaining screen is built in the real app with invented data (S0 to S5 in `docs/MILESTONES.md`) and checked by the owner on their phone through preview updates (D52), before its server work and before costly integrations (WhatsApp and SMS for real numbers, push, invite links, monitoring). Screens read data through the app's data layer, so connecting them later swaps the source, not the screen. Invented data appears only in dev and staging builds, never in production. Server work already built stays connected.
 

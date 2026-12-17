@@ -2,7 +2,7 @@
 
 Every board on the approved design sheet, by number, with its note. Written by `design/source/boards.mjs` from `design/source/sheetdata.json`: do not edit by hand.
 
-- **build**: approved and safe to build. **wait**: the owner still has to review it; do not build it, and leave links to it out or inactive. **guide**: rules, not a screen.
+- **build**: approved and safe to build. **wait**: later work, not part of this build; do not build it. **guide**: rules, not a screen.
 - Layout, copy and colours are in `design/canvas/<File>.dc.html`; a picture is in `design/images/<File>.webp`.
 - "(Proposed)" lines are built as written and may change. Where a board says Caffe, the app says Commotion (D1).
 - Old numbers are the ones used before 17 Dec 2026, in the session log and on `/preview`.
@@ -143,7 +143,8 @@ Who uses it: The Caffe team picks a building and colour when a café is added. T
 `CafeColours` · build
 
 - When: All 48 looks. Two cafés next to each other should not share both building and colour, so the team picks a free pair when adding a café.
-- Open question for the owner: Can two cafés on one street have the same building and colour? I assumed the team avoids it, but an owner can still pick any pair.
+- Question: Can two cafés on one street have the same building and colour? I assumed the team avoids it, but an owner can still pick any pair.
+- **The owner's answer (D71), which wins over the drawing:** Yes, two cafés on one street may share a building and colour. The team avoids it when adding a café; an owner can pick any pair.
 
 ### 4.2 Your card, other cafés, challenge, focus, closed
 
@@ -153,20 +154,21 @@ Who uses it: The Caffe team picks a building and colour when a café is added. T
 
 ### 4.3 Every addition, on the eight buildings
 
-`IconMods` · wait
+`IconMods` · build
 
 - When: When more than two are true, the first two on this list win: reward ready, event tonight, closing soon, busy now, top rated, popular, new.
-- Open question for the owner: Popular and busy need a number before they can be built. My start: popular is the top 3 by check-ins this month in the neighbourhood, busy is 10 check-ins in the last hour. OK?
+- Question: Popular and busy need a number before they can be built. My start: popular is the top 3 by check-ins this month in the neighbourhood, busy is 10 check-ins in the last hour. OK?
+- **The owner's answer (D71), which wins over the drawing:** Busy is 10 or more check-ins in the last hour. Popular is the top 3 in the neighbourhood by check-ins this month. Top rated is the top 3 in the neighbourhood by score, with 5 or more reviews. New is the first 30 days after the café joins. Popular and top rated show only in neighbourhoods with 10 or more partner cafés. At most two additions on one café, the first two in the order above.
 
 ### 4.4 On the map, near the front
 
-`IconModsScene` · wait
+`IconModsScene` · build
 
 - When: The additions at real size next to each other. None of them may be louder than the café in focus.
 
 ### 4.5 On the map, further up
 
-`IconModsSceneUp` · wait
+`IconModsSceneUp` · build
 
 - When: The same for cafés further away, at 50% strength. They still read at a glance.
 
@@ -620,7 +622,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.3 Profile and settings
 
-`Profile` · wait · old number 11
+`Profile` · build · old number 11
 
 - When: You tapped your initials on Home.
 - On it:
@@ -640,11 +642,12 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Hidden people keep earning XP and show as "A Caffe member".
 - Odd cases:
   - (Proposed) Notifications off for the whole phone: the switches are grey and a line opens phone settings.
-- Open question for the owner: Cards nearby sends an alert when you are near a café where you hold a card. That needs your location in the background, and the rest of the app only uses it while open. Keep it or drop it? I would drop it.
+- Question: Cards nearby sends an alert when you are near a café where you hold a card. That needs your location in the background, and the rest of the app only uses it while open. Keep it or drop it? I would drop it.
+- **The owner's answer (D71), which wins over the drawing:** Drop Cards nearby: leave that row out.
 
 ### 7.4 Profile: café owner
 
-`ProfileOwner` · wait · old number 11b
+`ProfileOwner` · build · old number 11b
 
 - When: Your number is the owner of a café.
 - On it:
@@ -661,7 +664,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.5 Delete account: what goes
 
-`DeleteAccount` · wait · old number New
+`DeleteAccount` · build · old number New
 
 - When: You tapped Delete my data and account.
 - On it:
@@ -677,11 +680,12 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - Odd cases:
   - (Proposed) You are the only owner of a café or the only organiser of a community: Delete is off, with a line to message the Caffe team first.
   - (Proposed) You are going to an event: your place goes to the waitlist.
-- Open question for the owner: Do your reviews go too, or stay as "A Caffe member"? I drew them as deleted. If they stay, café scores do not jump.
+- Question: Do your reviews go too, or stay as "A Caffe member"? I drew them as deleted. If they stay, café scores do not jump.
+- **The owner's answer (D71), which wins over the drawing:** Deleting the account deletes the reviews too.
 
 ### 7.6 Delete account: confirm with a code
 
-`DeleteAccountCode` · wait · old number New
+`DeleteAccountCode` · build · old number New
 
 - When: You ticked the box and tapped Delete.
 - On it:
@@ -698,7 +702,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.7 Delete account: done
 
-`DeleteAccountDone` · wait · old number New
+`DeleteAccountDone` · build · old number New
 
 - When: The code was right.
 - On it:
@@ -726,7 +730,8 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - The icon takes the colour of its subject: pink for cards, cyan for XP, white for the rest.
 - Odd cases:
   - (Proposed) Nothing yet: "Nothing new. Punches, rewards and events show up here."
-- Open question for the owner: Is keeping notifications for 30 days right? It is my default.
+- Question: Is keeping notifications for 30 days right? It is my default.
+- **The owner's answer (D71), which wins over the drawing:** Yes, 30 days.
 
 ### 7.9 Every push Caffe sends
 
@@ -734,7 +739,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.10 Help
 
-`HelpPage` · wait · old number New
+`HelpPage` · build · old number New
 
 - When: You tapped Help in Profile, or Lost this number? while signing in.
 - On it:
@@ -749,11 +754,12 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - The team never asks for a sign-in code.
 - Odd cases:
   - (Proposed) WhatsApp is not on the phone: it opens a text message instead.
-- Open question for the owner: Two things here need your yes. Signing in on a new phone makes the old phone's code stop. And the team answers help on WhatsApp: who answers, and at what hours?
+- Question: Two things here need your yes. Signing in on a new phone makes the old phone's code stop. And the team answers help on WhatsApp: who answers, and at what hours?
+- **The owner's answer (D71), which wins over the drawing:** Signing in on a new phone stops the old phone's code. The owner answers help on WhatsApp, 12 to 8 pm every day: add that line and "We reply within a day". There is no number yet, so in dev and staging the button shows a simulated result, and production must not ship without a number.
 
 ### 7.11 Sign out: are you sure
 
-`SignOut` · wait · old number New
+`SignOut` · build · old number New
 
 - When: You tapped Sign out.
 - On it:
@@ -973,7 +979,7 @@ Who uses it: Customers.
 
 ### 8.12 Report a review
 
-`ReportContent` · wait · old number New
+`ReportContent` · build · old number New
 
 - When: You tapped Report under a review.
 - On it:
@@ -993,7 +999,7 @@ Who uses it: Customers.
 
 ### 8.13 Report sent
 
-`ReportThanks` · wait · old number New
+`ReportThanks` · build · old number New
 
 - When: The report went out.
 - On it:
@@ -1009,7 +1015,8 @@ Who uses it: Customers.
 - Odd cases:
   - (Proposed) After 12.11 Report a community or event it says "We have hidden Margin Notes from you", and the second button is gone.
   - (Proposed) Changed your mind: message the team from 7.10 Help.
-- Open question for the owner: I let people hide one person's reviews and name for good, only for themselves. OK?
+- Question: I let people hide one person's reviews and name for good, only for themselves. OK?
+- **The owner's answer (D71), which wins over the drawing:** Yes. A customer can hide one person's reviews and name, for themselves only.
 
 ## 9 Check in
 
@@ -1155,7 +1162,8 @@ Who uses it: Customers.
   - (Proposed) A taken-back punch stays in the list, crossed through with the reason.
 - Odd cases:
   - (Proposed) The café changed its card: your current card finishes on the old rules.
-- Open question for the owner: A café changes from 6 to 8 punches while you are on 4. I assumed your open card keeps the old rule. Right?
+- Question: A café changes from 6 to 8 punches while you are on 4. I assumed your open card keeps the old rule. Right?
+- **The owner's answer (D71), which wins over the drawing:** Yes. A card already started keeps its old number of slots (a server rule for M5; the screen shows the card as drawn).
 
 ### 10.4 Reward ready
 
@@ -1288,7 +1296,7 @@ Who uses it: Customers.
 
 ### 11.6 The season is over
 
-`SeasonResult` · wait · old number New
+`SeasonResult` · build · old number New
 
 - When: The first time you open Caffe after a month ends, or you tap a month in 11.5 Past seasons.
 - On it:
@@ -1307,7 +1315,8 @@ Who uses it: Customers.
   - (Proposed) No XP last month: it does not show.
   - (Proposed) A lower place than last month: "12 places down on September", in white, never red.
   - You are hidden from the leaderboard: you still see your own result.
-- Open question for the owner: Should it open by itself once, or only wait in Past seasons with a push? I made it open once.
+- Question: Should it open by itself once, or only wait in Past seasons with a push? I made it open once.
+- **The owner's answer (D71), which wins over the drawing:** It opens by itself once after a season ends, then lives in Past seasons.
 
 ## 12 Communities and events
 
@@ -1459,7 +1468,7 @@ Who uses it: Customers. What organisers see is on page 13.
 
 ### 12.9 Your settings for one community
 
-`CommunitySettings` · wait · old number New
+`CommunitySettings` · build · old number New
 
 - When: You tapped Joined, Following, Change or Show my name.
 - On it:
@@ -1476,11 +1485,12 @@ Who uses it: Customers. What organisers see is on page 13.
 - Odd cases:
   - (Proposed) A follower sees Unfollow in place of Leave, with no check.
   - (Proposed) No organiser settings here. Those are on page 13.
-- Open question for the owner: Names are off until a person turns them on. "Who is going" will look empty at first. Keep it off, or ask each person when they tap Going?
+- Question: Names are off until a person turns them on. "Who is going" will look empty at first. Keep it off, or ask each person when they tap Going?
+- **The owner's answer (D71), which wins over the drawing:** Names stay hidden until turned on. The app asks once, the first time a person taps Going: show my name, or keep it hidden (the default).
 
 ### 12.10 Leave: are you sure
 
-`LeaveCommunity` · wait · old number New
+`LeaveCommunity` · build · old number New
 
 - When: You tapped Leave.
 - On it:
@@ -1497,7 +1507,7 @@ Who uses it: Customers. What organisers see is on page 13.
 
 ### 12.11 Report a community or event
 
-`ReportCommunity` · wait · old number New
+`ReportCommunity` · build · old number New
 
 - When: You tapped Report at the end of a community or event page.
 - On it:
@@ -1576,7 +1586,7 @@ Who uses it: One to three organisers per community, approved by the Caffe team. 
 
 ### 13.2 Edit the page
 
-`EditCommunity` · wait · old number New
+`EditCommunity` · build · old number New
 
 - When: You tapped Edit page.
 - On it:
@@ -1593,11 +1603,12 @@ Who uses it: One to three organisers per community, approved by the Caffe team. 
 - Odd cases:
   - (Proposed) The link is not a WhatsApp group link: the field says so.
   - (Proposed) Two organisers edit at once: the second sees "Omar changed this page" and what is new.
-- Open question for the owner: I assumed About can be 400 characters and a page can have 6 photos. OK?
+- Question: I assumed About can be 400 characters and a page can have 6 photos. OK?
+- **The owner's answer (D71), which wins over the drawing:** Yes: About is up to 400 characters, and a page has up to 6 photos.
 
 ### 13.3 Write an announcement
 
-`WriteAnnouncement` · wait · old number New
+`WriteAnnouncement` · build · old number New
 
 - When: You tapped Announce.
 - On it:
@@ -1612,11 +1623,12 @@ Who uses it: One to three organisers per community, approved by the Caffe team. 
   - It stays on the page.
 - Odd cases:
   - (Proposed) Already posted today: the button is off and says when you can post again.
-- Open question for the owner: How many announcements a day? I assumed one, so nobody turns alerts off.
+- Question: How many announcements a day? I assumed one, so nobody turns alerts off.
+- **The owner's answer (D71), which wins over the drawing:** One announcement a day. Messages about a changed or cancelled event do not count.
 
 ### 13.4 Announcement posted
 
-`AnnouncementPosted` · wait · old number New
+`AnnouncementPosted` · build · old number New
 
 - When: It went out.
 - On it:
@@ -1691,7 +1703,7 @@ Who uses it: One to three organisers per community, approved by the Caffe team. 
 
 ### 13.8 Change an event
 
-`ChangeEvent` · wait · old number New
+`ChangeEvent` · build · old number New
 
 - When: You tapped Change details.
 - On it:
@@ -1706,7 +1718,8 @@ Who uses it: One to three organisers per community, approved by the Caffe team. 
 - Odd cases:
   - Only places or description changed: the button says Save.
   - (Proposed) Less than 3 hours to go: time and café are locked, you can only cancel.
-- Open question for the owner: I locked the time and café in the last 3 hours, to match the reminder push. Is that right?
+- Question: I locked the time and café in the last 3 hours, to match the reminder push. Is that right?
+- **The owner's answer (D71), which wins over the drawing:** Yes. Time and café are locked in the last 3 hours before the start. Cancelling still works.
 
 ### 13.9 Cancel an event
 
@@ -1782,7 +1795,7 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 
 ### 14.1 Manage café
 
-`ManageCafe` · wait · old number New
+`ManageCafe` · build · old number New
 
 - When: You tapped Manage Grove Coffee in Profile.
 - On it:
@@ -1800,11 +1813,12 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
   - Punch card and Staff are for reading only.
 - Odd cases:
   - (Proposed) More than one café: a switch next to the name.
-- Open question for the owner: Are these four numbers the ones café owners will ask for first? Show this to one real owner before building it.
+- Question: Are these four numbers the ones café owners will ask for first? Show this to one real owner before building it.
+- **The owner's answer (D71), which wins over the drawing:** Build the four numbers as drawn, and show them to a real café owner before the pilot.
 
 ### 14.2 Manage café: first week
 
-`ManageCafeFirstWeek` · wait · old number New
+`ManageCafeFirstWeek` · build · old number New
 
 - When: The café was just added and nobody has been scanned.
 - On it:
@@ -1858,7 +1872,7 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 
 ### 14.5 Reply to a review
 
-`ReviewReply` · wait · old number New
+`ReviewReply` · build · old number New
 
 - When: You tapped Reply.
 - On it:
@@ -1873,11 +1887,12 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
   - The customer gets a push.
 - Odd cases:
   - (Proposed) The customer changes the review after your reply: the reply stays and you get a push.
-- Open question for the owner: I assumed 300 characters for a reply. OK?
+- Question: I assumed 300 characters for a reply. OK?
+- **The owner's answer (D71), which wins over the drawing:** Yes, 300 characters.
 
 ### 14.6 Report a review
 
-`ReportReview` · wait · old number New
+`ReportReview` · build · old number New
 
 - When: You tapped Report.
 - On it:
@@ -1894,7 +1909,7 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 
 ### 14.7 Report sent
 
-`ReportSent` · wait · old number New
+`ReportSent` · build · old number New
 
 - When: The report went to the Caffe team.
 - On it:
@@ -1903,11 +1918,12 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
   - Back to reviews: 14.4 Your café's reviews
 - Rules:
   - (Proposed) You get a push with the decision.
-- Open question for the owner: It promises an answer within 2 days. Can the team keep that?
+- Question: It promises an answer within 2 days. Can the team keep that?
+- **The owner's answer (D71), which wins over the drawing:** Promise an answer within 3 days, not 2.
 
 ### 14.8 Icon and colour
 
-`CafeLook` · wait · old number New
+`CafeLook` · build · old number New
 
 - When: You tapped Icon and colour.
 - On it:
@@ -1923,11 +1939,12 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 - Odd cases:
   - (Proposed) You close without saving: the old look stays.
 - For the builder: Try it: the buildings and colours on this board work in the preview.
-- Open question for the owner: Can an owner change it any time? I put no limit. If it changes every day, regulars may not find the café on the map.
+- Question: Can an owner change it any time? I put no limit. If it changes every day, regulars may not find the café on the map.
+- **The owner's answer (D71), which wins over the drawing:** Once every 30 days for an owner; the Commotion team any time. After a save, say when it can be changed next.
 
 ### 14.9 Icon and colour: saved
 
-`CafeLookSaved` · wait · old number New
+`CafeLookSaved` · build · old number New
 
 - When: You saved.
 - On it:
@@ -2132,7 +2149,8 @@ Who uses it: Baristas on shift.
   - A shift lasts 12 hours at most, then the phone locks to the names.
 - Odd cases:
   - Dark counter: the torch button is at the top of the camera.
-- Open question for the owner: The small icon at the top right is called Staff settings, but it has no screen and nothing needs one. Drop it?
+- Question: The small icon at the top right is called Staff settings, but it has no screen and nothing needs one. Drop it?
+- **The owner's answer (D71), which wins over the drawing:** Drop the Staff settings icon.
 
 ### 16.2 Scanner: camera off
 
@@ -2432,7 +2450,7 @@ Who uses it: Customers. The counter phone has its own, in 16.5 A code that canno
 
 ### 18.3 Ask for notifications
 
-`AskNotifications` · wait · old number New
+`AskNotifications` · build · old number New
 
 - When: Right after your first punch, or the first time you say you are going to an event.
 - On it:
@@ -2445,7 +2463,8 @@ Who uses it: Customers. The counter phone has its own, in 16.5 A code that canno
   - Never on first launch.
 - Odd cases:
   - (Proposed) Not now: we ask once more after your first full card, then never.
-- Open question for the owner: Asking a second time, after the first full card, is my choice. OK?
+- Question: Asking a second time, after the first full card, is my choice. OK?
+- **The owner's answer (D71), which wins over the drawing:** Ask a second time after the first full card, then never again.
 
 ### 18.4 Saved cards still show
 
@@ -2588,7 +2607,8 @@ Who uses it: For the owner to choose from.
 `MoverPeople` · wait
 
 - When: A Folded, B Rounded, C Mini. The same six people in each, at drawing size and at real map size.
-- Open question for the owner: Which people style: A, B or C? My pick is B Rounded, because it still reads at real size.
+- Question: Which people style: A, B or C? My pick is B Rounded, because it still reads at real size.
+- **The owner's answer (D71), which wins over the drawing:** Style B, Rounded. Later work.
 
 ### 20.2 People: directions and steps
 
@@ -2601,4 +2621,5 @@ Who uses it: For the owner to choose from.
 `MoverVehicles` · wait
 
 - When: Rickshaw, chingchi, two cars, motorbike and delivery bike, each in four directions.
-- Open question for the owner: Any vehicles to leave out?
+- Question: Any vehicles to leave out?
+- **The owner's answer (D71), which wins over the drawing:** Start with the rickshaw, the motorbike and the small car. Later work.
