@@ -350,13 +350,16 @@ export function streetMap(width: number, cafes: number, height: number): StreetM
   return { bands: out };
 }
 
-/** The bands, far first, that a map at `shift` (where y = 0 stands on screen) shows `height` of. */
-export function bandsInView(shift: number, height: number, margin = 1): [number, number] {
-  'worklet';
-  // Screen y = shift + map y; a band spans map y from -i*BAND - BAND/2 to -i*BAND + BAND/2.
-  const nearest = Math.floor((shift - height) / BAND + 0.5);
-  const furthest = Math.ceil(shift / BAND + 0.5);
-  return [nearest - margin, furthest + margin];
+/**
+ * The bands a screen `height` tall shows of a map at `shift` (where map y = 0 stands on screen),
+ * nearest and furthest: every band whose drawing, with its overhang above and below, reaches the
+ * screen. All bands are drawn in one canvas; this says which of them the screen needs.
+ */
+export function bandsOnScreen(shift: number, height: number): [number, number] {
+  // Band i is drawn from map y -i*BAND - BAND/2 - BAND_ABOVE to -i*BAND + BAND/2 + BAND_BELOW.
+  const nearest = Math.ceil((shift - height - BAND / 2 - BAND_ABOVE) / BAND);
+  const furthest = Math.floor((shift + BAND / 2 + BAND_BELOW) / BAND);
+  return [nearest, furthest];
 }
 
 function circle(cx: number, cy: number, r: number): string {

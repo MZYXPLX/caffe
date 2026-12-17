@@ -42,7 +42,15 @@ import {
   ROW,
   settleOn,
 } from '../src/lib/map/scroll';
-import { BAND, bandsInView, cafeCell, INK, streetMap } from '../src/lib/map/streets';
+import {
+  BAND,
+  BAND_ABOVE,
+  BAND_BELOW,
+  bandsOnScreen,
+  cafeCell,
+  INK,
+  streetMap,
+} from '../src/lib/map/streets';
 import { STREET_INK } from '../src/theme';
 import { boardExplore } from '../testing/world';
 
@@ -408,17 +416,42 @@ describe('the scroll-up map', () => {
     expect(markStrength(600, 0, 0, 576, true)).toBe(0);
   });
 
-  it('mounts only the bands near the screen', () => {
-    // At the front, with the front row's ground 320 down a 576 map.
-    const [near, far] = bandsInView(320, 576);
-    expect(near).toBeLessThanOrEqual(-1);
-    expect(far).toBeGreaterThanOrEqual(1);
-    expect(far - near).toBeLessThanOrEqual(5);
+  it('finds the bands a screen shows, with their overhang', () => {
+    // At the front, the front row's ground 320 down a 576 map: band 0 and the next ones.
+    expect(bandsOnScreen(320, 576)).toEqual([-1, 1]);
     // Ten rows up, the bands move up with it.
-    const [near10, far10] = bandsInView(320 + 10 * ROW, 576);
-    expect(near10).toBeGreaterThan(near);
-    expect(far10 - far).toBeGreaterThanOrEqual(Math.floor((10 * ROW) / BAND));
-    expect(far10 - far).toBeLessThanOrEqual(Math.ceil((10 * ROW) / BAND));
+    expect(bandsOnScreen(320 + 10 * ROW, 576)).toEqual([2, 3]);
+    // A band whose overhang just reaches the screen counts.
+    const edge = BAND / 2 + BAND_BELOW;
+    expect(bandsOnScreen(-edge, 576)[1]).toBe(0);
+    expect(bandsOnScreen(-edge - 1, 576)[1]).toBe(-1);
+    expect(bandsOnScreen(576 + BAND / 2 + BAND_ABOVE, 576)[0]).toBe(0);
+  });
+
+  it('has every band the screen can show, at every place, height and filter', () => {
+    // Phones up to 1000 tall, both widths, a filter that leaves one café up to a long list,
+    // and the front row anywhere from mid-map to the bottom (the sheet moves it up).
+    for (const width of [360, 390]) {
+      for (const height of [480, 640, 780, 844, 1000]) {
+        for (const cafes of [0, 1, 3, 11, 40]) {
+          const drawn = new Set(streetMap(width, cafes, height).bands.map((b) => b.index));
+          const last = Math.max(0, cafes - 1);
+          for (const front of [height * 0.4, height - 200, height]) {
+            // From the stretch at the nearest café to the stretch past the furthest.
+            for (let pos = -0.5; pos <= last + 0.5; pos += 0.25) {
+              const [near, far] = bandsOnScreen(front + pos * ROW, height);
+              for (let band = near; band <= far; band++) {
+                if (!drawn.has(band)) {
+                  throw new Error(
+                    `band ${band} missing: width ${width}, height ${height}, ${cafes} cafés, front ${front}, pos ${pos}`,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   });
 });
 
