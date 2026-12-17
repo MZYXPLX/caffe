@@ -2,6 +2,7 @@
 // eight buildings and six paints, and what stays the same. Nothing changes for others until Save;
 // then the new look shows everywhere, the map included, and the next change is 30 days away.
 import { Check } from 'lucide-react-native';
+import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { LookView } from '../../data';
@@ -25,8 +26,8 @@ import { OwnerBar, OwnerPage } from './parts';
 
 /**
  * Board 14.8 draws its own street 350 by 220, the café 144 wide with its top 47 down, in the
- * middle, and the name label ending 42 down. The label grows upwards, so large text stays clear
- * of the cup sign.
+ * middle, and the name label ending 42 down. A taller label (large text) grows upwards while it
+ * fits, then pushes the café down, so it never touches the cup sign.
  */
 const LOOK_PREVIEW = { width: 350, height: 220 };
 const HUT = { top: 46.9, width: 144 };
@@ -38,6 +39,9 @@ function Preview({ cafe, look }: { cafe: LookView['cafe']; look: CafeLook }) {
   const scale = width / LOOK_PREVIEW.width;
   const height = Math.round(LOOK_PREVIEW.height * scale);
   const iconWidth = HUT.width * scale;
+  const [labelHeight, setLabelHeight] = useState(0);
+  const labelTop = Math.max(space[2], LABEL_BOTTOM * scale - labelHeight);
+  const iconTop = Math.max(HUT.top * scale, labelTop + labelHeight + space[1]);
   return (
     <View
       style={[styles.preview, { height }]}
@@ -51,9 +55,12 @@ function Preview({ cafe, look }: { cafe: LookView['cafe']; look: CafeLook }) {
         cafe={{ ...cafe, look }}
         tone={hutTone(cafe)}
         width={iconWidth}
-        style={{ position: 'absolute', left: width / 2 - iconWidth / 2, top: HUT.top * scale }}
+        style={{ position: 'absolute', left: width / 2 - iconWidth / 2, top: iconTop }}
       />
-      <View style={[styles.label, { bottom: height - LABEL_BOTTOM * scale }]}>
+      <View
+        style={[styles.label, { top: labelTop }]}
+        onLayout={(e) => setLabelHeight(e.nativeEvent.layout.height)}
+      >
         <Text variant="label" color="white" numberOfLines={1}>
           {cafe.name}
         </Text>
