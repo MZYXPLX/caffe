@@ -130,6 +130,9 @@ async function launchChrome() {
     '--no-first-run',
     '--no-default-browser-check',
     '--hide-scrollbars',
+    // A camera that says yes and shows a test picture, so the staff scanner (16.1) draws its frame.
+    '--use-fake-ui-for-media-stream',
+    '--use-fake-device-for-media-stream',
     'about:blank',
   ]);
   const url = await new Promise((done, fail) => {
