@@ -81,9 +81,9 @@ export function SeasonResultView({ result: r }: { result: SeasonResult }) {
         </View>
         <Text testID="result-compare">{line}</Text>
         <View style={styles.facts}>
-          <Fact value={r.cafes} one="café" many="cafés" />
-          <Fact value={r.challenges} one="challenge" many="challenges" />
-          <Fact value={r.events} one="event" many="events" />
+          <Fact large={large} value={r.cafes} one="café" many="cafés" />
+          <Fact value={r.challenges} one="challenge" many="challenges" large={large} />
+          <Fact value={r.events} one="event" many="events" large={large} />
         </View>
       </View>
 
@@ -95,18 +95,32 @@ export function SeasonResultView({ result: r }: { result: SeasonResult }) {
               key={p.rank}
               accessible
               accessibilityLabel={`Number ${p.rank}, ${p.hidden ? HIDDEN_MEMBER : p.name}, ${xpText(p.xp)}`}
-              style={[styles.topRow, i > 0 ? styles.topRule : null]}
+              style={[
+                styles.topRow,
+                large ? styles.topStacked : null,
+                i > 0 ? styles.topRule : null,
+              ]}
             >
-              <Text variant="small" weight="semibold" color="cyan" tabular style={styles.topRank}>
-                {`#${p.rank}`}
-              </Text>
-              <Initials name={p.name} size={40} hidden={p.hidden} />
-              <Text style={styles.topName}>
+              {/* At large text the name takes its own line under the rank, mark and XP. */}
+              <View style={styles.topHead}>
+                <Text variant="small" weight="semibold" color="cyan" tabular style={styles.topRank}>
+                  {`#${p.rank}`}
+                </Text>
+                <Initials name={p.name} size={40} hidden={p.hidden} />
+                {large ? (
+                  <Text variant="small" color="cyan" tabular style={styles.topXpStacked}>
+                    {xpText(p.xp)}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={large ? null : styles.topName}>
                 {p.hidden ? HIDDEN_MEMBER : p.you ? `${p.name} (you)` : p.name}
               </Text>
-              <Text variant="small" color="cyan" tabular>
-                {xpText(p.xp)}
-              </Text>
+              {large ? null : (
+                <Text variant="small" color="cyan" tabular>
+                  {xpText(p.xp)}
+                </Text>
+              )}
             </View>
           ))}
         </View>
@@ -119,9 +133,20 @@ export function SeasonResultView({ result: r }: { result: SeasonResult }) {
   );
 }
 
-function Fact({ value, one, many }: { value: number; one: string; many: string }) {
+function Fact({
+  value,
+  one,
+  many,
+  large,
+}: {
+  value: number;
+  one: string;
+  many: string;
+  large: boolean;
+}) {
+  // At large text each fact takes the whole width, so its word never breaks.
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, large ? styles.factWide : null]}>
       <Text variant="code" tabular>
         {String(value)}
       </Text>
@@ -179,8 +204,26 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceInner,
     borderRadius: radii.inner,
   },
+  factWide: {
+    flexBasis: '100%',
+  },
   top: {
     gap: 10,
+  },
+  topStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: space[1],
+    paddingVertical: space[3],
+  },
+  topHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  topXpStacked: {
+    flex: 1,
+    textAlign: 'right',
   },
   topList: {
     paddingHorizontal: space[4],

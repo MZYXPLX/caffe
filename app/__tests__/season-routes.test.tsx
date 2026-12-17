@@ -104,7 +104,7 @@ describe('the Leaderboard tab', () => {
       return { focus, at };
     };
     const first = await asked();
-    // The nearest café that counts, in front: Juniper, 7 min, which Ayesha has not been to.
+    // The nearest café that counts, in front: Juniper, which Ayesha has not been to.
     expect(first.focus).toBe('juniper');
     await act(async () => {
       router.navigate(HOME_PATHS.challenge('three-cafes') as Href);
