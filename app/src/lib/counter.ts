@@ -210,6 +210,8 @@ export type Shift = {
   expiresAt: string;
   staffId: string;
   displayName: string;
+  /** An owner on shift also answers event requests here (17.1). The server checks it again. */
+  role?: StaffRole;
 };
 
 export type UnlockResult =
@@ -244,6 +246,7 @@ export async function unlockCounter(
                 expiresAt: row.expires_at,
                 staffId: member.id,
                 displayName: member.displayName,
+                role: member.role,
               },
             }
           : { status: 'error', kind: 'other' };
