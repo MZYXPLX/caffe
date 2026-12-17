@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 17 Dec 2026 · Claude Code · worker (N5, counter phone and staff scan)
+Changed: Branch `n5-counter`, PR #52. Pictures of every board on pages 15 and 16 compared with the boards; the screens already followed them, so only the differences changed: the café icon beside "Tap your name" (the simulated `counter_staff` sends `cafe_look`), the Customer added line in main text, and a fake camera in `shoot-boards.mjs` so 16.1 shows the scanner. The two-tap test is kept. Pictures in the PM notes folder, `shots/N5`.
+Decided: Nothing new.
+Next: 17.1 to 17.4 once `n7-world` is in `main`, on this branch or a new one. Not checked on a phone. Stopped after the commit adding this entry.
+
 ## 17 Dec 2026 · Claude Code · PM 3 (new design build), running handover
 Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules`.
 Decided: Nothing new. The owner said to carry on at about 7:30 pm.
