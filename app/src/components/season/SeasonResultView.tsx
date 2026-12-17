@@ -9,6 +9,7 @@ import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, colors, radii, space } from '../../theme';
 import { CountUp, Heading, Text } from '../ui';
 import { HIDDEN_MEMBER } from '../ui/LeaderboardRow';
+import { useLargeText } from '../ui/textScale';
 import { Initials, PageTitle, xpText } from './parts';
 
 export const RESULT_FOOTNOTE =
@@ -46,6 +47,8 @@ function xpWorklet(value: number): string {
 
 export function SeasonResultView({ result: r }: { result: SeasonResult }) {
   const reduceMotion = useReduceMotion();
+  // At large text the XP goes under the place, at the start of its line, as 11.1's rows stack.
+  const large = useLargeText();
   const line = compareLine(r);
   return (
     <>
@@ -57,7 +60,7 @@ export function SeasonResultView({ result: r }: { result: SeasonResult }) {
         accessibilityLabel={`You finished number ${r.rank} with ${xpText(r.xp)}. ${line} ${r.cafes} cafés, ${r.challenges} challenges, ${r.events} events.`}
         testID="result-card"
       >
-        <View style={styles.placeRow}>
+        <View style={[styles.placeRow, large ? styles.placeStacked : null]}>
           <View>
             <Text variant="small">You finished</Text>
             <Text variant="headline" color="cyan" tabular style={styles.place}>
@@ -72,7 +75,7 @@ export function SeasonResultView({ result: r }: { result: SeasonResult }) {
             format={xpWorklet}
             color="cyan"
             weight="semibold"
-            style={styles.xp}
+            style={large ? styles.xpStacked : styles.xp}
             testID="result-xp"
           />
         </View>
@@ -154,6 +157,13 @@ const styles = StyleSheet.create({
   xp: {
     paddingBottom: space[2],
     textAlign: 'right',
+  },
+  placeStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  xpStacked: {
+    textAlign: 'left',
   },
   facts: {
     flexDirection: 'row',
