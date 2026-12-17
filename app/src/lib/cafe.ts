@@ -2,7 +2,7 @@
 // open, closing soon or closed, its rating and rank or "New", and the one main action. No
 // drawing here, so the rules can be tested on their own.
 // From the types file, not src/data: the invented data uses these rules too.
-import { CHECK_IN_RADIUS_METRES, type MapCafe, type Place } from '../data/types';
+import { CHECK_IN_RADIUS_METRES, type MapCafe, type MapEvent, type Place } from '../data/types';
 import { routeLabel } from './directions';
 import { isOpen, timeOfDay } from './map/cafes';
 import { toGround } from './map/geo';
@@ -98,20 +98,49 @@ export function isHere(position: Place | null, cafe: Place): boolean {
 }
 
 /**
+ * A scan at an event counts from this many minutes before its start to its end (CLAUDE.md,
+ * Events). The world's rule is `SCAN_FROM_MS` in data/sim/rules/communities; a test keeps the two
+ * the same.
+ */
+export const EVENT_CHECK_IN_FROM_MINUTES = 30;
+
+/**
+ * Whether an event at this café is on for checking in now: today, from 30 minutes before its
+ * start to its end. `now` is minutes after midnight, as the map's events count theirs.
+ */
+export function eventOnForCheckIn(
+  events: readonly Pick<MapEvent, 'cafeId' | 'day' | 'starts' | 'ends'>[],
+  cafeId: string,
+  now: number,
+): boolean {
+  return events.some(
+    (e) =>
+      e.cafeId === cafeId &&
+      e.day === 0 &&
+      now >= e.starts - EVENT_CHECK_IN_FROM_MINUTES &&
+      now < e.ends,
+  );
+}
+
+/**
  * The one main action (CLAUDE.md, Check-in): "Check in" only within 150 m of the café, and
  * "Route" elsewhere, which opens Google Maps with the walk (lib/directions.ts). At a closed café,
- * check-in waits for opening time. With location off the action is to turn it on.
+ * check-in waits for opening time, unless an event there is on for checking in (D73): an event can
+ * run past the café's hours, and the café keeps its closed look. With location off the action is
+ * to turn it on.
  */
 export type MainAction = 'checkIn' | 'checkInLater' | 'route' | 'turnOnLocation';
 
 export function mainAction(
   position: Place | null,
-  cafe: Pick<MapCafe, 'lat' | 'lon' | 'opens' | 'closes'>,
+  cafe: Pick<MapCafe, 'id' | 'lat' | 'lon' | 'opens' | 'closes'>,
   now: number,
+  events: readonly Pick<MapEvent, 'cafeId' | 'day' | 'starts' | 'ends'>[] = [],
 ): MainAction {
   if (position === null) return 'turnOnLocation';
   if (!isHere(position, cafe)) return 'route';
-  return isOpen(cafe, now) ? 'checkIn' : 'checkInLater';
+  if (isOpen(cafe, now) || eventOnForCheckIn(events, cafe.id, now)) return 'checkIn';
+  return 'checkInLater';
 }
 
 /** The words on the main action's button. */

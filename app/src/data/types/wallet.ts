@@ -50,6 +50,8 @@ export type CheckInPass = {
 
 /** A visit the barista recorded by scanning the pass (canvas 7b). Punches and XP stay apart. */
 export type CheckInVisit = {
+  /** The visit, to ask what being there at an event added to it (9.4). */
+  visitId: string;
   cafe: Cafe;
   /** The first name of the barista who confirmed it. */
   confirmedBy: string;
@@ -66,6 +68,8 @@ export type CheckInVisit = {
     added: number;
     /** Drinks that earned XP: fewer than the punches past 3 drinks a day at a café. */
     drinksCounted?: number;
+    /** The XP those drinks added, apart from an event's or a first visit's (9.4). */
+    fromDrinks?: number;
     /** The season's XP after the visit. */
     seasonTotal: number;
     /** The place above and how much XP it is ahead; null at the top or hidden from boards. */
