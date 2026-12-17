@@ -72,7 +72,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 
 ## Answers to the design sheet's questions (D71)
 
-The 21 questions on board 1.4, answered by the owner on 17 Dec 2026. Nothing is open. Each board's note in `design/BOARDS.md` repeats its answer.
+The 21 questions on board 1.4, answered by the owner on 17 Dec 2026. Nothing is open. The sheet was redrawn to match the same day, and each answer is now a rule in its board's note.
 
 | Board | Answer | Change to what is drawn |
 |---|---|---|
@@ -85,7 +85,7 @@ The 21 questions on board 1.4, answered by the owner on 17 Dec 2026. Nothing is 
 | 8.13 | A customer can hide one person's reviews and name, for themselves only. | None |
 | 10.3 | A card already started keeps its old number of slots. Server rule for M5. | None |
 | 11.6 | Opens by itself once after a season ends, then lives in Past seasons. | None |
-| 12.9 | Names are hidden until turned on. The app asks once, the first time a person taps Going. Hidden is the default. | Add that question |
+| 12.9 | Names are hidden until turned on. The app asks once, the first time a person taps Going. Hidden is the default. | New board 12.14, Show your name? |
 | 13.2 | About: 400 characters. Up to 6 photos. | None |
 | 13.3 | One announcement a day. Messages about a changed or cancelled event do not count. | None |
 | 13.8 | Time and café are locked in the last 3 hours before the start. Cancelling still works. | None |

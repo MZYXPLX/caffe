@@ -44,7 +44,7 @@ Board numbers are in `design/BOARDS.md`. N1 is finished and merged first; N2 to 
 - [ ] **N4 Check in and wallet**: 9.1 to 9.4, 10.1 to 10.5.
 - [ ] **N5 Counter phone, staff scan, staff events**: 15.1 to 15.11, 16.1 to 16.14, 17.1 to 17.4.
 - [ ] **N6 Sign in, Home, notifications**: 6.1 to 6.10, 7.1 to 7.8, 7.10, 7.11, 18.3.
-- [ ] **N7 Communities and events**: 12.1 to 12.13.
+- [ ] **N7 Communities and events**: 12.1 to 12.14.
 - [ ] **N8 Leaderboard and challenges**: 11.1 to 11.6.
 - [ ] **N9 Organiser and owner**: 13.1 to 13.12, 14.1 to 14.9.
 - [ ] **N10 Permissions, offline, errors**: 18.1, 18.2, 18.4 to 18.10.
