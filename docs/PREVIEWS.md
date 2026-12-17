@@ -42,7 +42,7 @@ npm run publish:preview -- --check
 On the phone:
 
 1. Open Commotion staging, or bring it back to the front. Once the update has downloaded, a bar at the bottom says "An update is ready". Tap **Restart**. (Closing the app fully and opening it again also applies a downloaded update.)
-2. The home screen's status lines read like this:
+2. Tap the small **Preview** link at the very bottom of Home. The preview page's status lines, at its top, read like this:
 
    ```
    staging · server reachable
