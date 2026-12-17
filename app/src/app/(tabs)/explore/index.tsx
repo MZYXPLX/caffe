@@ -36,6 +36,7 @@ import {
   keeps,
   labelText,
   mapOrder,
+  markedEvents,
   NO_FILTERS,
   nothingOpen,
   opensFirst,
@@ -47,6 +48,7 @@ import {
   timeOfDay,
   type Filters,
 } from '../../../lib/map/cafes';
+import { cafeAdditions } from '../../../lib/map/additions';
 import { frontRow } from '../../../lib/map/scroll';
 import { previewExplore, type ExplorePreview } from '../../../lib/preview';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
@@ -197,12 +199,14 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
       router.push({ pathname: '/not-built', params: { title } } as unknown as Href),
     [router],
   );
+  // 12.6, the event page: N7's route (docs/BUILD-BRIEFS.md, Routes).
   const openEvent = useCallback(
-    (event: MapEvent) => {
-      const host = data?.cafes.find((cafe) => cafe.id === event.cafeId);
-      notBuilt(`${event.community.name} at ${host?.name ?? 'the café'}`);
-    },
-    [data, notBuilt],
+    (event: MapEvent) =>
+      router.push({
+        pathname: '/communities/event/[id]',
+        params: { id: event.id },
+      } as unknown as Href),
+    [router],
   );
   // Stable, so the memoised map does not re-render when only the card changes.
   const openCafe = useCallback((id: string) => select({ id, show: 'sheet' }), [select]);
@@ -213,12 +217,13 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
     },
     [data, openEvent],
   );
+  // The +N square: its café comes to the front, where the card lists every event (5.7).
   const openMore = useCallback(
     (cafeId: string) => {
-      const host = data?.cafes.find((cafe) => cafe.id === cafeId);
-      notBuilt(`Events at ${host?.name ?? 'the café'}`);
+      const place = shownList.findIndex((cafe) => cafe.id === cafeId);
+      if (place >= 0) map.current?.goTo(place);
     },
-    [data, notBuilt],
+    [shownList],
   );
 
   function act(action: MainAction) {
@@ -339,8 +344,8 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
             onCafePage={() => focus && select({ id: focus.id, show: 'sheet', rise: 'full' })}
             onShowClosed={() => changeFilters({ ...filters, openNow: false })}
             onEvent={openEvent}
-            onAllEvents={() => router.navigate('/communities' as Href)}
             onCommunities={() => router.navigate('/communities' as Href)}
+            onNoCards={() => router.navigate('/wallet' as Href)}
           />
         ) : null}
 
@@ -380,8 +385,9 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
 /** A café's row on the map: its label, colour, spoken words and, with Events on, its marks. */
 function rowFor(data: Explore, cafe: MapCafe, filters: Filters, today: Date): MapRow {
   const now = data.clock;
-  const events = filters.events ? eventsAt(data, cafe.id) : [];
-  const when = events[0] ? eventWhen(events[0], today) : null;
+  const events = markedEvents(data, filters, cafe.id);
+  // With Events on the label says when; without, tonight's mark leaves the walk on it.
+  const when = filters.events && events[0] ? eventWhen(events[0], today) : null;
   return {
     id: cafe.id,
     label: labelText(cafe, { now, focus: false, when }),
@@ -390,6 +396,7 @@ function rowFor(data: Explore, cafe: MapCafe, filters: Filters, today: Date): Ma
     tone: hutTone(cafe),
     closed: !isOpen(cafe, now),
     rewardReady: rewardReady(cafe),
+    additions: cafeAdditions(cafe, { now, events: eventsAt(data, cafe.id), cafes: data.cafes }),
     diamond: hasDiamond(cafe),
     spoken: spokenCafe(cafe, now),
     marks: events.slice(0, 2).map((event) => ({
@@ -419,6 +426,10 @@ function cardFor(
       : { kind: 'events', cafe: focus, events, today };
   }
   if (!focus) {
+    // 5.4: My cards on before the first card.
+    if (filters.myCards && data.cafes.every((cafe) => cafe.punches === null)) {
+      return { kind: 'noCards' };
+    }
     if (!filters.openNow || !nothingOpen(data)) return { kind: 'empty' };
     const first = opensFirst(closedNearby(data), data.clock)!;
     return {

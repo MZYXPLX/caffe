@@ -43,7 +43,18 @@ export type MapCafe = Cafe &
     reviews: number;
     /** Its place per neighbourhood and in the city; null until it is ranked. */
     rank: CafeRank | null;
+    /** How busy it is and how new: for the additions on the map (4.3 to 4.5). */
+    activity?: CafeActivity;
   };
+
+/** What the map's additions read: check-ins, days since joining, partner cafés around it. */
+export type CafeActivity = {
+  checkInsLastHour: number;
+  checkInsThisMonth: number;
+  daysSinceJoined: number;
+  /** Partner cafés in its neighbourhood: top rated and popular need 10 or more. */
+  cafesInArea: number;
+};
 
 /** "#2 in Gulberg · #14 in Lahore". Rank is never paid for. */
 export type CafeRank = { area: string; inArea: number; inCity: number };

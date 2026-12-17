@@ -17,6 +17,8 @@ import {
   standingOf,
   XP_PER_DRINK,
 } from '../rules/loyalty';
+import { isOpen } from '../../../lib/map/cafes';
+import { minutesOfDay } from '../time';
 import type { SimCard, SimVisit, World } from '../types';
 import {
   View,
@@ -49,14 +51,19 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): WalletCard 
     }),
   );
   if (visits.length === 0 && rewards.length === 0) return null;
-  const history: CardVisit[] = visits
-    .map((v, i) => ({
+  const firstLive = visits[0]?.id;
+  const history: CardVisit[] = world.loyalty.visits
+    .filter((v) => v.userId === card.userId && v.brandId === brand.id)
+    .map((v) => ({
       id: v.id,
       at: v.at,
       punches: v.drinks,
       by: staffName(v.staffId),
-      joined: i === 0,
+      joined: v.id === firstLive,
       cafe: asCafe(cafeById(v.cafeId) ?? nearest),
+      ...(v.undoneAt
+        ? { undone: { reason: `Taken back by ${staffName(v.undoneStaffId) ?? 'the barista'}` } }
+        : {}),
     }))
     .reverse();
   const walk = position ? cityOf(view).cafes.find((c) => c.id === nearest.id)?.walkMinutes : null;
@@ -78,6 +85,7 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): WalletCard 
     history,
     walkMinutes: walk ?? null,
     place: { lat: nearest.lat, lon: nearest.lon },
+    open: cafes.some((c) => isOpen(c, minutesOfDay(now))),
   };
 }
 
@@ -138,6 +146,9 @@ export function checkInVisitOf(world: World, visit: SimVisit, now: number): Chec
   const added = world.loyalty.xp
     .filter((row) => row.visitId === visit.id && row.source !== 'undo')
     .reduce((sum, row) => sum + row.delta, 0);
+  const drinkXp = world.loyalty.xp
+    .filter((row) => row.visitId === visit.id && row.source === 'visit')
+    .reduce((sum, row) => sum + row.delta, 0);
   const standing = standingOf(world.loyalty, visit.userId, cafe.city, now);
   const hidden = world.auth.accounts.find((a) => a.id === visit.userId)?.hiddenFromBoards ?? false;
   return {
@@ -149,6 +160,7 @@ export function checkInVisitOf(world: World, visit: SimVisit, now: number): Chec
     rewardItem: brand.rewardItem,
     xp: {
       added,
+      drinksCounted: drinkXp / XP_PER_DRINK,
       seasonTotal: standing?.xp ?? added,
       ahead: hidden ? null : (standing?.ahead ?? null),
     },

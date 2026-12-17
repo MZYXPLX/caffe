@@ -277,7 +277,7 @@ describe('filters', () => {
     await press('My cards');
     expect(hut(/^Juniper/)).toBeNull();
     expect(hut(/^Lantern/)).toBeOnTheScreen();
-    expect(screen.getByText('Gulberg III · 4 cafés nearby')).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · 4 cafés with your card')).toBeOnTheScreen();
     expect(card().getByText(/· 1 of 4$/)).toBeOnTheScreen();
   });
 
@@ -326,8 +326,8 @@ describe('C1a to C1c Events on', () => {
     expect(card().getByText('Juniper · 7 min walk')).toHaveStyle({ color: colors.white });
     await fireEvent.press(card().getByRole('button', { name: 'Going' }));
     expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/not-built',
-      params: { title: 'Margin Notes at Juniper' },
+      pathname: '/communities/event/[id]',
+      params: { id: expect.any(String) },
     });
   });
 
@@ -342,23 +342,37 @@ describe('C1a to C1c Events on', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Night Sketch at/ })).toBeNull();
     expect(screen.getByRole('button', { name: '1 more event' })).toBeOnTheScreen();
-    expect(card().getByText('3 events at Grove Coffee tonight')).toBeOnTheScreen();
+    // 5.7: every event in the card, soonest first, each opening its page.
+    expect(card().getByText('Three events at Grove Coffee')).toBeOnTheScreen();
+    expect(card().getByText('4 min walk · tonight')).toBeOnTheScreen();
     expect(card().getByText('9 of 12')).toBeOnTheScreen();
     expect(card().getByText('11 going')).toBeOnTheScreen();
-    expect(card().getByRole('button', { name: 'Show all 3 events' })).toBeOnTheScreen();
+    expect(card().getByText('Night Sketch')).toBeOnTheScreen();
+    expect(card().queryByRole('button', { name: /^Show all/ })).toBeNull();
+    fireEvent.press(card().getByRole('button', { name: /^Night Sketch, / }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/communities/event/[id]',
+      params: { id: expect.any(String) },
+    });
   });
 
   it('says when there are no events near you this week', async () => {
     await renderExplore('5.8 Events on, none this week');
     expect(screen.getByText('Gulberg III · no events this week')).toBeOnTheScreen();
-    expect(card().getByText('No events near you this week')).toBeOnTheScreen();
-    await press('Browse communities');
+    expect(card().getByText('No events this week')).toBeOnTheScreen();
+    await press('See communities');
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/communities');
   });
 
-  it('shows no community marks with Events off', async () => {
+  it("with Events off, shows only tonight's marks, at full strength (D67)", async () => {
     await renderExplore();
-    expect(screen.queryByRole('button', { name: /^Margin Notes at/ })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Margin Notes at Juniper, tonight' }),
+    ).toBeOnTheScreen();
+    // Later this week waits for Events on.
+    expect(screen.getAllByTestId(/^mark-/)).toHaveLength(1);
+    await press('Events');
+    expect(screen.getAllByTestId(/^mark-/).length).toBeGreaterThan(1);
   });
 });
 

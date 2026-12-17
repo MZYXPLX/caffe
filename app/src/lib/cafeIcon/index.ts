@@ -2,6 +2,7 @@
 // and the finished drawing as shapes. Pure TypeScript, no drawing library: the SVG icon in lists
 // and the Skia map both draw from `cafeIconShapes`.
 import { colors, PAINTS, type Paint } from '../../theme';
+import { additionShapes, type Addition } from './additions';
 import {
   BUILDINGS,
   drawBuilding,
@@ -13,6 +14,7 @@ import {
   type IconShape,
 } from './draw';
 
+export { ADDITIONS, additionShapes, MOST_ADDITIONS, type Addition } from './additions';
 export {
   BUILDING_NAME,
   BUILDING_WHAT,
@@ -44,6 +46,11 @@ export type CafeIconStatus = {
   focused?: boolean;
   /** A reward is waiting here: a pink sparkle above, drawn into the scene. */
   rewardReady?: boolean;
+  /**
+   * What is going on, drawn into the scene: at most two, picked by `cafeAdditions` (boards 4.3
+   * to 4.5). When given, it says whether the reward's spark shows, in place of `rewardReady`.
+   */
+  additions?: readonly Addition[];
 };
 
 /** What each tone says to a screen reader. */
@@ -92,7 +99,8 @@ export function cafeIconShapes(look: CafeLook, status: CafeIconStatus): IconShap
   const shapes = buildingShapes(look, status.tone, closed);
   const extra: IconShape[] = [];
   if (status.focused) extra.push(focusRingShape(toneColor(status.tone), closed));
-  if (status.rewardReady) extra.push(rewardSparkleShape);
+  if (status.additions) extra.push(...additionShapes(look.building, status.additions));
+  else if (status.rewardReady) extra.push(rewardSparkleShape);
   return extra.length ? [...shapes, ...extra] : shapes;
 }
 

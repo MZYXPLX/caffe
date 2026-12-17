@@ -43,12 +43,13 @@ export function sessionAccount(world: World): SimAccount | null {
   return (session && world.auth.accounts.find((a) => a.id === session.userId)) || null;
 }
 
-export const asCafe = ({ id, name, area, city, shortName }: Cafe): Cafe => ({
+export const asCafe = ({ id, name, area, city, shortName, look }: Cafe): Cafe => ({
   id,
   name,
   area,
   city,
   shortName,
+  look,
 });
 
 export function cafeById(cafeId: string): MapCafe | undefined {

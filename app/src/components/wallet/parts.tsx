@@ -6,10 +6,52 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import type { WalletReward } from '../../data';
+import type { CafeLook } from '../../lib/cafeIcon';
 import { easing, fadeTo, timeTo } from '../../lib/motion';
 import { expiryNotice } from '../../lib/wallet';
 import { borderWidth, colors, duration, moments, radii, space, tapTarget } from '../../theme';
-import { Icon, PressableScale, Sparkle, Text } from '../ui';
+import { BlockTop } from '../map/BlockTop';
+import { CafeIcon, Icon, PressableScale, Sparkle, Text } from '../ui';
+
+/**
+ * A piece of the night streets with the café standing in the middle, its pink ring round it
+ * (boards 10.3 and 10.4). The street is cut to `height`, keeping the board's scale.
+ * Decorative: the title under it names the café.
+ */
+export function CafeScene({
+  cafe,
+  width,
+  height,
+  rewardReady = false,
+  iconTop,
+}: {
+  cafe: { id: string; name: string; look?: CafeLook | null };
+  width: number;
+  height: number;
+  rewardReady?: boolean;
+  /** Where the top of the café stands; by default low in the scene, as board 10.3 draws it. */
+  iconTop?: number;
+}) {
+  const street = Math.max(width, (height * 390) / 220);
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.scene, { width, height }]}
+    >
+      <BlockTop width={street} />
+      <CafeIcon
+        cafe={cafe}
+        tone="pink"
+        focused
+        rewardReady={rewardReady}
+        width={112}
+        style={[styles.sceneIcon, { left: width / 2 - 56, top: iconTop ?? height - 150 }]}
+      />
+    </View>
+  );
+}
 
 /** Back to Wallet: the chevron and the word, as boards 8b and 8c draw them. */
 export function BackToWallet({ onPress }: { onPress: () => void }) {
@@ -113,6 +155,12 @@ export function ActionBar({ children, gutter }: { children: ReactNode; gutter: n
 }
 
 const styles = StyleSheet.create({
+  scene: {
+    overflow: 'hidden',
+  },
+  sceneIcon: {
+    position: 'absolute',
+  },
   back: {
     minHeight: tapTarget.regular,
     marginHorizontal: -space[3],

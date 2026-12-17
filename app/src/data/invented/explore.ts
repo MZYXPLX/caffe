@@ -6,6 +6,7 @@
 import { distanceMetres } from '../../lib/cafe';
 import { rankCafes } from '../../lib/ranking';
 import type { CafeRank, Explore, MapCafe, MapEvent, Place } from '../types';
+import { activityOf } from './activity';
 import { ferrow, groveCoffee, juniper, lantern, oakline } from './cafes';
 import { FARTHER } from './neighbourhoods';
 import { at, made, METRES_A_MINUTE, placeOnMap, rated } from './places';
@@ -160,6 +161,7 @@ export function cityAt(moment: Moment): InventedCity {
         challenge: title !== undefined,
         ...(title !== undefined ? { challengeTitle: title } : null),
         walkMinutes: position ? walkMinutesTo(position, cafe) : null,
+        activity: activityOf(cafe, CITY_CAFES, moment),
       };
     }),
   );

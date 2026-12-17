@@ -1,5 +1,5 @@
 // Boards of pages 9 (Check in) and 10 (Wallet and rewards).
-import { HIRA } from '../../invented';
+import { HINA, HIRA } from '../../invented';
 import { playAsCustomer, setCounter, setLocation } from '../actions';
 import { counterScanPass } from '../counter';
 import { currentWorld } from '../store';
@@ -68,6 +68,11 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
       board(
         '10.2 Wallet, the first day',
         () => playAsCustomer(HIRA.id),
+        () => wallet('/wallet'),
+      ),
+      board(
+        '10.2 Wallet, no cards yet',
+        () => playAsCustomer(HINA.id),
         () => wallet('/wallet'),
       ),
       board('10.3 Card, Grove Coffee', none, () => wallet('/wallet/grove-coffee')),

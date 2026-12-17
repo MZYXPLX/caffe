@@ -64,6 +64,8 @@ export type CheckInVisit = {
   xp: {
     /** XP the same visit added to the season. */
     added: number;
+    /** Drinks that earned XP: fewer than the punches past 3 drinks a day at a café. */
+    drinksCounted?: number;
     /** The season's XP after the visit. */
     seasonTotal: number;
     /** The place above and how much XP it is ahead; null at the top or hidden from boards. */
@@ -109,6 +111,8 @@ export type CardVisit = {
   joined: boolean;
   /** Where it was: for a chain, one of its cafés. */
   cafe: Cafe;
+  /** Taken back at the counter: it stays in the list, crossed through, with the reason. */
+  undone?: { reason: string };
 };
 
 /**
@@ -138,6 +142,8 @@ export type WalletCard = {
   walkMinutes: number | null;
   /** Where the brand's nearest café is, for Route to Google Maps; null where it is not known. */
   place: { lat: number; lon: number } | null;
+  /** False when every café of the brand is closed now, so a reward cannot be redeemed. */
+  open?: boolean;
 };
 
 /** Every punch card the customer holds (canvas 8a). */
