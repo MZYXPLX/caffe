@@ -70,17 +70,26 @@ export function rowGround(front: number, slot: number, pos: number): number {
 }
 
 /**
+ * How strongly a row's label shows: at full strength out of focus (only the building drops to
+ * half), fading only as the row passes the front or nears the top edge.
+ */
+export function labelStrength(ground: number, slot: number, pos: number, height: number): number {
+  'worklet';
+  if (ground < -60 || ground > height - 14) return 0;
+  const d = slot - pos;
+  const passing = d < 0 ? Math.max(0, 1 + d * 1.4) : 1;
+  const edge = ground < 70 ? Math.min(1, Math.max(0, (ground + 30) / 100)) : 1;
+  return passing * edge;
+}
+
+/**
  * How strongly a row shows: the front row in full, the rest at half; a row passing the front
  * fades out under the card, and rows near the top edge fade in as they arrive.
  */
 export function rowStrength(ground: number, slot: number, pos: number, height: number): number {
   'worklet';
-  if (ground < -60 || ground > height - 14) return 0;
   const d = slot - pos;
-  const dim = 1 - 0.5 * Math.min(1, Math.abs(d));
-  const passing = d < 0 ? Math.max(0, 1 + d * 1.4) : 1;
-  const edge = ground < 70 ? Math.min(1, Math.max(0, (ground + 30) / 100)) : 1;
-  return dim * passing * edge;
+  return (1 - 0.5 * Math.min(1, Math.abs(d))) * labelStrength(ground, slot, pos, height);
 }
 
 /**
@@ -95,10 +104,9 @@ export function markStrength(
   tonight: boolean,
 ): number {
   'worklet';
-  const row = rowStrength(ground, slot, pos, height);
-  if (!tonight || row === 0) return row;
-  const d = slot - pos;
-  return row / (1 - 0.5 * Math.min(1, Math.abs(d)));
+  return tonight
+    ? labelStrength(ground, slot, pos, height)
+    : rowStrength(ground, slot, pos, height);
 }
 
 /** Where a drag has the map: one café per 96px, stretching past the ends unless motion is reduced. */

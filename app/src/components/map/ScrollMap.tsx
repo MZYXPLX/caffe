@@ -46,11 +46,12 @@ import {
   ROW,
   rowGround,
   rowStrength,
+  labelStrength,
   markStrength,
   settleOn,
 } from '../../lib/map/scroll';
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
-import { borderWidth, colors, explore, radii, space, type ColorToken } from '../../theme';
+import { borderWidth, colors, explore, mixColor, radii, space, type ColorToken } from '../../theme';
 import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
 import { cafeIconHeight, ICON_VIEW, type Addition, type CafeLook } from '../../lib/cafeIcon';
@@ -479,8 +480,23 @@ const Row = memo(function Row({
       transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
     };
   });
-  // With no room above the label, near the top of the map, the marks slide beside it (5.3).
-  const beside = useMemo(() => besideShift(row, x, width), [row, x, width]);
+  // The label stays at full strength out of focus; only the building drops to half.
+  const labelLayer = useAnimatedStyle(() => {
+    const slot = slots.value[index] ?? index;
+    const ground = rowGround(front.value, slot, pos.value);
+    const strength = labelStrength(ground, slot, pos.value, height) * (shown.value[index] ?? 0);
+    return {
+      opacity: strength,
+      transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
+    };
+  });
+  // With no room above the label, near the top of the map, the marks slide beside it (5.3), a
+  // clear gap from the label as drawn.
+  const [labelWide, setLabelWide] = useState<number | null>(null);
+  const beside = useMemo(
+    () => besideShift(row, x, width, labelWide ?? labelGuess(row)),
+    [row, x, width, labelWide],
+  );
   const besideAmount = useDerivedValue(() => {
     const slot = slots.value[index] ?? index;
     const top = rowGround(front.value, slot, pos.value) - MARKS_ABOVE;
@@ -488,7 +504,7 @@ const Row = memo(function Row({
   });
   const markRow = useAnimatedStyle(() => ({
     transform: [
-      { translateX: besideAmount.value * beside.dx },
+      { translateX: besideAcross(besideAmount.value) * beside.dx },
       { translateY: besideAmount.value * beside.dy },
     ],
   }));
@@ -535,9 +551,6 @@ const Row = memo(function Row({
           additions={row.additions}
         />
 
-        <Label row={row} x={x} width={width} filled={false} style={outOfFocus} />
-        <Label row={row} x={x} width={width} filled style={inFocus} />
-
         <Pressable
           testID={`hut-${row.id}`}
           accessibilityRole="button"
@@ -560,6 +573,17 @@ const Row = memo(function Row({
           ]}
         />
       </Animated.View>
+      <Animated.View pointerEvents="none" style={[styles.row, { width }, labelLayer]}>
+        <Label
+          row={row}
+          x={x}
+          width={width}
+          filled={false}
+          style={outOfFocus}
+          onWidth={setLabelWide}
+        />
+        <Label row={row} x={x} width={width} filled style={inFocus} />
+      </Animated.View>
       {row.marks.length > 0 ? (
         // Its own layer: tonight's marks stay bright when the café is out of focus (D67).
         <Animated.View pointerEvents="box-none" style={[styles.row, { width }, markLayer]}>
@@ -580,6 +604,9 @@ const Row = memo(function Row({
   );
 });
 
+/** Out of focus, a label's colour is mixed this far towards the night (4.5:1 still holds). */
+export const LABEL_MIX = 0.18;
+
 /** A label's width before it is measured: 13px text, its padding and the diamond. */
 const labelGuess = (row: MapRow) => row.label.length * 7.4 + 22 + (row.diamond ? 15 : 0);
 
@@ -591,13 +618,27 @@ function marksPlace(row: MapRow, x: number, width: number) {
   return { left, rowWidth };
 }
 
+/** The marks are all the way across by this much of the slide: dropped less than the stem. */
+const BESIDE_ACROSS_BY = 0.25;
+
+/**
+ * How far across the marks are, `amount` of the way beside the label: they clear the label's end
+ * before they drop to its level, so they never cover it on the way.
+ */
+export function besideAcross(amount: number): number {
+  'worklet';
+  return Math.min(1, amount / BESIDE_ACROSS_BY);
+}
+
+/** The clear gap between a label and marks beside it. */
+const BESIDE_GAP = 6;
+
 /** How far the marks move to sit beside the label: to its right, or its left if no room. */
-function besideShift(row: MapRow, x: number, width: number) {
+export function besideShift(row: MapRow, x: number, width: number, wide: number) {
   const { left, rowWidth } = marksPlace(row, x, width);
-  const wide = labelGuess(row);
   const labelLeft = Math.min(Math.max(x - wide / 2, space[2]), width - space[2] - wide);
-  const right = labelLeft + wide + 6;
-  const to = right + rowWidth <= width - space[2] ? right : labelLeft - 6 - rowWidth;
+  const right = labelLeft + wide + BESIDE_GAP;
+  const to = right + rowWidth <= width - space[2] ? right : labelLeft - BESIDE_GAP - rowWidth;
   return { dx: to - left, dy: BESIDE_DROP };
 }
 
@@ -663,16 +704,23 @@ const Label = memo(function Label({
   width,
   filled,
   style,
+  onWidth,
 }: {
   row: MapRow;
   x: number;
   width: number;
   filled: boolean;
   style: ReturnType<typeof useAnimatedStyle>;
+  /** Told the label's width once drawn. */
+  onWidth?: (width: number) => void;
 }) {
   const text = filled ? row.focusLabel : row.label;
   const fill = filled && !row.closed;
   const accent: ColorToken = row.closed ? 'line' : TONE[row.tone];
+  const textColour: ColorToken = fill ? 'onNeon' : row.closed ? 'textMuted' : TONE[row.tone];
+  // Out of focus, the label keeps full strength with its colour mixed towards the night.
+  const ink = (token: ColorToken) =>
+    filled ? colors[token] : mixColor(colors[token], colors.bg, LABEL_MIX);
   const guess = text.length * 7.4 + 22 + (row.diamond ? 15 : 0);
   const [measured, setMeasured] = useState<{ text: string; width: number } | null>(null);
   const wide = measured?.text === text ? measured.width : guess;
@@ -683,23 +731,36 @@ const Label = memo(function Label({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      onLayout={(event) => setMeasured({ text, width: event.nativeEvent.layout.width })}
+      onLayout={(event) => {
+        const drawn = event.nativeEvent.layout.width;
+        setMeasured({ text, width: drawn });
+        onWidth?.(drawn);
+      }}
       style={[
         styles.label,
         {
           left,
           top: GROUND - LABEL_TOP,
-          borderColor: colors[accent],
+          borderColor: ink(accent),
           backgroundColor: fill ? colors[accent] : colors.bg,
         },
         style,
       ]}
     >
-      {row.diamond ? <View style={[styles.diamond, fill ? styles.diamondFilled : null]} /> : null}
+      {row.diamond ? (
+        <View
+          style={[
+            styles.diamond,
+            { backgroundColor: ink('cyan') },
+            fill ? styles.diamondFilled : null,
+          ]}
+        />
+      ) : null}
       <Text
         variant="label"
         weight={fill ? 'semibold' : 'regular'}
-        color={fill ? 'onNeon' : row.closed ? 'textMuted' : TONE[row.tone]}
+        color={textColour}
+        style={filled ? undefined : { color: ink(textColour) }}
         maxFontSizeMultiplier={explore.maxLabelScale}
         numberOfLines={1}
       >
