@@ -66,7 +66,7 @@ type View =
   | { name: 'checking' }
   | { name: 'result'; payload: string; scan: ScanOk; redeemed?: RedeemOutcome }
   | { name: 'event'; payload: string; scan: ScanOk; event: EventScanView }
-  | { name: 'request'; request: Request }
+  | { name: 'request'; request: Request; declining?: boolean }
   | { name: 'problem'; problem: Problem; retry?: () => void }
   | { name: 'added'; visit: LastVisit; repeat?: boolean; confirm?: boolean; undo?: UndoOutcome }
   | { name: 'addCustomer'; phone?: string; error?: string }
@@ -154,7 +154,7 @@ export function ShiftFlow({
   }, [owner, onScanner, cafeId]);
 
   /** Opens one request, as it stands now. */
-  async function openRequest(eventId: string) {
+  async function openRequest(eventId: string, declining = false) {
     onActivity();
     turn.current += 1;
     const at = turn.current;
@@ -163,7 +163,7 @@ export function ShiftFlow({
       .request(eventId)
       .catch(() => null);
     if (moved(at)) return;
-    if (request) setView({ name: 'request', request });
+    if (request) setView({ name: 'request', request, declining });
     else toScanner();
   }
 
@@ -433,10 +433,11 @@ export function ShiftFlow({
     add: phone,
     send,
     request,
+    declining,
   }: StaffPreview) {
     if (last) onLastVisit(last);
     if (request) {
-      await openRequest(request);
+      await openRequest(request, declining);
     } else if (last && show === 'undo') {
       const refused = await undo(last);
       if (refused) setView({ name: 'added', visit: last, undo: refused });
@@ -513,6 +514,7 @@ export function ShiftFlow({
         <EventRequest
           {...screen}
           request={view.request}
+          startDeclining={view.declining}
           brandName={cardName ?? cafeName}
           onAnswer={(given) => answer(view.request, given)}
           onClose={() => toScanner()}

@@ -31,6 +31,8 @@ export type AnswerOutcome =
 
 export type EventRequestProps = StaffScreen & {
   request: Request;
+  /** Opens at the reasons for declining (a preview board). */
+  startDeclining?: boolean;
   /** The card the perk punches, for the line under it: "the Juniper card". */
   brandName: string;
   /** Sends the answer. Returns something only when this screen should say more. */
@@ -45,13 +47,14 @@ const PERKS: { value: EventPerk; label: string }[] = [
 
 export function EventRequest({
   request,
+  startDeclining = false,
   brandName,
   onAnswer,
   onClose,
   ...screen
 }: EventRequestProps) {
   const [perk, setPerk] = useState<EventPerk>('double_punch');
-  const [declining, setDeclining] = useState(false);
+  const [declining, setDeclining] = useState(startDeclining);
   const [reason, setReason] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
