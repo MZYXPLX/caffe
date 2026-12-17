@@ -16,7 +16,7 @@ const BOARD = { width: 390, height: 320, ground: 250 };
 /** The street scene of board 3.11, where the café in focus stands. */
 const SCENE = { width: 390, height: 576, ground: { x: 147, y: 242 } };
 const ICON = 96;
-/** The board draws the street 1.4 times the map's size behind the café, so it fills the width. */
+/** The board draws the street and the café 1.4 times the map's size, so they fill the width. */
 const ZOOM = 1.4;
 
 export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; width: number }) {
@@ -24,8 +24,10 @@ export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; wid
   const height = BOARD.height * scale;
   const groundX = width / 2;
   const groundY = BOARD.ground * scale;
-  const iconHeight = cafeIconHeight(ICON);
   const sceneScale = scale * ZOOM;
+  // The café grows with its street, so it stands in step with it.
+  const iconWidth = ICON * sceneScale;
+  const iconHeight = cafeIconHeight(iconWidth);
   const sceneWidth = SCENE.width * sceneScale;
   const closed = hoursStatus(cafe, now) === 'closed';
   return (
@@ -54,10 +56,10 @@ export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; wid
         tone={hutTone(cafe)}
         closed={closed}
         focused
-        width={ICON}
+        width={iconWidth}
         style={{
           position: 'absolute',
-          left: groundX - (56 / 112) * ICON,
+          left: groundX - (56 / 112) * iconWidth,
           top: groundY - (88 / 118) * iconHeight,
         }}
       />
