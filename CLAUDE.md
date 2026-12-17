@@ -195,7 +195,7 @@ The app is dark only in Phase 1: an isometric night map of quiet streets, where 
 | action | `#962D4F` | Burgundy. The one primary button on a screen (white text) and the staff mode band |
 | caution | `#F2B66D` | Closing soon, reward ending, waiting on someone |
 | danger | `#FF8F8F` | Errors, and buttons that delete or cancel |
-| open | `#61B8B2` on `#29342D` | The "Open" chip |
+| open | `#61B8B2` on `#29342D` | Not used now: the "Open" chip is plain, white text on surface-inner (3.1) |
 
 Lime is gone (D66). Building paints, used only on a café's building and never for a meaning, a button or text: brick `#C4583F`, mustard `#C2A038`, olive `#8C9452`, bottle `#3E8060`, denim `#5A7DB5`, cream `#DCCFB4`.
 
