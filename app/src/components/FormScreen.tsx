@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, screenGutter, space, tapTarget } from '../theme';
+import { BlockTop } from './map/BlockTop';
 import { Icon, Text } from './ui';
 
 export type FormScreenProps = {
@@ -23,6 +24,8 @@ export type FormScreenProps = {
   title?: string;
   /** Room under the footer, on top of the system bar. */
   bottomSpace?: number;
+  /** A faded piece of the night map behind the top (board 3.10), as the sign-in boards draw. */
+  street?: boolean;
   testID?: string;
 };
 
@@ -36,6 +39,7 @@ export function FormScreen({
   onBack,
   title,
   bottomSpace = space[8],
+  street = false,
   testID,
 }: FormScreenProps) {
   const insets = useSafeAreaInsets();
@@ -59,6 +63,7 @@ export function FormScreen({
           },
         ]}
       >
+        {street ? <BlockTop width={width} /> : null}
         {onBack ? (
           <View style={styles.topBar}>
             <Pressable

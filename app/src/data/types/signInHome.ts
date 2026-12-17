@@ -1,5 +1,5 @@
 // Sign-in and Home (pages 6 and 7).
-import type { Cafe } from './cafes';
+import type { Cafe, Place } from './cafes';
 import type { NextEvent } from './communities';
 import type { Challenge, ChallengeSuggestion, Season } from './season';
 import type { PunchCard, ReadyReward } from './wallet';
@@ -15,8 +15,17 @@ export type CounterInvite = {
 /** Everything Home shows (canvas 2 and 2b). A part with nothing to show is null or empty. */
 export type Home = {
   customer: { firstName: string; initials: string; area: string; newNotifications: number };
-  /** The nearest café and the customer's card there. */
-  nearby: { cafe: Cafe; distanceMetres: number; card: PunchCard | null } | null;
+  /**
+   * The nearest café and the customer's card there. Within 150 m Home offers Check in; further
+   * away, Route to it (7.1), so it carries where it is and the walk.
+   */
+  nearby: {
+    cafe: Cafe;
+    distanceMetres: number;
+    card: PunchCard | null;
+    place: Place;
+    walkMinutes: number | null;
+  } | null;
   rewards: ReadyReward[];
   nextEvent: NextEvent | null;
   cards: PunchCard[];
