@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Owner: event request</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column;">
+  <div style="padding: 44px 20px 0;"><header style="height: 48px; margin: 0 -12px; display: flex; align-items: center; justify-content: space-between;"><a href="ManageCafe.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m15 18-6-6 6-6"></path></svg></a><span style="flex: 1; font-size: 16px; line-height: 24px; font-weight: 600;">Manage café</span></header></div>
+  <div style="flex: 1; box-sizing: border-box; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 14px;">
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Event request</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">For Grove Coffee. Answer by Sat 31 Oct, 2 pm, or the request lapses.</p>
+    </div>
+
+    <section aria-label="Request from Second Draft" style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <dc-import name="CommunityMark" initials="SD" size="44" hint-size="44px,44px"></dc-import>
+        <span style="display: flex; flex-direction: column;">
+          <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Second Draft</span>
+          <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">Writing group · 9 past events at partner cafés</span>
+        </span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums;">
+        <span style="font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Sunday writing hours</span>
+        <span style="font-size: 16px; line-height: 24px;">Sun 8 Nov · 11 am to 1 pm</span>
+        <span style="font-size: 16px; line-height: 24px;">Up to 12 people · open to all</span>
+      </div>
+      <div style="padding: 12px 14px; border-radius: 16px; background: #242C31; display: flex; flex-direction: column; gap: 4px;">
+        <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Note from Mariam Asif, organiser</span>
+        <span style="font-size: 14px; line-height: 20px;">We are quiet and stay about two hours. A long table would be ideal.</span>
+      </div>
+    </section>
+
+    <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px;">
+      <legend style="padding: 0; margin-bottom: 10px; font-size: 16px; line-height: 24px; font-weight: 600;">Event perk for attendees (optional)</legend>
+      <div role="radiogroup" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+        <sc-for list="{{perks}}" as="pk" hint-placeholder-count="2">
+          <button type="button" role="radio" aria-checked="{{pk.checked}}" onClick="{{pk.pick}}" style="min-height: 56px; box-sizing: border-box; border-radius: 16px; border: {{pk.border}}; background: #161C22; color: {{pk.color}}; font-size: 16px; font-weight: 600; cursor: pointer;">{{pk.label}}</button>
+        </sc-for>
+      </div>
+      <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">{{perkHelp}}</span>
+    </fieldset>
+
+    <div style="flex: 1;"></div>
+
+    <button type="button" style="min-height: 56px; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; cursor: pointer;">Accept event</button>
+    <button type="button" style="min-height: 56px; border: 1px solid #384048; border-radius: 16px; background: transparent; color: #F3F5F6; font-size: 16px; font-weight: 600; cursor: pointer;">Decline</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { perk: 'Double punch' };
+  }
+  renderVals() {
+    const cur = this.state.perk;
+    return {
+      perks: ['None', 'Double punch'].map((l) => {
+        const on = cur === l;
+        const pinkish = l === 'Double punch';
+        return { label: l, checked: on ? 'true' : 'false', border: on ? '2px solid ' + (pinkish ? '#FF7ABF' : '#F3F5F6') : '1px solid #384048', color: pinkish ? '#FF7ABF' : '#F3F5F6', pick: () => this.setState({ perk: l }) };
+      }),
+      perkHelp: cur === 'Double punch' ? 'Each drink ordered at the event adds 2 punches to the Grove card.' : 'Drinks at the event add punches as usual.'
+    };
+  }
+}
+</script>
+</body>
+</html>

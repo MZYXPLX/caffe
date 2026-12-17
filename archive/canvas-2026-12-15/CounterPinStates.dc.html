@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Enter PIN, every state</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input{font:inherit;color:inherit}</style>
+</helmet>
+<div style="width: 2190px; height: 1052px; box-sizing: border-box; padding: 40px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px;">
+  <div style="display: flex; flex-direction: column; gap: 6px;">
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Enter PIN, every state</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">Dots fill as digits are typed. The pad stays in the same place, dimmed and disabled while blocked.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(5, 390px); gap: 40px; align-items: start;">
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">1 Empty</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="CounterPin" state="empty" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">2 Two digits entered</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="CounterPin" state="two" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">3 Wrong PIN</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="CounterPin" state="wrong" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">4 Blocked for 5 minutes</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="CounterPin" state="blocked" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">5 No PIN set</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="CounterPin" state="noPin" hint-size="390px,844px"></dc-import></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2190,"height":1052}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

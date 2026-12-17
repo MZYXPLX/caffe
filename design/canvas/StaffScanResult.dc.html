@@ -9,7 +9,7 @@
 <x-dc>
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
-<style>body{margin:0}button{font:inherit;color:inherit}</style>
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
 </helmet>
 <div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column;">
   <div style="box-sizing: border-box; height: 100px; padding: 44px 8px 0 20px; background: #962D4F; display: flex; align-items: center; justify-content: space-between;">
@@ -50,7 +50,7 @@
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
         </button>
       </div>
-      <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">{{preview}} <span style="color: #DAF77F;">{{xpLine}}</span></span>
+      <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">{{preview}} <span style="color: #74E4DF;">{{xpLine}}</span></span>
     </section>
 
     <div style="flex: 1;"></div>
@@ -67,7 +67,7 @@
     </sc-if>
     <sc-if value="{{rewardOk}}" hint-placeholder-val="{{false}}">
       <a href="StaffScanner.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">Redeem free drink</a>
-      <a href="StaffUndo.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">{{addLabel}} instead</a>
+      <a href="StaffUndo.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;"><span>{{addLabel}} instead</span></a>
     </sc-if>
   </div>
 </div>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leaderboard, challenges</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div style="box-sizing: border-box; padding: 44px 20px 0; display: flex; flex-direction: column; gap: 16px;">
+    <header style="height: 48px; display: flex; align-items: center; justify-content: space-between; margin-right: -12px;">
+      <span style="font-size: 18px; line-height: 24px;">Leaderboard</span>
+      <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+      </a>
+    </header>
+    <dc-import name="LeaderboardSwitch" active="challenges" hint-size="350px,48px"></dc-import>
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Challenges</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">October season · 1 of 3 complete · 80 XP earned</p>
+    </div>
+    <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;">
+      <sc-for list="{{challenges}}" as="c" hint-placeholder-count="3">
+        <li>
+          <a href="ChallengeDetail.dc.html" style="padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #161C22; border: 1px solid {{c.border}}; border-radius: 24px; color: #F3F5F6; text-decoration: none;">
+            <span style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;">
+              <span style="font-size: 16px; line-height: 24px; font-weight: 600;">{{c.title}}</span>
+              <span style="flex-shrink: 0; padding: 2px 8px; border-radius: 10px; border: 1px solid #DAF77F; background: {{c.xpBg}}; color: {{c.xpColor}}; font-size: 13px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">{{c.xp}}</span>
+            </span>
+            <span role="img" aria-label="{{c.progressLabel}}" style="display: block; height: 8px; border-radius: 4px; background: #242C31; overflow: hidden;"><span style="display: block; width: {{c.pct}}%; height: 100%; border-radius: 4px; background: #DAF77F;"></span></span>
+            <span style="display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;"><span>{{c.progress}}</span><span>{{c.due}}</span></span>
+          </a>
+        </li>
+      </sc-for>
+    </ul>
+    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Cafés that count toward a challenge show in lime on the map.</p>
+  </div>
+  <div style="position: absolute; left: 0; bottom: 0;">
+    <dc-import name="TabBar" active="club" hint-size="390px,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const open = { border: '#384048', xpBg: 'transparent', xpColor: '#DAF77F' };
+    const done = { border: '#DAF77F', xpBg: '#DAF77F', xpColor: '#090C10' };
+    return {
+      challenges: [
+        { title: 'Visit cafés in 5 neighbourhoods this month', xp: '+150 XP', pct: 60, progress: '3 of 5 neighbourhoods', progressLabel: '3 of 5 neighbourhoods', due: 'Ends 31 Oct', ...open },
+        { title: 'Try 3 partner cafés you have not visited', xp: '+100 XP', pct: 33, progress: '1 of 3 cafés', progressLabel: '1 of 3 cafés', due: 'Ends 31 Oct', ...open },
+        { title: 'Check in before 9 am 4 times', xp: '+80 XP added', pct: 100, progress: 'Complete · 4 of 4', progressLabel: 'Complete, 4 of 4', due: 'Done 24 Oct', ...done }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

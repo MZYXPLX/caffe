@@ -11,7 +11,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
 </helmet>
-<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+<div style="isolation: isolate; position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div aria-hidden="true" style="position: absolute; left: 0; top: 0; z-index: -1;"><dc-import name="BlockTop" hint-size="390px,220px"></dc-import></div>
   <div style="box-sizing: border-box; padding: 44px 20px 0; display: flex; flex-direction: column; gap: 16px;">
     <header style="height: 48px; display: flex; align-items: center; justify-content: space-between; margin-right: -12px;">
       <span style="font-size: 18px; line-height: 24px;">Leaderboard</span>
@@ -30,15 +31,15 @@
           <a href="ChallengeDetail.dc.html" style="padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #161C22; border: 1px solid {{c.border}}; border-radius: 24px; color: #F3F5F6; text-decoration: none;">
             <span style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;">
               <span style="font-size: 16px; line-height: 24px; font-weight: 600;">{{c.title}}</span>
-              <span style="flex-shrink: 0; padding: 2px 8px; border-radius: 10px; border: 1px solid #DAF77F; background: {{c.xpBg}}; color: {{c.xpColor}}; font-size: 13px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">{{c.xp}}</span>
+              <span style="flex-shrink: 0; padding: 2px 8px; border-radius: 10px; border: 1px solid #74E4DF; background: {{c.xpBg}}; color: {{c.xpColor}}; font-size: 13px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">{{c.xp}}</span>
             </span>
-            <span role="img" aria-label="{{c.progressLabel}}" style="display: block; height: 8px; border-radius: 4px; background: #242C31; overflow: hidden;"><span style="display: block; width: {{c.pct}}%; height: 100%; border-radius: 4px; background: #DAF77F;"></span></span>
+            <span role="img" aria-label="{{c.progressLabel}}" style="display: block; height: 8px; border-radius: 4px; background: #242C31; overflow: hidden;"><span style="display: block; width: {{c.pct}}%; height: 100%; border-radius: 4px; background: #74E4DF;"></span></span>
             <span style="display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;"><span>{{c.progress}}</span><span>{{c.due}}</span></span>
           </a>
         </li>
       </sc-for>
     </ul>
-    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Cafés that count toward a challenge show in lime on the map.</p>
+    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Cafés that count toward a challenge have a small diamond on the map.</p>
   </div>
   <div style="position: absolute; left: 0; bottom: 0;">
     <dc-import name="TabBar" active="club" hint-size="390px,84px"></dc-import>
@@ -48,8 +49,8 @@
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    const open = { border: '#384048', xpBg: 'transparent', xpColor: '#DAF77F' };
-    const done = { border: '#DAF77F', xpBg: '#DAF77F', xpColor: '#090C10' };
+    const open = { border: '#384048', xpBg: 'transparent', xpColor: '#74E4DF' };
+    const done = { border: '#74E4DF', xpBg: '#74E4DF', xpColor: '#090C10' };
     return {
       challenges: [
         { title: 'Visit cafés in 5 neighbourhoods this month', xp: '+150 XP', pct: 60, progress: '3 of 5 neighbourhoods', progressLabel: '3 of 5 neighbourhoods', due: 'Ends 31 Oct', ...open },

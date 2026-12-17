@@ -1,6 +1,6 @@
 # Commotion
 
-The app was called Caffe until 16 Dec 2026 (D1). The repo, app ids, Supabase project, internal keys and the design canvases still carry the old name on purpose; anything a person reads says Commotion.
+The app was called Caffe until 16 Dec 2026 (D1). The repo, app ids, Supabase project, internal keys and the design sheet still carry the old name on purpose; anything a person reads says Commotion.
 
 This is the brief for every Claude Code session on this project, whoever is running it. Read it, then read `docs/STATUS.md` before doing anything else. Everything a session needs is in this repo; nothing depends on one person's machine or account.
 
@@ -15,13 +15,16 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `docs/SESSIONS.md` | One entry per working session, newest first. |
 | `docs/ACCOUNTS.md` | Step-by-step set-up of the owner's accounts: Meta (WhatsApp), Google Play and Apple. No secrets go in it. |
 | `spec/index.html` | The build spec: screen mockups, flows, rules, data model, API, plan. Open it in a browser. |
-| `design/canvas/` | A snapshot of the "Caffe app design" canvas from Claude Design: the source of truth for how screens look. |
-| `design/prompts/` | Prompts sent to Claude Design, kept so the canvas can be rebuilt or extended. |
+| `design/BOARDS.md` | Every board on the approved design sheet by number (D64): its file, when it shows, what each tap does, its rules and odd cases, and whether it is safe to build. Find a screen here first. |
+| `design/canvas/` | The boards themselves, from the "Caffe map directions" canvas: the source of truth for layout, copy and colour. `<Name>.dc.html` is the screen, `Doc<Name>.dc.html` its note. |
+| `design/images/` | A picture of every board. |
+| `design/source/` | The drawing code for the café icons (`cafes.js`) and the streets (`gen.js`), and the data behind `BOARDS.md`. |
+| `design/prompts/` | Prompts sent to Claude Design for the old canvas, kept for history. |
 | `archive/` | Superseded material. Do not build from it. |
 
-When the design canvas and this file disagree on how something looks, the canvas wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner.
+When the design sheet and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where a board says Caffe, the app says Commotion (D1).
 
-Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the canvas is at https://claude.ai/artifact/B4hXrP5aoYevBfoXSZATru. A promo video project lives only on the owner's machine and is not part of this repo.
+Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1797487909-6dd6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
 
 ## The product
 
@@ -40,7 +43,7 @@ Commotion is a mobile app for café culture in Lahore, Pakistan. It is English o
    - Monthly seasons, city by city.
 4. **Communities and events.**
    - Book circles, run crews, game nights and similar groups each have a community page, like cafés do.
-   - Communities hold events at partner cafés. With the Events filter on, the community's mark floats above the host café's hut on the map while an event is on or coming up (D62).
+   - Communities hold events at partner cafés. When an event is on tonight, the community's mark always shows over the host café on the map; events later this week show only with the Events filter on (D67).
    - Communities are a main reason people install the app. Treat them as core Phase 1, not an add-on.
 
 Punches and XP come from the same visit but are separate currencies. Never merge them in code, copy or colour.
@@ -138,7 +141,7 @@ Every change to punches, rewards, XP or attendance runs in one database transact
 | Part | Choice |
 |---|---|
 | App | React Native with Expo, TypeScript. Customer and staff modes in one app. |
-| Map | React Native Skia drawing an isometric scene from real coordinates. Huts and labels are custom drawing, not map tiles. |
+| Map | React Native Skia drawing an isometric night scene. Streets, café icons and labels are custom drawing, not map tiles. |
 | Backend | Supabase: Postgres with PostGIS, auth, storage. Server logic in Postgres functions and edge functions. |
 | SMS | WhatsApp Business API first for sign-in codes and counter invite links, with a Pakistani SMS gateway as fallback (D20). Specific providers are chosen in M2. |
 | Push | Expo notifications. |
@@ -151,7 +154,7 @@ Expo changes between SDK versions. Before using an Expo, EAS or React Native API
 ### Data model
 
 - `users`, `devices` (TOTP secret, push token)
-- `brands` (card slots, reward text, max drinks per scan), `cafes` (location, area, hours, photos), `cafe_staff` (role `owner` or `barista`, display name, hashed 4-digit PIN kept server-side, optional link to the person's own account)
+- `brands` (card slots, reward text, max drinks per scan), `cafes` (location, area, hours, photos, icon building and colour), `cafe_staff` (role `owner` or `barista`, display name, hashed 4-digit PIN kept server-side, optional link to the person's own account)
 - `visits`: the verified event, unique on `(user_id, code_window)`; has `event_id`; drinks may be 0 only with an event
 - Append-only ledgers:
   - `punch_ledger`, with cached totals in `cards`;
@@ -163,7 +166,7 @@ Expo changes between SDK versions. Before using an Expo, EAS or React Native API
 
 ## Design rules
 
-The app is dark only in Phase 1: an isometric night map where each café is a glowing glass hut.
+The app is dark only in Phase 1: an isometric night map of quiet streets, where each café is a small lit building in its own colour (D64, D65). Every value below comes from page 2 of the design sheet.
 
 ### Colour tokens
 
@@ -172,34 +175,40 @@ The app is dark only in Phase 1: an isometric night map where each café is a gl
 | bg | `#090C10` | Screens and the map |
 | surface | `#161C22` | Cards, sheets, tab bar |
 | surface-inner | `#242C31` | Boxes inside cards, inputs |
-| line | `#384048` | Map grid, dividers, input edges |
-| text | `#F3F5F6` | Main text |
+| line | `#384048` | Edges and dividers |
+| text | `#F3F5F6` | Main text, icons, a chosen chip |
 | text-muted | `#8B96A0` | Secondary text |
 | pink | `#FF7ABF` | Punch cards, rewards and the check-in pass timer. Nothing else. |
-| cyan | `#74E4DF` | Cafés, ratings, ranks, reviews. Nothing else. |
-| lime | `#DAF77F` | XP, leaderboard, challenges. Nothing else. |
+| white | `#DDE3E7` | Cafés, ratings, ranks, reviews. Nothing else. |
+| cyan | `#74E4DF` | XP, leaderboard, challenges. Nothing else. |
 | action | `#962D4F` | Burgundy. The one primary button on a screen (white text) and the staff mode band |
-| caution | `#F2B66D` | Closing soon, reward expiring |
-| danger | `#FF8F8F` | Errors and destructive actions |
+| caution | `#F2B66D` | Closing soon, reward ending, waiting on someone |
+| danger | `#FF8F8F` | Errors, and buttons that delete or cancel |
 | open | `#61B8B2` on `#29342D` | The "Open" chip |
 
-### Map huts
-Pink means you hold a card there, lime means the café counts toward an active challenge, cyan means everything else.
+Lime is gone (D66). Building paints, used only on a café's building and never for a meaning, a button or text: brick `#C4583F`, mustard `#C2A038`, olive `#8C9452`, bottle `#3E8060`, denim `#5A7DB5`, cream `#DCCFB4`.
+
+### Café icons (D65)
+- Eight buildings: corner shop, kiosk, cottage, pavement café, garden café, roof terrace, round café, coffee van. Each comes in the six paints. Every café has a building and a colour from the day it is added; the Commotion team picks them, and the owner can change both later (14.8, waits for the owner).
+- **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, cyan where the café counts toward an active challenge, white for every other café.
+- Closed dims the whole café and turns its lights off. What is going on (a reward waiting, for example) is drawn into the scene, never stuck on as a badge.
+- The same icon is used on the map, in lists, on cards and in headers, at any size.
 
 ### Punch cards
 - Each slot is a coffee cup (D53): full and grey (`text-muted` outline, coffee `#5C6670`, steam at card size) until punched, empty and pink once punched. The next cup to fill is drawn in `text` white with a 2px ring at card size. Slots never name a drink.
 - Under every customer card a pink line says how close the reward is: "2 more for your reward", or "Reward ready" when full.
-- Components on the canvas: `PunchCups` (card size) and `MiniPunchRow` (14px cups).
+- Components: `PunchCups` (card size) and `MiniPunchRow` (14px cups).
 
 ### Communities
 - No new accent colour. A community is shown by its own mark inside a 2px white (`text`) ring on `bg`.
-- On the map, with the Events filter on (D62), the mark floats above the host café's hut: full brightness when the event is today, 50% when it is later this week.
+- On the map, the mark floats above the host café. An event tonight always shows its mark at full strength, also over cafés that are not in focus; an event later this week shows only with the Events filter on, at 50% (D67).
 - Until a community supplies its mark, show its initials in Lora inside the ring.
 
 ### Type
-- **Lora 500** for headings: screen headline 34/40, café name 30/36, section title 20/26.
+- **Lora 500** for names and headings: screen headline 34/40, café name 30/36, codes and big numbers 24/30, section title 20/26.
 - **Atkinson Hyperlegible Next** for everything else: body 16/24, small 14/20, labels 13/18.
-- **Extra sizes from the design canvas:** top bar title 18/24, codes and profile initials 24, stepper numbers 22/28, map café labels 13/18 (the staff scan result stepper is Lora 34/40), tab labels 12.
+- **Extra sizes:** top bar title 18/24, stepper numbers 22/28, map café names 13/18 (they never shrink with distance), tab labels 12/16 (the staff scan result stepper is Lora 34/40).
+- Two weights only, 400 and 600; Lora is always 500. Never all capitals or spaced out letters. Every size grows with the phone's text setting, up to 200%.
 - Use tabular figures for numbers in columns, codes and timers.
 
 ### Shape and space
@@ -211,15 +220,15 @@ Pink means you hold a card there, lime means the café counts toward an active c
 
 ### Navigation
 - **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
-- **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, all huts 96px, nearest at the front. Only the front café is in focus (dashed ring, filled label), with its details in a card above the tab bar; the others sit at 50%. The map shows cafés only: no route, no "You are here" dot. The screen has no headline, so the map gets the room. Swiping up at the nearest café stretches the map and shows a hint, "Swipe down for cafés further away", until the map moves on. With location off, the best ranked café sits at the front and the rest follow in rank order, with names only. The board works at 360px wide with three columns of cafés in place of four.
+- **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, 96px between rows, every café icon 96px, nearest at the front. Cafés step across four columns (three at 360px wide) so names never sit on each other. Only the front café is in focus (dashed ring, filled label), with its details and its place in the order in a card above the tab bar; the others sit at 50%. Quiet night streets run around the cafés, always darker and lower than any café (D68). There is no route, no "You are here" dot, no street names and no headline. Swiping up at the nearest café stretches the map and shows a hint, "Swipe down for cafés further away", until the map moves on. With location off, the best ranked café sits at the front and the rest follow in rank order, with names only. Board 5.12 has the rules, 5.13 the drawing layers. Keep the layers separate: cars and people come later, between the streets and the buildings.
 - **Explore filters:** Open now, My cards, Events. Cafés a filter leaves out are not on the map at all; the rest close up in the same order.
 - **Leaderboard switch:** People, Communities, Challenges.
 - **Staff mode** has no tab bar and a burgundy band showing "Staff mode" and the café name.
 - **The café sheet:** tapping the café in focus, or its card, raises the sheet to a short peek, about 40% of the screen, with the map still visible above it and the café clear of the sheet. Swiping up opens the full café page; swiping the card up goes straight there.
 
 ### Motion (D56)
-The Motion board on the canvas lists every interaction with its token, interruption, haptic and reduced-motion version.
-- **Principles:** follow the finger one to one; everything can be interrupted; springs carry the flick speed; a press shows within one frame; hut, sheet and full page are one surface; calm, little overshoot, one main thing moving at a time; only position, scale and opacity animate; 60 fps on a mid-range Android phone, never below 30.
+Board 19.1 lists every interaction with its token, interruption, haptic and reduced-motion version.
+- **Principles:** follow the finger one to one; everything can be interrupted; springs carry the flick speed; a press shows within one frame; café, sheet and full page are one surface; calm, little overshoot, one main thing moving at a time; only position, scale and opacity animate; 60 fps on a mid-range Android phone, never below 30.
 - **Durations:** fast 120 ms, standard 240 ms, slow 400 ms, stagger 80 ms.
 - **Easing:** out `cubic-bezier(0.2, 0, 0, 1)` for arriving, in-out `(0.4, 0, 0.2, 1)` for moving, in `(0.4, 0, 1, 1)` for leaving, linear for time only (the pass timer).
 - **Springs (response, damping ratio):** sheet 0.38 s, 0.9; camera 0.5 s, 1; page 0.36 s, 1; snap (small controls) 0.26 s, 0.92.
@@ -228,7 +237,7 @@ The Motion board on the canvas lists every interaction with its token, interrupt
 - **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm), warning (refused scan, wrong code, expired pass). None on scrolling, swiping, panning or ordinary taps.
 - **Reduced motion:** cuts and 120 ms fades only; the map cuts from café to café; the pass timer still runs.
 - **Never:** confetti, parallax, scroll-triggered animation, cursor effects, or a new accent colour for motion. Staff mode is faster and plainer: no stagger, no overshoot.
-- **Accessibility:** every hut has a spoken label, for example "Grove Coffee, your card, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.
+- **Accessibility:** every café has a spoken label, for example "Grove Coffee, your card, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.
 
 ### Copy
 - **Words:** café, punch card, punches, reward, check in, XP, challenge, season, leaderboard, community, event, going, organiser. Never "points" or "club" in app copy; a community's own name stays as written.
@@ -236,7 +245,7 @@ The Motion board on the canvas lists every interaction with its token, interrupt
 - **Formats:** +92 300 1234567, Rs 650, 31 Oct, "Open until 6 pm", "4 min walk".
 
 ### Never
-- No purple gradients, and no gradients at all except the soft halo under huts.
+- No purple gradients, and no gradients at all except the soft light on the ground under a café.
 - No pill-shaped buttons.
 - No emoji, em dashes or exclamation marks.
 - No fake reviews, testimonials or metrics presented as real.
@@ -251,13 +260,15 @@ Text contrast is at least 4.5:1. Every screen must work at 360px wide and with t
 
 Sixteen milestones, about 25 weeks for one developer: setup, design system in code, accounts and cafés, loyalty backend, staff mode, customer loyalty, pilot, explore map, reviews and ranking, communities and events, leaderboard and challenges, home and profile, admin and trust, hardening, launch, stabilise. The full list with exit checks and progress is in `docs/MILESTONES.md`. A milestone is done only when its exit check passes.
 
+**New design build (D64, D70).** On 17 Dec 2026 the owner approved a redesign of the whole app. Every screen is judged against the new sheet, and no screen built before it counts as done; working server code, the data layer and any code that fits are kept. The order is N1 to N10 in `docs/MILESTONES.md`. Boards marked "wait" in `design/BOARDS.md` are not built until the owner has reviewed them.
+
 **Screens first (D51).** After the loyalty backend, every remaining screen is built in the real app with invented data (S0 to S5 in `docs/MILESTONES.md`) and checked by the owner on their phone through preview updates (D52), before its server work and before costly integrations (WhatsApp and SMS for real numbers, push, invite links, monitoring). Screens read data through the app's data layer, so connecting them later swaps the source, not the screen. Invented data appears only in dev and staging builds, never in production. Server work already built stays connected.
 
 **Phase 1 is complete** four weeks after launch, when all five of these hold:
 - crash-free sessions above 99.5%;
 - median scan-to-done under 5 seconds;
 - no open critical bugs;
-- every screen in the design canvas and the build spec is built;
+- every screen on the design sheet and in the build spec is built;
 - 8 or more communities each run at least one event a month.
 
 ## Decisions
@@ -266,13 +277,13 @@ Product decisions live in `docs/DECISIONS.md`. Anything marked "default" there i
 
 ## Working with the project owner
 
-- The owner plans in Claude Design. Ideas and discussion come first; write a prompt or build only when asked.
+- The owner plans on the design sheet. Ideas and discussion come first; write a prompt or build only when asked.
 - Their style rules (the "Never" list above) apply to every screen, page and piece of copy.
 - All example cafés, communities and people in designs are invented. Never attach made-up ratings to real Lahore businesses, and never commit real customer or café data to this repo.
 
 ## Keeping this repo current
 
-Several sessions and people work from this repo, so the record has to stay true. Work is run by a project manager (PM) session that runs one worker session at a time, steers it step by step (checking each reply before the next step), then verifies the result and merges it (D46). Any fresh session must be able to pick up from the repo alone.
+Several sessions and people work from this repo, so the record has to stay true. Work is run by a project manager (PM) session that runs worker sessions, steers them step by step, then verifies each result and merges it (D46). For the new design build the owner allowed several workers at once (D69): each has its own page group, branch, worktree and pull request, and the PM names one owner for any file two of them need. Any fresh session must be able to pick up from the repo alone.
 
 ### Worker sessions
 
@@ -293,6 +304,6 @@ Several sessions and people work from this repo, so the record has to stay true.
 - **A milestone exit check passes:** tick it in `docs/MILESTONES.md` with the date.
 
 ### Anyone
-- **The canvas changes:** re-export its `project/` files into `design/canvas/` and note the canvas version in `design/README.md`. Then compare the canvas with the design rules here (colours and their meanings, borders, type sizes, spacing, navigation) and update the rules in the same commit before the next task starts.
+- **The design sheet changes:** copy its changed `project/` files into `design/canvas/` and its data into `design/source/`, run `node design/source/boards.mjs`, refresh `design/images/`, and note the version in `design/README.md`. Then compare the sheet with the design rules here and update the rules in the same commit before the next task starts.
 - **A rule changes:** change it here and in `spec/index.html` in the same commit, so they never disagree.
 - Move anything superseded into `archive/` with a line in `archive/README.md`; do not delete history.

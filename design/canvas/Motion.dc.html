@@ -52,7 +52,7 @@ body{margin:0;background:#090C10}
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 6px;">
           <span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">5</span>
           <span style="font-size: 16px; line-height: 24px; font-weight: 600;">One surface</span>
-          <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Hut, sheet and full café page are one surface that grows.</span>
+          <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Café, sheet and full café page are one surface that grows.</span>
         </div>
         <div style="padding: 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 6px;">
           <span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">6</span>
@@ -175,7 +175,7 @@ body{margin:0;background:#090C10}
         <table class="mt" aria-label="Taps">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
-          <tr><th scope="row">Press</th><td>Finger down on a button, chip, row, card or hut</td><td>Scale 1 to 0.97 and opacity 1 to 0.88, within one frame</td><td>press</td><td>Moving 8px cancels the press and it springs back</td><td>None</td><td>Opacity only, no scale</td></tr>
+          <tr><th scope="row">Press</th><td>Finger down on a button, chip, row, card or café</td><td>Scale 1 to 0.97 and opacity 1 to 0.88, within one frame</td><td>press</td><td>Moving 8px cancels the press and it springs back</td><td>None</td><td>Opacity only, no scale</td></tr>
           <tr><th scope="row">Release</th><td>Finger up</td><td>Back to 1, then the action starts</td><td>fast, out</td><td>Not interruptible, it is 120 ms</td><td>None</td><td>Same</td></tr>
           </tbody>
         </table>
@@ -323,11 +323,11 @@ body{margin:0;background:#090C10}
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Limits for mid-range phones</h3>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>Only position, scale and opacity animate, so the phone can move layers without redrawing them.</li><li>Gestures and springs run on the UI thread, never waiting for data or the network.</li><li>60 frames a second on a mid-range Android phone, never below 30. When frames drop, glows and far huts go first, never the thing under the finger.</li><li>At most one large movement at a time: the sheet or the map camera.</li><li>Rows removed: fade, then the rows below slide. Never animate height.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>Only position, scale and opacity animate, so the phone can move layers without redrawing them.</li><li>Gestures and springs run on the UI thread, never waiting for data or the network.</li><li>60 frames a second on a mid-range Android phone, never below 30. When frames drop, far cafés go first, never the thing under the finger.</li><li>At most one large movement at a time: the sheet or the map camera.</li><li>Rows removed: fade, then the rows below slide. Never animate height.</li></ul>
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Rules</h3>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>No new accent colour for motion. Pink, cyan and lime keep their meanings while moving.</li><li>No confetti, parallax, scroll-triggered animation or cursor effects.</li><li>Every hut has a spoken label, for example "Grove Coffee, your card, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.</li><li>Nothing loops forever except the loading pulse, and that stops when the content arrives.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li>No new accent colour for motion. Pink, white and cyan keep their meanings while moving.</li><li>No confetti, parallax, scroll-triggered animation or cursor effects.</li><li>Every café has a spoken label, for example "Grove Coffee, your card, 4 min walk, open until 6 pm". The map offers Next café and Previous café actions.</li><li>Nothing loops forever except the loading pulse, and that stops when the content arrives.</li></ul>
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">What changed</h3>

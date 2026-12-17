@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Counter, set up this phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column;">
+  <div style="height: 44px;"></div>
+  <div style="height: 56px; padding: 0 20px 0 8px; display: flex; align-items: center; gap: 4px;">
+    <a href="ProfileOwner.dc.html" aria-label="Back" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+    </a>
+    <span style="font-size: 18px; line-height: 24px; font-weight: 600;">Counter phone</span>
+  </div>
+
+  <div style="flex: 1; box-sizing: border-box; padding: 16px 20px 32px; display: flex; flex-direction: column; gap: 20px;">
+    <span aria-hidden="true" style="width: 72px; height: 72px; border-radius: 24px; background: #161C22; border: 1px solid #384048; display: flex; align-items: center; justify-content: center;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"></path></svg></span>
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Set up as the counter for Grove Coffee</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">Baristas at Grove Coffee will tap their name and enter their PIN on this phone. You will be signed out here, so owner actions stay on your own phone.</p>
+    <div style="flex: 1;"></div>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <a href="CounterNames.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">Continue</a>
+      <a href="ProfileOwner.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Back</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

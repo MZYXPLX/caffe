@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div style="box-sizing: border-box; padding: 44px 20px 0; display: flex; flex-direction: column; gap: 16px;">
+    <header style="height: 48px; margin: 0 -12px; display: flex; align-items: center; justify-content: space-between;">
+      <a href="Home.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      </a>
+      <button type="button" style="min-height: 48px; padding: 0 12px; border: 0; background: transparent; font-size: 14px; font-weight: 600;">Mark all as read</button>
+    </header>
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Notifications</h1>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <section style="display: flex; flex-direction: column; gap: 6px;">
+        <h2 style="margin: 0 0 4px; font-size: 13px; line-height: 18px; color: #8B96A0; font-weight: 600;">{{g.label}}</h2>
+        <sc-for list="{{g.items}}" as="n" hint-placeholder-count="2">
+          <a href="{{n.href}}" style="padding: 14px; display: flex; gap: 12px; align-items: flex-start; border-radius: 16px; background: {{n.bg}}; border: 1px solid #384048; color: #F3F5F6; text-decoration: none;">
+            <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; background: #242C31; display: flex; align-items: center; justify-content: center;" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{n.color}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="{{n.icon}}"></path></svg>
+            </span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
+              <span style="font-size: 14px; line-height: 20px; font-weight: 600;">{{n.title}}</span>
+              <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">{{n.body}}</span>
+              <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">{{n.when}}</span>
+            </span>
+            <sc-if value="{{n.unread}}" hint-placeholder-val="{{true}}">
+              <span style="width: 8px; height: 8px; margin-top: 6px; flex-shrink: 0; border-radius: 50%; background: #F3F5F6;" aria-label="Unread"></span>
+            </sc-if>
+          </a>
+        </sc-for>
+      </section>
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 0; bottom: 0;">
+    <dc-import name="TabBar" active="home" hint-size="390px,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const punch = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
+    const sparkle = 'M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z';
+    const target = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z';
+    const clock = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2';
+    const unreadBg = '#161C22';
+    const readBg = 'transparent';
+    return {
+      groups: [
+        { label: 'Today', items: [
+          { title: '2 punches added at Grove Coffee', body: 'Your card is full. A standard drink is ready.', when: '8:14 pm', icon: punch, color: '#FF7ABF', unread: true, bg: unreadBg, href: 'CheckInSuccess.dc.html' },
+          { title: 'Reward ready at Grove Coffee', body: '1 standard drink. Redeem at the counter.', when: '8:14 pm', icon: sparkle, color: '#FF7ABF', unread: true, bg: unreadBg, href: 'RewardReady.dc.html' },
+          { title: 'October season ends in 2 days', body: 'You are 30 XP behind #46. 4 coffees at partner cafés would move you up.', when: '9:00 am', icon: clock, color: '#DAF77F', unread: false, bg: readBg, href: 'Club.dc.html' }
+        ] },
+        { label: 'This week', items: [
+          { title: 'Challenge complete', body: 'Check in before 9 am 4 times. +80 XP added.', when: '24 Oct', icon: target, color: '#DAF77F', unread: false, bg: readBg, href: 'Challenges.dc.html' },
+          { title: 'Reward ready at Lantern', body: '1 standard drink is waiting for you.', when: '23 Oct', icon: sparkle, color: '#FF7ABF', unread: false, bg: readBg, href: 'Wallet.dc.html' }
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

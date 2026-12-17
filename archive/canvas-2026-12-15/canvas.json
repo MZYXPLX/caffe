@@ -1,0 +1,1243 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "CafePage.dc.html": {
+   "h": 1760,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "4e Full café page",
+   "w": 390,
+   "x": 1880,
+   "y": 7020
+  },
+  "CafeSheet.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "4a Café sheet: open",
+   "w": 390,
+   "x": 0,
+   "y": 7020
+  },
+  "CafeSheetClosed.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "4c Café sheet: closed",
+   "w": 390,
+   "x": 940,
+   "y": 7020
+  },
+  "CafeSheetClosingSoon.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "4b Café sheet: closing soon",
+   "w": 390,
+   "x": 470,
+   "y": 7020
+  },
+  "CafeSheetHere.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "4f Café sheet: you're here",
+   "w": 390,
+   "x": 2350,
+   "y": 7020
+  },
+  "CafeSheetNew.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "4d Café sheet: new café",
+   "w": 390,
+   "x": 1410,
+   "y": 7020
+  },
+  "CardDetail.dc.html": {
+   "h": 1240,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "8b Card detail",
+   "w": 390,
+   "x": 470,
+   "y": 12060
+  },
+  "ChallengeDetail.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "9c Challenge detail",
+   "w": 390,
+   "x": 940,
+   "y": 13680
+  },
+  "Challenges.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "9b Leaderboard: challenges",
+   "w": 390,
+   "x": 470,
+   "y": 13680
+  },
+  "CheckInEvent.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C5 Check in at an event: double punch and event XP",
+   "w": 390,
+   "x": 1830,
+   "y": 4800
+  },
+  "CheckInExpired.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "7c Check in: expired code",
+   "w": 390,
+   "x": 940,
+   "y": 10840
+  },
+  "CheckInPass.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "7a Check in: pass",
+   "w": 390,
+   "x": 0,
+   "y": 10840
+  },
+  "CheckInSuccess.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "7b Check in: success",
+   "w": 390,
+   "x": 470,
+   "y": 10840
+  },
+  "Club.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "9a Leaderboard: people",
+   "w": 390,
+   "x": 0,
+   "y": 13680
+  },
+  "Communities.dc.html": {
+   "h": 1100,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C2a Communities tab: this week, yours, discover",
+   "w": 390,
+   "x": 1410,
+   "y": 2880
+  },
+  "CommunitiesNew.dc.html": {
+   "h": 1100,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C2b Communities tab: new user, nothing joined",
+   "w": 390,
+   "x": 1880,
+   "y": 2880
+  },
+  "CommunityMark.dc.html": {
+   "h": 72,
+   "page": "system",
+   "title": "Community mark",
+   "w": 72,
+   "x": 1772,
+   "y": 2980
+  },
+  "CommunityPage.dc.html": {
+   "h": 1800,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C3a Community page: visitor, Join",
+   "w": 390,
+   "x": 2350,
+   "y": 2880
+  },
+  "CommunityPageJoined.dc.html": {
+   "h": 1800,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C3b Community page: joined, alerts on",
+   "w": 390,
+   "x": 2820,
+   "y": 2880
+  },
+  "CommunityPageOrganiser.dc.html": {
+   "h": 1800,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C10b Community page: organiser view",
+   "w": 390,
+   "x": 3710,
+   "y": 4800
+  },
+  "CommunityPageWelcome.dc.html": {
+   "h": 1800,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C9b Invite link: after the code, already joined",
+   "w": 390,
+   "x": 2770,
+   "y": 4800
+  },
+  "Components.dc.html": {
+   "h": 2640,
+   "page": "system",
+   "title": "Components",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "CounterNames.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "19a Counter: tap your name · the locked screen between shifts",
+   "w": 390,
+   "x": 470,
+   "y": 0
+  },
+  "CounterNamesEmpty.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "19a Counter: tap your name · no staff added yet",
+   "w": 390,
+   "x": 1410,
+   "y": 0
+  },
+  "CounterNamesIdle.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "19a Counter: tap your name · locked itself after 10 minutes idle",
+   "w": 390,
+   "x": 940,
+   "y": 0
+  },
+  "CounterOff.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "20a Counter: turn off counter mode · owner must sign in",
+   "w": 390,
+   "x": 5090,
+   "y": 0
+  },
+  "CounterOffConfirm.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "20a Counter: turn off · owner signed in, confirm",
+   "w": 390,
+   "x": 5560,
+   "y": 0
+  },
+  "CounterOffNotOwner.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "20a Counter: turn off · account is not an owner",
+   "w": 390,
+   "x": 6030,
+   "y": 0
+  },
+  "CounterPin.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "19b Counter: enter PIN · 56px keys, tap to try it",
+   "w": 390,
+   "x": 1880,
+   "y": 0
+  },
+  "CounterPinStates.dc.html": {
+   "h": 1052,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "19b Counter: enter PIN · every state, wrong PIN and 5-minute block",
+   "w": 2190,
+   "x": 2350,
+   "y": 0
+  },
+  "CounterSetup.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "18 Counter: set up this phone · owner's own phone, from Profile",
+   "w": 390,
+   "x": 0,
+   "y": 0
+  },
+  "CounterShiftEnded.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "19c Counter: shift ended · back to names, notice fades",
+   "w": 390,
+   "x": 4620,
+   "y": 0
+  },
+  "CounterTurnedOff.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "20b Counter: turned off elsewhere · by an owner or the Caffe team",
+   "w": 390,
+   "x": 6500,
+   "y": 0
+  },
+  "EventAction.dc.html": {
+   "h": 200,
+   "page": "system",
+   "title": "Event RSVP button",
+   "w": 350,
+   "x": 2354,
+   "y": 2980
+  },
+  "EventPage.dc.html": {
+   "h": 1040,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C4a Event page: October read at Juniper",
+   "w": 390,
+   "x": 0,
+   "y": 4800
+  },
+  "EventStates.dc.html": {
+   "h": 620,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C4b Event page: all seven RSVP button states",
+   "w": 1280,
+   "x": 470,
+   "y": 4800
+  },
+  "Explore.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "3a Explore: the map scrolls up, nearest café in focus",
+   "w": 390,
+   "x": 470,
+   "y": 1240
+  },
+  "ExploreEvents.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C1a Explore, Events on: Margin Notes tonight at Juniper. Only host cafés stay on the map",
+   "w": 390,
+   "x": 0,
+   "y": 2880
+  },
+  "ExploreEventsNone.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C1c Explore, Events on: no events this week",
+   "w": 390,
+   "x": 940,
+   "y": 2880
+  },
+  "ExploreEventsTwo.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C1b Explore, Events on: three events at Grove Coffee",
+   "w": 390,
+   "x": 470,
+   "y": 2880
+  },
+  "ExploreList.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "5a Explore: ranked list",
+   "w": 390,
+   "x": 0,
+   "y": 9160
+  },
+  "ExploreLocationOff.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "3e Explore: location off, best ranked café at the front",
+   "w": 390,
+   "x": 2350,
+   "y": 1240
+  },
+  "ExploreNarrow.dc.html": {
+   "h": 780,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "3f Explore at 360px wide: three columns",
+   "w": 360,
+   "x": 1410,
+   "y": 1240
+  },
+  "ExploreNothingOpen.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "3d Explore: Open now on, nothing open. Filtered-out cafés leave the map",
+   "w": 390,
+   "x": 1880,
+   "y": 1240
+  },
+  "ExploreSelected.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "3b Explore: Lantern brought to the front, reward ready. Tap it and the sheet rises to peek (4a)",
+   "w": 390,
+   "x": 940,
+   "y": 1240
+  },
+  "Home.dc.html": {
+   "h": 1260,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "2 Home",
+   "w": 390,
+   "x": 0,
+   "y": 1240
+  },
+  "HomeFirstDay.dc.html": {
+   "h": 1120,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "2b Home: first day",
+   "w": 390,
+   "x": 2820,
+   "y": 1240
+  },
+  "Hut.dc.html": {
+   "h": 118,
+   "page": "system",
+   "title": "Hut",
+   "w": 112,
+   "x": 0,
+   "y": 2980
+  },
+  "LeaderboardCommunities.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "9e Leaderboard: communities, ranked by attendance",
+   "w": 390,
+   "x": 1880,
+   "y": 13680
+  },
+  "LeaderboardSwitch.dc.html": {
+   "h": 48,
+   "page": "system",
+   "title": "Leaderboard switch",
+   "w": 350,
+   "x": 1924,
+   "y": 2980
+  },
+  "Main.dc.html": {
+   "h": 1680,
+   "page": "system",
+   "title": "Design tokens",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Map.dc.html": {
+   "h": 420,
+   "page": "system",
+   "title": "Map scene",
+   "w": 390,
+   "x": 982,
+   "y": 2980
+  },
+  "MapGuide.dc.html": {
+   "h": 2580,
+   "page": "map",
+   "title": "How the map behaves",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "MapKit.dc.html": {
+   "h": 2080,
+   "page": "system",
+   "title": "Map, punch card and pass components",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "MiniPunchRow.dc.html": {
+   "h": 120,
+   "page": "system",
+   "title": "Mini punch row",
+   "w": 240,
+   "x": 1452,
+   "y": 2980
+  },
+  "Motion.dc.html": {
+   "h": 7520,
+   "page": "system",
+   "title": "Motion",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  },
+  "Notifications.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "10 Notifications",
+   "w": 390,
+   "x": 0,
+   "y": 14900
+  },
+  "PastSeasons.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "9d Past seasons",
+   "w": 390,
+   "x": 1410,
+   "y": 13680
+  },
+  "Profile.dc.html": {
+   "h": 1400,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "11 Profile and settings",
+   "w": 390,
+   "x": 470,
+   "y": 14900
+  },
+  "ProfileOwner.dc.html": {
+   "h": 1560,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "11b Profile and settings · café owner, set up the counter",
+   "w": 390,
+   "x": 940,
+   "y": 14900
+  },
+  "ProposeEvent.dc.html": {
+   "h": 1840,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C10a Organiser: propose an event",
+   "w": 390,
+   "x": 3240,
+   "y": 4800
+  },
+  "PunchCups.dc.html": {
+   "h": 120,
+   "page": "system",
+   "title": "Punch card cups",
+   "w": 360,
+   "x": 2784,
+   "y": 2980
+  },
+  "QR.dc.html": {
+   "h": 240,
+   "page": "system",
+   "title": "QR code",
+   "w": 240,
+   "x": 662,
+   "y": 2980
+  },
+  "Redeem.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "8d Redeem",
+   "w": 390,
+   "x": 1410,
+   "y": 12060
+  },
+  "Reviews.dc.html": {
+   "h": 1300,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "6a All reviews",
+   "w": 390,
+   "x": 1410,
+   "y": 9160
+  },
+  "RewardReady.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "8c Reward ready",
+   "w": 390,
+   "x": 940,
+   "y": 12060
+  },
+  "SearchEmpty.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "5c Search: no results",
+   "w": 390,
+   "x": 940,
+   "y": 9160
+  },
+  "SearchResults.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "5b Search results",
+   "w": 390,
+   "x": 470,
+   "y": 9160
+  },
+  "SignInCode.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "1c Sign in: code",
+   "w": 390,
+   "x": 940,
+   "y": 0
+  },
+  "SignInCodeReady.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "1c Sign in: code · countdown over, new code ready",
+   "w": 390,
+   "x": 2350,
+   "y": 0
+  },
+  "SignInCodeTooSoon.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "1c Sign in: code · asked too soon, counting down",
+   "w": 390,
+   "x": 2820,
+   "y": 0
+  },
+  "SignInInvite.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "C9a Invite link: sign in to join Margin Notes",
+   "w": 390,
+   "x": 2300,
+   "y": 4800
+  },
+  "SignInLanding.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "1a Sign in: SMS landing",
+   "w": 390,
+   "x": 0,
+   "y": 0
+  },
+  "SignInPhone.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "1b Sign in: phone number",
+   "w": 390,
+   "x": 470,
+   "y": 0
+  },
+  "SignInPhoneTooSoon.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "1b Sign in: phone · asked too soon, counting down",
+   "w": 390,
+   "x": 1880,
+   "y": 0
+  },
+  "SignInWelcome.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "1d Sign in: welcome",
+   "w": 390,
+   "x": 1410,
+   "y": 0
+  },
+  "StaffAddCustomer.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "14 Staff: add customer",
+   "w": 390,
+   "x": 1410,
+   "y": 1432
+  },
+  "StaffAddResult.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "24 Staff: add customer result · added",
+   "w": 390,
+   "x": 5640,
+   "y": 2656
+  },
+  "StaffAddResults.dc.html": {
+   "h": 1052,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "24 Staff: add customer results · every case",
+   "w": 2190,
+   "x": 6110,
+   "y": 2656
+  },
+  "StaffEventRequest.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "17 Staff: event request from a community",
+   "w": 390,
+   "x": 4230,
+   "y": 1432
+  },
+  "StaffEventScan.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "16a Staff: scan during an event, on the list",
+   "w": 390,
+   "x": 2820,
+   "y": 1432
+  },
+  "StaffEventScanFull.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "16c Staff: event full, normal visit",
+   "w": 390,
+   "x": 3760,
+   "y": 1432
+  },
+  "StaffEventScanWalkin.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "16b Staff: scan during an event, walk-in",
+   "w": 390,
+   "x": 3290,
+   "y": 1432
+  },
+  "StaffRepeatScan.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "21c Staff: repeat scan · nothing added twice",
+   "w": 390,
+   "x": 2780,
+   "y": 2656
+  },
+  "StaffRewardProblems.dc.html": {
+   "h": 1052,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "23 Staff: reward problems · used or expired",
+   "w": 900,
+   "x": 4660,
+   "y": 2656
+  },
+  "StaffScanProblem.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "21b Staff: scan problem · one code that cannot be used",
+   "w": 390,
+   "x": 470,
+   "y": 2656
+  },
+  "StaffScanProblems.dc.html": {
+   "h": 1966,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "21b Staff: scan problems · every case, nothing added",
+   "w": 1760,
+   "x": 940,
+   "y": 2656
+  },
+  "StaffScanResult.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "13a Staff: scan result",
+   "w": 390,
+   "x": 470,
+   "y": 1432
+  },
+  "StaffScanReward.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "13b Staff: scan result, reward ready",
+   "w": 390,
+   "x": 940,
+   "y": 1432
+  },
+  "StaffScanner.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "12 Staff: scanner",
+   "w": 390,
+   "x": 0,
+   "y": 1432
+  },
+  "StaffScannerCameraOff.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "21a Staff: camera access off",
+   "w": 390,
+   "x": 0,
+   "y": 2656
+  },
+  "StaffUndo.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "15a Staff: undo last punch",
+   "w": 390,
+   "x": 1880,
+   "y": 1432
+  },
+  "StaffUndoConfirm.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "15b Staff: undo confirmation",
+   "w": 390,
+   "x": 2350,
+   "y": 1432
+  },
+  "StaffUndoRefused.dc.html": {
+   "h": 1052,
+   "is_interactive": true,
+   "page": "staff",
+   "title": "22 Staff: undo refused · why, in place of the undo button",
+   "w": 1330,
+   "x": 3250,
+   "y": 2656
+  },
+  "TabBar.dc.html": {
+   "h": 84,
+   "page": "system",
+   "title": "Tab bar",
+   "w": 390,
+   "x": 192,
+   "y": 2980
+  },
+  "Wallet.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "8a Wallet: all punch cards",
+   "w": 390,
+   "x": 0,
+   "y": 12060
+  },
+  "WriteReview.dc.html": {
+   "h": 1100,
+   "is_interactive": true,
+   "page": "customer",
+   "title": "6b Write a review",
+   "w": 390,
+   "x": 1880,
+   "y": 9160
+  },
+  "ExploreTest1.dc.html": {
+   "h": 844,
+   "page": "tests",
+   "title": "1 Map with a card carousel: the map fills the screen, café cards swipe sideways along the bottom",
+   "w": 390,
+   "x": 0,
+   "y": 0
+  },
+  "ExploreTest2.dc.html": {
+   "h": 844,
+   "page": "tests",
+   "title": "2 Full-screen café cards: one café per screen, swipe up for the next, map behind a button",
+   "w": 390,
+   "x": 470,
+   "y": 0
+  },
+  "ExploreTest3.dc.html": {
+   "h": 844,
+   "page": "tests",
+   "title": "3 A real street, from the side: shopfronts along a pavement, scroll sideways",
+   "w": 390,
+   "x": 940,
+   "y": 0
+  },
+  "ExploreTest4.dc.html": {
+   "h": 844,
+   "page": "tests",
+   "title": "4 Neighbourhood diorama: each area is a small isometric block, swipe for the next area",
+   "w": 390,
+   "x": 0,
+   "y": 1120
+  },
+  "ExploreTest5.dc.html": {
+   "h": 844,
+   "page": "tests",
+   "title": "5 Radar: you in the centre, cafés by direction and distance, the one ahead in focus",
+   "w": 390,
+   "x": 470,
+   "y": 1120
+  },
+  "ExploreTest6.dc.html": {
+   "h": 844,
+   "page": "tests",
+   "title": "6 List first, with a live mini-map: ranked rows, the strip above shows the row in focus",
+   "w": 390,
+   "x": 940,
+   "y": 1120
+  },
+  "ExploreTest7.dc.html": {
+   "h": 844,
+   "page": "tests",
+   "title": "7 Scroll up the map: only cafés, one per row, the front café in focus. Drag down to move up the map",
+   "w": 390,
+   "x": 1410,
+   "y": 0
+  },
+  "ExploreTest8.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "tests",
+   "title": "8 Test 7 with the 20 UX laws fixes: no headline (taller map), a burgundy Route in the card, the whole card opens the full café page (the card is the peek), a hint when you swipe the wrong way, three columns at 360px",
+   "w": 390,
+   "x": 1880,
+   "y": 0
+  },
+  "ExploreTest8Hint.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "page": "tests",
+   "title": "8b Test 8 after swiping up at the nearest café: the map stretches and a hint says which way to go",
+   "w": 390,
+   "x": 2350,
+   "y": 0
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-10-29T20:00:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "page": "customer",
+  "view": "canvas"
+ },
+ "noteOrder": [
+  "sysTitle",
+  "blocksTitle",
+  "r1",
+  "r2",
+  "commTitle",
+  "r3",
+  "r4",
+  "r5",
+  "r6",
+  "r7",
+  "r8",
+  "staffTitle",
+  "counterTitle",
+  "scanTitle",
+  "problemTitle",
+  "testsTitle"
+ ],
+ "notes": {
+  "blocksTitle": {
+   "kind": "title1",
+   "maxW": 2704,
+   "page": "system",
+   "text": "Building blocks used by the screens",
+   "w": 240,
+   "x": 0,
+   "y": 2700
+  },
+  "commTitle": {
+   "kind": "title1",
+   "maxW": 4100,
+   "page": "customer",
+   "text": "C Communities and events",
+   "w": 240,
+   "x": 0,
+   "y": 2620
+  },
+  "counterTitle": {
+   "kind": "title1",
+   "maxW": 6890,
+   "page": "staff",
+   "text": "Counter phone",
+   "w": 240,
+   "x": 0,
+   "y": -260
+  },
+  "problemTitle": {
+   "kind": "title1",
+   "maxW": 8000,
+   "page": "staff",
+   "text": "Problems and refused actions",
+   "w": 240,
+   "x": 0,
+   "y": 2396
+  },
+  "r1": {
+   "kind": "title1",
+   "maxW": 3210,
+   "page": "customer",
+   "text": "1 Sign in",
+   "w": 240,
+   "x": 0,
+   "y": -260
+  },
+  "r2": {
+   "kind": "title1",
+   "maxW": 3210,
+   "page": "customer",
+   "text": "2 Home and 3 Explore map",
+   "w": 240,
+   "x": 0,
+   "y": 980
+  },
+  "r3": {
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "customer",
+   "text": "4 Café sheet and full café page",
+   "w": 240,
+   "x": 0,
+   "y": 6760
+  },
+  "r4": {
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "customer",
+   "text": "5 List and search, 6 Reviews",
+   "w": 240,
+   "x": 0,
+   "y": 8900
+  },
+  "r5": {
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "customer",
+   "text": "7 Check in",
+   "w": 240,
+   "x": 0,
+   "y": 10580
+  },
+  "r6": {
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "customer",
+   "text": "8 Wallet",
+   "w": 240,
+   "x": 0,
+   "y": 11800
+  },
+  "r7": {
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "customer",
+   "text": "9 Leaderboard",
+   "w": 240,
+   "x": 0,
+   "y": 13420
+  },
+  "r8": {
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "customer",
+   "text": "10 Notifications and 11 Profile",
+   "w": 240,
+   "x": 0,
+   "y": 14640
+  },
+  "scanTitle": {
+   "kind": "title1",
+   "maxW": 4620,
+   "page": "staff",
+   "text": "Scanning, rewards and events",
+   "w": 240,
+   "x": 0,
+   "y": 1172
+  },
+  "staffTitle": {
+   "kind": "title1",
+   "maxW": 8000,
+   "page": "staff",
+   "text": "Staff mode on the counter phone",
+   "w": 240,
+   "x": 0,
+   "y": -520
+  },
+  "sysTitle": {
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "system",
+   "text": "Caffe design system",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "testsTitle": {
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "tests",
+   "text": "Six structures for the Explore screen. Pick one, or a mix",
+   "w": 240,
+   "x": 0,
+   "y": -260
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Components.dc.html",
+  "MapKit.dc.html",
+  "Hut.dc.html",
+  "TabBar.dc.html",
+  "QR.dc.html",
+  "Map.dc.html",
+  "StaffScanner.dc.html",
+  "StaffScanResult.dc.html",
+  "StaffScanReward.dc.html",
+  "StaffAddCustomer.dc.html",
+  "StaffUndo.dc.html",
+  "StaffUndoConfirm.dc.html",
+  "MapGuide.dc.html",
+  "MiniPunchRow.dc.html",
+  "PunchCups.dc.html",
+  "StaffEventScan.dc.html",
+  "StaffEventScanWalkin.dc.html",
+  "StaffEventScanFull.dc.html",
+  "StaffEventRequest.dc.html",
+  "CommunityMark.dc.html",
+  "LeaderboardSwitch.dc.html",
+  "EventAction.dc.html",
+  "CafeSheetHere.dc.html",
+  "HomeFirstDay.dc.html",
+  "SignInLanding.dc.html",
+  "SignInPhone.dc.html",
+  "SignInCode.dc.html",
+  "SignInWelcome.dc.html",
+  "SignInPhoneTooSoon.dc.html",
+  "SignInCodeReady.dc.html",
+  "SignInCodeTooSoon.dc.html",
+  "Home.dc.html",
+  "Explore.dc.html",
+  "ExploreSelected.dc.html",
+  "ExploreNothingOpen.dc.html",
+  "ExploreLocationOff.dc.html",
+  "ExploreNarrow.dc.html",
+  "CafeSheet.dc.html",
+  "CafeSheetClosingSoon.dc.html",
+  "CafeSheetClosed.dc.html",
+  "CafeSheetNew.dc.html",
+  "CafePage.dc.html",
+  "ExploreList.dc.html",
+  "SearchResults.dc.html",
+  "SearchEmpty.dc.html",
+  "Reviews.dc.html",
+  "WriteReview.dc.html",
+  "CheckInPass.dc.html",
+  "CheckInSuccess.dc.html",
+  "CheckInExpired.dc.html",
+  "Wallet.dc.html",
+  "CardDetail.dc.html",
+  "RewardReady.dc.html",
+  "Redeem.dc.html",
+  "Club.dc.html",
+  "Challenges.dc.html",
+  "ChallengeDetail.dc.html",
+  "PastSeasons.dc.html",
+  "Notifications.dc.html",
+  "Profile.dc.html",
+  "ExploreEvents.dc.html",
+  "ExploreEventsTwo.dc.html",
+  "ExploreEventsNone.dc.html",
+  "Communities.dc.html",
+  "CommunitiesNew.dc.html",
+  "CommunityPage.dc.html",
+  "CommunityPageJoined.dc.html",
+  "EventPage.dc.html",
+  "EventStates.dc.html",
+  "CheckInEvent.dc.html",
+  "SignInInvite.dc.html",
+  "CommunityPageWelcome.dc.html",
+  "ProposeEvent.dc.html",
+  "CommunityPageOrganiser.dc.html",
+  "LeaderboardCommunities.dc.html",
+  "CounterSetup.dc.html",
+  "CounterNames.dc.html",
+  "CounterNamesIdle.dc.html",
+  "CounterNamesEmpty.dc.html",
+  "CounterPin.dc.html",
+  "CounterPinStates.dc.html",
+  "CounterShiftEnded.dc.html",
+  "CounterOff.dc.html",
+  "CounterOffConfirm.dc.html",
+  "CounterOffNotOwner.dc.html",
+  "CounterTurnedOff.dc.html",
+  "StaffScannerCameraOff.dc.html",
+  "StaffScanProblem.dc.html",
+  "StaffScanProblems.dc.html",
+  "StaffRepeatScan.dc.html",
+  "StaffUndoRefused.dc.html",
+  "StaffRewardProblems.dc.html",
+  "StaffAddResult.dc.html",
+  "StaffAddResults.dc.html",
+  "ProfileOwner.dc.html",
+  "Motion.dc.html",
+  "ExploreTest1.dc.html",
+  "ExploreTest2.dc.html",
+  "ExploreTest3.dc.html",
+  "ExploreTest4.dc.html",
+  "ExploreTest5.dc.html",
+  "ExploreTest6.dc.html",
+  "ExploreTest7.dc.html",
+  "ExploreTest8.dc.html",
+  "ExploreTest8Hint.dc.html"
+ ],
+ "pages": [
+  {
+   "id": "system",
+   "name": "Design system"
+  },
+  {
+   "id": "customer",
+   "name": "Customer screens"
+  },
+  {
+   "id": "staff",
+   "name": "Staff mode"
+  },
+  {
+   "id": "map",
+   "name": "Map guide"
+  },
+  {
+   "id": "tests",
+   "name": "tests"
+  }
+ ],
+ "title": "Caffe app design"
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1260px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div style="box-sizing: border-box; padding: 44px 20px 120px; display: flex; flex-direction: column; gap: 24px;">
+
+    <header style="height: 48px; display: flex; align-items: center; justify-content: space-between; margin-right: -12px;">
+      <a href="Profile.dc.html" aria-label="Profile" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: flex-start; text-decoration: none;">
+        <span style="width: 40px; height: 40px; border-radius: 50%; background: #242C31; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #F3F5F6;">AR</span>
+      </a>
+      <a href="Notifications.dc.html" aria-label="Notifications, 2 new" style="position: relative; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+        <span style="position: absolute; top: 12px; right: 12px; width: 8px; height: 8px; border-radius: 50%; background: #F3F5F6; border: 2px solid #090C10;"></span>
+      </a>
+    </header>
+
+    <div style="display: flex; flex-direction: column; gap: 6px; margin-top: -8px;">
+      <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Evening, Ayesha.</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Gulberg III · Thursday 29 Oct</p>
+    </div>
+
+    <section aria-label="Check in" style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: flex-start; gap: 12px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top: 2px; flex-shrink: 0;"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span style="font-size: 16px; line-height: 24px; font-weight: 600;">You are at Grove Coffee</span>
+          <dc-import name="MiniPunchRow" have="4" total="6" hint-size="140px,20px"></dc-import>
+        </div>
+      </div>
+      <a href="CheckInPass.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"></path></svg>
+        Check in at Grove
+      </a>
+    </section>
+
+    <section aria-label="Rewards ready" style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Rewards ready</h2>
+      <a href="Wallet.dc.html" style="min-height: 64px; padding: 12px 12px 12px 16px; box-sizing: border-box; display: flex; align-items: center; gap: 14px; border-radius: 24px; background: #161C22; border: 1px solid #FF7ABF; color: #F3F5F6; text-decoration: none;">
+        <span style="width: 40px; height: 40px; border-radius: 16px; background: #FF7ABF; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#090C10" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v4H3zM12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"></path></svg>
+        </span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 16px; line-height: 24px; font-weight: 600;">1 free drink at Lantern</span>
+          <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">9 min walk · show your code at the counter</span>
+        </span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF7ABF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+      </a>
+    </section>
+
+    <sc-if value="{{showNextEvent}}" hint-placeholder-val="{{true}}">
+      <section aria-label="Your next event" style="display: flex; flex-direction: column; gap: 12px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Your next event</h2>
+        <a href="EventPage.dc.html" style="min-height: 72px; padding: 12px 12px 12px 16px; box-sizing: border-box; display: flex; align-items: center; gap: 14px; border-radius: 24px; background: #161C22; color: #F3F5F6; text-decoration: none;">
+          <dc-import name="CommunityMark" initials="MN" size="44" hint-size="44px,44px"></dc-import>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-size: 16px; line-height: 24px; font-weight: 600;">October read, open discussion</span>
+            <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">Margin Notes · Juniper · tonight 9 pm</span>
+          </span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </a>
+      </section>
+    </sc-if>
+
+    <section aria-label="Your cards" style="display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Your cards</h2>
+        <a href="Wallet.dc.html" style="min-height: 48px; display: flex; align-items: center; padding: 0 4px; color: #F3F5F6; font-size: 14px; font-weight: 600; text-decoration: none;">All 4 cards</a>
+      </div>
+      <div style="display: flex; gap: 12px; margin-right: -20px; overflow: hidden;">
+        <sc-for list="{{tiles}}" as="t" hint-placeholder-count="3">
+          <a href="{{t.href}}" style="position: relative; width: 176px; min-height: 132px; flex-shrink: 0; box-sizing: border-box; padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; color: #F3F5F6; text-decoration: none;">
+            <span style="position: absolute; top: 8px; right: 8px;"><dc-import name="Hut" tone="pink" state="{{t.hutState}}" width="48" hint-size="48px,51px"></dc-import></span>
+            <span style="padding-right: 48px; display: flex; flex-direction: column; gap: 2px;">
+              <span style="font-family: Lora, Georgia, serif; font-size: 20px; line-height: 26px;">{{t.name}}</span>
+              <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">{{t.area}}</span>
+            </span>
+            <dc-import name="MiniPunchRow" have="{{t.have}}" total="{{t.total}}" hint-size="144px,20px"></dc-import>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-label="Active challenges" style="display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Challenges</h2>
+        <a href="Challenges.dc.html" style="min-height: 48px; display: flex; align-items: center; padding: 0 4px; color: #F3F5F6; font-size: 14px; font-weight: 600; text-decoration: none;">All 3</a>
+      </div>
+      <a href="ChallengeDetail.dc.html" style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; gap: 12px; color: #F3F5F6; text-decoration: none;">
+        <span style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;">
+          <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Visit cafés in 5 neighbourhoods this month</span>
+          <span style="flex-shrink: 0; padding: 2px 8px; border-radius: 10px; border: 1px solid #DAF77F; color: #DAF77F; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums;">+150 XP</span>
+        </span>
+        <span style="height: 8px; border-radius: 4px; background: #242C31; overflow: hidden; display: block;" role="img" aria-label="3 of 5 neighbourhoods"><span style="display: block; width: 60%; height: 100%; background: #DAF77F; border-radius: 4px;"></span></span>
+        <span style="display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;"><span>3 of 5 neighbourhoods</span><span>Ends 31 Oct</span></span>
+      </a>
+    </section>
+
+    <section aria-label="Your season" style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">October leaderboard</h2>
+      <a href="Club.dc.html" style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; align-items: center; gap: 16px; color: #F3F5F6; text-decoration: none;">
+        <span style="font-family: Lora, Georgia, serif; font-size: 34px; line-height: 40px; color: #DAF77F; font-variant-numeric: tabular-nums;">#47</span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums;">890 XP in Lahore</span>
+          <span style="font-size: 14px; line-height: 20px; color: #DAF77F; font-variant-numeric: tabular-nums;">30 XP behind #46 · 2 days left</span>
+        </span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+      </a>
+    </section>
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0;">
+    <dc-import name="TabBar" active="home" hint-size="390px,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"nextEvent":{"editor":"boolean","default":true},"$preview":{"width":390,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ne = this.props.nextEvent;
+    return {
+      showNextEvent: !(ne === false || ne === 'false'),
+      tiles: [
+        { name: 'Grove Coffee', area: 'Gulberg III', have: 4, total: 6, hutState: 'open', href: 'CardDetail.dc.html' },
+        { name: 'Lantern', area: 'Gulberg III', have: 8, total: 8, hutState: 'reward', href: 'Wallet.dc.html' },
+        { name: 'Oakline', area: 'Gulberg III', have: 3, total: 10, hutState: 'open', href: 'Wallet.dc.html' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

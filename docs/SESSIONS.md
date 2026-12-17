@@ -3,6 +3,11 @@
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
 ```
+## 17 Dec 2026 · Claude Code · PM (new design build)
+Changed: Merged the rename to Commotion (PR #23, which brought in PR #7). Recorded the approved design sheet: decisions, rules, milestones, status and spec; the new boards, their notes and a picture of each in `design/`; the old canvas and the old status page in `archive/`. The spec now shows pictures of the boards in place of its own drawings.
+Decided: D64 to D70, all from the owner's words on 16 and 17 Dec. D6, D7 and D62 are superseded. The 21 design questions are listed in `DECISIONS.md` and stay open.
+Next: `docs/STATUS.md`, "Current task".
+
 ## 9 Dec 2026 · Claude Code · <who ran it>
 Changed: ...
 Decided: ... (IDs from DECISIONS.md)
