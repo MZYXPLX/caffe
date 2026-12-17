@@ -155,7 +155,11 @@ const JUNIPER_BARISTA = { staff: `${JUNIPER}-barista`, pin: '8888' };
 const NADIA = { staff: 'nadia', pin: '9999' };
 
 /** Juniper's counter phone with its owner on shift, and Book swap evening's request open. */
-function requestBoard(label: string, set?: (world: World) => Partial<World> | null) {
+function requestBoard(
+  label: string,
+  set?: (world: World) => Partial<World> | null,
+  shift: object = { request: BOOK_SWAP_EVENT },
+) {
   return {
     number: numberOf(label),
     label,
@@ -163,7 +167,7 @@ function requestBoard(label: string, set?: (world: World) => Partial<World> | nu
       await resetWorld();
       await playAsCounter(JUNIPER);
       if (set) updateWorld(set);
-      return counter({ ...NADIA, shift: JSON.stringify({ request: BOOK_SWAP_EVENT }) });
+      return counter({ ...NADIA, shift: JSON.stringify(shift) });
     },
   } satisfies Board;
 }
@@ -348,6 +352,12 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         );
         return { communities: answered.part };
       }),
+      requestBoard('17.1 Event request, reason for declining', undefined, {
+        request: BOOK_SWAP_EVENT,
+        declining: true,
+      }),
+      // The scanner of an owner on shift, with the request waiting above it.
+      requestBoard('17.1 Event request on the scanner', undefined, {}),
       eventBoard('17.2 Event scan, on the list', AYESHA.name),
       eventBoard('17.3 Event scan, walk-in', HIRA.name),
       eventBoard('17.4 Event scan, event full', HIRA.name, marginNotesFull),

@@ -20,6 +20,7 @@ import {
 import { MINUTE_MS, offsetForTimeOfDay, START_MINUTES } from '../time';
 import { base32Encode } from '../totp';
 import type { AuthPart, CataloguePart, InboxPart, LoyaltyPart, Services, World } from '../types';
+import { seedOwner } from '../owner';
 import { seedReviews } from '../reviews';
 import { seedCommunities } from './communities';
 import { seedSeason } from './season';
@@ -191,5 +192,6 @@ export function seedWorld(
     reviews: seedReviews(start),
     communities: seedCommunities(start),
     season: seeded.season,
+    owner: seedOwner(start),
   };
 }

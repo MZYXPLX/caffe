@@ -5,6 +5,7 @@ import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
+import type { OwnerPart } from '../owner';
 import type { ReviewsPart } from '../reviews';
 import type { SeasonPart } from './season';
 
@@ -25,6 +26,8 @@ export type SettingsPart = {
   counter: {
     /** Drinks scanned once a pass shows; 0 means nobody scans. */
     scanDrinks: number;
+    /** With 0 drinks, still scan a pass at a café where an event is on: being there (9.4, 17.2). */
+    scanAtEvent?: boolean;
     /** Whether a reward code that shows is redeemed. */
     redeem: boolean;
   };
@@ -63,6 +66,7 @@ export type World = {
   reviews: ReviewsPart;
   communities: CommunitiesPart;
   season: SeasonPart;
+  owner: OwnerPart;
 };
 
 export type PartName = keyof World;
@@ -79,6 +83,7 @@ export const PART_NAMES: readonly PartName[] = [
   'reviews',
   'communities',
   'season',
+  'owner',
 ];
 
 /**
@@ -99,6 +104,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   reviews: 1,
   communities: 1,
   season: 1,
+  owner: 1,
 };
 
 /** JSON, as the server's functions answer. */

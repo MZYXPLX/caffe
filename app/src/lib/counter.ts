@@ -17,6 +17,8 @@ export type CounterConfig = {
   secret: string;
   cafeId: string;
   cafeName: string;
+  /** The name the café's card goes by, "Grove", once the name list has said it. */
+  cafeShortName?: string;
 };
 
 export type StaffRole = Database['public']['Enums']['staff_role'];
@@ -96,6 +98,9 @@ export async function getCounterConfig(): Promise<CounterConfig | null> {
           secret: parsed.secret,
           cafeId: parsed.cafeId,
           cafeName: parsed.cafeName,
+          ...(typeof parsed.cafeShortName === 'string' && parsed.cafeShortName
+            ? { cafeShortName: parsed.cafeShortName }
+            : {}),
         }
       : null;
   } catch {
@@ -161,10 +166,22 @@ export async function isOwnerOf(source: CounterSource, cafeId: string): Promise<
 // The counter phone: no user session ----------------------------------------------------
 
 export type CounterStaffResult =
-  | { ok: true; cafeName: string; look: CafeLook | null; staff: CounterStaffMember[] }
+  | {
+      ok: true;
+      cafeName: string;
+      /** The name its card goes by, "Grove", or null when the server sends none. */
+      shortName: string | null;
+      look: CafeLook | null;
+      staff: CounterStaffMember[];
+    }
   | { ok: false; kind: CounterErrorKind };
 
-type StaffJson = { cafe_name?: unknown; cafe_look?: unknown; staff?: unknown };
+type StaffJson = {
+  cafe_name?: unknown;
+  cafe_short_name?: unknown;
+  cafe_look?: unknown;
+  staff?: unknown;
+};
 
 /** The café's building and paint as the server sends them, or null when it sends none. */
 export function parseCafeLook(json: unknown): CafeLook | null {
@@ -196,6 +213,10 @@ export async function fetchCounterStaff(
     return {
       ok: true,
       cafeName: typeof json.cafe_name === 'string' ? json.cafe_name : '',
+      shortName:
+        typeof json.cafe_short_name === 'string' && json.cafe_short_name
+          ? json.cafe_short_name
+          : null,
       look: parseCafeLook(json.cafe_look),
       // The server sends them by name; the sort keeps that order within each role.
       staff: staff.sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner')),

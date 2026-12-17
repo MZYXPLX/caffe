@@ -6,6 +6,7 @@ import { Linking, Share } from 'react-native';
 
 import { CommunityPageView } from '../../../../components/communities/CommunityPageView';
 import { PageMessage } from '../../../../components/communities/parts';
+import { signInHref } from '../../../../components/SignInGate';
 import { communitiesData, useCommunityPage } from '../../../../data';
 
 export default function CommunityScreen() {
@@ -37,7 +38,8 @@ export default function CommunityScreen() {
     );
   }
 
-  const signIn = () => router.push('/sign-in' as Href);
+  // Signed out, Join and Follow ask to sign in, then come back here (6.9).
+  const signIn = () => router.push(signInHref(`/communities/${id}`, 'join'));
   const run = async (write: () => Promise<unknown>) => {
     if (!page.signedIn) return signIn();
     setBusy(true);

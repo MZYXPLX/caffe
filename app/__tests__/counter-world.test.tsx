@@ -169,6 +169,7 @@ describe("the server's rules", () => {
   it('lists the current staff by name, with the café and its look', () => {
     expect(counterStaff(counter, device.secret)).toEqual({
       cafe_name: 'Grove Coffee',
+      cafe_short_name: 'Grove',
       cafe_look: { building: 'cornerShop', paint: 'bottle' },
       staff: [
         { id: 'bilal', display_name: 'Bilal Ahmed', role: 'barista' },

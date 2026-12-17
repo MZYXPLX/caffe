@@ -97,6 +97,8 @@ export * from './useReviews';
 export * from './communityTypes';
 export * from './useCommunities';
 export * from './useSeason';
+export * from './ownerTypes';
+export * from './useOwner';
 
 /** Now, as the data has it: the simulated world's clock in dev and staging. */
 export const dataNow = (): Date => dataSource().now();

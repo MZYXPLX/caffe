@@ -372,6 +372,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
               cafe={picked}
               now={data.clock}
               position={data.position}
+              events={eventsAt(data, picked.id)}
               peekHeight={sheetPeek}
               maxHeight={sheetMax}
               mapHeight={view.height}

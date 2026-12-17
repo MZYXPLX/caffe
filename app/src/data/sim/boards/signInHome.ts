@@ -105,7 +105,8 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
     boards: [
       board('7.1 Home, a returning customer', none, home),
       board('7.2 Home, the first day', () => playAsCustomer(HIRA.id), home),
-      board('7.1 Home, not near a café', () => setLocation({ kind: 'away' }), home),
+      // The map's start place: Grove 4 min, Lantern 9 min, as on the board.
+      board('7.1 Home, not near a café', () => setLocation({ kind: 'spot' }), home),
       board('7.1 Home, nobody signed in', signedOut, home),
     ],
   },

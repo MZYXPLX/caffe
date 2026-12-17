@@ -152,6 +152,7 @@ export function checkInVisitOf(world: World, visit: SimVisit, now: number): Chec
   const standing = standingOf(world.loyalty, visit.userId, cafe.city, now);
   const hidden = world.auth.accounts.find((a) => a.id === visit.userId)?.hiddenFromBoards ?? false;
   return {
+    visitId: visit.id,
     cafe: asCafe(cafe),
     confirmedBy: staffName(visit.staffId) ?? 'the barista',
     at: visit.at,
@@ -161,6 +162,7 @@ export function checkInVisitOf(world: World, visit: SimVisit, now: number): Chec
     xp: {
       added,
       drinksCounted: drinkXp / XP_PER_DRINK,
+      fromDrinks: drinkXp,
       seasonTotal: standing?.xp ?? added,
       ahead: hidden ? null : (standing?.ahead ?? null),
     },

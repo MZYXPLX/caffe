@@ -1,0 +1,99 @@
+// The café owner's reads and writes of the simulated world (page 14), for the data source.
+import type { DataSource } from '../source';
+import type { OwnerResult, OwnerSource } from '../ownerTypes';
+import { worldNow } from './counter';
+import {
+  dressLooks,
+  lookViewOf,
+  manageCafeOf,
+  ownedCafes,
+  ownerReviewOne,
+  ownerReviewsOf,
+  reportAsOwner,
+  saveLook,
+  setReply,
+} from './owner';
+import { placeOf, type View } from './read';
+import { actOnWorld, currentWorld, loadWorld } from './store';
+
+async function view(): Promise<View> {
+  const world = await loadWorld();
+  return { world, now: worldNow(world), position: placeOf(world.place.location) };
+}
+
+const refused = (reason: string) => ({ ok: false as const, reason });
+
+export const simOwner: OwnerSource = {
+  async cafes() {
+    const world = await loadWorld();
+    const userId = world.auth.session?.userId ?? null;
+    return userId ? ownedCafes(userId) : null;
+  },
+  manage: async (cafeId) => manageCafeOf(await view(), cafeId),
+  reviews: async (cafeId, filter) => ownerReviewsOf(await view(), cafeId, filter),
+  review: async (reviewId) => ownerReviewOne(await loadWorld(), reviewId),
+
+  reply: (reviewId, text) =>
+    actOnWorld<OwnerResult>((world) => {
+      const done = setReply(world, reviewId, text, worldNow(world));
+      return 'reason' in done
+        ? { patch: null, result: refused(done.reason) }
+        : { patch: done, result: { ok: true as const } };
+    }),
+
+  deleteReply: (reviewId) =>
+    actOnWorld<OwnerResult>((world) => {
+      const done = setReply(world, reviewId, null, worldNow(world));
+      return 'reason' in done
+        ? { patch: null, result: refused(done.reason) }
+        : { patch: done, result: { ok: true as const } };
+    }),
+
+  report: (reviewId, reason, note) =>
+    actOnWorld<OwnerResult>((world) => {
+      const done = reportAsOwner(world, reviewId, reason, note, worldNow(world));
+      return 'reason' in done
+        ? { patch: null, result: refused(done.reason) }
+        : { patch: { owner: done }, result: { ok: true as const } };
+    }),
+
+  look: async (cafeId) => lookViewOf(await view(), cafeId),
+
+  saveLook: (cafeId, look) =>
+    actOnWorld<OwnerResult<{ nextChangeAt: string }>>((world) => {
+      const userId = world.auth.session?.userId ?? null;
+      const done = saveLook(world, userId, cafeId, look, worldNow(world));
+      return 'reason' in done
+        ? { patch: null, result: refused(done.reason) }
+        : {
+            patch: { owner: done.part },
+            result: { ok: true as const, nextChangeAt: done.nextChangeAt },
+          };
+    }),
+};
+
+/**
+ * The source with every café in what it reads wearing its saved look (14.8): reads build cafés
+ * from the invented ones, so a saved look is put on here, once, for every screen and the map.
+ */
+export function withSavedLooks(source: DataSource): DataSource {
+  const wrap = <T extends object>(part: T): T => {
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(part)) {
+      if (typeof value === 'function') {
+        out[key] = (...args: unknown[]) => {
+          const answer: unknown = (value as (...a: unknown[]) => unknown).apply(part, args);
+          if (!(answer instanceof Promise)) return answer;
+          return answer.then((got) => {
+            const looks = currentWorld()?.owner.looks;
+            return looks ? dressLooks(got, looks) : got;
+          });
+        };
+      } else if (value && typeof value === 'object') {
+        out[key] = wrap(value);
+      } else out[key] = value;
+    }
+    return out as T;
+  };
+  return wrap(source);
+}

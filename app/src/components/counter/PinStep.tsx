@@ -127,17 +127,33 @@ export function PinStep({
       onActivity={onActivity}
       top={space[2]}
       footer={
-        stuck ? (
-          <Button
-            testID="counter-back-to-names"
-            variant="secondary"
-            label="Back to names"
-            onPress={onBack}
-          />
-        ) : height >= ROOMY_HEIGHT ? (
-          // The pad stays where it is when the button comes.
-          <View style={styles.room} />
-        ) : null
+        // The pad stands near the foot of the screen, in reach of the thumb (15.9).
+        <>
+          {noPin ? null : (
+            <PinPad
+              testID="pin-pad"
+              value={pin}
+              disabled={checking}
+              dimmed={blocked}
+              onChange={(next) => {
+                setPin(next);
+                setError(null);
+                if (next.length === PIN_LENGTH) void submit(next);
+              }}
+            />
+          )}
+          {stuck ? (
+            <Button
+              testID="counter-back-to-names"
+              variant="secondary"
+              label="Back to names"
+              onPress={onBack}
+            />
+          ) : height >= ROOMY_HEIGHT ? (
+            // The pad stays where it is when the button comes.
+            <View style={styles.room} />
+          ) : null}
+        </>
       }
     >
       <View style={styles.who} testID="counter-pin">
@@ -147,20 +163,6 @@ export function PinStep({
         )}
       </View>
       <View style={styles.message}>{message}</View>
-      <View style={styles.spacer} />
-      {noPin ? null : (
-        <PinPad
-          testID="pin-pad"
-          value={pin}
-          disabled={checking}
-          dimmed={blocked}
-          onChange={(next) => {
-            setPin(next);
-            setError(null);
-            if (next.length === PIN_LENGTH) void submit(next);
-          }}
-        />
-      )}
     </CounterPage>
   );
 }
@@ -209,9 +211,6 @@ const styles = StyleSheet.create({
   lineText: {
     flexShrink: 1,
     textAlign: 'center',
-  },
-  spacer: {
-    flex: 1,
   },
   room: {
     height: buttonHeight.regular,

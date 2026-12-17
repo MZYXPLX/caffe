@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 17 Dec 2026 · Claude Code · worker (N9b, café owner)
+Changed: Branch `n9b-owner`, PR #62. Boards 14.1 to 14.9 under `/owner/[cafeId]`: the week's numbers, first week, event request (the same answer as on the counter phone), reviews with reply and report, icon and colour. A new `owner` part of the world; a saved look shows on every screen and the map (`withSavedLooks`). 32 tests.
+Decided: Nothing new. Save on 14.8 is off until the look changes; the board draws it on.
+Next: `n9b-fixes`. The link from Profile (7.4) is N6b's; until then only the preview boards open these pages. Not checked on a phone.
+
 ## 17 Dec 2026 · Claude Code · worker (N6a, sign in and Home)
 Changed: Branch `n6a-home`, PR #49. Boards 6.1 to 6.10, 7.1 and 7.2, signed-out Home, and the app starting on the map when nobody is signed in. Both ways in (counter card and community invite) are tested end to end on the simulated world. Rules in `src/lib/signIn.ts`.
 Decided: Nothing new. 6.7 shows +50 XP (10 for the drink, 40 for a first visit), where the board says +10.
@@ -23,10 +28,11 @@ Next: `n7-fixes`, the design fixes. The four organiser buttons on 13.1 open `/no
 Changed: Branch `n5-counter`, PR #52. Pictures of every board on pages 15 and 16 compared with the boards; the screens already followed them, so only the differences changed: the café icon beside "Tap your name" (the simulated `counter_staff` sends `cafe_look`), the Customer added line in main text, and a fake camera in `shoot-boards.mjs` so 16.1 shows the scanner. The two-tap test is kept. Pictures in the PM notes folder, `shots/N5`.
 Decided: Nothing new.
 Then 17.1 to 17.4 on N7's data, in a second pull request: a scan during an event asks `eventScan` and checks someone going or a walk-in in with the visit (perk and event XP), with or without a drink, else a normal visit; an owner on shift answers event requests from the scanner, with a perk or a reason. The scan answer now carries the customer's id; a shift carries its person's role.
-Next: Both pull requests are merged (#52, #58). `n5-fixes`, the design fixes for pages 15 and 16. Not checked on a phone.
+Both pull requests are merged (#52, #58). Then `n5-fixes`, the design fixes: the counter calls a card by the café's short name ("Grove card"), the PIN pad stands near the foot of the screen, the Owner chip goes under the name at large text, and two more 17.1 boards (the reason step, an owner's scanner with a request). `shoot-boards.mjs --scroll` adds scrolled pictures at 200% text.
+Next: The PM reviews `n5-fixes`. The real `card_state` and `counter_staff` need the short name when M5 wires them (no `brands.short_name` column yet). Not checked on a phone.
 
 ## 17 Dec 2026 · Claude Code · PM 3 (new design build), running handover
-Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules` (PR #56, merged). Merged N5 part one (PR #52) after comparing its pictures with the boards, and published a preview update from `56eb477`. Then merged N7's screens (PR #55), sign in and Home (PR #49) and the counter's event screens (PR #58), and published a second update with the first two. Reviewed N8 (PR #53) and sent seven points back. The owner approved 9.4, N9a and N9b; all three are running.
+Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules` (PR #56, merged). Merged N5 part one (PR #52) after comparing its pictures with the boards, and published a preview update from `56eb477`. Then merged N7's screens (PR #55), sign in and Home (PR #49) and the counter's event screens (PR #58), and published a second update with the first two. Reviewed N8 (PR #53) and sent seven points back. The owner approved 9.4, N9a and N9b; all three started. Merged N9b's owner pages (PR #62) and merged the fixes for Home (PR #64), the counter (PR #65) and communities (PR #60, after one round back), and accepted 9.4 (PR #63). Organisers count on the community board (D74, owner); host staff too, as a default (D75). From now on the PM starts workers itself, after the owner types the go-ahead in the PM's chat; N6b is ready and waits for that. The internet dropped at about 10:05 pm; no work was lost.
 Decided: Nothing new. The owner said to carry on at about 7:30 pm.
 Next: The table and "Next" in `docs/STATUS.md`. This entry is kept current after every merge.
 

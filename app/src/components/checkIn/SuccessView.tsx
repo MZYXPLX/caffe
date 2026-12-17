@@ -151,6 +151,55 @@ export function useSuccessMotion(landed: number, rewards: number) {
   return { ...moves, landed: done, reduceMotion };
 }
 
+/**
+ * The success screens' frame (boards 9.3 and 9.4): the street edge to edge from the top of the
+ * screen, under the status bar, with the café beside the status; the page under it; the actions
+ * at the foot. The status starts 48 under the status bar.
+ */
+export function SuccessLayout({
+  visit,
+  rewardReady,
+  footer,
+  children,
+}: {
+  visit: CheckInVisit;
+  rewardReady: boolean;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The board leaves 44 for the status bar; a phone with less still keeps the status clear of the café.
+  const top = {
+    height: Math.round((width * 220) / 390),
+    pageTop: Math.max(insets.top, 44) + 48,
+  };
+  return (
+    <FormScreen footer={footer}>
+      <View
+        style={{
+          height: top.height,
+          marginTop: -(insets.top + space[2]),
+          marginHorizontal: -screenGutter(width),
+        }}
+      >
+        <BlockTop width={width} />
+        <CafeIcon
+          cafe={visit.cafe}
+          tone="pink"
+          focused
+          rewardReady={rewardReady}
+          width={112}
+          style={[styles.icon, { top: insets.top + 24 }]}
+        />
+      </View>
+      <View style={[styles.page, { marginTop: top.pageTop - top.height - space[6] }]}>
+        {children}
+      </View>
+    </FormScreen>
+  );
+}
+
 export function SuccessView({
   visit,
   onSeeReward,
@@ -173,19 +222,11 @@ export function SuccessView({
     AccessibilityInfo.announceForAccessibility(headline);
   }, [headline]);
 
-  // The street runs edge to edge from the top of the screen, under the status bar (board 9.3);
-  // the tick starts 48 under the status bar, beside the café.
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  // The board leaves 44 for the status bar; a phone with less still keeps the tick clear of the café.
-  const top = {
-    height: Math.round((width * 220) / 390),
-    pageTop: Math.max(insets.top, 44) + 48,
-  };
-
   return (
     <Animated.View style={[styles.screen, arriving]} testID="check-in-success">
-      <FormScreen
+      <SuccessLayout
+        visit={visit}
+        rewardReady={land.rewards > 0}
         footer={
           land.rewards > 0 ? (
             <View style={styles.actions}>
@@ -197,56 +238,42 @@ export function SuccessView({
           )
         }
       >
-        <View
-          style={{
-            height: top.height,
-            marginTop: -(insets.top + space[2]),
-            marginHorizontal: -screenGutter(width),
-          }}
-        >
-          <BlockTop width={width} />
-          <CafeIcon
-            cafe={visit.cafe}
-            tone="pink"
-            focused
-            rewardReady={land.rewards > 0}
-            width={112}
-            style={[styles.icon, { top: insets.top + 24 }]}
-          />
-        </View>
-        <View style={[styles.page, { marginTop: top.pageTop - top.height - space[6] }]}>
-          <View style={styles.status}>
-            <View style={styles.tick}>
-              <Icon icon={Check} color="onNeon" />
-            </View>
-            <Heading level="cafeName">{headline}</Heading>
-            <Body small color="textMuted">
-              {`Confirmed by ${visit.confirmedBy} at the counter · ${clock(new Date(visit.at))}`}
-            </Body>
+        <View style={styles.status}>
+          <View style={styles.tick}>
+            <Icon icon={Check} color="onNeon" />
           </View>
-
-          <CardLanding visit={visit} land={land} motion={motion} />
-
-          {land.rewards > 0 ? <RewardReady visit={visit} land={land} motion={motion} /> : null}
-
-          <XpEarned visit={visit} start={motion.landed} reduceMotion={motion.reduceMotion} />
+          <Heading level="cafeName">{headline}</Heading>
+          <Body small color="textMuted">
+            {`Confirmed by ${visit.confirmedBy} at the counter · ${clock(new Date(visit.at))}`}
+          </Body>
         </View>
-      </FormScreen>
+
+        <CardLanding visit={visit} land={land} motion={motion} />
+
+        {land.rewards > 0 ? <RewardReady visit={visit} land={land} motion={motion} /> : null}
+
+        <XpEarned visit={visit} start={motion.landed} reduceMotion={motion.reduceMotion} />
+      </SuccessLayout>
     </Animated.View>
   );
 }
 
-type Motion = ReturnType<typeof useSuccessMotion>;
+export type SuccessMotion = ReturnType<typeof useSuccessMotion>;
 
-/** The card the punches landed on. The count and the pink line change once the last cup lands. */
-function CardLanding({
+/**
+ * The card the punches landed on. The count and the pink line change once the last cup lands.
+ * `note` sits between the cups and the line: the event's perk on 9.4.
+ */
+export function CardLanding({
   visit,
   land,
   motion,
+  note,
 }: {
   visit: CheckInVisit;
   land: PunchLanding;
-  motion: Motion;
+  motion: SuccessMotion;
+  note?: ReactNode;
 }) {
   const shown = motion.landed ? land.after : land.before;
   const full = land.after >= land.slots;
@@ -268,12 +295,13 @@ function CardLanding({
       <PunchCups
         have={land.after}
         total={land.slots}
-        cols={3}
+        cols={land.slots > 6 ? 4 : 3}
         tile={56}
         now={land.landed}
         landing={motion.cups}
         grow={motion.reduceMotion === false}
       />
+      {note}
       {motion.landed && full ? (
         <FadeIn value={motion.reward} testID="reward-ready-line">
           <RewardLine punches={land.after} slots={land.slots} />
@@ -286,14 +314,14 @@ function CardLanding({
 }
 
 /** The reward a full card made, and the new card the rest of the punches went on. */
-function RewardReady({
+export function RewardReady({
   visit,
   land,
   motion,
 }: {
   visit: CheckInVisit;
   land: PunchLanding;
-  motion: Motion;
+  motion: SuccessMotion;
 }) {
   const { reward } = motion;
   const grows = motion.reduceMotion === false;
@@ -359,7 +387,7 @@ function FadeIn({
 }
 
 /** "+20 XP" in a worklet, for the counting number. */
-function xpAdded(value: number): string {
+export function xpAdded(value: number): string {
   'worklet';
   return `+${value} XP`;
 }

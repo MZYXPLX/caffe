@@ -1,5 +1,6 @@
 import { turnOnLocation } from './location';
 import { emptyCommunities, type CommunitiesSource } from './communityTypes';
+import { emptyOwner, type OwnerSource } from './ownerTypes';
 import { emptyReviews, type ReviewsSource } from './reviewTypes';
 import type {
   CafePage,
@@ -75,6 +76,8 @@ export type DataSource = {
   communities: CommunitiesSource;
   /** Seasons, the leaderboard and challenges (page 11). */
   season: SeasonSource;
+  /** The café owner's own area: page 14. */
+  owner: OwnerSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -99,4 +102,5 @@ export const emptySource: DataSource = {
   reviews: emptyReviews,
   communities: emptyCommunities,
   season: emptySeason,
+  owner: emptyOwner,
 };

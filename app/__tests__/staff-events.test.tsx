@@ -164,7 +164,15 @@ describe('event scan words', () => {
 describe('the counter during an event', () => {
   it('has a board for each scan', () => {
     const section = BOARD_SECTIONS.find((s) => s.title === 'Staff events')!;
-    expect(section.boards.map((b) => b.number)).toEqual(['17.1', '17.1', '17.2', '17.3', '17.4']);
+    expect(section.boards.map((b) => b.number)).toEqual([
+      '17.1',
+      '17.1',
+      '17.1',
+      '17.1',
+      '17.2',
+      '17.3',
+      '17.4',
+    ]);
   });
 
   it('checks someone going in, with the double punch, in one tap after the scan (17.2)', async () => {
