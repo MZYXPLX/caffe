@@ -99,7 +99,7 @@ export function cafeIconShapes(look: CafeLook, status: CafeIconStatus): IconShap
   const shapes = buildingShapes(look, status.tone, closed);
   const extra: IconShape[] = [];
   if (status.focused) extra.push(focusRingShape(toneColor(status.tone), closed));
-  if (status.additions) extra.push(...additionShapes(look.building, status.additions));
+  if (status.additions) extra.push(...additionShapes(look.building, status.additions, closed));
   else if (status.rewardReady) extra.push(rewardSparkleShape);
   return extra.length ? [...shapes, ...extra] : shapes;
 }
