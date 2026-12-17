@@ -1,5 +1,5 @@
 // Boards of pages 6 (Sign in) and 7 (Home, profile and notifications).
-import { HIRA } from '../../invented';
+import { HIRA, MARGIN_NOTES } from '../../invented';
 import { playAsCustomer, setLocation, simSaveProfile, simSendCode, simSignOut } from '../actions';
 import { currentWorld, updateWorld } from '../store';
 import { board, none, type BoardRoute, type BoardSection } from './kit';
@@ -43,6 +43,10 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       board('6.2 Phone number, from the invite', signedOut, () => ({
         pathname: '/sign-in',
         params: { invite: hiraInvite() },
+      })),
+      board('6.8 Invite link from Margin Notes', signedOut, () => ({
+        pathname: '/sign-in/invite',
+        params: { code: MARGIN_NOTES },
       })),
       board('6.9 Phone number, from Check in on the map', signedOut, () => ({
         pathname: '/sign-in',

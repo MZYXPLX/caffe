@@ -18,6 +18,7 @@ import {
   cafePageOf,
   checkInPassOf,
   checkInVisitOf,
+  communityInviteOf,
   counterInviteOf,
   exploreOf,
   homeOf,
@@ -98,6 +99,7 @@ function later(run: () => void, ms = COUNTER_DELAY_MS): () => void {
 
 export const simSource: DataSource = {
   counterInvite: async (id) => counterInviteOf(await loadWorld(), id),
+  communityInvite: async (code) => communityInviteOf(await loadWorld(), code),
   home: async () => homeOf(await viewNow()),
   explore: async () => exploreOf(await viewNow()),
   rankedCafes: async (scope) => rankedOf(await viewNow(), scope),

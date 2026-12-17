@@ -292,6 +292,7 @@ describe('preview page', () => {
   const labels = [
     '6.1 Landing from the WhatsApp link',
     '6.2 Phone number, from the invite',
+    '6.8 Invite link from Margin Notes',
     '6.9 Phone number, from Check in on the map',
     '6.10 Your name, then the card',
     '6.3 Phone number, asked too soon',

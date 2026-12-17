@@ -263,7 +263,7 @@ describe('Home away from any café', () => {
   });
 
   it('offers Route to the nearest café instead, which opens Google Maps with the walk', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderHome(AWAY);
     expect(screen.getByText('Nearest café: Grove Coffee')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('route'));

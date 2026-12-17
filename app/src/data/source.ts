@@ -6,6 +6,7 @@ import type {
   CafeSearch,
   CheckInPass,
   CheckInVisit,
+  CommunityInvite,
   CounterInvite,
   Explore,
   Home,
@@ -29,6 +30,8 @@ export type Topic = 'account' | 'cards' | 'location' | 'clock' | 'events' | 'inb
 export type DataSource = {
   /** The invite a counter-added customer opened, or null when there is none. */
   counterInvite(id: string): Promise<CounterInvite | null>;
+  /** The community an invite link names (6.8). */
+  communityInvite(code: string): Promise<CommunityInvite | null>;
   /** What Home shows; null when nobody is signed in. */
   home(): Promise<Home | null>;
   /** The cafés on the Explore map. */
@@ -75,6 +78,7 @@ export type DataSource = {
 /** Knows nothing. What a production build reads until the server source exists. */
 export const emptySource: DataSource = {
   counterInvite: async () => null,
+  communityInvite: async () => null,
   home: async () => null,
   explore: async () => null,
   rankedCafes: async () => null,

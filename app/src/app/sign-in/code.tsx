@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { FormScreen } from '../../components/FormScreen';
 import { ResendWait } from '../../components/ResendWait';
 import { Body, Button, CodeInput, formatSeconds, Heading, Label, Text } from '../../components/ui';
+import { communitiesData } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { RESEND_SECONDS, useSecondsLeft, type Wait } from '../../lib/otp';
 import { formatE164 } from '../../lib/phone';
@@ -59,10 +60,18 @@ export default function SignInCodeScreen() {
     // Back to the start, then the name (6.10). It asks only when the account has none, then goes
     // on: the new card from a counter invite (6.7), the community that invited (12.5), or back to
     // what was tapped (6.9).
+    // From a community's link the person is a member as soon as the code is right (6.8).
+    let joined = community;
+    if (community) {
+      const result = await communitiesData()
+        .joinFromInvite(community)
+        .catch(() => null);
+      if (result?.ok) joined = result.communityId;
+    }
     router.dismissTo('/' as Href);
     router.push({
       pathname: '/sign-in/name',
-      params: tripParams({ invite, community, next }),
+      params: tripParams({ invite, community: joined, next }),
     } as unknown as Href);
   }
 
