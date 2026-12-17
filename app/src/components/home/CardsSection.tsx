@@ -77,7 +77,8 @@ function CardTile({
     <CardLink
       label={`${cafe.name}, ${place.replace(' · ', ', ')}, ${spokenCount(punches, slots)}`}
       onPress={onOpen}
-      style={[styles.tile, width === undefined ? null : { width }]}
+      // Alone, the card is as tall as its words (7.2); in the row the tiles share one height.
+      style={[styles.tile, width === undefined ? null : [styles.inRow, { width }]]}
       testID="home-card"
     >
       <View
@@ -103,9 +104,11 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   tile: {
+    gap: 14,
+  },
+  inRow: {
     minHeight: home.cardTileMinHeight,
     justifyContent: 'space-between',
-    gap: 14,
   },
   hut: {
     position: 'absolute',

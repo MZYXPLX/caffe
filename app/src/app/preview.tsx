@@ -1,12 +1,13 @@
 // Dev and staging only: the simulated world's controls (D63) and the canvas's boards. The whole
 // app runs on one world on this phone: who is signed in, where they stand, the time, and what the
 // simulated barista does are set here, and every screen follows. A board resets the world and sets
-// what it draws. Opened from the status lines at the bottom of Home, and from the bar under the
-// counter phone's screens.
+// what it draws. Opened from the small Preview link at the bottom of Home, and from the bar under
+// the counter phone's screens. The build's status lines are at its top.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { EnvStatus } from '../components/EnvStatus';
 import { FormScreen } from '../components/FormScreen';
 import { Body, Button, FilterChip, Heading, PhoneField, Text, ToggleRow } from '../components/ui';
 import {
@@ -169,6 +170,10 @@ export default function PreviewScreen() {
 
   return (
     <FormScreen testID="preview" title="Preview" onBack={back}>
+      {/* Which environment, whether the server answered, and which code is running. */}
+      <View>
+        <EnvStatus appEnv={getAppEnv()} />
+      </View>
       <Body color="textMuted">
         The app runs on a simulated world on this phone: it keeps its state when the app closes. The
         cafés, people and numbers are invented.

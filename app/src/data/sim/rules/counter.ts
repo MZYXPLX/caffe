@@ -125,6 +125,8 @@ export function counterStaff(counter: CounterPart, secret: string): JsonObject {
   const cafe = CITY_CAFES.find((c) => c.id === cafeId);
   return {
     cafe_name: cafe?.name ?? null,
+    // The name its card goes by on the counter: "Grove card 4 of 6" (16.3).
+    cafe_short_name: cafe?.shortName ?? null,
     // The café's building and paint, for its icon beside "Tap your name" (15.6).
     cafe_look: cafe?.look ? { building: cafe.look.building, paint: cafe.look.paint } : null,
     staff: staffAt(counter, cafeId)

@@ -233,7 +233,10 @@ const styles = StyleSheet.create({
     fontSize: typeScale.body.fontSize,
     lineHeight: typeScale.body.lineHeight,
     textAlignVertical: 'center',
+    // Web: no browser focus ring inside the frame. The frame's own edge shows focus, and the line
+    // after +92 stays grey (6.2). A ring of style auto ignores a 0 width, so name a style.
     outlineWidth: 0,
+    outlineStyle: 'solid',
   },
   message: {
     flexDirection: 'row',

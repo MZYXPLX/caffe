@@ -169,6 +169,7 @@ export function cardState(
   return {
     brand_id: brand.id,
     brand_name: brand.name,
+    short_name: brand.shortName,
     slots: brand.slots,
     reward_text: rewardTextOf(brand),
     punches: cardOf(loyalty, userId, brand.id)?.punches ?? 0,

@@ -105,7 +105,7 @@ export function AddCustomer({ start, onSend, onClose, ...screen }: AddCustomerPr
       <View style={styles.intro}>
         <Heading level="cafeName">Add a customer</Heading>
         <Body color="textMuted">
-          {`They get a link by WhatsApp or SMS and sign in with a one-time code. Their ${screen.cafeName} card will be waiting, with today's punches on it.`}
+          {`They get a link by WhatsApp or SMS and sign in with a one-time code. Their ${screen.cardName ?? screen.cafeName} card will be waiting, with today's punches on it.`}
         </Body>
       </View>
       <PhoneField
