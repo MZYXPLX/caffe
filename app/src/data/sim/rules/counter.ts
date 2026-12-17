@@ -122,8 +122,11 @@ function deviceFor(counter: CounterPart, secret: string): SimCounterDevice {
 /** counter_staff: the name list, by name. */
 export function counterStaff(counter: CounterPart, secret: string): JsonObject {
   const { cafeId } = deviceFor(counter, secret);
+  const cafe = CITY_CAFES.find((c) => c.id === cafeId);
   return {
-    cafe_name: CITY_CAFES.find((c) => c.id === cafeId)?.name ?? null,
+    cafe_name: cafe?.name ?? null,
+    // The café's building and paint, for its icon beside "Tap your name" (15.6).
+    cafe_look: cafe?.look ? { building: cafe.look.building, paint: cafe.look.paint } : null,
     staff: staffAt(counter, cafeId)
       .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
       .map((s) => ({ id: s.id, display_name: s.name, role: s.role })),

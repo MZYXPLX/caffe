@@ -1,3 +1,5 @@
+import { PAINTS } from '../theme';
+import { BUILDINGS, type CafeLook } from './cafeIcon';
 import type { CounterSource } from './counterSource';
 import type { Database } from './database.types';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
@@ -159,10 +161,20 @@ export async function isOwnerOf(source: CounterSource, cafeId: string): Promise<
 // The counter phone: no user session ----------------------------------------------------
 
 export type CounterStaffResult =
-  | { ok: true; cafeName: string; staff: CounterStaffMember[] }
+  | { ok: true; cafeName: string; look: CafeLook | null; staff: CounterStaffMember[] }
   | { ok: false; kind: CounterErrorKind };
 
-type StaffJson = { cafe_name?: unknown; staff?: unknown };
+type StaffJson = { cafe_name?: unknown; cafe_look?: unknown; staff?: unknown };
+
+/** The café's building and paint as the server sends them, or null when it sends none. */
+export function parseCafeLook(json: unknown): CafeLook | null {
+  if (!json || typeof json !== 'object') return null;
+  const { building, paint } = json as { building?: unknown; paint?: unknown };
+  return (BUILDINGS as readonly unknown[]).includes(building) &&
+    (PAINTS as readonly unknown[]).includes(paint)
+    ? { building: building as CafeLook['building'], paint: paint as CafeLook['paint'] }
+    : null;
+}
 
 /** The name list: the café's name and its current staff, owners first (canvas 19a), then by name. */
 export async function fetchCounterStaff(
@@ -184,6 +196,7 @@ export async function fetchCounterStaff(
     return {
       ok: true,
       cafeName: typeof json.cafe_name === 'string' ? json.cafe_name : '',
+      look: parseCafeLook(json.cafe_look),
       // The server sends them by name; the sort keeps that order within each role.
       staff: staff.sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner')),
     };
