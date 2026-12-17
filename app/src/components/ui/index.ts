@@ -53,7 +53,12 @@ export {
   type TabBarProps,
   type TabKey,
 } from './TabBar';
-export { TextScalePreviewContext, useTextScalePreview } from './textScale';
+export {
+  LARGE_TEXT,
+  TextScalePreviewContext,
+  useLargeText,
+  useTextScalePreview,
+} from './textScale';
 export { CODE_LENGTH, cleanCode, CodeInput, type CodeInputProps } from './CodeInput';
 export { ToggleRow, type ToggleRowProps } from './Toggle';
 export { PressableScale, pressLook, type PressableScaleProps } from './PressableScale';

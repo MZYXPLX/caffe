@@ -1,0 +1,94 @@
+// The world as a whole: its parts, their versions, settings, clock and place.
+import type { AuthPart } from './auth';
+import type { CataloguePart } from './catalogue';
+import type { CounterPart } from './counter';
+import type { InboxPart } from './inbox';
+import type { LoyaltyPart } from './loyalty';
+
+/** Where the app's services come from: the world on the phone, or the caffe-dev test server. */
+export type Services = 'simulated' | 'server';
+
+/**
+ * Which phone the owner is holding: a customer's, or the café's counter phone (D44). One phone
+ * plays both, and each keeps its own sign-in while the other shows.
+ */
+export type Side = 'customer' | 'counter';
+
+export type SettingsPart = {
+  services: Services;
+  /** 'counter' only while a counter phone is set up (`CounterPart.phone`). */
+  side: Side;
+  /** What the simulated barista does while a customer is played. */
+  counter: {
+    /** Drinks scanned once a pass shows; 0 means nobody scans. */
+    scanDrinks: number;
+    /** Whether a reward code that shows is redeemed. */
+    redeem: boolean;
+  };
+};
+
+/** World time is the phone's time plus this offset, a whole number of 30-second code windows. */
+export type ClockPart = { offsetMs: number };
+
+/** Where the simulated customer stands. */
+export type Location =
+  /** In Gulberg III, where the Explore boards stand: 4 min from Grove. */
+  | { kind: 'spot' }
+  /** Inside a café, well within the 150 m where Check in is offered. */
+  | { kind: 'cafe'; cafeId: string }
+  /** More than 150 m from every café. */
+  | { kind: 'away' }
+  | { kind: 'off' }
+  /** The phone's own location. */
+  | { kind: 'phone' };
+
+export type PlacePart = {
+  location: Location;
+  /** Where location goes back to when it is turned on again. */
+  lastOn: Exclude<Location, { kind: 'off' }>;
+};
+
+export type World = {
+  settings: SettingsPart;
+  clock: ClockPart;
+  place: PlacePart;
+  auth: AuthPart;
+  counter: CounterPart;
+  loyalty: LoyaltyPart;
+  inbox: InboxPart;
+  catalogue: CataloguePart;
+};
+
+export type PartName = keyof World;
+
+export const PART_NAMES: readonly PartName[] = [
+  'settings',
+  'clock',
+  'place',
+  'auth',
+  'counter',
+  'loyalty',
+  'inbox',
+  'catalogue',
+];
+
+/**
+ * Each part's shape version. Bump one when its shape changes: a saved part of an older version
+ * starts afresh from the start, and the other parts are kept. S2 renamed Grove's staff across
+ * parts, so every part went to 2 together.
+ */
+export const PART_VERSIONS: Record<PartName, number> = {
+  settings: 2,
+  clock: 2,
+  place: 2,
+  auth: 2,
+  counter: 1,
+  loyalty: 2,
+  inbox: 2,
+  catalogue: 2,
+};
+
+/** JSON, as the server's functions answer. */
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+
+export type JsonObject = { [key: string]: Json };
