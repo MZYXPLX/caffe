@@ -102,6 +102,7 @@ describe('14.3 Event request', () => {
     expect(screen.getByRole('header', { name: 'Event request' })).toBeOnTheScreen();
     expect(screen.getByText('Sunday writing hours')).toBeOnTheScreen();
     expect(screen.getByText(/Note from Noor Fatima, organiser/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('perk-none'));
     await fireEvent.press(screen.getByTestId('perk-double_punch'));
     expect(screen.getByText(/adds 2 punches to the Grove card/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('request-accept'));
@@ -115,8 +116,7 @@ describe('14.3 Event request', () => {
   it('decline asks for a reason first', async () => {
     await show('14.3 Event request', OwnerEventRequestScreen);
     await fireEvent.press(screen.getByTestId('request-decline'));
-    expect(screen.getByTestId('request-send-decline')).toBeDisabled();
-    await fireEvent.changeText(screen.getByTestId('request-reason'), 'Booked that day');
+    expect(screen.getByText('Why decline? The organiser sees this.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('request-send-decline'));
     await settle();
     const event = currentWorld()!.communities.events.find((e) => e.id === mockParams.eventId)!;

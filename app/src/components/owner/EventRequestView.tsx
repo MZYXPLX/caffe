@@ -1,46 +1,39 @@
 // Event request (14.3): a community asks to hold an event at the café. Who asks and how many
 // events they have held, what, when and how many, their note, the perk the café gives people who
 // come, then Accept event or Decline. Decline asks for a reason first. The same request is on the
-// counter phone (17.1): the first answer counts, and a request answered there says so here.
-import { StyleSheet, TextInput, View } from 'react-native';
+// counter phone (17.1), worded by the same helpers (lib/staffEvents): the first answer counts, and
+// one already given there says who gave it and when.
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import type { EventPerk, EventRequest } from '../../data';
-import { colors, radii, space, borderWidth } from '../../theme';
-import { timeRange } from '../communities/format';
+import {
+  answeredLine,
+  answerByLine,
+  DECLINE_REASONS,
+  perkHelp,
+  requestCommunityLine,
+  requestSizeLine,
+  requestWhen,
+} from '../../lib/staffEvents';
+import { borderWidth, colors, radii, space } from '../../theme';
 import { Body, Button, Card, CommunityMark, Heading, InnerBox, PressableScale, Text } from '../ui';
-import { dayLine, OwnerBar, OwnerPage, ownerStyles } from './parts';
-import { clock } from '../../lib/dates';
+import { OwnerBar, OwnerPage, ownerStyles, PickOne } from './parts';
 
 const PERKS: { key: EventPerk; label: string }[] = [
   { key: 'none', label: 'None' },
   { key: 'double_punch', label: 'Double punch' },
 ];
 
-/** "Up to 12 people · open to all". */
-function whoLine(request: EventRequest): string {
-  const who =
-    request.audience === 'women'
-      ? 'women only, approval needed'
-      : request.audience === 'adults'
-        ? '18+, approval needed'
-        : 'open to all';
-  const repeat =
-    request.repeat === 'weekly'
-      ? ' · every week'
-      : request.repeat === 'monthly'
-        ? ' · every month'
-        : '';
-  return `Up to ${request.capacity} people · ${who}${repeat}`;
-}
+type Reason = (typeof DECLINE_REASONS)[number];
 
 export type EventRequestViewProps = {
   request: EventRequest;
   cafeName: string;
-  /** The card's short name: "Grove". */
+  /** The card's name for the perk line: "Grove". */
   cardName: string;
-  /** Answered on the counter phone first, or lapsed: no buttons. */
-  closed: { text: string } | null;
+  /** Already answered (here or on the counter phone), or lapsed: what to say, and no buttons. */
+  closed: { lead: string; text: string } | null;
   busy: boolean;
   error: string | null;
   onBack: () => void;
@@ -59,13 +52,15 @@ export function EventRequestView({
   onAccept,
   onDecline,
 }: EventRequestViewProps) {
-  const [perk, setPerk] = useState<EventPerk>('none');
+  const [perk, setPerk] = useState<EventPerk>('double_punch');
   const [declining, setDeclining] = useState(false);
-  const [reason, setReason] = useState('');
-  const start = new Date(request.startsAt);
-  const answerBy = new Date(request.answerBy);
-  const pastEvents = request.community.pastEvents;
+  const [reason, setReason] = useState<Reason>(DECLINE_REASONS[0]);
 
+  const errorLine = error ? (
+    <Text variant="small" color="danger">
+      {error}
+    </Text>
+  ) : null;
   const action = closed ? (
     <Button
       label="Back to Manage café"
@@ -75,34 +70,27 @@ export function EventRequestView({
     />
   ) : declining ? (
     <>
-      {error ? (
-        <Text variant="small" color="danger">
-          {error}
-        </Text>
-      ) : null}
+      {errorLine}
       <Button
-        label="Send decline"
+        label={busy ? 'Declining' : 'Decline event'}
         variant="destructive"
-        disabled={busy || reason.trim().length === 0}
-        onPress={() => onDecline(reason.trim())}
+        disabled={busy}
+        onPress={() => onDecline(reason)}
         testID="request-send-decline"
       />
       <Button
-        label="Keep the request"
+        label="Back"
         variant="secondary"
+        disabled={busy}
         onPress={() => setDeclining(false)}
         testID="request-keep"
       />
     </>
   ) : (
     <>
-      {error ? (
-        <Text variant="small" color="danger">
-          {error}
-        </Text>
-      ) : null}
+      {errorLine}
       <Button
-        label="Accept event"
+        label={busy ? 'Accepting' : 'Accept event'}
         disabled={busy}
         onPress={() => onAccept(perk)}
         testID="request-accept"
@@ -125,14 +113,12 @@ export function EventRequestView({
       testID="owner-request"
     >
       <View style={styles.head}>
-        <Heading accessibilityRole="header">
-          {request.isChange ? 'New time asked' : 'Event request'}
-        </Heading>
-        <Text variant="small" color="textMuted">
-          {closed
-            ? closed.text
-            : `For ${cafeName}. Answer by ${dayLine(answerBy)}, ${clock(answerBy)}, or the request lapses.`}
-        </Text>
+        <Heading accessibilityRole="header">Event request</Heading>
+        {closed ? null : (
+          <Text variant="small" color="textMuted" tabular>
+            {`For ${cafeName}. ${answerByLine(request.answerBy)}`}
+          </Text>
+        )}
       </View>
 
       <Card style={styles.card}>
@@ -140,15 +126,15 @@ export function EventRequestView({
           <CommunityMark name={request.community.name} size="list" />
           <View style={ownerStyles.flex}>
             <Text weight="semibold">{request.community.name}</Text>
-            <Text variant="small" color="textMuted">
-              {`${request.community.kind} · ${pastEvents} past ${pastEvents === 1 ? 'event' : 'events'} at partner cafés`}
+            <Text variant="small" color="textMuted" tabular>
+              {requestCommunityLine(request)}
             </Text>
           </View>
         </View>
         <View style={styles.what}>
           <Heading level="section">{request.title}</Heading>
-          <Text>{`${dayLine(start)} · ${timeRange(start, new Date(request.endsAt))}`}</Text>
-          <Text>{whoLine(request)}</Text>
+          <Text tabular>{requestWhen(request.startsAt, request.endsAt)}</Text>
+          <Text tabular>{requestSizeLine(request)}</Text>
         </View>
         {request.note ? (
           <InnerBox style={styles.note}>
@@ -160,26 +146,24 @@ export function EventRequestView({
         ) : null}
       </Card>
 
-      {closed ? null : declining ? (
-        <View style={styles.group}>
+      {closed ? (
+        <View accessible accessibilityRole="alert" style={styles.group} testID="request-answered">
+          <Text weight="semibold" color="caution">
+            {closed.lead}
+          </Text>
+          <Body>{closed.text}</Body>
+        </View>
+      ) : declining ? (
+        <View style={styles.group} testID="request-reasons">
           <Text variant="small" weight="semibold">
-            Why can you not host it?
+            Why decline? The organiser sees this.
           </Text>
-          <TextInput
-            value={reason}
-            onChangeText={setReason}
-            maxLength={200}
-            multiline
-            autoFocus
-            accessibilityLabel="Why you cannot host it"
-            placeholder="For example, the upstairs room is booked that day"
-            placeholderTextColor={colors.textMuted}
-            style={[ownerStyles.input, styles.reason]}
-            testID="request-reason"
+          <PickOne
+            options={DECLINE_REASONS}
+            picked={reason}
+            onPick={setReason}
+            label="Why decline"
           />
-          <Text variant="label" color="textMuted">
-            {`${request.organiser} sees this and can ask another café.`}
-          </Text>
         </View>
       ) : (
         <View style={styles.group}>
@@ -189,7 +173,7 @@ export function EventRequestView({
           <View style={styles.perks} accessibilityRole="radiogroup">
             {PERKS.map(({ key, label }) => {
               const on = key === perk;
-              const pink = on && key === 'double_punch';
+              const tone = key === 'double_punch' ? 'pink' : 'text';
               return (
                 <PressableScale
                   key={key}
@@ -197,10 +181,13 @@ export function EventRequestView({
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={label}
                   onPress={() => setPerk(key)}
-                  style={[styles.perk, on ? (pink ? styles.perkPink : styles.perkOn) : null]}
+                  style={[
+                    styles.perk,
+                    on ? { borderColor: colors[tone], borderWidth: borderWidth.strong } : null,
+                  ]}
                   testID={`perk-${key}`}
                 >
-                  <Text weight="semibold" color={pink ? 'pink' : 'text'}>
+                  <Text weight="semibold" color={on ? tone : 'text'}>
                     {label}
                   </Text>
                 </PressableScale>
@@ -208,15 +195,19 @@ export function EventRequestView({
             })}
           </View>
           <Body small color="textMuted">
-            {perk === 'double_punch'
-              ? `Each drink ordered at the event adds 2 punches to the ${cardName} card.`
-              : 'People who come collect punches as on any visit. Only you set a perk.'}
+            {perkHelp(perk, cardName)}
           </Body>
         </View>
       )}
     </OwnerPage>
   );
 }
+
+/** What the screen says when the request is already answered. */
+export const answeredText = (answered: NonNullable<EventRequest['answered']>) => ({
+  lead: 'Already answered',
+  text: answeredLine(answered),
+});
 
 const styles = StyleSheet.create({
   head: {
@@ -253,16 +244,5 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
     backgroundColor: colors.surface,
-  },
-  perkOn: {
-    borderColor: colors.text,
-    borderWidth: 2,
-  },
-  perkPink: {
-    borderColor: colors.pink,
-    borderWidth: 2,
-  },
-  reason: {
-    minHeight: 96,
   },
 });
