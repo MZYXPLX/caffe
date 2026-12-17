@@ -16,10 +16,11 @@ import {
   rewardPlace,
 } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
-import { CafeIcon } from '../ui/CafeIcon';
 import { Arrive, Button, Heading, PunchCups, Text } from '../ui';
-import { TITLE_HUT } from './CardDetail';
-import { ActionBar, BackToWallet, RewardRow } from './parts';
+import { ActionBar, BackToWallet, CafeScene, RewardRow } from './parts';
+
+/** The street inside the reward's card, as board 10.4 draws it. */
+const SCENE_HEIGHT = 128;
 
 export function RewardReady({
   card,
@@ -43,6 +44,8 @@ export function RewardReady({
   const latest = rewards[rewards.length - 1]!;
   const count = rewards.length;
   const filled = filledText(new Date(latest.earnedAt), now);
+  // Every café of the brand closed: the reward waits, and Redeem is off (board 10.5).
+  const closed = card.open === false;
 
   // A reward ready is a success (canvas Motion, "Reward ready"): once for each reward, the first
   // time it shows, not each time the page opens.
@@ -64,13 +67,13 @@ export function RewardReady({
 
         <Arrive>
           <View style={styles.ready} testID="reward-ready-card">
-            <View
-              style={styles.hut}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <CafeIcon cafe={brand.cafes[0] ?? brand} tone="pink" width={TITLE_HUT} rewardReady />
-            </View>
+            <CafeScene
+              cafe={brand.cafes[0] ?? brand}
+              width={width - 2 * gutter - 2 * borderWidth.hairline}
+              height={SCENE_HEIGHT}
+              iconTop={10}
+              rewardReady
+            />
             <View style={styles.readyWords}>
               <Heading level="cafeName">
                 {`${count} ${count === 1 ? 'reward' : 'rewards'} ready`}
@@ -129,7 +132,17 @@ export function RewardReady({
       </ScrollView>
 
       <ActionBar gutter={gutter}>
-        <Button label={redeemLabel(first.item)} onPress={() => onRedeem(first)} testID="redeem" />
+        {closed ? (
+          <Text variant="small" color="textMuted" style={styles.closed} testID="redeem-closed">
+            {`${brand.name} is closed now. Redeem when it opens.`}
+          </Text>
+        ) : null}
+        <Button
+          label={redeemLabel(first.item)}
+          onPress={() => onRedeem(first)}
+          disabled={closed}
+          testID="redeem"
+        />
       </ActionBar>
     </View>
   );
@@ -145,20 +158,15 @@ const styles = StyleSheet.create({
     paddingBottom: space[8],
   },
   ready: {
-    padding: space[4] - borderWidth.hairline,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 14,
+    overflow: 'hidden',
     borderRadius: radii.card,
     backgroundColor: colors.surface,
     borderWidth: borderWidth.hairline,
     borderColor: colors.pink,
   },
-  hut: {
-    marginTop: -6,
-  },
   readyWords: {
-    flex: 1,
+    paddingHorizontal: space[4] - borderWidth.hairline,
+    paddingBottom: space[4] - borderWidth.hairline,
     gap: space[1],
   },
   grid: {
@@ -182,5 +190,9 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 10,
+  },
+  closed: {
+    marginBottom: space[2],
+    textAlign: 'center',
   },
 });

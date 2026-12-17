@@ -518,6 +518,11 @@ export const BOARD_SECTIONS: BoardSection[] = [
         () => playAsCustomer(HIRA.id),
         () => wallet('/wallet'),
       ),
+      board(
+        '10.2 Wallet, no cards yet',
+        () => playAsCustomer(HINA.id),
+        () => wallet('/wallet'),
+      ),
       board('8b Card, Grove Coffee', none, () => wallet('/wallet/grove-coffee')),
       board('8b Card, a chain with a reward (Lantern)', none, () => wallet('/wallet/lantern')),
       board('8b Card, joined at the counter (Ferrow)', none, () => wallet('/wallet/ferrow')),

@@ -8,6 +8,7 @@ import type { Loaded, Wallet, WalletCard } from '../../data';
 import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
 import { borderWidth, colors, home, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
+import { BlockTop } from '../map/BlockTop';
 import { CafeIcon } from '../ui/CafeIcon';
 import {
   Arrive,
@@ -21,6 +22,7 @@ import {
   Text,
 } from '../ui';
 import { ExpiryLine } from './parts';
+import { WalletEmpty } from './WalletEmpty';
 
 /** Above the cards, under the count: the board's own words. */
 export const PUNCHES_STAY = 'Punches stay with the café that gave them.';
@@ -32,6 +34,7 @@ export function WalletList({
   onOpen,
   onLeaderboard,
   onNotifications,
+  onFindCafe,
 }: {
   loaded: Loaded<Wallet | null>;
   /** The cards in Wallet's order, with only their ready rewards. */
@@ -40,6 +43,8 @@ export function WalletList({
   onOpen: (card: WalletCard) => void;
   onLeaderboard: () => void;
   onNotifications: () => void;
+  /** No cards yet (board 10.2): to the map, nearest café in focus. */
+  onFindCafe: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -53,6 +58,7 @@ export function WalletList({
         { paddingTop: insets.top + space[2], paddingHorizontal: screenGutter(width) },
       ]}
     >
+      <BlockTop />
       <View style={styles.topBar}>
         <Text variant="topBar" weight="semibold" accessibilityRole="header">
           Wallet
@@ -73,7 +79,7 @@ export function WalletList({
           <Body small testID="wallet-summary">
             {cards.length
               ? `${walletSummary(cards)} ${PUNCHES_STAY}`
-              : 'No punch cards yet. Your first drink at a partner café starts one.'}
+              : 'Each café keeps its own card for you.'}
           </Body>
         ) : null}
       </View>
@@ -82,6 +88,8 @@ export function WalletList({
         <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
       ) : loaded.status === 'error' ? (
         <ErrorLine text="Could not load your cards. Check your connection and try again." />
+      ) : cards.length === 0 ? (
+        <WalletEmpty onFindCafe={onFindCafe} />
       ) : (
         <View style={styles.cards}>
           {cards.map((card, i) => (
@@ -176,6 +184,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   content: {
+    flexGrow: 1,
     gap: space[4],
     paddingBottom: space[8],
   },
