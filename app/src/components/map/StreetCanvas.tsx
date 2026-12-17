@@ -17,7 +17,8 @@ import type { StreetScene } from './streets/types';
 
 const pictures = new WeakMap<StreetScene, SkPicture>();
 
-function streetPicture(scene: StreetScene): SkPicture {
+/** The scene recorded once into a picture, kept while the scene lives. */
+export function streetPicture(scene: StreetScene): SkPicture {
   let pic = pictures.get(scene);
   if (!pic) {
     const [x, y, w, h] = scene.view;

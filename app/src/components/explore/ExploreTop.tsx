@@ -2,7 +2,7 @@
 // saying where you are, then the filters and the locate button. No headline, so the map gets the
 // room. At 360px wide it is the same, with the chips scrolling sideways if large text needs it.
 import { Bell, Coffee, List, LocateFixed, LocateOff } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Filters } from '../../lib/map/cafes';
 import { colors, explore, radii, space, tapTarget } from '../../theme';
@@ -70,17 +70,12 @@ export function ExploreTop({
       ) : null}
 
       <View style={[styles.filters, { paddingLeft: gutter }]}>
-        {/* The chips scroll sideways when large text makes them wider than the screen. */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chips}
-          contentContainerStyle={styles.chipRow}
-        >
+        {/* With large text the chips wrap onto a second line, so none is cut off (5.11). */}
+        <View style={styles.chips}>
           {chip('Open now', 'openNow')}
           {chip('My cards', 'myCards')}
           {chip('Events', 'events')}
-        </ScrollView>
+        </View>
         <IconButton
           label={located ? 'Back to the nearest café' : 'Location is off. Turn on location'}
           onPress={onLocate}
@@ -142,8 +137,8 @@ const styles = StyleSheet.create({
   },
   chips: {
     flex: 1,
-  },
-  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: space[2],
   },
   icon: {

@@ -1,21 +1,17 @@
 // The night streets under the cafés on the Explore map (5.1, 5.13): one drawing that moves with
-// the cafés. It is cut into bands of four rows, each its own Skia picture recorded once; the
-// whole layer moves on the UI thread with the map, and only the bands near the screen are
-// mounted, so a drag never redraws a street. Decorative: never read out.
-import { memo, useMemo, useState } from 'react';
+// the cafés. It is cut into bands of four rows, each a Skia picture recorded once, all drawn in
+// one canvas that moves on the UI thread with the map, so a drag never redraws a street and
+// every band is there from the first frame. On the map's own night colour, so a gap is never
+// white. Decorative: never read out.
+import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedReaction,
-  useAnimatedStyle,
-  type SharedValue,
-} from 'react-native-reanimated';
+import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import { ROW } from '../../lib/map/scroll';
-import { bandsInView, streetMap, type StreetBand } from '../../lib/map/streets';
+import { streetMap } from '../../lib/map/streets';
 import { colors } from '../../theme';
-import { StreetCanvasLoader } from './StreetCanvasLoader';
+import { MapStreetsCanvasLoader } from './MapStreetsCanvasLoader';
 
 /** The top of the map fades into the night: fully by 30px above it, not at all 70px down it. */
 const FADE = { height: 70, strength: 0.7 };
@@ -39,36 +35,16 @@ export const MapStreets = memo(function MapStreets({
   front,
 }: MapStreetsProps) {
   const streets = useMemo(() => streetMap(width, cafes, height), [width, cafes, height]);
-  const [range, setRange] = useState<[number, number]>(() =>
-    bandsInView(front.value + pos.value * ROW, height),
-  );
-
-  useAnimatedReaction(
-    () => bandsInView(front.value + pos.value * ROW, height),
-    (now, before) => {
-      if (before && now[0] === before[0] && now[1] === before[1]) return;
-      scheduleOnRN(setRange, now);
-    },
-  );
-
-  const layer = useAnimatedStyle(() => ({
-    transform: [{ translateY: front.value + pos.value * ROW }],
-  }));
+  const shift = useDerivedValue(() => front.value + pos.value * ROW);
 
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, styles.night]}
     >
-      <Animated.View style={[styles.layer, { width }, layer]}>
-        {streets.bands
-          .filter((band) => band.index >= range[0] && band.index <= range[1])
-          .map((band) => (
-            <Band key={band.index} band={band} />
-          ))}
-      </Animated.View>
+      <MapStreetsCanvasLoader bands={streets.bands} width={width} height={height} shift={shift} />
       <Svg width={width} height={FADE.height} style={styles.fade}>
         <Defs>
           <LinearGradient id="mapTopFade" x1="0" y1="0" x2="0" y2="1">
@@ -82,27 +58,9 @@ export const MapStreets = memo(function MapStreets({
   );
 });
 
-/** One band of street, standing where its picture's view says, in map units. */
-const Band = memo(function Band({ band }: { band: StreetBand }) {
-  const [, top, w, h] = band.scene.view;
-  return (
-    <View style={[styles.band, { top, width: w, height: h }]}>
-      <StreetCanvasLoader scene={band.scene} width={w} height={h} />
-    </View>
-  );
-});
-
 const styles = StyleSheet.create({
-  layer: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    height: 0,
-    overflow: 'visible',
-  },
-  band: {
-    position: 'absolute',
-    left: 0,
+  night: {
+    backgroundColor: colors.bg,
   },
   fade: {
     position: 'absolute',

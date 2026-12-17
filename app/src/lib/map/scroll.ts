@@ -55,12 +55,27 @@ export function columnBetween(slot: number, cols: number[]): number {
   return from + (to - from) * (slot - low);
 }
 
-/** Where the front row stands: above the card, or just above the sheet while it is up. */
-export function frontRow(mapHeight: number, covered: number, sheetUp: boolean): number {
+/**
+ * With large text the front row's ground may stand this high: room for its label only; its marks
+ * move beside the label (5.11).
+ */
+export const FRONT_HIGHEST_LARGE = 112;
+
+/**
+ * Where the front row stands: above the card, or just above the sheet while it is up. With large
+ * text the card is taller, so the café sits just above it as it does over the sheet (5.11).
+ */
+export function frontRow(
+  mapHeight: number,
+  covered: number,
+  sheetUp: boolean,
+  largeText = false,
+): number {
+  const over = largeText ? FRONT_OVER_SHEET : FRONT_OVER_CARD;
   const front = sheetUp
     ? mapHeight - covered - FRONT_OVER_SHEET
-    : mapHeight - Math.max(FRONT_LOWEST, covered + FRONT_OVER_CARD);
-  return Math.max(FRONT_HIGHEST, Math.round(front));
+    : mapHeight - Math.max(FRONT_LOWEST, covered + over);
+  return Math.max(largeText ? FRONT_HIGHEST_LARGE : FRONT_HIGHEST, Math.round(front));
 }
 
 /** The ground of the row in `slot` when the map is at `pos`: further rows sit higher. */
@@ -70,17 +85,26 @@ export function rowGround(front: number, slot: number, pos: number): number {
 }
 
 /**
+ * How strongly a row's label shows: at full strength out of focus (only the building drops to
+ * half), fading only as the row passes the front or nears the top edge.
+ */
+export function labelStrength(ground: number, slot: number, pos: number, height: number): number {
+  'worklet';
+  if (ground < -60 || ground > height - 14) return 0;
+  const d = slot - pos;
+  const passing = d < 0 ? Math.max(0, 1 + d * 1.4) : 1;
+  const edge = ground < 70 ? Math.min(1, Math.max(0, (ground + 30) / 100)) : 1;
+  return passing * edge;
+}
+
+/**
  * How strongly a row shows: the front row in full, the rest at half; a row passing the front
  * fades out under the card, and rows near the top edge fade in as they arrive.
  */
 export function rowStrength(ground: number, slot: number, pos: number, height: number): number {
   'worklet';
-  if (ground < -60 || ground > height - 14) return 0;
   const d = slot - pos;
-  const dim = 1 - 0.5 * Math.min(1, Math.abs(d));
-  const passing = d < 0 ? Math.max(0, 1 + d * 1.4) : 1;
-  const edge = ground < 70 ? Math.min(1, Math.max(0, (ground + 30) / 100)) : 1;
-  return dim * passing * edge;
+  return (1 - 0.5 * Math.min(1, Math.abs(d))) * labelStrength(ground, slot, pos, height);
 }
 
 /**
@@ -95,10 +119,9 @@ export function markStrength(
   tonight: boolean,
 ): number {
   'worklet';
-  const row = rowStrength(ground, slot, pos, height);
-  if (!tonight || row === 0) return row;
-  const d = slot - pos;
-  return row / (1 - 0.5 * Math.min(1, Math.abs(d)));
+  return tonight
+    ? labelStrength(ground, slot, pos, height)
+    : rowStrength(ground, slot, pos, height);
 }
 
 /** Where a drag has the map: one café per 96px, stretching past the ends unless motion is reduced. */

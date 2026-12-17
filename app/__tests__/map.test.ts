@@ -36,14 +36,24 @@ import {
   dragTo,
   frontRow,
   isWrongWay,
+  labelStrength,
   markStrength,
   rowGround,
   rowStrength,
   ROW,
   settleOn,
 } from '../src/lib/map/scroll';
-import { BAND, bandsInView, cafeCell, INK, streetMap } from '../src/lib/map/streets';
-import { STREET_INK } from '../src/theme';
+import {
+  BAND,
+  BAND_ABOVE,
+  BAND_BELOW,
+  bandsOnScreen,
+  cafeCell,
+  INK,
+  streetMap,
+} from '../src/lib/map/streets';
+import { besideAcross, besideShift } from '../src/components/map/ScrollMap';
+import { colors, mixColor, STREET_INK } from '../src/theme';
 import { boardExplore } from '../testing/world';
 
 const data = boardExplore();
@@ -408,17 +418,70 @@ describe('the scroll-up map', () => {
     expect(markStrength(600, 0, 0, 576, true)).toBe(0);
   });
 
-  it('mounts only the bands near the screen', () => {
-    // At the front, with the front row's ground 320 down a 576 map.
-    const [near, far] = bandsInView(320, 576);
-    expect(near).toBeLessThanOrEqual(-1);
-    expect(far).toBeGreaterThanOrEqual(1);
-    expect(far - near).toBeLessThanOrEqual(5);
+  it('keeps labels at full strength out of focus; only the building drops to half', () => {
+    expect(rowStrength(320 - ROW, 1, 0, 576)).toBeCloseTo(0.5);
+    expect(labelStrength(320 - ROW, 1, 0, 576)).toBe(1);
+    expect(labelStrength(320 - 2 * ROW, 2, 0, 576)).toBe(1);
+    // It fades only near the top edge and as the row passes the front.
+    expect(labelStrength(10, 5, 0, 576)).toBeLessThan(1);
+    expect(labelStrength(320 + ROW / 2, 0, 0.5, 576)).toBeLessThan(1);
+    expect(labelStrength(600, 0, 0, 576)).toBe(0);
+  });
+
+  it('mixes out-of-focus label colours 18% towards the night and keeps 4.5:1', () => {
+    const channel = (c: number) => {
+      const v = c / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => channel(parseInt(hex.slice(i, i + 2), 16)));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: string, b: string) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi! + 0.05) / (lo! + 0.05);
+    };
+    for (const ink of [colors.pink, colors.white, colors.cyan, colors.textMuted]) {
+      expect(ratio(mixColor(ink, colors.bg, 0.18), colors.bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('finds the bands a screen shows, with their overhang', () => {
+    // At the front, the front row's ground 320 down a 576 map: band 0 and the next ones.
+    expect(bandsOnScreen(320, 576)).toEqual([-1, 1]);
     // Ten rows up, the bands move up with it.
-    const [near10, far10] = bandsInView(320 + 10 * ROW, 576);
-    expect(near10).toBeGreaterThan(near);
-    expect(far10 - far).toBeGreaterThanOrEqual(Math.floor((10 * ROW) / BAND));
-    expect(far10 - far).toBeLessThanOrEqual(Math.ceil((10 * ROW) / BAND));
+    expect(bandsOnScreen(320 + 10 * ROW, 576)).toEqual([2, 3]);
+    // A band whose overhang just reaches the screen counts.
+    const edge = BAND / 2 + BAND_BELOW;
+    expect(bandsOnScreen(-edge, 576)[1]).toBe(0);
+    expect(bandsOnScreen(-edge - 1, 576)[1]).toBe(-1);
+    expect(bandsOnScreen(576 + BAND / 2 + BAND_ABOVE, 576)[0]).toBe(0);
+  });
+
+  it('has every band the screen can show, at every place, height and filter', () => {
+    // Phones up to 1000 tall, both widths, a filter that leaves one café up to a long list,
+    // and the front row anywhere from mid-map to the bottom (the sheet moves it up).
+    for (const width of [360, 390]) {
+      for (const height of [480, 640, 780, 844, 1000]) {
+        for (const cafes of [0, 1, 3, 11, 40]) {
+          const drawn = new Set(streetMap(width, cafes, height).bands.map((b) => b.index));
+          const last = Math.max(0, cafes - 1);
+          for (const front of [height * 0.4, height - 200, height]) {
+            // From the stretch at the nearest café to the stretch past the furthest.
+            for (let pos = -0.5; pos <= last + 0.5; pos += 0.25) {
+              const [near, far] = bandsOnScreen(front + pos * ROW, height);
+              for (let band = near; band <= far; band++) {
+                if (!drawn.has(band)) {
+                  throw new Error(
+                    `band ${band} missing: width ${width}, height ${height}, ${cafes} cafés, front ${front}, pos ${pos}`,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   });
 });
 
@@ -427,5 +490,34 @@ describe('distances', () => {
     const north = { lat: POSITION.lat + 0.001, lon: POSITION.lon };
     expect(toGround(north, POSITION).north).toBeCloseTo(111.32);
     expect(toGround(north, POSITION).east).toBe(0);
+  });
+});
+
+describe('marks beside the label', () => {
+  it('clear the label end before they drop to its level, with a 6px gap', () => {
+    // Across by a quarter of the slide; by then they have dropped under the 12px stem.
+    expect(besideAcross(0)).toBe(0);
+    expect(besideAcross(0.25)).toBe(1);
+    expect(besideAcross(1)).toBe(1);
+    expect(0.25 * (12 + 32 + 13 - 16)).toBeLessThan(12);
+    // The measured label width sets the place: the marks start 6px past its end.
+    const row = { marks: [{}], more: 0 } as never;
+    const { dx, dy } = besideShift(row, 200, 390, { width: 120, height: 26 });
+    const left = 200 - 32 / 2;
+    expect(left + dx).toBe(200 - 120 / 2 + 120 + 6);
+    // Level with the label's middle.
+    expect(dy).toBe(12 + 32 + 13 - 16);
+  });
+
+  it('go just under the label when neither side has room (large text)', () => {
+    // Three marks, 104 wide, beside a 154 wide label in the middle of a 360 map.
+    const row = { marks: [{}, {}], more: 1 } as never;
+    const label = { width: 154, height: 37 };
+    const { dx, dy } = besideShift(row, 180, 360, label);
+    const left = 180 - 104 / 2;
+    // Against an edge, on the screen.
+    expect([8, 360 - 8 - 104]).toContain(left + dx);
+    // Their top 6px under the label's bottom.
+    expect(dy).toBe(12 + 32 + 37 + 6);
   });
 });
