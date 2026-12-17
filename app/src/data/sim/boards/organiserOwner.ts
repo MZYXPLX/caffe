@@ -1,5 +1,6 @@
-// Boards of pages 13 (Organiser) and 14 (Café owner). None yet: the worker who builds these pages adds them here, one section per
-// page, each board labelled by its number on the sheet (design/BOARDS.md).
+// Boards of pages 13 (Organiser) and 14 (Café owner). Each page has its own file beside this one,
+// so the two groups never share one; this file only puts them in the sheet's order.
 import type { BoardSection } from './kit';
+import { ORGANISER_SECTIONS } from './organiser';
 
-export const ORGANISER_OWNER_SECTIONS: BoardSection[] = [];
+export const ORGANISER_OWNER_SECTIONS: BoardSection[] = [...ORGANISER_SECTIONS];

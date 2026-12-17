@@ -1,0 +1,156 @@
+// Boards of page 13 (Organiser), each labelled by its number on the sheet (design/BOARDS.md). The
+// world starts on Tuesday at 5 pm with Zara Iqbal on the phone: she runs Margin Notes with Omar.
+// Its October read is at Juniper tonight, 14 of 20 going; Juniper has not answered the book swap;
+// Nightjar declined the late reading night; three people asked to join the women's reading evening.
+import {
+  AYESHA,
+  HIRA,
+  MARGIN_NOTES,
+  MARGIN_NOTES_EVENT,
+  WOMENS_READING_EVENT,
+} from '../../invented';
+import { playAsCustomer } from '../actions';
+import { simCommunities } from '../communitySource';
+import { loadWorld, updateWorld } from '../store';
+import type { CommunitiesPart } from '../types';
+import { board, fresh, type BoardRoute, type BoardSection } from './kit';
+
+/** The organiser the boards play as. */
+export const ZARA = 'p:zara';
+
+async function change(edit: (part: CommunitiesPart) => Partial<CommunitiesPart>) {
+  await loadWorld();
+  updateWorld(({ communities }) => ({ communities: { ...communities, ...edit(communities) } }));
+}
+
+/**
+ * Zara on the phone, a member of Margin Notes with alerts on. She takes Ayesha's place as a
+ * member, so the page still counts 86.
+ */
+async function asZara() {
+  await change((p) => ({
+    memberships: [
+      ...p.memberships.filter((m) => !(m.communityId === MARGIN_NOTES && m.userId === AYESHA.id)),
+      {
+        communityId: MARGIN_NOTES,
+        userId: ZARA,
+        kind: 'member',
+        since: new Date(Date.parse(p.startedAt) - 400 * 86_400_000).toISOString(),
+        alerts: { events: true, announcements: true },
+      },
+    ],
+  }));
+  await playAsCustomer(ZARA);
+}
+
+const at = (path: string, params: Record<string, string> = {}): BoardRoute => ({
+  pathname: `/organiser/[communityId]${path}`,
+  params: { communityId: MARGIN_NOTES, ...params, at: fresh() },
+});
+
+const manage = (eventId: string, path = '', params: Record<string, string> = {}) =>
+  at(`/event/[eventId]${path}`, { eventId, ...params });
+
+/** Tonight's event a week later, 8 to 10 pm: what 13.8 draws after the start time is touched. */
+async function movedTime(): Promise<Record<string, string>> {
+  const world = await loadWorld();
+  const event = world.communities.events.find((e) => e.id === MARGIN_NOTES_EVENT)!;
+  const start = new Date(event.startsAt);
+  start.setDate(start.getDate() + 7);
+  start.setHours(20, 0, 0, 0);
+  return {
+    startsAt: String(start.getTime()),
+    endsAt: String(start.getTime() + 2 * 3_600_000),
+  };
+}
+
+/** Answers requests to the women's reading evening as Zara. */
+async function answer(people: string[], how: 'approve' | 'waitlist' | 'decline') {
+  for (const person of people) {
+    await simCommunities.answerJoin(WOMENS_READING_EVENT, person, how);
+  }
+}
+
+let moved: Record<string, string> = {};
+
+export const ORGANISER_SECTIONS: BoardSection[] = [
+  {
+    title: 'Organiser',
+    note: 'Tuesday at 5 pm. Zara Iqbal is on the phone: she runs Margin Notes with Omar Siddiqui.',
+    boards: [
+      board('13.1 Community page: organiser view', asZara, () => ({
+        pathname: '/communities/[id]',
+        params: { id: MARGIN_NOTES, at: fresh() },
+        tab: true,
+      })),
+      board('13.2 Edit the page', asZara, () => at('/edit')),
+      board('13.3 Write an announcement', asZara, () =>
+        at('/announce', {
+          eventId: MARGIN_NOTES_EVENT,
+          draft:
+            'We start at 9 sharp tonight, upstairs at Juniper. If you have not finished the book, come anyway.',
+        }),
+      ),
+      (() => {
+        let id = '';
+        return board(
+          '13.4 Announcement posted',
+          async () => {
+            await asZara();
+            const posted = await simCommunities.announce(
+              MARGIN_NOTES,
+              'We start at 9 sharp tonight, upstairs at Juniper. If you have not finished the book, come anyway.',
+              MARGIN_NOTES_EVENT,
+            );
+            id = posted.ok ? posted.id : '';
+          },
+          () => at('/posted', { id }),
+        );
+      })(),
+      board('13.5 Propose an event', asZara, () =>
+        at('/propose', {
+          title: 'November read, first half',
+          description:
+            "We cover the first half of November's book. Bring your notes, or just come and listen.",
+          note: 'Corner tables upstairs if possible. Most people order one drink, some stay for a second.',
+        }),
+      ),
+      board('13.6 Your events', asZara, () => at('')),
+      board('13.7 Manage one event', asZara, () => manage(MARGIN_NOTES_EVENT)),
+      board(
+        '13.8 Change an event',
+        async () => {
+          await asZara();
+          moved = await movedTime();
+        },
+        () => manage(MARGIN_NOTES_EVENT, '/change', moved),
+      ),
+      board('13.9 Cancel an event', asZara, () => manage(MARGIN_NOTES_EVENT, '', { cancel: '1' })),
+      board('13.10 Approve people', asZara, () => manage(WOMENS_READING_EVENT, '/requests')),
+      board(
+        '13.11 Approve people: event full',
+        async () => {
+          await asZara();
+          await answer(['p:fatima'], 'approve');
+          // Five more said yes elsewhere: 20 of 20.
+          await change((p) => ({
+            events: p.events.map((e) =>
+              e.id === WOMENS_READING_EVENT
+                ? { ...e, others: { ...e.others, going: e.others.going + 5 } }
+                : e,
+            ),
+          }));
+        },
+        () => manage(WOMENS_READING_EVENT, '/requests'),
+      ),
+      board(
+        '13.12 Approve people: nobody waiting',
+        async () => {
+          await asZara();
+          await answer(['p:fatima', HIRA.id, 'p:zainab'], 'approve');
+        },
+        () => manage(WOMENS_READING_EVENT, '/requests'),
+      ),
+    ],
+  },
+];

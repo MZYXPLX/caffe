@@ -1,0 +1,403 @@
+// Propose an event (13.5): title, description, host café, date and time, places, who can come,
+// repeats and a note to the café, then Send. The café has 48 hours; no answer means no. Only
+// partner cafés, and only inside their hours: closed times cannot be picked.
+import { Minus, Plus } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import type {
+  EventAudience,
+  MapCafe,
+  OrganiserEvent,
+  OrganiserView,
+  ProposeInput,
+} from '../../data';
+import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { Button, Heading, Icon, Text } from '../ui';
+import { requestChip, shortDay } from './copy';
+import { CafeChoice, Field, Input, OrganiserScreen, Segments, WhenFields } from './parts';
+import { fitTimes, firstTimes, midnight, timesOpen } from './when';
+
+export const TITLE_MAX = 60;
+export const DESCRIPTION_MAX = 400;
+export const NOTE_MAX = 300;
+const CAPACITY_MIN = 4;
+const CAPACITY_MAX = 60;
+/** Cafés shown before "Show all". */
+const FIRST_CAFES = 5;
+
+export type ProposeDraft = {
+  title?: string;
+  description?: string;
+  note?: string;
+  /** A declined or lapsed event to ask again for (13.6). */
+  from?: OrganiserEvent | null;
+};
+
+/** The community's own cafés first, then the rest, nearest first. */
+export function cafeOrder(cafes: MapCafe[], theirs: string[]): MapCafe[] {
+  const walk = (c: MapCafe) => c.walkMinutes ?? Number.MAX_SAFE_INTEGER;
+  const own = theirs.flatMap((id) => cafes.filter((c) => c.id === id));
+  const rest = cafes.filter((c) => !theirs.includes(c.id)).sort((a, b) => walk(a) - walk(b));
+  return [...own, ...rest];
+}
+
+/** Places, 4 to 60: two buttons around "20 people". */
+export function PlacesStepper({
+  value,
+  onChange,
+  min = CAPACITY_MIN,
+  label = 'Capacity',
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  min?: number;
+  label?: string;
+}) {
+  const step = (by: number) => onChange(Math.min(CAPACITY_MAX, Math.max(min, value + by)));
+  return (
+    <View style={styles.capacity}>
+      <Text variant="small" weight="semibold" style={styles.flex}>
+        {label}
+      </Text>
+      <View style={styles.stepper} accessibilityRole="adjustable" accessibilityLabel={label}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fewer places"
+          accessibilityState={{ disabled: value <= min }}
+          disabled={value <= min}
+          onPress={() => step(-1)}
+          style={[styles.stepButton, value <= min ? styles.off : null]}
+          testID="places-less"
+        >
+          <Icon icon={Minus} size="inline" />
+        </Pressable>
+        <Text weight="semibold" tabular style={styles.count} testID="places-count">
+          {`${value} people`}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="More places"
+          accessibilityState={{ disabled: value >= CAPACITY_MAX }}
+          disabled={value >= CAPACITY_MAX}
+          onPress={() => step(1)}
+          style={[styles.stepButton, value >= CAPACITY_MAX ? styles.off : null]}
+          testID="places-more"
+        >
+          <Icon icon={Plus} size="inline" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+type Who = 'open' | 'approval';
+
+export function ProposeEventView({
+  view,
+  theirCafes,
+  now,
+  draft,
+  sending,
+  error,
+  onBack,
+  onSend,
+}: {
+  view: OrganiserView;
+  /** The cafés the community meets at, listed first. */
+  theirCafes: string[];
+  now: number;
+  draft: ProposeDraft;
+  sending: boolean;
+  error: string | null;
+  onBack: () => void;
+  onSend: (input: ProposeInput, cafeName: string) => void;
+}) {
+  const from = draft.from ?? null;
+  const cafes = cafeOrder(view.cafes, theirCafes);
+  const firstCafe = cafes.find((c) => c.id === from?.cafe.id) ?? cafes[0];
+  const [title, setTitle] = useState(draft.title ?? from?.title ?? '');
+  const [description, setDescription] = useState(draft.description ?? '');
+  const [note, setNote] = useState(draft.note ?? '');
+  const [cafeId, setCafeId] = useState(firstCafe?.id ?? '');
+  const [allCafes, setAllCafes] = useState(false);
+  const [capacity, setCapacity] = useState(from?.capacity ?? 20);
+  const [who, setWho] = useState<Who>(from && from.audience !== 'open' ? 'approval' : 'open');
+  const [audience, setAudience] = useState<Exclude<EventAudience, 'open'>>(
+    from?.audience === 'adults' ? 'adults' : 'women',
+  );
+  const [repeat, setRepeat] = useState<ProposeInput['repeat']>('none');
+  const cafe = cafes.find((c) => c.id === cafeId) ?? firstCafe;
+  const [times, setTimes] = useState(() => {
+    if (!cafe) return { start: now, end: now };
+    if (!from) return firstTimes(cafe, now);
+    // Asking again: the same time of day, on the first day still to come.
+    const start = Date.parse(from.startsAt);
+    const day = Math.max(midnight(start), midnight(now + 86_400_000));
+    return fitTimes(day, start, Date.parse(from.endsAt), cafe, now);
+  });
+
+  if (!cafe) return null;
+
+  const shown = allCafes ? cafes : cafes.slice(0, FIRST_CAFES);
+  if (!allCafes && !shown.some((c) => c.id === cafe.id)) shown.push(cafe);
+  const pickCafe = (id: string) => {
+    const next = cafes.find((c) => c.id === id);
+    if (!next) return;
+    setCafeId(id);
+    setTimes(fitTimes(midnight(times.start), times.start, times.end, next, now));
+  };
+  const open = timesOpen(cafe, times.start, times.end) && times.start > now;
+  const ready = title.trim().length > 0 && open && !sending;
+  const send = () =>
+    onSend(
+      {
+        communityId: view.community.id,
+        cafeId: cafe.id,
+        title: title.trim(),
+        description: description.trim(),
+        startsAt: times.start,
+        endsAt: times.end,
+        capacity,
+        audience: who === 'open' ? 'open' : audience,
+        repeat,
+        note: note.trim(),
+      },
+      cafe.name,
+    );
+  const requests = view.events
+    .filter((e) => e.state !== 'done')
+    .slice()
+    .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
+    .slice(0, 5);
+
+  return (
+    <OrganiserScreen testID="propose-event" top={{ onBack }}>
+      <View style={styles.head}>
+        <Heading accessibilityRole="header">Propose an event</Heading>
+        <Text variant="small" color="textMuted">
+          {`${view.community.name} · you are an organiser`}
+        </Text>
+      </View>
+
+      <Field label="Title">
+        <Input
+          value={title}
+          onChange={setTitle}
+          label="Title"
+          max={TITLE_MAX}
+          testID="propose-title"
+        />
+      </Field>
+      <Field label="Description">
+        <Input
+          value={description}
+          onChange={setDescription}
+          label="Description"
+          max={DESCRIPTION_MAX}
+          lines={3}
+          testID="propose-description"
+        />
+      </Field>
+
+      <View style={styles.group}>
+        <View>
+          <Text variant="small" weight="semibold">
+            Host café
+          </Text>
+          <Text variant="label" color="textMuted">
+            Partner cafés only. The café accepts or declines.
+          </Text>
+        </View>
+        <CafeChoice cafes={shown} value={cafe.id} onChange={pickCafe} />
+        {cafes.length > FIRST_CAFES ? (
+          <Button
+            label={allCafes ? 'Show fewer cafés' : `Show all ${cafes.length} partner cafés`}
+            variant="quiet"
+            size="compact"
+            onPress={() => setAllCafes(!allCafes)}
+            testID="propose-all-cafes"
+          />
+        ) : null}
+      </View>
+
+      <WhenFields
+        cafe={cafe}
+        start={times.start}
+        end={times.end}
+        now={now}
+        onDay={(day) => setTimes(fitTimes(day, times.start, times.end, cafe, now))}
+        onStart={(start) =>
+          setTimes(fitTimes(midnight(start), start, start + (times.end - times.start), cafe, now))
+        }
+        onEnd={(end) => setTimes({ start: times.start, end })}
+      />
+
+      <PlacesStepper value={capacity} onChange={setCapacity} />
+
+      <Segments
+        label="Who can come"
+        value={who}
+        onChange={setWho}
+        options={[
+          { value: 'open', label: 'Open to all' },
+          { value: 'approval', label: 'Approval needed' },
+        ]}
+        testID="propose-who"
+      />
+      {who === 'approval' ? (
+        <Segments
+          label="Who it is for"
+          value={audience}
+          onChange={setAudience}
+          options={[
+            { value: 'women', label: 'Women only' },
+            { value: 'adults', label: '18 and over' },
+          ]}
+          testID="propose-audience"
+        />
+      ) : null}
+
+      <View style={styles.group}>
+        <Segments
+          label="Repeats"
+          value={repeat}
+          onChange={setRepeat}
+          options={[
+            { value: 'none', label: 'No' },
+            { value: 'weekly', label: 'Weekly' },
+            { value: 'monthly', label: 'Monthly' },
+          ]}
+          testID="propose-repeat"
+        />
+        {repeat !== 'none' ? (
+          <Text variant="label" color="textMuted">
+            {`${repeat === 'weekly' ? 'Four weeks' : 'Three months'} in a row. ${cafe.name} says yes once for the whole run.`}
+          </Text>
+        ) : null}
+      </View>
+
+      <Field label="Note to the café">
+        <Input
+          value={note}
+          onChange={setNote}
+          label="Note to the café"
+          max={NOTE_MAX}
+          lines={3}
+          testID="propose-note"
+        />
+      </Field>
+
+      <View style={styles.group}>
+        {error ? (
+          <Text variant="small" color="danger" accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+        <Button
+          label={`Send to ${cafe.name}`}
+          disabled={!ready}
+          onPress={send}
+          testID="propose-send"
+        />
+        <Text variant="label" color="textMuted">
+          {`${cafe.name} has 48 hours to accept. You will get a push either way.`}
+        </Text>
+      </View>
+
+      {requests.length > 0 ? (
+        <View style={styles.group}>
+          <Heading level="section">Your requests</Heading>
+          <View style={styles.requests}>
+            {requests.map((e, i) => {
+              const chip = requestChip(e);
+              return (
+                <View
+                  key={e.id}
+                  style={[styles.request, i > 0 ? styles.divider : null]}
+                  accessible
+                  accessibilityLabel={`${e.title}, ${e.cafe.name}, ${shortDay(e.startsAt)}, ${chip.text}`}
+                >
+                  <View style={styles.flex}>
+                    <Text weight="semibold">{e.title}</Text>
+                    <Text variant="small" color="textMuted">
+                      {`${e.cafe.name} · ${shortDay(e.startsAt)}`}
+                    </Text>
+                  </View>
+                  <View style={styles.chip}>
+                    <Text variant="label" weight="semibold" color={chip.tone}>
+                      {chip.text}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+    </OrganiserScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: {
+    gap: space[1],
+  },
+  group: {
+    gap: space[3],
+  },
+  flex: {
+    flex: 1,
+    minWidth: 0,
+  },
+  capacity: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+  },
+  stepButton: {
+    width: tapTarget.regular,
+    height: tapTarget.regular,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.button,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    backgroundColor: colors.surfaceInner,
+  },
+  off: {
+    opacity: 0.4,
+  },
+  count: {
+    minWidth: 96,
+    textAlign: 'center',
+  },
+  requests: {
+    paddingHorizontal: space[4],
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
+  request: {
+    minHeight: tapTarget.regular,
+    paddingVertical: space[4],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  divider: {
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
+  },
+  chip: {
+    paddingHorizontal: space[2],
+    paddingVertical: space[1],
+    borderRadius: radii.chip,
+    backgroundColor: colors.surfaceInner,
+  },
+});

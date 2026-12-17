@@ -1,0 +1,39 @@
+// Your events (13.6): an accepted event opens Manage one event (13.7), one with people waiting
+// opens Approve people (13.10), a declined or lapsed one opens Propose an event filled in (13.5).
+import { PageMessage } from '../../../components/communities/parts';
+import { OrganiserEventsView } from '../../../components/organiser/OrganiserEventsView';
+import {
+  FAILED,
+  NOT_ORGANISER,
+  useOrganiserRoute,
+} from '../../../components/organiser/useOrganiserRoute';
+
+export default function OrganiserEventsScreen() {
+  const { view, loaded, now, go, back } = useOrganiserRoute();
+  if (!view) {
+    return (
+      <PageMessage
+        testID="organiser-events"
+        status={loaded.status}
+        missing={NOT_ORGANISER}
+        failed={FAILED}
+        onBack={() => back('page')}
+      />
+    );
+  }
+  return (
+    <OrganiserEventsView
+      view={view}
+      now={now}
+      onBack={() => back('page')}
+      onPropose={() => go('/organiser/[communityId]/propose')}
+      onEvent={(event, tap) => {
+        if (tap === 'again') go('/organiser/[communityId]/propose', { from: event.id });
+        else if (tap === 'page') go('/communities/event/[id]', { id: event.id });
+        else if (tap === 'requests') {
+          go('/organiser/[communityId]/event/[eventId]/requests', { eventId: event.id });
+        } else go('/organiser/[communityId]/event/[eventId]', { eventId: event.id });
+      }}
+    />
+  );
+}

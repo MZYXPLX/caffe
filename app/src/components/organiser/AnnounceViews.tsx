@@ -1,0 +1,321 @@
+// Write an announcement (13.3) and Announcement posted (13.4). Up to 300 characters, a link to one
+// event if wanted, and who it goes to. One a day; messages about a changed or cancelled event do
+// not count. It stays on the page; deleting takes it off, but a push already sent stays sent.
+import { Bell, Link2, Megaphone, X } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { OrganiserEvent, OrganiserView } from '../../data';
+import { clock } from '../../lib/dates';
+import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { AskSheet, ScreenTop } from '../communities/parts';
+import { BlockTop } from '../map/BlockTop';
+import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
+import { shortDay } from './copy';
+import { Field, Input, LeaveSheet, Notice, OrganiserScreen, Radio } from './parts';
+
+export const ANNOUNCEMENT_MAX = 300;
+
+/** "Goes to 86 members and 41 followers who have alerts on. It also stays on your page." */
+export function reachText(reach: OrganiserView['reach']): string {
+  const members = `${reach.members} ${reach.members === 1 ? 'member' : 'members'}`;
+  const followers = `${reach.followers} ${reach.followers === 1 ? 'follower' : 'followers'}`;
+  return `Goes to ${members} and ${followers} who have alerts on. It also stays on your page.`;
+}
+
+/** When the next announcement may go out: "tomorrow", or a day. */
+export function againText(at: string, now: number): string {
+  const next = new Date(at);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const sameDay = next.toDateString() === tomorrow.toDateString();
+  const time = clock(next);
+  return sameDay
+    ? `You can post again tomorrow${time === '12 am' ? '' : ` from ${time}`}`
+    : `You can post again on ${shortDay(at)}`;
+}
+
+export function WriteAnnouncementView({
+  view,
+  now,
+  draft,
+  eventId,
+  posting,
+  error,
+  onClose,
+  onPost,
+}: {
+  view: OrganiserView;
+  now: number;
+  draft: string;
+  eventId: string | null;
+  posting: boolean;
+  error: string | null;
+  onClose: () => void;
+  onPost: (text: string, eventId: string | null) => void;
+}) {
+  const [text, setText] = useState(draft);
+  const [linked, setLinked] = useState<string | null>(eventId);
+  const [picking, setPicking] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const linkable: OrganiserEvent[] = view.events.filter(
+    (e) => e.state === 'confirmed' && Date.parse(e.endsAt) > now,
+  );
+  const event = view.events.find((e) => e.id === linked) ?? null;
+  const blocked = view.nextAnnouncementAt !== null;
+  const ready = !blocked && text.trim().length > 0 && !posting;
+  const close = () => (text.trim() && text !== draft ? setLeaving(true) : onClose());
+
+  return (
+    <OrganiserScreen
+      testID="write-announcement"
+      top={{ onBack: close, close: true, title: 'Announcement' }}
+      bottom={
+        <>
+          {error ? (
+            <Text variant="small" color="danger" accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+          <Button
+            label={blocked ? againText(view.nextAnnouncementAt!, now) : 'Post announcement'}
+            disabled={!ready}
+            onPress={() => onPost(text.trim(), linked)}
+            testID="announce-post"
+          />
+        </>
+      }
+    >
+      <Heading accessibilityRole="header">Tell your community</Heading>
+      <Field label="Message" right={`${text.length} of ${ANNOUNCEMENT_MAX}`}>
+        <Input
+          value={text}
+          onChange={setText}
+          label="Message"
+          max={ANNOUNCEMENT_MAX}
+          lines={6}
+          testID="announce-text"
+        />
+      </Field>
+
+      {event ? (
+        <View style={styles.linked} testID="announce-event">
+          <CommunityMark name={view.community.name} size="list" />
+          <View style={styles.flex}>
+            <Text>{event.title}</Text>
+            <Text variant="label" color="textMuted">
+              Links to this event
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Remove the event link"
+            onPress={() => setLinked(null)}
+            style={styles.remove}
+            testID="announce-unlink"
+          >
+            <Icon icon={X} size="inline" color="textMuted" />
+          </Pressable>
+        </View>
+      ) : linkable.length > 0 ? (
+        <Button
+          label="Link to an event"
+          variant="secondary"
+          icon={Link2}
+          onPress={() => setPicking(true)}
+          testID="announce-link"
+        />
+      ) : null}
+
+      <Notice icon={Bell}>{reachText(view.reach)}</Notice>
+      {blocked ? (
+        <Text variant="small" color="textMuted" testID="announce-one-a-day">
+          One announcement a day, and you posted today. Messages about a changed or cancelled event
+          do not count.
+        </Text>
+      ) : null}
+
+      <AskSheet
+        visible={picking}
+        title="Link to an event"
+        onClose={() => setPicking(false)}
+        testID="announce-pick"
+      >
+        {linkable.map((e, i) => (
+          <Pressable
+            key={e.id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: e.id === linked }}
+            accessibilityLabel={`${e.title}, ${shortDay(e.startsAt)}`}
+            onPress={() => {
+              setLinked(e.id);
+              setPicking(false);
+            }}
+            style={[styles.choice, i > 0 ? styles.divider : null]}
+            testID={`announce-pick-${e.id}`}
+          >
+            <View style={styles.flex}>
+              <Text>{e.title}</Text>
+              <Text variant="label" color="textMuted">
+                {`${shortDay(e.startsAt)} · ${e.cafe.name}`}
+              </Text>
+            </View>
+            <Radio on={e.id === linked} />
+          </Pressable>
+        ))}
+      </AskSheet>
+      <LeaveSheet
+        visible={leaving}
+        title="Leave without posting?"
+        body="What you wrote will be lost."
+        onKeep={() => setLeaving(false)}
+        onLeave={() => {
+          setLeaving(false);
+          onClose();
+        }}
+      />
+    </OrganiserScreen>
+  );
+}
+
+export function AnnouncementPostedView({
+  deleting,
+  deleted,
+  error,
+  onClose,
+  onSeePage,
+  onDelete,
+}: {
+  deleting: boolean;
+  deleted: boolean;
+  error: string | null;
+  onClose: () => void;
+  onSeePage: () => void;
+  onDelete: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [asking, setAsking] = useState(false);
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top }]} testID="announcement-posted">
+      <BlockTop />
+      <ScreenTop onBack={onClose} close />
+      <View style={styles.centre}>
+        <View style={styles.tile}>
+          <Icon icon={Megaphone} />
+        </View>
+        <Heading level="cafeName" accessibilityRole="header" style={styles.centred}>
+          {deleted ? 'Announcement deleted' : 'Announcement posted'}
+        </Heading>
+        <Text color="textMuted" style={styles.centred}>
+          {deleted
+            ? 'It is off your page. The push already went out and cannot be called back.'
+            : 'It is at the top of your page and on its way to your members and followers.'}
+        </Text>
+      </View>
+      <View style={[styles.actions, { paddingBottom: insets.bottom + space[4] }]}>
+        {error ? (
+          <Text variant="small" color="danger" accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+        <Button label="See it on the page" onPress={onSeePage} testID="posted-see" />
+        {deleted ? null : (
+          <Button
+            label="Delete announcement"
+            variant="secondary"
+            onPress={() => setAsking(true)}
+            testID="posted-delete"
+          />
+        )}
+      </View>
+      <AskSheet
+        visible={asking}
+        title="Delete this announcement?"
+        onClose={() => setAsking(false)}
+        testID="delete-sheet"
+      >
+        <Text color="textMuted">
+          It comes off your page. The push already went out and cannot be called back.
+        </Text>
+        <Button
+          label="Delete announcement"
+          variant="destructive"
+          disabled={deleting}
+          onPress={() => {
+            setAsking(false);
+            onDelete();
+          }}
+          testID="delete-confirm"
+        />
+        <Button label="Keep it" variant="secondary" onPress={() => setAsking(false)} />
+      </AskSheet>
+    </View>
+  );
+}
+
+const TILE = 72;
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  flex: {
+    flex: 1,
+    minWidth: 0,
+  },
+  linked: {
+    paddingLeft: space[4],
+    paddingVertical: space[2],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    borderRadius: radii.card,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  remove: {
+    width: tapTarget.regular,
+    height: tapTarget.regular,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choice: {
+    minHeight: tapTarget.regular,
+    paddingVertical: space[2],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  divider: {
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
+  },
+  centre: {
+    flex: 1,
+    paddingHorizontal: space[5],
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[3],
+  },
+  centred: {
+    textAlign: 'center',
+  },
+  tile: {
+    width: TILE,
+    height: TILE,
+    marginBottom: space[3],
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.card,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  actions: {
+    paddingHorizontal: space[5],
+    gap: space[3],
+  },
+});
