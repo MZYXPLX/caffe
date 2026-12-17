@@ -77,10 +77,11 @@ export default function GalleryScreen() {
   return <Gallery />;
 }
 
-/** Web only: open /gallery?text=200 to start with the 200% text preview on. */
+/** Web only: open /gallery?text=2 (or ?text=200) to start with the 200% text preview on. */
 function initialTextScale(): number {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return 1;
-  return new URLSearchParams(window.location.search).get('text') === '200' ? 2 : 1;
+  const text = new URLSearchParams(window.location.search).get('text');
+  return text === '2' || text === '200' ? 2 : 1;
 }
 
 function Gallery() {

@@ -290,14 +290,14 @@ describe('preview page', () => {
   afterEach(() => jest.useRealTimers());
 
   const labels = [
-    '1a Landing from the WhatsApp link',
-    '1b Phone number, from the invite',
-    '1b Phone number, on its own',
-    '1b Phone number, asked too soon',
-    '1c Code, counting down',
-    '1c Code, countdown over',
-    '1c Code, asked too soon',
-    '1d Welcome, card ready',
+    '6.1 Landing from the WhatsApp link',
+    '6.2 Phone number, from the invite',
+    '6.9 Phone number, on its own',
+    '6.3 Phone number, asked too soon',
+    '6.4 Code, counting down',
+    '6.5 Code, countdown over',
+    '6.6 Code, asked too soon',
+    '6.7 Welcome, card ready',
   ];
 
   it('lists every sign-in screen and state', async () => {
@@ -317,12 +317,12 @@ describe('preview page', () => {
       return mockRouter.push.mock.calls.at(-1)![0];
     };
 
-    const counting = await opened('1c Code, counting down');
+    const counting = await opened('6.4 Code, counting down');
     expect(Date.now() - Number(counting.params.sentAt)).toBe(18_000);
-    const over = await opened('1c Code, countdown over');
+    const over = await opened('6.5 Code, countdown over');
     expect(Date.now() - Number(over.params.sentAt)).toBeGreaterThan(60_000);
     expect(over.params.preview).toBeUndefined();
-    const refused = await opened('1c Code, asked too soon');
+    const refused = await opened('6.6 Code, asked too soon');
     expect(refused.params.preview).toBe('tooSoon');
     // Only test numbers: nothing sent from a preview reaches a person.
     expect(refused.params.phone).toBe('+923000000012');
@@ -331,9 +331,9 @@ describe('preview page', () => {
   it('goes back to Home in each of its states, not to a second copy', async () => {
     await render(<PreviewScreen />);
     const states = [
-      ['2 Home, a returning customer', 'ayesha', 'cafe'],
-      ['2b Home, the first day', 'hira', 'cafe'],
-      ['2 Home, not near a café', 'ayesha', 'away'],
+      ['7.1 Home, a returning customer', 'ayesha', 'cafe'],
+      ['7.2 Home, the first day', 'hira', 'cafe'],
+      ['7.1 Home, not near a café', 'ayesha', 'away'],
     ];
     for (const [i, [label, userId, place]] of states.entries()) {
       await fireEvent.press(screen.getByRole('button', { name: label }));

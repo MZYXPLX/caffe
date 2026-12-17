@@ -123,19 +123,38 @@ Tokens and components follow the root `CLAUDE.md` ("Design rules") and the canva
 
 - **Tokens** live in `src/theme/`: `colors.ts` (every colour), `layout.ts` (4px spacing scale, gutter, radii, tap targets, button heights, icon sizes, focus ring), `typography.ts` (font families and the type scale) and `fonts.ts` (font files). Import from `src/theme`.
 - **No colour literals outside `src/theme/`.** A test (`__tests__/theme.test.ts`) fails if any file in `src/` writes a hex or rgba colour elsewhere, or a radius above 24.
-- **Fonts:** Lora 500 and Atkinson Hyperlegible Next 400, 600 and 700 from the `@expo-google-fonts` packages (SIL Open Font License 1.1, licence files in each package). They load in `src/app/_layout.tsx`; the splash screen stays up until they are ready. Each weight is its own family, so set `weight` on `Text`, never `fontWeight`.
+- **Fonts:** Lora 500 and Atkinson Hyperlegible Next 400 and 600 from the `@expo-google-fonts` packages (SIL Open Font License 1.1, licence files in each package). They load in `src/app/_layout.tsx`; the splash screen stays up until they are ready. Each weight is its own family, so set `weight` on `Text`, never `fontWeight`.
 - **Icons:** `lucide-react-native` drawn with `react-native-svg`. Always use the `Icon` component, which fixes the 1.5px stroke and takes a colour token.
-- **Components** live in `src/components/ui/` and are exported from `src/components/ui`: `Text`, `Heading`, `Body`, `Label`, `Icon`, `Button`, `FilterChip`, `StatusChip`, `Card`, `InnerBox`, `TextField`, `PhoneField`, `Sheet`, `TabBar`, `StaffBand`, `MiniPunchRow`, `CommunityMark`, `QrCode`, `CodeTimer`, `CheckInCode`, `Stepper`.
-- **Hut:** `src/components/map/Hut.tsx`, the glass café hut drawn with React Native Skia (`@shopify/react-native-skia`). On the web Skia needs CanvasKit: `npm run web` copies `canvaskit.wasm` into `public/` (git-ignored), and the hut drawing loads after it. In Jest, `jest.setup.js` stands Skia's components in with plain elements.
+- **Components** live in `src/components/ui/` and are exported from `src/components/ui`. They follow the shared parts on page 3 of the design sheet (`design/BOARDS.md`): `Text`, `Heading`, `Body`, `Label`, `Icon`, `Button`, `FilterChip`, `StatusChip`, `Card`, `InnerBox`, `TextField`, `PhoneField`, `CodeInput`, `Stepper`, `TopBar`, `StaffBand`, `TabBar`, `LeaderboardSwitch`, `Toast`, `RulesBox`, `RatingRow`, `CafeListCard`, `ReviewCard`, `LockedReview`, `LeaderboardRow`, `ChallengeCard`, `NotificationRow`, `EmptyState`, `EventButton` (every RSVP state), `PunchCups`, `MiniPunchRow`, `CommunityMark`, `QrCode`, `CodeTimer`, `CheckInCode`, `CafeIcon`, `Sheet`. Pages use them as they are; a page that needs a different look asks for a change to the part, not a copy.
+- **Café icons** (boards 3.9, 4.1, 4.2): eight buildings in six paints, ported from `design/source/cafes.js` into `src/lib/cafeIcon/`, one set of shapes for both drawings. `CafeIcon` draws one with `react-native-svg` for lists, cards and headers; on the map `CafeIconDrawing` (`src/components/map/CafeIconSkia.tsx`) draws it with React Native Skia from cached pictures, so 40 cafés stay cheap. A café's look is `{ building, paint }`; its status (pink, cyan, white, closed, focused, reward) only changes the sign, label and ring.
+- **Streets behind pages:** `BlockTop` (board 3.10) and `SheetMap` (board 3.11) in `src/components/map/` draw streets taken from the boards' drawings by `node scripts/extract-streets.mjs`, which writes `src/components/map/streets/` and the colours in `src/theme/streets.ts`. Run it again when those boards change, then `npx prettier --write`.
+- **Skia:** on the web Skia needs CanvasKit: `npm run web` copies `canvaskit.wasm` into `public/` (git-ignored), and Skia drawings load after it. In Jest, `jest.setup.js` stands Skia's components in with plain elements.
 - **QR codes** are encoded with the `qrcode` package and drawn with `react-native-svg`.
 - Text scales with the system font. Never give text or a control a fixed height: use `minHeight` and padding. Headlines and café names stop at 150% so long words do not break mid-word; tab labels stay at 12.
+
+### Board pictures
+
+`scripts/shoot-boards.mjs` takes pictures of the web app and puts them beside the design sheet's boards, to compare them. It drives Chrome (set `CHROME_PATH` if it is not in the usual place) over the DevTools protocol, with no extra package.
+
+1. Run the web app in dev: `npm run web` (it serves http://localhost:8081). Or export it, `npx expo export --platform web`, and pass `--dist dist`: the script serves that folder itself.
+2. Name the boards by their number on the sheet and pick a folder outside the repo:
+
+```
+node scripts/shoot-boards.mjs --out ../../shots 5.1 8.7:2 3.1=gallery
+```
+
+- `5.1` opens `/preview?board=5.1`, which sets the simulated world for that board and opens its screen. `8.7:2` is the second board numbered 8.7 on the preview page. `3.1=gallery` shoots a path of the app (here `/gallery`, whole length, in slices) against board 3.1.
+- Each is shot at 390 wide, 360 wide, and 360 wide with text at 200%. `<out>/<number>.html` shows the pictures beside `design/images/<Name>.webp`; `<out>/index.html` lists every page in the folder.
+- `--wait <ms>` (default 3000) gives slow first loads more time.
+
+`/preview?board=5.1&text=2` also works by hand in a dev or staging web build: it opens the board at once, with text at 200%. Boards live in `src/data/sim/boards/`, one file per page group, each labelled with its number on the sheet.
 
 ### Component gallery
 
 The gallery shows every component in every state. It exists only in dev and staging builds; in production the route sends you home.
 
 - In the app: run `npm start`, open the app, and tap "Open the component gallery" on the home screen.
-- On the web: run `npm run web` and open http://localhost:8081/gallery. To check a 360 wide screen, set the browser's device toolbar to 360 wide. The web has no system font size, so the gallery has a "Text 200%" switch (or open `/gallery?text=200`) that draws the Commotion text components at 200%, with the same caps a phone applies. Text inputs are not scaled by it; check those on a phone.
+- On the web: run `npm run web` and open http://localhost:8081/gallery. To check a 360 wide screen, set the browser's device toolbar to 360 wide. The web has no system font size, so the gallery has a "Text 200%" switch (or open `/gallery?text=2`) that draws the Commotion text components at 200%, with the same caps a phone applies. Text inputs are not scaled by it; check those on a phone.
 - On a phone at the largest font: install the preview build (see "EAS builds"), set Android Settings, Display, Font size to the largest (and Display size larger if you want the worst case), then open Commotion staging and tap "Open the component gallery".
 
 ## Layout
@@ -152,7 +171,7 @@ The gallery shows every component in every state. It exists only in dev and stag
 | `src/components/`         | Other shared components.                                                                                                                         |
 | `src/app/gallery.tsx`     | Component gallery (dev and staging only).                                                                                                        |
 | `eas.json`                | EAS build profiles.                                                                                                                              |
-| `scripts/`                | Node scripts: publishing a preview update.                                                                                                       |
+| `scripts/`                | Node scripts: publishing a preview update, board pictures, streets from the boards.                                                              |
 | `__tests__/`              | Jest tests.                                                                                                                                      |
 | `app.config.ts`           | Expo config and environment selection.                                                                                                           |
 

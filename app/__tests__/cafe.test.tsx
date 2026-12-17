@@ -207,7 +207,7 @@ function Picked() {
 }
 
 /** The café's page in a board's world: Ayesha in Gulberg III at 5 pm, unless a board says more. */
-async function renderPage(id: string, board = '4e Full café page') {
+async function renderPage(id: string, board = '8.6 Full café page') {
   await openBoard(board);
   await renderHere(id);
 }
@@ -325,7 +325,7 @@ describe('4e the full café page', () => {
   });
 
   it('checks in from inside the café', async () => {
-    await renderPage('grove-coffee', '4f Café sheet, you are here');
+    await renderPage('grove-coffee', '8.5 Café sheet, you are here');
     expect(page().getByText('You are at Grove Coffee')).toBeOnTheScreen();
     expect(page().getByText('18-B MM Alam Road, Gulberg III')).toBeOnTheScreen();
     await press('Check in at Grove');
@@ -336,15 +336,15 @@ describe('4e the full café page', () => {
   });
 
   it('shows the closing soon and closed states', async () => {
-    await renderPage('grove-coffee', '4b Café sheet, closing soon');
+    await renderPage('grove-coffee', '8.2 Café sheet, closing soon');
     expect(page().getByLabelText('Closing soon')).toBeOnTheScreen();
-    await renderPage('grove-coffee', '4f You are here, after closing');
+    await renderPage('grove-coffee', '8.5 You are here, after closing');
     expect(page().getByLabelText('Closed')).toBeOnTheScreen();
     expect(page().getByRole('button', { name: 'Check in opens at 7:30 am' })).toBeDisabled();
   });
 
   it('shows New, not a rank, under 5 reviews', async () => {
-    await renderPage('grove-coffee', '4d Café sheet, a new café');
+    await renderPage('grove-coffee', '8.4 Café sheet, a new café');
     expect(page().getByLabelText('New')).toBeOnTheScreen();
     const rating = within(page().getByTestId('cafe-rating-new'));
     expect(rating.getByText('New')).toHaveStyle({ color: colors.white });

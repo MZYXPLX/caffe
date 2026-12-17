@@ -25,11 +25,11 @@ export function ratingWords({ rating, reviews, rank }: Omit<RatingRowProps, 'tes
   return `${rating.toFixed(1)} (${reviews})${where}`;
 }
 
-/** A star, the score, the number of reviews and the rank, all in white (board 3.1). */
+/** An outline star, the score, the number of reviews and the rank, all in white (board 3.1). */
 export function RatingRow(props: RatingRowProps) {
   return (
     <View testID={props.testID} style={styles.row}>
-      <Icon icon={Star} size="detail" color="white" fill="white" />
+      <Icon icon={Star} size="detail" color="white" />
       <Text variant="small" color="white" tabular style={styles.text}>
         {ratingWords(props)}
       </Text>

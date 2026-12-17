@@ -50,7 +50,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   commits = 0;
   mockReduceMotion = true;
-  await openBoard('3a Explore, the map');
+  await openBoard('5.1 Explore, the map');
 });
 
 async function renderMap() {
