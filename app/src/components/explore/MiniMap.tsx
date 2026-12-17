@@ -1,50 +1,30 @@
-// The mini map above the ranked list (canvas 5a): a strip of the night map with the first café in
-// the list highlighted and labelled, and the next few dimmed around it. It stays in view while the
-// list scrolls. Tapping it goes back to the map with that café in front. A picture, not a map:
+// The mini map above the ranked list (8.7): a strip of the board's night street with the first
+// café in the list large, lit and labelled, and the next one dimmed up the street. It stays in view
+// while the list scrolls. Tapping it goes back to the map with that café in front. A picture, not a map:
 // the huts stand where the board draws them, not at their real places.
 import { Maximize2 } from 'lucide-react-native';
 import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import type { MapCafe } from '../../data';
+import { cafeIconHeight } from '../../lib/cafeIcon';
 import { hutTone, isOpen, labelName, rewardReady } from '../../lib/map/cafes';
 import { borderWidth, colors, radii, space } from '../../theme';
+import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
+import { miniMap } from '../map/streets/miniMap';
 import { CafeIcon } from '../ui/CafeIcon';
 import { Icon, PressableScale, Text } from '../ui';
 
-/** The strip's height, and the board's width the huts' places are drawn for. */
+/** The strip's height; the board draws it 350 wide. */
 export const MINI_MAP_HEIGHT = 140;
-const BOARD_WIDTH = 350;
-/** One tile of the ground grid (canvas: 64 by 32). */
-const TILE = { width: 64, height: 32 };
-const SMALL_HUT = 34;
-const FOCUS_HUT = 52;
-
-/** Where the board puts the huts around the one in focus: left and top, on a 350 strip. */
-const AROUND = [
-  { left: 23, top: 37 },
-  { left: 87, top: 97 },
-  { left: 197, top: 31 },
-  { left: 251, top: 93 },
-  { left: 301, top: 43 },
-] as const;
-const FOCUS = { left: 142, top: 67 };
-
-/** The diamond grid of the ground, tile by tile, across the strip. */
-function gridPath(width: number): string {
-  const parts: string[] = [];
-  for (let y = 0; y < MINI_MAP_HEIGHT; y += TILE.height) {
-    for (let x = 0; x < width; x += TILE.width) {
-      const midY = y + TILE.height / 2;
-      parts.push(
-        `M${x} ${midY}L${x + TILE.width / 2} ${y}L${x + TILE.width} ${midY}L${x + TILE.width / 2} ${y + TILE.height}Z`,
-      );
-    }
-  }
-  return parts.join('');
-}
-
+/** A café in the scene is 96 wide (the map's size), its ground this far into its drawing. */
+const HUT = { width: 96, groundX: 56 / 112, groundY: 88 / 118 };
+/**
+ * Where the board's scene stands its cafés on the ground, in the scene's own units: the first in
+ * the list at the front, the next one up the street behind it (canvas ExploreList).
+ */
+const FOCUS_GROUND = { x: 402, y: 500 };
+const NEXT_GROUND = { x: 498, y: 404 };
 /** What a screen reader says: "Open the map. Oakline, first in the list, is highlighted". */
 export const miniMapLabel = (first: MapCafe | null) =>
   first ? `Open the map. ${first.name}, first in the list, is highlighted` : 'Open the map';
@@ -64,9 +44,22 @@ export const MiniMap = memo(function MiniMap({
 }) {
   const [width, setWidth] = useState(0);
   const first = cafes[0] ?? null;
-  const x = (left: number) => Math.round((left / BOARD_WIDTH) * width);
+  const next = cafes[1] ?? null;
   const label = first ? `${rank === null ? '' : `${rank} `}${labelName(first)}` : null;
   const tone = first ? hutTone(first) : 'white';
+
+  // The scene covers the strip and stays centred on it, at the board's size on a 350 strip.
+  const [viewX, viewY, viewW, viewH] = miniMap.view;
+  const scale = Math.max(width / viewW, MINI_MAP_HEIGHT / viewH);
+  const sceneLeft = (width - viewW * scale) / 2;
+  const sceneTop = (MINI_MAP_HEIGHT - viewH * scale) / 2;
+  const hutWidth = HUT.width * scale;
+  const hutHeight = cafeIconHeight(hutWidth);
+  const at = (ground: { x: number; y: number }) => ({
+    left: sceneLeft + (ground.x - viewX) * scale - HUT.groundX * hutWidth,
+    top: sceneTop + (ground.y - viewY) * scale - HUT.groundY * hutHeight,
+  });
+  const focusAt = at(FOCUS_GROUND);
 
   return (
     <PressableScale
@@ -84,45 +77,49 @@ export const MiniMap = memo(function MiniMap({
           accessibilityElementsHidden
           pointerEvents="none"
         >
-          <Svg width={width} height={MINI_MAP_HEIGHT}>
-            <Path d={gridPath(width)} fill="none" stroke={colors.line} strokeOpacity={0.6} />
-          </Svg>
-          {cafes.slice(1, 1 + AROUND.length).map((cafe, k) => {
-            const closed = !isOpen(cafe, now);
-            return (
-              <View
-                key={cafe.id}
-                style={[
-                  styles.hut,
-                  { left: x(AROUND[k]!.left), top: AROUND[k]!.top, opacity: closed ? 0.4 : 0.5 },
-                ]}
-              >
-                <CafeIcon
-                  cafe={cafe}
-                  tone={hutTone(cafe)}
-                  closed={closed}
-                  rewardReady={rewardReady(cafe)}
-                  width={SMALL_HUT}
-                />
-              </View>
-            );
-          })}
+          <View
+            style={{
+              position: 'absolute',
+              left: sceneLeft,
+              top: sceneTop,
+              width: viewW * scale,
+              height: viewH * scale,
+            }}
+          >
+            <StreetCanvasLoader scene={miniMap} width={viewW * scale} height={viewH * scale} />
+          </View>
+          {next ? (
+            <View style={[styles.hut, at(NEXT_GROUND), { opacity: 0.5 }]}>
+              <CafeIcon
+                cafe={next}
+                tone={hutTone(next)}
+                closed={!isOpen(next, now)}
+                rewardReady={rewardReady(next)}
+                width={hutWidth}
+              />
+            </View>
+          ) : null}
           {first ? (
             <>
-              <View style={[styles.hut, { left: x(FOCUS.left), top: FOCUS.top }]}>
+              <View style={[styles.hut, focusAt]}>
                 <CafeIcon
                   cafe={first}
                   tone={tone}
                   closed={!isOpen(first, now)}
                   rewardReady={rewardReady(first)}
                   focused
-                  width={FOCUS_HUT}
+                  width={hutWidth}
                 />
               </View>
               <View
                 style={[
                   styles.labelRow,
-                  { left: x(FOCUS.left) + FOCUS_HUT / 2 - width, width: 2 * width },
+                  {
+                    left: focusAt.left + hutWidth / 2 - width,
+                    width: 2 * width,
+                    // The label's foot stands on the top of the café in focus (canvas).
+                    bottom: MINI_MAP_HEIGHT - focusAt.top,
+                  },
                 ]}
               >
                 <Text
@@ -161,8 +158,6 @@ const styles = StyleSheet.create({
   },
   labelRow: {
     position: 'absolute',
-    // The label's foot stands on the top of the hut in focus (canvas: 4 below it).
-    bottom: MINI_MAP_HEIGHT - FOCUS.top - 4,
     alignItems: 'center',
   },
   label: {
