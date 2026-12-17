@@ -12,6 +12,7 @@ import {
 import type { CounterInvite, Home, ReadyReward } from '../../types';
 import { brandById, cardOf, readyRewardsOf, standingOf } from '../rules/loyalty';
 import type { World } from '../types';
+import { nextEventOf } from './communities';
 import {
   View,
   asCafe,
@@ -87,11 +88,7 @@ export function homeOf(view: View): Home | null {
     })),
   );
 
-  const going = new Set(world.catalogue.going[userId] ?? []);
-  const next = world.catalogue.events
-    .filter((e) => going.has(e.id) && Date.parse(e.endsAt) > now)
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
-  const host = next ? cafeById(next.cafeId) : undefined;
+  const nextEvent = nextEventOf(world, userId, now);
 
   // How far off the very first reward is, until one has been earned.
   const everRewarded = world.loyalty.rewards.some(
@@ -111,16 +108,7 @@ export function homeOf(view: View): Home | null {
     },
     nearby,
     rewards,
-    nextEvent:
-      next && host
-        ? {
-            id: next.id,
-            title: next.title,
-            community: next.community.name,
-            cafe: asCafe(host),
-            startsAt: next.startsAt,
-          }
-        : null,
+    nextEvent,
     cards: held.map((h) => h.face),
     firstReward:
       !everRewarded && closestToReward

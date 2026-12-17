@@ -1,12 +1,166 @@
-// The invented communities and their events (page 12, and the Events filter on the map, 5.6 to
-// 5.8). Every community and event here is made up. Communities, members and announcements go here
-// too as their pages are built.
+// The invented communities and their events (pages 12, 13 and 17, the community board 11.2, and
+// the Events filter on the map, 5.6 to 5.8). Every community, person and event here is made up.
+// Days count from the world's today (0 is today); times are minutes after midnight.
 import { monthName } from '../../lib/dates';
 import type { MapEvent } from '../types';
-import { groveCoffee, juniper } from './cafes';
+import { groveCoffee, juniper, lantern, oakline } from './cafes';
 import { at } from './places';
 
-/** An event as the boards draw it: days from the start of the world, and minutes after midnight. */
+export type CommunityPlan = {
+  id: string;
+  name: string;
+  kind: string;
+  tag: 'Books' | 'Running' | 'Games' | 'Writing' | 'Poetry' | 'Drawing';
+  area: string;
+  often: string;
+  about: string;
+  whatsapp: string | null;
+  photos: number;
+  initials: string;
+  cafeIds: string[];
+  /** Organiser first, then co-hosts. Ids of invented people (`p:…`) or accounts. */
+  organisers: string[];
+  /** Members and followers who are not accounts in the world. */
+  others: { members: number; followers: number };
+  pastEventsBefore: number;
+  /** This season's attendances before the world began, as 11.2 draws them. */
+  season: { attended: number; events: number; cafeIds: string[] } | null;
+};
+
+/** Invented people who RSVP, run communities or wait for approval. */
+export const COMMUNITY_PEOPLE: Record<string, string> = {
+  'p:zara': 'Zara Iqbal',
+  'p:omar': 'Omar Siddiqui',
+  'p:fatima': 'Fatima Malik',
+  'p:saad': 'Saad Chaudhry',
+  'p:zainab': 'Zainab Qureshi',
+  'p:kamran': 'Kamran Ali',
+  'p:mehreen': 'Mehreen Butt',
+  'p:ali': 'Ali Raza',
+  'p:noor': 'Noor Fatima',
+  'p:danish': 'Danish Akhtar',
+  'p:sadia': 'Sadia Anwar',
+};
+
+/** Events of Margin Notes the invented people came to before the world began (13.10). */
+export const PAST_ATTENDANCE: Record<string, number> = { 'p:fatima': 3, 'p:zainab': 1 };
+
+const plan = (p: CommunityPlan) => p;
+
+export const MARGIN_NOTES = 'margin-notes';
+
+export const COMMUNITY_PLANS: CommunityPlan[] = [
+  plan({
+    id: 'night-shift-runners',
+    name: 'Night Shift Runners',
+    kind: 'Run crew',
+    tag: 'Running',
+    area: 'Gulberg',
+    often: 'Every Saturday, 6 am',
+    about:
+      'A 5 km loop round the Gulberg blocks at an easy pace, then coffee at Oakline. Nobody is left behind.',
+    whatsapp: 'https://chat.whatsapp.com/InventedRunners01',
+    photos: 2,
+    initials: 'NS',
+    cafeIds: [oakline.id, groveCoffee.id],
+    organisers: ['p:danish'],
+    others: { members: 140, followers: 52 },
+    pastEventsBefore: 30,
+    season: { attended: 212, events: 9, cafeIds: [oakline.id, groveCoffee.id] },
+  }),
+  plan({
+    id: 'tuesday-boards',
+    name: 'Tuesday Boards',
+    kind: 'Board games',
+    tag: 'Games',
+    area: 'Gulberg',
+    often: 'Every Tuesday',
+    about: 'Board games every week at Nightjar. Bring one or play ours. Beginners welcome.',
+    whatsapp: null,
+    photos: 1,
+    initials: 'TB',
+    cafeIds: ['nightjar'],
+    organisers: ['p:kamran'],
+    others: { members: 64, followers: 30 },
+    pastEventsBefore: 40,
+    season: { attended: 168, events: 8, cafeIds: ['nightjar'] },
+  }),
+  plan({
+    id: 'open-verse',
+    name: 'Open Verse',
+    kind: 'Poetry',
+    tag: 'Poetry',
+    area: 'Gulberg',
+    often: 'First Friday of the month',
+    about: 'An open mic for poems in English, Urdu and Punjabi. Read your own or one you love.',
+    whatsapp: null,
+    photos: 0,
+    initials: 'OV',
+    cafeIds: [lantern.id, groveCoffee.id],
+    organisers: ['p:mehreen'],
+    others: { members: 48, followers: 22 },
+    pastEventsBefore: 9,
+    season: { attended: 94, events: 5, cafeIds: [lantern.id, groveCoffee.id] },
+  }),
+  plan({
+    id: MARGIN_NOTES,
+    name: 'Margin Notes',
+    kind: 'Book circle',
+    tag: 'Books',
+    area: 'Gulberg',
+    often: 'Last Thursday of the month',
+    about:
+      'We read one book a month and meet on the last Thursday at Juniper to talk it through. Finished, half-read or just curious, you are welcome. Spare copies go round the group.',
+    whatsapp: 'https://chat.whatsapp.com/InventedMargin01',
+    photos: 3,
+    initials: 'MN',
+    cafeIds: [juniper.id, groveCoffee.id],
+    organisers: ['p:zara', 'p:omar'],
+    // 86 members with Ayesha; 41 followers with alerts on.
+    others: { members: 85, followers: 41 },
+    pastEventsBefore: 11,
+    season: { attended: 61, events: 4, cafeIds: [juniper.id, groveCoffee.id] },
+  }),
+  plan({
+    id: 'second-draft',
+    name: 'Second Draft',
+    kind: 'Writing',
+    tag: 'Writing',
+    area: 'Gulberg',
+    often: 'Every other Sunday',
+    about: 'Two hours of quiet writing, then ten minutes to share a page if you want to.',
+    whatsapp: null,
+    photos: 0,
+    initials: 'SD',
+    cafeIds: [lantern.id],
+    organisers: ['p:noor'],
+    others: { members: 26, followers: 12 },
+    pastEventsBefore: 6,
+    season: { attended: 38, events: 3, cafeIds: [lantern.id] },
+  }),
+  plan({
+    id: 'night-sketch',
+    name: 'Night Sketch',
+    kind: 'Drawing',
+    tag: 'Drawing',
+    area: 'Gulberg',
+    often: 'Now and then',
+    about: 'Bring a sketchbook and draw the room. No teaching, no critique.',
+    whatsapp: null,
+    photos: 0,
+    initials: 'NS',
+    cafeIds: [groveCoffee.id],
+    organisers: ['p:sadia'],
+    others: { members: 14, followers: 9 },
+    pastEventsBefore: 2,
+    season: null,
+  }),
+];
+
+/** The communities the returning customer belongs to (12.1, 11.2). */
+export const AYESHA_COMMUNITIES = [MARGIN_NOTES, 'night-shift-runners', 'open-verse'];
+
+/** An event as a board draws it. */
 export type EventPlan = {
   id: string;
   cafeId: string;
@@ -16,90 +170,233 @@ export type EventPlan = {
   day: number;
   starts: number;
   ends: number;
+  /** Invented people going who are not accounts. */
   going: number;
   capacity: number;
+  description?: string;
+  status?: 'requested' | 'confirmed' | 'declined' | 'cancelled';
+  audience?: 'open' | 'women' | 'adults';
+  perk?: 'none' | 'double_punch';
+  /** Scanned in before the world began: past events (12.13, "22 attended"). */
+  attended?: number;
+  note?: string;
 };
 
-/** A community at an event: who runs it and what kind of group it is. */
-const community = (name: string, kind: string) => ({
-  id: name.toLowerCase().replace(/ /g, '-'),
-  name,
-  kind,
-});
+const ref = (id: string): MapEvent['community'] => {
+  const c = COMMUNITY_PLANS.find((p) => p.id === id)!;
+  return { id: c.id, name: c.name, kind: c.kind };
+};
 
-const marginNotes = community('Margin Notes', 'Book circle');
 const monthlyRead = (start: Date) => `${monthName(start)} read, open discussion`;
 
-const plan = (
-  id: string,
-  cafeId: string,
-  who: MapEvent['community'],
-  title: EventPlan['title'],
-  day: number,
-  starts: number,
-  ends: number,
-  going: number,
-  capacity: number,
-): EventPlan => ({ id, cafeId, community: who, title, day, starts, ends, going, capacity });
+const READ_ABOUT = (start: Date) =>
+  `We are talking about ${monthName(start)}'s book, start to finish. No need to have read all of it, and no need to speak if you would rather listen. Juniper keeps the upstairs tables free for us from 9.`;
+
+const NOTE =
+  'Corner tables upstairs if possible. Most people order one drink, some stay for a second.';
 
 /** The event Home shows the returning customer going to: Margin Notes tonight at Juniper. */
 export const MARGIN_NOTES_EVENT = 'margin-notes';
+/** Tuesday Boards later in the week: full, the customer second on the waitlist. */
+export const TUESDAY_BOARDS_EVENT = 'tuesday-boards';
+/** Margin Notes' approval event, with three people waiting (13.10). */
+export const WOMENS_READING_EVENT = 'womens-reading';
+/** Margin Notes' request Juniper has not answered (13.6, 14.3, 17.1). */
+export const BOOK_SWAP_EVENT = 'book-swap';
 
-/** The week's events, as each Events board draws them (C1a to C1c). */
+/** Margin Notes tonight: 14 of 20 going with the customer, double punch at Juniper. */
+const marginNotesTonight: EventPlan = {
+  id: MARGIN_NOTES_EVENT,
+  cafeId: juniper.id,
+  community: ref(MARGIN_NOTES),
+  title: monthlyRead,
+  day: 0,
+  starts: at(21),
+  ends: at(23),
+  // With Ayesha, Zara, Omar, Fatima and Saad: 14.
+  going: 9,
+  capacity: 20,
+  perk: 'double_punch',
+  note: NOTE,
+};
+
+const tuesdayBoards: EventPlan = {
+  id: TUESDAY_BOARDS_EVENT,
+  cafeId: 'nightjar',
+  community: ref('tuesday-boards'),
+  title: 'Board games night',
+  day: 3,
+  starts: at(20),
+  ends: at(22),
+  going: 16,
+  capacity: 16,
+  description: 'Twelve tables of games. Kamran teaches anything new at the start.',
+};
+
+/** Every community's events at the start of the world, past and to come. */
+export const WORLD_EVENTS: EventPlan[] = [
+  marginNotesTonight,
+  tuesdayBoards,
+  {
+    id: 'runners-saturday',
+    cafeId: oakline.id,
+    community: ref('night-shift-runners'),
+    title: 'Saturday 5 km',
+    // A Saturday after this week, so the map's Events board (5.6) keeps its two cafés.
+    day: 11,
+    starts: at(6),
+    ends: at(7, 30),
+    going: 31,
+    capacity: 40,
+    description: 'Meet at Oakline at 6. Coffee after.',
+  },
+  {
+    id: 'second-draft-sunday',
+    cafeId: lantern.id,
+    community: ref('second-draft'),
+    title: 'Writing hour',
+    day: 12,
+    starts: at(16),
+    ends: at(18),
+    going: 5,
+    capacity: 12,
+  },
+  {
+    id: 'open-verse-friday',
+    cafeId: lantern.id,
+    community: ref('open-verse'),
+    title: 'Open mic',
+    day: 17,
+    starts: at(19),
+    ends: at(21),
+    going: 11,
+    capacity: 30,
+  },
+  {
+    id: WOMENS_READING_EVENT,
+    cafeId: lantern.id,
+    community: ref(MARGIN_NOTES),
+    title: "Women's reading evening",
+    day: 25,
+    starts: at(18),
+    ends: at(20),
+    going: 14,
+    capacity: 20,
+    audience: 'women',
+    description: 'A reading evening for women. Bring a book you love and a page to read aloud.',
+  },
+  {
+    id: BOOK_SWAP_EVENT,
+    cafeId: juniper.id,
+    community: ref(MARGIN_NOTES),
+    title: 'Book swap evening',
+    day: 30,
+    starts: at(17),
+    ends: at(19),
+    going: 0,
+    capacity: 20,
+    status: 'requested',
+    description: 'Bring a book you have finished and leave with one you have not.',
+    note: NOTE,
+  },
+  {
+    id: 'late-reading',
+    cafeId: 'nightjar',
+    community: ref(MARGIN_NOTES),
+    title: 'Late reading night',
+    day: 2,
+    starts: at(22),
+    ends: at(24),
+    going: 0,
+    capacity: 20,
+    status: 'declined',
+  },
+  // Past events: how many came, never who.
+  {
+    id: 'margin-notes-past-1',
+    cafeId: juniper.id,
+    community: ref(MARGIN_NOTES),
+    title: monthlyRead,
+    day: -21,
+    starts: at(20),
+    ends: at(22),
+    going: 22,
+    capacity: 25,
+    attended: 22,
+    perk: 'double_punch',
+  },
+  {
+    id: 'margin-notes-past-2',
+    cafeId: groveCoffee.id,
+    community: ref(MARGIN_NOTES),
+    title: monthlyRead,
+    day: -49,
+    starts: at(16),
+    ends: at(17, 45),
+    going: 18,
+    capacity: 20,
+    attended: 18,
+  },
+  {
+    id: 'margin-notes-past-3',
+    cafeId: juniper.id,
+    community: ref(MARGIN_NOTES),
+    title: monthlyRead,
+    day: -77,
+    starts: at(20),
+    ends: at(22),
+    going: 19,
+    capacity: 20,
+    attended: 19,
+  },
+];
+
+/** Descriptions for events that take theirs from the month. */
+export const describe = (event: EventPlan, start: Date): string =>
+  event.description ?? (event.title === monthlyRead ? READ_ABOUT(start) : '');
+
+/** The week's events as each Events board of the map draws them (5.6 to 5.8). */
 export const EVENT_PLANS = {
-  /** C1a: Margin Notes tonight at Juniper, and a game night later in the week. */
-  week: [
-    plan(MARGIN_NOTES_EVENT, juniper.id, marginNotes, monthlyRead, 0, at(21), at(23), 14, 20),
-    plan(
-      'tuesday-boards',
-      'nightjar',
-      community('Tuesday Boards', 'Game night'),
-      'Board games night',
-      3,
-      at(20),
-      at(22),
-      7,
-      16,
-    ),
-  ],
-  /** C1b: three events at Grove tonight, and Margin Notes on Saturday. */
+  /** 5.6: Margin Notes tonight at Juniper, and a game night later in the week. */
+  week: [marginNotesTonight, tuesdayBoards],
+  /** 5.7: three events at Grove tonight, and Margin Notes on Saturday. */
   groveTonight: [
-    plan(
-      'open-verse',
-      groveCoffee.id,
-      community('Open Verse', 'Poetry'),
-      'Open mic',
-      0,
-      at(19),
-      at(21),
-      11,
-      30,
-    ),
-    plan(
-      'second-draft',
-      groveCoffee.id,
-      community('Second Draft', 'Writing'),
-      'Writing hour',
-      0,
-      at(20),
-      at(22),
-      9,
-      12,
-    ),
-    plan(
-      'night-sketch',
-      groveCoffee.id,
-      community('Night Sketch', 'Drawing'),
-      'Sketch night',
-      0,
-      at(21),
-      at(22, 30),
-      6,
-      15,
-    ),
-    plan('margin-notes-sat', juniper.id, marginNotes, monthlyRead, 4, at(21), at(23), 8, 20),
+    {
+      id: 'open-verse',
+      cafeId: groveCoffee.id,
+      community: ref('open-verse'),
+      title: 'Open mic',
+      day: 0,
+      starts: at(19),
+      ends: at(21),
+      going: 11,
+      capacity: 30,
+    },
+    {
+      id: 'second-draft',
+      cafeId: groveCoffee.id,
+      community: ref('second-draft'),
+      title: 'Writing hour',
+      day: 0,
+      starts: at(20),
+      ends: at(22),
+      going: 9,
+      capacity: 12,
+    },
+    {
+      id: 'night-sketch',
+      cafeId: groveCoffee.id,
+      community: ref('night-sketch'),
+      title: 'Sketch night',
+      day: 0,
+      starts: at(21),
+      ends: at(22, 30),
+      going: 6,
+      capacity: 15,
+    },
+    { ...marginNotesTonight, id: 'margin-notes-sat', day: 4, going: 8 },
   ],
-  /** C1c: nothing this week. */
+  /** 5.8: nothing this week. */
   none: [],
 } satisfies Record<string, EventPlan[]>;
 

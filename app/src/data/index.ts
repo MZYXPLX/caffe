@@ -25,9 +25,32 @@ import { useData, type Loaded } from './useData';
 export { dataSource } from './active';
 export { phonePosition } from './location';
 export type { DataSource, Topic } from './source';
-export { CHECK_IN_RADIUS_METRES } from './types';
+export { CHECK_IN_RADIUS_METRES, COMMUNITY_TAGS } from './types';
 export type {
   MapEvent,
+  Announcement,
+  CommunitiesTab,
+  CommunityBoard,
+  CommunityMark,
+  CommunityPage,
+  CommunityRow,
+  CommunitySettings,
+  EventAudience,
+  EventButtonState,
+  EventCard,
+  EventCheckIn,
+  EventPage,
+  EventPerk,
+  EventPhase,
+  EventRequest,
+  EventScanView,
+  JoinRequest,
+  MyMembership,
+  MyRsvp,
+  OrganiserEvent,
+  OrganiserView,
+  ReportTarget,
+  ShownPerson,
   Cafe,
   CafeSearch,
   ListScope,
@@ -60,6 +83,8 @@ export type {
 export type { Loaded } from './useData';
 export * from './reviewTypes';
 export * from './useReviews';
+export * from './communityTypes';
+export * from './useCommunities';
 
 /** Now, as the data has it: the simulated world's clock in dev and staging. */
 export const dataNow = (): Date => dataSource().now();
