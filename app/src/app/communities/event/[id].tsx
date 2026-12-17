@@ -6,6 +6,7 @@ import { Share, StyleSheet, View } from 'react-native';
 
 import { EventPageView } from '../../../components/communities/EventPageView';
 import { AskSheet, PageMessage } from '../../../components/communities/parts';
+import { signInHref } from '../../../components/SignInGate';
 import { Body, Button, Text } from '../../../components/ui';
 import { communitiesData, useEventPage } from '../../../data';
 import { openWalkingDirections } from '../../../lib/directions';
@@ -39,7 +40,8 @@ export default function EventScreen() {
 
   async function press() {
     if (!page || !id) return;
-    if (!page.signedIn) return go('/sign-in');
+    // Signed out, the button asks to sign in, then comes back to the event (6.9).
+    if (!page.signedIn) return router.push(signInHref(`/communities/event/${id}`, 'going'));
     const kind = page.button?.kind;
     const data = communitiesData();
     setBusy(true);
@@ -85,7 +87,7 @@ export default function EventScreen() {
         onShowName={() =>
           page.signedIn
             ? go('/communities/[id]/settings', { id: page.community.id })
-            : go('/sign-in')
+            : router.push(signInHref(`/communities/event/${page.id}`))
         }
         onHelp={() => go('/not-built', { title: 'Help' })}
         onReport={() => go('/communities/report', { kind: 'event', id: page.id })}
