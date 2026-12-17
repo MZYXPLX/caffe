@@ -7,12 +7,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
 import CheckInScreen from '../src/app/check-in';
-import {
-  eventHeadline,
-  eventPunchLine,
-  eventXpLine,
-  noEventXpLine,
-} from '../src/lib/checkIn';
+import { eventHeadline, eventPunchLine, eventXpLine, noEventXpLine } from '../src/lib/checkIn';
 import { currentWorld } from '../src/data/sim';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import { exploreOf, type View } from '../src/data/sim/read';

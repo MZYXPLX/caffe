@@ -96,15 +96,23 @@ export function eventPunchLine(drinks: number, bonusPunches: number): string | n
 }
 
 /** Where a visit's XP came from, kept apart: event, drinks, and a first visit to the café. */
-export type EventXpSplit = { event: number; drinks: number; drinkCount: number; firstVisit: number };
+export type EventXpSplit = {
+  event: number;
+  drinks: number;
+  drinkCount: number;
+  firstVisit: number;
+};
 
 /** "30 for the event, 10 for your drink"; null when the visit added no XP. */
-export function eventXpLine({ event, drinks, drinkCount, firstVisit }: EventXpSplit): string | null {
+export function eventXpLine({
+  event,
+  drinks,
+  drinkCount,
+  firstVisit,
+}: EventXpSplit): string | null {
   const parts = [
     event > 0 ? `${event} for the event` : null,
-    drinks > 0
-      ? `${drinks} for your ${drinkCount === 1 ? 'drink' : `${drinkCount} drinks`}`
-      : null,
+    drinks > 0 ? `${drinks} for your ${drinkCount === 1 ? 'drink' : `${drinkCount} drinks`}` : null,
     firstVisit > 0 ? `${firstVisit} for your first visit here` : null,
   ].filter(Boolean);
   return parts.length ? parts.join(', ') : null;

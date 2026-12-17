@@ -48,7 +48,10 @@ async function atTheRead(time = minutes(21, 12)) {
     return {
       loyalty: {
         ...loyalty,
-        cards: [...loyalty.cards, { userId: AYESHA.id, brandId: JUNIPER, punches: 3, joinedAt: at }],
+        cards: [
+          ...loyalty.cards,
+          { userId: AYESHA.id, brandId: JUNIPER, punches: 3, joinedAt: at },
+        ],
         visits: [
           ...loyalty.visits,
           {
