@@ -9,7 +9,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { FormScreen } from '../../components/FormScreen';
 import { ResendWait } from '../../components/ResendWait';
 import { Body, Button, CommunityMark, Heading, PhoneField } from '../../components/ui';
-import { communitiesData, useCommunityInvite } from '../../data';
+import { communitiesData, useInvite } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { onwardOf } from '../../lib/signIn';
 import { useSendCode } from '../../lib/useSendCode';
@@ -19,13 +19,13 @@ export default function SignInInviteScreen() {
   const router = useRouter();
   const { code } = useLocalSearchParams<{ code?: string }>();
   const { status } = useAuth();
-  const invited = useCommunityInvite(code);
+  const invited = useInvite(code);
   const form = useSendCode({ community: code });
   const joining = useRef(false);
 
   // Already signed in: join and open the community (6.8, odd cases).
   const signedIn = status === 'signedIn';
-  const community = invited.status === 'ready' ? invited.data?.community : undefined;
+  const community = invited.status === 'ready' ? invited.data : undefined;
   useEffect(() => {
     if (!signedIn || !code || !community || joining.current) return;
     joining.current = true;

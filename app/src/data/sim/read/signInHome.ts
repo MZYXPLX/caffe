@@ -9,11 +9,10 @@ import {
   rewardTextOf,
   SUGGESTION,
 } from '../../invented';
-import type { CommunityInvite, CounterInvite, Home, ReadyReward } from '../../types';
-import { inviteOf } from '../rules/communities';
+import type { CounterInvite, Home, ReadyReward } from '../../types';
 import { brandById, cardOf, readyRewardsOf, standingOf } from '../rules/loyalty';
 import type { World } from '../types';
-import { markOf, nextEventOf } from './communities';
+import { nextEventOf } from './communities';
 import {
   View,
   asCafe,
@@ -154,12 +153,4 @@ export function counterInviteOf(world: World, inviteId: string): CounterInvite |
       .filter((row) => row.visitId === visit.id && row.source !== 'undo')
       .reduce((sum, row) => sum + row.delta, 0),
   };
-}
-
-/** The community an invite link names (6.8); null for an unknown code. */
-export function communityInviteOf(world: World, code: string): CommunityInvite | null {
-  const invite = inviteOf(world.communities, code);
-  const community =
-    invite && world.communities.communities.find((c) => c.id === invite.communityId);
-  return invite && community ? { code, community: markOf(community) } : null;
 }

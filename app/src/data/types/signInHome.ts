@@ -1,6 +1,6 @@
 // Sign-in and Home (pages 6 and 7).
 import type { Cafe, Place } from './cafes';
-import type { CommunityMark, NextEvent } from './communities';
+import type { NextEvent } from './communities';
 import type { Challenge, ChallengeSuggestion, Season } from './season';
 import type { PunchCard, ReadyReward } from './wallet';
 
@@ -11,9 +11,6 @@ export type CounterInvite = {
   /** XP the same visit earned on the leaderboard. Never punches. */
   xpEarned: number;
 };
-
-/** A community's invite link, as 6.8 shows it before anyone signs in. */
-export type CommunityInvite = { code: string; community: CommunityMark };
 
 /** Everything Home shows (canvas 2 and 2b). A part with nothing to show is null or empty. */
 export type Home = {

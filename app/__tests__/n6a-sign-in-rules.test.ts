@@ -41,7 +41,7 @@ describe('6.10 where a person goes once named', () => {
   it('a community invite opens the community, as a member (12.5)', () => {
     expect(onwardOf({ community: 'margin-notes' })).toEqual({
       pathname: '/communities/[id]',
-      params: { id: 'margin-notes', welcome: '1' },
+      params: { id: 'margin-notes' },
     });
   });
 

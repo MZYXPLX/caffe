@@ -112,7 +112,7 @@ describe('6.8 from a community invite link', () => {
     await waitFor(() =>
       expect(mockRouter.replace).toHaveBeenCalledWith({
         pathname: '/communities/[id]',
-        params: { id: MARGIN_NOTES, welcome: '1' },
+        params: { id: MARGIN_NOTES },
       }),
     );
     expect(sessionAccount(currentWorld()!)!.name).toBe('Sana Iqbal');
@@ -126,7 +126,7 @@ describe('6.8 from a community invite link', () => {
     await waitFor(() =>
       expect(mockRouter.replace).toHaveBeenCalledWith({
         pathname: '/communities/[id]',
-        params: { id: MARGIN_NOTES, welcome: '1' },
+        params: { id: MARGIN_NOTES },
       }),
     );
   });

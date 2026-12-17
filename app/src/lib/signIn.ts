@@ -62,7 +62,7 @@ export function tripParams(trip: SignInTrip): Record<string, string> {
 
 export type Onward =
   | { pathname: '/sign-in/welcome'; params: { invite: string } }
-  | { pathname: '/communities/[id]'; params: { id: string; welcome: '1' } }
+  | { pathname: '/communities/[id]'; params: { id: string } }
   | { pathname: string; params?: undefined }
   | null;
 
@@ -73,7 +73,8 @@ export type Onward =
 export function onwardOf(trip: SignInTrip): Onward {
   if (trip.invite) return { pathname: '/sign-in/welcome', params: { invite: trip.invite } };
   if (trip.community) {
-    return { pathname: '/communities/[id]', params: { id: trip.community, welcome: '1' } };
+    // 12.5 shows its welcome line once, from the world (joinFromInvite marks it).
+    return { pathname: '/communities/[id]', params: { id: trip.community } };
   }
   const next = trip.next;
   if (next && next.startsWith('/') && next !== '/' && !next.startsWith('/sign-in')) {

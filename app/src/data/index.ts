@@ -11,7 +11,6 @@ import type {
   CafeSearch,
   CheckInPass,
   CheckInVisit,
-  CommunityInvite,
   CounterInvite,
   Explore,
   Home,
@@ -65,7 +64,6 @@ export type {
   CheckInPass,
   CheckInVisit,
   ChallengeSuggestion,
-  CommunityInvite,
   CounterInvite,
   Explore,
   Home,
@@ -105,15 +103,6 @@ export function useCounterInvite(id: string | undefined): Loaded<CounterInvite |
     [id],
   );
   return useData(load, ['cards']);
-}
-
-/** The community an invite link names (6.8); null when there is no code or no such link. */
-export function useCommunityInvite(code: string | undefined): Loaded<CommunityInvite | null> {
-  const load = useCallback(
-    () => (code ? dataSource().communityInvite(code) : Promise.resolve(null)),
-    [code],
-  );
-  return useData(load, ['account']);
 }
 
 /** What Home shows; null where there is no data (nobody signed in, or production). */
