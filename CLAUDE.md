@@ -11,6 +11,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `CLAUDE.md` | This brief: product, rules, architecture, design rules. |
 | `docs/STATUS.md` | Where the project is right now and what is next. Read first. |
 | `docs/MILESTONES.md` | The 16-milestone plan with exit checks and progress ticks. |
+| `docs/BUILD-BRIEFS.md` | What each worker of the new design build gets: boards, files it owns, order. |
 | `docs/DECISIONS.md` | Every product decision, confirmed or still a default. |
 | `docs/SESSIONS.md` | One entry per working session, newest first. |
 | `docs/ACCOUNTS.md` | Step-by-step set-up of the owner's accounts: Meta (WhatsApp), Google Play and Apple. No secrets go in it. |
