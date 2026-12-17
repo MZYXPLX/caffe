@@ -73,3 +73,57 @@ export function landPunches(punchesBefore: number, slots: number, added: number)
     rest: total - rewards * size,
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Checked in at an event (board 9.4). The numbers come from the world's rules (N7); these only
+// say them.
+
+const drinkWord = (n: number) => (n === 1 ? 'drink' : 'drinks');
+
+/** "Checked in to Margin Notes at Juniper". */
+export const eventHeadline = (community: string, cafe: string) =>
+  `Checked in to ${community} at ${cafe}`;
+
+/**
+ * The line under the cups: "2 punches for 1 drink, double punch at this event." when the café's
+ * perk doubled them, and what a scan with no drinks means. Null for drinks with no perk.
+ */
+export function eventPunchLine(drinks: number, bonusPunches: number): string | null {
+  if (drinks <= 0) return 'No drinks on this scan, so no punches. Being there still counts.';
+  if (bonusPunches <= 0) return null;
+  const punches = drinks + bonusPunches;
+  return `${punches} punches for ${drinks} ${drinkWord(drinks)}, double punch at this event.`;
+}
+
+/** Where a visit's XP came from, kept apart: event, drinks, and a first visit to the café. */
+export type EventXpSplit = { event: number; drinks: number; drinkCount: number; firstVisit: number };
+
+/** "30 for the event, 10 for your drink"; null when the visit added no XP. */
+export function eventXpLine({ event, drinks, drinkCount, firstVisit }: EventXpSplit): string | null {
+  const parts = [
+    event > 0 ? `${event} for the event` : null,
+    drinks > 0
+      ? `${drinks} for your ${drinkCount === 1 ? 'drink' : `${drinkCount} drinks`}`
+      : null,
+    firstVisit > 0 ? `${firstVisit} for your first visit here` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(', ') : null;
+}
+
+/** Why an attendance paid no event XP (CLAUDE.md, Events), or null when it paid. */
+export function noEventXpLine(
+  reason: 'organiser' | 'staff' | 'daily_limit' | null,
+  community: string,
+  cafe: string,
+): string | null {
+  switch (reason) {
+    case 'organiser':
+      return `No event XP: you organise ${community}, and organisers earn none at their own events.`;
+    case 'staff':
+      return `No event XP: you work at ${cafe}, and its staff earn none at its events.`;
+    case 'daily_limit':
+      return 'No event XP: it counts 2 events a day, and you have had 2 today.';
+    default:
+      return null;
+  }
+}

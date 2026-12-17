@@ -1,18 +1,19 @@
-// Check in (canvas 7a to 7c): the pass a barista scans, its expired state, and the success a
-// recorded scan brings. Opened from the café sheet or page (within 150 m) and from Home; Close and
+// Check in (canvas 7a to 7c, board 9.4): the pass a barista scans, its expired state, and the
+// success a recorded scan brings: 9.3, or 9.4 when the scan checked the customer in at an event. Opened from the café sheet or page (within 150 m) and from Home; Close and
 // Done go back to where the customer came from. Until the server takes over (M5), the pass and
 // the barista's scan run on the simulated world, through src/data (D51, D63).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { EventSuccessView } from '../components/checkIn/EventSuccessView';
 import { PassView } from '../components/checkIn/PassView';
 import { SuccessView } from '../components/checkIn/SuccessView';
-import { useCheckInPass, useCheckInScans, type CheckInVisit } from '../data';
+import { useCheckInPass, useCheckInScans, useEventCheckIn, type CheckInVisit } from '../data';
 import { haptics } from '../lib/haptics';
 import { previewExpired } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
-import { rewardHref } from '../lib/wallet';
+import { cardHref, rewardHref } from '../lib/wallet';
 import { colors } from '../theme';
 
 export default function CheckInScreen() {
@@ -23,6 +24,8 @@ export default function CheckInScreen() {
   const pass = useCheckInPass(cafe);
   const [visit, setVisit] = useState<CheckInVisit | null>(null);
   const clock = usePassWindow({ startExpired, showing: visit === null });
+  // What being there at an event added to the visit (9.4); null for an ordinary visit.
+  const atEvent = useEventCheckIn(visit?.visitId);
 
   useCheckInScans(cafe, pass.status === 'ready' && visit === null, setVisit);
 
@@ -46,6 +49,21 @@ export default function CheckInScreen() {
   }
   if (pass.status === 'error' || !pass.data) return <Redirect href={'/' as Href} />;
 
+  if (visit && atEvent.status === 'loading') return <View style={styles.loading} />;
+  const check = atEvent.status === 'ready' ? atEvent.data : null;
+  if (visit && check) {
+    const eventId = check.event.id;
+    return (
+      <EventSuccessView
+        visit={visit}
+        check={check}
+        // The card in Wallet (10.3), or its reward (10.4), the pass closed behind it.
+        onSeeCard={() => router.dismissTo(cardHref(visit.cafe.id) as Href)}
+        onSeeReward={() => router.dismissTo(rewardHref(visit.cafe.id) as Href)}
+        onBackToEvent={() => router.dismissTo(`/communities/event/${eventId}` as Href)}
+      />
+    );
+  }
   if (visit) {
     return (
       <SuccessView

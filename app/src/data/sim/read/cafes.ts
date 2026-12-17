@@ -16,5 +16,8 @@ export const searchOf = (view: View, query: string): CafeSearch => searchIn(city
 
 export function cafePageOf(view: View, id: string): CafePage | null {
   const page = cafePageIn(cityOf(view), id, new Date(view.now));
-  return page && pageWithReviews(page, view.world, view.world.auth.session?.userId ?? null);
+  const events = mapEventsOf(view.world, view.now).filter((e) => e.cafeId === id);
+  return (
+    page && { ...pageWithReviews(page, view.world, view.world.auth.session?.userId ?? null), events }
+  );
 }
