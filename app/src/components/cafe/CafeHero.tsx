@@ -16,6 +16,8 @@ const BOARD = { width: 390, height: 320, ground: 250 };
 /** The street scene of board 3.11, where the café in focus stands. */
 const SCENE = { width: 390, height: 576, ground: { x: 147, y: 242 } };
 const ICON = 96;
+/** The board draws the street 1.4 times the map's size behind the café, so it fills the width. */
+const ZOOM = 1.4;
 
 export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; width: number }) {
   const scale = width / BOARD.width;
@@ -23,7 +25,8 @@ export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; wid
   const groundX = width / 2;
   const groundY = BOARD.ground * scale;
   const iconHeight = cafeIconHeight(ICON);
-  const sceneWidth = SCENE.width * scale;
+  const sceneScale = scale * ZOOM;
+  const sceneWidth = SCENE.width * sceneScale;
   const closed = hoursStatus(cafe, now) === 'closed';
   return (
     <View
@@ -36,8 +39,8 @@ export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; wid
       <View
         style={{
           position: 'absolute',
-          left: groundX - SCENE.ground.x * scale,
-          top: groundY - SCENE.ground.y * scale,
+          left: groundX - SCENE.ground.x * sceneScale,
+          top: groundY - SCENE.ground.y * sceneScale,
         }}
       >
         <StreetCanvasLoader

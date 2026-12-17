@@ -210,8 +210,13 @@ const reviews = (): BoardRoute => ({
   tab: true,
 });
 
-/** A visit to Grove a week ago, so Ayesha may review it. */
-const groveVisit = () => visitAgo(7 * 24 * 60, 1);
+/** A visit to Grove a week ago, so Ayesha may review it. Its push was seen then. */
+async function groveVisit() {
+  await visitAgo(7 * 24 * 60, 1);
+  updateWorld(({ inbox }) => ({
+    inbox: { ...inbox, pushes: inbox.pushes.map((p) => ({ ...p, bannered: true })) },
+  }));
+}
 
 /** A scan of Ayesha by Bilal some minutes ago: the code, and the visit as his phone keeps it. */
 function visitAgo(minutesAgo: number, drinks: number): Promise<{ scan: string; last: LastVisit }> {
