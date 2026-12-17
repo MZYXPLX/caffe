@@ -19,6 +19,7 @@ import {
 } from '../src/data/invented/cafes';
 import { counterUndoLast, currentWorld, setCounter, setTimeOfDay } from '../src/data/sim';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
+import { LOOKS } from '../src/data/invented/looks';
 import type { Brand, CardVisit } from '../src/data/types';
 import { getAppEnv } from '../src/lib/appEnv';
 import { windowAt } from '../src/lib/checkIn';
@@ -872,5 +873,16 @@ describe('10.3: a punch taken back', () => {
     expect(reasons).toHaveLength(1);
     expect(reasons[0]).toHaveTextContent(/^Taken back by /);
     expect(screen.getAllByTestId('card-visit')[0]).toHaveAccessibleName(/Taken back by/);
+  });
+});
+
+describe('the café on a card', () => {
+  it('keeps its own building and paint (D65)', async () => {
+    await openBoard('8c Reward ready at a chain, expiring');
+    const wallet = await dataSource().wallet();
+    const cards = wallet?.cards ?? [];
+    expect(cards.length).toBeGreaterThan(0);
+    const cafes = cards.flatMap((card) => card.brand.cafes);
+    for (const cafe of cafes) expect(cafe.look).toEqual(LOOKS[cafe.id]);
   });
 });
