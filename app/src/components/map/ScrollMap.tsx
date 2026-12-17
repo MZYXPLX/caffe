@@ -31,7 +31,7 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Ellipse, Path, Polygon } from 'react-native-svg';
+import Svg, { Ellipse } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Tone } from '../../lib/map/cafes';
@@ -39,16 +39,13 @@ import {
   columnAt,
   columnBetween,
   columns,
-  COLUMN,
   dragTo,
-  gridShift,
   HINT_GONE,
   isWrongWay,
   ROW,
   rowGround,
   rowStrength,
   settleOn,
-  tileColumn,
 } from '../../lib/map/scroll';
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, radii, space, type ColorToken } from '../../theme';
@@ -56,6 +53,7 @@ import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
 import { cafeIconHeight, ICON_VIEW, type CafeLook } from '../../lib/cafeIcon';
 import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
+import { MapStreets } from './MapStreets';
 
 /** A community's event floating over its host café (Events on). */
 export type MapMark = {
@@ -121,7 +119,6 @@ const MARK = 32;
 const MARK_GAP = 4;
 /** The tap area on a hut: never under 48, here 104 by 128 (map guide, "Huts"). */
 const HIT = { width: 104, height: 128, top: 100 };
-const TILE = { width: 68, height: 34, above: 72 };
 /** The dashed ring under the café in focus, from the hut's own drawing (Hut board). */
 const RING = { width: 94, height: 46, rx: 45.4, ry: 21.4, dash: '3.4 3.4', stroke: 1.4 };
 /** Rows a screen reader can reach above the front one: what is on screen. */
@@ -341,17 +338,17 @@ export const ScrollMap = memo(
       if (k >= 0) AccessibilityInfo.announceForAccessibility(rows[k]!.spoken);
     }
 
-    const grid = useAnimatedStyle(() => ({
-      transform: [{ translateY: gridShift(pos.value) - ROW / 2 }],
-    }));
-
     return (
       <View testID="map" style={[styles.map, { width, height }]}>
         <GestureDetector gesture={pan}>
           <View style={StyleSheet.absoluteFill}>
-            <Animated.View style={[styles.grid, grid]} pointerEvents="none">
-              <Grid width={width} height={height} offsetX={cols[0]! % (COLUMN / 2)} />
-            </Animated.View>
+            <MapStreets
+              width={width}
+              height={height}
+              cafes={shownCount}
+              pos={pos}
+              front={frontAt}
+            />
             {rows
               .map((row, k) => ({ row, k }))
               .reverse()
@@ -362,7 +359,6 @@ export const ScrollMap = memo(
                   index={k}
                   cols={cols}
                   x={columnAt(place[k]!, cols)}
-                  tileX={tileColumn(place[k]!, cols, place[k]! < shownCount - 1)}
                   width={width}
                   height={height}
                   pos={pos}
@@ -409,38 +405,11 @@ export const ScrollMap = memo(
   }),
 );
 
-/** The ground grid: one repeating diamond, drawn once and moved as the map moves. */
-function Grid({ width, height, offsetX }: { width: number; height: number; offsetX: number }) {
-  const path = useMemo(() => {
-    const parts: string[] = [];
-    for (let oy = 0; oy < height + ROW; oy += ROW / 2) {
-      for (let ox = offsetX - COLUMN; ox < width + COLUMN; ox += COLUMN) {
-        parts.push(
-          `M${ox} ${oy + 24}L${ox + 48} ${oy}L${ox + 96} ${oy + 24}L${ox + 48} ${oy + 48}Z`,
-        );
-      }
-    }
-    return parts.join('');
-  }, [width, height, offsetX]);
-  return (
-    <Svg width={width} height={height + ROW}>
-      <Path
-        d={path}
-        fill="none"
-        stroke={colors.line}
-        strokeOpacity={0.6}
-        strokeWidth={borderWidth.hairline}
-      />
-    </Svg>
-  );
-}
-
 type RowProps = {
   row: MapRow;
   index: number;
   cols: number[];
   x: number;
-  tileX: number;
   width: number;
   height: number;
   pos: SharedValue<number>;
@@ -464,7 +433,6 @@ const Row = memo(function Row({
   index,
   cols,
   x,
-  tileX,
   width,
   height,
   pos,
@@ -500,23 +468,6 @@ const Row = memo(function Row({
       pointerEvents="box-none"
       style={[styles.row, { width }, layer]}
     >
-      <Svg
-        width={TILE.width + 2}
-        height={TILE.height + 2}
-        style={{
-          position: 'absolute',
-          left: tileX - TILE.width / 2 - 1,
-          top: GROUND - TILE.above - TILE.height / 2 - 1,
-        }}
-      >
-        <Polygon
-          points={`1,${TILE.height / 2 + 1} ${TILE.width / 2 + 1},1 ${TILE.width + 1},${TILE.height / 2 + 1} ${TILE.width / 2 + 1},${TILE.height + 1}`}
-          fill={colors.surface}
-          stroke={colors.line}
-          strokeOpacity={0.5}
-          strokeWidth={borderWidth.hairline}
-        />
-      </Svg>
       <Animated.View
         pointerEvents="none"
         style={[
@@ -812,11 +763,6 @@ const styles = StyleSheet.create({
   map: {
     overflow: 'hidden',
     backgroundColor: colors.bg,
-  },
-  grid: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
   },
   row: {
     position: 'absolute',

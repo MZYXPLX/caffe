@@ -33,13 +33,14 @@ import {
   columns,
   dragTo,
   frontRow,
-  gridShift,
   isWrongWay,
   rowGround,
   rowStrength,
+  ROW,
   settleOn,
-  tileColumn,
 } from '../src/lib/map/scroll';
+import { BAND, bandsInView, cafeCell, INK, streetMap } from '../src/lib/map/streets';
+import { STREET_INK } from '../src/theme';
 import { boardExplore } from '../testing/world';
 
 const data = boardExplore();
@@ -259,8 +260,6 @@ describe('the scroll-up map', () => {
     for (const cols of [columns(390), columns(360)]) {
       for (let row = 0; row < 20; row++) {
         expect(columnAt(row, cols)).not.toBe(columnAt(row + 1, cols));
-        const tile = tileColumn(row, cols, true);
-        expect([columnAt(row, cols), columnAt(row + 1, cols)]).not.toContain(tile);
       }
     }
   });
@@ -334,10 +333,66 @@ describe('the scroll-up map', () => {
     expect(frontRow(400, 380, true)).toBe(160);
   });
 
-  it('moves the grid with the cafés', () => {
-    expect(gridShift(0)).toBe(0);
-    expect(gridShift(0.25)).toBe(24);
-    expect(gridShift(1)).toBe(0);
+  it('puts each café on its own cell of the streets, in its column, 96px up a row', () => {
+    for (const cols of [columns(390), columns(360)]) {
+      for (let row = 0; row < 25; row++) {
+        const [x, y] = cafeCell(row, cols.length);
+        // The cell's centre, in map units (streets.ts P): across the map and up it.
+        expect(cols[0]! + (x - y) * 48).toBe(columnAt(row, cols));
+        expect((x + y) * 24 + row * ROW).toBe(0);
+      }
+    }
+  });
+
+  it('never runs a main road through a café, in four columns or three (5.13)', () => {
+    for (const count of [4, 3]) {
+      for (let row = 0; row < 40; row++) {
+        const [x, y] = cafeCell(row, count);
+        expect([3, -1, -10, -15]).not.toContain(x);
+        expect([3, -1, -10, -15]).not.toContain(x + 1);
+        expect([-6, -10, -16]).not.toContain(y);
+        expect([-6, -10, -16]).not.toContain(y + 1);
+      }
+    }
+  });
+
+  it('draws the same streets every time, in the board colours', () => {
+    const a = streetMap(390, 10, 576);
+    const b = streetMap(390, 10, 576);
+    expect(a).toEqual(b);
+    expect(a.bands.length).toBeGreaterThan(3);
+    const inks = new Set(a.bands.flatMap((band) => band.scene.shapes.map((shape) => shape[1])));
+    for (const ink of inks) if (ink >= 0) expect(STREET_INK[ink]).toBeDefined();
+    expect(STREET_INK[INK.pad]).toBe('#0F1317');
+    expect(STREET_INK[INK.wallLeft]).toBe('#13171C');
+    expect(STREET_INK[INK.wallRight]).toBe('#0F1217');
+    expect(STREET_INK[INK.roof]).toBe('#1A1F25');
+    expect(STREET_INK[INK.road]).toBe('#0B0F14');
+    expect(STREET_INK[INK.walk]).toBe('#1A2128');
+    expect(STREET_INK[INK.tree]).toBe('#12211C');
+  });
+
+  it('leaves no building on a café cell, and builds on the cells a filter frees', () => {
+    // Bands 0 to 2 hold rows 0 to 9 in both maps.
+    const lots = (map: ReturnType<typeof streetMap>) =>
+      map.bands
+        .filter((band) => band.index >= 0 && band.index <= 2)
+        .reduce((n, band) => n + band.scene.shapes.filter((s) => s[1] === INK.pad).length, 0);
+    // Fewer cafés on the map: their cells hold lots again.
+    expect(lots(streetMap(390, 3, 1000))).toBe(lots(streetMap(390, 10, 1000)) + 7);
+  });
+
+  it('mounts only the bands near the screen', () => {
+    // At the front, with the front row's ground 320 down a 576 map.
+    const [near, far] = bandsInView(320, 576);
+    expect(near).toBeLessThanOrEqual(-1);
+    expect(far).toBeGreaterThanOrEqual(1);
+    expect(far - near).toBeLessThanOrEqual(5);
+    // Ten rows up, the bands move up with it.
+    const [near10, far10] = bandsInView(320 + 10 * ROW, 576);
+    expect(near10).toBeGreaterThan(near);
+    expect(far10 - far).toBeGreaterThanOrEqual(Math.floor((10 * ROW) / BAND));
+    expect(far10 - far).toBeLessThanOrEqual(Math.ceil((10 * ROW) / BAND));
   });
 });
 

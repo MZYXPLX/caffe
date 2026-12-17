@@ -55,14 +55,6 @@ export function columnBetween(slot: number, cols: number[]): number {
   return from + (to - from) * (slot - low);
 }
 
-/** One quiet floor tile per row, in a column away from this café and the next one. */
-export function tileColumn(row: number, cols: number[], hasNext: boolean): number {
-  const here = columnAt(row, cols);
-  const next = hasNext ? columnAt(row + 1, cols) : null;
-  const free = cols.filter((x) => x !== here && x !== next);
-  return free[row % free.length]!;
-}
-
 /** Where the front row stands: above the card, or just above the sheet while it is up. */
 export function frontRow(mapHeight: number, covered: number, sheetUp: boolean): number {
   const front = sheetUp
@@ -127,11 +119,4 @@ export function settleOn(
   const most = mapMotion.flickMaxCafes;
   to = Math.min(from + most, Math.max(from - most, to));
   return Math.min(last, Math.max(0, to));
-}
-
-/** The grid's shift as the map moves, so its lines move with the cafés. */
-export function gridShift(pos: number): number {
-  'worklet';
-  const half = ROW / 2;
-  return (((pos * ROW) % half) + half) % half;
 }
