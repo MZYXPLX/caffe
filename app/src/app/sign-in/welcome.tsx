@@ -97,6 +97,7 @@ export default function SignInWelcomeScreen() {
   return (
     <FormScreen
       testID="sign-in-welcome"
+      street
       footer={
         <View style={styles.actions}>
           <Button label="Open my card" onPress={toCard} testID="open-card" />

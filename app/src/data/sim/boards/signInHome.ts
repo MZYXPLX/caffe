@@ -1,6 +1,6 @@
 // Boards of pages 6 (Sign in) and 7 (Home, profile and notifications).
-import { HIRA } from '../../invented';
-import { playAsCustomer, setLocation, simSendCode, simSignOut } from '../actions';
+import { HIRA, MARGIN_NOTES } from '../../invented';
+import { playAsCustomer, setLocation, simSaveProfile, simSendCode, simSignOut } from '../actions';
 import { currentWorld, updateWorld } from '../store';
 import { board, none, type BoardRoute, type BoardSection } from './kit';
 
@@ -44,7 +44,14 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         pathname: '/sign-in',
         params: { invite: hiraInvite() },
       })),
-      board('6.9 Phone number, on its own', signedOut, () => ({ pathname: '/sign-in' })),
+      board('6.8 Invite link from Margin Notes', signedOut, () => ({
+        pathname: '/sign-in/invite',
+        params: { code: MARGIN_NOTES },
+      })),
+      board('6.9 Phone number, from Check in on the map', signedOut, () => ({
+        pathname: '/sign-in',
+        params: { why: 'checkIn', next: '/explore' },
+      })),
       board('6.3 Phone number, asked too soon', signedOut, () => ({
         pathname: '/sign-in',
         params: { invite: hiraInvite(), preview: 'tooSoon' },
@@ -79,6 +86,14 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         }),
       ),
       board(
+        '6.10 Your name, then the card',
+        async () => {
+          await playAsCustomer(HIRA.id);
+          await simSaveProfile(HIRA.id, { display_name: null });
+        },
+        () => ({ pathname: '/sign-in/name', params: { invite: hiraInvite() } }),
+      ),
+      board(
         '6.7 Welcome, card ready',
         () => playAsCustomer(HIRA.id),
         () => ({ pathname: '/sign-in/welcome', params: { invite: hiraInvite() } }),
@@ -91,6 +106,7 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       board('7.1 Home, a returning customer', none, home),
       board('7.2 Home, the first day', () => playAsCustomer(HIRA.id), home),
       board('7.1 Home, not near a café', () => setLocation({ kind: 'away' }), home),
+      board('7.1 Home, nobody signed in', signedOut, home),
     ],
   },
 ];
