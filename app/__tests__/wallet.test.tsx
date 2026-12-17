@@ -17,7 +17,7 @@ import {
   lanternModelTown,
   oakline,
 } from '../src/data/invented/cafes';
-import { currentWorld, setCounter, setTimeOfDay } from '../src/data/sim';
+import { counterUndoLast, currentWorld, setCounter, setTimeOfDay } from '../src/data/sim';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import type { Brand, CardVisit } from '../src/data/types';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -858,5 +858,19 @@ describe('10.4: a closed café', () => {
     );
     await fireEvent.press(screen.getByTestId('redeem'));
     expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('10.3: a punch taken back', () => {
+  it('stays in the history, crossed through, with the reason', async () => {
+    await openBoard('8c Reward ready, card full today');
+    await counterUndoLast();
+    mockParams = { cafe: 'grove-coffee' };
+    await render(<CardScreen />);
+    await pass(0);
+    const reasons = screen.getAllByTestId('card-visit-undone');
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0]).toHaveTextContent(/^Taken back by /);
+    expect(screen.getAllByTestId('card-visit')[0]).toHaveAccessibleName(/Taken back by/);
   });
 });

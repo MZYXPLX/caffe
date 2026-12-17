@@ -331,6 +331,8 @@ export type CardVisit = {
   joined: boolean;
   /** Where it was: for a chain, one of its cafés. */
   cafe: Cafe;
+  /** Taken back at the counter: it stays in the list, crossed through, with the reason. */
+  undone?: { reason: string };
 };
 
 /**

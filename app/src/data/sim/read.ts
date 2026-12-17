@@ -331,14 +331,19 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): WalletCard 
     }),
   );
   if (visits.length === 0 && rewards.length === 0) return null;
-  const history: CardVisit[] = visits
-    .map((v, i) => ({
+  const firstLive = visits[0]?.id;
+  const history: CardVisit[] = world.loyalty.visits
+    .filter((v) => v.userId === card.userId && v.brandId === brand.id)
+    .map((v) => ({
       id: v.id,
       at: v.at,
       punches: v.drinks,
       by: staffName(v.staffId),
-      joined: i === 0,
+      joined: v.id === firstLive,
       cafe: asCafe(cafeById(v.cafeId) ?? nearest),
+      ...(v.undoneAt
+        ? { undone: { reason: `Taken back by ${staffName(v.undoneStaffId) ?? 'the barista'}` } }
+        : {}),
     }))
     .reverse();
   const walk = position ? cityOf(view).cafes.find((c) => c.id === nearest.id)?.walkMinutes : null;

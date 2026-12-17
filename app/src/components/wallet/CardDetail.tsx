@@ -172,20 +172,29 @@ export function CardDetail({
 function HistoryRow({ visit, card, last }: { visit: CardVisit; card: WalletCard; last: boolean }) {
   const title = visitTitle(visit);
   const detail = visitDetail(visit, card.brand);
+  const { undone } = visit;
+  const struck = undone ? styles.struck : null;
   return (
     <View
       style={[styles.visit, last ? null : styles.divider]}
       accessible
-      accessibilityLabel={`${title}, ${detail}`}
+      accessibilityLabel={`${title}, ${detail}${undone ? `, ${undone.reason}` : ''}`}
       testID="card-visit"
     >
       <View style={styles.shrink}>
-        <Text variant="small">{title}</Text>
+        <Text variant="small" color={undone ? 'textMuted' : 'text'} style={struck}>
+          {title}
+        </Text>
         <Text variant="label" color="textMuted" tabular>
           {detail}
         </Text>
+        {undone ? (
+          <Text variant="label" color="textMuted" testID="card-visit-undone">
+            {undone.reason}
+          </Text>
+        ) : null}
       </View>
-      <Text variant="small" color="pink" tabular>
+      <Text variant="small" color={undone ? 'textMuted' : 'pink'} tabular style={struck}>
         {`+${visit.punches}`}
       </Text>
     </View>
@@ -193,6 +202,9 @@ function HistoryRow({ visit, card, last }: { visit: CardVisit; card: WalletCard;
 }
 
 const styles = StyleSheet.create({
+  struck: {
+    textDecorationLine: 'line-through',
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
