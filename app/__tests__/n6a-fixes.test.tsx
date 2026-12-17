@@ -8,7 +8,7 @@ import { Text } from 'react-native';
 import TabsLayout from '../src/app/(tabs)/_layout';
 import CommunitiesLayout from '../src/app/(tabs)/communities/_layout';
 import Communities from '../src/app/(tabs)/communities/index';
-import EventPage from '../src/app/(tabs)/communities/event/[id]';
+import EventPage from '../src/app/communities/event/[id]';
 import Home from '../src/app/(tabs)/index';
 import Help from '../src/app/profile/help';
 import Preview from '../src/app/preview';
@@ -29,10 +29,10 @@ describe('N6a fixes in the router', () => {
         '(tabs)/index': Home,
         '(tabs)/communities/_layout': CommunitiesLayout,
         '(tabs)/communities/index': Communities,
-        '(tabs)/communities/event/[id]': EventPage,
+        'communities/event/[id]': EventPage,
         '(tabs)/communities/[id]/index': () => <Text>Community</Text>,
-        '(tabs)/communities/[id]/settings': () => <Text>Settings</Text>,
-        '(tabs)/communities/report': () => <Text>Report</Text>,
+        'communities/[id]/settings': () => <Text>Settings</Text>,
+        'communities/report': () => <Text>Report</Text>,
         '(tabs)/explore': () => <Text>Explore</Text>,
         '(tabs)/wallet': () => <Text>Wallet</Text>,
         '(tabs)/leaderboard': () => <Text>Leaderboard</Text>,
