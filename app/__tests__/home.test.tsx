@@ -1,7 +1,7 @@
 // S1 step 2: Home in each state (canvas 2 and 2b), where each part of it leads, and the dates it
 // writes.
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import HomeScreen from '../src/app/(tabs)/index';
 import { dataSource } from '../src/data';
@@ -14,6 +14,11 @@ import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 jest.mock('../src/lib/supabase', () => ({ checkServer: jest.fn() }));
+// Home alone has no sign-in around it; a case sets this to be signed out.
+let mockAuthStatus: 'signedOut' | null = null;
+jest.mock('../src/lib/auth', () => ({
+  useAuthIfAny: () => (mockAuthStatus ? { status: mockAuthStatus } : null),
+}));
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
@@ -40,6 +45,7 @@ beforeEach(() => {
   jest.useFakeTimers({ now: BOARD_NOW });
   jest.clearAllMocks();
   mockParams = {};
+  mockAuthStatus = null;
   mockWindow = { width: 360, height: 780, scale: 3, fontScale: 1 };
   mockGetAppEnv.mockReturnValue('dev');
   jest.mocked(checkServer).mockResolvedValue('reachable');
@@ -140,13 +146,14 @@ describe('7.1 Home, a returning customer', () => {
     await renderHome();
     const goes: [() => Promise<unknown>, string][] = [
       [() => press('Check in at Grove'), '/check-in?cafe=grove-coffee'],
-      // Lantern's reward (canvas 8c), and Oakline's card (8b), in Wallet.
-      [() => fireEvent.press(screen.getByTestId('home-reward')), '/wallet/lantern/reward'],
-      [() => fireEvent.press(screen.getByTestId('home-event')), '/communities'],
+      // Rewards ready opens all the cards (10.1); Oakline's card (10.3); the event page (12.6).
+      [() => fireEvent.press(screen.getByTestId('home-reward')), '/wallet'],
+      [() => fireEvent.press(screen.getByTestId('home-event')), '/communities/event/margin-notes'],
       [() => fireEvent.press(screen.getAllByTestId('home-card')[2]!), '/wallet/oakline'],
       [() => press('All 4 cards'), '/wallet'],
-      [() => fireEvent.press(screen.getByTestId('home-challenge')), '/leaderboard'],
-      [() => press('All 3'), '/leaderboard'],
+      // 11.3 Challenges.
+      [() => fireEvent.press(screen.getByTestId('home-challenge')), '/leaderboard?show=challenges'],
+      [() => press('All 3'), '/leaderboard?show=challenges'],
       [() => fireEvent.press(screen.getByTestId('home-season')), '/leaderboard'],
       [() => press('Profile'), '/profile'],
       [() => press(/^Notifications/), '/notifications'],
@@ -238,7 +245,8 @@ describe('7.2 Home, the first day', () => {
   it('starts the challenge and joins the board from the leaderboard', async () => {
     await renderHome(FIRST_DAY);
     await press('Start');
-    expect(wentTo()).toBe('/leaderboard');
+    // 11.4 One challenge.
+    expect(wentTo()).toMatch(/^\/leaderboard\/challenge\/.+/);
     await fireEvent.press(screen.getByTestId('home-season'));
     expect(wentTo()).toBe('/leaderboard');
   });
@@ -252,6 +260,17 @@ describe('Home away from any café', () => {
     expect(screen.queryByText(/You are at/)).toBeNull();
     expect(header('Rewards ready')).toBeOnTheScreen();
     expect(header('Your cards')).toBeOnTheScreen();
+  });
+
+  it('offers Route to the nearest café instead, which opens Google Maps with the walk', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderHome(AWAY);
+    expect(screen.getByText('Nearest café: Grove Coffee')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('route'));
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/travelmode=walking/));
+    expect(screen.getByTestId('route').props.accessibilityLabel).toMatch(
+      /^Route to Grove Coffee, \d+ min walk\. Opens Google Maps$/,
+    );
   });
 
   it.each([
@@ -350,5 +369,18 @@ describe('dates', () => {
     expect(daysLeftText(at(23, 31), at(20))).toBe('2 days left');
     expect(daysLeftText(at(23, 30), at(20))).toBe('1 day left');
     expect(daysLeftText(at(23), at(20))).toBe('last day');
+  });
+});
+
+describe('Home with nobody signed in', () => {
+  it('offers the way in and Explore, and nothing invented', async () => {
+    mockAuthStatus = 'signedOut';
+    await openBoard('7.1 Home, nobody signed in');
+    await render(<HomeScreen />);
+    await press('Sign in');
+    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
+    await press('Explore cafés nearby');
+    expect(wentTo()).toBe('/explore');
+    expect(screen.queryByText(/Ayesha|Grove/)).toBeNull();
   });
 });

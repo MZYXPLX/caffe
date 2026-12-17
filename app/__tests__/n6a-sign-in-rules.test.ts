@@ -5,6 +5,7 @@ import {
   NAME_MAX,
   onwardOf,
   plainCopy,
+  startsOnMap,
   tripParams,
   whyOf,
 } from '../src/lib/signIn';
@@ -76,5 +77,16 @@ describe('6.10 the name', () => {
     expect(asksNameAtStart({ ...base, pathname: '/sign-in/name' })).toBe(false);
     expect(asksNameAtStart({ ...base, pathname: '/preview' })).toBe(false);
     expect(asksNameAtStart({ ...base, pathname: '/explore' })).toBe(true);
+  });
+});
+
+describe('6.1 opened without a link', () => {
+  it('starts on the map with nobody signed in, only from Home and never on a counter phone', () => {
+    expect(startsOnMap({ signedOut: true, counter: false, pathname: '/' })).toBe(true);
+    expect(startsOnMap({ signedOut: false, counter: false, pathname: '/' })).toBe(false);
+    expect(startsOnMap({ signedOut: true, counter: true, pathname: '/' })).toBe(false);
+    expect(startsOnMap({ signedOut: true, counter: false, pathname: '/sign-in/landing' })).toBe(
+      false,
+    );
   });
 });

@@ -109,3 +109,8 @@ export function asksNameAtStart(input: {
   if (!startedSignedIn || counter || hasName !== false) return false;
   return !NAME_GATE_SKIPS.some((skip) => pathname === skip || pathname.startsWith(`${skip}/`));
 }
+
+/** 6.1, odd case: at launch, nobody signed in on Home starts on the map instead. */
+export function startsOnMap(input: { signedOut: boolean; counter: boolean; pathname: string }) {
+  return input.signedOut && !input.counter && input.pathname === '/';
+}

@@ -102,6 +102,7 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       board('7.1 Home, a returning customer', none, home),
       board('7.2 Home, the first day', () => playAsCustomer(HIRA.id), home),
       board('7.1 Home, not near a café', () => setLocation({ kind: 'away' }), home),
+      board('7.1 Home, nobody signed in', signedOut, home),
     ],
   },
 ];
