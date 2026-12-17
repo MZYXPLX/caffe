@@ -84,7 +84,10 @@ function ayeshaCode(world: World, at: number): string {
 }
 
 /** A scan of Ayesha by Bilal some minutes ago: the code, and the visit as his phone keeps it. */
-function visitAgo(minutesAgo: number, drinks: number): Promise<{ scan: string; last: LastVisit }> {
+export function visitAgo(
+  minutesAgo: number,
+  drinks: number,
+): Promise<{ scan: string; last: LastVisit }> {
   return actOnWorld((world) => {
     const at = worldNow(world) - minutesAgo * MINUTE_MS;
     const scan = ayeshaCode(world, at);

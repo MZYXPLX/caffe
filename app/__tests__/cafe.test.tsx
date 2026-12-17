@@ -1,7 +1,7 @@
 // S1 step 4: the café rules (the 150 m check-in, "New" under 5 reviews, open, closing soon and
 // closed) and the full café page (canvas 4e).
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Linking, Text } from 'react-native';
+import { Linking, Share, Text } from 'react-native';
 
 import CafeScreen from '../src/app/(tabs)/explore/cafe/[id]';
 import NotBuiltScreen from '../src/app/not-built';
@@ -170,7 +170,13 @@ describe('open, closing soon and closed', () => {
   it('is closing soon in its last 30 minutes', () => {
     expect(hoursStatus(cafe(), at(17, 30))).toBe('closingSoon');
     expect(hoursLine(cafe(), at(17, 35))).toBe('Closing at 6 pm, in 25 min');
-    expect(hoursLine(cafe(), at(17, 59))).toBe('Closing at 6 pm, in 1 min');
+    expect(hoursLine({ ...cafe(), walkMinutes: null }, at(17, 59))).toBe(
+      'Closing at 6 pm, in 1 min',
+    );
+    // Board 8.2: the walk is longer than the time left.
+    expect(hoursLine({ ...cafe(), walkMinutes: 4 }, at(17, 57))).toBe(
+      'Closing at 6 pm, in 3 min, you may not make it',
+    );
   });
 
   it('is closed from closing time, opening later today or tomorrow', () => {
@@ -279,26 +285,26 @@ describe('4e the full café page', () => {
     const first = within(reviews[0]!);
     expect(first.getByText('Zainab Qureshi')).toBeOnTheScreen();
     expect(first.getByText(/^Verified visit · \d{1,2} [A-Z][a-z]{2}$/)).toBeOnTheScreen();
-    expect(first.getByLabelText('5 stars')).toBeOnTheScreen();
+    expect(first.getByLabelText('5 of 5 stars')).toBeOnTheScreen();
     expect(first.getByText('Reply from Grove Coffee')).toHaveStyle({ color: colors.white });
     await press('See all 128 reviews');
     expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/not-built',
-      params: { title: 'Reviews of Grove Coffee' },
+      pathname: '/explore/reviews/[id]',
+      params: { id: 'grove-coffee' },
     });
   });
 
-  it('leads Call and Share to marked placeholders', async () => {
+  it('calls the café in the dialler and shares it', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await renderPage('grove-coffee');
     await press('Call Grove');
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/not-built',
-      params: { title: 'Call Grove' },
-    });
+    expect(openURL).toHaveBeenLastCalledWith('tel:+923000000001');
     await press('Share café');
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/not-built',
-      params: { title: 'Share Grove Coffee' },
+    expect(share).toHaveBeenCalledWith({
+      message: 'Grove Coffee, 18-B MM Alam Road, Gulberg III. On Commotion.',
     });
   });
 

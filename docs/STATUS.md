@@ -19,21 +19,23 @@ Several workers at once after N1 (D69). Order of work and board numbers: `MILEST
 | Step | Branch | State |
 |---|---|---|
 | N0 records | `design-lit-block` ([PR #24](https://github.com/MZYXPLX/caffe/pull/24)) | merged 17 Dec 2026 |
-| N1 shared parts and café icons | `n1-shared-parts` ([PR #27](https://github.com/MZYXPLX/caffe/pull/27)) | merged 17 Dec 2026. Still to come on `n1-tools`: the data split and the board screenshot tool; session `local_c5943036-f92a-4eab-b414-e331fafbf9da` |
-| N2 Explore map | `n2-map` | prompted, session `local_a499bc63-0b44-4c06-827e-4f919fcdc04c` |
-| N3 Café | `n3-cafe` | prompted, session `local_8f9e79e3-5c7c-4f5e-80da-3c4dd044b7f8` |
-| N4 Check in and wallet | `n4-wallet` | prompted, session `local_9514a4d1-f793-42cc-8b6f-76f351f8fabe` |
-| N7, N6a, N5 | `n7-world` then `n7-communities`, `n6a-home`, `n5-counter` | next; proposed to the owner as cards (the app runs five linked sessions at once unless the owner starts more) |
+| N1 shared parts and café icons | `n1-shared-parts` ([PR #27](https://github.com/MZYXPLX/caffe/pull/27)) merged; `n1-tools` ([PR #34](https://github.com/MZYXPLX/caffe/pull/34)), then `n1-native` | data split being put on top of N2 to N4; native packages for the test build after it; session `local_c5943036-f92a-4eab-b414-e331fafbf9da` |
+| N2 Explore map | `n2-map` ([PR #32](https://github.com/MZYXPLX/caffe/pull/32)), then `n2-fixes` | merged 17 Dec 2026; fixes running (street bands on first open, 200% text), session `local_a499bc63-0b44-4c06-827e-4f919fcdc04c` |
+| N3 Café | `n3-cafe` ([PR #33](https://github.com/MZYXPLX/caffe/pull/33)) | merged 17 Dec 2026 |
+| N4 Check in and wallet | `n4-wallet` ([PR #31](https://github.com/MZYXPLX/caffe/pull/31)) | merged 17 Dec 2026, except 9.4, which needs N7's events part |
+| N7, N6a, N5 | `n7-world` then `n7-communities`, `n6a-home`, `n5-counter` | next, in this order; cards proposed to the owner |
 | N8, N9a, N9b, N6b, N10 | named after the step | after those |
 | N11 join it up | `n11-join` | last |
 
 States: next, prompted, in review, accepted, merged, rejected.
 
+**All work pauses at 7 pm on 17 Dec 2026** (owner). After that nothing starts or merges until the owner says to carry on.
+
 ## Next
 
 1. N1, then N2 to N10 side by side in the order in `BUILD-BRIEFS.md`, each merged after the PM has checked it. The design session (`local_53782ce8-b7c2-4879-a69f-2f4efb9e1e87`) compares each merged group with the sheet and sends one list of fixes; small differences go on that list instead of holding up a merge.
 2. N11: every journey on board 1.2 works with no dead ends.
-3. New test build for the owner's phone. The app's name and permission texts are native, so the installed build (`771a61e3`) gets no more updates. **Not before the owner says yes.**
+3. New test build for the owner's phone. The app's name and permission texts are native, so the installed build (`771a61e3`) gets no more updates. The owner said yes on 17 Dec 2026 to one build (free limits only). Make it once the main journeys work on `main` and `n1-native` is merged.
 4. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
 5. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
@@ -67,7 +69,6 @@ States: next, prompted, in review, accepted, merged, rejected.
 
 ## Blocked on the owner
 
-- A yes to a new test build for the phone.
 - A WhatsApp number for help (7.10) before production.
 - Trademark check of "Commotion" by a lawyer before launch, and the domains in `docs/BRAND-NAME.md`.
 - Accounts, step by step in `docs/ACCOUNTS.md`: Google Play Console (needed by M6), Apple Developer (later), Meta business verification for WhatsApp (needed by M6).

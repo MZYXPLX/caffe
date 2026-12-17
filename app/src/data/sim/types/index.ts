@@ -9,5 +9,5 @@ export * from './loyalty';
 export * from './inbox';
 export * from './catalogue';
 export * from './communities';
-// reviews.ts has nothing yet: add `export * from './reviews';` with the first.
+// Reviews have their own part in ../reviews.ts (N3): its shape, rules, reads and seed.
 // season.ts has nothing yet: add `export * from './season';` with the first.

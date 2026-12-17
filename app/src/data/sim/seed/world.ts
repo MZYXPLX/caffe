@@ -25,6 +25,7 @@ import {
 import { MINUTE_MS, offsetForTimeOfDay, seasonKey, START_MINUTES } from '../time';
 import { base32Encode } from '../totp';
 import type { AuthPart, CataloguePart, InboxPart, LoyaltyPart, Services, World } from '../types';
+import { seedReviews } from '../reviews';
 import { eventsFrom } from './communities';
 
 /** The offset that starts the world at 5 pm on the phone's today. */
@@ -221,5 +222,6 @@ export function seedWorld(
     loyalty,
     inbox,
     catalogue,
+    reviews: seedReviews(start),
   };
 }

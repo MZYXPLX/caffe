@@ -44,4 +44,4 @@ export {
   type Person,
   type StaffMember,
 } from './people';
-// reviews.ts and notifications.ts have nothing yet: export from them here with the first.
+// notifications.ts has nothing yet: export from it here with the first. Reviews are in sim/reviews.ts.

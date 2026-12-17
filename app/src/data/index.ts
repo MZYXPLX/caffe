@@ -58,6 +58,8 @@ export type {
   WalletReward,
 } from './types';
 export type { Loaded } from './useData';
+export * from './reviewTypes';
+export * from './useReviews';
 
 /** Now, as the data has it: the simulated world's clock in dev and staging. */
 export const dataNow = (): Date => dataSource().now();
@@ -66,7 +68,7 @@ export const dataNow = (): Date => dataSource().now();
 export const turnOnLocation = (): Promise<void> => dataSource().turnOnLocation();
 
 /** What the customer's own reads depend on. */
-const PERSONAL: Topic[] = ['account', 'cards', 'location', 'clock'];
+const PERSONAL: Topic[] = ['account', 'cards', 'location', 'clock', 'reviews'];
 const EVERYTHING: Topic[] = [...PERSONAL, 'events', 'inbox'];
 
 /** The counter invite for this id; null when there is no id or no such invite. */

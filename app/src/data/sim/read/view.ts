@@ -14,6 +14,7 @@ import {
 } from '../../invented';
 import type { Cafe, MapCafe, Place, PunchCard } from '../../types';
 import { brandById, readyRewardsOf } from '../rules/loyalty';
+import { withReviews } from '../reviews';
 import { minutesOfDay } from '../time';
 import type { Location, SimAccount, SimCard, SimVisit, World } from '../types';
 
@@ -97,7 +98,8 @@ export function momentOf({ world, now, position }: View): Moment {
   };
 }
 
-export const cityOf = (view: View): InventedCity => cityAt(momentOf(view));
+export const cityOf = (view: View): InventedCity =>
+  withReviews(cityAt(momentOf(view)), view.world.reviews);
 
 export function punchCardAt(
   cafe: MapCafe,

@@ -1,6 +1,7 @@
 // Boards of page 8: the café sheet and page, the ranked list and search.
 import { setLocation, setTimeOfDay } from '../actions';
 import { loadWorld, updateWorld } from '../store';
+import { visitAgo } from './counterStaff';
 import {
   GROVE,
   SPOT,
@@ -8,6 +9,7 @@ import {
   fresh,
   board,
   minutes,
+  none,
   explore,
   type BoardRoute,
   type BoardSection,
@@ -16,6 +18,23 @@ import {
 async function newCafe(cafeId: string) {
   await loadWorld();
   updateWorld((world) => ({ catalogue: { ...world.catalogue, newCafes: [cafeId] } }));
+}
+
+/** Hira Javed's review of Grove, the one boards 8.12 and 8.13 report. */
+const HIRA_REVIEW = 'rv-grove-coffee-3';
+
+const reviews = (): BoardRoute => ({
+  pathname: '/explore/reviews/grove-coffee',
+  params: { at: fresh() },
+  tab: true,
+});
+
+/** A visit to Grove a week ago, so Ayesha may review it. Its push was seen then. */
+async function groveVisit() {
+  await visitAgo(7 * 24 * 60, 1);
+  updateWorld(({ inbox }) => ({
+    inbox: { ...inbox, pushes: inbox.pushes.map((p) => ({ ...p, bannered: true })) },
+  }));
 }
 
 const list = (params: Record<string, string>): BoardRoute => ({
@@ -117,6 +136,22 @@ export const CAFE_SECTIONS: BoardSection[] = [
         () => setLocation(SPOT),
         () => list({ search: 'bluebird' }),
       ),
+    ],
+  },
+  {
+    title: 'Café reviews',
+    note: 'Ayesha last checked in at Grove 52 days ago, so its reviews open locked; the boards that write or edit give her a Grove visit a week ago. Reports and hiding are for her only; the score never changes.',
+    boards: [
+      board('8.10 All reviews, locked', none, () => reviews()),
+      board('8.10 All reviews, after a visit', groveVisit, () => reviews()),
+      board('8.11 Write a review', groveVisit, () => ({
+        pathname: '/write-review/grove-coffee',
+      })),
+      board('8.12 Report a review', none, () => ({ pathname: `/report-review/${HIRA_REVIEW}` })),
+      board('8.13 Report sent', none, () => ({
+        pathname: `/report-review/${HIRA_REVIEW}`,
+        params: { sent: '1' },
+      })),
     ],
   },
 ];
