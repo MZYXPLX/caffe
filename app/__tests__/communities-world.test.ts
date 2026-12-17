@@ -14,6 +14,7 @@ import {
   type View,
 } from '../src/data/sim/read';
 import { recordAt, undoAt } from '../src/data/sim/counter';
+import { inviteMarkOf } from '../src/data/sim/read';
 import {
   announce,
   answerEvent,
@@ -31,6 +32,7 @@ import {
   joinFromInvite,
   leave,
   needsNameAsk,
+  openRequestsAt,
   proposeEvent,
   rsvp,
   setAlerts,
@@ -211,7 +213,7 @@ describe('RSVP and the waitlist', () => {
         view.world.inbox,
         id,
         { accept: true, perk: 'none' },
-        'lantern-barista',
+        'tariq',
         BOARD_START,
       ),
     );
@@ -347,7 +349,7 @@ describe('proposing, answering, changing and cancelling', () => {
           inbox,
           id,
           { accept: true, perk: 'none' },
-          'juniper-barista',
+          'nadia',
           BOARD_START + 49 * HOUR_MS,
         ),
       ),
@@ -358,7 +360,7 @@ describe('proposing, answering, changing and cancelling', () => {
         inbox,
         id,
         { accept: true, perk: 'double_punch' },
-        'juniper-barista',
+        'nadia',
         BOARD_START + HOUR_MS,
       ),
     );
@@ -369,10 +371,10 @@ describe('proposing, answering, changing and cancelling', () => {
       inbox,
       id,
       { accept: false, reason: '' },
-      'other',
+      'nadia',
       BOARD_START + 2 * HOUR_MS,
     );
-    expect(second.result).toMatchObject({ ok: true, already: { by: 'juniper-barista' } });
+    expect(second.result).toMatchObject({ ok: true, already: { by: 'nadia' } });
     expect(eventOf(second.part, id)!.status).toBe('confirmed');
   });
 
@@ -391,7 +393,7 @@ describe('proposing, answering, changing and cancelling', () => {
         view.world.inbox,
         ids[0]!,
         { accept: true, perk: 'none' },
-        'x',
+        'nadia',
         BOARD_START,
       ),
     );
@@ -443,7 +445,7 @@ describe('proposing, answering, changing and cancelling', () => {
         inbox,
         'runners-saturday',
         { accept: true, perk: 'none' },
-        'oakline-barista',
+        'rehan',
         BOARD_START,
       ),
     );
@@ -466,6 +468,100 @@ describe('proposing, answering, changing and cancelling', () => {
     expect(
       cancelled.inbox!.pushes.filter((p) => p.about === TONIGHT).map((p) => p.userId),
     ).toContain('ayesha');
+  });
+
+  test('only an owner of the café asked may answer, for a request and for a new time', () => {
+    const inbox = view.world.inbox;
+    const proposed = ok(proposeEvent(part0, base, 'p:zara', BOARD_START));
+    const id = (proposed.result as { eventIds: string[] }).eventIds[0]!;
+    const yes = { accept: true, perk: 'none' } as const;
+    for (const staff of ['juniper-barista', 'hina', 'tariq', 'p:zara', 'nobody']) {
+      expect(reasonOf(answerEvent(proposed.part, inbox, id, yes, staff, BOARD_START))).toBe(
+        'not_owner',
+      );
+    }
+    expect(ok(answerEvent(proposed.part, inbox, id, yes, 'nadia', BOARD_START)).result.ok).toBe(
+      true,
+    );
+    // Tonight's event at Juniper moves to Lantern: Lantern's owner answers, not Juniper's.
+    const moved = ok(
+      changeEvent(
+        part0,
+        inbox,
+        TONIGHT,
+        { cafeId: 'lantern', startsAt: at(21, 0, 2), endsAt: at(23, 0, 2) },
+        'p:zara',
+        BOARD_START,
+      ),
+    );
+    expect(reasonOf(answerEvent(moved.part, inbox, TONIGHT, yes, 'nadia', BOARD_START))).toBe(
+      'not_owner',
+    );
+    expect(ok(answerEvent(moved.part, inbox, TONIGHT, yes, 'tariq', BOARD_START)).result.ok).toBe(
+      true,
+    );
+  });
+
+  test('a request lapses at its start when that comes before its 48 hours', () => {
+    const inbox = view.world.inbox;
+    // Proposed at 5 pm for 6 pm tomorrow: 25 hours, under 48.
+    const soon = { ...base, startsAt: at(18, 0, 1), endsAt: at(20, 0, 1) };
+    const proposed = ok(proposeEvent(part0, soon, 'p:zara', BOARD_START));
+    const id = (proposed.result as { eventIds: string[] }).eventIds[0]!;
+    const event = eventOf(proposed.part, id)!;
+    const start = at(18, 0, 1);
+    expect(eventState(event, start - 1)).toBe('requested');
+    expect(eventState(event, start)).toBe('lapsed');
+    expect(
+      reasonOf(
+        answerEvent(proposed.part, inbox, id, { accept: true, perk: 'none' }, 'nadia', start + 1),
+      ),
+    ).toBe('lapsed');
+    const open = (now: number) => openRequestsAt(proposed.part, 'juniper', now).map((e) => e.id);
+    expect(open(start - 1)).toContain(id);
+    expect(open(start)).not.toContain(id);
+    // Even with an old answer-by stored past the start, the start still ends it.
+    const stored = { ...event, answerBy: new Date(start + 40 * HOUR_MS).toISOString() };
+    expect(eventState(stored, start)).toBe('lapsed');
+  });
+
+  test('a new time lapses at the earliest of its 48 hours, the old start and the new start', () => {
+    const inbox = view.world.inbox;
+    // At 3 pm tonight's 9 pm event moves to 6 pm tomorrow: the old start, 6 hours away, comes first.
+    const later = ok(
+      changeEvent(
+        part0,
+        inbox,
+        TONIGHT,
+        { cafeId: 'lantern', startsAt: at(18, 0, 1), endsAt: at(20, 0, 1) },
+        'p:zara',
+        BOARD_START - 2 * HOUR_MS,
+      ),
+    );
+    const oldStart = at(21, 0);
+    const open = (part: CommunitiesPart, cafe: string, now: number) =>
+      openRequestsAt(part, cafe, now).map((e) => e.id);
+    expect(open(later.part, 'lantern', oldStart - 1)).toContain(TONIGHT);
+    expect(open(later.part, 'lantern', oldStart)).not.toContain(TONIGHT);
+    expect(
+      reasonOf(
+        answerEvent(later.part, inbox, TONIGHT, { accept: true, perk: 'none' }, 'tariq', oldStart),
+      ),
+    ).toBe('lapsed');
+    // Saturday's run moves earlier, to Thursday 9 am: the new start comes first.
+    const earlier = ok(
+      changeEvent(
+        part0,
+        inbox,
+        'runners-saturday',
+        { startsAt: at(9, 0, 2), endsAt: at(10, 0, 2) },
+        'p:danish',
+        BOARD_START,
+      ),
+    );
+    const newStart = at(9, 0, 2);
+    expect(open(earlier.part, 'oakline', newStart - 1)).toContain('runners-saturday');
+    expect(open(earlier.part, 'oakline', newStart)).not.toContain('runners-saturday');
   });
 });
 
@@ -709,5 +805,17 @@ describe('the event button', () => {
     expect(after.button).toBeNull();
     expect(after.missed).toBe(true);
     expect(after.attended).toBe(0);
+  });
+});
+
+describe('invite links (6.8)', () => {
+  test('a code reads its community; an unknown code reads nothing', () => {
+    const { world } = homeView();
+    expect(inviteMarkOf(world, 'margin-notes')).toMatchObject({
+      id: 'margin-notes',
+      name: 'Margin Notes',
+      initials: 'MN',
+    });
+    expect(inviteMarkOf(world, 'no-such-code')).toBeNull();
   });
 });
