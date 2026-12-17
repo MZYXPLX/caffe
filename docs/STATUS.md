@@ -19,7 +19,7 @@ Several workers at once after N1 (D69). Order of work and board numbers: `MILEST
 | Step | Branch | State |
 |---|---|---|
 | N0 records | `design-lit-block` ([PR #24](https://github.com/MZYXPLX/caffe/pull/24)) | merged 17 Dec 2026 |
-| N1 shared parts and café icons | `n1-shared-parts` | next: proposed to the owner as a card, 17 Dec 2026 |
+| N1 shared parts and café icons | `n1-shared-parts` | prompted 17 Dec 2026 on Opus, session `local_c5943036-f92a-4eab-b414-e331fafbf9da`; the owner said to start N2 to N10 once it is merged |
 | N2 to N10 page groups | one branch each | after N1; briefs, file owners and order in `BUILD-BRIEFS.md` |
 | N11 held boards | | waits for the owner's review |
 
