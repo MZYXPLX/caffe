@@ -11,15 +11,18 @@ import type {
   ListScope,
   RankedCafes,
   RedeemPass,
+  SeasonSource,
   Wallet,
   WalletCard,
 } from './types';
+import { emptySeason } from './types/season';
 
 /**
  * What a read depends on, so it can run again when that changes: the signed-in person, their
  * cards and rewards, where they are, the time, events, and what was sent to them.
  */
-export type Topic = 'account' | 'cards' | 'location' | 'clock' | 'events' | 'inbox' | 'reviews';
+export type Topic =
+  'account' | 'cards' | 'location' | 'clock' | 'events' | 'inbox' | 'reviews' | 'season';
 
 /**
  * Where screen data comes from. Every read is asynchronous, so a screen written for the simulated
@@ -67,6 +70,8 @@ export type DataSource = {
   now(): Date;
   /** Reviews: reading, writing, reporting and hiding (boards 8.10 to 8.13). */
   reviews: ReviewsSource;
+  /** Seasons, the leaderboard and challenges (page 11). */
+  season: SeasonSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -89,4 +94,5 @@ export const emptySource: DataSource = {
   },
   now: () => new Date(),
   reviews: emptyReviews,
+  season: emptySeason,
 };

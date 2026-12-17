@@ -72,6 +72,19 @@ export async function skipAhead(ms: number): Promise<void> {
   updateWorld((world) => moveClock(world, world.clock.offsetMs + roundToWindows(ms)));
 }
 
+/**
+ * Moves the world's clock to 10 am on the 1st of next month: the season ends, and its result
+ * opens the next time the app is opened (11.6).
+ */
+export async function skipToNextMonth(): Promise<void> {
+  await loadWorld();
+  updateWorld((world) => {
+    const now = new Date(worldNow(world));
+    const target = new Date(now.getFullYear(), now.getMonth() + 1, 1, 10, 0).getTime();
+    return moveClock(world, world.clock.offsetMs + roundToWindows(target - now.getTime()));
+  });
+}
+
 export async function setCounter(change: Partial<SettingsPart['counter']>): Promise<void> {
   await loadWorld();
   updateWorld((world) => ({

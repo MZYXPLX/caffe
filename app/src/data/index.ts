@@ -51,6 +51,17 @@ export type {
   ReadyReward,
   RedeemPass,
   Season,
+  SeasonPeople,
+  SeasonChallenges,
+  SeasonChallenge,
+  ChallengeDetail,
+  ChallengeStep,
+  CountingCafe,
+  PastSeasons,
+  SeasonResult,
+  SeasonId,
+  BoardPlace,
+  BoardYou,
   Brand,
   CardVisit,
   Wallet,
@@ -60,6 +71,7 @@ export type {
 export type { Loaded } from './useData';
 export * from './reviewTypes';
 export * from './useReviews';
+export * from './useSeason';
 
 /** Now, as the data has it: the simulated world's clock in dev and staging. */
 export const dataNow = (): Date => dataSource().now();

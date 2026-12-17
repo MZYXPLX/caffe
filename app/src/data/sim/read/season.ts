@@ -1,7 +1,13 @@
 // Leaderboard and challenges (page 11): the season boards, challenges, past seasons and results
 // as the screens read them. Pure: each takes the view of the world.
 import { clock, dayMonth, daysBetween, longDay, monthName } from '../../../lib/dates';
-import { CITY, CITY_CAFES, challengeTemplate, type ChallengeTemplate } from '../../invented';
+import {
+  CITY,
+  CITY_CAFES,
+  challengeTemplate,
+  ON_MAP,
+  type ChallengeTemplate,
+} from '../../invented';
 import type {
   BoardPlace,
   ChallengeDetail,
@@ -161,7 +167,7 @@ export function challengeDetailOf(view: View, id: string): ChallengeDetail | nul
         : (a.rank?.inCity ?? 999) - (b.rank?.inCity ?? 999),
     )
     .slice(0, 3)
-    .map((cafe) => ({ cafe, walkMinutes: cafe.walkMinutes }));
+    .map((cafe) => ({ cafe, walkMinutes: cafe.walkMinutes, onMap: ON_MAP.has(cafe.id) }));
   return {
     challenge,
     steps: stepsFor(world.loyalty, userId, season, template),

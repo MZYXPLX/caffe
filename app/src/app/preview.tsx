@@ -31,6 +31,7 @@ import {
   setServices,
   setTimeOfDay,
   skipAhead,
+  skipToNextMonth,
   turnOffCounterAsCommotion,
   watchWorld,
   worldAllowed,
@@ -390,6 +391,7 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
           <FilterChip label="+1 day" selected={false} onPress={() => void skipAhead(DAY)} />
           <FilterChip label="+7 days" selected={false} onPress={() => void skipAhead(7 * DAY)} />
           <FilterChip label="+85 days" selected={false} onPress={() => void skipAhead(85 * DAY)} />
+          <FilterChip label="Next month" selected={false} onPress={() => void skipToNextMonth()} />
         </Row>
       </Part>
 

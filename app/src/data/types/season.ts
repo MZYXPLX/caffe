@@ -118,6 +118,8 @@ export type CountingCafe = {
   cafe: MapCafe;
   /** Minutes on foot; null with location off. */
   walkMinutes: number | null;
+  /** On the Explore map, near the customer; cafés further away open their page instead. */
+  onMap: boolean;
 };
 
 /** 11.4 One challenge. */
@@ -166,4 +168,33 @@ export type PastSeasons = {
   joinedOn: string | null;
   /** The season now, which moves here when it ends. */
   current: { month: string; endsAt: string };
+};
+
+/** What the season screens read and send (page 11). Each read is null where there is no data. */
+export type SeasonSource = {
+  /** 11.1: this season's board. */
+  people(): Promise<SeasonPeople | null>;
+  /** 11.3: the customer's challenges this season; null when nobody is signed in. */
+  challenges(): Promise<SeasonChallenges | null>;
+  /** 11.4: one challenge; null when there is no such challenge. */
+  challenge(id: string): Promise<ChallengeDetail | null>;
+  /** 11.5: the customer's finished seasons. */
+  pastSeasons(): Promise<PastSeasons | null>;
+  /** 11.6: one finished season's result; null when the customer has none for it. */
+  result(id: SeasonId): Promise<SeasonResult | null>;
+  /** The result to open by itself now, once (11.6); null when there is none. */
+  resultToOpen(): Promise<SeasonId | null>;
+  /** That result has opened by itself: it never does again. */
+  markResultShown(id: SeasonId): Promise<void>;
+};
+
+/** Knows nothing: what a production build reads until the server has seasons. */
+export const emptySeason: SeasonSource = {
+  people: async () => null,
+  challenges: async () => null,
+  challenge: async () => null,
+  pastSeasons: async () => null,
+  result: async () => null,
+  resultToOpen: async () => null,
+  markResultShown: async () => {},
 };

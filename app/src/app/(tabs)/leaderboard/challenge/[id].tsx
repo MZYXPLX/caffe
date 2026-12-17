@@ -1,0 +1,56 @@
+// 11.4 One challenge. "Show these cafés on the map" opens Explore with the nearest café that
+// counts at the front (5.1); a café opens Explore with that café at the front.
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+
+import { ChallengeView } from '../../../../components/season/ChallengeView';
+import { BackBar, SeasonPage, Waiting } from '../../../../components/season/parts';
+import { Body, Button } from '../../../../components/ui';
+import { dataNow, useChallenge } from '../../../../data';
+
+export default function ChallengeScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const loaded = useChallenge(id);
+  const detail = loaded.status === 'ready' ? loaded.data : null;
+
+  const back = () =>
+    router.canGoBack()
+      ? router.back()
+      : router.replace({
+          pathname: '/leaderboard',
+          params: { view: 'challenges' },
+        } as unknown as Href);
+  // Explore brings the café to the front (N2's map, `focus`). A café too far for the map opens
+  // its page instead.
+  const onMap = (cafeId: string) =>
+    router.navigate({ pathname: '/explore', params: { focus: cafeId } } as unknown as Href);
+  const openCafe = (cafeId: string) =>
+    detail?.cafes.find((c) => c.cafe.id === cafeId)?.onMap
+      ? onMap(cafeId)
+      : router.push({ pathname: '/explore/cafe/[id]', params: { id: cafeId } } as unknown as Href);
+  const first = detail?.cafes.find((c) => c.onMap);
+
+  return (
+    <SeasonPage
+      testID="challenge"
+      footer={
+        first ? (
+          <Button
+            label="Show these cafés on the map"
+            onPress={() => onMap(first.cafe.id)}
+            testID="challenge-map"
+          />
+        ) : undefined
+      }
+    >
+      <BackBar label="Challenges" onPress={back} />
+      {detail ? (
+        <ChallengeView detail={detail} now={dataNow()} onCafe={openCafe} />
+      ) : loaded.status === 'ready' ? (
+        <Body color="textMuted">This challenge is not running this season.</Body>
+      ) : (
+        <Waiting failed={loaded.status === 'error'} what="this challenge" />
+      )}
+    </SeasonPage>
+  );
+}
