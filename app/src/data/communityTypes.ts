@@ -4,6 +4,7 @@
 import type {
   CommunitiesTab,
   CommunityBoard,
+  CommunityMark,
   CommunityPage,
   CommunitySettings,
   EventAudience,
@@ -67,6 +68,8 @@ export type CommunitiesSource = {
   event(id: string): Promise<EventPage | null>;
   settings(communityId: string): Promise<CommunitySettings | null>;
   reportTarget(kind: 'community' | 'event', id: string): Promise<ReportTarget | null>;
+  /** The community an invite link opens (6.8, 12.5); null for an unknown code. */
+  invite(code: string): Promise<CommunityMark | null>;
   board(): Promise<CommunityBoard | null>;
   /** What a visit's scan at an event gave (9.4); null when it did not check in. */
   eventCheckIn(visitId: string): Promise<EventCheckIn | null>;
@@ -138,6 +141,7 @@ export const emptyCommunities: CommunitiesSource = {
   event: no,
   settings: no,
   reportTarget: no,
+  invite: no,
   board: no,
   eventCheckIn: no,
   join: refused,

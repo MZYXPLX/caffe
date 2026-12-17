@@ -37,6 +37,7 @@ import {
   eventOf,
   eventScanOf,
   eventState,
+  inviteOf,
   goingCount,
   inScanWindow,
   isLocked,
@@ -396,6 +397,13 @@ export function communitySettingsOf(view: View, communityId: string): CommunityS
     me: membershipView(part, communityId, userId),
     stillGoing: cards(world, stillGoing, now),
   };
+}
+
+/** The community an invite code opens; null for an unknown code. */
+export function inviteMarkOf(world: World, code: string): CommunityMark | null {
+  const invite = inviteOf(world.communities, code);
+  const community = invite && communityOf(world.communities, invite.communityId);
+  return community ? markOf(community) : null;
 }
 
 export function reportTargetOf(

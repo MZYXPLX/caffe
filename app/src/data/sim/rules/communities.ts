@@ -107,8 +107,30 @@ export function personName(world: World, userId: string): string {
 /** An event's state at a moment: a request lapses after 48 hours, a confirmed event is done. */
 export type EventState = 'requested' | 'lapsed' | 'confirmed' | 'declined' | 'cancelled' | 'done';
 
+/** A request lapses at the earlier of its 48 hours and the event's start. */
+export const requestDeadline = (event: SimCommunityEvent) =>
+  Math.min(msOf(event.answerBy), msOf(event.startsAt));
+
+/**
+ * A new time or café lapses at the earliest of its 48 hours, the old start and the new start.
+ * Null when nothing is waiting.
+ */
+export const changeDeadline = (event: SimCommunityEvent) =>
+  event.change
+    ? Math.min(msOf(event.change.answerBy), msOf(event.startsAt), msOf(event.change.startsAt))
+    : null;
+
+/** Whether a staff member is an owner of the café asked (or of its brand): only owners answer. */
+export function ownsCafe(cafeId: string, staffId: string): boolean {
+  const brand = BRANDS.find((b) => b.cafeIds.includes(cafeId));
+  const cafes = brand?.cafeIds ?? [cafeId];
+  return STAFF.some(
+    (s) => s.id === staffId && s.role === 'owner' && cafes.includes(s.cafeId) && !s.left,
+  );
+}
+
 export function eventState(event: SimCommunityEvent, now: number): EventState {
-  if (event.status === 'requested') return now >= msOf(event.answerBy) ? 'lapsed' : 'requested';
+  if (event.status === 'requested') return now >= requestDeadline(event) ? 'lapsed' : 'requested';
   if (event.status === 'confirmed' && now >= msOf(event.endsAt)) return 'done';
   return event.status;
 }
@@ -628,7 +650,8 @@ export function proposeEvent(
           proposedBy: organiserId,
           note: input.note.trim(),
           requestedAt: iso(now),
-          answerBy: iso(now + ANSWER_WITHIN_MS),
+          // The run is answered once: by its first start at the latest.
+          answerBy: iso(Math.min(now + ANSWER_WITHIN_MS, input.startsAt)),
           answeredAt: null,
           answeredBy: null,
           declineReason: null,
@@ -704,7 +727,7 @@ export function changeEvent(
       startsAt: iso(startsAt),
       endsAt: iso(endsAt),
       requestedAt: iso(now),
-      answerBy: iso(now + ANSWER_WITHIN_MS),
+      answerBy: iso(Math.min(now + ANSWER_WITHIN_MS, startsAt)),
     };
   } else if (moves) {
     changed = {
@@ -714,7 +737,7 @@ export function changeEvent(
         startsAt: iso(startsAt),
         endsAt: iso(endsAt),
         requestedAt: iso(now),
-        answerBy: iso(now + ANSWER_WITHIN_MS),
+        answerBy: iso(Math.min(now + ANSWER_WITHIN_MS, msOf(event.startsAt), startsAt)),
       },
     };
   }
@@ -799,7 +822,7 @@ export function cancelEvent(
 export function openRequestsAt(part: CommunitiesPart, cafeId: string, now: number) {
   return part.events
     .filter((e) => {
-      if (e.change) return e.change.cafeId === cafeId && now < msOf(e.change.answerBy);
+      if (e.change) return e.change.cafeId === cafeId && now < changeDeadline(e)!;
       return e.cafeId === cafeId && eventState(e, now) === 'requested';
     })
     .filter((e) => !e.seriesId || firstOfSeries(part, e).id === e.id)
@@ -836,8 +859,10 @@ export function answerEvent(
     .map((r) => r.userId);
   const cafeName = (id: string) => CITY_CAFES.find((c) => c.id === id)?.name ?? 'The café';
 
+  if (!ownsCafe(event.change?.cafeId ?? event.cafeId, ownerId)) return refuse(part, 'not_owner');
+
   if (event.change) {
-    if (now >= msOf(event.change.answerBy)) {
+    if (now >= changeDeadline(event)!) {
       return refuse(part, 'lapsed');
     }
     const change = event.change;
