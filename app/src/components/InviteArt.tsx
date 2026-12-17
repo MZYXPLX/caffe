@@ -1,4 +1,4 @@
-// The picture on the SMS landing screen (canvas 1a): the café's icon on a piece of the night map.
+// The picture on the landing screen (6.1): the café's icon on a piece of the night map.
 // The café floats over the still ground. Decorative: the headline under it says the same thing.
 import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -11,41 +11,20 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { useReduceMotion } from '../lib/useReduceMotion';
 import { colors, radii, screenGutter } from '../theme';
 import type { Cafe } from '../data/types';
+import { GROUND_SHARE, StreetUnder } from './home/CafeOnStreet';
 import { Text } from './ui';
 import { CafeIcon } from './ui/CafeIcon';
 
-// The canvas draws the scene 390 wide and 290 tall.
-const WIDTH = 390;
+// The board draws the scene 290 tall, the café 144 wide with its top 96 down.
 const HEIGHT = 290;
-/** A grid cell is 96 by 48, so the diagonals are 48 apart and meet the sides at 24. */
-const STEP = 48;
-const OFFSET = 24;
-
-/** Both families of diagonals, drawn as one path; the view box clips them. */
-function gridPath(): string {
-  const lines: string[] = [];
-  // Falling to the right: y = c - x / 2.
-  for (let c = OFFSET; c <= HEIGHT + WIDTH / 2; c += STEP) {
-    lines.push(`M0 ${c}L${WIDTH} ${c - WIDTH / 2}`);
-  }
-  // Rising to the right: y = c + x / 2.
-  for (let c = OFFSET - 4 * STEP; c <= HEIGHT; c += STEP) {
-    lines.push(`M0 ${c}L${WIDTH} ${c + WIDTH / 2}`);
-  }
-  return lines.join('');
-}
-
-const GRID = gridPath();
-const TILES = [
-  '62,72 96,55 130,72 96,89',
-  '254,216 288,199 322,216 288,233',
-  '302,48 336,31 370,48 336,65',
-];
+const HUT = { top: 96, width: 144 };
+/** Where the café's ground is, and the street at the map's scale for a café that size. */
+const GROUND_Y = HUT.top + HUT.width * GROUND_SHARE;
+const STREET_SCALE = (HUT.width / 112) * 1.26;
 
 /** The café rises this far and comes back down, once every FLOAT_MS. */
 export const FLOAT_PX = 8;
@@ -101,23 +80,8 @@ export function InviteArt({ cafe }: { cafe: Pick<Cafe, 'id' | 'name' | 'look'> }
       importantForAccessibility="no-hide-descendants"
       testID="invite-art"
     >
-      <Svg
-        width="100%"
-        height={HEIGHT}
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        preserveAspectRatio="xMidYMid slice"
-      >
-        <Path d={GRID} stroke={colors.line} strokeOpacity={0.5} fill="none" />
-        {TILES.map((points) => (
-          <Polygon
-            key={points}
-            points={points}
-            fill={colors.mapTile}
-            stroke={colors.line}
-            strokeOpacity={0.5}
-          />
-        ))}
-      </Svg>
+      {/* The night street, its empty café ground under the café (board 3.11's street). */}
+      <StreetUnder groundX={width / 2} groundY={GROUND_Y} scale={STREET_SCALE} />
       <Animated.View style={[StyleSheet.absoluteFill, float]} testID="invite-float">
         <View style={styles.label}>
           {/* Pink: the person holds a card here. */}
@@ -128,7 +92,7 @@ export function InviteArt({ cafe }: { cafe: Pick<Cafe, 'id' | 'name' | 'look'> }
           </View>
         </View>
         <View style={styles.hut}>
-          <CafeIcon cafe={cafe} tone="pink" focused width={144} />
+          <CafeIcon cafe={cafe} tone="pink" focused width={HUT.width} />
         </View>
       </Animated.View>
     </View>
@@ -156,7 +120,7 @@ const styles = StyleSheet.create({
   },
   hut: {
     position: 'absolute',
-    top: 96,
+    top: HUT.top,
     left: 0,
     right: 0,
     alignItems: 'center',

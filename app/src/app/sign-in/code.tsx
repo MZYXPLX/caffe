@@ -1,4 +1,5 @@
-// Sign in, step 2: the 6-digit code (canvas 1c). Verifies by itself when the last digit is in.
+// Sign in: the 6-digit code (6.4). Verifies by itself when the last digit is in. When the countdown
+// is over, Send a new code is on (6.5); asked again too soon, it is off with a countdown (6.6).
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -6,10 +7,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { FormScreen } from '../../components/FormScreen';
 import { ResendWait } from '../../components/ResendWait';
 import { Body, Button, CodeInput, formatSeconds, Heading, Label, Text } from '../../components/ui';
+import { communitiesData } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { RESEND_SECONDS, useSecondsLeft, type Wait } from '../../lib/otp';
 import { formatE164 } from '../../lib/phone';
 import { PREVIEW_WAIT_SECONDS, previewTooSoon } from '../../lib/preview';
+import { tripParams } from '../../lib/signIn';
 import { space, tapTarget } from '../../theme';
 
 export default function SignInCodeScreen() {
@@ -19,10 +22,11 @@ export default function SignInCodeScreen() {
     next?: string;
     sentAt?: string;
     invite?: string;
+    community?: string;
     preview?: string;
   }>();
   const phone = params.phone ?? '';
-  const { next, invite } = params;
+  const { next, invite, community } = params;
   const { verifyCode, sendCode } = useAuth();
 
   const [code, setCode] = useState('');
@@ -53,14 +57,22 @@ export default function SignInCodeScreen() {
       setError(result.message);
       return;
     }
-    // Back to the start, then on: to the new card from a counter invite (canvas 1d), otherwise
-    // to where the person was going (D45).
-    router.dismissTo('/' as Href);
-    if (invite) {
-      router.push({ pathname: '/sign-in/welcome', params: { invite } } as unknown as Href);
-    } else if (next && next !== '/') {
-      router.push(next as Href);
+    // Back to the start, then the name (6.10). It asks only when the account has none, then goes
+    // on: the new card from a counter invite (6.7), the community that invited (12.5), or back to
+    // what was tapped (6.9).
+    // From a community's link the person is a member as soon as the code is right (6.8).
+    let joined = community;
+    if (community) {
+      const result = await communitiesData()
+        .joinFromInvite(community)
+        .catch(() => null);
+      if (result?.ok) joined = result.communityId;
     }
+    router.dismissTo('/' as Href);
+    router.push({
+      pathname: '/sign-in/name',
+      params: tripParams({ invite, community: joined, next }),
+    } as unknown as Href);
   }
 
   async function resend() {
@@ -81,6 +93,7 @@ export default function SignInCodeScreen() {
   return (
     <FormScreen
       testID="sign-in-code"
+      street
       onBack={() => router.back()}
       footer={
         <Button

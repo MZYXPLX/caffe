@@ -321,7 +321,12 @@ describe('phone screen', () => {
         <SignInPhoneScreen />
       </AuthProvider>,
     );
-    expect(screen.getByText('We will send a 6-digit code by WhatsApp or SMS.')).toBeOnTheScreen();
+    expect(screen.getByText('Sign in to see your profile')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Your punches and rewards are kept under your mobile number. We will send a 6-digit code by WhatsApp or SMS.',
+      ),
+    ).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId('phone-input'), '+92 300 0000001');
     await fireEvent.press(screen.getByTestId('send-code'));
     await waitFor(() =>
@@ -368,7 +373,11 @@ describe('code screen', () => {
       }),
     );
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/profile');
+    // The name comes next (6.10); it goes on to /profile when one is there.
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/sign-in/name',
+      params: { next: '/profile' },
+    });
   });
 
   it('shows the wrong or expired error', async () => {

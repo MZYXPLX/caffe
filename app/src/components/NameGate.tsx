@@ -1,0 +1,69 @@
+import { usePathname, useRouter, type Href } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+
+import { useAuth } from '../lib/auth';
+import { useCounterMode } from '../lib/counterMode';
+import { useProfile } from '../lib/profile';
+import { asksNameAtStart, startsOnMap } from '../lib/signIn';
+
+/**
+ * 6.10: closed on the name question, the app asks again at the next start, before anything else.
+ * Draw it after the navigator. It asks at most once a launch; a fresh sign-in asks from the code
+ * screen instead.
+ */
+export function NameGate() {
+  const { status, userId } = useAuth();
+  const counter = useCounterMode();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { state } = useProfile();
+  // Who was signed in when the app started: null until sign-in is known, '' for nobody.
+  const startUser = useRef<string | null>(null);
+  const asked = useRef(false);
+
+  const hasName = state.status === 'ready' && userId ? Boolean(state.profile.display_name) : null;
+
+  useEffect(() => {
+    if (startUser.current === null && status !== 'loading') {
+      startUser.current = status === 'signedIn' ? (userId ?? '') : '';
+    }
+    if (asked.current || counter === 'loading') return;
+    const ask = asksNameAtStart({
+      startedSignedIn: Boolean(startUser.current) && startUser.current === userId,
+      counter: counter !== 'off',
+      hasName,
+      pathname,
+    });
+    if (!ask) return;
+    asked.current = true;
+    router.push('/sign-in/name' as Href);
+  }, [counter, hasName, pathname, router, status, userId]);
+
+  return null;
+}
+
+/**
+ * 6.1, odd case: opened on its own with nobody signed in, the app starts on the map. Signing in is
+ * asked for at the first thing that needs it. Only at launch, and only from Home: a link that
+ * opened another screen stays there. Draw it after the navigator.
+ */
+export function StartOnMap() {
+  const { status } = useAuth();
+  const counter = useCounterMode();
+  const pathname = usePathname();
+  const router = useRouter();
+  const decided = useRef(false);
+  // The path the app was opened at: a later one (the preview page moving on) does not count.
+  const [openedAt] = useState(pathname);
+
+  useEffect(() => {
+    if (decided.current || status === 'loading' || counter === 'loading') return;
+    decided.current = true;
+    const opened = { signedOut: status === 'signedOut', counter: counter !== 'off' };
+    if (startsOnMap({ ...opened, pathname: openedAt }) && pathname === openedAt) {
+      router.navigate('/explore' as Href);
+    }
+  }, [status, counter, pathname, openedAt, router]);
+
+  return null;
+}
