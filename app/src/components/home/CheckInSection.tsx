@@ -11,9 +11,6 @@ import { colors, radii, screenGutter, space } from '../../theme';
 import { Button, Icon, MiniPunchRow, Text } from '../ui';
 import { CafeOnStreet } from './CafeOnStreet';
 
-/** The board draws the picture 136 tall across the card. */
-const ART_HEIGHT = 136;
-
 export function CheckInSection({
   nearby,
   now,
@@ -34,14 +31,7 @@ export function CheckInSection({
 
   return (
     <View style={styles.section} testID={here ? 'home-check-in' : 'home-nearest'}>
-      <CafeOnStreet
-        cafe={cafe}
-        width={cardWidth}
-        height={ART_HEIGHT}
-        iconWidth={72}
-        iconTop={30}
-        tone={card ? 'pink' : 'white'}
-      />
+      <CafeOnStreet cafe={cafe} width={cardWidth} tone={card ? 'pink' : 'white'} />
       <View style={styles.body}>
         <View style={styles.where}>
           <View style={styles.pin}>

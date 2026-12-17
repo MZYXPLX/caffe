@@ -6,7 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CrashReport } from '../../components/CrashReport';
-import { EnvStatus } from '../../components/EnvStatus';
+import { PreviewLink } from '../../components/EnvStatus';
 import { ErrorLine } from '../../components/ErrorLine';
 import { CardsSection } from '../../components/home/CardsSection';
 import { ChallengeSection, SuggestionSection } from '../../components/home/ChallengeSection';
@@ -72,7 +72,8 @@ export default function HomeScreen() {
           ) : null}
         </>
       )}
-      {appEnv === 'prod' ? null : <EnvStatus appEnv={appEnv} onPress={open('/preview')} />}
+      {/* Dev and staging: the way into the preview page; its status lines are there. */}
+      <PreviewLink appEnv={appEnv} onPress={open('/preview')} />
     </ScrollView>
   );
 }

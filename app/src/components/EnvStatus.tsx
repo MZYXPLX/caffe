@@ -17,7 +17,7 @@ const LABELS: Record<Status, string> = {
 };
 
 // Dev and staging only: which environment this build is, whether Supabase answered, and which
-// code is running. Tapping the lines opens `onPress` (the preview page).
+// code is running, at the top of the preview page. Tapping the lines opens `onPress` if given.
 export function EnvStatus({ appEnv, onPress }: { appEnv: AppEnv; onPress?: () => void }) {
   const [status, setStatus] = useState<Status>('checking');
 
@@ -59,7 +59,37 @@ export function EnvStatus({ appEnv, onPress }: { appEnv: AppEnv; onPress?: () =>
   );
 }
 
+/**
+ * Dev and staging only: the one small way into the preview page from the app, at the bottom of
+ * Home. The counter phone has its own bar. Never in production.
+ */
+export function PreviewLink({ appEnv, onPress }: { appEnv: AppEnv; onPress: () => void }) {
+  if (appEnv === 'prod') return null;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint="Opens the preview page"
+      onPress={onPress}
+      hitSlop={4}
+      style={styles.link}
+      testID="preview-link"
+    >
+      <Text variant="small" color="textMuted">
+        Preview
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  link: {
+    alignSelf: 'center',
+    minHeight: tapTarget.regular,
+    minWidth: tapTarget.regular,
+    paddingHorizontal: space[3],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   press: {
     alignSelf: 'stretch',
     minHeight: tapTarget.regular,
