@@ -650,7 +650,7 @@ describe('4a the café sheet', () => {
     await renderExplore();
     await press('Next café, further up the map');
     await fireEvent.press(screen.getByTestId('hut-juniper'));
-    expect(sheet().getByText('No card here yet · 8-punch card')).toBeOnTheScreen();
+    expect(sheet().getByText('Your first drink here starts an 8-punch card')).toBeOnTheScreen();
     expect(sheet().queryByText('Your card')).toBeNull();
   });
 

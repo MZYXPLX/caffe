@@ -314,7 +314,10 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
 
           <InnerBox style={styles.card}>
             {cafe.punches === null ? (
-              <Text variant="small">{`No card here yet · ${cafe.slots}-punch card`}</Text>
+              // Board 8.1: what the café's card gives, in pink.
+              <Text variant="small" color="pink">
+                {`Your first drink here starts ${[8, 11].includes(cafe.slots) ? 'an' : 'a'} ${cafe.slots}-punch card`}
+              </Text>
             ) : (
               <>
                 <Text variant="small">Your card</Text>
