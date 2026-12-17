@@ -1,0 +1,119 @@
+// What the review screens read and send (boards 8.10 to 8.13). Reviews come only from verified
+// visits: one per person per café, editable (CLAUDE.md, Reviews). Hiding and reporting change
+// what one person sees, never a café's score.
+import type { MapCafe } from './types';
+
+/** The order of All reviews (8.10). The customer's own review always comes first. */
+export type ReviewSort = 'recent' | 'highest' | 'lowest' | 'replies';
+
+/** Coffee, atmosphere and service, 1 to 5 each. */
+export type ReviewParts = { coffee: number; atmosphere: number; service: number };
+
+/** One review as All reviews lists it. */
+export type ReviewItem = {
+  id: string;
+  name: string;
+  initials: string;
+  /** The verified visit the review belongs to (ISO). */
+  visitedAt: string;
+  /** Overall, 1 to 5. */
+  stars: number;
+  tags: string[];
+  text: string;
+  /** The café's reply, if it wrote one. */
+  reply: string | null;
+  /** The customer's own: Edit in place of Report. */
+  mine: boolean;
+};
+
+/** Whether the customer may write (or edit) a review here, and if not, why. */
+export type ReviewAccess =
+  | { kind: 'open'; visitedAt: string }
+  | { kind: 'noVisit' }
+  | { kind: 'staff' }
+  | { kind: 'signedOut' };
+
+/** All reviews of one café (8.10). */
+export type CafeReviews = {
+  cafe: MapCafe;
+  /** How many reviews have each star, 5 first: [5, 4, 3, 2, 1]. */
+  spread: [number, number, number, number, number];
+  /** Average part scores; null until it has reviews. */
+  parts: ReviewParts | null;
+  /** Sorted, the customer's own first, without the ones they reported or hid. */
+  reviews: ReviewItem[];
+  access: ReviewAccess;
+};
+
+/** What Write a review opens with (8.11): the customer's own review to edit, if any. */
+export type ReviewDraft = {
+  cafe: MapCafe;
+  access: ReviewAccess;
+  mine: ReviewInput | null;
+};
+
+/** What a review sends. Only `stars` is required. */
+export type ReviewInput = {
+  stars: number;
+  parts: Partial<ReviewParts>;
+  /** Up to 3, from REVIEW_TAGS. */
+  tags: string[];
+  /** Up to 600 characters. */
+  text: string;
+};
+
+/** The review a report is about (8.12), and whose it is. */
+export type ReviewToReport = {
+  id: string;
+  cafeId: string;
+  cafeName: string;
+  author: string;
+  visitedAt: string;
+  mine: boolean;
+};
+
+export const REVIEW_TAGS = [
+  'Good for work',
+  'Quiet',
+  'Plug sockets',
+  'Friendly staff',
+  'Good value',
+  'Busy at night',
+] as const;
+
+export const REPORT_REASONS = [
+  'Rude, hateful or threatening',
+  'Shares private details',
+  'Fake or spam',
+  'Not about this café',
+  'Something else',
+] as const;
+
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const REVIEW_MAX_CHARS = 600;
+export const REVIEW_MAX_TAGS = 3;
+/** A visit counts toward reviewing for this long (CLAUDE.md, Ranking). */
+export const REVIEW_VISIT_DAYS = 30;
+
+/** What the review screens can ask of the data. */
+export type ReviewsSource = {
+  cafeReviews(cafeId: string, sort: ReviewSort): Promise<CafeReviews | null>;
+  reviewDraft(cafeId: string): Promise<ReviewDraft | null>;
+  /** Writes the customer's review, or edits it. Refused without access. */
+  postReview(cafeId: string, input: ReviewInput): Promise<{ ok: boolean }>;
+  reviewToReport(reviewId: string): Promise<ReviewToReport | null>;
+  /** Reports a review; the reporter no longer sees it. */
+  reportReview(reviewId: string, reason: ReportReason, note: string): Promise<{ ok: boolean }>;
+  /** Hides every review and the name of the person who wrote this one, for the customer only. */
+  hideAuthorOf(reviewId: string): Promise<{ ok: boolean }>;
+};
+
+export const emptyReviews: ReviewsSource = {
+  cafeReviews: async () => null,
+  reviewDraft: async () => null,
+  postReview: async () => ({ ok: false }),
+  reviewToReport: async () => null,
+  reportReview: async () => ({ ok: false }),
+  hideAuthorOf: async () => ({ ok: false }),
+};

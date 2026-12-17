@@ -1,11 +1,11 @@
 // The full café page (canvas 4e): photos, the café, its hours, the punch card, rating and rank,
 // and reviews, with the one main action kept above the tab bar.
-import { ChevronLeft, Clock, ImageIcon, MapPin, Phone, Share, Star } from 'lucide-react-native';
+import { ChevronLeft, Clock, ImageIcon, MapPin, Phone, Share } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { CafePage, CafeReview } from '../../data';
+import type { CafePage } from '../../data';
 import {
   hoursText,
   isHere,
@@ -15,7 +15,6 @@ import {
   walkText,
   type MainAction,
 } from '../../lib/cafe';
-import { dayMonth } from '../../lib/dates';
 import {
   borderWidth,
   cafePage as size,
@@ -27,6 +26,8 @@ import {
   tapTarget,
 } from '../../theme';
 import { Button, Heading, Icon, InnerBox, MiniPunchRow, Text } from '../ui';
+import { CafeHero } from './CafeHero';
+import { ReviewBlock } from './ReviewBlock';
 import { CafeChips, DetailLine, HereLine, MainActionButton } from './parts';
 
 export type CafePageActions = {
@@ -35,6 +36,7 @@ export type CafePageActions = {
   onCall: () => void;
   onCard: () => void;
   onReviews: () => void;
+  onWriteReview: () => void;
   onAction: (action: MainAction) => void;
 };
 
@@ -52,20 +54,21 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
 
   return (
     <View testID="cafe-page" style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
-        <View style={styles.top}>
-          <TopButton label="Back" onPress={actions.onBack}>
-            <Icon icon={ChevronLeft} />
-          </TopButton>
-          <Text weight="semibold" numberOfLines={1} style={styles.topTitle}>
-            {cafe.name}
-          </Text>
-          <TopButton label="Share café" onPress={actions.onShare}>
-            <Icon icon={Share} />
-          </TopButton>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View>
+          <CafeHero cafe={cafe} now={clock} width={width} />
+          <View style={[styles.top, { top: insets.top }]}>
+            <TopButton label="Back" onPress={actions.onBack}>
+              <Icon icon={ChevronLeft} />
+            </TopButton>
+            <Text weight="semibold" numberOfLines={1} style={styles.topTitle}>
+              {cafe.name}
+            </Text>
+            <TopButton label="Share café" onPress={actions.onShare}>
+              <Icon icon={Share} />
+            </TopButton>
+          </View>
         </View>
-
-        <Photos captions={details.photos} cafe={cafe.shortName} gutter={gutter} width={width} />
 
         <View style={[styles.about, pad]}>
           <View style={styles.nameRow}>
@@ -91,6 +94,10 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
             onPress={actions.onCall}
           />
         </View>
+
+        {details.photos.length ? (
+          <Photos captions={details.photos} cafe={cafe.shortName} gutter={gutter} width={width} />
+        ) : null}
 
         <Section title="Opening hours" gutter={gutter}>
           <View style={styles.week}>
@@ -151,7 +158,7 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
 
         <Section title="Reviews" gutter={gutter}>
           {details.reviews.map((review) => (
-            <Review key={review.id} review={review} cafeName={cafe.name} />
+            <ReviewBlock key={review.id} review={review} cafeName={cafe.name} />
           ))}
           {cafe.reviews > 0 ? (
             <Button
@@ -160,11 +167,22 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
               label={`See all ${cafe.reviews} ${cafe.reviews === 1 ? 'review' : 'reviews'}`}
               onPress={actions.onReviews}
             />
-          ) : (
-            <Text variant="small" color="textMuted">
-              No reviews yet.
-            </Text>
-          )}
+          ) : null}
+          {!isRanked(cafe) ? (
+            <View style={styles.box} testID="cafe-first-review">
+              <Text variant="small" color="textMuted">
+                {cafe.reviews === 0
+                  ? `No reviews yet. Checked in at ${cafe.shortName} in the last 30 days? Be the first to review it.`
+                  : `${cafe.shortName} is new here. Checked in in the last 30 days? Add your review.`}
+              </Text>
+              <Button
+                variant="secondary"
+                size="compact"
+                label="Write a review"
+                onPress={actions.onWriteReview}
+              />
+            </View>
+          ) : null}
         </Section>
       </ScrollView>
 
@@ -346,43 +364,6 @@ function Rating({ page }: { page: CafePage }) {
   );
 }
 
-function Review({ review, cafeName }: { review: CafeReview; cafeName: string }) {
-  return (
-    <View style={styles.box} testID="cafe-review">
-      <View style={styles.reviewHead}>
-        <View style={styles.avatar}>
-          <Text variant="small" weight="semibold">
-            {review.initials}
-          </Text>
-        </View>
-        <View style={styles.reviewWho}>
-          <Text variant="small" weight="semibold">
-            {review.name}
-          </Text>
-          <Text variant="label" color="textMuted">
-            {`Verified visit · ${dayMonth(new Date(review.visitedAt))}`}
-          </Text>
-        </View>
-        <View style={styles.stars} accessible accessibilityLabel={`${review.stars} stars`}>
-          <Icon icon={Star} size="small" color="white" fill="white" />
-          <Text variant="small" weight="semibold" color="white" tabular>
-            {String(review.stars)}
-          </Text>
-        </View>
-      </View>
-      <Text>{review.text}</Text>
-      {review.reply ? (
-        <InnerBox>
-          <Text variant="label" weight="semibold" color="white">
-            {`Reply from ${cafeName}`}
-          </Text>
-          <Text variant="small">{review.reply}</Text>
-        </InnerBox>
-      ) : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -393,6 +374,9 @@ const styles = StyleSheet.create({
     paddingBottom: space[8],
   },
   top: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
     minHeight: tapTarget.regular,
     paddingHorizontal: space[2],
     flexDirection: 'row',

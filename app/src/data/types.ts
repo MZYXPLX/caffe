@@ -223,6 +223,8 @@ export type CafeReview = {
 export type CafeDetails = {
   description: string | null;
   address: string;
+  /** The café's phone, for Call (8.6); invented in dev and staging. */
+  phone?: string;
   /** Captions of marked placeholders, until the café supplies its own photos. */
   photos: string[];
   /** Opening hours by days, as the café gives them; `today` marks the row for today. */

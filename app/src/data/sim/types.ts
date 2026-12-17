@@ -2,6 +2,7 @@
 // version, so a later step can add a part (communities, events, RSVPs, reviews, challenges,
 // seasons) without wiping the others. Dates are ISO strings; times in rules are milliseconds.
 import type { CounterConfig } from '../../lib/counter';
+import type { ReviewsPart } from './reviews';
 
 /** Where the app's services come from: the world on the phone, or the caffe-dev test server. */
 export type Services = 'simulated' | 'server';
@@ -292,6 +293,7 @@ export type World = {
   loyalty: LoyaltyPart;
   inbox: InboxPart;
   catalogue: CataloguePart;
+  reviews: ReviewsPart;
 };
 
 export type PartName = keyof World;
@@ -305,6 +307,7 @@ export const PART_NAMES: readonly PartName[] = [
   'loyalty',
   'inbox',
   'catalogue',
+  'reviews',
 ];
 
 /**
@@ -321,6 +324,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   loyalty: 2,
   inbox: 2,
   catalogue: 2,
+  reviews: 1,
 };
 
 /** JSON, as the server's functions answer. */

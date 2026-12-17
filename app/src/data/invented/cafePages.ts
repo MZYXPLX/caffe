@@ -14,6 +14,7 @@ function grove(now: Date): CafeDetails {
     description:
       'A cosy corner for slow mornings, single-origin coffee and a really good oat flat white. Quiet upstairs room with plug sockets.',
     address: '18-B MM Alam Road, Gulberg III',
+    phone: '+92 300 0000001',
     photos: ['counter and bar', 'upstairs room', 'front door'],
     week: [
       { days: 'Monday to Thursday', hours: '7:30 am to 6 pm', today: true },

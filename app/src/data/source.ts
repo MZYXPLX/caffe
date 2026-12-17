@@ -1,4 +1,5 @@
 import { turnOnLocation } from './location';
+import { emptyReviews, type ReviewsSource } from './reviewTypes';
 import type {
   CafePage,
   CafeSearch,
@@ -18,7 +19,7 @@ import type {
  * What a read depends on, so it can run again when that changes: the signed-in person, their
  * cards and rewards, where they are, the time, events, and what was sent to them.
  */
-export type Topic = 'account' | 'cards' | 'location' | 'clock' | 'events' | 'inbox';
+export type Topic = 'account' | 'cards' | 'location' | 'clock' | 'events' | 'inbox' | 'reviews';
 
 /**
  * Where screen data comes from. Every read is asynchronous, so a screen written for the simulated
@@ -64,6 +65,8 @@ export type DataSource = {
   turnOnLocation(): Promise<void>;
   /** Now, as the data has it. */
   now(): Date;
+  /** Reviews: reading, writing, reporting and hiding (boards 8.10 to 8.13). */
+  reviews: ReviewsSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -85,4 +88,5 @@ export const emptySource: DataSource = {
     await turnOnLocation();
   },
   now: () => new Date(),
+  reviews: emptyReviews,
 };
