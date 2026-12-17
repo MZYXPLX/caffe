@@ -169,6 +169,7 @@ export function cardState(
   return {
     brand_id: brand.id,
     brand_name: brand.name,
+    short_name: brand.shortName,
     slots: brand.slots,
     reward_text: rewardTextOf(brand),
     punches: cardOf(loyalty, userId, brand.id)?.punches ?? 0,
@@ -299,7 +300,8 @@ export function staffScan(
   const phone = people.accounts.find((a) => a.id === pass.userId)?.phone ?? null;
   return {
     status: 'ok',
-    customer: { display_name: customerName(people, pass.userId) },
+    // The id lets the counter ask what this scan means at an event on now (17.2 to 17.4).
+    customer: { id: pass.userId, display_name: customerName(people, pass.userId) },
     card: cardState(loyalty, pass.userId, brand, now),
     is_staff_here: isBrandStaff(pass.userId, brand),
     already_recorded: done !== undefined,

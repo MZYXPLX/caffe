@@ -15,6 +15,9 @@ import { colors, screenGutter, space, tapTarget } from '../theme';
 import { BlockTop } from './map/BlockTop';
 import { Icon, Text } from './ui';
 
+/** Room between the safe area's top and the screen's first line. */
+export const FORM_TOP = space[2];
+
 export type FormScreenProps = {
   children: ReactNode;
   /** The screen's one primary action, kept at the bottom. */
@@ -57,7 +60,7 @@ export function FormScreen({
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: insets.top + space[2],
+            paddingTop: insets.top + FORM_TOP,
             paddingBottom: insets.bottom + bottomSpace,
             paddingHorizontal: gutter,
           },

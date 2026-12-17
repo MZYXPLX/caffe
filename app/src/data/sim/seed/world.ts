@@ -24,6 +24,7 @@ import {
 import { MINUTE_MS, offsetForTimeOfDay, seasonKey, START_MINUTES } from '../time';
 import { base32Encode } from '../totp';
 import type { AuthPart, CataloguePart, InboxPart, LoyaltyPart, Services, World } from '../types';
+import { seedOwner } from '../owner';
 import { seedReviews } from '../reviews';
 import { seedCommunities } from './communities';
 
@@ -221,5 +222,6 @@ export function seedWorld(
     catalogue,
     reviews: seedReviews(start),
     communities: seedCommunities(start),
+    owner: seedOwner(start),
   };
 }

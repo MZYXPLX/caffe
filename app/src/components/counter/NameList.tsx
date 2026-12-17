@@ -20,7 +20,7 @@ import {
 } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import type { CafeLook } from '../../lib/cafeIcon';
-import { Body, Button, CafeIcon, Heading, Icon, Text } from '../ui';
+import { Body, Button, CafeIcon, Heading, Icon, Text, useLargeText } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { CounterPage } from './CounterPage';
 import { InitialsCircle } from './InitialsCircle';
@@ -128,6 +128,8 @@ function NameRow({
 }) {
   const { focused, focusHandlers } = useFocusRing();
   const owner = member.role === 'owner';
+  // Large text: the Owner chip goes under the name, so the chevron keeps inside the row.
+  const large = useLargeText();
   return (
     <Pressable
       testID={`counter-name-${member.id}`}
@@ -143,16 +145,18 @@ function NameRow({
       ]}
     >
       <InitialsCircle name={member.displayName} size={44} />
-      <Text weight="semibold" style={styles.name}>
-        {member.displayName}
-      </Text>
-      {owner ? (
-        <View style={styles.chip}>
-          <Text variant="label" weight="semibold" color="textMuted">
-            Owner
-          </Text>
-        </View>
-      ) : null}
+      <View style={[styles.who, large ? styles.whoLarge : null]}>
+        <Text weight="semibold" style={large ? null : styles.name}>
+          {member.displayName}
+        </Text>
+        {owner ? (
+          <View style={styles.chip}>
+            <Text variant="label" weight="semibold" color="textMuted">
+              Owner
+            </Text>
+          </View>
+        ) : null}
+      </View>
       <Icon icon={ChevronRight} size="inline" color="textMuted" />
     </Pressable>
   );
@@ -248,6 +252,17 @@ const styles = StyleSheet.create({
   },
   name: {
     flex: 1,
+  },
+  who: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  whoLarge: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: space[1],
   },
   chip: {
     paddingVertical: space[1],

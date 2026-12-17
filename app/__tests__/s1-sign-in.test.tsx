@@ -335,7 +335,7 @@ describe('preview page', () => {
     const states = [
       ['7.1 Home, a returning customer', 'ayesha', 'cafe'],
       ['7.2 Home, the first day', 'hira', 'cafe'],
-      ['7.1 Home, not near a café', 'ayesha', 'away'],
+      ['7.1 Home, not near a café', 'ayesha', 'spot'],
     ];
     for (const [i, [label, userId, place]] of states.entries()) {
       await fireEvent.press(screen.getByRole('button', { name: label }));

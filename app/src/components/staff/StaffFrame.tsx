@@ -23,6 +23,8 @@ import { focusRingStyle, useFocusRing } from '../ui/focus';
 /** What every shift screen is given. */
 export type StaffScreen = {
   cafeName: string;
+  /** The short name its card goes by: "Grove card". The full name where there is none. */
+  cardName?: string;
   /** Every touch on the screen, for the idle lock. */
   onActivity: () => void;
   /** False when the phone asks for less motion: every staff change is then a cut (D56). */

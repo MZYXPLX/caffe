@@ -2,12 +2,13 @@
 import type { StaffPreview } from '../../../lib/preview';
 import { lastVisitFrom, type LastVisit } from '../../../lib/staffCopy';
 import { parseRecord } from '../../../lib/staffVisits';
-import { AYESHA, HINA, STAFF } from '../../invented';
-import { playAsCounter, playAsCustomer, turnOffCounterAsCommotion } from '../actions';
+import { AYESHA, BOOK_SWAP_EVENT, HINA, HIRA, MARGIN_NOTES_EVENT, STAFF } from '../../invented';
+import { playAsCounter, playAsCustomer, setTimeOfDay, turnOffCounterAsCommotion } from '../actions';
 import { recordAt, redeemAt, worldNow } from '../counter';
 import { forLater, signInOnCounter } from '../counterPhone';
 import { beforeNext } from '../meanwhile';
 import { newUuid } from '../rules/auth';
+import { answerEvent, placesLeft } from '../rules/communities';
 import { passPayload, readyRewardsOf, type Shift } from '../rules/loyalty';
 import { simulatedCodes } from '../scans';
 import { actOnWorld, resetWorld, updateWorld } from '../store';
@@ -19,6 +20,7 @@ import {
   numberOf,
   fresh,
   board,
+  minutes,
   type Board,
   type BoardRoute,
   type BoardSection,
@@ -144,6 +146,71 @@ const problemBoard = (label: string, code: string) =>
 
 const BILAL_PIN = { staff: 'bilal', pin: '0000' };
 
+const JUNIPER = 'juniper';
+
+/** Juniper's barista, the counter during Margin Notes tonight (17.2 to 17.4). */
+const JUNIPER_BARISTA = { staff: `${JUNIPER}-barista`, pin: '8888' };
+
+/** Juniper's owner, who answers event requests on the counter phone (17.1). */
+const NADIA = { staff: 'nadia', pin: '9999' };
+
+/** Juniper's counter phone with its owner on shift, and Book swap evening's request open. */
+function requestBoard(
+  label: string,
+  set?: (world: World) => Partial<World> | null,
+  shift: object = { request: BOOK_SWAP_EVENT },
+) {
+  return {
+    number: numberOf(label),
+    label,
+    open: async () => {
+      await resetWorld();
+      await playAsCounter(JUNIPER);
+      if (set) updateWorld(set);
+      return counter({ ...NADIA, shift: JSON.stringify(shift) });
+    },
+  } satisfies Board;
+}
+
+/** Margin Notes 40 minutes in, as the boards draw it: 9 of those going in, and 2 walk-ins. */
+function marginNotesUnderway(world: World): Partial<World> | null {
+  const part = world.communities;
+  const events = part.events.map((e) =>
+    e.id === MARGIN_NOTES_EVENT ? { ...e, others: { ...e.others, checkedIn: 9, walkIns: 2 } } : e,
+  );
+  return { communities: { ...part, events } };
+}
+
+/** Margin Notes with no places left: its capacity down to those going and the walk-ins. */
+function marginNotesFull(world: World): Partial<World> | null {
+  const part = world.communities;
+  const event = part.events.find((e) => e.id === MARGIN_NOTES_EVENT);
+  if (!event) return null;
+  const capacity = event.capacity - placesLeft(part, event);
+  const events = part.events.map((e) => (e === event ? { ...e, capacity } : e));
+  return { communities: { ...part, events } };
+}
+
+/**
+ * Juniper's counter phone at 9.40 pm, with Margin Notes on and its barista on shift, and a scan
+ * of this person: the screen the scan opens.
+ */
+function eventBoard(label: string, who: string, set?: (world: World) => Partial<World> | null) {
+  return {
+    number: numberOf(label),
+    label,
+    open: async () => {
+      await resetWorld();
+      await playAsCounter(JUNIPER);
+      await setTimeOfDay(minutes(21, 40));
+      updateWorld(marginNotesUnderway);
+      if (set) updateWorld(set);
+      const scan = await codeFor(who);
+      return counter({ ...JUNIPER_BARISTA, shift: JSON.stringify({ scan }) });
+    },
+  } satisfies Board;
+}
+
 export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
   {
     title: 'Counter phone',
@@ -267,6 +334,33 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         add: HINA.phone,
         send: newUuid(),
       })),
+    ],
+  },
+  {
+    title: 'Staff events',
+    note: "Juniper's counter phone. 17.1: its owner Nadia Karim (PIN 9999) on shift, with Margin Notes asking to hold Book swap evening. 17.2 to 17.4: 9.40 pm, Margin Notes on upstairs with a double punch for those who come, and the barista (PIN 8888) on shift.",
+    boards: [
+      requestBoard('17.1 Event request'),
+      requestBoard('17.1 Event request, already answered', (world) => {
+        const answered = answerEvent(
+          world.communities,
+          world.inbox,
+          BOOK_SWAP_EVENT,
+          { accept: true, perk: 'double_punch' },
+          NADIA.staff,
+          worldNow(world) - 20 * MINUTE_MS,
+        );
+        return { communities: answered.part };
+      }),
+      requestBoard('17.1 Event request, reason for declining', undefined, {
+        request: BOOK_SWAP_EVENT,
+        declining: true,
+      }),
+      // The scanner of an owner on shift, with the request waiting above it.
+      requestBoard('17.1 Event request on the scanner', undefined, {}),
+      eventBoard('17.2 Event scan, on the list', AYESHA.name),
+      eventBoard('17.3 Event scan, walk-in', HIRA.name),
+      eventBoard('17.4 Event scan, event full', HIRA.name, marginNotesFull),
     ],
   },
 ];

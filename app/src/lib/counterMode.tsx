@@ -105,7 +105,7 @@ export type CounterContextValue = CounterState & {
    */
   leave(next?: string): Promise<void>;
   /** Keeps the stored café name current. */
-  renameCafe(cafeName: string): void;
+  renameCafe(cafeName: string, shortName?: string | null): void;
 };
 
 const CounterContext = createContext<CounterContextValue | null>(null);
@@ -226,9 +226,13 @@ export function CounterProvider({ children }: { children: ReactNode }) {
   );
 
   const renameCafe = useCallback(
-    (cafeName: string) => {
-      if (!source || state.mode !== 'on' || !cafeName || state.config.cafeName === cafeName) return;
-      const renamed = { ...state.config, cafeName };
+    (cafeName: string, shortName?: string | null) => {
+      if (!source || state.mode !== 'on' || !cafeName) return;
+      const short = shortName || undefined;
+      const { config } = state;
+      if (config.cafeName === cafeName && config.cafeShortName === short) return;
+      const renamed = { ...config, cafeName, ...(short ? { cafeShortName: short } : {}) };
+      if (!short) delete renamed.cafeShortName;
       keep(source, renamed);
       source.saveSetUp(renamed).catch(() => undefined);
     },

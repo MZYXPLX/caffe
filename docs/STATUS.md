@@ -23,26 +23,27 @@ Several workers at once after N1 (D69). Order of work and board numbers: `MILEST
 | N2 Explore map | `n2-map`, `n2-fixes`, `n2-closed` (PRs [#32](https://github.com/MZYXPLX/caffe/pull/32), [#36](https://github.com/MZYXPLX/caffe/pull/36), [#42](https://github.com/MZYXPLX/caffe/pull/42)) | merged 17 Dec 2026, with every design fix. Speed still to be seen on a phone |
 | N3 Café | `n3-cafe` ([PR #33](https://github.com/MZYXPLX/caffe/pull/33)), `n3-fixes` ([PR #38](https://github.com/MZYXPLX/caffe/pull/38)) | merged 17 Dec 2026, with every design fix |
 | N4 Check in and wallet | `n4-wallet` ([PR #31](https://github.com/MZYXPLX/caffe/pull/31)), `n4-fixes` ([PR #37](https://github.com/MZYXPLX/caffe/pull/37)) | merged 17 Dec 2026, with every design fix. Left: 9.4, which needs N7's events part. Its session `local_9514a4d1-f793-42cc-8b6f-76f351f8fabe` has finished |
-| N7 Communities and events | `n7-world` (data, first), then `n7-communities` | data merged 17 Dec 2026 (PRs [#50](https://github.com/MZYXPLX/caffe/pull/50), [#56](https://github.com/MZYXPLX/caffe/pull/56)). Screens under way in [PR #55](https://github.com/MZYXPLX/caffe/pull/55), session `local_c0453b9b-5650-4c1e-a961-1425538ddd18` |
-| N6a Sign in and Home | `n6a-home` | prompted 17 Dec 2026, evening, by the manager session (worker `local_d2bdcf65-5600-4888-8f27-69c77bb79932`) |
-| N5 Counter and staff scan | `n5-counter`, then `n5-events` | 15.1 to 16.14 merged 17 Dec 2026 ([PR #52](https://github.com/MZYXPLX/caffe/pull/52)). `n5-events` under way: 17.1 to 17.4 and the design fixes for part one (worker `local_2de69aa5-463f-4d04-b6e6-76a36e1df60a`) |
-| N8 Leaderboard and challenges | `n8-season` | prompted 17 Dec 2026, evening (session `local_065021e6-9f0c-4c63-b52c-1acc55c7f2c9`) |
-| 9.4 Check in at an event | `n4-event` | ready to start; asked the manager session on 17 Dec 2026 |
-| N9b Café owner | `n9b-owner` | ready to start; asked the manager session on 17 Dec 2026 |
-| N9a, N6b, N10 | named after the step | after those, in this order. N9a needs `n7-communities` |
+| N7 Communities and events | `n7-world`, `n7-communities`, then `n7-fixes` | data merged 17 Dec 2026 (PRs [#50](https://github.com/MZYXPLX/caffe/pull/50), [#56](https://github.com/MZYXPLX/caffe/pull/56)). 12.1 to 12.14 merged the same day ([PR #55](https://github.com/MZYXPLX/caffe/pull/55)). `n7-fixes` ([PR #60](https://github.com/MZYXPLX/caffe/pull/60)) reviewed and sent back with five points, mostly large text (worker `local_c0453b9b-5650-4c1e-a961-1425538ddd18`) |
+| N6a Sign in and Home | `n6a-home`, then `n6a-fixes` | 6.1 to 6.10, 7.1 and 7.2 merged 17 Dec 2026 ([PR #49](https://github.com/MZYXPLX/caffe/pull/49)). `n6a-fixes` under way: nine fixes (worker `local_d2bdcf65-5600-4888-8f27-69c77bb79932`) |
+| N5 Counter and staff scan | `n5-counter`, then `n5-fixes` | 15.1 to 16.14 and 17.1 to 17.4 merged 17 Dec 2026 (PRs [#52](https://github.com/MZYXPLX/caffe/pull/52), [#58](https://github.com/MZYXPLX/caffe/pull/58)). `n5-fixes` under way: the design fixes for part one (worker `local_2de69aa5-463f-4d04-b6e6-76a36e1df60a`) |
+| N8 Leaderboard and challenges | `n8-season` | reviewed 17 Dec 2026 ([PR #53](https://github.com/MZYXPLX/caffe/pull/53)), seven points sent back before the merge (worker `local_065021e6-9f0c-4c63-b52c-1acc55c7f2c9`) |
+| 9.4 Check in at an event | `n4-event` | under way since 17 Dec 2026, evening (worker `local_c624cbf4-4e6c-4e65-a444-1a8e1b94b947`) |
+| N9b Café owner | `n9b-owner`, then `n9b-fixes` | 14.1 to 14.9 merged 17 Dec 2026 ([PR #62](https://github.com/MZYXPLX/caffe/pull/62)). `n9b-fixes` under way: six points, with the manager's design list to come (worker `local_00f2e577-37c9-4d00-b201-28771f317669`) |
+| N9a Organiser | `n9a-organiser` | under way since 17 Dec 2026, evening (worker `local_4d1154de-9f74-4d17-a9da-03e4967d1519`) |
+| N6b, N10 | named after the step | after those, in this order |
 | N11 join it up | `n11-join` | last |
 
 States: next, prompted, in review, accepted, merged, rejected.
 
 **Running again.** The owner said to carry on at about 7:30 pm on 17 Dec 2026, so the 7 pm pause is over. PM 3 runs the build from here. Two old branches look unmerged but need nothing: `n1-shared-parts` (its last commits came in through PR #34) and `design-cup-punch-slots` (a tweak to the retired canvas).
 
-**Finished in the new design:** shared parts, Explore map, café screens, check in and wallet (N1 to N4), except check in at an event (9.4). **Not finished in the new design:** communities and events, sign in and Home, counter and staff, leaderboard and challenges, organiser, owner, profile, offline and error states, and joining it all up (N5 to N11, and 9.4).
+**In `main` in the new design:** shared parts, Explore map, café screens, check in and wallet (N1 to N4), and, with design fixes still to come, counter and staff (N5), sign in and Home (N6a), communities and events (N7), owner (N9b). **Not yet in `main`:** check in at an event (9.4), leaderboard and challenges, organiser, profile, offline and error states, and joining it all up (N8, N9a, N6b, N10, N11).
 
 ## Next
 
-1. Start 9.4 and N9b, then N9a, N6b and N10 with the briefs under "Next workers" in `BUILD-BRIEFS.md`, each merged after the PM has checked it. If the app refuses to start a session (it can while the owner uses Remote Control), tell the design session (`local_53782ce8-b7c2-4879-a69f-2f4efb9e1e87`), which asks the owner. That session also compares each merged group with the sheet and sends one list of fixes; small differences go on that list instead of holding up a merge. Publish a preview update after each merged group (`docs/PREVIEWS.md`).
+1. N6b and N10 start when workers finish for good (the app runs a limited number at once; tell the manager session when one does, and it asks the owner), with the briefs under "Next workers" in `BUILD-BRIEFS.md`, each merged after the PM has checked it. If the app refuses to start a session (it can while the owner uses Remote Control), tell the design session (`local_53782ce8-b7c2-4879-a69f-2f4efb9e1e87`), which asks the owner. That session also compares each merged group with the sheet and sends one list of fixes; small differences go on that list instead of holding up a merge. Publish a preview update after each merged group (`docs/PREVIEWS.md`).
 2. N11: every journey on board 1.2 works with no dead ends.
-3. **New test build: ready 17 Dec 2026, 4:39 pm, from `b775f29`** ([build page](https://expo.dev/accounts/mzyxplx/projects/caffe/builds/449496d1-adbd-4798-9c9e-f642ca9b806c)). It is the one build the owner allowed (free: 7 of 30 used this month before it), and replaces `771a61e3`. Not yet opened on a phone. The update check passes against it. It holds N1 to N4; sign in, Home, profile and the counter are in the old look; Communities and Leaderboard say "not built yet". Last update: 17 Dec 2026, about 9:10 pm, from `56eb477` (N5 part one and the community data; update group `07b8dc22-6ccd-4e26-93c8-3cfb23a826e3`), not yet seen on a phone. Later groups reach it as preview updates, so **until the owner allows another build, add no native package and do not change `app.config.ts`, the `scripts` in `app/package.json` or `app/.gitignore`** (`docs/PREVIEWS.md`).
+3. **New test build: ready 17 Dec 2026, 4:39 pm, from `b775f29`** ([build page](https://expo.dev/accounts/mzyxplx/projects/caffe/builds/449496d1-adbd-4798-9c9e-f642ca9b806c)). It is the one build the owner allowed (free: 7 of 30 used this month before it), and replaces `771a61e3`. Not yet opened on a phone. The update check passes against it. The build itself holds N1 to N4. Last update: 17 Dec 2026, about 9:30 pm, the code of `459b6b2` (adds N5 part one, sign in, Home and communities; update group `77417e56-e284-45ec-a23c-0a837e775d02`), not yet seen on a phone. With it, profile is still in the old look and Leaderboard says "not built yet"; the counter's event screens (PR #58) and the owner's pages (PR #62) go out with the next one. Later groups reach it as preview updates, so **until the owner allows another build, add no native package and do not change `app.config.ts`, the `scripts` in `app/package.json` or `app/.gitignore`** (`docs/PREVIEWS.md`).
 4. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
 5. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
@@ -50,9 +51,10 @@ States: next, prompted, in review, accepted, merged, rejected.
 
 **New design**
 - **Tests time out on the owner's computer** when several workers run at once (the gallery and other heavy screens pass 5 seconds). Trust CI, or run the failing file again with `--testTimeout=60000`.
-- **Signed out, Home is empty** and has no sign-in button; the only way in is the profile button, top left. N6a fixes it with page 6. (Seen by the PM on `main`, 17 Dec 2026. Also walked in a browser and working: map, café sheet, check in, punch and XP, wallet, redeem, sign in, scan result at the counter.)
 - **Not checked in the design:** screens other than the map at 360px and at the largest text, and how fast the new map runs on a real phone. Workers check the first two as they build; the last needs the owner's phone.
+- **Blank street at 360px:** on 14.1 and 8.6 the street behind the café drew blank in the web preview. N9b is finding out whether it is the app or the picture tool.
 - **Café building and colour** are in the app's data layer only. The `cafes` table and the admin need the two fields before M7.
+- **Map challenge colour changes** (manager, 17 Dec 2026): "Late shift" goes, and cyan follows the person's unfinished challenges, the same list as 11.4. N8 does it on `n8-map` after PR #53. Merge it only after the manager has seen the new map pictures.
 - **The sheet still says Caffe** in its copy. The app says Commotion.
 
 **Carried over, still true**

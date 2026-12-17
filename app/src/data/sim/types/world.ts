@@ -5,6 +5,7 @@ import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
+import type { OwnerPart } from '../owner';
 import type { ReviewsPart } from '../reviews';
 
 /** Where the app's services come from: the world on the phone, or the caffe-dev test server. */
@@ -61,6 +62,7 @@ export type World = {
   catalogue: CataloguePart;
   reviews: ReviewsPart;
   communities: CommunitiesPart;
+  owner: OwnerPart;
 };
 
 export type PartName = keyof World;
@@ -76,6 +78,7 @@ export const PART_NAMES: readonly PartName[] = [
   'catalogue',
   'reviews',
   'communities',
+  'owner',
 ];
 
 /**
@@ -94,6 +97,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   catalogue: 3,
   reviews: 1,
   communities: 1,
+  owner: 1,
 };
 
 /** JSON, as the server's functions answer. */
