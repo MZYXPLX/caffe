@@ -243,7 +243,7 @@ function Actions({
   const { me, community } = page;
   const large = useLargeText();
   const pair = large ? styles.stack : styles.pair;
-  const half = large ? undefined : styles.flex;
+  const half = large ? undefined : styles.half;
   const whatsapp = community.whatsapp ? (
     <Button
       variant="secondary"
@@ -353,6 +353,7 @@ function NextEventCard({
 }) {
   const share = event.capacity > 0 ? Math.min(1, event.going / event.capacity) : 0;
   const places = `${event.going} of ${event.capacity} going`;
+  const large = useLargeText();
   return (
     <View style={styles.card} testID="next-event">
       <View style={styles.eventWords}>
@@ -362,8 +363,8 @@ function NextEventCard({
         </Text>
         <Text variant="small">{event.cafe.name}</Text>
       </View>
-      <View style={styles.placesRow}>
-        <Text variant="small" tabular style={styles.flex}>
+      <View style={large ? styles.placesStack : styles.placesRow}>
+        <Text variant="small" tabular style={large ? null : styles.flex}>
           {places}
         </Text>
         {event.perk === 'double_punch' ? (
@@ -416,6 +417,17 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
     minWidth: 0,
+  },
+  // Two equal halves, whatever their labels.
+  half: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+  },
+  placesStack: {
+    alignItems: 'flex-start',
+    gap: space[2],
   },
   welcome: {
     marginTop: space[5],
