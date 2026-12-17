@@ -7,6 +7,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { WithPreviewBar } from '../components/PreviewBar';
+import { SeasonResultOpener } from '../components/season/SeasonResultOpener';
 import { SimBanner } from '../components/SimBanner';
 import { TextScalePreviewContext } from '../components/ui/textScale';
 import { UpdateNotice } from '../components/UpdateNotice';
@@ -74,6 +75,7 @@ export default function RootLayout() {
             {/* Dev and staging: the simulated world's messages and pushes, over the screen. */}
             <SimBanner />
             <TrackRoute />
+            <SeasonResultOpener />
           </GestureHandlerRootView>
           {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}
           <CounterGate />
