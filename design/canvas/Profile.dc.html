@@ -116,7 +116,7 @@
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { hide: false, punches: true, rewards: true, challenges: true, events: true, season: false, nearby: false };
+    this.state = { hide: false, punches: true, rewards: true, challenges: true, events: true, season: false };
   }
   row(key, label, help, last) {
     const on = !!this.state[key];
@@ -148,8 +148,7 @@ class Component extends DCLogic {
           this.row('rewards', 'Reward ready', 'When a card is complete', false),
           this.row('challenges', 'Challenges', 'New and completed challenges', false),
           this.row('events', 'Your events', 'Reminders, changes and waitlist places', false),
-          this.row('season', 'Season updates', 'Your position and season ending', false),
-          this.row('nearby', 'Cards nearby', 'When you are near a café with your card', true)
+          this.row('season', 'Season updates', 'Your position and season ending', true)
         ] }
       ]
     };
