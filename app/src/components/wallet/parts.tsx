@@ -10,7 +10,8 @@ import type { CafeLook } from '../../lib/cafeIcon';
 import { easing, fadeTo, timeTo } from '../../lib/motion';
 import { expiryNotice } from '../../lib/wallet';
 import { borderWidth, colors, duration, moments, radii, space, tapTarget } from '../../theme';
-import { BlockTop } from '../map/BlockTop';
+import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
+import { sheetMap } from '../map/streets/sheetMap';
 import { CafeIcon, Icon, PressableScale, Sparkle, Text } from '../ui';
 
 /**
@@ -32,7 +33,14 @@ export function CafeScene({
   /** Where the top of the café stands; by default low in the scene, as board 10.3 draws it. */
   iconTop?: number;
 }) {
-  const street = Math.max(width, (height * 390) / 220);
+  // The street behind the café sheet (board 3.11) is tall enough to run on below the café. It is
+  // drawn 1.4 times wider than the scene so the café's ground on it (147, 242 of 390 by 576)
+  // can sit under the café in the middle, with street on both sides.
+  const top = iconTop ?? height - 150;
+  const streetWidth = width * 1.4;
+  const scale = streetWidth / 390;
+  const streetLeft = width / 2 - 147 * scale;
+  const streetTop = top + 88 - 242 * scale;
   return (
     <View
       pointerEvents="none"
@@ -40,14 +48,16 @@ export function CafeScene({
       importantForAccessibility="no-hide-descendants"
       style={[styles.scene, { width, height }]}
     >
-      <BlockTop width={street} />
+      <View style={[styles.sceneStreet, { left: streetLeft, top: streetTop }]}>
+        <StreetCanvasLoader scene={sheetMap} width={streetWidth} height={576 * scale} />
+      </View>
       <CafeIcon
         cafe={cafe}
         tone="pink"
         focused
         rewardReady={rewardReady}
         width={112}
-        style={[styles.sceneIcon, { left: width / 2 - 56, top: iconTop ?? height - 150 }]}
+        style={[styles.sceneIcon, { left: width / 2 - 56, top }]}
       />
     </View>
   );
@@ -157,6 +167,9 @@ export function ActionBar({ children, gutter }: { children: ReactNode; gutter: n
 const styles = StyleSheet.create({
   scene: {
     overflow: 'hidden',
+  },
+  sceneStreet: {
+    position: 'absolute',
   },
   sceneIcon: {
     position: 'absolute',

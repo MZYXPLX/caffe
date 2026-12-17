@@ -22,7 +22,7 @@ export function WalletEmpty({ onFindCafe }: { onFindCafe: () => void }) {
           importantForAccessibility="no-hide-descendants"
         >
           {Array.from({ length: 6 }, (_, i) => (
-            <Cup key={i} size={28} color={colors.text} full={false} steam />
+            <Cup key={i} size={28} color={colors.textMuted} full={false} steam />
           ))}
         </View>
         <Heading level="section">Your first card starts with your first drink</Heading>

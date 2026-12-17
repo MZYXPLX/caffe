@@ -26,7 +26,18 @@ import { clock } from '../../lib/dates';
 import { haptics } from '../../lib/haptics';
 import { easing, fadeTo, springTo, timeTo } from '../../lib/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
-import { borderWidth, colors, duration, moments, radii, space, typeScale } from '../../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import {
+  borderWidth,
+  colors,
+  duration,
+  moments,
+  radii,
+  screenGutter,
+  space,
+  typeScale,
+} from '../../theme';
 import { FormScreen } from '../FormScreen';
 import { BlockTop } from '../map/BlockTop';
 import {
@@ -162,6 +173,16 @@ export function SuccessView({
     AccessibilityInfo.announceForAccessibility(headline);
   }, [headline]);
 
+  // The street runs edge to edge from the top of the screen, under the status bar (board 9.3);
+  // the tick starts 48 under the status bar, beside the café.
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The board leaves 44 for the status bar; a phone with less still keeps the tick clear of the café.
+  const top = {
+    height: Math.round((width * 220) / 390),
+    pageTop: Math.max(insets.top, 44) + 48,
+  };
+
   return (
     <Animated.View style={[styles.screen, arriving]} testID="check-in-success">
       <FormScreen
@@ -176,16 +197,24 @@ export function SuccessView({
           )
         }
       >
-        <BlockTop />
-        <CafeIcon
-          cafe={visit.cafe}
-          tone="pink"
-          focused
-          rewardReady={land.rewards > 0}
-          width={112}
-          style={styles.icon}
-        />
-        <View style={styles.page}>
+        <View
+          style={{
+            height: top.height,
+            marginTop: -(insets.top + space[2]),
+            marginHorizontal: -screenGutter(width),
+          }}
+        >
+          <BlockTop width={width} />
+          <CafeIcon
+            cafe={visit.cafe}
+            tone="pink"
+            focused
+            rewardReady={land.rewards > 0}
+            width={112}
+            style={[styles.icon, { top: insets.top + 24 }]}
+          />
+        </View>
+        <View style={[styles.page, { marginTop: top.pageTop - top.height - space[6] }]}>
           <View style={styles.status}>
             <View style={styles.tick}>
               <Icon icon={Check} color="onNeon" />
@@ -396,12 +425,9 @@ const styles = StyleSheet.create({
   },
   icon: {
     position: 'absolute',
-    top: 24,
     right: 32,
   },
   page: {
-    // The board starts the tick 92 from the top, beside the café at the top right.
-    marginTop: 84,
     gap: space[5],
   },
   status: {
