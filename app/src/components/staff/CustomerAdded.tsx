@@ -47,9 +47,7 @@ export function CustomerAdded({ result, onDone, ...screen }: CustomerAddedProps)
               {addedCardLine(card)}
             </Text>
           </Card>
-          <Body tabular>
-            {customerAddedLine(added)}
-          </Body>
+          <Body tabular>{customerAddedLine(added)}</Body>
           {added.inviteSent ? null : (
             <NoteBox icon={CircleAlert} tone="caution" text={noInviteLine} testID="add-not-sent" />
           )}
