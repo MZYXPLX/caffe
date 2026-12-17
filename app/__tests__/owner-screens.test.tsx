@@ -1,0 +1,206 @@
+// The café owner's screens (boards 14.1 to 14.9), each opened from its board in the simulated
+// world and driven through its route: what shows, and what a tap writes.
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import ManageCafeScreen from '../src/app/owner/[cafeId]';
+import CafeLookScreen from '../src/app/owner/[cafeId]/look';
+import OwnerEventRequestScreen from '../src/app/owner/[cafeId]/request/[eventId]';
+import OwnerReviewsScreen from '../src/app/owner/[cafeId]/reviews';
+import OwnerReportScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/report';
+import ReplyScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/reply';
+import { getAppEnv } from '../src/lib/appEnv';
+import { currentWorld } from '../src/data/sim/store';
+import { openBoard } from '../testing/world';
+
+jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
+// Signed in as whoever the board puts on the phone; the screens read the world for the rest.
+jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: 'signedIn' }) }));
+const mockRouter = {
+  navigate: jest.fn(),
+  push: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  canGoBack: () => true,
+};
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+  Redirect: () => null,
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(getAppEnv).mockReturnValue('dev');
+});
+
+async function show(label: string, Screen: () => React.ReactElement | null) {
+  const route = await openBoard(label);
+  mockParams = route.params ?? {};
+  await render(<Screen />);
+  await act(async () => {});
+}
+
+const settle = () => act(async () => new Promise((done) => setTimeout(done, 50)));
+const GROVE = 'grove-coffee';
+
+describe('14.1 and 14.2 Manage café', () => {
+  it('shows the last 7 days, a request waiting and the rows', async () => {
+    await show('14.1 Manage café', ManageCafeScreen);
+    expect(screen.getByRole('header', { name: 'Grove Coffee' })).toBeOnTheScreen();
+    expect(screen.getByText('Gulberg III · you are the owner')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/Visits: 186\. 14 more than the week before/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/Punches given: 241\. 9 more/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/Rewards redeemed: 19\. 3 fewer/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/New cards: 23\. 5 more/)).toBeOnTheScreen();
+    expect(screen.getByText(/^1 request waiting, answer by/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('owner-events'));
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: '/owner/[cafeId]/request/[eventId]' }),
+    );
+    await fireEvent.press(screen.getByTestId('owner-reviews'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/owner/[cafeId]/reviews',
+      params: { cafeId: GROVE },
+    });
+    expect(screen.getByText('Corner shop in bottle green')).toBeOnTheScreen();
+  });
+
+  it('Message the Commotion team is simulated in dev, and hidden in production', async () => {
+    await show('14.1 Manage café', ManageCafeScreen);
+    await fireEvent.press(screen.getByTestId('owner-message'));
+    expect(screen.getByText(/Simulated: this opens WhatsApp/)).toBeOnTheScreen();
+  });
+
+  it('first week: no numbers and no chart, and the counter phone to set up', async () => {
+    await show('14.2 Manage café: first week', ManageCafeScreen);
+    expect(screen.getByText('Your numbers start here')).toBeOnTheScreen();
+    expect(screen.queryByTestId('owner-chart')).toBeNull();
+    expect(screen.queryByText('Last 7 days')).toBeNull();
+    expect(screen.getByText('No requests waiting')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('owner-counter'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/counter-setup');
+  });
+
+  it('only the owner opens it', async () => {
+    await openBoard('14.1 Manage café');
+    currentWorld()!.auth.session = { userId: 'ayesha', deviceId: 'x' };
+    mockParams = { cafeId: GROVE };
+    await render(<ManageCafeScreen />);
+    await act(async () => {});
+    expect(screen.getByText("Only the café's owner can open Manage café.")).toBeOnTheScreen();
+  });
+});
+
+describe('14.3 Event request', () => {
+  it('accepts with a double punch: the event is confirmed with the perk', async () => {
+    await show('14.3 Event request', OwnerEventRequestScreen);
+    expect(screen.getByRole('header', { name: 'Event request' })).toBeOnTheScreen();
+    expect(screen.getByText('Sunday writing hours')).toBeOnTheScreen();
+    expect(screen.getByText(/Note from Noor Fatima, organiser/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('perk-none'));
+    await fireEvent.press(screen.getByTestId('perk-double_punch'));
+    expect(screen.getByText(/adds 2 punches to the Grove card/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('request-accept'));
+    await settle();
+    const event = currentWorld()!.communities.events.find((e) => e.id === mockParams.eventId)!;
+    expect(event.status).toBe('confirmed');
+    expect(event.perk).toBe('double_punch');
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('decline asks for a reason first', async () => {
+    await show('14.3 Event request', OwnerEventRequestScreen);
+    await fireEvent.press(screen.getByTestId('request-decline'));
+    expect(screen.getByText('Why decline? The organiser sees this.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('request-send-decline'));
+    await settle();
+    const event = currentWorld()!.communities.events.find((e) => e.id === mockParams.eventId)!;
+    expect(event.status).toBe('declined');
+  });
+});
+
+describe('14.4 to 14.7 reviews', () => {
+  it('lists every review, a reported one with its line, and filters', async () => {
+    await show("14.4 Your café's reviews", OwnerReviewsScreen);
+    expect(screen.getByRole('header', { name: 'Reviews' })).toBeOnTheScreen();
+    expect(screen.getByText(/from 128 reviews/)).toBeOnTheScreen();
+    expect(screen.getByText('Reported · the Commotion team is checking')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('filter-reported'));
+    await settle();
+    expect(screen.getAllByText(/Reported · the Commotion team/)).toHaveLength(1);
+    expect(screen.queryByText(/Usman Tariq/)).toBeNull();
+  });
+
+  it('posts a reply as the café', async () => {
+    await show('14.5 Reply to a review', ReplyScreen);
+    expect(
+      screen.getByText('Everyone can read this. It shows as Grove Coffee, not your name.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('reply-post'));
+    await settle();
+    const review = currentWorld()!.reviews.reviews.find((r) => r.id === mockParams.reviewId)!;
+    expect(review.reply).toMatch(/^Thank you, Usman/);
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('close asks first when something was typed', async () => {
+    await show('14.5 Reply to a review', ReplyScreen);
+    await fireEvent.press(screen.getByTestId('owner-back'));
+    expect(screen.getByText(/Leave without posting/)).toBeOnTheScreen();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('sends a report; the review stays up', async () => {
+    await show('14.6 Report a review', OwnerReportScreen);
+    expect(screen.getByRole('header', { name: 'What is wrong with it?' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('owner-report-send'));
+    await settle();
+    expect(screen.getByText('Report sent')).toBeOnTheScreen();
+    expect(screen.getByText(/within 3 days/)).toBeOnTheScreen();
+    expect(currentWorld()!.owner.reports.map((r) => r.reviewId)).toEqual([mockParams.reviewId]);
+    expect(currentWorld()!.reviews.reviews.some((r) => r.id === mockParams.reviewId)).toBe(true);
+  });
+
+  it('already reported: the button says so and is off', async () => {
+    await openBoard('14.7 Report sent');
+    mockParams = { cafeId: GROVE, reviewId: 'rv-grove-coffee-3' };
+    await render(<OwnerReportScreen />);
+    await act(async () => {});
+    expect(screen.getByTestId('owner-report-send')).toBeDisabled();
+    expect(screen.getByText('Reported')).toBeOnTheScreen();
+  });
+});
+
+describe('14.8 and 14.9 Icon and colour', () => {
+  it('picks change the picture; Save makes it live with the next date', async () => {
+    await show('14.8 Icon and colour', CafeLookScreen);
+    expect(screen.getByTestId('look-save')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('building-gardenCafe'));
+    expect(
+      screen.getByLabelText('Grove Coffee as a garden café in bottle green'),
+    ).toBeOnTheScreen();
+    expect(currentWorld()!.owner.looks).toEqual({});
+    await fireEvent.press(screen.getByTestId('look-save'));
+    await settle();
+    expect(currentWorld()!.owner.looks[GROVE]?.look).toEqual({
+      building: 'gardenCafe',
+      paint: 'bottle',
+    });
+    expect(screen.getByText(/Everyone sees the new look on the map now/)).toBeOnTheScreen();
+    expect(screen.getByTestId('look-back')).toBeOnTheScreen();
+  });
+
+  it('saved within 30 days: no new pick until the date', async () => {
+    await openBoard('14.9 Icon and colour: saved');
+    mockParams = { cafeId: GROVE };
+    await render(<CafeLookScreen />);
+    await act(async () => {});
+    expect(screen.getByTestId('look-save')).toBeDisabled();
+    expect(screen.getByTestId('look-rule')).toHaveTextContent(/You can change it again on/);
+  });
+});

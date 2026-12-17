@@ -16,6 +16,7 @@ import {
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
+import { useLargeText } from '../ui/textScale';
 import { Body, CommunityMark, FilterChip, Heading, Icon, PressableScale, Text } from '../ui';
 import { nextLine, shortWhen, weekStatus } from './format';
 import { SectionTitle } from './parts';
@@ -181,6 +182,13 @@ function WeekRow({
 }) {
   const when = `${shortWhen(new Date(event.startsAt), now)} · ${event.cafe.shortName}`;
   const status = weekStatus(event);
+  // With large text the name wraps in full and the count goes under it.
+  const below = useLargeText();
+  const count = (
+    <Text variant="small" weight="semibold" tabular color={status.caution ? 'caution' : 'text'}>
+      {status.text}
+    </Text>
+  );
   return (
     <PressableScale
       accessibilityRole="button"
@@ -191,28 +199,27 @@ function WeekRow({
     >
       <CommunityMark name={event.community.name} size="list" />
       <View style={styles.words}>
-        <Text weight="semibold" numberOfLines={1}>
-          {event.community.name}
-        </Text>
+        <Text weight="semibold">{event.community.name}</Text>
         <Text variant="small" color="textMuted" tabular>
           {when}
         </Text>
+        {below ? count : null}
       </View>
-      <Text variant="small" weight="semibold" tabular color={status.caution ? 'caution' : 'text'}>
-        {status.text}
-      </Text>
+      {below ? null : count}
     </PressableScale>
   );
 }
 
 function MineCard({ row, now, onPress }: { row: CommunityRow; now: Date; onPress: () => void }) {
+  // With large text the card widens so a name breaks between words, not inside one.
+  const large = useLargeText();
   const next = row.next ? nextLine(new Date(row.next.startsAt), now) : 'No event planned yet';
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${row.community.name}, ${next}`}
       onPress={onPress}
-      style={styles.mineCard}
+      style={[styles.mineCard, large ? styles.mineCardLarge : null]}
       testID={`mine-${row.community.id}`}
     >
       <CommunityMark name={row.community.name} size="list" />
@@ -294,8 +301,6 @@ const styles = StyleSheet.create({
   list: {
     paddingHorizontal: space[4],
     borderRadius: radii.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
     backgroundColor: colors.surface,
   },
   weekRow: {
@@ -319,6 +324,9 @@ const styles = StyleSheet.create({
   },
   mine: {
     gap: space[3],
+  },
+  mineCardLarge: {
+    width: 264,
   },
   mineCard: {
     width: 168,

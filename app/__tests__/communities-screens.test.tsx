@@ -5,9 +5,11 @@ import { Linking } from 'react-native';
 
 import CommunitiesScreen from '../src/app/(tabs)/communities';
 import CommunityScreen from '../src/app/(tabs)/communities/[id]';
-import CommunitySettingsScreen from '../src/app/(tabs)/communities/[id]/settings';
-import EventScreen from '../src/app/(tabs)/communities/event/[id]';
-import ReportCommunityScreen from '../src/app/(tabs)/communities/report';
+import CommunitySettingsScreen from '../src/app/communities/[id]/settings';
+import EventScreen from '../src/app/communities/event/[id]';
+import ReportCommunityScreen from '../src/app/communities/report';
+import { signInHref } from '../src/components/SignInGate';
+import { playSignedOut } from '../src/data/sim/actions';
 import { getAppEnv } from '../src/lib/appEnv';
 import { currentWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
@@ -129,6 +131,8 @@ describe('12.6 and 12.7 the event page and its button', () => {
     await show('12.6 Event page', EventScreen);
     expect(screen.getByRole('header', { name: /read, open discussion$/ })).toBeOnTheScreen();
     expect(screen.getByText(/14 of 20 going · open to all/)).toBeOnTheScreen();
+    // From the normal start place, as on the map.
+    expect(screen.getByText('Juniper, Gulberg III · 7 min walk')).toBeOnTheScreen();
     expect(screen.getByTestId('event-perk')).toBeOnTheScreen();
     expect(
       screen.getByText('Only people who chose to show their name appear here.'),
@@ -276,5 +280,33 @@ describe('12.11 report', () => {
     await settle();
     expect(world().reports).toHaveLength(1);
     expect(screen.getByText('Thank you for telling us')).toBeOnTheScreen();
+  });
+});
+
+describe('signed out: sign in, then back to the page (6.9)', () => {
+  it('Join asks to sign in to join and comes back to the community', async () => {
+    await openBoard('12.3 Community page');
+    await playSignedOut();
+    mockParams = { id: 'margin-notes' };
+    await render(<CommunityScreen />);
+    await act(async () => {});
+    await fireEvent.press(screen.getByTestId('join'));
+    expect(mockRouter.push).toHaveBeenCalledWith(signInHref('/communities/margin-notes', 'join'));
+    expect(String(signInHref('/communities/margin-notes', 'join'))).toContain('why=join');
+  });
+
+  it('Going asks to sign in to say you are going and comes back to the event', async () => {
+    await openBoard('12.6 Event page');
+    await playSignedOut();
+    mockParams = { id: 'margin-notes' };
+    await render(<EventScreen />);
+    await act(async () => {});
+    await press('Going');
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      signInHref('/communities/event/margin-notes', 'going'),
+    );
+    expect(String(signInHref('/communities/event/margin-notes', 'going'))).toContain(
+      encodeURIComponent('/communities/event/margin-notes'),
+    );
   });
 });

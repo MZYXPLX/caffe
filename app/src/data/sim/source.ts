@@ -29,6 +29,7 @@ import {
   type View,
 } from './read';
 import { simCommunities } from './communitySource';
+import { simOwner, withSavedLooks } from './ownerSource';
 import { simReviews } from './reviewSource';
 import { simSeason } from './seasonSource';
 import { passPayload } from './rules/loyalty';
@@ -42,7 +43,8 @@ const PARTS: Record<Topic, PartName[]> = {
   cards: ['loyalty'],
   location: ['place'],
   clock: ['clock'],
-  events: ['catalogue', 'communities'],
+  // A café's saved look (14.8) is in the owner part: the map and lists read it again.
+  events: ['catalogue', 'communities', 'owner'],
   inbox: ['inbox'],
   reviews: ['reviews'],
   season: ['season'],
@@ -98,7 +100,7 @@ function later(run: () => void, ms = COUNTER_DELAY_MS): () => void {
   return () => clearTimeout(timer);
 }
 
-export const simSource: DataSource = {
+export const simSource: DataSource = withSavedLooks({
   counterInvite: async (id) => counterInviteOf(await loadWorld(), id),
   home: async () => homeOf(await viewNow()),
   explore: async () => exploreOf(await viewNow()),
@@ -131,7 +133,8 @@ export const simSource: DataSource = {
       const scan = async () => {
         const settings = currentWorld()?.settings;
         const drinks = settings?.counter.scanDrinks ?? 0;
-        if (drinks <= 0 || settings?.side !== 'customer') return;
+        const atEvent = drinks <= 0 && settings?.counter.scanAtEvent === true;
+        if ((drinks <= 0 && !atEvent) || settings?.side !== 'customer') return;
         const result = await counterScanPass(cafeId, drinks);
         const now = currentWorld();
         if (stopped || !now || !result || !codeWasUsed(result)) return;
@@ -196,9 +199,10 @@ export const simSource: DataSource = {
   reviews: simReviews,
   communities: simCommunities,
   season: simSeason,
+  owner: simOwner,
 
   now: () => {
     const world = currentWorld();
     return new Date(world ? worldNow(world) : Date.now());
   },
-};
+});

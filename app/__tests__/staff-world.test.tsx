@@ -173,14 +173,14 @@ describe('a shift with one phone', () => {
     jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
     await simulate('Ayesha Rana');
     expect(await screen.findByText('Reward ready: 1 standard drink')).toBeOnTheScreen();
-    expect(screen.getByText('Grove Coffee card full · 6 of 6')).toBeOnTheScreen();
+    expect(screen.getByText('Grove card full · 6 of 6')).toBeOnTheScreen();
     const waiting = pushesTo('ayesha').length;
     await press('scan-redeem');
     expect(await screen.findByText('Reward redeemed: 1 standard drink')).toBeOnTheScreen();
     expect(readyAt('ayesha')).toHaveLength(0);
     expect(pushesTo('ayesha')).toHaveLength(waiting + 1);
     expect(pushesTo('ayesha').at(-1)).toMatchObject({ waits: true });
-    expect(screen.getByTestId('scan-card-line')).toHaveTextContent(/^Grove Coffee card 0 of 6/);
+    expect(screen.getByTestId('scan-card-line')).toHaveTextContent(/^Grove card 0 of 6/);
 
     await press('redeem-add-drinks');
     await fireEvent.press(await screen.findByTestId('drinks-more'));
@@ -202,9 +202,7 @@ describe('a shift with one phone', () => {
     await press('add-send');
     expect(await screen.findByText('Customer added')).toBeOnTheScreen();
     expect(
-      screen.getByText(
-        'Their Grove Coffee card has 2 punches. A link is on its way to +92 300 ••• 0031.',
-      ),
+      screen.getByText('Their Grove card has 2 punches. A link is on its way to +92 300 ••• 0031.'),
     ).toBeOnTheScreen();
 
     const account = live().auth.accounts.find((a) => a.phone === '+923000000031')!;
@@ -372,7 +370,7 @@ describe('the staff boards on the preview page', () => {
   const EXPECTED: Record<string, string | RegExp> = {
     '16.1 Scanner': /7 min left/,
     '16.2 Scanner, camera off': 'Commotion needs the camera to scan codes.',
-    '16.3 Scan result': 'Grove Coffee card 4 of 6 · 2 more for a reward',
+    '16.3 Scan result': 'Grove card 4 of 6 · 2 more for a reward',
     '16.4 Scan result, reward ready': 'Reward ready: 1 standard drink',
     '16.4 Reward redeemed': 'Reward redeemed: 1 standard drink',
     '16.12 Add a customer': 'Their card starts with 1 punch.',

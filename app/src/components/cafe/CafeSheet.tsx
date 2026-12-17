@@ -24,7 +24,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { MapCafe, Place } from '../../data';
+import type { MapCafe, MapEvent, Place } from '../../data';
 import {
   hoursLine,
   hoursStatus,
@@ -62,6 +62,8 @@ export type CafeSheetProps = {
   onClose: () => void;
   onAction: (action: MainAction) => void;
   onLayout?: (event: LayoutChangeEvent) => void;
+  /** Events at this café: one on for checking in opens "Check in" while it is closed (D73). */
+  events?: readonly MapEvent[];
 };
 
 export type CafeSheetHandle = {
@@ -88,6 +90,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     onClose,
     onAction,
     onLayout,
+    events,
   },
   ref,
 ) {
@@ -241,7 +244,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
     opacity: interpolate(y.value, [-space[2], 0], [1, 0], 'clamp'),
   }));
 
-  const action = mainAction(position, cafe, now);
+  const action = mainAction(position, cafe, now, events);
   const here = isHere(position, cafe);
   const status = hoursStatus(cafe, now);
   const rating = [ratingText(cafe), here ? null : walkText(cafe.walkMinutes)]

@@ -314,7 +314,9 @@ describe('Home outside dev and staging', () => {
     expect(screen.getByRole('header', { name: 'Evening.' })).toBeOnTheScreen();
     expect(screen.getByText('Thursday 29 Oct')).toBeOnTheScreen();
     expect(screen.queryByText(/Ayesha|Hira|Grove|Lantern|XP/)).toBeNull();
-    expect(screen.queryByTestId('env-status')).toBeNull();
+    expect(screen.queryByTestId('preview-link')).toBeNull();
+    expect(screen.queryByText('Preview')).toBeNull();
+    expect(screen.queryByTestId('env-update')).toBeNull();
     expect(checkServer).not.toHaveBeenCalled();
     expect(currentWorld()).toBeNull();
     await press('Profile');
@@ -322,21 +324,18 @@ describe('Home outside dev and staging', () => {
   });
 });
 
-describe('Dev and staging status lines', () => {
-  it('shows the environment and server, and opens the preview page', async () => {
+describe('Dev and staging way into the preview page', () => {
+  it('has one small Preview link at the bottom, and no status lines', async () => {
     await renderHome();
-    expect(await screen.findByText('dev · server reachable')).toHaveStyle({
-      color: colors.textMuted,
-    });
-    await fireEvent.press(screen.getByTestId('env-status'));
+    const link = screen.getByTestId('preview-link');
+    expect(link).toHaveTextContent('Preview');
+    expect(screen.getByText('Preview')).toHaveStyle({ color: colors.textMuted });
+    // The status lines are on the preview page now (docs/PREVIEWS.md).
+    expect(screen.queryByTestId('env-update')).toBeNull();
+    expect(screen.queryByText(/server/)).toBeNull();
+    expect(checkServer).not.toHaveBeenCalled();
+    await fireEvent.press(link);
     expect(wentTo()).toBe('/preview');
-  });
-
-  it('says when the server did not answer', async () => {
-    mockGetAppEnv.mockReturnValue('staging');
-    jest.mocked(checkServer).mockResolvedValue('unreachable');
-    await renderHome();
-    expect(await screen.findByText('staging · server not reachable')).toBeOnTheScreen();
   });
 });
 

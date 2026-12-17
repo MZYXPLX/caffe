@@ -141,4 +141,6 @@ export type CafePage = {
   /** Where the customer is; null with location off. */
   position: Place | null;
   details: CafeDetails;
+  /** Events at the café this week: one on for checking in opens "Check in" while it is closed (D73). */
+  events?: MapEvent[];
 };

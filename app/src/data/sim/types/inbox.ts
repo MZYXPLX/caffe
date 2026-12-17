@@ -15,7 +15,15 @@ export type SimMessage = {
   bannered: boolean;
 };
 
-export type PushKind = 'punch' | 'reward' | 'expiring' | 'redeemed' | 'undone' | 'community';
+export type PushKind =
+  | 'punch'
+  | 'reward'
+  | 'expiring'
+  | 'redeemed'
+  | 'undone'
+  | 'community'
+  /** A café replied to the customer's review (14.5). */
+  | 'review';
 
 /** A push to one person. The banner shows it to the person being played; S4 lists them all. */
 export type SimPush = {

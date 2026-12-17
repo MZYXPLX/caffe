@@ -13,6 +13,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D3 | Phase 1: per-café punch cards, café ranking from reviews, and a user leaderboard of XP from coffees and challenges, kept separate from punches. | Oct 2026 |
 | D4 | Cafés are onboarded one by one by the Commotion team. | Oct 2026 |
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
+| D74 | An organiser's own visit to their community's event counts on the community board. Owner, through the design session: "Yes, count it". They still earn no event XP there. | 17 Dec 2026 |
 | D72 | The design sheet is the app's default spec for screens, flows, copy and behaviour. Owner: "the design sheet serves as the default app spec". Where it clashes with a rule in `CLAUDE.md`, ask; the design session manages the PM and takes design questions. | 17 Dec 2026 |
 | D71 | The owner accepted the designer's suggestion for all 21 open questions on the sheet, which releases every held board except page 20 (people and cars, later). Owner: "Ill go with your suggestions to get a completed app, then after using it myself ill suggest changes". All of it may change once they have used the app. The answers are in the table below. | 17 Dec 2026 |
 | D70 | Build what is approved now, review the rest later. Every screen is judged against the new sheet; no screen built before it counts as done. Working server code, the data layer and code that fits are kept. The owner, asked which screens are safe: "Which screens do you think are safe enough to build right now ill leave the ones that need review for later", and "Ignore whats already built since the design has changed a lot". The held boards are marked "wait" in `design/BOARDS.md`. | 17 Dec 2026 |
@@ -63,6 +64,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
 | D73 | Check in at an event outside the café's hours | An event the café accepted may run outside its normal hours, as boards 9.4 and 12.6 draw it. People at the event can check in from 30 minutes before the start to the end, even while the café shows as closed. Still open: whether an organiser may propose such a time. Board 13.5 says no, and the app follows 13.5. Proposed by the design session on 17 Dec 2026, which will ask the owner | S5 |
+| D75 | Host café's staff on the community board | Their own visit to an event at their café counts too, as built, and earns no event XP. Not asked yet; the owner decided only about organisers (D74) | S5 |
 | D42 | Production app id | Not chosen. Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging` as placeholders. The production id is permanent once uploaded to Google Play, so choose it (ideally from the owned domain, for example `com.getcommotion`, D1) before the first Play upload | M6 |
 | D25 | Walk times | Walk times on labels and the card come from a routing service; the map layout itself is now D57 | M7 |
 | D26 | Café pricing | Free for the first cohort; no billing in Phase 1 | Pilot |

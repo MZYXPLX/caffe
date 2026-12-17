@@ -13,18 +13,19 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useReduceMotion } from '../lib/useReduceMotion';
-import { colors, radii, screenGutter } from '../theme';
+import { borderWidth, colors, radii, screenGutter } from '../theme';
 import type { Cafe } from '../data/types';
-import { GROUND_SHARE, StreetUnder } from './home/CafeOnStreet';
+import { StreetCanvasLoader } from './map/StreetCanvasLoader';
+import { landingStreet } from './map/streets/landingStreet';
 import { Text } from './ui';
 import { CafeIcon } from './ui/CafeIcon';
 
-// The board draws the scene 290 tall, the café 144 wide with its top 96 down.
-const HEIGHT = 290;
-const HUT = { top: 96, width: 144 };
-/** Where the café's ground is, and the street at the map's scale for a café that size. */
-const GROUND_Y = HUT.top + HUT.width * GROUND_SHARE;
-const STREET_SCALE = (HUT.width / 112) * 1.26;
+// The board draws the scene 390 by 426 from the top of the screen, behind the brand line, with
+// the café 96 wide on a street drawn 1.7 times the map: 163 wide, its top 172 down, and its name
+// ending 158 down. Everything scales with the screen's width.
+const BOARD = { width: 390, height: 426 };
+const HUT = { top: 172, width: 163 };
+const LABEL_BOTTOM = 158;
 
 /** The café rises this far and comes back down, once every FLOAT_MS. */
 export const FLOAT_PX = 8;
@@ -66,24 +67,36 @@ function useFloat() {
   return useAnimatedStyle(() => ({ transform: [{ translateY: floatLift(phase.value) }] }));
 }
 
-export function InviteArt({ cafe }: { cafe: Pick<Cafe, 'id' | 'name' | 'look'> }) {
+/**
+ * `fromTop` is how far below the top of the screen the art's place in the page is: the art reaches
+ * up by that much, so the street runs to the top of the screen behind what is drawn over it.
+ */
+export function InviteArt({
+  cafe,
+  fromTop,
+}: {
+  cafe: Pick<Cafe, 'id' | 'name' | 'look'>;
+  fromTop: number;
+}) {
   const cafeName = cafe.name;
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
   const float = useFloat();
+  const scale = width / BOARD.width;
+  const height = Math.round(BOARD.height * scale);
 
   return (
     <View
-      // Bleeds past the screen's side gutters, as on the canvas.
-      style={[styles.art, { marginHorizontal: -gutter }]}
+      // Bleeds past the screen's side gutters and up to the top of the screen, as on the board.
+      style={[styles.art, { height, marginTop: -fromTop, marginHorizontal: -gutter }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       testID="invite-art"
     >
-      {/* The night street, its empty café ground under the café (board 3.11's street). */}
-      <StreetUnder groundX={width / 2} groundY={GROUND_Y} scale={STREET_SCALE} />
+      {/* The night street of board 6.1, fading into the background at its edges. */}
+      <StreetCanvasLoader scene={landingStreet} width={width} height={height} />
       <Animated.View style={[StyleSheet.absoluteFill, float]} testID="invite-float">
-        <View style={styles.label}>
+        <View style={[styles.label, { bottom: height - LABEL_BOTTOM * scale }]}>
           {/* Pink: the person holds a card here. */}
           <View style={styles.tag}>
             <Text variant="label" weight="semibold" color="onNeon" maxFontSizeMultiplier={1.5}>
@@ -91,8 +104,8 @@ export function InviteArt({ cafe }: { cafe: Pick<Cafe, 'id' | 'name' | 'look'> }
             </Text>
           </View>
         </View>
-        <View style={styles.hut}>
-          <CafeIcon cafe={cafe} tone="pink" focused width={HUT.width} />
+        <View style={[styles.hut, { top: HUT.top * scale }]}>
+          <CafeIcon cafe={cafe} tone="pink" focused width={HUT.width * scale} />
         </View>
       </Animated.View>
     </View>
@@ -101,26 +114,25 @@ export function InviteArt({ cafe }: { cafe: Pick<Cafe, 'id' | 'name' | 'look'> }
 
 const styles = StyleSheet.create({
   art: {
-    height: HEIGHT,
-    marginTop: 8,
     overflow: 'hidden',
+    backgroundColor: colors.bg,
   },
   label: {
     position: 'absolute',
-    top: 64,
     left: 0,
     right: 0,
     alignItems: 'center',
   },
   tag: {
-    paddingVertical: 5,
-    paddingHorizontal: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.pink,
     borderRadius: radii.chip,
     backgroundColor: colors.pink,
   },
   hut: {
     position: 'absolute',
-    top: HUT.top,
     left: 0,
     right: 0,
     alignItems: 'center',
