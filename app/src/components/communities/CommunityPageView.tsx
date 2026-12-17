@@ -265,7 +265,8 @@ function Actions({
             icon={Check}
             label="Joined"
             size="compact"
-            style={half}
+            // The same sides as WhatsApp group, so the two halves come out equal.
+            style={[half, styles.tight]}
             onPress={onSettings}
             accessibilityHint="Opens your settings for this community"
             testID="joined"
