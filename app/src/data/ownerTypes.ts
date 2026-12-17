@@ -17,6 +17,8 @@ export type WeekFigure = { now: number; before: number };
 /** Manage café (14.1), or its first week (14.2) while nobody has been scanned. */
 export type ManageCafe = {
   cafe: MapCafe;
+  /** The owner's staff id: who answers an event request (14.3). */
+  staffId: string;
   /** Every café this person owns, this one included. */
   cafes: OwnedCafe[];
   /** Nobody has been scanned here yet (14.2): no numbers and no chart. */

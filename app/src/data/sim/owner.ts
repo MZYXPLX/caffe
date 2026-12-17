@@ -58,7 +58,13 @@ export type OwnerPart = {
 };
 
 export function seedOwner(start: number): OwnerPart {
-  return { startedAt: new Date(start).toISOString(), looks: {}, reports: [], justAdded: [], seq: 0 };
+  return {
+    startedAt: new Date(start).toISOString(),
+    looks: {},
+    reports: [],
+    justAdded: [],
+    seq: 0,
+  };
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -195,7 +201,9 @@ export function weekNumbers(world: World, cafeId: string, now: number) {
 
 /** The café's look: saved over its first one, or the first. */
 export function lookAt(world: World, cafe: { id: string; look?: CafeLook }): CafeLook {
-  return world.owner.looks[cafe.id]?.look ?? cafe.look ?? { building: BUILDINGS[0], paint: 'bottle' };
+  return (
+    world.owner.looks[cafe.id]?.look ?? cafe.look ?? { building: BUILDINGS[0], paint: 'bottle' }
+  );
 }
 
 /** When the owner may change the look again; null when they may now. */
@@ -411,7 +419,8 @@ function withLook(world: World, cafe: MapCafe): MapCafe {
 export function manageCafeOf(view: View, cafeId: string): ManageCafe | null {
   const { world, now } = view;
   const userId = userOf(world);
-  if (!ownerOf(userId, cafeId)) return null;
+  const owner = ownerOf(userId, cafeId);
+  if (!owner) return null;
   const page: CafePage | null = cafePageOf(view, cafeId);
   const brand = brandOf(cafeId);
   if (!page || !brand) return null;
@@ -421,6 +430,7 @@ export function manageCafeOf(view: View, cafeId: string): ManageCafe | null {
   const numbers = weekNumbers(world, cafeId, now);
   return {
     cafe: withLook(world, page.cafe),
+    staffId: owner.id,
     cafes: ownedCafes(userId),
     firstWeek: inFirstWeek(world, cafeId),
     ...numbers,

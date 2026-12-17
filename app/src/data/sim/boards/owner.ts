@@ -114,10 +114,14 @@ export const OWNER_SECTIONS: BoardSection[] = [
         },
         () => owner(),
       ),
-      board('14.2 Manage café: first week', async () => {
-        await asHina();
-        await groveJustAdded();
-      }, () => owner()),
+      board(
+        '14.2 Manage café: first week',
+        async () => {
+          await asHina();
+          await groveJustAdded();
+        },
+        () => owner(),
+      ),
       (() => {
         let eventId = '';
         return board(
@@ -140,7 +144,8 @@ export const OWNER_SECTIONS: BoardSection[] = [
       board('14.5 Reply to a review', asHina, () =>
         owner('/reviews/[reviewId]/reply', {
           reviewId: USMAN,
-          draft: 'Thank you, Usman. There is free parking behind the plaza after 5, next to the bank.',
+          draft:
+            'Thank you, Usman. There is free parking behind the plaza after 5, next to the bank.',
         }),
       ),
       board('14.6 Report a review', asHina, () =>

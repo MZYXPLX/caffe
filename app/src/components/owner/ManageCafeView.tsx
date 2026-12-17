@@ -3,24 +3,26 @@
 // Commotion team changes. Until the first scan there are no numbers and no chart: a card says
 // what will show and offers to set up the counter phone.
 import type { LucideIcon } from 'lucide-react-native';
-import {
-  Calendar,
-  ChevronRight,
-  Coffee,
-  PaintRoller,
-  Star,
-  Users,
-} from 'lucide-react-native';
+import { Calendar, ChevronRight, Coffee, PaintRoller, Star, Users } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { ManageCafe, WeekFigure } from '../../data';
-import { cafeIconHeight } from '../../lib/cafeIcon';
+import { cafeIconHeight, BUILDING_NAME } from '../../lib/cafeIcon';
 import { hutTone } from '../../lib/map/cafes';
 import { borderWidth, colors, PAINT_NAME, radii, space, tapTarget } from '../../theme';
-import { BUILDING_NAME } from '../../lib/cafeIcon';
 import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { sheetMap } from '../map/streets/sheetMap';
-import { Body, Button, Card, CafeIcon, FilterChip, Heading, Icon, PressableScale, Text } from '../ui';
+import {
+  Body,
+  Button,
+  Card,
+  CafeIcon,
+  FilterChip,
+  Heading,
+  Icon,
+  PressableScale,
+  Text,
+} from '../ui';
 import { changeLine, dayLine, OwnerBar, OwnerPage, rangeLine, ratingText, shortDay } from './parts';
 
 /** Board 14.1 draws the street 390 by 240, the café standing at the middle. */
@@ -111,9 +113,7 @@ const BAR_MAX = 68;
 
 function VisitsByDay({ days }: { days: ManageCafe['days'] }) {
   const most = Math.max(1, ...days.map((d) => d.visits));
-  const spoken = days
-    .map((d) => `${dayLine(new Date(d.day))}: ${d.visits}`)
-    .join(', ');
+  const spoken = days.map((d) => `${dayLine(new Date(d.day))}: ${d.visits}`).join(', ');
   return (
     <Card bordered padding="compact" style={styles.chart} testID="owner-chart">
       <Text variant="small" weight="semibold">
