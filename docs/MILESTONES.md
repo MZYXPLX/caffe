@@ -34,7 +34,7 @@ S1 and S2 (and M4) were built and merged on 15 Dec 2026 in the old design; S3 an
 
 Board numbers are in `design/BOARDS.md`. N1 is finished and merged first; N2 to N10 can run side by side. Every step is checked against its boards and notes, at 360px wide and at the largest text.
 
-- [ ] **N0 Records**: the approved design in the repo (decisions, rules, spec, boards), the old canvas in `archive/`.
+- [x] **N0 Records** (done 17 Dec 2026): the approved design in the repo (decisions, rules, spec, boards), the old canvas in `archive/`.
   *Exit: nothing a worker reads still describes the old look.*
 - [ ] **N1 Shared parts and café icons**: new colour tokens; boards 3.1 to 3.11; the eight café icons in six paints (4.1, 4.2).
   *Exit: the gallery matches the boards, and no lime or hut is left in the app.*
