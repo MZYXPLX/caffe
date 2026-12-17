@@ -20,6 +20,7 @@ import {
   blockEnds,
   counterCopy,
   getCounterConfig,
+  parseCafeLook,
   saveCounterConfig,
   type CounterConfig,
 } from '../src/lib/counter';
@@ -334,6 +335,21 @@ describe('counter screen', () => {
     expect(screen.getByLabelText('Hina, owner')).toBeOnTheScreen();
     const row = StyleSheet.flatten(screen.getByTestId(`counter-name-${BILAL}`).props.style);
     expect(row.minHeight).toBeGreaterThanOrEqual(56);
+    // The café's own building sits beside the headline (15.6).
+    expect(
+      screen.getByTestId('counter-cafe-icon', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+  });
+
+  it("reads the café's look from the name list, and nothing it does not know", () => {
+    expect(parseCafeLook({ building: 'kiosk', paint: 'denim' })).toEqual({
+      building: 'kiosk',
+      paint: 'denim',
+    });
+    expect(parseCafeLook({ building: 'castle', paint: 'denim' })).toBeNull();
+    expect(parseCafeLook({ building: 'kiosk', paint: 'purple' })).toBeNull();
+    expect(parseCafeLook(null)).toBeNull();
+    expect(parseCafeLook('kiosk')).toBeNull();
   });
 
   it('refuses a wrong PIN, then opens a shift and ends it', async () => {
