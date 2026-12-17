@@ -19,19 +19,17 @@ Several workers at once after N1 (D69). Order of work and board numbers: `MILEST
 | Step | Branch | State |
 |---|---|---|
 | N0 records | `design-lit-block` ([PR #24](https://github.com/MZYXPLX/caffe/pull/24)) | merged 17 Dec 2026 |
-| N1 shared parts, tools, native packages | `n1-shared-parts` ([PR #27](https://github.com/MZYXPLX/caffe/pull/27)), `n1-tools` ([PR #34](https://github.com/MZYXPLX/caffe/pull/34)) | merged 17 Dec 2026. `n1-native` ([PR #40](https://github.com/MZYXPLX/caffe/pull/40)) is checked and merges once its Android build passes in CI: photo picker, notifications on the phone, network state |
-| N2 Explore map | `n2-map` ([PR #32](https://github.com/MZYXPLX/caffe/pull/32)), `n2-fixes` ([PR #36](https://github.com/MZYXPLX/caffe/pull/36)) | merged 17 Dec 2026, with every design fix. Speed still to be seen on a phone |
+| N1 shared parts, tools, native packages | `n1-shared-parts`, `n1-tools`, `n1-native` (PRs [#27](https://github.com/MZYXPLX/caffe/pull/27), [#34](https://github.com/MZYXPLX/caffe/pull/34), [#40](https://github.com/MZYXPLX/caffe/pull/40)) | merged 17 Dec 2026 |
+| N2 Explore map | `n2-map`, `n2-fixes`, `n2-closed` (PRs [#32](https://github.com/MZYXPLX/caffe/pull/32), [#36](https://github.com/MZYXPLX/caffe/pull/36), [#42](https://github.com/MZYXPLX/caffe/pull/42)) | merged 17 Dec 2026, with every design fix. Speed still to be seen on a phone |
 | N3 Café | `n3-cafe` ([PR #33](https://github.com/MZYXPLX/caffe/pull/33)), `n3-fixes` ([PR #38](https://github.com/MZYXPLX/caffe/pull/38)) | merged 17 Dec 2026, with every design fix |
 | N4 Check in and wallet | `n4-wallet` ([PR #31](https://github.com/MZYXPLX/caffe/pull/31)), `n4-fixes` ([PR #37](https://github.com/MZYXPLX/caffe/pull/37)) | merged 17 Dec 2026, with every design fix. Left: 9.4, which needs N7's events part. Its session `local_9514a4d1-f793-42cc-8b6f-76f351f8fabe` has finished |
-| N7, N6a, N5 | `n7-world` then `n7-communities`, `n6a-home`, `n5-counter` | next, in this order. Not started: the app starts no more than five linked sessions by itself, so cards wait for the owner's word |
+| N7, N6a, N5 | `n7-world` then `n7-communities`, `n6a-home`, `n5-counter` | next, N7 first. Not started: the app does not let the PM session start others while the owner is on Remote Control, so the owner has to start them. Nothing else is running |
 | N8, N9a, N9b, N6b, N10 | named after the step | after those, in this order |
 | N11 join it up | `n11-join` | last |
 
 States: next, prompted, in review, accepted, merged, rejected.
 
 **All work pauses at 7 pm on 17 Dec 2026** (owner). After that nothing starts or merges until the owner says to carry on.
-
-**Design fixes still open:** a closed café (8.3) still shows its star and small lights; closed should be dark. Polish, for later.
 
 ## Next
 
