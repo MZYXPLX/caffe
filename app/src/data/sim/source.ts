@@ -29,6 +29,7 @@ import {
   type View,
 } from './read';
 import { simCommunities } from './communitySource';
+import { simOwner, withSavedLooks } from './ownerSource';
 import { simReviews } from './reviewSource';
 import { passPayload } from './rules/loyalty';
 import { currentWorld, loadWorld, updateWorld, watchWorld } from './store';
@@ -41,7 +42,8 @@ const PARTS: Record<Topic, PartName[]> = {
   cards: ['loyalty'],
   location: ['place'],
   clock: ['clock'],
-  events: ['catalogue', 'communities'],
+  // A café's saved look (14.8) is in the owner part: the map and lists read it again.
+  events: ['catalogue', 'communities', 'owner'],
   inbox: ['inbox'],
   reviews: ['reviews'],
 };
@@ -96,7 +98,7 @@ function later(run: () => void, ms = COUNTER_DELAY_MS): () => void {
   return () => clearTimeout(timer);
 }
 
-export const simSource: DataSource = {
+export const simSource: DataSource = withSavedLooks({
   counterInvite: async (id) => counterInviteOf(await loadWorld(), id),
   home: async () => homeOf(await viewNow()),
   explore: async () => exploreOf(await viewNow()),
@@ -193,9 +195,10 @@ export const simSource: DataSource = {
 
   reviews: simReviews,
   communities: simCommunities,
+  owner: simOwner,
 
   now: () => {
     const world = currentWorld();
     return new Date(world ? worldNow(world) : Date.now());
   },
-};
+});
