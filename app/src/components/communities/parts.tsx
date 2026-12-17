@@ -3,7 +3,15 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
@@ -164,6 +172,7 @@ export function AskSheet({
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.dim}>
@@ -174,15 +183,21 @@ export function AskSheet({
           testID={testID ? `${testID}-outside` : undefined}
         />
         <View
-          style={[styles.sheet, { marginBottom: insets.bottom + space[4] }]}
+          style={[
+            styles.sheet,
+            { marginBottom: insets.bottom + space[4], maxHeight: height - insets.top - space[8] },
+          ]}
           accessibilityViewIsModal
           testID={testID}
         >
-          <View style={styles.handle} />
-          <Heading level="cafeName" accessibilityRole="header">
-            {title}
-          </Heading>
-          {children}
+          {/* Scrolls when large text makes it taller than the screen. */}
+          <ScrollView contentContainerStyle={styles.sheetContent} bounces={false}>
+            <View style={styles.handle} />
+            <Heading level="cafeName" accessibilityRole="header">
+              {title}
+            </Heading>
+            {children}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -253,11 +268,14 @@ const styles = StyleSheet.create({
   },
   sheet: {
     marginHorizontal: space[4],
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  sheetContent: {
     padding: space[5],
     paddingTop: space[3],
     gap: space[4],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
   },
   handle: {
     alignSelf: 'center',

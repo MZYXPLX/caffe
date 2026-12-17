@@ -237,6 +237,7 @@ function Actions({
       variant="secondary"
       icon={MessageCircle}
       label="WhatsApp group"
+      size="compact"
       style={me.kind === 'member' ? styles.flex : undefined}
       onPress={() => onWhatsApp(community.whatsapp!)}
       testID="whatsapp"
@@ -251,6 +252,7 @@ function Actions({
             variant="secondary"
             icon={Check}
             label="Joined"
+            size="compact"
             style={styles.flex}
             onPress={onSettings}
             accessibilityHint="Opens your settings for this community"
@@ -266,12 +268,20 @@ function Actions({
   return (
     <View style={styles.actions}>
       <View style={styles.pair}>
-        <Button label="Join" style={styles.flex} disabled={busy} onPress={onJoin} testID="join" />
+        <Button
+          label="Join"
+          size="compact"
+          style={styles.flex}
+          disabled={busy}
+          onPress={onJoin}
+          testID="join"
+        />
         {me.kind === 'follower' ? (
           <Button
             variant="secondary"
             icon={Check}
             label="Following"
+            size="compact"
             style={styles.flex}
             onPress={onSettings}
             accessibilityHint="Opens your settings for this community"
@@ -281,6 +291,7 @@ function Actions({
           <Button
             variant="secondary"
             label="Follow"
+            size="compact"
             style={styles.flex}
             disabled={busy}
             onPress={onFollow}

@@ -2,7 +2,7 @@
 // or Request to join asks once whether to show the customer's name (12.14).
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { EventPageView } from '../../../../components/communities/EventPageView';
 import { AskSheet, PageMessage } from '../../../../components/communities/parts';
@@ -17,6 +17,8 @@ export default function EventScreen() {
   const { id, ask: asked } = useLocalSearchParams<{ id: string; ask?: 'going' | 'request' }>();
   const loaded = useEventPage(id);
   const [busy, setBusy] = useState(false);
+  // Two equal buttons side by side; stacked once large text would squeeze them.
+  const stacked = useWindowDimensions().fontScale > 1.3;
   const [ask, setAsk] = useState<'going' | 'request' | null>(asked ?? null);
   const page = loaded.status === 'ready' ? loaded.data : null;
 
@@ -101,18 +103,18 @@ export default function EventScreen() {
             ? `You asked to join ${page.title}. People on the event page can see who is coming, if you want them to.`
             : `You are going to ${page.title}. People on the event page can see who is coming, if you want them to.`}
         </Body>
-        <View style={styles.pair}>
+        <View style={stacked ? styles.stack : styles.pair}>
           <Button
             variant="secondary"
             label="Show my name"
-            style={styles.flex}
+            style={stacked ? undefined : styles.flex}
             onPress={() => answer(true)}
             testID="name-show"
           />
           <Button
             variant="secondary"
             label="Keep it hidden"
-            style={styles.flex}
+            style={stacked ? undefined : styles.flex}
             onPress={() => answer(false)}
             testID="name-hide"
           />
@@ -128,6 +130,9 @@ export default function EventScreen() {
 const styles = StyleSheet.create({
   pair: {
     flexDirection: 'row',
+    gap: space[3],
+  },
+  stack: {
     gap: space[3],
   },
   flex: {

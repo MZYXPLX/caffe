@@ -28,7 +28,9 @@ export function EventScene({
   closed?: boolean;
   width: number;
 }) {
-  const scale = width / BOARD.width;
+  // Drawn wider than the card so the streets reach both edges around the café.
+  const drawn = width * 1.5;
+  const scale = drawn / BOARD.width;
   const iconHeight = cafeIconHeight(ICON);
   const iconTop = HEIGHT - iconHeight - 6;
   const iconLeft = (width - ICON) / 2;
@@ -50,7 +52,7 @@ export function EventScene({
           top: iconTop + iconHeight * 0.75 - BOARD.ground.y * scale,
         }}
       >
-        <StreetCanvasLoader scene={sheetMap} width={width} height={BOARD.height * scale} />
+        <StreetCanvasLoader scene={sheetMap} width={drawn} height={BOARD.height * scale} />
       </View>
       <CafeIcon
         cafe={cafe}
