@@ -11,6 +11,7 @@ import { clock } from '../../lib/dates';
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { EventButton } from '../ui/EventButton';
 import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Sparkle, Text } from '../ui';
+import { useLargeText } from '../ui/textScale';
 import { EventScene } from './EventScene';
 import { buttonLook, placesLine, whenLine } from './format';
 import { LinkLine, ScreenTop } from './parts';
@@ -141,6 +142,7 @@ function InfoRow({
 }
 
 function WhoIsGoing({ page, onShowName }: { page: EventPage; onShowName: () => void }) {
+  const large = useLargeText();
   const others = page.hiddenGoing;
   const line = page.shown.length
     ? others > 0
@@ -157,7 +159,8 @@ function WhoIsGoing({ page, onShowName }: { page: EventPage; onShowName: () => v
       >
         {page.shown.slice(0, 5).map((p, i) => (
           <View key={p.id} style={[styles.face, i > 0 ? styles.faceOverlap : null]}>
-            <Text variant="label" weight="semibold">
+            {/* Initials stay the size that fits their circle; the names are read out in full. */}
+            <Text variant="label" weight="semibold" maxFontSizeMultiplier={1}>
               {p.initials}
             </Text>
           </View>
@@ -170,8 +173,8 @@ function WhoIsGoing({ page, onShowName }: { page: EventPage; onShowName: () => v
           {line}
         </Text>
       </View>
-      <View style={styles.nameRow}>
-        <Text variant="label" color="textMuted" style={styles.flex}>
+      <View style={large ? styles.nameStack : styles.nameRow}>
+        <Text variant="label" color="textMuted" style={large ? null : styles.flex}>
           Only people who chose to show their name appear here.
         </Text>
         {page.signedIn && !page.myNameShown ? (
@@ -381,6 +384,9 @@ const styles = StyleSheet.create({
   },
   facesLine: {
     marginLeft: space[3],
+  },
+  nameStack: {
+    alignItems: 'flex-start',
   },
   nameRow: {
     flexDirection: 'row',

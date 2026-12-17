@@ -10,6 +10,7 @@ import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
 import { CafeIcon } from '../ui/CafeIcon';
+import { useLargeText } from '../ui/textScale';
 import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Text } from '../ui';
 import { whenLine } from './format';
 import { LinkLine, PhotoStrip, ScreenTop, SectionTitle } from './parts';
@@ -41,6 +42,9 @@ export function CommunityPageView({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
+  // With large text, side-by-side parts go under each other so no word is squeezed.
+  const large = useLargeText();
+  const pair = large ? styles.stack : styles.pair;
   const { community, me } = page;
   const hosted = `Hosted by ${andList(page.organisers.map((o) => o.name))} · ${page.members} members`;
 
@@ -87,7 +91,7 @@ export function CommunityPageView({
         {me.organiser ? (
           <View style={styles.tools} testID="organiser-tools">
             <Button label="Propose an event" onPress={() => act.onOrganiser('propose')} />
-            <View style={styles.pair}>
+            <View style={pair}>
               <Button
                 variant="secondary"
                 label="Edit page"
@@ -180,12 +184,17 @@ export function CommunityPageView({
                   key={p.id}
                   accessible
                   accessibilityLabel={`${dayMonth(new Date(p.startsAt))}, ${p.cafe.name}, ${p.attended} attended`}
-                  style={[styles.pastRow, i > 0 ? styles.divider : null]}
+                  style={[large ? styles.pastStack : styles.pastRow, i > 0 ? styles.divider : null]}
                 >
-                  <Text variant="small" color="textMuted" tabular style={styles.date}>
+                  <Text
+                    variant="small"
+                    color="textMuted"
+                    tabular
+                    style={large ? null : styles.date}
+                  >
                     {dayMonth(new Date(p.startsAt))}
                   </Text>
-                  <Text variant="small" style={styles.flex}>
+                  <Text variant="small" style={large ? null : styles.flex}>
                     {p.cafe.name}
                   </Text>
                   <Text variant="small" tabular>{`${p.attended} attended`}</Text>
@@ -232,13 +241,16 @@ function Actions({
   onWhatsApp,
 }: { page: CommunityPage; busy: boolean } & CommunityPageActions) {
   const { me, community } = page;
+  const large = useLargeText();
+  const pair = large ? styles.stack : styles.pair;
+  const half = large ? undefined : styles.flex;
   const whatsapp = community.whatsapp ? (
     <Button
       variant="secondary"
       icon={MessageCircle}
       label="WhatsApp group"
       size="compact"
-      style={me.kind === 'member' ? [styles.flex, styles.tight] : styles.tight}
+      style={me.kind === 'member' ? [half, styles.tight] : styles.tight}
       onPress={() => onWhatsApp(community.whatsapp!)}
       testID="whatsapp"
     />
@@ -247,13 +259,13 @@ function Actions({
   if (me.kind === 'member') {
     return (
       <View style={styles.actions}>
-        <View style={styles.pair}>
+        <View style={pair}>
           <Button
             variant="secondary"
             icon={Check}
             label="Joined"
             size="compact"
-            style={styles.flex}
+            style={half}
             onPress={onSettings}
             accessibilityHint="Opens your settings for this community"
             testID="joined"
@@ -267,11 +279,11 @@ function Actions({
 
   return (
     <View style={styles.actions}>
-      <View style={styles.pair}>
+      <View style={pair}>
         <Button
           label="Join"
           size="compact"
-          style={styles.flex}
+          style={half}
           disabled={busy}
           onPress={onJoin}
           testID="join"
@@ -282,7 +294,7 @@ function Actions({
             icon={Check}
             label="Following"
             size="compact"
-            style={styles.flex}
+            style={half}
             onPress={onSettings}
             accessibilityHint="Opens your settings for this community"
             testID="following"
@@ -292,7 +304,7 @@ function Actions({
             variant="secondary"
             label="Follow"
             size="compact"
-            style={styles.flex}
+            style={half}
             disabled={busy}
             onPress={onFollow}
             testID="follow"
@@ -443,9 +455,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: space[3],
   },
-  // Half-width buttons with an icon: 12 at the sides keeps "WhatsApp group" on one line.
+  stack: {
+    gap: space[3],
+  },
+  // Half-width buttons with an icon: 8 at the sides and 4 by the icon keep "WhatsApp group"
+  // on one line at 360 and up.
   tight: {
-    paddingHorizontal: space[3],
+    paddingHorizontal: space[2],
+    gap: space[1],
+  },
+  pastStack: {
+    paddingVertical: space[3],
+    gap: space[1],
   },
   alerts: {
     minHeight: tapTarget.regular,
