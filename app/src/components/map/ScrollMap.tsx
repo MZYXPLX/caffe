@@ -496,7 +496,8 @@ const Row = memo(function Row({
   const inFocus = useAnimatedStyle(() => ({ opacity: lit.value[index] ?? 0 }));
   const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - (lit.value[index] ?? 0) }));
 
-  const tone = colors[TONE[row.tone]];
+  // A closed café's ring is grey, like its label (8.3).
+  const tone = colors[row.closed ? 'textMuted' : TONE[row.tone]];
 
   return (
     <>
