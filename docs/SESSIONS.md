@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 17 Dec 2026 · Claude Code · worker (N1, native packages)
+Changed: Branch `n1-native`. Added `expo-image-picker` (photo library only, no microphone, storage permissions blocked on Android), `expo-notifications` (shown on the phone only: `enableRemoteNotifications: false`, so no push entitlement) and `expo-network` (no plugin; it adds the network state permission). No `expo-clipboard`: no board copies text. Permission texts say Commotion; the image picker's camera text matches the scanner's. Jest stand-ins for all three and `__tests__/app-config.test.ts`. No screens. Android prebuild runs clean locally; 1,021 Jest tests pass.
+Decided: Nothing new.
+Next: The PM reviews the pull request. The next native build carries these; not checked on a phone.
+
 ## 17 Dec 2026 · Claude Code · worker (N1, shared parts)
 Changed: Branch `n1-shared-parts`, PR #27 (A to C, merged), then `n1-tools` (D and E). A: tokens to boards 2.1 to 2.3 (white for cafés and ratings, cyan for XP, no lime, six building paints, type and weights). B: café icons, eight buildings in six paints ported from `design/source/cafes.js` into `src/lib/cafeIcon/`, drawn by `CafeIcon` (SVG) and on the map by cached Skia pictures; the glass hut is gone; every invented café has its look. C: every part on board 3.1 plus 3.3, 3.7, 3.10 and 3.11 in `src/components/ui` and `src/components/map`, all on `/gallery`. D: `scripts/shoot-boards.mjs` (Chrome over DevTools, no new package) and `/preview?board=5.1&text=2`. E: boards, data types, sim types, reads, seed, invented data and the gallery split into one file per page group, boards labelled by their new numbers. Lint, typecheck and 961 Jest tests pass. Gallery pictures at 390, 360 and 360 with 200% text are in the PM notes folder, `shots/n1`.
 Decided: Nothing new. Where the boards and `CLAUDE.md` differ, the boards won on looks; listed in the pull request (the Open chip, old to new board numbers).

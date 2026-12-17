@@ -174,6 +174,61 @@ jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
 }));
 
+// Photos are native. By default the customer closes the photo library without choosing one; a
+// test chooses a photo by changing the mock.
+jest.mock('expo-image-picker', () => ({
+  __esModule: true,
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+  getMediaLibraryPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
+  requestMediaLibraryPermissionsAsync: jest.fn(async () => ({
+    status: 'granted',
+    granted: true,
+    canAskAgain: true,
+  })),
+}));
+
+// Notifications are native, and shown on the phone only: no push service. By default nobody has
+// been asked yet (18.3); scheduling returns an id and shows nothing.
+jest.mock('expo-notifications', () => {
+  let next = 0;
+  const subscription = () => ({ remove: jest.fn() });
+  return {
+    __esModule: true,
+    getPermissionsAsync: jest.fn(async () => ({
+      status: 'undetermined',
+      granted: false,
+      canAskAgain: true,
+    })),
+    requestPermissionsAsync: jest.fn(async () => ({
+      status: 'granted',
+      granted: true,
+      canAskAgain: true,
+    })),
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    scheduleNotificationAsync: jest.fn(async () => `notification-${(next += 1)}`),
+    cancelScheduledNotificationAsync: jest.fn(async () => {}),
+    cancelAllScheduledNotificationsAsync: jest.fn(async () => {}),
+    dismissAllNotificationsAsync: jest.fn(async () => {}),
+    addNotificationReceivedListener: jest.fn(subscription),
+    addNotificationResponseReceivedListener: jest.fn(subscription),
+    AndroidImportance: { DEFAULT: 3, HIGH: 4 },
+  };
+});
+
+// The network is native. By default the phone is online; a test goes offline (18.x) by changing
+// the mock.
+jest.mock('expo-network', () => {
+  const online = { type: 'WIFI', isConnected: true, isInternetReachable: true };
+  return {
+    __esModule: true,
+    useNetworkState: jest.fn(() => online),
+    getNetworkStateAsync: jest.fn(async () => online),
+    addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
+    NetworkStateType: { NONE: 'NONE', UNKNOWN: 'UNKNOWN', CELLULAR: 'CELLULAR', WIFI: 'WIFI' },
+  };
+});
+
 // Under Jest, Worklets runs its web version, which has no UI runtime for Gesture Handler to bind
 // to. The bindings only matter on a phone.
 jest.mock(

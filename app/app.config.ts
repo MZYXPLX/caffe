@@ -37,6 +37,8 @@ const EAS_PROJECT_ID = 'fedb606a-eb6a-480b-a343-263047b62a05';
 // Same value as `bg` in src/theme/colors.ts. Native config cannot import the theme module.
 const BG = '#090C10';
 
+const CAMERA_TEXT = 'Commotion uses the camera to scan check-in codes in staff mode.';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: NAMES[appEnv],
@@ -61,9 +63,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    // expo-brightness asks for this to change the phone's own brightness setting. The app only
-    // brightens its own window while a code shows, which needs no permission.
-    blockedPermissions: ['android.permission.WRITE_SETTINGS'],
+    blockedPermissions: [
+      // expo-brightness asks for this to change the phone's own brightness setting. The app only
+      // brightens its own window while a code shows, which needs no permission.
+      'android.permission.WRITE_SETTINGS',
+      // expo-image-picker asks for storage. Android's photo picker hands over the chosen photo
+      // without it, so the app never reads the phone's files.
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+    ],
   },
   web: {
     favicon: './assets/favicon.png',
@@ -87,7 +98,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-camera',
       {
-        cameraPermission: 'Commotion uses the camera to scan check-in codes in staff mode.',
+        cameraPermission: CAMERA_TEXT,
         microphonePermission: false,
         recordAudioAndroid: false,
       },
@@ -114,6 +125,25 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         isIosBackgroundLocationEnabled: false,
         isAndroidBackgroundLocationEnabled: false,
         isAndroidForegroundServiceEnabled: false,
+      },
+    ],
+    // A profile photo (7.x) and a community's photos (13.2), picked from the photo library. The
+    // camera text matches expo-camera's, as both set the same iOS key; no microphone.
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'Commotion uses your photos when you choose a profile photo or add photos to a community.',
+        cameraPermission: CAMERA_TEXT,
+        microphonePermission: false,
+      },
+    ],
+    // Notifications shown on the phone itself and the permission question (18.3). No push
+    // service yet: without remote notifications iOS gets no push entitlement.
+    [
+      'expo-notifications',
+      {
+        enableRemoteNotifications: false,
       },
     ],
   ],
