@@ -1,6 +1,7 @@
 // What the café owner's screens share (page 14): the top bar, the page around the content with
 // its action at the bottom, the message for loading or a café that is not yours, a review's head,
 // a list of reasons to pick one from, and how the numbers and dates are written.
+import { Redirect, usePathname } from 'expo-router';
 import { ChevronLeft, Star, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import {
@@ -25,6 +26,7 @@ import {
   tapTarget,
   typeScale,
 } from '../../theme';
+import { signInHref } from '../SignInGate';
 import { BlockTop } from '../map/BlockTop';
 import { Body, Icon, Text } from '../ui';
 
@@ -136,6 +138,12 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
   );
 }
 
+/** Signed out: sign in, then back to this same owner page. */
+export function OwnerSignIn() {
+  const pathname = usePathname();
+  return <Redirect href={signInHref(pathname, 'plain')} />;
+}
+
 /** Loading, could not load, or not yours: a way back and one line. */
 export function OwnerMessage({
   status,
@@ -192,7 +200,7 @@ export function ReviewHead({
         </Text>
       </View>
       <View style={styles.flex}>
-        <Text variant="small" weight="semibold" numberOfLines={1}>
+        <Text variant="small" weight="semibold">
           {name}
         </Text>
         <Text variant="label" color="textMuted">

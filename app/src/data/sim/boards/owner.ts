@@ -80,9 +80,11 @@ async function hiraReported() {
 /** Grove was just added: no history, nobody scanned, so its first week shows (14.2). */
 async function groveJustAdded() {
   await loadWorld();
-  updateWorld(({ owner, catalogue }) => ({
+  updateWorld(({ owner, catalogue, reviews }) => ({
     owner: { ...owner, justAdded: [...owner.justAdded, GROVE] },
     catalogue: { ...catalogue, newCafes: [...catalogue.newCafes, GROVE] },
+    // Just added, so nobody has reviewed it yet.
+    reviews: { ...reviews, reviews: reviews.reviews.filter((r) => r.cafeId !== GROVE) },
   }));
 }
 

@@ -17,7 +17,17 @@ import {
   requestWhen,
 } from '../../lib/staffEvents';
 import { borderWidth, colors, radii, space } from '../../theme';
-import { Body, Button, Card, CommunityMark, Heading, InnerBox, PressableScale, Text } from '../ui';
+import {
+  Body,
+  Button,
+  Card,
+  CommunityMark,
+  Heading,
+  InnerBox,
+  PressableScale,
+  Text,
+  useLargeText,
+} from '../ui';
 import { OwnerBar, OwnerPage, ownerStyles, PickOne } from './parts';
 
 const PERKS: { key: EventPerk; label: string }[] = [
@@ -53,6 +63,8 @@ export function EventRequestView({
   onDecline,
 }: EventRequestViewProps) {
   const [perk, setPerk] = useState<EventPerk>('double_punch');
+  // Large text: None and Double punch go one above the other.
+  const large = useLargeText();
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState<Reason>(DECLINE_REASONS[0]);
 
@@ -170,7 +182,10 @@ export function EventRequestView({
           <Text variant="small" weight="semibold">
             Event perk for attendees (optional)
           </Text>
-          <View style={styles.perks} accessibilityRole="radiogroup">
+          <View
+            style={[styles.perks, large ? styles.stacked : null]}
+            accessibilityRole="radiogroup"
+          >
             {PERKS.map(({ key, label }) => {
               const on = key === perk;
               const tone = key === 'double_punch' ? 'pink' : 'text';
@@ -235,8 +250,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: space[3],
   },
+  stacked: {
+    flexDirection: 'column',
+  },
   perk: {
     flex: 1,
+    paddingHorizontal: space[3],
     minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',

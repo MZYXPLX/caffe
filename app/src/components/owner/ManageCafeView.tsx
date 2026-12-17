@@ -22,6 +22,7 @@ import {
   Icon,
   PressableScale,
   Text,
+  useLargeText,
 } from '../ui';
 import { changeLine, dayLine, OwnerBar, OwnerPage, rangeLine, ratingText, shortDay } from './parts';
 
@@ -116,6 +117,8 @@ const BAR_MAX = 68;
 
 function VisitsByDay({ days }: { days: ManageCafe['days'] }) {
   const most = Math.max(1, ...days.map((d) => d.visits));
+  // Large text: one letter a day, so the seven labels keep apart.
+  const large = useLargeText();
   const spoken = days.map((d) => `${dayLine(new Date(d.day))}: ${d.visits}`).join(', ');
   return (
     <Card bordered padding="compact" style={styles.chart} testID="owner-chart">
@@ -132,7 +135,7 @@ function VisitsByDay({ days }: { days: ManageCafe['days'] }) {
               style={[styles.bar, { height: Math.max(2, Math.round((d.visits / most) * BAR_MAX)) }]}
             />
             <Text variant="label" color="textMuted">
-              {shortDay(new Date(d.day))}
+              {large ? shortDay(new Date(d.day)).charAt(0) : shortDay(new Date(d.day))}
             </Text>
           </View>
         ))}

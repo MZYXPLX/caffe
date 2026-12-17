@@ -1,11 +1,11 @@
 // Icon and colour (14.8), then saved (14.9). Picking changes the picture at once; nothing changes
 // for others until Save. Closing without saving keeps the old look. `saved=1` opens the second
 // (the board preview, after a save).
-import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { CafeLookView } from '../../../components/owner/CafeLookView';
-import { OwnerMessage } from '../../../components/owner/parts';
+import { OwnerMessage, OwnerSignIn } from '../../../components/owner/parts';
 import { ownerData, useCafeLook } from '../../../data';
 import type { CafeLook } from '../../../lib/cafeIcon';
 import { useAuth } from '../../../lib/auth';
@@ -32,7 +32,7 @@ export default function CafeLookScreen() {
       ? router.back()
       : router.replace({ pathname: '/owner/[cafeId]', params: { cafeId } } as unknown as Href);
 
-  if (auth.status === 'signedOut') return <Redirect href={'/sign-in' as Href} />;
+  if (auth.status === 'signedOut') return <OwnerSignIn />;
 
   const view = loaded.status === 'ready' ? loaded.data : null;
   if (!view || !cafeId) {

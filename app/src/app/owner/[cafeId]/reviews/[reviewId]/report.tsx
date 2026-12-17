@@ -1,13 +1,13 @@
 // Report a review as the café's owner (14.6), then Report sent (14.7). `sent=1` opens the second
 // (the board preview). Back to reviews goes to 14.4.
-import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import {
   OwnerReportSentView,
   OwnerReportView,
 } from '../../../../../components/owner/OwnerReportViews';
-import { OwnerMessage } from '../../../../../components/owner/parts';
+import { OwnerMessage, OwnerSignIn } from '../../../../../components/owner/parts';
 import { ownerData, useOwnerReview, type OwnerReportReason } from '../../../../../data';
 import { useAuth } from '../../../../../lib/auth';
 import { haptics } from '../../../../../lib/haptics';
@@ -34,7 +34,7 @@ export default function OwnerReportScreen() {
           params: { cafeId },
         } as unknown as Href);
 
-  if (auth.status === 'signedOut') return <Redirect href={'/sign-in' as Href} />;
+  if (auth.status === 'signedOut') return <OwnerSignIn />;
   if (done) return <OwnerReportSentView onBack={back} />;
 
   const review = loaded.status === 'ready' ? loaded.data : null;

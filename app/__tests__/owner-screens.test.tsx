@@ -14,7 +14,8 @@ import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 // Signed in as whoever the board puts on the phone; the screens read the world for the rest.
-jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: 'signedIn' }) }));
+let mockAuth = 'signedIn';
+jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: mockAuth }) }));
 const mockRouter = {
   navigate: jest.fn(),
   push: jest.fn(),
@@ -26,8 +27,13 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
-  Redirect: () => null,
+  usePathname: () => '/owner/grove-coffee/reviews',
+  Redirect: ({ href }: { href: string }) => {
+    mockRedirects.push(href);
+    return null;
+  },
 }));
+const mockRedirects: string[] = [];
 jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -35,6 +41,8 @@ jest.mock(
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockAuth = 'signedIn';
+  mockRedirects.length = 0;
   jest.mocked(getAppEnv).mockReturnValue('dev');
 });
 
@@ -82,6 +90,7 @@ describe('14.1 and 14.2 Manage café', () => {
     expect(screen.queryByTestId('owner-chart')).toBeNull();
     expect(screen.queryByText('Last 7 days')).toBeNull();
     expect(screen.getByText('No requests waiting')).toBeOnTheScreen();
+    expect(screen.getByText('New · ranked from 5 reviews')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('owner-counter'));
     expect(mockRouter.push).toHaveBeenCalledWith('/counter-setup');
   });
@@ -202,5 +211,17 @@ describe('14.8 and 14.9 Icon and colour', () => {
     await act(async () => {});
     expect(screen.getByTestId('look-save')).toBeDisabled();
     expect(screen.getByTestId('look-rule')).toHaveTextContent(/You can change it again on/);
+  });
+});
+
+describe('signed out', () => {
+  test('an owner page asks to sign in, then comes back to the same page', async () => {
+    mockAuth = 'signedOut';
+    mockParams = { cafeId: 'grove-coffee' };
+    render(<OwnerReviewsScreen />);
+    await act(async () => {});
+    expect(mockRedirects).toEqual([
+      `/sign-in?next=${encodeURIComponent('/owner/grove-coffee/reviews')}&why=plain`,
+    ]);
   });
 });

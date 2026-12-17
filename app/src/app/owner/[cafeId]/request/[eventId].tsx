@@ -1,11 +1,11 @@
 // Event request (14.3), answered from the owner's own phone. It is the request the counter phone
 // shows (17.1), answered through the same rule (communitiesData().answerEvent): the first answer
 // counts. Accept or decline goes back to Manage café; the organiser gets a push.
-import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { answeredText, EventRequestView } from '../../../../components/owner/EventRequestView';
-import { OwnerMessage } from '../../../../components/owner/parts';
+import { OwnerMessage, OwnerSignIn } from '../../../../components/owner/parts';
 import {
   communitiesData,
   useEventRequest,
@@ -43,7 +43,7 @@ export default function OwnerEventRequestScreen() {
       ? router.back()
       : router.replace({ pathname: '/owner/[cafeId]', params: { cafeId } } as unknown as Href);
 
-  if (auth.status === 'signedOut') return <Redirect href={'/sign-in' as Href} />;
+  if (auth.status === 'signedOut') return <OwnerSignIn />;
 
   const cafe = manage.status === 'ready' ? manage.data : null;
   const req = request.status === 'ready' ? request.data : null;
