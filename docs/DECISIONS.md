@@ -63,6 +63,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
 | D73 | Check in at an event outside the café's hours | An event the café accepted may run outside its normal hours, as boards 9.4 and 12.6 draw it. People at the event can check in from 30 minutes before the start to the end, even while the café shows as closed. Still open: whether an organiser may propose such a time. Board 13.5 says no, and the app follows 13.5. Proposed by the design session on 17 Dec 2026, which will ask the owner | S5 |
+| D74 | Who counts on the community board | An organiser or co-host at their own community's event, and the host café's staff at their own café, do not count toward the community's season total, and 9.4 does not tell them they do. They still count as having come ("15 people came"). The board should reward bringing other people. Proposed by the design session on 17 Dec 2026, which is telling the owner | S5 |
 | D42 | Production app id | Not chosen. Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging` as placeholders. The production id is permanent once uploaded to Google Play, so choose it (ideally from the owned domain, for example `com.getcommotion`, D1) before the first Play upload | M6 |
 | D25 | Walk times | Walk times on labels and the card come from a routing service; the map layout itself is now D57 | M7 |
 | D26 | Café pricing | Free for the first cohort; no billing in Phase 1 | Pilot |
