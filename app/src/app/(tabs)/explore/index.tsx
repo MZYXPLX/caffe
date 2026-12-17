@@ -36,6 +36,7 @@ import {
   keeps,
   labelText,
   mapOrder,
+  markedEvents,
   NO_FILTERS,
   nothingOpen,
   opensFirst,
@@ -380,8 +381,9 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
 /** A café's row on the map: its label, colour, spoken words and, with Events on, its marks. */
 function rowFor(data: Explore, cafe: MapCafe, filters: Filters, today: Date): MapRow {
   const now = data.clock;
-  const events = filters.events ? eventsAt(data, cafe.id) : [];
-  const when = events[0] ? eventWhen(events[0], today) : null;
+  const events = markedEvents(data, filters, cafe.id);
+  // With Events on the label says when; without, tonight's mark leaves the walk on it.
+  const when = filters.events && events[0] ? eventWhen(events[0], today) : null;
   return {
     id: cafe.id,
     label: labelText(cafe, { now, focus: false, when }),

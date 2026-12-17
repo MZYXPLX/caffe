@@ -196,6 +196,19 @@ export function subLine(explore: Explore, filters: Filters, shown: number): stri
 export const eventBrightness = (event: Pick<MapEvent, 'day'>) =>
   event.day === 0 ? ('today' as const) : ('thisWeek' as const);
 
+/**
+ * The events whose community marks float over a café (D67): tonight's always, at full strength,
+ * whatever the filters; later this week's only with Events on. Soonest first.
+ */
+export function markedEvents(
+  explore: Pick<Explore, 'events'>,
+  filters: Filters,
+  cafeId: string,
+): MapEvent[] {
+  const events = eventsAt(explore, cafeId);
+  return filters.events ? events : events.filter((event) => event.day === 0);
+}
+
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** "Tue" for an event so many days from `today`. */

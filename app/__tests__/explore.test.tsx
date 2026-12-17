@@ -356,9 +356,15 @@ describe('C1a to C1c Events on', () => {
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/communities');
   });
 
-  it('shows no community marks with Events off', async () => {
+  it("with Events off, shows only tonight's marks, at full strength (D67)", async () => {
     await renderExplore();
-    expect(screen.queryByRole('button', { name: /^Margin Notes at/ })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Margin Notes at Juniper, tonight' }),
+    ).toBeOnTheScreen();
+    // Later this week waits for Events on.
+    expect(screen.getAllByTestId(/^mark-/)).toHaveLength(1);
+    await press('Events');
+    expect(screen.getAllByTestId(/^mark-/).length).toBeGreaterThan(1);
   });
 });
 

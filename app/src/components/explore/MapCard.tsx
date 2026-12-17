@@ -16,9 +16,18 @@ import {
   goingText,
   type Tone,
 } from '../../lib/map/cafes';
-import { colors, explore, radii, sheet, sheetShadow, space, tapTarget } from '../../theme';
+import {
+  colors,
+  explore,
+  punchCup,
+  radii,
+  sheet,
+  sheetShadow,
+  space,
+  tapTarget,
+} from '../../theme';
 import { FLICK_SPEED } from '../../theme/motion';
-import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
+import { Button, CommunityMark, Cup, Heading, Icon, punchCounts, Text } from '../ui';
 
 /** A swipe up this far on the café's card opens its full page. */
 const SWIPE_OPEN = 40;
@@ -186,11 +195,36 @@ function CafeInFocus({
         <Text variant="small" color="textMuted">
           {meta}
         </Text>
-        <Text variant="label" weight="semibold" color={TONE[note.tone]}>
-          {note.text}
-        </Text>
+        <View style={styles.noteRow}>
+          {cafe.punches !== null ? <Cups punches={cafe.punches} slots={cafe.slots} /> : null}
+          <Text variant="label" weight="semibold" color={TONE[note.tone]} tabular>
+            {note.text}
+          </Text>
+        </View>
       </Pressable>
     </GestureDetector>
+  );
+}
+
+/** The customer's card here as 14px cups, before the line that says how close the reward is. */
+function Cups({ punches, slots }: { punches: number; slots: number }) {
+  const { have, total } = punchCounts(punches, slots);
+  return (
+    <View
+      testID="map-card-cups"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.cups}
+    >
+      {Array.from({ length: total }, (_, i) => (
+        <Cup
+          key={i}
+          size={punchCup.mini}
+          color={i < have ? colors.pink : i === have ? colors.text : colors.textMuted}
+          full={i >= have}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -368,6 +402,17 @@ const styles = StyleSheet.create({
   },
   cafe: {
     gap: 6,
+  },
+  noteRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 10,
+    rowGap: space[1],
+  },
+  cups: {
+    flexDirection: 'row',
+    gap: punchCup.miniGap,
   },
   nameRow: {
     minHeight: tapTarget.regular,

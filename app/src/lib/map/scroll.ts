@@ -83,6 +83,24 @@ export function rowStrength(ground: number, slot: number, pos: number, height: n
   return dim * passing * edge;
 }
 
+/**
+ * How strongly a row's community marks show: tonight's at full strength even out of focus (D67),
+ * fading only as the row passes the front or nears the top edge; later ones as the row does.
+ */
+export function markStrength(
+  ground: number,
+  slot: number,
+  pos: number,
+  height: number,
+  tonight: boolean,
+): number {
+  'worklet';
+  const row = rowStrength(ground, slot, pos, height);
+  if (!tonight || row === 0) return row;
+  const d = slot - pos;
+  return row / (1 - 0.5 * Math.min(1, Math.abs(d)));
+}
+
 /** Where a drag has the map: one café per 96px, stretching past the ends unless motion is reduced. */
 export function dragTo(start: number, dy: number, last: number, reduced: boolean): number {
   'worklet';

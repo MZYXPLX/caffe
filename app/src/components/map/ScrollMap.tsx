@@ -45,6 +45,7 @@ import {
   ROW,
   rowGround,
   rowStrength,
+  markStrength,
   settleOn,
 } from '../../lib/map/scroll';
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
@@ -457,78 +458,98 @@ const Row = memo(function Row({
       transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
     };
   });
+  const tonight = row.marks[0]?.brightness === 'today';
+  const markLayer = useAnimatedStyle(() => {
+    const slot = slots.value[index] ?? index;
+    const ground = rowGround(front.value, slot, pos.value);
+    const strength =
+      markStrength(ground, slot, pos.value, height, tonight) * (shown.value[index] ?? 0);
+    return {
+      opacity: strength,
+      transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
+    };
+  });
   const inFocus = useAnimatedStyle(() => ({ opacity: lit.value[index] ?? 0 }));
   const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - (lit.value[index] ?? 0) }));
 
   const tone = colors[TONE[row.tone]];
 
   return (
-    <Animated.View
-      testID={`row-${row.id}`}
-      pointerEvents="box-none"
-      style={[styles.row, { width }, layer]}
-    >
+    <>
       <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.ring,
-          { left: x - RING.width / 2, top: GROUND - RING.height / 2 + 3 },
-          inFocus,
-        ]}
+        testID={`row-${row.id}`}
+        pointerEvents="box-none"
+        style={[styles.row, { width }, layer]}
       >
-        <Svg width={RING.width} height={RING.height}>
-          <Ellipse
-            cx={RING.width / 2}
-            cy={RING.height / 2}
-            rx={RING.rx}
-            ry={RING.ry}
-            fill="none"
-            stroke={tone}
-            strokeWidth={RING.stroke}
-            strokeDasharray={RING.dash}
-          />
-        </Svg>
-      </Animated.View>
-      <CafeLayer
-        x={x}
-        look={row.look}
-        tone={row.tone}
-        closed={row.closed}
-        rewardReady={row.rewardReady}
-      />
-
-      <Label row={row} x={x} width={width} filled={false} style={outOfFocus} />
-      <Label row={row} x={x} width={width} filled style={inFocus} />
-
-      {row.marks.length > 0 ? (
-        <Marks
-          row={row}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.ring,
+            { left: x - RING.width / 2, top: GROUND - RING.height / 2 + 3 },
+            inFocus,
+          ]}
+        >
+          <Svg width={RING.width} height={RING.height}>
+            <Ellipse
+              cx={RING.width / 2}
+              cy={RING.height / 2}
+              rx={RING.rx}
+              ry={RING.ry}
+              fill="none"
+              stroke={tone}
+              strokeWidth={RING.stroke}
+              strokeDasharray={RING.dash}
+            />
+          </Svg>
+        </Animated.View>
+        <CafeLayer
           x={x}
-          width={width}
-          reachable={reachable}
-          reduceMotion={reduceMotion}
-          onMark={onMark}
-          onMore={onMore}
+          look={row.look}
+          tone={row.tone}
+          closed={row.closed}
+          rewardReady={row.rewardReady}
         />
-      ) : null}
 
-      <Pressable
-        testID={`hut-${row.id}`}
-        accessibilityRole="button"
-        accessibilityLabel={row.spoken}
-        accessibilityHint={focus ? 'Shows this café' : 'Brings this café to the front'}
-        accessibilityState={{ selected: focus }}
-        accessible={reachable}
-        importantForAccessibility={reachable ? 'yes' : 'no-hide-descendants'}
-        accessibilityElementsHidden={!reachable}
-        pointerEvents={reachable ? 'auto' : 'none'}
-        onPress={() => onTap(index)}
-        style={[
-          styles.hit,
-          { left: x - HIT.width / 2, top: GROUND - HIT.top, width: HIT.width, height: HIT.height },
-        ]}
-      />
-    </Animated.View>
+        <Label row={row} x={x} width={width} filled={false} style={outOfFocus} />
+        <Label row={row} x={x} width={width} filled style={inFocus} />
+
+        <Pressable
+          testID={`hut-${row.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={row.spoken}
+          accessibilityHint={focus ? 'Shows this café' : 'Brings this café to the front'}
+          accessibilityState={{ selected: focus }}
+          accessible={reachable}
+          importantForAccessibility={reachable ? 'yes' : 'no-hide-descendants'}
+          accessibilityElementsHidden={!reachable}
+          pointerEvents={reachable ? 'auto' : 'none'}
+          onPress={() => onTap(index)}
+          style={[
+            styles.hit,
+            {
+              left: x - HIT.width / 2,
+              top: GROUND - HIT.top,
+              width: HIT.width,
+              height: HIT.height,
+            },
+          ]}
+        />
+      </Animated.View>
+      {row.marks.length > 0 ? (
+        // Its own layer: tonight's marks stay bright when the café is out of focus (D67).
+        <Animated.View pointerEvents="box-none" style={[styles.row, { width }, markLayer]}>
+          <Marks
+            row={row}
+            x={x}
+            width={width}
+            reachable={reachable}
+            reduceMotion={reduceMotion}
+            onMark={onMark}
+            onMore={onMore}
+          />
+        </Animated.View>
+      ) : null}
+    </>
   );
 });
 

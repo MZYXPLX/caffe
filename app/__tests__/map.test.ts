@@ -1,6 +1,7 @@
 // S1 step 8: the scroll-up map's rules with nothing drawn (D57, canvas 3a to 3f, C1a to C1c and
 // the map guide): the order up the map with location on and off, the filters, hut colours,
 // labels and the card's lines, and how a drag, a flick and the ends move the map.
+import type { MapEvent } from '../src/data';
 import { POSITION } from '../src/data/invented/explore';
 import {
   closedNearby,
@@ -16,6 +17,7 @@ import {
   isOpen,
   labelText,
   mapOrder,
+  markedEvents,
   NO_FILTERS,
   nothingOpen,
   opensFirst,
@@ -34,6 +36,7 @@ import {
   dragTo,
   frontRow,
   isWrongWay,
+  markStrength,
   rowGround,
   rowStrength,
   ROW,
@@ -250,6 +253,17 @@ describe('events', () => {
   });
 });
 
+describe('community marks on the map', () => {
+  const tonight = { id: 'a', cafeId: 'x', day: 0 } as MapEvent;
+  const friday = { id: 'b', cafeId: 'x', day: 2 } as MapEvent;
+  const world = { events: [friday, tonight] };
+  it("shows tonight's with no filter on, and the week's with Events on (D67)", () => {
+    expect(markedEvents(world, NO_FILTERS, 'x')).toEqual([tonight]);
+    expect(markedEvents(world, { ...NO_FILTERS, events: true }, 'x')).toEqual([tonight, friday]);
+    expect(markedEvents(world, NO_FILTERS, 'y')).toEqual([]);
+  });
+});
+
 describe('the scroll-up map', () => {
   it('has four columns from 384 wide and three below (3f)', () => {
     expect(columns(390)).toEqual([51, 147, 243, 339]);
@@ -380,6 +394,15 @@ describe('the scroll-up map', () => {
         .reduce((n, band) => n + band.scene.shapes.filter((s) => s[1] === INK.pad).length, 0);
     // Fewer cafés on the map: their cells hold lots again.
     expect(lots(streetMap(390, 3, 1000))).toBe(lots(streetMap(390, 10, 1000)) + 7);
+  });
+
+  it("keeps tonight's marks bright over a café out of focus, and later ones with it (D67)", () => {
+    // One row up from the front, the café is at half strength.
+    expect(rowStrength(320 - ROW, 1, 0, 576)).toBeCloseTo(0.5);
+    expect(markStrength(320 - ROW, 1, 0, 576, true)).toBeCloseTo(1);
+    expect(markStrength(320 - ROW, 1, 0, 576, false)).toBeCloseTo(0.5);
+    // Off the map, nothing shows.
+    expect(markStrength(600, 0, 0, 576, true)).toBe(0);
   });
 
   it('mounts only the bands near the screen', () => {
