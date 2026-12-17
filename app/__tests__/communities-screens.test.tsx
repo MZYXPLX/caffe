@@ -224,6 +224,7 @@ describe('12.13 over', () => {
     await show('12.13 Event page: over', EventScreen);
     expect(screen.getByText('This event is over')).toBeOnTheScreen();
     expect(screen.getByText('+30 XP')).toBeOnTheScreen();
+    expect(screen.getByText('15 people came')).toBeOnTheScreen();
     expect(screen.queryByTestId('who-is-going')).toBeNull();
     await press('See what is next');
     expect(mockRouter.push).toHaveBeenCalledWith({

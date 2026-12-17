@@ -62,9 +62,15 @@ async function onNow(near = true) {
   await setTimeOfDay(minutes(21, 10));
 }
 
-/** Tonight's event is over: 11:30 pm. With `scanned`, Ayesha was scanned in at 9:20. */
+/** Tonight's event is over: 11:30 pm. With `scanned`, Ayesha was scanned in at 9:20 too. */
 async function over(scanned: boolean) {
   await setTimeOfDay(minutes(23, 30));
+  // 14 others were scanned in, as board 12.13 has it (15 with Ayesha).
+  await change((p) => ({
+    events: p.events.map((e) =>
+      e.id === MARGIN_NOTES_EVENT ? { ...e, others: { ...e.others, checkedIn: 14 } } : e,
+    ),
+  }));
   if (!scanned) return;
   await change((p) => {
     const event = p.events.find((e) => e.id === MARGIN_NOTES_EVENT)!;

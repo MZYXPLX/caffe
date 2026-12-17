@@ -238,7 +238,7 @@ function Actions({
       icon={MessageCircle}
       label="WhatsApp group"
       size="compact"
-      style={me.kind === 'member' ? styles.flex : undefined}
+      style={me.kind === 'member' ? [styles.flex, styles.tight] : styles.tight}
       onPress={() => onWhatsApp(community.whatsapp!)}
       testID="whatsapp"
     />
@@ -440,6 +440,10 @@ const styles = StyleSheet.create({
   pair: {
     flexDirection: 'row',
     gap: space[3],
+  },
+  // Half-width buttons with an icon: 12 at the sides keeps "WhatsApp group" on one line.
+  tight: {
+    paddingHorizontal: space[3],
   },
   alerts: {
     minHeight: tapTarget.regular,
