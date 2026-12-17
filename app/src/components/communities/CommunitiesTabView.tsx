@@ -181,6 +181,13 @@ function WeekRow({
 }) {
   const when = `${shortWhen(new Date(event.startsAt), now)} · ${event.cafe.shortName}`;
   const status = weekStatus(event);
+  // With large text the name wraps in full and the count goes under it.
+  const below = useWindowDimensions().fontScale > 1.3;
+  const count = (
+    <Text variant="small" weight="semibold" tabular color={status.caution ? 'caution' : 'text'}>
+      {status.text}
+    </Text>
+  );
   return (
     <PressableScale
       accessibilityRole="button"
@@ -191,16 +198,13 @@ function WeekRow({
     >
       <CommunityMark name={event.community.name} size="list" />
       <View style={styles.words}>
-        <Text weight="semibold" numberOfLines={1}>
-          {event.community.name}
-        </Text>
+        <Text weight="semibold">{event.community.name}</Text>
         <Text variant="small" color="textMuted" tabular>
           {when}
         </Text>
+        {below ? count : null}
       </View>
-      <Text variant="small" weight="semibold" tabular color={status.caution ? 'caution' : 'text'}>
-        {status.text}
-      </Text>
+      {below ? null : count}
     </PressableScale>
   );
 }
@@ -294,8 +298,6 @@ const styles = StyleSheet.create({
   list: {
     paddingHorizontal: space[4],
     borderRadius: radii.card,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
     backgroundColor: colors.surface,
   },
   weekRow: {

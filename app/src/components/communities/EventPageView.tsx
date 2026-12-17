@@ -1,7 +1,7 @@
 // An event's page: before (12.6, with the button's seven states, 12.7), on now (12.12), over
 // (12.13) and cancelled. Who is going shows only people who chose to show their name; once it is
 // over, only how many came. The name question (12.14) is the screen's, through `askName`.
-import { Calendar, Check, MapPin, Sparkles, Users } from 'lucide-react-native';
+import { Calendar, Check, MapPin, Users } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import type { EventPage } from '../../data';
 import { clock } from '../../lib/dates';
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { EventButton } from '../ui/EventButton';
-import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Text } from '../ui';
+import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Sparkle, Text } from '../ui';
 import { EventScene } from './EventScene';
 import { buttonLook, placesLine, whenLine } from './format';
 import { LinkLine, ScreenTop } from './parts';
@@ -101,7 +101,7 @@ export function EventPageView({
 
         {live && !cancelled && page.perk === 'double_punch' ? (
           <View style={styles.perk} testID="event-perk">
-            <Icon icon={Sparkles} size="small" color="pink" />
+            <Sparkle size={20} />
             <Text variant="small" color="pink" style={styles.flex}>
               <Text variant="small" weight="semibold" color="pink">
                 {`Double punch at ${cafe.name}. `}
@@ -162,7 +162,11 @@ function WhoIsGoing({ page, onShowName }: { page: EventPage; onShowName: () => v
             </Text>
           </View>
         ))}
-        <Text variant="small" tabular style={styles.facesLine}>
+        <Text
+          variant="small"
+          tabular
+          style={[styles.flex, page.shown.length ? styles.facesLine : null]}
+        >
           {line}
         </Text>
       </View>
@@ -377,7 +381,6 @@ const styles = StyleSheet.create({
   },
   facesLine: {
     marginLeft: space[3],
-    flex: 1,
   },
   nameRow: {
     flexDirection: 'row',

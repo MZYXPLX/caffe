@@ -14,6 +14,7 @@ import {
   type View,
 } from '../src/data/sim/read';
 import { recordAt, undoAt } from '../src/data/sim/counter';
+import { planDay, WORLD_EVENTS } from '../src/data/invented';
 import { inviteMarkOf } from '../src/data/sim/read';
 import {
   announce,
@@ -817,5 +818,21 @@ describe('invite links (6.8)', () => {
       initials: 'MN',
     });
     expect(inviteMarkOf(world, 'no-such-code')).toBeNull();
+  });
+});
+
+describe('events fall on their weekday', () => {
+  test('runners on a Saturday, Second Draft on a Sunday, Open Verse on a Friday, whatever the start', () => {
+    for (let offset = 0; offset < 7; offset++) {
+      const start = new Date(BOARD_START + offset * 24 * HOUR_MS);
+      const day = (id: string) => planDay(WORLD_EVENTS.find((e) => e.id === id)!.day, start);
+      const weekday = (id: string) => new Date(start.getTime() + day(id) * 24 * HOUR_MS).getDay();
+      expect(weekday('runners-saturday')).toBe(6);
+      expect(weekday('second-draft-sunday')).toBe(0);
+      expect(weekday('open-verse-friday')).toBe(5);
+      // After this week, so the map's Events board (5.6) keeps its two cafés.
+      expect(day('runners-saturday')).toBeGreaterThanOrEqual(7);
+      expect(day('second-draft-sunday')).toBeGreaterThanOrEqual(7);
+    }
   });
 });

@@ -5,9 +5,9 @@ import { Linking } from 'react-native';
 
 import CommunitiesScreen from '../src/app/(tabs)/communities';
 import CommunityScreen from '../src/app/(tabs)/communities/[id]';
-import CommunitySettingsScreen from '../src/app/(tabs)/communities/[id]/settings';
-import EventScreen from '../src/app/(tabs)/communities/event/[id]';
-import ReportCommunityScreen from '../src/app/(tabs)/communities/report';
+import CommunitySettingsScreen from '../src/app/communities/[id]/settings';
+import EventScreen from '../src/app/communities/event/[id]';
+import ReportCommunityScreen from '../src/app/communities/report';
 import { getAppEnv } from '../src/lib/appEnv';
 import { currentWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
@@ -129,6 +129,8 @@ describe('12.6 and 12.7 the event page and its button', () => {
     await show('12.6 Event page', EventScreen);
     expect(screen.getByRole('header', { name: /read, open discussion$/ })).toBeOnTheScreen();
     expect(screen.getByText(/14 of 20 going · open to all/)).toBeOnTheScreen();
+    // From the normal start place, as on the map.
+    expect(screen.getByText('Juniper, Gulberg III · 7 min walk')).toBeOnTheScreen();
     expect(screen.getByTestId('event-perk')).toBeOnTheScreen();
     expect(
       screen.getByText('Only people who chose to show their name appear here.'),

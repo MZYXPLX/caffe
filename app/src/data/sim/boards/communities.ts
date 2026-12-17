@@ -11,7 +11,26 @@ import {
 import { setLocation, setTimeOfDay } from '../actions';
 import { loadWorld, updateWorld } from '../store';
 import type { CommunitiesPart, SimRsvp } from '../types';
-import { board, fresh, minutes, none, SPOT, type BoardRoute, type BoardSection } from './kit';
+import {
+  board as anyBoard,
+  fresh,
+  minutes,
+  none,
+  SPOT,
+  type BoardRoute,
+  type BoardSection,
+} from './kit';
+
+/** Page 12's boards start at the normal start place, so walk times match the map (5.1). */
+const board = (label: string, setup: () => Promise<unknown>, route: () => BoardRoute) =>
+  anyBoard(
+    label,
+    async () => {
+      await setLocation(SPOT);
+      await setup();
+    },
+    route,
+  );
 
 const JUNIPER = 'juniper';
 const ME = AYESHA.id;
@@ -45,15 +64,14 @@ const community = (params: Record<string, string> = {}): BoardRoute => ({
   params: { id: MARGIN_NOTES, ...params, at: fresh() },
   tab: true,
 });
+// The event page, settings and Report are drawn without the tab bar: they open over the tabs.
 const event = (id = MARGIN_NOTES_EVENT, params: Record<string, string> = {}): BoardRoute => ({
   pathname: '/communities/event/[id]',
   params: { id, ...params, at: fresh() },
-  tab: true,
 });
 const settings = (params: Record<string, string> = {}): BoardRoute => ({
   pathname: '/communities/[id]/settings',
   params: { id: MARGIN_NOTES, ...params, at: fresh() },
-  tab: true,
 });
 
 /** Tonight's event is on: Ayesha at Juniper at 9:10 pm. */
@@ -153,7 +171,6 @@ export const COMMUNITIES_SECTIONS: BoardSection[] = [
       board('12.11 Report a community or event', none, () => ({
         pathname: '/communities/report',
         params: { kind: 'community', id: MARGIN_NOTES, at: fresh() },
-        tab: true,
       })),
     ],
   },

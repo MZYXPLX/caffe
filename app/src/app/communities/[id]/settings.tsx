@@ -2,9 +2,9 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
-import { CommunitySettingsView } from '../../../../components/communities/CommunitySettingsView';
-import { PageMessage } from '../../../../components/communities/parts';
-import { communitiesData, useCommunitySettings } from '../../../../data';
+import { CommunitySettingsView } from '../../../components/communities/CommunitySettingsView';
+import { PageMessage } from '../../../components/communities/parts';
+import { communitiesData, useCommunitySettings } from '../../../data';
 
 export default function CommunitySettingsScreen() {
   const router = useRouter();

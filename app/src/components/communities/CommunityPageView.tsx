@@ -63,7 +63,7 @@ export function CommunityPageView({
           </View>
         ) : null}
 
-        <View style={styles.head}>
+        <View style={[styles.head, page.welcome ? null : styles.headGap]}>
           <CommunityMark name={community.name} size="page" />
           <Heading accessibilityRole="header">{community.name}</Heading>
           <View style={styles.kindRow}>
@@ -300,13 +300,10 @@ function Actions({
         )}
       </View>
       {whatsapp}
-      {me.kind === 'follower' ? (
-        <AlertsLine on={me.alerts.events} onChange={onSettings} />
-      ) : (
-        <Text variant="small" color="textMuted">
-          Join to count as a member. Follow to hear about events only.
-        </Text>
-      )}
+      <Text variant="small" color="textMuted">
+        Join to count as a member. Follow to hear about events only.
+      </Text>
+      {me.kind === 'follower' ? <AlertsLine on={me.alerts.events} onChange={onSettings} /> : null}
     </View>
   );
 }
@@ -409,6 +406,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   welcome: {
+    marginTop: space[5],
     padding: space[4],
     flexDirection: 'row',
     gap: space[3],
@@ -417,6 +415,10 @@ const styles = StyleSheet.create({
   },
   head: {
     gap: space[2],
+  },
+  // Clear of the back arrow, as the boards have it; the welcome line takes the room on 12.5.
+  headGap: {
+    marginTop: space[5],
   },
   kindRow: {
     flexDirection: 'row',
