@@ -29,7 +29,7 @@ Several workers at once after N1 (D69). Order of work and board numbers: `MILEST
 
 States: next, prompted, in review, accepted, merged, rejected.
 
-**Paused by the owner since 7 pm on 17 Dec 2026.** Nothing starts or merges until the owner says to carry on. At the pause: no worker running, no open pull request, no unmerged branch, CI green on `main`.
+**Paused by the owner since 7 pm on 17 Dec 2026.** Nothing starts or merges until the owner says to carry on. At the pause: no worker running, no open pull request, CI green on `main`. Two old branches look unmerged but need nothing: `n1-shared-parts` (its last commits came in through PR #34) and `design-cup-punch-slots` (a tweak to the retired canvas).
 
 **Finished in the new design:** shared parts, Explore map, café screens, check in and wallet (N1 to N4), except check in at an event (9.4). **Not started in the new design:** communities and events, sign in and Home, counter and staff, leaderboard and challenges, organiser, owner, profile, offline and error states, and joining it all up (N5 to N11, and 9.4).
 
