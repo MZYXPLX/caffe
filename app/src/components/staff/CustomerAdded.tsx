@@ -38,7 +38,7 @@ export function CustomerAdded({ result, onDone, ...screen }: CustomerAddedProps)
       }
     >
       <Heading accessibilityLiveRegion="polite">{words?.title ?? 'Customer added'}</Heading>
-      {words ? <Body color="textMuted">{words.message}</Body> : null}
+      {words ? <Body>{words.message}</Body> : null}
       {added && card ? (
         <>
           <Card bordered padding="compact">
@@ -47,7 +47,7 @@ export function CustomerAdded({ result, onDone, ...screen }: CustomerAddedProps)
               {addedCardLine(card)}
             </Text>
           </Card>
-          <Body color="textMuted" tabular>
+          <Body tabular>
             {customerAddedLine(added)}
           </Body>
           {added.inviteSent ? null : (
