@@ -22,6 +22,7 @@ import {
   cafeSilhouette,
   focusRingShape,
   ICON_VIEW,
+  additionShapes,
   rewardSparkleShape,
   toneColor,
   type CafeIconStatus,
@@ -119,10 +120,14 @@ export const CafeIconDrawing = memo(function CafeIconDrawing({
       : null;
   const extras: IconShape[] = [];
   if (status.focused) extras.push(focusRingShape(toneColor(status.tone), closed));
-  if (status.rewardReady) extras.push(rewardSparkleShape);
+  // What is going on, drawn into the scene (4.3 to 4.5); else the reward's spark alone.
+  const additions = status.additions;
+  if (additions) extras.push(...additionShapes(look.building, additions));
+  else if (status.rewardReady) extras.push(rewardSparkleShape);
+  const said = additions ? `${look.building}.${additions.join('+')}` : status.rewardReady ? 1 : 0;
   const extra = extras.length
     ? picture(
-        `extra.${status.tone}.${closed ? 1 : 0}.${status.focused ? 1 : 0}.${status.rewardReady ? 1 : 0}`,
+        `extra.${status.tone}.${closed ? 1 : 0}.${status.focused ? 1 : 0}.${said}`,
         () => extras,
       )
     : null;

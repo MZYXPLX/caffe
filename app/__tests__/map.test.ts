@@ -1,6 +1,7 @@
 // S1 step 8: the scroll-up map's rules with nothing drawn (D57, canvas 3a to 3f, C1a to C1c and
 // the map guide): the order up the map with location on and off, the filters, hut colours,
 // labels and the card's lines, and how a drag, a flick and the ends move the map.
+import type { MapEvent } from '../src/data';
 import { POSITION } from '../src/data/invented/explore';
 import {
   closedNearby,
@@ -16,6 +17,7 @@ import {
   isOpen,
   labelText,
   mapOrder,
+  markedEvents,
   NO_FILTERS,
   nothingOpen,
   opensFirst,
@@ -33,13 +35,15 @@ import {
   columns,
   dragTo,
   frontRow,
-  gridShift,
   isWrongWay,
+  markStrength,
   rowGround,
   rowStrength,
+  ROW,
   settleOn,
-  tileColumn,
 } from '../src/lib/map/scroll';
+import { BAND, bandsInView, cafeCell, INK, streetMap } from '../src/lib/map/streets';
+import { STREET_INK } from '../src/theme';
 import { boardExplore } from '../testing/world';
 
 const data = boardExplore();
@@ -128,6 +132,9 @@ describe('filters', () => {
 describe('the line under the title', () => {
   it('counts the cafés nearby, or says what else is on', () => {
     expect(subLine(data, NO_FILTERS, 11)).toBe('Gulberg III · 11 cafés nearby');
+    expect(subLine(data, { ...NO_FILTERS, myCards: true }, 3)).toBe(
+      'Gulberg III · 3 cafés with your card',
+    );
     expect(subLine(off, NO_FILTERS, 11)).toBe('Gulberg III · location is off');
     expect(subLine(night, { ...NO_FILTERS, openNow: true }, 0)).toBe('Gulberg III · 3:10 am');
     expect(subLine(data, { ...NO_FILTERS, events: true }, 2)).toBe(
@@ -162,10 +169,10 @@ describe('huts and labels', () => {
     expect(hutTone(cafe('juniper'))).toBe('white');
   });
 
-  it('gives a pink hut that counts for a challenge the cyan diamond', () => {
+  it('puts the small diamond on every café where a challenge counts (5.12)', () => {
     expect(hasDiamond(cafe('grove-coffee'))).toBe(true);
     expect(hasDiamond(cafe('lantern'))).toBe(false);
-    expect(hasDiamond(cafe('nightjar'))).toBe(false);
+    expect(hasDiamond(cafe('nightjar'))).toBe(true);
   });
 
   it('labels the café in focus by name, the rest with the walk or the next event', () => {
@@ -249,6 +256,17 @@ describe('events', () => {
   });
 });
 
+describe('community marks on the map', () => {
+  const tonight = { id: 'a', cafeId: 'x', day: 0 } as MapEvent;
+  const friday = { id: 'b', cafeId: 'x', day: 2 } as MapEvent;
+  const world = { events: [friday, tonight] };
+  it("shows tonight's with no filter on, and the week's with Events on (D67)", () => {
+    expect(markedEvents(world, NO_FILTERS, 'x')).toEqual([tonight]);
+    expect(markedEvents(world, { ...NO_FILTERS, events: true }, 'x')).toEqual([tonight, friday]);
+    expect(markedEvents(world, NO_FILTERS, 'y')).toEqual([]);
+  });
+});
+
 describe('the scroll-up map', () => {
   it('has four columns from 384 wide and three below (3f)', () => {
     expect(columns(390)).toEqual([51, 147, 243, 339]);
@@ -259,8 +277,6 @@ describe('the scroll-up map', () => {
     for (const cols of [columns(390), columns(360)]) {
       for (let row = 0; row < 20; row++) {
         expect(columnAt(row, cols)).not.toBe(columnAt(row + 1, cols));
-        const tile = tileColumn(row, cols, true);
-        expect([columnAt(row, cols), columnAt(row + 1, cols)]).not.toContain(tile);
       }
     }
   });
@@ -334,10 +350,75 @@ describe('the scroll-up map', () => {
     expect(frontRow(400, 380, true)).toBe(160);
   });
 
-  it('moves the grid with the cafés', () => {
-    expect(gridShift(0)).toBe(0);
-    expect(gridShift(0.25)).toBe(24);
-    expect(gridShift(1)).toBe(0);
+  it('puts each café on its own cell of the streets, in its column, 96px up a row', () => {
+    for (const cols of [columns(390), columns(360)]) {
+      for (let row = 0; row < 25; row++) {
+        const [x, y] = cafeCell(row, cols.length);
+        // The cell's centre, in map units (streets.ts P): across the map and up it.
+        expect(cols[0]! + (x - y) * 48).toBe(columnAt(row, cols));
+        expect((x + y) * 24 + row * ROW).toBe(0);
+      }
+    }
+  });
+
+  it('never runs a main road through a café, in four columns or three (5.13)', () => {
+    for (const count of [4, 3]) {
+      for (let row = 0; row < 40; row++) {
+        const [x, y] = cafeCell(row, count);
+        expect([3, -1, -10, -15]).not.toContain(x);
+        expect([3, -1, -10, -15]).not.toContain(x + 1);
+        expect([-6, -10, -16]).not.toContain(y);
+        expect([-6, -10, -16]).not.toContain(y + 1);
+      }
+    }
+  });
+
+  it('draws the same streets every time, in the board colours', () => {
+    const a = streetMap(390, 10, 576);
+    const b = streetMap(390, 10, 576);
+    expect(a).toEqual(b);
+    expect(a.bands.length).toBeGreaterThan(3);
+    const inks = new Set(a.bands.flatMap((band) => band.scene.shapes.map((shape) => shape[1])));
+    for (const ink of inks) if (ink >= 0) expect(STREET_INK[ink]).toBeDefined();
+    expect(STREET_INK[INK.pad]).toBe('#0F1317');
+    expect(STREET_INK[INK.wallLeft]).toBe('#13171C');
+    expect(STREET_INK[INK.wallRight]).toBe('#0F1217');
+    expect(STREET_INK[INK.roof]).toBe('#1A1F25');
+    expect(STREET_INK[INK.road]).toBe('#0B0F14');
+    expect(STREET_INK[INK.walk]).toBe('#1A2128');
+    expect(STREET_INK[INK.tree]).toBe('#12211C');
+  });
+
+  it('leaves no building on a café cell, and builds on the cells a filter frees', () => {
+    // Bands 0 to 2 hold rows 0 to 9 in both maps.
+    const lots = (map: ReturnType<typeof streetMap>) =>
+      map.bands
+        .filter((band) => band.index >= 0 && band.index <= 2)
+        .reduce((n, band) => n + band.scene.shapes.filter((s) => s[1] === INK.pad).length, 0);
+    // Fewer cafés on the map: their cells hold lots again.
+    expect(lots(streetMap(390, 3, 1000))).toBe(lots(streetMap(390, 10, 1000)) + 7);
+  });
+
+  it("keeps tonight's marks bright over a café out of focus, and later ones with it (D67)", () => {
+    // One row up from the front, the café is at half strength.
+    expect(rowStrength(320 - ROW, 1, 0, 576)).toBeCloseTo(0.5);
+    expect(markStrength(320 - ROW, 1, 0, 576, true)).toBeCloseTo(1);
+    expect(markStrength(320 - ROW, 1, 0, 576, false)).toBeCloseTo(0.5);
+    // Off the map, nothing shows.
+    expect(markStrength(600, 0, 0, 576, true)).toBe(0);
+  });
+
+  it('mounts only the bands near the screen', () => {
+    // At the front, with the front row's ground 320 down a 576 map.
+    const [near, far] = bandsInView(320, 576);
+    expect(near).toBeLessThanOrEqual(-1);
+    expect(far).toBeGreaterThanOrEqual(1);
+    expect(far - near).toBeLessThanOrEqual(5);
+    // Ten rows up, the bands move up with it.
+    const [near10, far10] = bandsInView(320 + 10 * ROW, 576);
+    expect(near10).toBeGreaterThan(near);
+    expect(far10 - far).toBeGreaterThanOrEqual(Math.floor((10 * ROW) / BAND));
+    expect(far10 - far).toBeLessThanOrEqual(Math.ceil((10 * ROW) / BAND));
   });
 });
 

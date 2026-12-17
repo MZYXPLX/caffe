@@ -26,12 +26,13 @@ import Animated, {
   cancelAnimation,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withDelay,
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Ellipse, Path, Polygon } from 'react-native-svg';
+import Svg, { Ellipse } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Tone } from '../../lib/map/cafes';
@@ -39,23 +40,22 @@ import {
   columnAt,
   columnBetween,
   columns,
-  COLUMN,
   dragTo,
-  gridShift,
   HINT_GONE,
   isWrongWay,
   ROW,
   rowGround,
   rowStrength,
+  markStrength,
   settleOn,
-  tileColumn,
 } from '../../lib/map/scroll';
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, radii, space, type ColorToken } from '../../theme';
 import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
-import { cafeIconHeight, ICON_VIEW, type CafeLook } from '../../lib/cafeIcon';
+import { cafeIconHeight, ICON_VIEW, type Addition, type CafeLook } from '../../lib/cafeIcon';
 import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
+import { MapStreets } from './MapStreets';
 
 /** A community's event floating over its host café (Events on). */
 export type MapMark = {
@@ -78,6 +78,8 @@ export type MapRow = {
   tone: Tone;
   closed: boolean;
   rewardReady: boolean;
+  /** What is going on, drawn into the scene: at most two (4.3 to 4.5). */
+  additions: readonly Addition[];
   /** A pink café that also counts for a challenge: a cyan diamond on its label. */
   diamond: boolean;
   /** "Grove Coffee, your card, 4 min walk, open until 6 pm". */
@@ -121,9 +123,15 @@ const MARK = 32;
 const MARK_GAP = 4;
 /** The tap area on a hut: never under 48, here 104 by 128 (map guide, "Huts"). */
 const HIT = { width: 104, height: 128, top: 100 };
-const TILE = { width: 68, height: 34, above: 72 };
 /** The dashed ring under the café in focus, from the hut's own drawing (Hut board). */
 const RING = { width: 94, height: 46, rx: 45.4, ry: 21.4, dash: '3.4 3.4', stroke: 1.4 };
+/** The marks' top stands this far above the row's ground, over the label and its stem. */
+const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
+/** Marks closer than this to the top of the map move beside the label, over this many px. */
+const MARKS_ROOM = 4;
+const BESIDE_OVER = 24;
+/** Beside the label, the marks drop to sit on its middle. */
+const BESIDE_DROP = STEM + MARK + 13 - MARK / 2;
 /** Rows a screen reader can reach above the front one: what is on screen. */
 const ROWS_IN_VIEW = 6;
 
@@ -341,17 +349,17 @@ export const ScrollMap = memo(
       if (k >= 0) AccessibilityInfo.announceForAccessibility(rows[k]!.spoken);
     }
 
-    const grid = useAnimatedStyle(() => ({
-      transform: [{ translateY: gridShift(pos.value) - ROW / 2 }],
-    }));
-
     return (
       <View testID="map" style={[styles.map, { width, height }]}>
         <GestureDetector gesture={pan}>
           <View style={StyleSheet.absoluteFill}>
-            <Animated.View style={[styles.grid, grid]} pointerEvents="none">
-              <Grid width={width} height={height} offsetX={cols[0]! % (COLUMN / 2)} />
-            </Animated.View>
+            <MapStreets
+              width={width}
+              height={height}
+              cafes={shownCount}
+              pos={pos}
+              front={frontAt}
+            />
             {rows
               .map((row, k) => ({ row, k }))
               .reverse()
@@ -362,7 +370,6 @@ export const ScrollMap = memo(
                   index={k}
                   cols={cols}
                   x={columnAt(place[k]!, cols)}
-                  tileX={tileColumn(place[k]!, cols, place[k]! < shownCount - 1)}
                   width={width}
                   height={height}
                   pos={pos}
@@ -409,38 +416,11 @@ export const ScrollMap = memo(
   }),
 );
 
-/** The ground grid: one repeating diamond, drawn once and moved as the map moves. */
-function Grid({ width, height, offsetX }: { width: number; height: number; offsetX: number }) {
-  const path = useMemo(() => {
-    const parts: string[] = [];
-    for (let oy = 0; oy < height + ROW; oy += ROW / 2) {
-      for (let ox = offsetX - COLUMN; ox < width + COLUMN; ox += COLUMN) {
-        parts.push(
-          `M${ox} ${oy + 24}L${ox + 48} ${oy}L${ox + 96} ${oy + 24}L${ox + 48} ${oy + 48}Z`,
-        );
-      }
-    }
-    return parts.join('');
-  }, [width, height, offsetX]);
-  return (
-    <Svg width={width} height={height + ROW}>
-      <Path
-        d={path}
-        fill="none"
-        stroke={colors.line}
-        strokeOpacity={0.6}
-        strokeWidth={borderWidth.hairline}
-      />
-    </Svg>
-  );
-}
-
 type RowProps = {
   row: MapRow;
   index: number;
   cols: number[];
   x: number;
-  tileX: number;
   width: number;
   height: number;
   pos: SharedValue<number>;
@@ -464,7 +444,6 @@ const Row = memo(function Row({
   index,
   cols,
   x,
-  tileX,
   width,
   height,
   pos,
@@ -489,97 +468,138 @@ const Row = memo(function Row({
       transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
     };
   });
+  const tonight = row.marks[0]?.brightness === 'today';
+  const markLayer = useAnimatedStyle(() => {
+    const slot = slots.value[index] ?? index;
+    const ground = rowGround(front.value, slot, pos.value);
+    const strength =
+      markStrength(ground, slot, pos.value, height, tonight) * (shown.value[index] ?? 0);
+    return {
+      opacity: strength,
+      transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
+    };
+  });
+  // With no room above the label, near the top of the map, the marks slide beside it (5.3).
+  const beside = useMemo(() => besideShift(row, x, width), [row, x, width]);
+  const besideAmount = useDerivedValue(() => {
+    const slot = slots.value[index] ?? index;
+    const top = rowGround(front.value, slot, pos.value) - MARKS_ABOVE;
+    return Math.min(1, Math.max(0, (MARKS_ROOM - top) / BESIDE_OVER));
+  });
+  const markRow = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: besideAmount.value * beside.dx },
+      { translateY: besideAmount.value * beside.dy },
+    ],
+  }));
+  const stem = useAnimatedStyle(() => ({ opacity: 1 - besideAmount.value }));
   const inFocus = useAnimatedStyle(() => ({ opacity: lit.value[index] ?? 0 }));
   const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - (lit.value[index] ?? 0) }));
 
   const tone = colors[TONE[row.tone]];
 
   return (
-    <Animated.View
-      testID={`row-${row.id}`}
-      pointerEvents="box-none"
-      style={[styles.row, { width }, layer]}
-    >
-      <Svg
-        width={TILE.width + 2}
-        height={TILE.height + 2}
-        style={{
-          position: 'absolute',
-          left: tileX - TILE.width / 2 - 1,
-          top: GROUND - TILE.above - TILE.height / 2 - 1,
-        }}
-      >
-        <Polygon
-          points={`1,${TILE.height / 2 + 1} ${TILE.width / 2 + 1},1 ${TILE.width + 1},${TILE.height / 2 + 1} ${TILE.width / 2 + 1},${TILE.height + 1}`}
-          fill={colors.surface}
-          stroke={colors.line}
-          strokeOpacity={0.5}
-          strokeWidth={borderWidth.hairline}
-        />
-      </Svg>
+    <>
       <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.ring,
-          { left: x - RING.width / 2, top: GROUND - RING.height / 2 + 3 },
-          inFocus,
-        ]}
+        testID={`row-${row.id}`}
+        pointerEvents="box-none"
+        style={[styles.row, { width }, layer]}
       >
-        <Svg width={RING.width} height={RING.height}>
-          <Ellipse
-            cx={RING.width / 2}
-            cy={RING.height / 2}
-            rx={RING.rx}
-            ry={RING.ry}
-            fill="none"
-            stroke={tone}
-            strokeWidth={RING.stroke}
-            strokeDasharray={RING.dash}
-          />
-        </Svg>
-      </Animated.View>
-      <CafeLayer
-        x={x}
-        look={row.look}
-        tone={row.tone}
-        closed={row.closed}
-        rewardReady={row.rewardReady}
-      />
-
-      <Label row={row} x={x} width={width} filled={false} style={outOfFocus} />
-      <Label row={row} x={x} width={width} filled style={inFocus} />
-
-      {row.marks.length > 0 ? (
-        <Marks
-          row={row}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.ring,
+            { left: x - RING.width / 2, top: GROUND - RING.height / 2 + 3 },
+            inFocus,
+          ]}
+        >
+          <Svg width={RING.width} height={RING.height}>
+            <Ellipse
+              cx={RING.width / 2}
+              cy={RING.height / 2}
+              rx={RING.rx}
+              ry={RING.ry}
+              fill="none"
+              stroke={tone}
+              strokeWidth={RING.stroke}
+              strokeDasharray={RING.dash}
+            />
+          </Svg>
+        </Animated.View>
+        <CafeLayer
           x={x}
-          width={width}
-          reachable={reachable}
-          reduceMotion={reduceMotion}
-          onMark={onMark}
-          onMore={onMore}
+          look={row.look}
+          tone={row.tone}
+          closed={row.closed}
+          rewardReady={row.rewardReady}
+          additions={row.additions}
         />
-      ) : null}
 
-      <Pressable
-        testID={`hut-${row.id}`}
-        accessibilityRole="button"
-        accessibilityLabel={row.spoken}
-        accessibilityHint={focus ? 'Shows this café' : 'Brings this café to the front'}
-        accessibilityState={{ selected: focus }}
-        accessible={reachable}
-        importantForAccessibility={reachable ? 'yes' : 'no-hide-descendants'}
-        accessibilityElementsHidden={!reachable}
-        pointerEvents={reachable ? 'auto' : 'none'}
-        onPress={() => onTap(index)}
-        style={[
-          styles.hit,
-          { left: x - HIT.width / 2, top: GROUND - HIT.top, width: HIT.width, height: HIT.height },
-        ]}
-      />
-    </Animated.View>
+        <Label row={row} x={x} width={width} filled={false} style={outOfFocus} />
+        <Label row={row} x={x} width={width} filled style={inFocus} />
+
+        <Pressable
+          testID={`hut-${row.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={row.spoken}
+          accessibilityHint={focus ? 'Shows this café' : 'Brings this café to the front'}
+          accessibilityState={{ selected: focus }}
+          accessible={reachable}
+          importantForAccessibility={reachable ? 'yes' : 'no-hide-descendants'}
+          accessibilityElementsHidden={!reachable}
+          pointerEvents={reachable ? 'auto' : 'none'}
+          onPress={() => onTap(index)}
+          style={[
+            styles.hit,
+            {
+              left: x - HIT.width / 2,
+              top: GROUND - HIT.top,
+              width: HIT.width,
+              height: HIT.height,
+            },
+          ]}
+        />
+      </Animated.View>
+      {row.marks.length > 0 ? (
+        // Its own layer: tonight's marks stay bright when the café is out of focus (D67).
+        <Animated.View pointerEvents="box-none" style={[styles.row, { width }, markLayer]}>
+          <Marks
+            row={row}
+            x={x}
+            width={width}
+            rowStyle={markRow}
+            stemStyle={stem}
+            reachable={reachable}
+            reduceMotion={reduceMotion}
+            onMark={onMark}
+            onMore={onMore}
+          />
+        </Animated.View>
+      ) : null}
+    </>
   );
 });
+
+/** A label's width before it is measured: 13px text, its padding and the diamond. */
+const labelGuess = (row: MapRow) => row.label.length * 7.4 + 22 + (row.diamond ? 15 : 0);
+
+/** Where a row's marks stand across the map, centred over the café and kept on it. */
+function marksPlace(row: MapRow, x: number, width: number) {
+  const count = row.marks.length + (row.more > 0 ? 1 : 0);
+  const rowWidth = count * MARK + (count - 1) * MARK_GAP;
+  const left = Math.min(Math.max(x - rowWidth / 2, space[2]), width - space[2] - rowWidth);
+  return { left, rowWidth };
+}
+
+/** How far the marks move to sit beside the label: to its right, or its left if no room. */
+function besideShift(row: MapRow, x: number, width: number) {
+  const { left, rowWidth } = marksPlace(row, x, width);
+  const wide = labelGuess(row);
+  const labelLeft = Math.min(Math.max(x - wide / 2, space[2]), width - space[2] - wide);
+  const right = labelLeft + wide + 6;
+  const to = right + rowWidth <= width - space[2] ? right : labelLeft - 6 - rowWidth;
+  return { dx: to - left, dy: BESIDE_DROP };
+}
 
 /** Where a café `width` px wide stands on a ground point: its box in the row. */
 function cafePlace(at: { x: number; y: number }, width: number) {
@@ -603,12 +623,14 @@ const CafeLayer = memo(function CafeLayer({
   tone,
   closed,
   rewardReady,
+  additions,
 }: {
   x: number;
   look: CafeLook;
   tone: Tone;
   closed: boolean;
   rewardReady: boolean;
+  additions: readonly Addition[];
 }) {
   const place = cafePlace({ x, y: GROUND }, explore.hut);
   return (
@@ -624,6 +646,7 @@ const CafeLayer = memo(function CafeLayer({
         tone={tone}
         closed={closed}
         rewardReady={rewardReady}
+        additions={additions}
         width={place.width}
       />
     </View>
@@ -691,6 +714,8 @@ const Marks = memo(function Marks({
   row,
   x,
   width,
+  rowStyle,
+  stemStyle,
   reachable,
   reduceMotion,
   onMark,
@@ -699,63 +724,68 @@ const Marks = memo(function Marks({
   row: MapRow;
   x: number;
   width: number;
+  /** Slides the marks beside the label near the top of the map. */
+  rowStyle: ReturnType<typeof useAnimatedStyle>;
+  /** Fades the stem as they do. */
+  stemStyle: ReturnType<typeof useAnimatedStyle>;
   reachable: boolean;
   reduceMotion: boolean;
   onMark: (eventId: string) => void;
   onMore: (cafeId: string) => void;
 }) {
-  const count = row.marks.length + (row.more > 0 ? 1 : 0);
-  const rowWidth = count * MARK + (count - 1) * MARK_GAP;
-  const left = Math.min(Math.max(x - rowWidth / 2, space[2]), width - space[2] - rowWidth);
-  const top = GROUND - LABEL_TOP - STEM - MARK;
+  const { left } = marksPlace(row, x, width);
+  const top = GROUND - MARKS_ABOVE;
   const dimStem = row.marks[0]?.brightness === 'thisWeek';
   const hidden = !reachable;
   return (
     <>
-      <View
-        pointerEvents="none"
-        style={[
-          styles.stem,
-          { left: x - 1, top: GROUND - LABEL_TOP - STEM, opacity: dimStem ? 0.5 : 1 },
-        ]}
-      />
-      {row.marks.map((mark, k) => (
-        <Rise key={mark.eventId} order={k} reduceMotion={reduceMotion}>
-          <Pressable
-            testID={`mark-${mark.eventId}`}
-            accessibilityRole="button"
-            accessibilityLabel={mark.spoken}
-            accessible={!hidden}
-            accessibilityElementsHidden={hidden}
-            importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
-            pointerEvents={hidden ? 'none' : 'auto'}
-            hitSlop={(48 - MARK) / 2}
-            onPress={() => onMark(mark.eventId)}
-            style={[styles.mark, { left: left + k * (MARK + MARK_GAP), top }]}
-          >
-            <CommunityMark name={mark.name} size="map" event={mark.brightness} />
-          </Pressable>
-        </Rise>
-      ))}
-      {row.more > 0 ? (
-        <Rise order={row.marks.length} reduceMotion={reduceMotion}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${row.more} more ${row.more === 1 ? 'event' : 'events'}`}
-            accessible={!hidden}
-            accessibilityElementsHidden={hidden}
-            importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
-            pointerEvents={hidden ? 'none' : 'auto'}
-            hitSlop={(48 - MARK) / 2}
-            onPress={() => onMore(row.id)}
-            style={[styles.more, { left: left + row.marks.length * (MARK + MARK_GAP), top }]}
-          >
-            <Text variant="label" weight="semibold" tabular maxFontSizeMultiplier={1}>
-              {`+${row.more}`}
-            </Text>
-          </Pressable>
-        </Rise>
-      ) : null}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, stemStyle]}>
+        <View
+          style={[
+            styles.stem,
+            { left: x - 1, top: GROUND - LABEL_TOP - STEM, opacity: dimStem ? 0.5 : 1 },
+          ]}
+        />
+      </Animated.View>
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, rowStyle]}>
+        {row.marks.map((mark, k) => (
+          <Rise key={mark.eventId} order={k} reduceMotion={reduceMotion}>
+            <Pressable
+              testID={`mark-${mark.eventId}`}
+              accessibilityRole="button"
+              accessibilityLabel={mark.spoken}
+              accessible={!hidden}
+              accessibilityElementsHidden={hidden}
+              importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
+              pointerEvents={hidden ? 'none' : 'auto'}
+              hitSlop={(48 - MARK) / 2}
+              onPress={() => onMark(mark.eventId)}
+              style={[styles.mark, { left: left + k * (MARK + MARK_GAP), top }]}
+            >
+              <CommunityMark name={mark.name} size="map" event={mark.brightness} />
+            </Pressable>
+          </Rise>
+        ))}
+        {row.more > 0 ? (
+          <Rise order={row.marks.length} reduceMotion={reduceMotion}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${row.more} more ${row.more === 1 ? 'event' : 'events'}`}
+              accessible={!hidden}
+              accessibilityElementsHidden={hidden}
+              importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
+              pointerEvents={hidden ? 'none' : 'auto'}
+              hitSlop={(48 - MARK) / 2}
+              onPress={() => onMore(row.id)}
+              style={[styles.more, { left: left + row.marks.length * (MARK + MARK_GAP), top }]}
+            >
+              <Text variant="label" weight="semibold" tabular maxFontSizeMultiplier={1}>
+                {`+${row.more}`}
+              </Text>
+            </Pressable>
+          </Rise>
+        ) : null}
+      </Animated.View>
     </>
   );
 });
@@ -812,11 +842,6 @@ const styles = StyleSheet.create({
   map: {
     overflow: 'hidden',
     backgroundColor: colors.bg,
-  },
-  grid: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
   },
   row: {
     position: 'absolute',

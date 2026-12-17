@@ -1,7 +1,15 @@
 // The card over the bottom of the map (canvas 3a to 3f, C1a to C1c): the café in focus, or what
 // to do when nothing is open, or with Events on the events at the café in focus. Tapping the
 // café's card raises its sheet to peek; swiping the card up goes straight to the full page.
-import { CalendarDays, ChevronUp, Moon, SearchX, type LucideIcon } from 'lucide-react-native';
+import {
+  CalendarDays,
+  ChevronRight,
+  ChevronUp,
+  Moon,
+  SearchX,
+  WalletCards,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -11,14 +19,26 @@ import type { MapCafe, MapEvent } from '../../data';
 import {
   eventDay,
   eventHours,
+  eventListWhen,
   focusMeta,
   focusNote,
   goingText,
+  rewardReady,
   type Tone,
 } from '../../lib/map/cafes';
-import { colors, explore, radii, sheet, sheetShadow, space, tapTarget } from '../../theme';
+import {
+  borderWidth,
+  colors,
+  explore,
+  punchCup,
+  radii,
+  sheet,
+  sheetShadow,
+  space,
+  tapTarget,
+} from '../../theme';
 import { FLICK_SPEED } from '../../theme/motion';
-import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
+import { Button, CommunityMark, Cup, EventButton, Heading, Icon, punchCounts, Text } from '../ui';
 
 /** A swipe up this far on the café's card opens its full page. */
 const SWIPE_OPEN = 40;
@@ -27,6 +47,7 @@ export type CardContent =
   | { kind: 'cafe'; cafe: MapCafe; now: number; place: number; count: number }
   | { kind: 'nothingOpen'; body: string }
   | { kind: 'empty' }
+  | { kind: 'noCards' }
   | { kind: 'event'; cafe: MapCafe; event: MapEvent; today: Date }
   | { kind: 'events'; cafe: MapCafe; events: MapEvent[]; today: Date }
   | { kind: 'noEvents' };
@@ -41,8 +62,9 @@ export type MapCardProps = {
   onCafePage: () => void;
   onShowClosed: () => void;
   onEvent: (event: MapEvent) => void;
-  onAllEvents: () => void;
   onCommunities: () => void;
+  /** No cards yet with My cards on: 10.2 in Wallet. */
+  onNoCards: () => void;
 };
 
 const TONE: Record<Tone, 'pink' | 'cyan' | 'white'> = {
@@ -56,11 +78,13 @@ export function MapCard(props: MapCardProps) {
   const events =
     content.kind === 'event' || content.kind === 'events' || content.kind === 'noEvents';
   const label = content.kind === 'cafe' ? 'Café in focus' : events ? 'Events' : 'Nothing to show';
+  // The reward-ready card takes its accent as its edge (5.2).
+  const ready = content.kind === 'cafe' && rewardReady(content.cafe);
   return (
     <View
       testID="map-card"
       accessibilityLabel={label}
-      style={[styles.card, { maxHeight }]}
+      style={[styles.card, ready ? styles.ready : null, { maxHeight }]}
       onLayout={onLayout}
     >
       <View style={[styles.handle, events ? null : styles.handleGap]} />
@@ -80,8 +104,8 @@ function Body({
   onCafePage,
   onShowClosed,
   onEvent,
-  onAllEvents,
   onCommunities,
+  onNoCards,
 }: MapCardProps) {
   switch (content.kind) {
     case 'cafe':
@@ -104,20 +128,30 @@ function Body({
           body="No café here matches these filters. Turn one off to see more."
         />
       );
+    case 'noCards':
+      return (
+        <Notice
+          icon={WalletCards}
+          title="No cards yet"
+          body="A café gives you a punch card with your first drink. Your cards show here once you have one."
+          action="See how cards work"
+          onPress={onNoCards}
+        />
+      );
     case 'noEvents':
       return (
         <Notice
           icon={CalendarDays}
-          title="No events near you this week"
-          body="Follow a community to hear first."
-          action="Browse communities"
+          title="No events this week"
+          body="Nothing is planned at a café near you. Follow a community and you hear when it plans one."
+          action="See communities"
           onPress={onCommunities}
         />
       );
     case 'event':
       return <OneEvent {...content} onEvent={onEvent} />;
     case 'events':
-      return <SeveralEvents {...content} onEvent={onEvent} onAll={onAllEvents} />;
+      return <SeveralEvents {...content} onEvent={onEvent} />;
   }
 }
 
@@ -186,11 +220,52 @@ function CafeInFocus({
         <Text variant="small" color="textMuted">
           {meta}
         </Text>
-        <Text variant="label" weight="semibold" color={TONE[note.tone]}>
-          {note.text}
-        </Text>
+        <View style={styles.noteRow}>
+          {cafe.punches !== null ? <Cups punches={cafe.punches} slots={cafe.slots} /> : null}
+          <Text variant="label" weight="semibold" color={TONE[note.tone]} tabular>
+            {note.text}
+          </Text>
+        </View>
       </Pressable>
     </GestureDetector>
+  );
+}
+
+const COUNT_WORDS = [
+  '',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+];
+/** "Three events", as the board writes it; figures past ten. */
+const countWord = (n: number) => COUNT_WORDS[n] ?? String(n);
+
+/** The customer's card here as 14px cups, before the line that says how close the reward is. */
+function Cups({ punches, slots }: { punches: number; slots: number }) {
+  const { have, total } = punchCounts(punches, slots);
+  return (
+    <View
+      testID="map-card-cups"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.cups}
+    >
+      {Array.from({ length: total }, (_, i) => (
+        <Cup
+          key={i}
+          size={punchCup.mini}
+          color={i < have ? colors.pink : i === have ? colors.text : colors.textMuted}
+          full={i >= have}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -275,7 +350,16 @@ function OneEvent({
       >
         <View style={[styles.barFill, { width: `${Math.round(share * 100)}%` }]} />
       </View>
-      <Button label="Going" onPress={() => onEvent(event)} />
+      {/* Going, or Join waitlist when full (12.7). Until N7's RSVP reaches the data layer, the
+          event page takes the answer. */}
+      <EventButton
+        state={
+          event.going >= event.capacity
+            ? { kind: 'full', capacity: event.capacity }
+            : { kind: 'open' }
+        }
+        onPress={() => onEvent(event)}
+      />
     </>
   );
 }
@@ -286,52 +370,55 @@ function SeveralEvents({
   events,
   today,
   onEvent,
-  onAll,
 }: {
   cafe: MapCafe;
   events: MapEvent[];
   today: Date;
   onEvent: (event: MapEvent) => void;
-  onAll: () => void;
 }) {
-  const days = new Set(events.map((event) => eventDay(event, today)));
-  const when = days.size === 1 ? [...days][0] : 'this week';
+  const tonight = events.every((event) => event.day === 0);
   return (
     <>
-      <View>
-        <Heading level="section">{`${events.length} events at ${cafe.name} ${when}`}</Heading>
-        <Text variant="small" color="white">
-          {where(cafe)}
+      <View style={styles.severalHead}>
+        <Heading level="section">{`${countWord(events.length)} events at ${cafe.name}`}</Heading>
+        <Text variant="small" color="textMuted">
+          {[
+            cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`,
+            tonight ? 'tonight' : 'this week',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
       </View>
-      {events.slice(0, 2).map((event) => (
-        <Pressable
-          key={event.id}
-          accessibilityRole="button"
-          accessibilityLabel={`${event.community.name}, ${event.community.kind}, ${eventHours(event)}, ${goingText(event)}`}
-          onPress={() => onEvent(event)}
-          style={styles.eventRow}
-        >
-          <CommunityMark name={event.community.name} size="list" />
-          <View style={styles.shrink}>
-            <Text weight="semibold">{event.community.name}</Text>
-            <Text variant="small" color="textMuted" tabular>
-              {`${event.community.kind} · ${eventHours(event)}`}
-            </Text>
-          </View>
-          <Text variant="small" tabular>
-            {goingText(event)}
-          </Text>
-        </Pressable>
-      ))}
-      {events.length > 2 ? (
-        <Button
-          label={`Show all ${events.length} events`}
-          onPress={onAll}
-          variant="secondary"
-          size="compact"
-        />
-      ) : null}
+      {/* Soonest first; more than four scroll inside the card (5.7). */}
+      <View>
+        {events.map((event, k) => {
+          const when = eventListWhen(event, today);
+          return (
+            <Pressable
+              key={event.id}
+              testID={`map-card-event-${event.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={`${event.community.name}, ${when}, ${goingText(event)}`}
+              accessibilityHint="Opens the event"
+              onPress={() => onEvent(event)}
+              style={[styles.listRow, k > 0 ? styles.listRule : null]}
+            >
+              <CommunityMark name={event.community.name} size="list" />
+              <View style={styles.shrink}>
+                <Text weight="semibold">{event.community.name}</Text>
+                <Text variant="small" color={event.day === 0 ? 'text' : 'textMuted'} tabular>
+                  {when}
+                </Text>
+              </View>
+              <Text variant="small" tabular>
+                {goingText(event)}
+              </Text>
+              <Icon icon={ChevronRight} size="detail" color="textMuted" />
+            </Pressable>
+          );
+        })}
+      </View>
     </>
   );
 }
@@ -348,6 +435,10 @@ const styles = StyleSheet.create({
     borderRadius: radii.card,
     backgroundColor: colors.surface,
     boxShadow: sheetShadow,
+  },
+  ready: {
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.pink,
   },
   handle: {
     alignSelf: 'center',
@@ -368,6 +459,17 @@ const styles = StyleSheet.create({
   },
   cafe: {
     gap: 6,
+  },
+  noteRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 10,
+    rowGap: space[1],
+  },
+  cups: {
+    flexDirection: 'row',
+    gap: punchCup.miniGap,
   },
   nameRow: {
     minHeight: tapTarget.regular,
@@ -392,6 +494,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
+  },
+  severalHead: {
+    gap: 2,
+  },
+  listRow: {
+    minHeight: 60,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  listRule: {
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
   },
   eventRow: {
     minHeight: 56,
