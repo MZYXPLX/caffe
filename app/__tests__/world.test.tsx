@@ -20,6 +20,7 @@ import { Button } from '../src/components/ui';
 import { dataSource, useHome, useWallet } from '../src/data';
 import {
   BOARD_SECTIONS,
+  findBoard,
   counterAddCustomer,
   counterUndoLast,
   currentWorld,
@@ -47,6 +48,8 @@ jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 const mockEnv = jest.mocked(getAppEnv);
 
 const mockReplace = jest.fn();
+const mockDismissTo = jest.fn();
+let mockSearch: Record<string, string> = {};
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   return {
@@ -54,9 +57,10 @@ jest.mock('expo-router', () => {
       replace: mockReplace,
       push: jest.fn(),
       navigate: jest.fn(),
-      dismissTo: jest.fn(),
+      dismissTo: mockDismissTo,
       canGoBack: () => false,
     }),
+    useLocalSearchParams: () => mockSearch,
     usePathname: () => '/',
     Redirect: ({ href }: { href: string }) => <Text testID="redirect">{href}</Text>,
   };
@@ -406,7 +410,41 @@ describe('boards', () => {
   });
 });
 
+describe('boards by number', () => {
+  it('finds a board by its number on the sheet, the nth of a number, or its label', () => {
+    expect(findBoard('5.1')?.label).toBe('5.1 Explore, the map');
+    expect(findBoard('8.7', 3)?.label).toBe('8.7 Ranked list, all of Lahore');
+    expect(findBoard('9.3 Success, one drink')?.number).toBe('9.3');
+    expect(findBoard('99.1')).toBeNull();
+    expect(findBoard('8.7', 9)).toBeNull();
+  });
+
+  it('labels every board with a number that is on the sheet', () => {
+    for (const board of BOARD_SECTIONS.flatMap((section) => section.boards)) {
+      expect(board.number).toMatch(/^([5-9]|1[0-8])\.\d+$/);
+      expect(board.label.startsWith(`${board.number} `)).toBe(true);
+    }
+  });
+});
+
 describe('the preview page', () => {
+  afterEach(() => {
+    mockSearch = {};
+  });
+
+  it('opens the board its URL names, once', async () => {
+    mockSearch = { board: '5.1' };
+    await render(<PreviewScreen />);
+    await waitFor(() => expect(mockDismissTo).toHaveBeenCalledTimes(1));
+    expect(mockDismissTo.mock.calls[0]![0]).toMatchObject({ pathname: '/explore' });
+  });
+
+  it('says when the URL names no board', async () => {
+    mockSearch = { board: '5.99' };
+    await render(<PreviewScreen />);
+    expect(await screen.findByRole('alert', { name: 'There is no board 5.99.' })).toBeOnTheScreen();
+  });
+
   it('controls the world, and says that opening a board resets it', async () => {
     await render(<PreviewScreen />);
     expect(await screen.findByText('Opening a board resets the world.')).toBeOnTheScreen();

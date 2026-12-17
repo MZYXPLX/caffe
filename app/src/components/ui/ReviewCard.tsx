@@ -24,7 +24,12 @@ export function ReviewCard({ author, date, stars, body, reply, testID }: ReviewC
     <View testID={testID} style={styles.card}>
       <View style={styles.head}>
         <View style={styles.avatar} importantForAccessibility="no-hide-descendants">
-          <Text variant="small" weight="semibold" accessibilityElementsHidden>
+          <Text
+            variant="small"
+            weight="semibold"
+            accessibilityElementsHidden
+            maxFontSizeMultiplier={1.2}
+          >
             {communityInitials(author)}
           </Text>
         </View>

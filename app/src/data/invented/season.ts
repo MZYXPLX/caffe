@@ -1,6 +1,6 @@
-// The parts of Home that later steps make live (S4: challenges and seasons), as fixed invented
-// data per person until then: Ayesha's challenge under way (board 2), and the suggestion everyone
-// else sees (board 2b). Dates follow the world's clock.
+// Invented seasons and challenges (page 11): the parts of Home that later steps make live (S4),
+// as fixed invented data per person until then: Ayesha's challenge under way (board 7.1), and the
+// suggestion everyone else sees (board 7.2). Dates follow the world's clock.
 import type { Challenge, ChallengeSuggestion } from '../types';
 
 /** Midnight at the end of the month `now` is in. */

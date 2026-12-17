@@ -1,9 +1,9 @@
-// The invented cafés and events of the simulated world (canvas 3a to 3f, C1a to C1c). The names are
-// the canvas's own or made up; the coordinates are real places in Lahore with no real café meant.
+// The invented cafés of the simulated world (boards 5.1 to 5.11; their events are in
+// communities.ts). The names are the canvas's own or made up; the coordinates are real places in
+// Lahore with no real café meant.
 // What a café means to the customer (their punches, a challenge, the walk) comes from the world at
 // the moment of reading, through `cityAt`.
 import { distanceMetres } from '../../lib/cafe';
-import { monthName } from '../../lib/dates';
 import { rankCafes } from '../../lib/ranking';
 import type { CafeRank, Explore, MapCafe, MapEvent, Place } from '../types';
 import { activityOf } from './activity';
@@ -172,105 +172,6 @@ export function exploreAt(moment: Moment, events: MapEvent[]): Explore {
   const city = cityAt(moment);
   return { ...city, cafes: city.cafes.filter((cafe) => ON_MAP.has(cafe.id)), events };
 }
-
-/** An event as the boards draw it: days from the start of the world, and minutes after midnight. */
-export type EventPlan = {
-  id: string;
-  cafeId: string;
-  community: MapEvent['community'];
-  /** The event's name; Margin Notes names its read after the month it is in. */
-  title: string | ((start: Date) => string);
-  day: number;
-  starts: number;
-  ends: number;
-  going: number;
-  capacity: number;
-};
-
-/** A community at an event: who runs it and what kind of group it is. */
-const community = (name: string, kind: string) => ({
-  id: name.toLowerCase().replace(/ /g, '-'),
-  name,
-  kind,
-});
-
-const marginNotes = community('Margin Notes', 'Book circle');
-const monthlyRead = (start: Date) => `${monthName(start)} read, open discussion`;
-
-const plan = (
-  id: string,
-  cafeId: string,
-  who: MapEvent['community'],
-  title: EventPlan['title'],
-  day: number,
-  starts: number,
-  ends: number,
-  going: number,
-  capacity: number,
-): EventPlan => ({ id, cafeId, community: who, title, day, starts, ends, going, capacity });
-
-/** The event Home shows the returning customer going to: Margin Notes tonight at Juniper. */
-export const MARGIN_NOTES_EVENT = 'margin-notes';
-
-/** The week's events, as each Events board draws them (C1a to C1c). */
-export const EVENT_PLANS = {
-  /** C1a: Margin Notes tonight at Juniper, and a game night later in the week. */
-  week: [
-    plan(MARGIN_NOTES_EVENT, juniper.id, marginNotes, monthlyRead, 0, at(21), at(23), 14, 20),
-    plan(
-      'tuesday-boards',
-      'nightjar',
-      community('Tuesday Boards', 'Game night'),
-      'Board games night',
-      3,
-      at(20),
-      at(22),
-      7,
-      16,
-    ),
-  ],
-  /** C1b: three events at Grove tonight, and Margin Notes on Saturday. */
-  groveTonight: [
-    plan(
-      'open-verse',
-      groveCoffee.id,
-      community('Open Verse', 'Poetry'),
-      'Open mic',
-      0,
-      at(19),
-      at(21),
-      11,
-      30,
-    ),
-    plan(
-      'second-draft',
-      groveCoffee.id,
-      community('Second Draft', 'Writing'),
-      'Writing hour',
-      0,
-      at(20),
-      at(22),
-      9,
-      12,
-    ),
-    plan(
-      'night-sketch',
-      groveCoffee.id,
-      community('Night Sketch', 'Drawing'),
-      'Sketch night',
-      0,
-      at(21),
-      at(22, 30),
-      6,
-      15,
-    ),
-    plan('margin-notes-sat', juniper.id, marginNotes, monthlyRead, 4, at(21), at(23), 8, 20),
-  ],
-  /** C1c: nothing this week. */
-  none: [],
-} satisfies Record<string, EventPlan[]>;
-
-export type EventSet = keyof typeof EVENT_PLANS;
 
 const METRES_PER_DEGREE_LAT = 111_320;
 

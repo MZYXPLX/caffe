@@ -2,25 +2,28 @@
 // simulated world starts from (src/data/sim). Screens never import this folder: they read through
 // src/data, which hands the world out only outside production.
 export { cafePageIn } from './cafePages';
+export { EVENT_PLANS, MARGIN_NOTES_EVENT, type EventPlan, type EventSet } from './communities';
 export {
   AT_A_CAFE_METRES,
   awaySpot,
   CITY,
   CITY_CAFES,
   cityAt,
-  EVENT_PLANS,
   exploreAt,
   HOME_AREA,
-  MARGIN_NOTES_EVENT,
   ON_MAP,
   POSITION,
   spotAt,
-  type EventPlan,
-  type EventSet,
   type InventedCity,
   type Moment,
 } from './explore';
-export { challengeCafesFor, challengeCountFor, challengeFor, endOfMonth, SUGGESTION } from './home';
+export {
+  challengeCafesFor,
+  challengeCountFor,
+  challengeFor,
+  endOfMonth,
+  SUGGESTION,
+} from './season';
 export { rankedIn, searchIn } from './list';
 export {
   AYESHA,
@@ -41,3 +44,4 @@ export {
   type Person,
   type StaffMember,
 } from './people';
+// notifications.ts has nothing yet: export from it here with the first. Reviews are in sim/reviews.ts.

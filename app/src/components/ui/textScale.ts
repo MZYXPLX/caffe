@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { useWindowDimensions } from 'react-native';
 
 /**
  * Gallery only: a stand-in for the phone's font size setting on the web, where there is none.
@@ -9,4 +10,14 @@ export const TextScalePreviewContext = createContext(1);
 
 export function useTextScalePreview(): number {
   return useContext(TextScalePreviewContext);
+}
+
+/** Text at or above this scale is large: rows that hold words side by side stack them. */
+export const LARGE_TEXT = 1.5;
+
+/** Whether text is drawn large, by the phone's font size or the web's 200% preview. */
+export function useLargeText(): boolean {
+  const { fontScale } = useWindowDimensions();
+  const preview = useTextScalePreview();
+  return Math.max(fontScale, preview) >= LARGE_TEXT;
 }

@@ -1,0 +1,31 @@
+// Sign-in and Home (pages 6 and 7).
+import type { Cafe } from './cafes';
+import type { NextEvent } from './communities';
+import type { Challenge, ChallengeSuggestion, Season } from './season';
+import type { PunchCard, ReadyReward } from './wallet';
+
+/** What a customer added at the counter sees from the invite link (canvas 1a, 1b and 1d). */
+export type CounterInvite = {
+  id: string;
+  card: PunchCard;
+  /** XP the same visit earned on the leaderboard. Never punches. */
+  xpEarned: number;
+};
+
+/** Everything Home shows (canvas 2 and 2b). A part with nothing to show is null or empty. */
+export type Home = {
+  customer: { firstName: string; initials: string; area: string; newNotifications: number };
+  /** The nearest café and the customer's card there. */
+  nearby: { cafe: Cafe; distanceMetres: number; card: PunchCard | null } | null;
+  rewards: ReadyReward[];
+  nextEvent: NextEvent | null;
+  cards: PunchCard[];
+  /** How far off the very first reward is, until one has been earned. */
+  firstReward: { cafeName: string; punchesAway: number } | null;
+  challenge: Challenge | null;
+  /** Challenges under way, the shown one included. */
+  challengeCount: number;
+  /** A challenge to start, when none is under way. */
+  suggestion: ChallengeSuggestion | null;
+  season: Season | null;
+};
