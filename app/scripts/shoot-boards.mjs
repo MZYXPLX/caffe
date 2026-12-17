@@ -6,6 +6,8 @@
 //   5.1        opens /preview?board=5.1, which sets the simulated world and opens that screen
 //   8.7:3      the third board with number 8.7 on the preview page
 //   3.1=gallery    any path of the app (here /gallery), shot against board 3.1's picture
+// --scroll: at 200% text, a board longer than the screen is also shot scrolled down a screen at a
+// time (<number>-360-text200-b.png, -c and so on), so the buttons at its foot are seen.
 // For each it saves the app at 390 wide, 360 wide, and 360 wide with text at 200%, and writes a
 // page <out>/<number>.html with those pictures beside design/images/<Name>.webp, plus
 // <out>/index.html listing them all. Paths (like /gallery) are shot their full length.
@@ -43,13 +45,21 @@ const SIZES = [
 ];
 
 function parseArgs(argv) {
-  const options = { base: 'http://localhost:8081', dist: null, out: null, wait: 3000, items: [] };
+  const options = {
+    base: 'http://localhost:8081',
+    dist: null,
+    out: null,
+    wait: 3000,
+    scroll: false,
+    items: [],
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--base') options.base = argv[++i];
     else if (arg === '--dist') options.dist = resolve(argv[++i]);
     else if (arg === '--out') options.out = resolve(argv[++i]);
     else if (arg === '--wait') options.wait = Number(argv[++i]);
+    else if (arg === '--scroll') options.scroll = true;
     else if (arg.startsWith('--')) throw new Error(`Unknown option ${arg}`);
     else options.items.push(arg);
   }
@@ -187,7 +197,7 @@ const SLICE = 1600;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** One picture: a fresh tab at that size, the URL, a wait for it to settle, then a screenshot. */
-async function shoot(browser, url, size, { full, wait }) {
+async function shoot(browser, url, size, { full, wait, scroll }) {
   const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true });
   const send = (method, params) => browser.send(method, params, sessionId);
@@ -245,6 +255,26 @@ async function shoot(browser, url, size, { full, wait }) {
       pictures.push(Buffer.from(data, 'base64'));
       if (!full) break;
     }
+    // Scrolled views: the tallest scrolling view moves down most of a screen at a time.
+    for (let part = 0; scroll && !full && part < 5; part++) {
+      const { result } = await send('Runtime.evaluate', {
+        expression: `(() => {
+          const views = [...document.querySelectorAll('div')].filter(
+            (d) => d.scrollHeight > d.clientHeight + 4 && getComputedStyle(d).overflowY !== 'visible',
+          );
+          const view = views.sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
+          if (!view) return false;
+          const before = view.scrollTop;
+          view.scrollTop = before + Math.round(view.clientHeight * 0.8);
+          return view.scrollTop > before;
+        })()`,
+        returnByValue: true,
+      });
+      if (!result.value) break;
+      await sleep(500);
+      const { data } = await send('Page.captureScreenshot', { format: 'png' });
+      pictures.push(Buffer.from(data, 'base64'));
+    }
     return pictures;
   } finally {
     await browser.send('Target.closeTarget', { targetId });
@@ -297,9 +327,14 @@ async function main() {
         const pictures = await shoot(browser, url, size, {
           full: Boolean(path),
           wait: options.wait,
+          scroll: options.scroll && size.text === 2,
         });
         const files = pictures.map((png, i) => {
-          const file = `${id}-${size.key}${pictures.length > 1 ? `-${i + 1}` : ''}.png`;
+          // Slices of a full page are -1, -2; scrolled views of a board are -b, -c.
+          let part = '';
+          if (path && pictures.length > 1) part = `-${i + 1}`;
+          else if (i > 0) part = `-${String.fromCharCode(97 + i)}`;
+          const file = `${id}-${size.key}${part}.png`;
           writeFileSync(join(options.out, file), png);
           return file;
         });
