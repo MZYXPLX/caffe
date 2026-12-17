@@ -34,10 +34,10 @@ Changed: Branch `n1-shared-parts`, PR #27. Colour tokens, the eight café icons 
 Decided: The Open chip is plain, as board 3.1 draws it.
 Next: `n1-native`: the native packages the test build needs.
 
-## 17 Dec 2026 · Claude Code · PM 2 (new design build)
-Changed: Recorded the owner's answers (D71, D72), released the held boards, brought in the redrawn boards with the new 12.14, started N2, N3 and N4, checked and merged them.
-Decided: D71, D72. One new test build is approved by the owner. All work pauses at 7 pm on 17 Dec 2026 until the owner says to carry on.
-Next: `docs/STATUS.md`, "Current task".
+## 17 Dec 2026 · Claude Code · PM 2 (new design build), handover
+Changed: Recorded the owner's answers (D71, D72), released the held boards, brought in the redrawn boards with the new 12.14. Merged N1 to N4 (PRs #27, #31 to #34, #37) after checking them against the boards. Main has 1,016 passing tests.
+Decided: D71, D72. The owner said yes to one new test build (free limits only, no store). All work pauses at 7 pm on 17 Dec 2026 until the owner says to carry on.
+Next: The table in `docs/STATUS.md`. Check and merge `n1-native`, `n2-fixes` and `n3-fixes`; start N7 first, because N4 (9.4), N5, N6a and N9a read its events data. Make the test build by about 5:30 pm from what is merged and working (`docs/PREVIEWS.md`). Compare a group with its boards before merging: the workers' pictures are in the notes folder of the design session, under `shots/`, and `app/scripts/shoot-boards.mjs` takes new ones. Groups that edit the same file in `src/data` conflict: after each merge, tell the running workers to merge main.
 
 ## 17 Dec 2026 · Claude Code · PM (new design build)
 Changed: Merged the rename to Commotion (PR #23, which brought in PR #7). Recorded the approved design sheet: decisions, rules, milestones, status and spec; the new boards, their notes and a picture of each in `design/`; the old canvas and the old status page in `archive/`. The spec now shows pictures of the boards in place of its own drawings.
