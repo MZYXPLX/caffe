@@ -658,6 +658,7 @@ export function proposeEvent(
           perk: 'none',
           change: null,
           cancelledAt: null,
+          cancelledBy: null,
           cancelReason: null,
           others: { going: 0, checkedIn: 0, walkIns: 0 },
         },
@@ -806,7 +807,13 @@ export function cancelEvent(
       ...part,
       events: part.events.map((e) =>
         ids.has(e.id)
-          ? { ...e, status: 'cancelled', cancelledAt: at, cancelReason: reason.trim() || null }
+          ? {
+              ...e,
+              status: 'cancelled',
+              cancelledAt: at,
+              cancelledBy: organiserId,
+              cancelReason: reason.trim() || null,
+            }
           : e,
       ),
     },

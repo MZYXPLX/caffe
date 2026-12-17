@@ -75,6 +75,8 @@ export type EventCard = {
   capacity: number;
   placesLeft: number;
   audience: EventAudience;
+  /** What the host café gives at it. */
+  perk: EventPerk;
   phase: EventPhase;
   mine: MyRsvp;
 };
@@ -85,7 +87,6 @@ export type ShownPerson = { id: string; name: string; initials: string };
 /** One event's page (12.6, 12.7, 12.12, 12.13). */
 export type EventPage = EventCard & {
   description: string;
-  perk: EventPerk;
   cafeDetails: MapCafe;
   walkMinutes: number | null;
   /** Within 150 m of the café: Check in; elsewhere Route. */
@@ -113,6 +114,10 @@ export type EventPage = EventCard & {
   /** The next event of the community, for "See what is next". */
   next: EventCard | null;
   organiser: boolean;
+  /** First names of who answers a request: "Zara or Omar". */
+  organisers: string[];
+  /** Who cancelled it, and when. */
+  cancelled: { by: string; at: string } | null;
   signedIn: boolean;
 };
 
@@ -188,7 +193,13 @@ export type CommunitySettings = {
 };
 
 /** What a report is about (12.11). */
-export type ReportTarget = { kind: 'community' | 'event'; id: string; name: string };
+export type ReportTarget = {
+  kind: 'community' | 'event';
+  id: string;
+  name: string;
+  /** The community's name, for its mark; the same as `name` for a community. */
+  community: string;
+};
 
 /** The community board (11.2): by verified attendances this season, never by members. */
 export type CommunityBoard = {
@@ -257,7 +268,6 @@ export type OrganiserEvent = EventCard & {
   /** People waiting for the organiser's answer. */
   pending: number;
   waitlist: number;
-  perk: EventPerk;
   change: { cafe: Cafe; startsAt: string; endsAt: string; answerBy: string } | null;
   answerBy: string;
   locked: boolean;

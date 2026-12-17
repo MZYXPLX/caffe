@@ -1,0 +1,527 @@
+// A community's page: not joined (12.3), joined (12.4), from an invite (12.5), following (12.8),
+// and the organiser's view (13.1), which is the same page with an Organiser chip and its tools.
+// Past events show how many came, never who.
+import { Bell, Check, ChevronRight, MessageCircle } from 'lucide-react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { CommunityPage, EventCard } from '../../data';
+import { dayMonth } from '../../lib/dates';
+import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { BlockTop } from '../map/BlockTop';
+import { CafeIcon } from '../ui/CafeIcon';
+import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Text } from '../ui';
+import { whenLine } from './format';
+import { LinkLine, PhotoStrip, ScreenTop, SectionTitle } from './parts';
+
+export type CommunityPageActions = {
+  onBack: () => void;
+  onShare: () => void;
+  onJoin: () => void;
+  onFollow: () => void;
+  /** Joined, Following or Change: 12.9. */
+  onSettings: () => void;
+  onWhatsApp: (link: string) => void;
+  onEvent: (id: string) => void;
+  onCafe: (id: string) => void;
+  onReport: () => void;
+  /** The organiser's tools (13.1): propose, edit, announce, manage. */
+  onOrganiser: (tool: 'propose' | 'edit' | 'announce' | 'events') => void;
+};
+
+/** "Zara Iqbal and Omar Siddiqui"; "A, B and C". */
+const andList = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
+export function CommunityPageView({
+  page,
+  busy = false,
+  ...act
+}: { page: CommunityPage; busy?: boolean } & CommunityPageActions) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const gutter = screenGutter(width);
+  const { community, me } = page;
+  const hosted = `Hosted by ${andList(page.organisers.map((o) => o.name))} · ${page.members} members`;
+
+  return (
+    <ScrollView
+      testID="community-page"
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
+    >
+      <BlockTop />
+      <ScreenTop onBack={act.onBack} onShare={act.onShare} />
+      <View style={[styles.body, { paddingHorizontal: gutter }]}>
+        {page.welcome ? (
+          <View style={styles.welcome} accessibilityRole="alert" testID="community-welcome">
+            <Icon icon={Check} size="inline" />
+            <Text variant="small" style={styles.flex}>
+              <Text variant="small" weight="semibold">{`You joined ${community.name}. `}</Text>
+              Its next event is below, ready for you to say you are going.
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.head}>
+          <CommunityMark name={community.name} size="page" />
+          <Heading accessibilityRole="header">{community.name}</Heading>
+          <View style={styles.kindRow}>
+            <Text variant="small" color="textMuted">
+              {`${community.kind} · ${community.area}`}
+            </Text>
+            {me.organiser ? (
+              <View style={styles.organiserChip} testID="organiser-chip">
+                <Text variant="label" weight="semibold">
+                  Organiser
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+
+        <Body>{community.about}</Body>
+
+        <Actions page={page} busy={busy} {...act} />
+
+        {me.organiser ? (
+          <View style={styles.tools} testID="organiser-tools">
+            <Button label="Propose an event" onPress={() => act.onOrganiser('propose')} />
+            <View style={styles.pair}>
+              <Button
+                variant="secondary"
+                label="Edit page"
+                style={styles.flex}
+                onPress={() => act.onOrganiser('edit')}
+              />
+              <Button
+                variant="secondary"
+                label="Announce"
+                style={styles.flex}
+                onPress={() => act.onOrganiser('announce')}
+              />
+            </View>
+            <Button
+              variant="secondary"
+              label="Manage your events"
+              onPress={() => act.onOrganiser('events')}
+            />
+          </View>
+        ) : null}
+
+        <Text variant="small" color="textMuted">
+          {hosted}
+        </Text>
+
+        <View>
+          <SectionTitle>Next event</SectionTitle>
+          {page.nextEvent ? (
+            <NextEventCard
+              event={page.nextEvent}
+              welcome={page.welcome}
+              onPress={() => act.onEvent(page.nextEvent!.id)}
+            />
+          ) : (
+            <View style={styles.card} testID="no-event">
+              <Body small color="textMuted">
+                {me.kind === 'member'
+                  ? 'No event planned yet. You will hear first.'
+                  : 'No event planned yet. Join to hear first.'}
+              </Body>
+            </View>
+          )}
+        </View>
+
+        {page.meetsAt.length ? (
+          <View>
+            <SectionTitle>Meets at</SectionTitle>
+            <View style={styles.list}>
+              {page.meetsAt.map(({ cafe, walkMinutes }, i) => {
+                const where =
+                  walkMinutes === null ? cafe.area : `${cafe.area} · ${walkMinutes} min walk`;
+                return (
+                  <PressableScale
+                    key={cafe.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${cafe.name}, ${where}${cafe.rating ? `, rated ${cafe.rating.toFixed(1)}` : ''}`}
+                    onPress={() => act.onCafe(cafe.id)}
+                    style={[styles.row, i > 0 ? styles.divider : null]}
+                    testID={`meets-${cafe.id}`}
+                  >
+                    <CafeIcon
+                      cafe={cafe}
+                      tone={cafe.punches !== null ? 'pink' : 'white'}
+                      width={44}
+                    />
+                    <View style={styles.flex}>
+                      <Text weight="semibold">{cafe.name}</Text>
+                      <Text variant="small" color="textMuted" tabular>
+                        {where}
+                      </Text>
+                    </View>
+                    {cafe.rating ? (
+                      <Text weight="semibold" color="white" tabular>
+                        {cafe.rating.toFixed(1)}
+                      </Text>
+                    ) : null}
+                  </PressableScale>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
+        {page.past.length ? (
+          <View>
+            <SectionTitle>Past events</SectionTitle>
+            <View style={styles.list} testID="past-events">
+              {page.past.slice(0, 3).map((p, i) => (
+                <View
+                  key={p.id}
+                  accessible
+                  accessibilityLabel={`${dayMonth(new Date(p.startsAt))}, ${p.cafe.name}, ${p.attended} attended`}
+                  style={[styles.pastRow, i > 0 ? styles.divider : null]}
+                >
+                  <Text variant="small" color="textMuted" tabular style={styles.date}>
+                    {dayMonth(new Date(p.startsAt))}
+                  </Text>
+                  <Text variant="small" style={styles.flex}>
+                    {p.cafe.name}
+                  </Text>
+                  <Text variant="small" tabular>{`${p.attended} attended`}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={[styles.photos, { paddingLeft: gutter }]}>
+        <PhotoStrip count={community.photos} />
+      </View>
+
+      <View style={[styles.body, { paddingHorizontal: gutter }]}>
+        {page.announcements.length ? (
+          <View>
+            <SectionTitle>Announcements</SectionTitle>
+            <View style={styles.announcements}>
+              {page.announcements.map((a) => (
+                <View key={a.id} style={styles.card} testID="announcement">
+                  <Text variant="label" color="textMuted">
+                    {`${a.author}, ${a.role === 'organiser' ? 'organiser' : 'co-host'} · ${dayMonth(new Date(a.at))}`}
+                  </Text>
+                  <Body>{a.text}</Body>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        <LinkLine label="Report this community" onPress={act.onReport} testID="report-community" />
+      </View>
+    </ScrollView>
+  );
+}
+
+/** Join and Follow, Joined, Following, the WhatsApp group, and the alerts line. */
+function Actions({
+  page,
+  busy,
+  onJoin,
+  onFollow,
+  onSettings,
+  onWhatsApp,
+}: { page: CommunityPage; busy: boolean } & CommunityPageActions) {
+  const { me, community } = page;
+  const whatsapp = community.whatsapp ? (
+    <Button
+      variant="secondary"
+      icon={MessageCircle}
+      label="WhatsApp group"
+      size="compact"
+      style={me.kind === 'member' ? [styles.flex, styles.tight] : styles.tight}
+      onPress={() => onWhatsApp(community.whatsapp!)}
+      testID="whatsapp"
+    />
+  ) : null;
+
+  if (me.kind === 'member') {
+    return (
+      <View style={styles.actions}>
+        <View style={styles.pair}>
+          <Button
+            variant="secondary"
+            icon={Check}
+            label="Joined"
+            size="compact"
+            style={styles.flex}
+            onPress={onSettings}
+            accessibilityHint="Opens your settings for this community"
+            testID="joined"
+          />
+          {whatsapp}
+        </View>
+        <AlertsLine on={me.alerts.events} onChange={onSettings} />
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.actions}>
+      <View style={styles.pair}>
+        <Button
+          label="Join"
+          size="compact"
+          style={styles.flex}
+          disabled={busy}
+          onPress={onJoin}
+          testID="join"
+        />
+        {me.kind === 'follower' ? (
+          <Button
+            variant="secondary"
+            icon={Check}
+            label="Following"
+            size="compact"
+            style={styles.flex}
+            onPress={onSettings}
+            accessibilityHint="Opens your settings for this community"
+            testID="following"
+          />
+        ) : (
+          <Button
+            variant="secondary"
+            label="Follow"
+            size="compact"
+            style={styles.flex}
+            disabled={busy}
+            onPress={onFollow}
+            testID="follow"
+          />
+        )}
+      </View>
+      {whatsapp}
+      {me.kind === 'follower' ? (
+        <AlertsLine on={me.alerts.events} onChange={onSettings} />
+      ) : (
+        <Text variant="small" color="textMuted">
+          Join to count as a member. Follow to hear about events only.
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function AlertsLine({ on, onChange }: { on: boolean; onChange: () => void }) {
+  return (
+    <View style={styles.alerts}>
+      <Icon icon={Bell} size="small" />
+      <Text variant="small" style={styles.flex}>
+        {on ? 'Event alerts on' : 'Event alerts off'}
+      </Text>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel="Change event alerts"
+        onPress={onChange}
+        style={styles.change}
+        testID="alerts-change"
+      >
+        <Text variant="small" color="textMuted">
+          Change
+        </Text>
+      </PressableScale>
+    </View>
+  );
+}
+
+function NextEventCard({
+  event,
+  welcome,
+  onPress,
+}: {
+  event: EventCard;
+  welcome: boolean;
+  onPress: () => void;
+}) {
+  const share = event.capacity > 0 ? Math.min(1, event.going / event.capacity) : 0;
+  const places = `${event.going} of ${event.capacity} going`;
+  return (
+    <View style={styles.card} testID="next-event">
+      <View style={styles.eventWords}>
+        <Text weight="semibold">{event.title}</Text>
+        <Text variant="small" tabular>
+          {whenLine(event)}
+        </Text>
+        <Text variant="small">{event.cafe.name}</Text>
+      </View>
+      <View style={styles.placesRow}>
+        <Text variant="small" tabular style={styles.flex}>
+          {places}
+        </Text>
+        {event.perk === 'double_punch' ? (
+          <View style={styles.perk}>
+            <Text variant="label" weight="semibold" color="pink">
+              Double punch
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      <View
+        style={styles.bar}
+        accessibilityRole="progressbar"
+        accessibilityLabel={places}
+        accessibilityValue={{ min: 0, max: event.capacity, now: event.going }}
+      >
+        <View style={[styles.barFill, { width: `${share * 100}%` }]} />
+      </View>
+      {welcome && event.mine.status === 'none' ? (
+        <Button label="Going" onPress={onPress} testID="welcome-going" />
+      ) : (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={`See the event, ${event.title}`}
+          onPress={onPress}
+          style={styles.seeEvent}
+          testID="see-event"
+        >
+          <Text variant="small" weight="semibold" style={styles.flex}>
+            See the event
+          </Text>
+          <Icon icon={ChevronRight} size="inline" color="textMuted" />
+        </PressableScale>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    paddingBottom: space[8],
+  },
+  body: {
+    gap: space[6],
+  },
+  flex: {
+    flex: 1,
+    minWidth: 0,
+  },
+  welcome: {
+    padding: space[4],
+    flexDirection: 'row',
+    gap: space[3],
+    borderRadius: radii.inner,
+    backgroundColor: colors.surfaceInner,
+  },
+  head: {
+    gap: space[2],
+  },
+  kindRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: space[2],
+  },
+  organiserChip: {
+    paddingHorizontal: space[2],
+    paddingVertical: 2,
+    borderRadius: radii.chip,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.text,
+  },
+  actions: {
+    gap: space[3],
+  },
+  tools: {
+    gap: space[3],
+  },
+  pair: {
+    flexDirection: 'row',
+    gap: space[3],
+  },
+  // Half-width buttons with an icon: 12 at the sides keeps "WhatsApp group" on one line.
+  tight: {
+    paddingHorizontal: space[3],
+  },
+  alerts: {
+    minHeight: tapTarget.regular,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  change: {
+    minHeight: tapTarget.regular,
+    justifyContent: 'center',
+    paddingLeft: space[3],
+  },
+  card: {
+    padding: space[4],
+    gap: space[3],
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
+  eventWords: {
+    gap: space[1],
+  },
+  placesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+  },
+  perk: {
+    paddingHorizontal: space[2],
+    paddingVertical: 2,
+    borderRadius: radii.chip,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.pink,
+  },
+  bar: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.line,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: 4,
+    backgroundColor: colors.text,
+  },
+  seeEvent: {
+    minHeight: tapTarget.regular,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  list: {
+    paddingHorizontal: space[4],
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
+  row: {
+    minHeight: 72,
+    paddingVertical: space[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[4],
+  },
+  divider: {
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
+  },
+  pastRow: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[4],
+  },
+  date: {
+    minWidth: 52,
+  },
+  photos: {
+    marginTop: space[4],
+    marginBottom: space[6],
+  },
+  announcements: {
+    gap: space[3],
+  },
+});
