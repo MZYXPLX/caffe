@@ -53,7 +53,7 @@ import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, radii, space, type ColorToken } from '../../theme';
 import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
-import { cafeIconHeight, ICON_VIEW, type CafeLook } from '../../lib/cafeIcon';
+import { cafeIconHeight, ICON_VIEW, type Addition, type CafeLook } from '../../lib/cafeIcon';
 import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
 import { MapStreets } from './MapStreets';
 
@@ -78,6 +78,8 @@ export type MapRow = {
   tone: Tone;
   closed: boolean;
   rewardReady: boolean;
+  /** What is going on, drawn into the scene: at most two (4.3 to 4.5). */
+  additions: readonly Addition[];
   /** A pink café that also counts for a challenge: a cyan diamond on its label. */
   diamond: boolean;
   /** "Grove Coffee, your card, 4 min walk, open until 6 pm". */
@@ -530,6 +532,7 @@ const Row = memo(function Row({
           tone={row.tone}
           closed={row.closed}
           rewardReady={row.rewardReady}
+          additions={row.additions}
         />
 
         <Label row={row} x={x} width={width} filled={false} style={outOfFocus} />
@@ -620,12 +623,14 @@ const CafeLayer = memo(function CafeLayer({
   tone,
   closed,
   rewardReady,
+  additions,
 }: {
   x: number;
   look: CafeLook;
   tone: Tone;
   closed: boolean;
   rewardReady: boolean;
+  additions: readonly Addition[];
 }) {
   const place = cafePlace({ x, y: GROUND }, explore.hut);
   return (
@@ -641,6 +646,7 @@ const CafeLayer = memo(function CafeLayer({
         tone={tone}
         closed={closed}
         rewardReady={rewardReady}
+        additions={additions}
         width={place.width}
       />
     </View>

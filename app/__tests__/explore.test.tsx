@@ -359,8 +359,8 @@ describe('C1a to C1c Events on', () => {
   it('says when there are no events near you this week', async () => {
     await renderExplore('C1c Events on, none this week');
     expect(screen.getByText('Gulberg III · no events this week')).toBeOnTheScreen();
-    expect(card().getByText('No events near you this week')).toBeOnTheScreen();
-    await press('Browse communities');
+    expect(card().getByText('No events this week')).toBeOnTheScreen();
+    await press('See communities');
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/communities');
   });
 

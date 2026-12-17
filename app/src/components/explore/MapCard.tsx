@@ -142,9 +142,9 @@ function Body({
       return (
         <Notice
           icon={CalendarDays}
-          title="No events near you this week"
-          body="Follow a community to hear first."
-          action="Browse communities"
+          title="No events this week"
+          body="Nothing is planned at a café near you. Follow a community and you hear when it plans one."
+          action="See communities"
           onPress={onCommunities}
         />
       );

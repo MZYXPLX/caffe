@@ -48,6 +48,7 @@ import {
   timeOfDay,
   type Filters,
 } from '../../../lib/map/cafes';
+import { cafeAdditions } from '../../../lib/map/additions';
 import { frontRow } from '../../../lib/map/scroll';
 import { previewExplore, type ExplorePreview } from '../../../lib/preview';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
@@ -395,6 +396,7 @@ function rowFor(data: Explore, cafe: MapCafe, filters: Filters, today: Date): Ma
     tone: hutTone(cafe),
     closed: !isOpen(cafe, now),
     rewardReady: rewardReady(cafe),
+    additions: cafeAdditions(cafe, { now, events: eventsAt(data, cafe.id), cafes: data.cafes }),
     diamond: hasDiamond(cafe),
     spoken: spokenCafe(cafe, now),
     marks: events.slice(0, 2).map((event) => ({
