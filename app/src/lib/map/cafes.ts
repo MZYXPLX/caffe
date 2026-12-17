@@ -107,9 +107,8 @@ export function hutTone({ punches, challenge }: Pick<MapCafe, 'punches' | 'chall
 export const rewardReady = ({ punches, slots }: Pick<MapCafe, 'punches' | 'slots'>) =>
   punches !== null && punches >= slots;
 
-/** A pink hut that also counts for a challenge gets the cyan diamond on its label. */
-export const hasDiamond = (cafe: Pick<MapCafe, 'punches' | 'challenge'>) =>
-  cafe.punches !== null && cafe.challenge;
+/** A café where a challenge counts gets the small cyan diamond on its label (5.12). */
+export const hasDiamond = (cafe: Pick<MapCafe, 'challenge'>) => cafe.challenge;
 
 /** The name a label has room for. */
 export const labelName = (cafe: Pick<MapCafe, 'name' | 'shortName'>) =>
@@ -189,6 +188,8 @@ export function subLine(explore: Explore, filters: Filters, shown: number): stri
   }
   if (!explore.position) return `${area} · location is off`;
   if (filters.openNow && nothingOpen(explore)) return `${area} · ${timeOfDay(explore.clock)}`;
+  // 5.4: "3 cafés with your card".
+  if (filters.myCards) return `${area} · ${shown} ${cafesWord(shown)} with your card`;
   return `${area} · ${shown} ${cafesWord(shown)} nearby`;
 }
 
@@ -235,6 +236,18 @@ export function eventHours({ starts, ends }: Pick<MapEvent, 'starts' | 'ends'>):
   return half(from) === half(to) && to !== 'midnight'
     ? `${from.split(' ')[0]} to ${to}`
     : `${from} to ${to}`;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** An event's line in a list of several (5.7): "Tonight, 7 to 9 pm" or "Sat 7 Nov, 8 am". */
+export function eventListWhen(event: MapEvent, today: Date): string {
+  if (event.day === 0) {
+    const day = eventDay(event, today);
+    return `${day[0]!.toUpperCase()}${day.slice(1)}, ${eventHours(event)}`;
+  }
+  const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + event.day);
+  return `${weekday(event.day, today)} ${date.getDate()} ${MONTHS[date.getMonth()]}, ${timeOfDay(event.starts)}`;
 }
 
 /** A few places left: a list row then counts against the capacity (canvas C1b, "9 of 12"). */

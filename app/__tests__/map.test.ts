@@ -132,6 +132,9 @@ describe('filters', () => {
 describe('the line under the title', () => {
   it('counts the cafés nearby, or says what else is on', () => {
     expect(subLine(data, NO_FILTERS, 11)).toBe('Gulberg III · 11 cafés nearby');
+    expect(subLine(data, { ...NO_FILTERS, myCards: true }, 3)).toBe(
+      'Gulberg III · 3 cafés with your card',
+    );
     expect(subLine(off, NO_FILTERS, 11)).toBe('Gulberg III · location is off');
     expect(subLine(night, { ...NO_FILTERS, openNow: true }, 0)).toBe('Gulberg III · 3:10 am');
     expect(subLine(data, { ...NO_FILTERS, events: true }, 2)).toBe(
@@ -166,10 +169,10 @@ describe('huts and labels', () => {
     expect(hutTone(cafe('juniper'))).toBe('white');
   });
 
-  it('gives a pink hut that counts for a challenge the cyan diamond', () => {
+  it('puts the small diamond on every café where a challenge counts (5.12)', () => {
     expect(hasDiamond(cafe('grove-coffee'))).toBe(true);
     expect(hasDiamond(cafe('lantern'))).toBe(false);
-    expect(hasDiamond(cafe('nightjar'))).toBe(false);
+    expect(hasDiamond(cafe('nightjar'))).toBe(true);
   });
 
   it('labels the café in focus by name, the rest with the walk or the next event', () => {
