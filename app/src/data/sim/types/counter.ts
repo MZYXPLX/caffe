@@ -1,0 +1,45 @@
+// The counter part: staff, the counter phone and shifts (pages 15 to 17).
+import type { CounterConfig } from '../../../lib/counter';
+
+/** A staff member as the server holds them: cafe_staff, staff_pins and staff_pin_failures. */
+export type SimStaff = {
+  /** Four invented digits; null until the Commotion team sets one. */
+  pin: string | null;
+  removedAt: string | null;
+  /** Wrong PINs in a row since the last right one, or the last block. */
+  failures: number;
+  lockedUntil: string | null;
+};
+
+/** A phone registered as a café's counter, as public.counter_devices. */
+export type SimCounterDevice = {
+  id: string;
+  secret: string;
+  cafeId: string;
+  /** The owner who set it up; null when the preview page did. */
+  createdBy: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+};
+
+/** An open shift, as private.staff_shifts. One that has ended is dropped: its token opens nothing. */
+export type SimShift = {
+  token: string;
+  counterDeviceId: string;
+  cafeId: string;
+  staffId: string;
+  startedAt: string;
+  expiresAt: string;
+};
+
+/** The counter phone (D44): the server's side of it, and what the phone itself keeps. */
+export type CounterPart = {
+  /** By staff id. */
+  staff: Record<string, SimStaff>;
+  devices: SimCounterDevice[];
+  shifts: SimShift[];
+  /** The counter phone's own set-up, which it keeps until it is told it is no longer the counter. */
+  phone: CounterConfig | null;
+  /** Who signed in on the counter phone, to turn counter mode off. */
+  session: { userId: string; deviceId: string } | null;
+};

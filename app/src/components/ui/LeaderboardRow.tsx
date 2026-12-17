@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { borderWidth, circle, colors, radii, space } from '../../theme';
 import { communityInitials } from './CommunityMark';
 import { Text } from './Text';
+import { useLargeText } from './textScale';
 
 /**
  * top: places 1 to 3. you: your own row. hidden: someone who hides from public boards; their XP
@@ -24,6 +25,8 @@ export type LeaderboardRowProps = {
 export const HIDDEN_MEMBER = 'A Commotion member';
 
 const AVATAR = 32;
+/** Initials stay inside the 32 circle at any font size. */
+const AVATAR_TEXT_MAX = 1.2;
 
 export function formatXp(xp: number): string {
   return `${xp.toLocaleString('en-GB')} XP`;
@@ -38,9 +41,15 @@ export function LeaderboardRow({
   behind,
   testID,
 }: LeaderboardRowProps) {
+  const large = useLargeText();
   const you = kind === 'you';
   const lit = kind === 'top' || you;
   const shownName = kind === 'hidden' ? HIDDEN_MEMBER : you ? `${name} (you)` : name;
+  const xpText = (
+    <Text variant="small" weight={you ? 'semibold' : 'regular'} color="cyan" tabular>
+      {formatXp(xp)}
+    </Text>
+  );
   const spoken = `Number ${place}, ${shownName}, ${formatXp(xp)}${behind ? `, ${behind}` : ''}`;
   return (
     <View
@@ -54,6 +63,7 @@ export function LeaderboardRow({
         weight={lit ? 'semibold' : 'regular'}
         color={lit ? 'cyan' : 'textMuted'}
         tabular
+        numberOfLines={1}
         style={styles.place}
       >
         {`#${place}`}
@@ -62,7 +72,12 @@ export function LeaderboardRow({
         <View style={[styles.avatar, styles.hiddenAvatar]} />
       ) : (
         <View style={[styles.avatar, { backgroundColor: colors[lit ? 'cyan' : 'surfaceInner'] }]}>
-          <Text variant="label" weight="semibold" color={lit ? 'onNeon' : 'text'}>
+          <Text
+            variant="label"
+            weight="semibold"
+            color={lit ? 'onNeon' : 'text'}
+            maxFontSizeMultiplier={AVATAR_TEXT_MAX}
+          >
             {communityInitials(name)}
           </Text>
         </View>
@@ -80,10 +95,9 @@ export function LeaderboardRow({
             {behind}
           </Text>
         ) : null}
+        {large ? xpText : null}
       </View>
-      <Text variant="small" weight={you ? 'semibold' : 'regular'} color="cyan" tabular>
-        {formatXp(xp)}
-      </Text>
+      {large ? null : xpText}
     </View>
   );
 }
@@ -106,7 +120,7 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.strong,
   },
   place: {
-    width: 32,
+    minWidth: 32,
   },
   avatar: {
     width: AVATAR,

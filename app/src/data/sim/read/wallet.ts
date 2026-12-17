@@ -1,0 +1,156 @@
+// Check-in and the wallet (pages 9 and 10).
+import { BRANDS, rewardTextOf, STAFF, type BrandTerms } from '../../invented';
+import type {
+  Brand,
+  CardVisit,
+  CheckInPass,
+  CheckInVisit,
+  Wallet,
+  WalletCard,
+  WalletReward,
+} from '../../types';
+import {
+  brandById,
+  cardOf,
+  customerName,
+  readyRewardsOf,
+  standingOf,
+  XP_PER_DRINK,
+} from '../rules/loyalty';
+import type { SimCard, SimVisit, World } from '../types';
+import {
+  View,
+  asCafe,
+  brandCafes,
+  cafeById,
+  cardVisits,
+  cityOf,
+  heldCards,
+  sessionAccount,
+} from './view';
+
+/** Who recorded a visit, as the customer sees it (canvas 7b and 8b): a first name, "Bilal". */
+const staffName = (staffId: string | null) =>
+  STAFF.find((s) => s.id === staffId)?.name.split(' ')[0] ?? null;
+
+function walletCardOf(view: View, brand: BrandTerms, card: SimCard): WalletCard | null {
+  const { world, now, position } = view;
+  const cafes = brandCafes(brand, position);
+  const nearest = cafes[0];
+  if (!nearest) return null;
+  const visits = cardVisits(world, card.userId, brand.id);
+  const rewards: WalletReward[] = readyRewardsOf(world.loyalty, card.userId, brand.id, now).map(
+    (r) => ({
+      id: r.id,
+      item: r.item,
+      earnedAt: r.earnedAt,
+      expiresAt: r.expiresAt,
+      cafe: asCafe(cafeById(r.cafeId) ?? nearest),
+    }),
+  );
+  if (visits.length === 0 && rewards.length === 0) return null;
+  const history: CardVisit[] = visits
+    .map((v, i) => ({
+      id: v.id,
+      at: v.at,
+      punches: v.drinks,
+      by: staffName(v.staffId),
+      joined: i === 0,
+      cafe: asCafe(cafeById(v.cafeId) ?? nearest),
+    }))
+    .reverse();
+  const walk = position ? cityOf(view).cafes.find((c) => c.id === nearest.id)?.walkMinutes : null;
+  const shown: Brand = {
+    id: brand.id,
+    name: brand.name,
+    shortName: brand.shortName,
+    cafes: cafes.map(asCafe),
+  };
+  return {
+    brand: shown,
+    slots: brand.slots,
+    punches: card.punches,
+    rewardText: rewardTextOf(brand),
+    rewardItem: brand.rewardItem,
+    rewardNote: brand.rewardNote,
+    joinedAt: card.joinedAt,
+    rewards,
+    history,
+    walkMinutes: walk ?? null,
+    place: { lat: nearest.lat, lon: nearest.lon },
+  };
+}
+
+/** Every punch card the customer holds (canvas 8a); null when nobody is signed in. */
+export function walletOf(view: View): Wallet | null {
+  const account = sessionAccount(view.world);
+  if (!account) return null;
+  const cards = heldCards(view.world, account.id).flatMap(
+    ({ card, brand }) => walletCardOf(view, brand, card) ?? [],
+  );
+  return { cards };
+}
+
+/** The customer's card at the brand a café belongs to; null if they hold none there. */
+export function walletCardAt(view: View, cafeId: string): WalletCard | null {
+  return (
+    walletOf(view)?.cards.find((c) => c.brand.cafes.some((cafe) => cafe.id === cafeId)) ?? null
+  );
+}
+
+/** The check-in pass at a café, with the code from `codeFor`; null for no café or no customer. */
+export function checkInPassOf(
+  view: View,
+  cafeId: string,
+  codeFor: (window: number) => string,
+): CheckInPass | null {
+  const { world } = view;
+  const account = sessionAccount(world);
+  const cafe = cafeById(cafeId);
+  const brand = BRANDS.find((b) => b.cafeIds.includes(cafeId));
+  if (!account || !cafe || !brand) return null;
+  const card = cardOf(world.loyalty, account.id, brand.id);
+  const people = { accounts: world.auth.accounts, devices: world.auth.devices };
+  return {
+    cafe: asCafe(cafe),
+    customerName: customerName(people, account.id),
+    // The card a scan punches: the new one, while a reward waits.
+    card: card
+      ? {
+          cafe: asCafe(cafe),
+          slots: brand.slots,
+          punches: card.punches,
+          rewardText: rewardTextOf(brand),
+          joinedAt: card.joinedAt,
+        }
+      : null,
+    xpPerDrink: XP_PER_DRINK,
+    codeFor,
+  };
+}
+
+/** A visit just recorded from the pass, as the success screen shows it (canvas 7b). */
+export function checkInVisitOf(world: World, visit: SimVisit, now: number): CheckInVisit | null {
+  const brand = brandById(visit.brandId);
+  const cafe = cafeById(visit.cafeId);
+  if (!brand || !cafe) return null;
+  const after = cardOf(world.loyalty, visit.userId, brand.id)?.punches ?? 0;
+  const added = world.loyalty.xp
+    .filter((row) => row.visitId === visit.id && row.source !== 'undo')
+    .reduce((sum, row) => sum + row.delta, 0);
+  const standing = standingOf(world.loyalty, visit.userId, cafe.city, now);
+  const hidden = world.auth.accounts.find((a) => a.id === visit.userId)?.hiddenFromBoards ?? false;
+  return {
+    cafe: asCafe(cafe),
+    confirmedBy: staffName(visit.staffId) ?? 'the barista',
+    at: visit.at,
+    punches: visit.drinks,
+    card: { slots: brand.slots, punchesBefore: after - visit.punchesNet },
+    rewardItem: brand.rewardItem,
+    xp: {
+      added,
+      seasonTotal: standing?.xp ?? added,
+      ahead: hidden ? null : (standing?.ahead ?? null),
+    },
+  };
+}

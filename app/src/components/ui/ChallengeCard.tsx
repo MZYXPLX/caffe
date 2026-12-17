@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { borderWidth, colors, radii, space } from '../../theme';
 import { Text } from './Text';
+import { useLargeText } from './textScale';
 
 export type ChallengeCardProps = {
   title: string;
@@ -29,6 +30,7 @@ export function ChallengeCard({
   complete = false,
   testID,
 }: ChallengeCardProps) {
+  const large = useLargeText();
   const share = total > 0 ? Math.min(1, Math.max(0, done / total)) : 0;
   const chip = complete ? `+${xp} XP added` : `+${xp} XP`;
   return (
@@ -38,7 +40,7 @@ export function ChallengeCard({
       accessibilityLabel={`${title}, ${chip}, ${progress}, ${when}`}
       style={[styles.card, { borderColor: colors[complete ? 'cyan' : 'line'] }]}
     >
-      <View style={styles.head}>
+      <View style={[styles.head, large ? styles.headStacked : null]}>
         <Text weight="semibold" style={styles.title}>
           {title}
         </Text>
@@ -76,8 +78,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space[3],
   },
+  headStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
   title: {
-    flex: 1,
+    flexShrink: 1,
   },
   chip: {
     alignSelf: 'flex-start',
