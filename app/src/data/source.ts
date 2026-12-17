@@ -1,4 +1,5 @@
 import { turnOnLocation } from './location';
+import { emptyCommunities, type CommunitiesSource } from './communityTypes';
 import { emptyReviews, type ReviewsSource } from './reviewTypes';
 import type {
   CafePage,
@@ -70,6 +71,8 @@ export type DataSource = {
   now(): Date;
   /** Reviews: reading, writing, reporting and hiding (boards 8.10 to 8.13). */
   reviews: ReviewsSource;
+  /** Communities and events: pages 12, 13 and 17, 9.4 and 11.2. */
+  communities: CommunitiesSource;
   /** Seasons, the leaderboard and challenges (page 11). */
   season: SeasonSource;
 };
@@ -94,5 +97,6 @@ export const emptySource: DataSource = {
   },
   now: () => new Date(),
   reviews: emptyReviews,
+  communities: emptyCommunities,
   season: emptySeason,
 };

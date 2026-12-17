@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 17 Dec 2026 · Claude Code · PM 3 (new design build), running handover
+Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules`.
+Decided: Nothing new. The owner said to carry on at about 7:30 pm.
+Next: The table and "Next" in `docs/STATUS.md`. This entry is kept current after every merge.
+
 ## 17 Dec 2026 · Claude Code · PM 2, pause at 7 pm
 Changed: Merged the last map fix (PR #42), so N1 to N4 are complete except 9.4. Made the one test build the owner allowed, from `b775f29`; it finished at 4:39 pm and updates can reach it. Walked the main journeys on `main` in a browser: map, café sheet, check in, wallet, redeem, sign in and the counter's scan result work. 1,033 tests pass. Records only after that.
 Decided: Nothing new. N5 to N11 did not start: the app does not let a session that another session started open new ones while the owner is on Remote Control.

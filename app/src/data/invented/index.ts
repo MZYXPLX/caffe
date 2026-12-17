@@ -2,7 +2,7 @@
 // simulated world starts from (src/data/sim). Screens never import this folder: they read through
 // src/data, which hands the world out only outside production.
 export { cafePageIn } from './cafePages';
-export { EVENT_PLANS, MARGIN_NOTES_EVENT, type EventPlan, type EventSet } from './communities';
+export * from './communities';
 export {
   AT_A_CAFE_METRES,
   awaySpot,

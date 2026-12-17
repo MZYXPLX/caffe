@@ -41,7 +41,7 @@ export type SimReward = {
   voidedAt: string | null;
 };
 
-export type XpSource = 'visit' | 'first_visit' | 'undo' | 'seed' | 'challenge';
+export type XpSource = 'visit' | 'first_visit' | 'undo' | 'seed' | 'event' | 'challenge';
 
 /** One row of the append-only XP ledger. */
 export type XpRow = {

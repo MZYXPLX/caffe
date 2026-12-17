@@ -5,7 +5,6 @@ import {
   HINA,
   HIRA,
   HIRA_ADDED_MINUTES_AGO,
-  MARGIN_NOTES_EVENT,
   PAST_VISITS,
   PEOPLE,
 } from '../../invented';
@@ -22,7 +21,7 @@ import { MINUTE_MS, offsetForTimeOfDay, START_MINUTES } from '../time';
 import { base32Encode } from '../totp';
 import type { AuthPart, CataloguePart, InboxPart, LoyaltyPart, Services, World } from '../types';
 import { seedReviews } from '../reviews';
-import { eventsFrom } from './communities';
+import { seedCommunities } from './communities';
 import { seedSeason } from './season';
 
 /** The offset that starts the world at 5 pm on the phone's today. */
@@ -171,8 +170,6 @@ export function seedWorld(
   auth = signInAs(auth, AYESHA.id, start);
 
   const catalogue: CataloguePart = {
-    events: eventsFrom('week', start),
-    going: { [AYESHA.id]: [MARGIN_NOTES_EVENT] },
     newCafes: [],
   };
 
@@ -192,6 +189,7 @@ export function seedWorld(
     inbox,
     catalogue,
     reviews: seedReviews(start),
+    communities: seedCommunities(start),
     season: seeded.season,
   };
 }

@@ -28,6 +28,7 @@ import {
   walletOf,
   type View,
 } from './read';
+import { simCommunities } from './communitySource';
 import { simReviews } from './reviewSource';
 import { simSeason } from './seasonSource';
 import { passPayload } from './rules/loyalty';
@@ -41,7 +42,7 @@ const PARTS: Record<Topic, PartName[]> = {
   cards: ['loyalty'],
   location: ['place'],
   clock: ['clock'],
-  events: ['catalogue'],
+  events: ['catalogue', 'communities'],
   inbox: ['inbox'],
   reviews: ['reviews'],
   season: ['season'],
@@ -193,6 +194,7 @@ export const simSource: DataSource = {
   },
 
   reviews: simReviews,
+  communities: simCommunities,
   season: simSeason,
 
   now: () => {

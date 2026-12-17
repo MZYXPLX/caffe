@@ -1,6 +1,7 @@
 // The world as a whole: its parts, their versions, settings, clock and place.
 import type { AuthPart } from './auth';
 import type { CataloguePart } from './catalogue';
+import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
@@ -60,6 +61,7 @@ export type World = {
   inbox: InboxPart;
   catalogue: CataloguePart;
   reviews: ReviewsPart;
+  communities: CommunitiesPart;
   season: SeasonPart;
 };
 
@@ -75,6 +77,7 @@ export const PART_NAMES: readonly PartName[] = [
   'inbox',
   'catalogue',
   'reviews',
+  'communities',
   'season',
 ];
 
@@ -92,8 +95,9 @@ export const PART_VERSIONS: Record<PartName, number> = {
   // 3: the field's top three as board 11.1 draws them, and challenge XP (N8).
   loyalty: 3,
   inbox: 2,
-  catalogue: 2,
+  catalogue: 3,
   reviews: 1,
+  communities: 1,
   season: 1,
 };
 

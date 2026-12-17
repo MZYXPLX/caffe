@@ -1,0 +1,167 @@
+// What the community and event screens can ask of the data (pages 12, 13 and 17, 9.4, 11.2).
+// Reads answer null where there is no data (production, or no such community); writes answer
+// { ok: false, reason } when a rule refuses, with the rule's reason.
+import type {
+  CommunitiesTab,
+  CommunityBoard,
+  CommunityPage,
+  CommunitySettings,
+  EventAudience,
+  EventCheckIn,
+  EventPage,
+  EventPerk,
+  EventRequest,
+  EventScanView,
+  JoinRequest,
+  OrganiserView,
+  ReportTarget,
+} from './types';
+
+export type CommunityResult<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
+
+/** Five reasons, safety first (12.11). */
+export const COMMUNITY_REPORT_REASONS = [
+  'Someone made me feel unsafe',
+  'Rude, hateful or threatening',
+  'Not what it says it is',
+  'Selling or spam',
+  'Something else',
+] as const;
+
+export type CommunityReportReason = (typeof COMMUNITY_REPORT_REASONS)[number];
+
+/** What an organiser proposes (13.5). Times are milliseconds since 1970. */
+export type ProposeInput = {
+  communityId: string;
+  cafeId: string;
+  title: string;
+  description: string;
+  startsAt: number;
+  endsAt: number;
+  capacity: number;
+  audience: EventAudience;
+  repeat: 'none' | 'weekly' | 'monthly';
+  note: string;
+};
+
+/** What an organiser changes (13.8). A new time or café goes to the café as a new request. */
+export type ChangeInput = {
+  capacity?: number;
+  description?: string;
+  cafeId?: string;
+  startsAt?: number;
+  endsAt?: number;
+};
+
+export type PageInput = {
+  kind?: string;
+  about?: string;
+  whatsapp?: string | null;
+  photos?: number;
+};
+
+export type CommunitiesSource = {
+  // Customers
+  tab(): Promise<CommunitiesTab | null>;
+  community(id: string): Promise<CommunityPage | null>;
+  event(id: string): Promise<EventPage | null>;
+  settings(communityId: string): Promise<CommunitySettings | null>;
+  reportTarget(kind: 'community' | 'event', id: string): Promise<ReportTarget | null>;
+  board(): Promise<CommunityBoard | null>;
+  /** What a visit's scan at an event gave (9.4); null when it did not check in. */
+  eventCheckIn(visitId: string): Promise<EventCheckIn | null>;
+  join(communityId: string): Promise<CommunityResult>;
+  follow(communityId: string): Promise<CommunityResult>;
+  /** Leave, or unfollow. Places at events stay until cancelled. */
+  leave(communityId: string): Promise<CommunityResult>;
+  setAlerts(
+    communityId: string,
+    alerts: { events?: boolean; announcements?: boolean },
+  ): Promise<CommunityResult>;
+  /** Show my name for one community (12.9). */
+  setShowName(communityId: string, show: boolean): Promise<CommunityResult>;
+  /** The answer to 12.14; closing it is false. */
+  answerNameAsk(show: boolean): Promise<CommunityResult>;
+  /** Going, Join waitlist or Request to join, by the event. */
+  rsvp(eventId: string): Promise<CommunityResult<{ status: string; position: number | null }>>;
+  /** Cancel, Leave waitlist, or take back a request. */
+  cancelRsvp(eventId: string): Promise<CommunityResult>;
+  report(
+    target: { kind: 'community' | 'event'; id: string },
+    reason: CommunityReportReason,
+    note: string,
+  ): Promise<CommunityResult>;
+  /** The welcome line of 12.5 has shown. */
+  welcomeShown(communityId: string): Promise<void>;
+  /** Signed in from an invite link: joins, with the welcome line to show. */
+  joinFromInvite(code: string): Promise<CommunityResult<{ communityId: string }>>;
+
+  // Organisers (page 13)
+  organiser(communityId: string): Promise<OrganiserView | null>;
+  joinRequests(eventId: string): Promise<JoinRequest[] | null>;
+  propose(input: ProposeInput): Promise<CommunityResult<{ eventIds: string[] }>>;
+  change(eventId: string, input: ChangeInput): Promise<CommunityResult<{ requested: boolean }>>;
+  cancelEvent(eventId: string, reason: string, scope: 'one' | 'rest'): Promise<CommunityResult>;
+  answerJoin(
+    eventId: string,
+    userId: string,
+    answer: 'approve' | 'waitlist' | 'decline',
+  ): Promise<CommunityResult>;
+  announce(
+    communityId: string,
+    text: string,
+    eventId: string | null,
+  ): Promise<CommunityResult<{ id: string; members: number; followers: number }>>;
+  deleteAnnouncement(id: string): Promise<CommunityResult>;
+  editPage(communityId: string, input: PageInput): Promise<CommunityResult>;
+
+  // The host café (14.3, 17.1 to 17.4)
+  requests(cafeId: string): Promise<EventRequest[] | null>;
+  request(eventId: string): Promise<EventRequest | null>;
+  /** Accept with a perk, or decline with a reason. `staffId` is the owner who answered. */
+  answerEvent(
+    eventId: string,
+    answer: { accept: true; perk: EventPerk } | { accept: false; reason: string },
+    staffId: string,
+  ): Promise<CommunityResult<{ already: { by: string; at: string } | null }>>;
+  /** What a scan of this person at the café means during an event; null when none is on. */
+  eventScan(cafeId: string, userId: string): Promise<EventScanView | null>;
+};
+
+const no = async () => null;
+const refused = async () => ({ ok: false as const, reason: 'no_data' });
+
+/** Knows nothing: what a production build reads until the server source exists. */
+export const emptyCommunities: CommunitiesSource = {
+  tab: no,
+  community: no,
+  event: no,
+  settings: no,
+  reportTarget: no,
+  board: no,
+  eventCheckIn: no,
+  join: refused,
+  follow: refused,
+  leave: refused,
+  setAlerts: refused,
+  setShowName: refused,
+  answerNameAsk: refused,
+  rsvp: refused,
+  cancelRsvp: refused,
+  report: refused,
+  welcomeShown: async () => {},
+  joinFromInvite: refused,
+  organiser: no,
+  joinRequests: no,
+  propose: refused,
+  change: refused,
+  cancelEvent: refused,
+  answerJoin: refused,
+  announce: refused,
+  deleteAnnouncement: refused,
+  editPage: refused,
+  requests: no,
+  request: no,
+  answerEvent: refused,
+  eventScan: no,
+};
