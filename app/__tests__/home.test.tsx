@@ -49,9 +49,9 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const RETURNING = '2 Home, a returning customer';
-const FIRST_DAY = '2b Home, the first day';
-const AWAY = '2 Home, not near a café';
+const RETURNING = '7.1 Home, a returning customer';
+const FIRST_DAY = '7.2 Home, the first day';
+const AWAY = '7.1 Home, not near a café';
 
 /** Home in a board's world, at 5 pm on the day the canvas draws. */
 async function renderHome(board: string | null = RETURNING) {
@@ -66,7 +66,7 @@ const header = (name: string) => screen.queryByRole('header', { name });
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const wentTo = () => mockRouter.navigate.mock.calls.at(-1)?.[0];
 
-describe('2 Home, a returning customer', () => {
+describe('7.1 Home, a returning customer', () => {
   it('greets by time of day, with initials, area and today', async () => {
     await renderHome();
     expect(screen.getByRole('header', { name: 'Evening, Ayesha.' })).toBeOnTheScreen();
@@ -175,7 +175,7 @@ describe('2 Home, a returning customer', () => {
   });
 });
 
-describe('2b Home, the first day', () => {
+describe('7.2 Home, the first day', () => {
   it('shows one card, the way to the first reward, one challenge and the leaderboard', async () => {
     await renderHome(FIRST_DAY);
     expect(screen.getByRole('header', { name: 'Evening, Hira.' })).toBeOnTheScreen();

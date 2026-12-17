@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 17 Dec 2026 · Claude Code · worker (N1, shared parts)
+Changed: Branch `n1-shared-parts`, PR #27 (A to C, merged), then `n1-tools` (D and E). A: tokens to boards 2.1 to 2.3 (white for cafés and ratings, cyan for XP, no lime, six building paints, type and weights). B: café icons, eight buildings in six paints ported from `design/source/cafes.js` into `src/lib/cafeIcon/`, drawn by `CafeIcon` (SVG) and on the map by cached Skia pictures; the glass hut is gone; every invented café has its look. C: every part on board 3.1 plus 3.3, 3.7, 3.10 and 3.11 in `src/components/ui` and `src/components/map`, all on `/gallery`. D: `scripts/shoot-boards.mjs` (Chrome over DevTools, no new package) and `/preview?board=5.1&text=2`. E: boards, data types, sim types, reads, seed, invented data and the gallery split into one file per page group, boards labelled by their new numbers. Lint, typecheck and 961 Jest tests pass. Gallery pictures at 390, 360 and 360 with 200% text are in the PM notes folder, `shots/n1`.
+Decided: Nothing new. Where the boards and `CLAUDE.md` differ, the boards won on looks; listed in the pull request (the Open chip, old to new board numbers).
+Next: The PM reviews PR #34, which has main merged in with N2, N3 and N4 carried into the split files (N3's reviews keep their own `sim/reviews.ts` and `reviewTypes.ts`). Workers take `src/data` and the boards from it. Not checked on a phone or with a screen reader. Stopped after the commit adding this entry.
+
 ## 17 Dec 2026 · Claude Code · worker (N3, the café)
 Changed: Branch `n3-cafe`, PR #33. Boards 8.1 to 8.13 and the reviews part of the world (`sim/reviews.ts`) with its rules tested. New routes `/explore/reviews/[id]`, `/write-review/[id]`, `/report-review/[id]`.
 Decided: Nothing new. Staff cannot review any café of their own brand.
@@ -29,10 +34,10 @@ Changed: Branch `n1-shared-parts`, PR #27. Colour tokens, the eight café icons 
 Decided: The Open chip is plain, as board 3.1 draws it.
 Next: `n1-native`: the native packages the test build needs.
 
-## 17 Dec 2026 · Claude Code · PM 2 (new design build)
-Changed: Recorded the owner's answers (D71, D72), released the held boards, brought in the redrawn boards with the new 12.14, started N2, N3 and N4, checked and merged them.
-Decided: D71, D72. One new test build is approved by the owner. All work pauses at 7 pm on 17 Dec 2026 until the owner says to carry on.
-Next: `docs/STATUS.md`, "Current task".
+## 17 Dec 2026 · Claude Code · PM 2 (new design build), handover
+Changed: Recorded the owner's answers (D71, D72), released the held boards, brought in the redrawn boards with the new 12.14. Merged N1 to N4 (PRs #27, #31 to #34, #37) after checking them against the boards. Main has 1,016 passing tests.
+Decided: D71, D72. The owner said yes to one new test build (free limits only, no store). All work pauses at 7 pm on 17 Dec 2026 until the owner says to carry on.
+Next: The table in `docs/STATUS.md`. Check and merge `n1-native`, `n2-fixes` and `n3-fixes`; start N7 first, because N4 (9.4), N5, N6a and N9a read its events data. Make the test build by about 5:30 pm from what is merged and working (`docs/PREVIEWS.md`). Compare a group with its boards before merging: the workers' pictures are in the notes folder of the design session, under `shots/`, and `app/scripts/shoot-boards.mjs` takes new ones. Groups that edit the same file in `src/data` conflict: after each merge, tell the running workers to merge main.
 
 ## 17 Dec 2026 · Claude Code · PM (new design build)
 Changed: Merged the rename to Commotion (PR #23, which brought in PR #7). Recorded the approved design sheet: decisions, rules, milestones, status and spec; the new boards, their notes and a picture of each in `design/`; the old canvas and the old status page in `archive/`. The spec now shows pictures of the boards in place of its own drawings.

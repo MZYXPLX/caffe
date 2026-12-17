@@ -1,13 +1,9 @@
-// The start of the simulated world (D63): today's invented data, made by the same rules as
-// everything after it. Ayesha's cards are her past visits recorded at the counter, Hira is added
-// at the Grove counter by phone a few minutes before the world begins, and the leaderboard is the
-// invented field around Ayesha's 890 XP. Dates count back from the moment the world starts.
+// The world at its start: accounts, Ayesha's cards, the season's field, Hira at the counter.
 import {
   AYESHA,
   AYESHA_SEASON_XP,
   CITY,
   CITY_CAFES,
-  EVENT_PLANS,
   fieldXp,
   HINA,
   HIRA,
@@ -15,36 +11,28 @@ import {
   MARGIN_NOTES_EVENT,
   PAST_VISITS,
   PEOPLE,
-  type EventSet,
-} from '../invented';
-import { registerDevice, signInAs } from './rules/auth';
-import { startCounter } from './rules/counter';
-import { cardInviteText, dueNotices, sendMessage, sendPush } from './rules/inbox';
+} from '../../invented';
+import { registerDevice, signInAs } from '../rules/auth';
+import { startCounter } from '../rules/counter';
+import { cardInviteText, dueNotices, sendMessage, sendPush } from '../rules/inbox';
 import {
   recordVisitCore,
   seasonBoard,
   staffAddCustomer,
   staffAddCustomerInvited,
   type People,
-} from './rules/loyalty';
-import { MINUTE_MS, offsetForTimeOfDay, seasonKey, START_MINUTES } from './time';
-import { base32Encode } from './totp';
-import { seedReviews } from './reviews';
-import type {
-  AuthPart,
-  CataloguePart,
-  InboxPart,
-  LoyaltyPart,
-  Services,
-  SimEvent,
-  World,
-} from './types';
+} from '../rules/loyalty';
+import { MINUTE_MS, offsetForTimeOfDay, seasonKey, START_MINUTES } from '../time';
+import { base32Encode } from '../totp';
+import type { AuthPart, CataloguePart, InboxPart, LoyaltyPart, Services, World } from '../types';
+import { seedReviews } from '../reviews';
+import { eventsFrom } from './communities';
 
 /** The offset that starts the world at 5 pm on the phone's today. */
 export const startOffset = (realNow: number) => offsetForTimeOfDay(realNow, 0, START_MINUTES);
 
 /** A moment so many calendar days before `start`, at a time of day. */
-function daysBefore(start: number, days: number, hour: number, minute: number): number {
+export function daysBefore(start: number, days: number, hour: number, minute: number): number {
   const d = new Date(start);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - days, hour, minute).getTime();
 }
@@ -57,24 +45,6 @@ function inventedDevice(n: number, name: string) {
     id: `5eed0000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`,
     secret: base32Encode(bytes),
   };
-}
-
-/** The week's events from a board's plan, from the world's today. */
-export function eventsFrom(set: EventSet, start: number): SimEvent[] {
-  return EVENT_PLANS[set].map((plan) => {
-    const startsAt = daysBefore(start, -plan.day, Math.floor(plan.starts / 60), plan.starts % 60);
-    const endsAt = daysBefore(start, -plan.day, Math.floor(plan.ends / 60), plan.ends % 60);
-    return {
-      id: plan.id,
-      cafeId: plan.cafeId,
-      community: plan.community,
-      title: typeof plan.title === 'function' ? plan.title(new Date(startsAt)) : plan.title,
-      startsAt: new Date(startsAt).toISOString(),
-      endsAt: new Date(endsAt).toISOString(),
-      going: plan.going,
-      capacity: plan.capacity,
-    };
-  });
 }
 
 const AT_GROVE = { kind: 'cafe', cafeId: 'grove-coffee' } as const;

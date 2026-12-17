@@ -37,7 +37,7 @@ const map = () => within(screen.getByTestId('explore'));
 const list = () => within(screen.getByTestId('cafe-list'));
 
 beforeEach(async () => {
-  await openBoard('3a Explore, the map');
+  await openBoard('5.1 Explore, the map');
 });
 
 async function openMap() {

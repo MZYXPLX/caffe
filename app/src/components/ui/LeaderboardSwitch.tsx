@@ -13,6 +13,12 @@ export const LEADERBOARD_VIEWS: { key: LeaderboardView; label: string }[] = [
   { key: 'challenges', label: 'Challenges' },
 ];
 
+/**
+ * The labels grow to 120% and no further, as tab labels stay put: "Communities" must fit a third
+ * of a 360 screen. The words are spoken in full at any size.
+ */
+const LABEL_MAX_SCALE = 1.2;
+
 export type LeaderboardSwitchProps = {
   value: LeaderboardView;
   onChange: (value: LeaderboardView) => void;
@@ -42,7 +48,12 @@ export function LeaderboardSwitch({ value, onChange, testID }: LeaderboardSwitch
             }}
             style={[styles.segment, chosen ? styles.chosen : null]}
           >
-            <Text variant="label" weight={chosen ? 'semibold' : 'regular'} numberOfLines={1}>
+            <Text
+              variant="label"
+              weight={chosen ? 'semibold' : 'regular'}
+              numberOfLines={1}
+              maxFontSizeMultiplier={LABEL_MAX_SCALE}
+            >
               {label}
             </Text>
           </PressableScale>

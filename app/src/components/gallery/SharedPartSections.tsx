@@ -334,9 +334,9 @@ export function StreetBackgrounds() {
             <Text variant="headline">Grove Coffee</Text>
           </View>
         </View>
-        <StateLabel>Sheet map, your card</StateLabel>
+        <StateLabel>Sheet map, your card, in a challenge</StateLabel>
         <View style={[styles.frame, { height: sheetHeight }]}>
-          <SheetMap cafe={GROVE} tone="pink" width={inner} height={sheetHeight} />
+          <SheetMap cafe={GROVE} tone="pink" inChallenge width={inner} height={sheetHeight} />
         </View>
         <StateLabel>Sheet map, closed</StateLabel>
         <View style={[styles.frame, { height: sheetHeight }]}>
