@@ -142,9 +142,7 @@ Who uses it: The Caffe team picks a building and colour when a café is added. T
 
 `CafeColours` · build
 
-- When: All 48 looks. Two cafés next to each other should not share both building and colour, so the team picks a free pair when adding a café.
-- Question: Can two cafés on one street have the same building and colour? I assumed the team avoids it, but an owner can still pick any pair.
-- **The owner's answer (D71), which wins over the drawing:** Yes, two cafés on one street may share a building and colour. The team avoids it when adding a café; an owner can pick any pair.
+- When: All 48 looks. Two cafés next to each other should not share both building and colour, so the team picks a free pair when adding a café. Two cafés on one street may look the same. The team avoids it when adding a café, but an owner can pick any pair.
 
 ### 4.2 Your card, other cafés, challenge, focus, closed
 
@@ -156,9 +154,7 @@ Who uses it: The Caffe team picks a building and colour when a café is added. T
 
 `IconMods` · build
 
-- When: When more than two are true, the first two on this list win: reward ready, event tonight, closing soon, busy now, top rated, popular, new.
-- Question: Popular and busy need a number before they can be built. My start: popular is the top 3 by check-ins this month in the neighbourhood, busy is 10 check-ins in the last hour. OK?
-- **The owner's answer (D71), which wins over the drawing:** Busy is 10 or more check-ins in the last hour. Popular is the top 3 in the neighbourhood by check-ins this month. Top rated is the top 3 in the neighbourhood by score, with 5 or more reviews. New is the first 30 days after the café joins. Popular and top rated show only in neighbourhoods with 10 or more partner cafés. At most two additions on one café, the first two in the order above.
+- When: When more than two are true, the first two on this list win: reward ready, event tonight, closing soon, busy now, top rated, popular, new. Busy: 10 check-ins or more in the last hour. Popular: top 3 in the neighbourhood by check-ins this month. Top rated: top 3 in the neighbourhood by score, with at least 5 reviews. New: the first 30 days. Popular and top rated show only where there are 10 or more cafés.
 
 ### 4.4 On the map, near the front
 
@@ -640,10 +636,9 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - Rules:
   - (Proposed) Your number cannot be changed here. The Caffe team does it, because it moves your cards.
   - Hidden people keep earning XP and show as "A Caffe member".
+  - No alert for cards nearby. The app uses your location only while it is open.
 - Odd cases:
   - (Proposed) Notifications off for the whole phone: the switches are grey and a line opens phone settings.
-- Question: Cards nearby sends an alert when you are near a café where you hold a card. That needs your location in the background, and the rest of the app only uses it while open. Keep it or drop it? I would drop it.
-- **The owner's answer (D71), which wins over the drawing:** Drop Cards nearby: leave that row out.
 
 ### 7.4 Profile: café owner
 
@@ -677,11 +672,10 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Keep my account: 7.3 Profile and settings
 - Rules:
   - Delete is outlined red, never filled, so it is never the loudest thing.
+  - Your reviews are deleted too.
 - Odd cases:
   - (Proposed) You are the only owner of a café or the only organiser of a community: Delete is off, with a line to message the Caffe team first.
   - (Proposed) You are going to an event: your place goes to the waitlist.
-- Question: Do your reviews go too, or stay as "A Caffe member"? I drew them as deleted. If they stay, café scores do not jump.
-- **The owner's answer (D71), which wins over the drawing:** Deleting the account deletes the reviews too.
 
 ### 7.6 Delete account: confirm with a code
 
@@ -726,12 +720,10 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Any row: the screen it is about
   - Mark all as read: clears the dots
 - Rules:
-  - (Proposed) Kept for 30 days.
   - The icon takes the colour of its subject: pink for cards, cyan for XP, white for the rest.
+  - Kept for 30 days.
 - Odd cases:
   - (Proposed) Nothing yet: "Nothing new. Punches, rewards and events show up here."
-- Question: Is keeping notifications for 30 days right? It is my default.
-- **The owner's answer (D71), which wins over the drawing:** Yes, 30 days.
 
 ### 7.9 Every push Caffe sends
 
@@ -752,10 +744,9 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - Rules:
   - Works signed out too.
   - The team never asks for a sign-in code.
+  - Signing in on a new phone stops the code on the old one. One person answers on WhatsApp, 12 to 8 pm every day, within a day. No number yet: the button stays hidden in the real app until there is one.
 - Odd cases:
   - (Proposed) WhatsApp is not on the phone: it opens a text message instead.
-- Question: Two things here need your yes. Signing in on a new phone makes the old phone's code stop. And the team answers help on WhatsApp: who answers, and at what hours?
-- **The owner's answer (D71), which wins over the drawing:** Signing in on a new phone stops the old phone's code. The owner answers help on WhatsApp, 12 to 8 pm every day: add that line and "We reply within a day". There is no number yet, so in dev and staging the button shows a simulated result, and production must not ship without a number.
 
 ### 7.11 Sign out: are you sure
 
@@ -1012,11 +1003,10 @@ Who uses it: Customers.
 - Rules:
   - Hiding is only for you. The review stays for others until the team decides.
   - The score does not change when you hide a review.
+  - You can hide one person's reviews and name for good, only for yourself.
 - Odd cases:
   - (Proposed) After 12.11 Report a community or event it says "We have hidden Margin Notes from you", and the second button is gone.
   - (Proposed) Changed your mind: message the team from 7.10 Help.
-- Question: I let people hide one person's reviews and name for good, only for themselves. OK?
-- **The owner's answer (D71), which wins over the drawing:** Yes. A customer can hide one person's reviews and name, for themselves only.
 
 ## 9 Check in
 
@@ -1160,10 +1150,9 @@ Who uses it: Customers.
   - Back: 10.1 All punch cards
 - Rules:
   - (Proposed) A taken-back punch stays in the list, crossed through with the reason.
+  - A card you have started keeps its old number of cups.
 - Odd cases:
   - (Proposed) The café changed its card: your current card finishes on the old rules.
-- Question: A café changes from 6 to 8 punches while you are on 4. I assumed your open card keeps the old rule. Right?
-- **The owner's answer (D71), which wins over the drawing:** Yes. A card already started keeps its old number of slots (a server rule for M5; the screen shows the card as drawn).
 
 ### 10.4 Reward ready
 
@@ -1311,12 +1300,11 @@ Who uses it: Customers.
   - Shown once by itself. After that it lives in 11.5 Past seasons.
   - No prize: XP is standing only.
   - The number counts up in 400 ms. No confetti.
+  - It opens by itself once.
 - Odd cases:
   - (Proposed) No XP last month: it does not show.
   - (Proposed) A lower place than last month: "12 places down on September", in white, never red.
   - You are hidden from the leaderboard: you still see your own result.
-- Question: Should it open by itself once, or only wait in Past seasons with a push? I made it open once.
-- **The owner's answer (D71), which wins over the drawing:** It opens by itself once after a season ends, then lives in Past seasons.
 
 ## 12 Communities and events
 
@@ -1482,11 +1470,10 @@ Who uses it: Customers. What organisers see is on page 13.
 - Rules:
   - Your name is hidden until you turn it on, community by community.
   - Reminders for events you go to are set in 7.3 Profile and settings, not here.
+  - Names are hidden until you turn them on. The app asks once, at your first Going: 12.14 Show your name?.
 - Odd cases:
   - (Proposed) A follower sees Unfollow in place of Leave, with no check.
   - (Proposed) No organiser settings here. Those are on page 13.
-- Question: Names are off until a person turns them on. "Who is going" will look empty at first. Keep it off, or ask each person when they tap Going?
-- **The owner's answer (D71), which wins over the drawing:** Names stay hidden until turned on. The app asks once, the first time a person taps Going: show my name, or keep it hidden (the default).
 
 ### 12.10 Leave: are you sure
 
@@ -1557,6 +1544,25 @@ Who uses it: Customers. What organisers see is on page 13.
   - (Proposed) You said you were going but were not scanned: "We did not see you at the counter", with a way to 7.10 Help.
   - Nobody loses XP for not coming.
 
+### 12.14 Show your name?
+
+`EventNameAsk` · build · old number New
+
+- When: The first time you tap Going, once for each person.
+- On it:
+  - Why you are asked
+  - Two equal buttons
+  - Where to change it later
+- Taps:
+  - Show my name: EventPage, with your name under Who is going
+  - Keep it hidden: 12.6 Event page
+- Rules:
+  - Closing it means hidden. It never comes back.
+  - Your answer counts for every community, until you change one in 12.9 Your settings for one community.
+  - It never shows together with 18.3 Ask for notifications: that one waits for your next punch.
+- Odd cases:
+  - An event that needs approval: it asks when you tap Request to join.
+
 ## 13 Organiser
 
 What a community's organiser does: keep the page right, propose events, tell people things, and look after who comes.
@@ -1600,11 +1606,10 @@ Who uses it: One to three organisers per community, approved by the Caffe team. 
 - Rules:
   - The name is fixed. Changing it goes through the Caffe team.
   - (Proposed) Changes show at once.
+  - About: 400 characters. Photos: 6.
 - Odd cases:
   - (Proposed) The link is not a WhatsApp group link: the field says so.
   - (Proposed) Two organisers edit at once: the second sees "Omar changed this page" and what is new.
-- Question: I assumed About can be 400 characters and a page can have 6 photos. OK?
-- **The owner's answer (D71), which wins over the drawing:** Yes: About is up to 400 characters, and a page has up to 6 photos.
 
 ### 13.3 Write an announcement
 
@@ -1621,10 +1626,9 @@ Who uses it: One to three organisers per community, approved by the Caffe team. 
 - Rules:
   - Goes to members, and to followers with alerts on.
   - It stays on the page.
+  - One a day. Messages about a changed or cancelled event do not count.
 - Odd cases:
   - (Proposed) Already posted today: the button is off and says when you can post again.
-- Question: How many announcements a day? I assumed one, so nobody turns alerts off.
-- **The owner's answer (D71), which wins over the drawing:** One announcement a day. Messages about a changed or cancelled event do not count.
 
 ### 13.4 Announcement posted
 
@@ -1715,11 +1719,10 @@ Who uses it: One to three organisers per community, approved by the Caffe team. 
 - Rules:
   - A new time or café is a new request. The old one stands until the café says yes.
   - Places and description change at once.
+  - Time and café are locked in the last 3 hours. You can still cancel.
 - Odd cases:
   - Only places or description changed: the button says Save.
   - (Proposed) Less than 3 hours to go: time and café are locked, you can only cancel.
-- Question: I locked the time and café in the last 3 hours, to match the reminder push. Is that right?
-- **The owner's answer (D71), which wins over the drawing:** Yes. Time and café are locked in the last 3 hours before the start. Cancelling still works.
 
 ### 13.9 Cancel an event
 
@@ -1811,10 +1814,9 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 - Rules:
   - (Proposed) Numbers are for the last 7 full days and update every hour.
   - Punch card and Staff are for reading only.
+  - Build these four numbers, and show them to a real café owner before the pilot.
 - Odd cases:
   - (Proposed) More than one café: a switch next to the name.
-- Question: Are these four numbers the ones café owners will ask for first? Show this to one real owner before building it.
-- **The owner's answer (D71), which wins over the drawing:** Build the four numbers as drawn, and show them to a real café owner before the pilot.
 
 ### 14.2 Manage café: first week
 
@@ -1885,10 +1887,9 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 - Rules:
   - (Proposed) One reply per review. You can edit or delete it.
   - The customer gets a push.
+  - Up to 300 characters.
 - Odd cases:
   - (Proposed) The customer changes the review after your reply: the reply stays and you get a push.
-- Question: I assumed 300 characters for a reply. OK?
-- **The owner's answer (D71), which wins over the drawing:** Yes, 300 characters.
 
 ### 14.6 Report a review
 
@@ -1918,8 +1919,7 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
   - Back to reviews: 14.4 Your café's reviews
 - Rules:
   - (Proposed) You get a push with the decision.
-- Question: It promises an answer within 2 days. Can the team keep that?
-- **The owner's answer (D71), which wins over the drawing:** Promise an answer within 3 days, not 2.
+  - An answer within 3 days.
 
 ### 14.8 Icon and colour
 
@@ -1936,11 +1936,10 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
   - Save the new look: 14.9 Icon and colour: saved
 - Rules:
   - Nothing changes for others until you save.
+  - One change every 30 days. The Caffe team can change it at any time.
 - Odd cases:
   - (Proposed) You close without saving: the old look stays.
 - For the builder: Try it: the buildings and colours on this board work in the preview.
-- Question: Can an owner change it any time? I put no limit. If it changes every day, regulars may not find the café on the map.
-- **The owner's answer (D71), which wins over the drawing:** Once every 30 days for an owner; the Commotion team any time. After a save, say when it can be changed next.
 
 ### 14.9 Icon and colour: saved
 
@@ -2147,10 +2146,9 @@ Who uses it: Baristas on shift.
 - Rules:
   - This is the screen staff mode always returns to.
   - A shift lasts 12 hours at most, then the phone locks to the names.
+  - No settings icon. Nothing in staff mode needs one.
 - Odd cases:
   - Dark counter: the torch button is at the top of the camera.
-- Question: The small icon at the top right is called Staff settings, but it has no screen and nothing needs one. Drop it?
-- **The owner's answer (D71), which wins over the drawing:** Drop the Staff settings icon.
 
 ### 16.2 Scanner: camera off
 
@@ -2461,10 +2459,9 @@ Who uses it: Customers. The counter phone has its own, in 16.5 A code that canno
   - Not now: 7.1 Home
 - Rules:
   - Never on first launch.
+  - Asked a second time after your first full card, then never again.
 - Odd cases:
   - (Proposed) Not now: we ask once more after your first full card, then never.
-- Question: Asking a second time, after the first full card, is my choice. OK?
-- **The owner's answer (D71), which wins over the drawing:** Ask a second time after the first full card, then never again.
 
 ### 18.4 Saved cards still show
 
@@ -2606,9 +2603,7 @@ Who uses it: For the owner to choose from.
 
 `MoverPeople` · wait
 
-- When: A Folded, B Rounded, C Mini. The same six people in each, at drawing size and at real map size.
-- Question: Which people style: A, B or C? My pick is B Rounded, because it still reads at real size.
-- **The owner's answer (D71), which wins over the drawing:** Style B, Rounded. Later work.
+- When: A Folded, B Rounded, C Mini. The same six people in each, at drawing size and at real map size. B, Rounded.
 
 ### 20.2 People: directions and steps
 
@@ -2620,6 +2615,4 @@ Who uses it: For the owner to choose from.
 
 `MoverVehicles` · wait
 
-- When: Rickshaw, chingchi, two cars, motorbike and delivery bike, each in four directions.
-- Question: Any vehicles to leave out?
-- **The owner's answer (D71), which wins over the drawing:** Start with the rickshaw, the motorbike and the small car. Later work.
+- When: Rickshaw, chingchi, two cars, motorbike and delivery bike, each in four directions. Start with the rickshaw, the motorbike and the small car.
