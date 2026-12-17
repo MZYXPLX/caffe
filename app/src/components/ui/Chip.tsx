@@ -13,6 +13,8 @@ export type FilterChipProps = {
   disabled?: boolean;
   /** Narrower, for a row that must fit beside icons (canvas Explore filters). */
   compact?: boolean;
+  /** Off, an outline on bg instead of a filled box (board 8.11 tags). */
+  outlined?: boolean;
   accessibilityHint?: string;
   /** Gallery only: show the focus ring without keyboard focus. */
   previewState?: 'focus';
@@ -30,6 +32,7 @@ export function FilterChip({
   tone = 'neutral',
   disabled = false,
   compact = false,
+  outlined = false,
   accessibilityHint,
   previewState,
   testID,
@@ -55,7 +58,8 @@ export function FilterChip({
         style={[
           styles.chip,
           compact ? styles.compact : null,
-          { backgroundColor: colors[selected ? onFill : 'surfaceInner'] },
+          { backgroundColor: colors[selected ? onFill : outlined ? 'bg' : 'surfaceInner'] },
+          outlined && !selected ? styles.outlined : null,
           showFocus ? focusRingStyle() : null,
         ]}
       >
@@ -127,6 +131,12 @@ const styles = StyleSheet.create({
   },
   compact: {
     paddingHorizontal: space[3],
+  },
+  // The 1px outline takes a pixel off the padding, so the chip keeps its size.
+  outlined: {
+    paddingVertical: 9,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
   },
   status: {
     alignSelf: 'flex-start',
