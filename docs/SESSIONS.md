@@ -9,6 +9,16 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 17 Dec 2026 · Claude Code · worker (N6a, sign in and Home)
+Changed: Branch `n6a-home`, PR #49. Boards 6.1 to 6.10, 7.1 and 7.2, signed-out Home, and the app starting on the map when nobody is signed in. Both ways in (counter card and community invite) are tested end to end on the simulated world. Rules in `src/lib/signIn.ts`.
+Decided: Nothing new. 6.7 shows +50 XP (10 for the drink, 40 for a first visit), where the board says +10.
+Next: `n6a-fixes`, the design fixes. `/profile/help` is N6b's; `/leaderboard?show=challenges` and `/leaderboard/challenge/[id]` are N8's. Not checked on a phone.
+
+## 17 Dec 2026 · Claude Code · worker (N7, communities and events)
+Changed: Branches `n7-world` and `n7-rules` (the communities and events world, PRs #50 and #56), then `n7-communities` (boards 12.1 to 12.14, PR #55): the tab, community page, event page with the host café's street, settings, leave, report, and the name question. 23 screen tests.
+Decided: Nothing new. Dates follow the simulated world, not the boards' 29 Oct.
+Next: `n7-fixes`, the design fixes. The four organiser buttons on 13.1 open `/not-built` until N9a, and Help from the event page until N6b. Not checked on a phone.
+
 ## 17 Dec 2026 · Claude Code · worker (N5, counter phone and staff scan)
 Changed: Branch `n5-counter`, PR #52. Pictures of every board on pages 15 and 16 compared with the boards; the screens already followed them, so only the differences changed: the café icon beside "Tap your name" (the simulated `counter_staff` sends `cafe_look`), the Customer added line in main text, and a fake camera in `shoot-boards.mjs` so 16.1 shows the scanner. The two-tap test is kept. Pictures in the PM notes folder, `shots/N5`.
 Decided: Nothing new.
