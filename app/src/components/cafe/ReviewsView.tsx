@@ -60,7 +60,10 @@ export function ReviewsView({
   const gutter = screenGutter(width);
   const { cafe, spread, parts, reviews, access } = data;
   const ranked = isRanked(cafe) && cafe.rating !== null;
-  const total = Math.max(1, spread.reduce((a, b) => a + b, 0));
+  const total = Math.max(
+    1,
+    spread.reduce((a, b) => a + b, 0),
+  );
   const hasOwn = reviews.some((r) => r.mine);
   const button = writeButton(access, hasOwn);
   const count = `${cafe.reviews} ${cafe.reviews === 1 ? 'review' : 'reviews'}`;

@@ -160,7 +160,10 @@ export function ReportSentView({ author, hidden, onBack, onHide }: ReportSentVie
         <View style={styles.tile}>
           <Icon icon={Check} />
         </View>
-        <Heading style={styles.centre}>Thank you for telling us</Heading>
+        {/* 30/36, so it keeps to one line at 390 (8.13). */}
+        <Heading level="cafeName" style={styles.centre}>
+          Thank you for telling us
+        </Heading>
         <Text color="textMuted" style={styles.centre}>
           {hidden
             ? `The Commotion team will look at it. You no longer see reviews or the name of ${author}.`
