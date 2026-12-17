@@ -3,12 +3,12 @@
 // not count. It stays on the page; deleting takes it off, but a push already sent stays sent.
 import { Bell, Link2, Megaphone, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { OrganiserEvent, OrganiserView } from '../../data';
 import { clock } from '../../lib/dates';
-import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { AskSheet, ScreenTop } from '../communities/parts';
 import { BlockTop } from '../map/BlockTop';
 import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
@@ -195,12 +195,14 @@ export function AnnouncementPostedView({
   onDelete: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const pad = { paddingHorizontal: screenGutter(width) };
   const [asking, setAsking] = useState(false);
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID="announcement-posted">
       <BlockTop />
       <ScreenTop onBack={onClose} close />
-      <View style={styles.centre}>
+      <View style={[styles.centre, pad]}>
         <View style={styles.tile}>
           <Icon icon={Megaphone} />
         </View>
@@ -213,7 +215,7 @@ export function AnnouncementPostedView({
             : 'It is at the top of your page and on its way to your members and followers.'}
         </Text>
       </View>
-      <View style={[styles.actions, { paddingBottom: insets.bottom + space[4] }]}>
+      <View style={[styles.actions, pad, { paddingBottom: insets.bottom + space[4] }]}>
         {error ? (
           <Text variant="small" color="danger" accessibilityRole="alert">
             {error}
@@ -295,7 +297,6 @@ const styles = StyleSheet.create({
   },
   centre: {
     flex: 1,
-    paddingHorizontal: space[5],
     alignItems: 'center',
     justifyContent: 'center',
     gap: space[3],
@@ -315,7 +316,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   actions: {
-    paddingHorizontal: space[5],
     gap: space[3],
   },
 });

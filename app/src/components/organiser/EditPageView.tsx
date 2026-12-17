@@ -299,10 +299,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[3],
   },
+  // Grows with large text and stays round.
   initials: {
-    width: INITIALS,
-    height: INITIALS,
-    borderRadius: circle(INITIALS),
+    minWidth: INITIALS,
+    minHeight: INITIALS,
+    padding: space[1],
+    aspectRatio: 1,
+    borderRadius: circle(INITIALS * 2),
     backgroundColor: colors.surfaceInner,
     alignItems: 'center',
     justifyContent: 'center',

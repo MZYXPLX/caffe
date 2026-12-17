@@ -30,7 +30,7 @@ import {
 } from '../../theme';
 import { AskSheet, ScreenTop } from '../communities/parts';
 import { BlockTop } from '../map/BlockTop';
-import { Button, CafeIcon, Icon, PressableScale, Text } from '../ui';
+import { Button, CafeIcon, Icon, PressableScale, Text, useLargeText } from '../ui';
 import {
   dayChoices,
   dayLabel,
@@ -295,7 +295,7 @@ function PickBox({
   testID?: string;
 }) {
   return (
-    <View style={[styles.field, styles.flex]}>
+    <View style={[styles.field, styles.pickField]}>
       <Text variant="small" weight="semibold" importantForAccessibility="no">
         {label}
       </Text>
@@ -343,6 +343,8 @@ export function WhenFields({
   locked?: boolean;
 }) {
   const [picking, setPicking] = useState<Picking>(null);
+  // With large text the three boxes stack, so a date is never cut.
+  const large = useLargeText();
   const choices: TimeChoice[] =
     picking === 'day'
       ? dayChoices(now).map((at) => ({ at, label: dayLabel(at), open: true }))
@@ -360,7 +362,7 @@ export function WhenFields({
   };
   return (
     <>
-      <View style={styles.when}>
+      <View style={[styles.when, large ? styles.whenStacked : null]}>
         <PickBox
           label="Date"
           value={dayLabel(start)}
@@ -465,7 +467,7 @@ export function PlacesTaken({
   return (
     <View style={styles.places}>
       <View style={styles.placesRow}>
-        <Text weight="semibold" tabular style={styles.flex}>{`${going} of ${capacity} going`}</Text>
+        <Text weight="semibold" tabular style={styles.grow}>{`${going} of ${capacity} going`}</Text>
         {right}
       </View>
       <View style={styles.track} importantForAccessibility="no-hide-descendants">
@@ -521,6 +523,9 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
     minWidth: 0,
+  },
+  grow: {
+    flexGrow: 1,
   },
   centre: {
     textAlign: 'center',
@@ -613,12 +618,17 @@ const styles = StyleSheet.create({
   },
   when: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: space[2],
+  },
+  whenStacked: {
+    flexDirection: 'column',
+  },
+  pickField: {
+    flexGrow: 1,
+    flexBasis: 0,
   },
   pick: {
     minHeight: buttonHeight.regular,
-    minWidth: 96,
     paddingHorizontal: space[3],
     justifyContent: 'center',
     borderRadius: radii.inner,

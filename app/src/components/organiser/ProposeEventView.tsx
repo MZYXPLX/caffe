@@ -37,7 +37,7 @@ export type ProposeDraft = {
 /** The community's own cafés first, then the rest, nearest first. */
 export function cafeOrder(cafes: MapCafe[], theirs: string[]): MapCafe[] {
   const walk = (c: MapCafe) => c.walkMinutes ?? Number.MAX_SAFE_INTEGER;
-  const own = theirs.flatMap((id) => cafes.filter((c) => c.id === id));
+  const own = [...new Set(theirs)].flatMap((id) => cafes.filter((c) => c.id === id));
   const rest = cafes.filter((c) => !theirs.includes(c.id)).sort((a, b) => walk(a) - walk(b));
   return [...own, ...rest];
 }

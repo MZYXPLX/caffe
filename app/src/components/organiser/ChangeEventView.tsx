@@ -18,14 +18,14 @@ export function touchedText(
   after: { start: number; end: number; cafeId: string },
 ): string | null {
   const parts: string[] = [];
+  const timeOfDay = (ms: number) => ms - midnight(ms);
   if (midnight(after.start) !== midnight(before.start)) parts.push('date');
-  else if (after.start !== before.start) parts.push('start time');
-  if (after.end - after.start !== before.end - before.start && after.end !== before.end) {
-    if (!parts.includes('date')) parts.push('end time');
-  }
+  if (timeOfDay(after.start) !== timeOfDay(before.start)) parts.push('start time');
+  if (after.end - after.start !== before.end - before.start) parts.push('end time');
   if (after.cafeId !== before.cafeId) parts.push('café');
   if (parts.length === 0) return null;
-  return `the ${parts.join(' and the ')}`;
+  const named = parts.map((p) => `the ${p}`);
+  return named.length === 1 ? named[0]! : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
 }
 
 export function ChangeEventView({
