@@ -255,14 +255,15 @@ async function shoot(browser, url, size, { full, wait, scroll }) {
       pictures.push(Buffer.from(data, 'base64'));
       if (!full) break;
     }
-    // Scrolled views: the tallest scrolling view moves down most of a screen at a time.
+    // Scrolled views: the view that scrolls under the lower part of the screen (a dialog's over
+    // the page's) moves down most of a screen at a time.
     for (let part = 0; scroll && !full && part < 5; part++) {
       const { result } = await send('Runtime.evaluate', {
         expression: `(() => {
-          const views = [...document.querySelectorAll('div')].filter(
-            (d) => d.scrollHeight > d.clientHeight + 4 && getComputedStyle(d).overflowY !== 'visible',
-          );
-          const view = views.sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
+          const scrolls = (d) =>
+            d.scrollHeight > d.clientHeight + 4 && getComputedStyle(d).overflowY !== 'visible';
+          let view = document.elementFromPoint(innerWidth / 2, innerHeight * 0.6);
+          while (view && !(view instanceof HTMLElement && scrolls(view))) view = view.parentElement;
           if (!view) return false;
           const before = view.scrollTop;
           view.scrollTop = before + Math.round(view.clientHeight * 0.8);
