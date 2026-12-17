@@ -24,6 +24,8 @@ export type SettingsPart = {
   counter: {
     /** Drinks scanned once a pass shows; 0 means nobody scans. */
     scanDrinks: number;
+    /** With 0 drinks, still scan a pass at a café where an event is on: being there (9.4, 17.2). */
+    scanAtEvent?: boolean;
     /** Whether a reward code that shows is redeemed. */
     redeem: boolean;
   };

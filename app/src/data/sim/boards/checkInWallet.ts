@@ -1,19 +1,10 @@
 // Boards of pages 9 (Check in) and 10 (Wallet and rewards).
 import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
 import { playAsCustomer, setCounter, setLocation, setTimeOfDay } from '../actions';
-import { COUNTER_DELAY_MS, counterScanPass, worldNow } from '../counter';
+import { counterScanPass, worldNow } from '../counter';
 import { DAY_MS } from '../time';
 import { currentWorld, loadWorld, updateWorld } from '../store';
-import {
-  GROVE,
-  AT_GROVE,
-  board,
-  explore,
-  minutes,
-  none,
-  type BoardRoute,
-  type BoardSection,
-} from './kit';
+import { GROVE, AT_GROVE, board, minutes, none, type BoardRoute, type BoardSection } from './kit';
 
 const checkIn = (preview?: string, cafe = GROVE): BoardRoute => ({
   pathname: '/check-in',
@@ -76,11 +67,8 @@ async function atTheRead(time = minutes(21, 12)) {
   });
 }
 
-/** The barista scans the pass with no drinks, as the simulated barista does with drinks. */
-async function scanNoDrinks() {
-  await setCounter({ scanDrinks: 0 });
-  setTimeout(() => void counterScanPass(JUNIPER, 0), COUNTER_DELAY_MS);
-}
+/** The simulated barista scans the pass with no drinks: being there is the visit. */
+const scanNoDrinks = () => setCounter({ scanDrinks: 0, scanAtEvent: true });
 
 /** Ayesha co-hosts Margin Notes, so its events pay her no event XP. */
 async function cohostMarginNotes() {
@@ -137,7 +125,7 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
   },
   {
     title: 'Check in at an event',
-    note: 'Margin Notes at Juniper, 9 to 11 pm, with a double punch; Juniper closes at 10 pm. Ayesha is going and holds a Juniper card at 3 of 8. The barista scans the pass 2.5 seconds after it opens. After 10 pm the café shows closed and its sheet still offers Check in while the event is on.',
+    note: 'Margin Notes at Juniper, 9 to 11 pm, with a double punch; Juniper closes at 10 pm. Ayesha is going and holds a Juniper card at 3 of 8. The barista scans the pass 2.5 seconds after it opens. After 10 pm the café shows closed and its page still offers Check in while the event is on.',
     boards: [
       board(
         '9.4 At an event, one drink',
@@ -170,7 +158,8 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
           await atTheRead(minutes(22, 15));
           await setCounter({ scanDrinks: 0 });
         },
-        () => explore('selected'),
+        // Juniper's page: closed, and Check in while the event is on (D73).
+        () => ({ pathname: `/explore/cafe/${JUNIPER}`, tab: true }),
       ),
     ],
   },
