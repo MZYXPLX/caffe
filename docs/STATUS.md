@@ -35,13 +35,14 @@ States: next, prompted, in review, accepted, merged, rejected.
 
 1. N1, then N2 to N10 side by side in the order in `BUILD-BRIEFS.md`, each merged after the PM has checked it. The design session (`local_53782ce8-b7c2-4879-a69f-2f4efb9e1e87`) compares each merged group with the sheet and sends one list of fixes; small differences go on that list instead of holding up a merge.
 2. N11: every journey on board 1.2 works with no dead ends.
-3. New test build for the owner's phone. The app's name and permission texts are native, so the installed build (`771a61e3`) gets no more updates. The owner said yes on 17 Dec 2026 to one build (free limits only). Make it once the main journeys work on `main` and `n1-native` is merged.
+3. **New test build: started 17 Dec 2026, 4:23 pm, from `b775f29`** ([build page](https://expo.dev/accounts/mzyxplx/projects/caffe/builds/449496d1-adbd-4798-9c9e-f642ca9b806c)). It is the one build the owner allowed (free: 7 of 30 used this month before it), and replaces `771a61e3`. Started early because the last builds took up to three hours to come back. It holds N1 to N4; sign in, Home, profile and the counter are in the old look; Communities and Leaderboard say "not built yet". Later groups reach it as preview updates, so **until the owner allows another build, add no native package and do not change `app.config.ts`, the `scripts` in `app/package.json` or `app/.gitignore`** (`docs/PREVIEWS.md`).
 4. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
 5. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
 ## Known issues
 
 **New design**
+- **Signed out, Home is empty** and has no sign-in button; the only way in is the profile button, top left. N6a fixes it with page 6. (Seen by the PM on `main`, 17 Dec 2026. Also walked in a browser and working: map, café sheet, check in, punch and XP, wallet, redeem, sign in, scan result at the counter.)
 - **Not checked in the design:** screens other than the map at 360px and at the largest text, and how fast the new map runs on a real phone. Workers check the first two as they build; the last needs the owner's phone.
 - **Café building and colour** are in the app's data layer only. The `cafes` table and the admin need the two fields before M7.
 - **The sheet still says Caffe** in its copy. The app says Commotion.
