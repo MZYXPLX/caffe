@@ -14,8 +14,11 @@ import {
   undonePush,
   visitPushes,
 } from './rules/inbox';
+import { attendWithVisit, eventScanOf, undoAttendance, type Attended } from './rules/communities';
 import {
+  brandById,
   cardOf,
+  cardState,
   LoyaltyError,
   passPayload,
   staffAddCustomer,
@@ -24,6 +27,7 @@ import {
   staffRecordVisit,
   staffRedeemReward,
   staffUndoVisit,
+  verifyPass,
   type People,
   type Shift,
 } from './rules/loyalty';
@@ -119,7 +123,10 @@ const noteAt = (inbox: InboxPart, cafeId: string, text: string, now: number) =>
   counterNote(inbox, `${cafeName(cafeId)} counter: ${text}`, now);
 
 /** What a counter function did: the parts it changed, and its answer. */
-export type CounterAct = { patch: Pick<World, 'loyalty' | 'inbox'>; result: JsonObject };
+export type CounterAct = {
+  patch: Pick<World, 'loyalty' | 'inbox'> & Partial<Pick<World, 'communities'>>;
+  result: JsonObject;
+};
 
 /** staff_record_visit, and the pushes its customer is sent. Throws as the server raises. */
 export function recordAt(
@@ -130,14 +137,70 @@ export function recordAt(
   now: number,
 ): CounterAct {
   const people = peopleOf(world);
-  const { loyalty, result } = staffRecordVisit(world.loyalty, people, shift, payload, drinks, now);
+  // No drinks only for a check-in at an event that is on (17.2): being there is the visit.
+  const pass = drinks === 0 ? verifyPass(payload, people.devices, now) : null;
+  const checksIn =
+    pass?.problem === null &&
+    eventScanOf(world.communities, shift.cafeId, pass.userId, now)?.checksIn === true;
+  const recorded = staffRecordVisit(
+    world.loyalty,
+    people,
+    shift,
+    payload,
+    drinks,
+    now,
+    checksIn ? 0 : 1,
+  );
+  let { loyalty } = recorded;
+  let result = recorded.result;
   const visit =
     result.status === 'recorded' && !result.repeat
       ? loyalty.visits.find((v) => v.id === result.visit_id)
       : undefined;
-  const punches = visit ? (cardOf(loyalty, visit.userId, visit.brandId)?.punches ?? 0) : 0;
-  const inbox = visit ? visitPushes(world.inbox, visit, punches, now) : world.inbox;
-  return { patch: { loyalty, inbox }, result };
+  // Being there, with the visit and in the same change: attendance, event XP and the perk.
+  let communities = world.communities;
+  if (visit) {
+    const done = attendWithVisit(world.communities, loyalty, visit.id, now);
+    if (done.attended) {
+      ({ part: communities, loyalty } = done);
+      result = withAttendance(result, done.attended, loyalty, visit.userId, visit.brandId, now);
+      loyalty = { ...loyalty, results: { ...loyalty.results, [visit.id]: result } };
+    }
+  }
+  const after = visit && loyalty.visits.find((v) => v.id === visit.id);
+  const punches = after ? (cardOf(loyalty, after.userId, after.brandId)?.punches ?? 0) : 0;
+  const inbox = after ? visitPushes(world.inbox, after, punches, now) : world.inbox;
+  return { patch: { loyalty, inbox, communities }, result };
+}
+
+/** The counter's answer with what being there added: event XP and the perk's punches. */
+function withAttendance(
+  result: JsonObject,
+  attended: Attended,
+  loyalty: World['loyalty'],
+  userId: string,
+  brandId: string,
+  now: number,
+): JsonObject {
+  const xp = (result.xp ?? {}) as JsonObject;
+  const brand = brandById(brandId)!;
+  return {
+    ...result,
+    punches_added: Number(result.punches_added) + attended.bonusPunches,
+    rewards_created: loyalty.rewards
+      .filter((r) => r.visitId === result.visit_id)
+      .map((r) => ({ id: r.id, expires_at: r.expiresAt })),
+    card: cardState(loyalty, userId, brand, now),
+    xp_added: Number(result.xp_added) + attended.xp,
+    xp: { ...xp, event: attended.xp },
+    event: {
+      event_id: attended.eventId,
+      walk_in: attended.walkIn,
+      xp: attended.xp,
+      no_xp: attended.noXp,
+      bonus_punches: attended.bonusPunches,
+    },
+  };
 }
 
 /** staff_redeem_reward, and the push its customer is sent. */
@@ -173,7 +236,9 @@ export function undoAt(world: World, shift: Shift, visitId: string, now: number)
   const visit =
     result.status === 'undone' ? loyalty.visits.find((v) => v.id === visitId) : undefined;
   const inbox = visit ? undonePush(world.inbox, visit, now) : world.inbox;
-  return { patch: { loyalty, inbox }, result };
+  // Being there goes with the visit; its event XP was reversed with the visit's.
+  const communities = visit ? undoAttendance(world.communities, visit.id) : world.communities;
+  return { patch: { loyalty, inbox, communities }, result };
 }
 
 /** A server error as a refusal: a shift that has ended, or input the server turns away. */
