@@ -19,13 +19,16 @@ import {
   tapTarget,
 } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { Body, Button, Heading, Icon, Text } from '../ui';
+import type { CafeLook } from '../../lib/cafeIcon';
+import { Body, Button, CafeIcon, Heading, Icon, Text } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { CounterPage } from './CounterPage';
 import { InitialsCircle } from './InitialsCircle';
 
 export type StaffList =
-  { status: 'loading' } | { status: 'ready'; staff: CounterStaffMember[] } | { status: 'error' };
+  | { status: 'loading' }
+  | { status: 'ready'; staff: CounterStaffMember[]; look?: CafeLook | null }
+  | { status: 'error' };
 
 /** "Shift ended." is read in a moment, and then it goes (canvas 19c, "notice fades"). */
 export const ENDED_NOTICE_MS = 3000;
@@ -37,6 +40,7 @@ const NOTICE: Record<ShiftNotice, string> = {
 };
 
 export function NameList({
+  cafeId,
   cafeName,
   list,
   notice,
@@ -45,6 +49,8 @@ export function NameList({
   onRetry,
   onTurnOff,
 }: {
+  /** The café, for its icon beside the headline (15.6). */
+  cafeId?: string;
   cafeName: string;
   list: StaffList;
   notice: ShiftNotice | null;
@@ -66,7 +72,19 @@ export function NameList({
         </>
       }
     >
-      <Heading testID="counter-names">Tap your name</Heading>
+      <View style={styles.head}>
+        <Heading testID="counter-names" style={styles.flex}>
+          Tap your name
+        </Heading>
+        {cafeId && list.status === 'ready' ? (
+          <CafeIcon
+            testID="counter-cafe-icon"
+            cafe={{ id: cafeId, name: cafeName, look: list.look }}
+            tone="white"
+            width={72}
+          />
+        ) : null}
+      </View>
       {list.status === 'loading' ? (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.text} accessibilityLabel="Loading the staff list" />
@@ -185,6 +203,15 @@ function TurnOffLink({ onPress }: { onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    minHeight: 76,
+  },
+  flex: {
+    flex: 1,
+  },
   loading: {
     paddingVertical: space[8],
     alignItems: 'center',

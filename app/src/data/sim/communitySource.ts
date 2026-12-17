@@ -16,6 +16,7 @@ import {
   joinRequestsOf,
   organiserViewOf,
   placeOf,
+  inviteMarkOf,
   reportTargetOf,
   type View,
 } from './read';
@@ -73,6 +74,7 @@ export const simCommunities: CommunitiesSource = {
   event: async (id) => eventPageOf(await view(), id),
   settings: async (id) => communitySettingsOf(await view(), id),
   reportTarget: async (kind, id) => reportTargetOf(await loadWorld(), kind, id),
+  invite: async (code) => inviteMarkOf(await loadWorld(), code),
   board: async () => communityBoardOf(await view()),
   eventCheckIn: async (visitId) => {
     const world = await loadWorld();
