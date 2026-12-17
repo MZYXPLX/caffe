@@ -1,0 +1,243 @@
+import type { LucideIcon } from 'lucide-react-native';
+import { Check, Clock, Send } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { circle, colors, radii, space, tapTarget, type ColorToken } from '../../theme';
+import { Button } from './Button';
+import { Icon } from './Icon';
+import { Text } from './Text';
+
+/**
+ * Where the event page's button stands for you (board 3.7 and CLAUDE.md, Events). The seven RSVP
+ * states, plus `now` (it is on, check in) and `over`:
+ * - open: you can say you are going. Button "Going".
+ * - going: "You are going", with Cancel.
+ * - full: no places left. Button "Join waitlist".
+ * - waitlisted: "You are 3rd on the waitlist", with Leave waitlist.
+ * - approval: the organisers approve each request. Button "Request to join".
+ * - requested: "Request sent".
+ * - cancelled: the organiser cancelled it.
+ */
+export type EventButtonState =
+  | { kind: 'open' }
+  | { kind: 'going' }
+  | { kind: 'full'; capacity: number }
+  | { kind: 'waitlisted'; position: number }
+  | {
+      kind: 'approval';
+      /** Why it needs approval, for example "This event is women-only, so the organisers ...". */
+      note: string;
+    }
+  | {
+      kind: 'requested';
+      /** Who answers, for example "Zara or Omar". */
+      organisers: string;
+    }
+  | { kind: 'cancelled'; by: string; date: string }
+  | { kind: 'now'; until: string }
+  | { kind: 'over'; attended: boolean; xp?: number };
+
+export type EventButtonKind = EventButtonState['kind'];
+
+export type EventButtonProps = {
+  state: EventButtonState;
+  /**
+   * The state's one action: Going, Cancel, Join waitlist, Leave waitlist, Request to join, Check
+   * in or See what is next. Requested and cancelled have none.
+   */
+  onPress?: () => void;
+  testID?: string;
+};
+
+/** 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st. */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}
+
+function StatusBox({
+  icon,
+  iconColor = 'text',
+  dot = false,
+  children,
+}: {
+  icon?: LucideIcon;
+  iconColor?: ColorToken;
+  dot?: boolean;
+  children: string;
+}) {
+  return (
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLiveRegion="polite"
+      style={styles.status}
+    >
+      {icon ? <Icon icon={icon} size="inline" color={iconColor} /> : null}
+      {dot ? <View style={styles.dot} /> : null}
+      <Text weight="semibold" tabular style={styles.flex}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+function Note({ children }: { children: string }) {
+  return (
+    <Text variant="small" color="textMuted">
+      {children}
+    </Text>
+  );
+}
+
+/** The event page's main action and what it says about your place (board 3.7). */
+export function EventButton({ state, onPress, testID }: EventButtonProps) {
+  return (
+    <View testID={testID} style={styles.stack}>
+      {(() => {
+        switch (state.kind) {
+          case 'open':
+            return <Button label="Going" onPress={onPress} />;
+          case 'going':
+            return (
+              <>
+                <StatusBox icon={Check}>You are going</StatusBox>
+                <Button label="Cancel" variant="secondary" size="compact" onPress={onPress} />
+              </>
+            );
+          case 'full':
+            return (
+              <>
+                <Note>
+                  {`All ${state.capacity} places are taken. If someone cancels, the first person on the waitlist gets the place.`}
+                </Note>
+                <Button label="Join waitlist" onPress={onPress} />
+              </>
+            );
+          case 'waitlisted':
+            return (
+              <>
+                <StatusBox icon={Clock} iconColor="caution">
+                  {`You are ${ordinal(state.position)} on the waitlist`}
+                </StatusBox>
+                <Button
+                  label="Leave waitlist"
+                  variant="secondary"
+                  size="compact"
+                  onPress={onPress}
+                />
+              </>
+            );
+          case 'approval':
+            return (
+              <>
+                <Note>{state.note}</Note>
+                <Button label="Request to join" onPress={onPress} />
+              </>
+            );
+          case 'requested':
+            return (
+              <>
+                <StatusBox icon={Send}>Request sent</StatusBox>
+                <Note>
+                  {`${state.organisers} will answer before the event. You will get a push either way.`}
+                </Note>
+              </>
+            );
+          case 'cancelled':
+            return (
+              <View accessible accessibilityRole="text" style={styles.box}>
+                <Text weight="semibold" color="danger">
+                  Event cancelled
+                </Text>
+                <Note>
+                  {`${state.by} cancelled this event on ${state.date}. Nothing else is needed from you.`}
+                </Note>
+              </View>
+            );
+          case 'now':
+            return (
+              <>
+                <StatusBox dot>{`On now, until ${state.until}`}</StatusBox>
+                <Button label="Check in" onPress={onPress} />
+                <Note>
+                  The barista scans your code at the counter. You can come without a drink.
+                </Note>
+              </>
+            );
+          case 'over':
+            return (
+              <>
+                <View accessible accessibilityRole="text" style={[styles.box, styles.overBox]}>
+                  <View style={styles.flex}>
+                    <Text weight="semibold">This event is over</Text>
+                    {state.attended ? <Note>You were there.</Note> : null}
+                  </View>
+                  {state.attended && state.xp ? (
+                    <Text weight="semibold" color="cyan" tabular>
+                      {`+${state.xp} XP`}
+                    </Text>
+                  ) : null}
+                </View>
+                <Button
+                  label="See what is next"
+                  variant="secondary"
+                  size="compact"
+                  onPress={onPress}
+                />
+              </>
+            );
+        }
+      })()}
+    </View>
+  );
+}
+
+const DOT = 10;
+
+const styles = StyleSheet.create({
+  stack: {
+    gap: 10,
+  },
+  status: {
+    minHeight: tapTarget.staff,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: space[4],
+    paddingVertical: space[2],
+    borderRadius: radii.inner,
+    backgroundColor: colors.surfaceInner,
+  },
+  box: {
+    gap: space[1],
+    paddingVertical: 14,
+    paddingHorizontal: space[4],
+    borderRadius: radii.inner,
+    backgroundColor: colors.surfaceInner,
+  },
+  overBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  dot: {
+    width: DOT,
+    height: DOT,
+    borderRadius: circle(DOT),
+    backgroundColor: colors.text,
+  },
+  flex: {
+    flex: 1,
+  },
+});

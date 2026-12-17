@@ -4,7 +4,7 @@
 import type { Explore, MapCafe, MapEvent } from '../../data';
 import { clock } from '../dates';
 
-export type Tone = 'pink' | 'lime' | 'cyan';
+export type Tone = 'pink' | 'cyan' | 'white';
 /** The three chips over the map. A filter takes cafés off the map; it never dims them. */
 export type Filters = { openNow: boolean; myCards: boolean; events: boolean };
 
@@ -98,16 +98,16 @@ export function shownCafes(explore: Explore, filters: Filters): MapCafe[] {
 
 export const cafesWord = (count: number) => (count === 1 ? 'café' : 'cafés');
 
-/** Pink where you hold a card, lime where a challenge counts, cyan otherwise. */
+/** Pink where you hold a card, cyan where a challenge counts, white otherwise. */
 export function hutTone({ punches, challenge }: Pick<MapCafe, 'punches' | 'challenge'>): Tone {
   if (punches !== null) return 'pink';
-  return challenge ? 'lime' : 'cyan';
+  return challenge ? 'cyan' : 'white';
 }
 
 export const rewardReady = ({ punches, slots }: Pick<MapCafe, 'punches' | 'slots'>) =>
   punches !== null && punches >= slots;
 
-/** A pink hut that also counts for a challenge gets the lime diamond on its label. */
+/** A pink hut that also counts for a challenge gets the cyan diamond on its label. */
 export const hasDiamond = (cafe: Pick<MapCafe, 'punches' | 'challenge'>) =>
   cafe.punches !== null && cafe.challenge;
 
@@ -158,8 +158,8 @@ export function focusMeta(cafe: MapCafe, now: number, place: number, count: numb
 }
 
 /**
- * The card's accent line, in the hut's colour: the punch card in pink, the challenge in lime,
- * the rating in cyan.
+ * The card's accent line, in the hut's colour: the punch card in pink, the challenge in cyan,
+ * the rating in white.
  */
 export function focusNote(cafe: MapCafe): { text: string; tone: Tone } {
   const tone = hutTone(cafe);
@@ -167,7 +167,7 @@ export function focusNote(cafe: MapCafe): { text: string; tone: Tone } {
     const left = cafe.slots - (cafe.punches ?? 0);
     return { tone, text: left <= 0 ? 'Reward ready' : `${left} more for your reward` };
   }
-  if (tone === 'lime') {
+  if (tone === 'cyan') {
     const title = cafe.challengeTitle;
     return {
       tone,

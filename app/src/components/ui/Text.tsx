@@ -6,6 +6,7 @@ import {
   DEFAULT_WEIGHT,
   HEADING_MAX_FONT_SCALE,
   HEADING_VARIANTS,
+  LORA_VARIANTS,
   tabularNums,
   typeScale,
   type ColorToken,
@@ -17,7 +18,7 @@ import { useTextScalePreview } from './textScale';
 export type TextProps = RNTextProps & {
   variant?: TypeVariant;
   color?: ColorToken;
-  /** Body variants only. Headings are always Lora 500. Defaults to the variant's weight. */
+  /** Atkinson variants only, 400 or 600. Lora variants are always 500. */
   weight?: FontWeight;
   /** Tabular figures, for numbers in columns, codes and timers. */
   tabular?: boolean;
@@ -38,6 +39,7 @@ export function Text({
   ...rest
 }: TextProps) {
   const isHeading = HEADING_VARIANTS.includes(variant);
+  const isLora = LORA_VARIANTS.includes(variant);
   const scale = typeScale[variant];
   const capped = variant === 'headline' || variant === 'cafeName';
   const maxScale = maxFontSizeMultiplier ?? (capped ? HEADING_MAX_FONT_SCALE : undefined);
@@ -51,7 +53,7 @@ export function Text({
       style={[
         scale,
         { color: colors[color] },
-        isHeading
+        isLora
           ? null
           : { fontFamily: bodyFamilyFor[weight ?? DEFAULT_WEIGHT[variant] ?? 'regular'] },
         tabular ? tabularNums : null,

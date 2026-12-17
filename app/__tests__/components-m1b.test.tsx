@@ -1,8 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text as RNText } from 'react-native';
 
-import { Hut } from '../src/components/map/Hut';
-import { hutLabel, hutLook, hutSize } from '../src/components/map/hutLook';
 import {
   CheckInCode,
   CodeTimer,
@@ -149,46 +147,6 @@ describe('MiniPunchRow', () => {
     expect(punchCounts(3, 4)).toEqual({ have: 3, total: 6, full: false });
     expect(punchCounts(20, 14)).toEqual({ have: 12, total: 12, full: true });
     expect(punchCounts(-1, 8)).toEqual({ have: 0, total: 8, full: false });
-  });
-});
-
-describe('Hut', () => {
-  it('uses the tone colour for each state and no other', () => {
-    expect(hutLook({ tone: 'pink' }).glass).toBe(colors.pink);
-    expect(hutLook({ tone: 'lime' }).glass).toBe(colors.lime);
-    expect(hutLook({ tone: 'cyan' }).glass).toBe(colors.cyan);
-  });
-
-  it('puts the halo out and dims the glass when closed', () => {
-    expect(hutLook({ tone: 'cyan' }).haloOpacity).toBeGreaterThan(0);
-    const closed = hutLook({ tone: 'cyan', closed: true });
-    expect(closed.haloOpacity).toBe(0);
-    expect(closed.strips).toBe(0);
-    expect(closed.top).toBeLessThan(1);
-  });
-
-  it('shows the ring, sparkle and stack only when asked', () => {
-    const plain = hutLook({ tone: 'pink' });
-    expect([plain.ring, plain.sparkleOpacity, plain.stack]).toEqual([0, 0, 0]);
-    const all = hutLook({ tone: 'pink', selected: true, rewardReady: true, cluster: true });
-    expect(all.ring).toBe(1);
-    expect(all.sparkleOpacity).toBe(1);
-    expect(all.stack).toBeGreaterThan(0);
-  });
-
-  it('keeps the canvas ratio', () => {
-    expect(hutSize()).toEqual({ width: 96, height: 101 });
-    expect(hutSize(112)).toEqual({ width: 112, height: 118 });
-  });
-
-  it('says what the colour means to screen readers', async () => {
-    expect(hutLabel('Oakline', { tone: 'lime', closed: true })).toBe(
-      'Oakline, counts toward a challenge, closed',
-    );
-    await render(<Hut name="Grove Coffee" tone="pink" rewardReady />);
-    expect(
-      screen.getByRole('image', { name: 'Grove Coffee, you hold a card here, reward ready' }),
-    ).toBeOnTheScreen();
   });
 });
 

@@ -72,7 +72,7 @@ export function CodeInput({
                 },
               ]}
             >
-              <Text variant="code" weight="regular" tabular maxFontSizeMultiplier={1.5}>
+              <Text variant="stepper" tabular maxFontSizeMultiplier={1.5}>
                 {value[i] ?? ''}
               </Text>
             </View>
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   input: {
     color: 'transparent',
     backgroundColor: 'transparent',
-    fontSize: typeScale.code.fontSize,
+    fontSize: typeScale.stepper.fontSize,
     ...tabularNums,
     textAlign: 'center',
     opacity: Platform.OS === 'web' ? 0 : 0.02,

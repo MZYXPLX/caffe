@@ -8,8 +8,8 @@ export type FilterChipProps = {
   label: string;
   selected: boolean;
   onPress?: () => void;
-  /** neutral: Explore filters. cyan: review tags, which describe cafés. */
-  tone?: 'neutral' | 'cyan';
+  /** neutral: Explore filters. white: review tags, which describe cafés. */
+  tone?: 'neutral' | 'white';
   disabled?: boolean;
   /** Narrower, for a row that must fit beside icons (canvas Explore filters). */
   compact?: boolean;
@@ -35,7 +35,7 @@ export function FilterChip({
   testID,
 }: FilterChipProps) {
   const { focused, focusHandlers } = useFocusRing();
-  const onFill: ColorToken = tone === 'cyan' ? 'cyan' : 'text';
+  const onFill: ColorToken = tone === 'white' ? 'white' : 'text';
   const showFocus = !disabled && (focused || previewState === 'focus');
 
   return (
@@ -77,10 +77,12 @@ const STATUS: Record<
   CafeStatus,
   { label: string; text: ColorToken; fill?: ColorToken; border: ColorToken }
 > = {
-  open: { label: 'Open', text: 'open', fill: 'openBg', border: 'openBg' },
+  // Board 3.1 draws Open plain, surface-inner with text white, so status colour is kept for
+  // states that need attention.
+  open: { label: 'Open', text: 'text', fill: 'surfaceInner', border: 'surfaceInner' },
   closingSoon: { label: 'Closing soon', text: 'caution', fill: 'cautionBg', border: 'cautionBg' },
   closed: { label: 'Closed', text: 'textMuted', fill: 'surfaceInner', border: 'line' },
-  new: { label: 'New', text: 'cyan', border: 'cyan' },
+  new: { label: 'New', text: 'white', border: 'white' },
 };
 
 export type StatusChipProps = {

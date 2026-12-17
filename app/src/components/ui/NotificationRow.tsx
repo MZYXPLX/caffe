@@ -1,0 +1,99 @@
+import type { LucideIcon } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { borderWidth, circle, colors, radii, space, type ColorToken } from '../../theme';
+import { Icon } from './Icon';
+import { PressableScale } from './PressableScale';
+import { Text } from './Text';
+
+export type NotificationRowProps = {
+  icon: LucideIcon;
+  /** The colour of what it is about: pink punches and rewards, cyan XP, white cafés. */
+  tone?: 'pink' | 'cyan' | 'white' | 'text';
+  title: string;
+  body?: string;
+  /** "8:14 pm", "Yesterday", "31 Oct". */
+  time: string;
+  unread?: boolean;
+  onPress?: () => void;
+  testID?: string;
+};
+
+const DOT = 8;
+
+/** One notification. Unread rows sit on surface with a white dot; read rows have no fill. */
+export function NotificationRow({
+  icon,
+  tone = 'text',
+  title,
+  body,
+  time,
+  unread = false,
+  onPress,
+  testID,
+}: NotificationRowProps) {
+  const colour: ColorToken = tone;
+  return (
+    <PressableScale
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={[unread ? 'Unread' : undefined, title, body, time]
+        .filter(Boolean)
+        .join(', ')}
+      onPress={onPress}
+      style={[styles.row, unread ? styles.unread : null]}
+    >
+      <View style={styles.tile}>
+        <Icon icon={icon} size="detail" color={colour} />
+      </View>
+      <View style={styles.words}>
+        <Text variant="small" weight="semibold">
+          {title}
+        </Text>
+        {body ? (
+          <Text variant="small" color="textMuted">
+            {body}
+          </Text>
+        ) : null}
+        <Text variant="label" color="textMuted">
+          {time}
+        </Text>
+      </View>
+      {unread ? <View style={styles.dot} /> : null}
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    gap: space[3],
+    padding: 14,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    borderRadius: radii.inner,
+  },
+  unread: {
+    backgroundColor: colors.surface,
+  },
+  tile: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.iconTile,
+    backgroundColor: colors.surfaceInner,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  words: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  dot: {
+    width: DOT,
+    height: DOT,
+    marginTop: 6,
+    borderRadius: circle(DOT),
+    backgroundColor: colors.text,
+  },
+});

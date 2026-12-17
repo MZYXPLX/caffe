@@ -8,7 +8,7 @@ import type { Loaded, Wallet, WalletCard } from '../../data';
 import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
 import { borderWidth, colors, home, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { Hut } from '../map/Hut';
+import { CafeIcon } from '../ui/CafeIcon';
 import {
   Arrive,
   Body,
@@ -54,7 +54,7 @@ export function WalletList({
       ]}
     >
       <View style={styles.topBar}>
-        <Text variant="topBar" accessibilityRole="header">
+        <Text variant="topBar" weight="semibold" accessibilityRole="header">
           Wallet
         </Text>
         <PressableScale
@@ -124,7 +124,12 @@ function CardRow({ card, now, onPress }: { card: WalletCard; now: Date; onPress:
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Hut name={brand.name} tone="pink" width={home.cardTileHut} rewardReady={ready} />
+        <CafeIcon
+          cafe={brand.cafes[0] ?? brand}
+          tone="pink"
+          width={home.cardTileHut}
+          rewardReady={ready}
+        />
       </View>
       <View style={styles.name}>
         <Heading level="section" accessibilityRole="none">
@@ -143,7 +148,7 @@ function CardRow({ card, now, onPress }: { card: WalletCard; now: Date; onPress:
   );
 }
 
-/** XP is the leaderboard's, never the card's: a lime mark and the way there. */
+/** XP is the leaderboard's, never the card's: a cyan mark and the way there. */
 function XpLine({ onPress }: { onPress: () => void }) {
   return (
     <PressableScale
@@ -235,7 +240,7 @@ const styles = StyleSheet.create({
   diamond: {
     width: space[2],
     height: space[2],
-    backgroundColor: colors.lime,
+    backgroundColor: colors.cyan,
     transform: [{ rotate: '45deg' }],
   },
   xpText: {

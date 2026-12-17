@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { Hut } from '../map/Hut';
+import { CafeIcon } from '../ui/CafeIcon';
 import {
   Body,
   Button,
@@ -14,7 +14,6 @@ import {
   DEFAULT_MAX_DRINKS,
   Heading,
   Icon,
-  Label,
   MiniPunchRow,
   PunchCups,
   QrCode,
@@ -27,6 +26,22 @@ import {
   type TabKey,
 } from '../ui';
 import { Group, Section, StateLabel } from './shared';
+
+const GROVE = {
+  id: 'grove-coffee',
+  name: 'Grove Coffee',
+  look: { building: 'cornerShop', paint: 'bottle' },
+} as const;
+const JUNIPER = {
+  id: 'juniper',
+  name: 'Juniper',
+  look: { building: 'roundCafe', paint: 'mustard' },
+} as const;
+const NIGHTJAR = {
+  id: 'nightjar',
+  name: 'Nightjar',
+  look: { building: 'coffeeVan', paint: 'denim' },
+} as const;
 
 export function Navigation() {
   const [tab, setTab] = useState<TabKey>('explore');
@@ -75,8 +90,8 @@ export function SheetDemo() {
     >
       <View style={styles.sheetFrame}>
         <View style={styles.mapBehind} importantForAccessibility="no-hide-descendants">
-          <Hut name="Juniper" tone="cyan" width={72} />
-          <Hut name="Grove Coffee" tone="pink" width={72} selected />
+          <CafeIcon cafe={JUNIPER} tone="white" width={72} />
+          <CafeIcon cafe={GROVE} tone="pink" width={72} focused />
         </View>
         <Sheet testID="gallery-sheet" expandLabel="Show all of Grove Coffee">
           <View style={styles.sheetHeader}>
@@ -142,39 +157,11 @@ export function Cups() {
   );
 }
 
-export function Huts() {
-  return (
-    <Section
-      title="Hut"
-      note="Drawn with React Native Skia. Pink: you hold a card. Lime: counts toward a challenge. Cyan: any other café. The halo under it is the only gradient in the app."
-    >
-      <View style={styles.hutStage}>
-        <HutCell label="Pink" name="Grove Coffee" tone="pink" />
-        <HutCell label="Lime" name="Oakline" tone="lime" />
-        <HutCell label="Cyan" name="Juniper" tone="cyan" />
-        <HutCell label="Selected" name="Grove Coffee" tone="pink" selected />
-        <HutCell label="Reward ready" name="Grove Coffee" tone="pink" rewardReady />
-        <HutCell label="Closed" name="Nightjar" tone="cyan" closed />
-        <HutCell label="Cluster" name="Three cafés" tone="cyan" cluster />
-      </View>
-    </Section>
-  );
-}
-
-function HutCell({ label, ...hut }: { label: string } & Parameters<typeof Hut>[0]) {
-  return (
-    <View style={styles.hutCell}>
-      <Hut width={80} {...hut} />
-      <Label color="textMuted">{label}</Label>
-    </View>
-  );
-}
-
 export function CommunityMarks() {
   return (
     <Section
       title="Community mark"
-      note="The community's own mark in a 2px text ring on bg. Until it supplies one, its initials in Lora. Over a hut: full brightness when the event is today, 50% later this week."
+      note="The community's own mark in a 2px text ring on bg. Until it supplies one, its initials in Lora. Over a café: full brightness when the event is today, 50% later this week."
     >
       <Group>
         <StateLabel>Page 72, list 40</StateLabel>
@@ -183,7 +170,7 @@ export function CommunityMarks() {
           <CommunityMark name="Tuesday Boards" />
           <CommunityMark name="Night Shift Runners" />
         </View>
-        <StateLabel>Floating over a hut: today, later this week</StateLabel>
+        <StateLabel>Floating over a café: today, later this week</StateLabel>
         <View style={styles.markRow}>
           <View style={styles.floating}>
             <CommunityMark
@@ -192,11 +179,11 @@ export function CommunityMarks() {
               event="today"
               accessibilityHint="At Grove Coffee, tonight"
             />
-            <Hut name="Grove Coffee" tone="pink" width={64} />
+            <CafeIcon cafe={GROVE} tone="pink" width={64} />
           </View>
           <View style={styles.floating}>
             <CommunityMark name="Tuesday Boards" size="map" event="thisWeek" />
-            <Hut name="Nightjar" tone="cyan" width={64} />
+            <CafeIcon cafe={NIGHTJAR} tone="white" width={64} />
           </View>
         </View>
       </Group>
@@ -289,21 +276,6 @@ const styles = StyleSheet.create({
   },
   shrink: {
     flexShrink: 1,
-  },
-  hutStage: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: space[4],
-    padding: space[4],
-    borderRadius: radii.card,
-    backgroundColor: colors.bg,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-  },
-  hutCell: {
-    alignItems: 'center',
-    gap: space[2],
-    minWidth: 80,
   },
   markRow: {
     flexDirection: 'row',

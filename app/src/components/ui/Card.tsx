@@ -8,7 +8,7 @@ export type CardProps = ViewProps & {
   /**
    * Adds a 1px border. `true` draws it in `line`, for check-in, leaderboard, list and staff
    * cards; Home, café, community and event cards have none. Pass a colour token to show state
-   * with the card's accent, such as `pink` on the reward-ready card or `lime` on your own
+   * with the card's accent, such as `pink` on the reward-ready card or `cyan` on your own
    * leaderboard row.
    */
   bordered?: boolean | ColorToken;

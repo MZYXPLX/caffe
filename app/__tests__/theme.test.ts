@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative, sep } from 'path';
 
-import { colors, MAX_RADIUS, radii, space, tapTarget } from '../src/theme';
+import { colors, MAX_RADIUS, paints, radii, space, tapTarget, typeScale } from '../src/theme';
 
 const SRC = join(__dirname, '..', 'src');
 const THEME = join(SRC, 'theme');
@@ -24,14 +24,40 @@ describe('Theme tokens', () => {
       text: '#F3F5F6',
       textMuted: '#8B96A0',
       pink: '#FF7ABF',
+      white: '#DDE3E7',
       cyan: '#74E4DF',
-      lime: '#DAF77F',
       action: '#962D4F',
       caution: '#F2B66D',
       danger: '#FF8F8F',
       open: '#61B8B2',
       openBg: '#29342D',
     });
+  });
+
+  it('has no lime: XP is cyan and cafés are white (D64, D66)', () => {
+    expect(colors).not.toHaveProperty('lime');
+    const lime = sourceFiles(SRC).filter((file) =>
+      /\blime\b|DAF77F/i.test(readFileSync(file, 'utf8')),
+    );
+    expect(lime.map((file) => relative(SRC, file))).toEqual([]);
+  });
+
+  it('has the six building paints, apart from the colours with a meaning', () => {
+    expect(paints).toEqual({
+      brick: '#C4583F',
+      mustard: '#C2A038',
+      olive: '#8C9452',
+      bottle: '#3E8060',
+      denim: '#5A7DB5',
+      cream: '#DCCFB4',
+    });
+    Object.values(paints).forEach((paint) => expect(Object.values(colors)).not.toContain(paint));
+  });
+
+  it('sets codes and big numbers in Lora 24/30 and has two Atkinson weights only', () => {
+    expect(typeScale.code).toEqual({ fontFamily: 'Lora_500Medium', fontSize: 24, lineHeight: 30 });
+    const families = new Set(Object.values(typeScale).map((t) => t.fontFamily));
+    expect([...families].filter((f) => f.startsWith('Atkinson')).length).toBeLessThanOrEqual(2);
   });
 
   it('has no radius above 24, so nothing is pill-shaped', () => {

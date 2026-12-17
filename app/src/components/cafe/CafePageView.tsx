@@ -263,7 +263,7 @@ function Photos({
   );
 }
 
-/** Stars, rank and the three parts in cyan; "New" until the café has 5 reviews. */
+/** Stars, rank and the three parts in white; "New" until the café has 5 reviews. */
 function Rating({ page }: { page: CafePage }) {
   const { cafe, details } = page;
   if (!isRanked(cafe) || cafe.rating === null) {
@@ -271,7 +271,7 @@ function Rating({ page }: { page: CafePage }) {
     return (
       <View style={styles.box} testID="cafe-rating-new">
         <View style={styles.ratingHead}>
-          <Text variant="headline" color="cyan" accessibilityRole="text">
+          <Text variant="headline" color="white" accessibilityRole="text">
             New
           </Text>
           <View style={styles.shrink}>
@@ -297,7 +297,7 @@ function Rating({ page }: { page: CafePage }) {
   return (
     <View style={styles.box} testID="cafe-rating">
       <View style={styles.ratingHead}>
-        <Text variant="headline" color="cyan" tabular accessibilityRole="text">
+        <Text variant="headline" color="white" tabular accessibilityRole="text">
           {cafe.rating.toFixed(1)}
         </Text>
         <View style={styles.shrink}>
@@ -364,8 +364,8 @@ function Review({ review, cafeName }: { review: CafeReview; cafeName: string }) 
           </Text>
         </View>
         <View style={styles.stars} accessible accessibilityLabel={`${review.stars} stars`}>
-          <Icon icon={Star} size="small" color="cyan" fill="cyan" />
-          <Text variant="small" weight="semibold" color="cyan" tabular>
+          <Icon icon={Star} size="small" color="white" fill="white" />
+          <Text variant="small" weight="semibold" color="white" tabular>
             {String(review.stars)}
           </Text>
         </View>
@@ -373,7 +373,7 @@ function Review({ review, cafeName }: { review: CafeReview; cafeName: string }) 
       <Text>{review.text}</Text>
       {review.reply ? (
         <InnerBox>
-          <Text variant="label" weight="semibold" color="cyan">
+          <Text variant="label" weight="semibold" color="white">
             {`Reply from ${cafeName}`}
           </Text>
           <Text variant="small">{review.reply}</Text>
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   barFill: {
     height: '100%',
     borderRadius: size.scoreBar / 2,
-    backgroundColor: colors.cyan,
+    backgroundColor: colors.white,
   },
   partValue: {
     minWidth: size.scoreValue,

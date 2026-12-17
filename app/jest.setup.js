@@ -1,6 +1,6 @@
 /* global jest */
 // React Native Skia draws through native code that Jest does not have. Stand its components in
-// with plain host elements, so tests can render the hut and check its props.
+// with plain host elements, so tests can render a café and check its props.
 jest.mock('@shopify/react-native-skia', () => {
   const React = require('react');
   const host = (name) => {
@@ -8,9 +8,46 @@ jest.mock('@shopify/react-native-skia', () => {
     Component.displayName = name;
     return Component;
   };
+  // Paints and paths are plain records, and a picture is the list of what was drawn into it, so a
+  // test can read what a café icon draws.
+  const paint = () => {
+    const record = {};
+    const set = (key) => (value) => {
+      record[key] = value;
+    };
+    return {
+      record,
+      setAntiAlias: set('antiAlias'),
+      setColor: set('color'),
+      setAlphaf: set('alpha'),
+      setStyle: set('style'),
+      setStrokeWidth: set('strokeWidth'),
+      setStrokeCap: set('cap'),
+      setStrokeJoin: set('join'),
+      setPathEffect: set('pathEffect'),
+    };
+  };
+  const Skia = {
+    XYWHRect: (x, y, width, height) => ({ x, y, width, height }),
+    Color: (color) => color,
+    Paint: paint,
+    Path: { MakeFromSVGString: (d) => ({ d }) },
+    PathEffect: { MakeDash: (intervals, phase) => ({ dash: intervals, phase }) },
+  };
+  const createPicture = (draw, bounds) => {
+    const drawn = [];
+    draw({ drawPath: (path, p) => drawn.push({ d: path.d, ...p.record }) });
+    return { bounds, drawn };
+  };
   return {
+    Skia,
+    createPicture,
+    PaintStyle: { Fill: 0, Stroke: 1 },
+    StrokeCap: { Butt: 0, Round: 1, Square: 2 },
+    StrokeJoin: { Bevel: 0, Miter: 1, Round: 2 },
     Canvas: host('SkiaCanvas'),
     Group: host('SkiaGroup'),
+    Picture: host('SkiaPicture'),
     Path: host('SkiaPath'),
     Oval: host('SkiaOval'),
     BlurMask: host('SkiaBlurMask'),

@@ -1,5 +1,5 @@
 // S1 step 8 crash fix: the scroll-up map must stay calm while it moves. A focus change redraws no
-// hut's Skia canvas, the gestures are made once (Gesture Handler re-sends a changed config to the
+// café's Skia canvas, the gestures are made once (Gesture Handler re-sends a changed config to the
 // phone and rebuilds its UI-thread handler, which it did mid-drag before), and bursts of focus
 // changes settle without a render loop.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -14,9 +14,9 @@ import { drawnStyle } from '../testing/screenJson';
 import { openBoard } from '../testing/world';
 
 const mockHuts = jest.fn();
-jest.mock('../src/components/map/HutCanvasLoader', () => ({
-  HutCanvasLoader: (props: { look: { glass: string } }) => {
-    mockHuts(props.look.glass);
+jest.mock('../src/components/map/CafeIconCanvasLoader', () => ({
+  CafeIconCanvasLoader: (props: { look: { building: string } }) => {
+    mockHuts(props.look.building);
     return null;
   },
 }));
@@ -84,9 +84,9 @@ const focused = () =>
     .find((element) => String(element.props.testID).startsWith('hut-'));
 
 describe('the map while it moves', () => {
-  it('draws each hut once, and a focus change redraws none of them', async () => {
+  it('draws each café once, and a focus change redraws none of them', async () => {
     await renderMap();
-    // Eleven cafés, each hut drawn once.
+    // Eleven cafés, each drawn once.
     expect(mockHuts).toHaveBeenCalledTimes(11);
     mockHuts.mockClear();
 

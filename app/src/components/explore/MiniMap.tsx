@@ -10,7 +10,7 @@ import Svg, { Path } from 'react-native-svg';
 import type { MapCafe } from '../../data';
 import { hutTone, isOpen, labelName, rewardReady } from '../../lib/map/cafes';
 import { borderWidth, colors, radii, space } from '../../theme';
-import { Hut } from '../map/Hut';
+import { CafeIcon } from '../ui/CafeIcon';
 import { Icon, PressableScale, Text } from '../ui';
 
 /** The strip's height, and the board's width the huts' places are drawn for. */
@@ -66,7 +66,7 @@ export const MiniMap = memo(function MiniMap({
   const first = cafes[0] ?? null;
   const x = (left: number) => Math.round((left / BOARD_WIDTH) * width);
   const label = first ? `${rank === null ? '' : `${rank} `}${labelName(first)}` : null;
-  const tone = first ? hutTone(first) : 'cyan';
+  const tone = first ? hutTone(first) : 'white';
 
   return (
     <PressableScale
@@ -97,8 +97,8 @@ export const MiniMap = memo(function MiniMap({
                   { left: x(AROUND[k]!.left), top: AROUND[k]!.top, opacity: closed ? 0.4 : 0.5 },
                 ]}
               >
-                <Hut
-                  name={cafe.name}
+                <CafeIcon
+                  cafe={cafe}
                   tone={hutTone(cafe)}
                   closed={closed}
                   rewardReady={rewardReady(cafe)}
@@ -110,12 +110,12 @@ export const MiniMap = memo(function MiniMap({
           {first ? (
             <>
               <View style={[styles.hut, { left: x(FOCUS.left), top: FOCUS.top }]}>
-                <Hut
-                  name={first.name}
+                <CafeIcon
+                  cafe={first}
                   tone={tone}
                   closed={!isOpen(first, now)}
                   rewardReady={rewardReady(first)}
-                  selected
+                  focused
                   width={FOCUS_HUT}
                 />
               </View>

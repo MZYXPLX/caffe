@@ -1,9 +1,15 @@
 // The shapes screens read. They say what a screen needs, not how the server stores it, so the
 // invented source and the server source (M5 to M11) can both fill them.
+import type { CafeLook } from '../lib/cafeIcon';
 
 export type Cafe = {
   id: string;
   name: string;
+  /**
+   * Its building and paint on the map and in lists (D65). Every café has one; until the server
+   * sends it (M7), `cafeLook` gives a café without one a fixed look from its id.
+   */
+  look?: CafeLook;
   /** Neighbourhood, for example "Gulberg III". */
   area: string;
   city: string;

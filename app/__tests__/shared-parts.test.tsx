@@ -1,0 +1,291 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Coffee, WalletCards } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
+
+import { BlockTop } from '../src/components/map/BlockTop';
+import { SheetMap } from '../src/components/map/SheetMap';
+
+import {
+  CafeListCard,
+  ChallengeCard,
+  EmptyState,
+  EventButton,
+  LeaderboardRow,
+  LeaderboardSwitch,
+  LockedReview,
+  NotificationRow,
+  ordinal,
+  RatingRow,
+  ratingWords,
+  ReviewCard,
+  RulesBox,
+  StatusChip,
+  Toast,
+  TOAST_MS,
+  TopBar,
+  type EventButtonState,
+} from '../src/components/ui';
+import { colors } from '../src/theme';
+
+const flat = (style: unknown) => StyleSheet.flatten(style as never) ?? {};
+const GROVE = { id: 'grove-coffee', name: 'Grove Coffee' };
+
+describe('Status chip (board 3.1)', () => {
+  it('draws Open plain: surface-inner with white text', async () => {
+    await render(<StatusChip status="open" testID="chip" />);
+    expect(flat(screen.getByTestId('chip').props.style).backgroundColor).toBe(colors.surfaceInner);
+  });
+});
+
+describe('Top bar', () => {
+  it('shows the title as a header and a back button only when pushed', async () => {
+    const onBack = jest.fn();
+    await render(<TopBar kind="pushed" title="Grove Coffee" onBack={onBack} />);
+    expect(screen.getByRole('header', { name: 'Grove Coffee' })).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(onBack).toHaveBeenCalled();
+  });
+});
+
+describe('Toast', () => {
+  it('reads an error out as an alert and leaves after 4 seconds', async () => {
+    jest.useFakeTimers();
+    const onDone = jest.fn();
+    await render(
+      <Toast tone="danger" icon={Coffee} message="That code has expired." onDone={onDone} />,
+    );
+    expect(screen.getByRole('alert', { name: 'That code has expired.' })).toBeOnTheScreen();
+    await act(async () => {
+      jest.advanceTimersByTime(TOAST_MS);
+    });
+    expect(onDone).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+});
+
+describe('Rules box and rating row', () => {
+  it('shows the rule and your card in pink', async () => {
+    await render(<RulesBox rule="6 punches = 1 standard drink" progress="Your card 4 of 6" />);
+    expect(flat(screen.getByText('Your card 4 of 6').props.style).color).toBe(colors.pink);
+  });
+
+  it('says New until a café has 5 reviews, then its score and rank', async () => {
+    expect(ratingWords({ reviews: 3 })).toBe('New, not ranked yet · 3 reviews');
+    expect(ratingWords({ reviews: 4, rating: 4.9 })).toBe('New, not ranked yet · 4 reviews');
+    expect(ratingWords({ rating: 4.6, reviews: 128, rank: { place: 2, area: 'Gulberg' } })).toBe(
+      '4.6 (128) · #2 in Gulberg',
+    );
+    await render(<RatingRow rating={4.6} reviews={128} />);
+    expect(flat(screen.getByText('4.6 (128)').props.style).color).toBe(colors.white);
+  });
+});
+
+describe('Café list card', () => {
+  it('says the rank, rating and card in one spoken label', async () => {
+    await render(
+      <CafeListCard
+        cafe={GROVE}
+        rank={2}
+        rating={4.6}
+        reviews={128}
+        meta="4 min walk · Open until 6 pm"
+        punches={{ kind: 'card', punched: 4, slots: 6 }}
+      />,
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Number 2, Grove Coffee, 4.6 (128), 4 min walk · Open until 6 pm, Your card 4 of 6',
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('fills the chip pink when a reward is ready, and shows New for a new café', async () => {
+    await render(
+      <>
+        <CafeListCard
+          cafe={GROVE}
+          reviews={75}
+          rating={4.4}
+          meta="9 min walk"
+          punches={{ kind: 'reward' }}
+        />
+        <CafeListCard cafe={GROVE} reviews={3} meta="6 min walk" />
+      </>,
+    );
+    expect(flat(screen.getByText('Reward ready').props.style).color).toBe(colors.onNeon);
+    expect(screen.getByText('New, not ranked yet')).toBeOnTheScreen();
+  });
+});
+
+describe('Reviews', () => {
+  it('marks a review as a verified visit and shows the reply', async () => {
+    await render(
+      <ReviewCard
+        author="Zainab Qureshi"
+        date="24 Oct"
+        stars={5}
+        body="Quiet upstairs."
+        reply={{ from: 'Grove Coffee', body: 'Thank you.' }}
+      />,
+    );
+    expect(screen.getByText('Verified visit · 24 Oct')).toBeOnTheScreen();
+    expect(screen.getByLabelText('5 of 5 stars')).toBeOnTheScreen();
+    expect(screen.getByText('Reply from Grove Coffee')).toBeOnTheScreen();
+  });
+
+  it('says why reviewing is locked', async () => {
+    await render(<LockedReview cafeName="Grove" />);
+    expect(
+      screen.getByText('Check in at Grove to review it. Only verified visits count.'),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('Leaderboard', () => {
+  it('hides a hidden member’s name but keeps their XP', async () => {
+    await render(<LeaderboardRow place={49} name="Real Name" xp={860} kind="hidden" />);
+    expect(screen.queryByText('Real Name')).toBeNull();
+    expect(screen.getByText('A Commotion member')).toBeOnTheScreen();
+    expect(screen.getByText('860 XP')).toBeOnTheScreen();
+  });
+
+  it('marks your own row with a 2px cyan border and how far behind you are', async () => {
+    await render(
+      <LeaderboardRow
+        place={47}
+        name="Ayesha Rana"
+        xp={2480}
+        kind="you"
+        behind="30 XP behind #46"
+        testID="row"
+      />,
+    );
+    const style = flat(screen.getByTestId('row').props.style);
+    expect(style.borderColor).toBe(colors.cyan);
+    expect(style.borderWidth).toBe(2);
+    expect(screen.getByText('Ayesha Rana (you)')).toBeOnTheScreen();
+    expect(screen.getByText('2,480 XP')).toBeOnTheScreen();
+  });
+
+  it('switches between People, Communities and Challenges', async () => {
+    const onChange = jest.fn();
+    await render(<LeaderboardSwitch value="people" onChange={onChange} />);
+    expect(screen.getByRole('tab', { name: 'People' })).toBeSelected();
+    fireEvent.press(screen.getByRole('tab', { name: 'Challenges' }));
+    expect(onChange).toHaveBeenCalledWith('challenges');
+  });
+});
+
+describe('Challenge card', () => {
+  it('shows progress and turns cyan when complete', async () => {
+    await render(
+      <ChallengeCard
+        title="Check in before 9 am 4 times"
+        xp={80}
+        done={4}
+        total={4}
+        progress="Complete · 4 of 4"
+        when="Done 24 Oct"
+        complete
+        testID="challenge"
+      />,
+    );
+    expect(flat(screen.getByTestId('challenge').props.style).borderColor).toBe(colors.cyan);
+    expect(screen.getByText('+80 XP added')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        'Check in before 9 am 4 times, +80 XP added, Complete · 4 of 4, Done 24 Oct',
+      ),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('Notification row and empty state', () => {
+  it('says a notification is unread', async () => {
+    await render(<NotificationRow icon={Coffee} title="2 punches added" time="8:14 pm" unread />);
+    expect(
+      screen.getByRole('button', { name: 'Unread, 2 punches added, 8:14 pm' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('offers one action on an empty list', async () => {
+    const onPress = jest.fn();
+    await render(
+      <EmptyState
+        icon={WalletCards}
+        title="No punch cards yet"
+        body="Check in at a partner café and its card appears here."
+        action={{ label: 'Find a café', onPress }}
+      />,
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Find a café' }));
+    expect(onPress).toHaveBeenCalled();
+  });
+});
+
+describe('Event button (board 3.7)', () => {
+  const cases: [EventButtonState, string][] = [
+    [{ kind: 'open' }, 'Going'],
+    [{ kind: 'going' }, 'You are going'],
+    [{ kind: 'full', capacity: 20 }, 'Join waitlist'],
+    [{ kind: 'waitlisted', position: 3 }, 'You are 3rd on the waitlist'],
+    [{ kind: 'approval', note: 'Needs approval.' }, 'Request to join'],
+    [{ kind: 'requested', organisers: 'Zara or Omar' }, 'Request sent'],
+    [{ kind: 'cancelled', by: 'Zara Iqbal', date: '27 Oct' }, 'Event cancelled'],
+  ];
+
+  it.each(cases)('shows each of the seven states: %j', async (state, words) => {
+    await render(<EventButton state={state} />);
+    expect(screen.getByText(words)).toBeOnTheScreen();
+  });
+
+  it('has an action where the state has one', async () => {
+    const onPress = jest.fn();
+    await render(<EventButton state={{ kind: 'going' }} onPress={onPress} />);
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onPress).toHaveBeenCalled();
+  });
+
+  it('has no action once a request is sent', async () => {
+    await render(<EventButton state={{ kind: 'requested', organisers: 'Zara' }} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('writes places in the waitlist as ordinals', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 103].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '103rd',
+    ]);
+  });
+});
+
+describe('Streets behind pages (boards 3.10 and 3.11)', () => {
+  it('keeps the block top out of the way of touches and screen readers', async () => {
+    await render(<BlockTop width={390} testID="top" />);
+    const top = screen.getByTestId('top', { includeHiddenElements: true });
+    expect(top).toHaveProp('pointerEvents', 'none');
+    expect(top).toHaveProp('importantForAccessibility', 'no-hide-descendants');
+    expect(flat(top.props.style).height).toBe(220);
+  });
+
+  it('labels the café above the sheet, and says when it is closed', async () => {
+    await render(
+      <SheetMap
+        cafe={{ id: 'juniper', name: 'Juniper' }}
+        tone="white"
+        closed
+        width={390}
+        height={576}
+      />,
+    );
+    expect(screen.getByText('Juniper · Closed', { includeHiddenElements: true })).toBeOnTheScreen();
+  });
+});

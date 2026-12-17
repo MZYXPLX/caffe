@@ -472,13 +472,13 @@ describe('8a: Wallet', () => {
     });
   });
 
-  it('keeps XP off the cards: lime only on the way to the leaderboard', async () => {
+  it('keeps XP off the cards: cyan only on the way to the leaderboard', async () => {
     await show(WalletScreen);
     for (const card of screen.getAllByTestId('wallet-card')) {
       expect(within(card).queryByText(/XP/)).toBeNull();
     }
-    // One lime mark on the page: the XP line's diamond.
-    expect(JSON.stringify(screen.toJSON()).split(colors.lime)).toHaveLength(2);
+    // One cyan mark on the page: the XP line's diamond.
+    expect(JSON.stringify(screen.toJSON()).split(colors.cyan)).toHaveLength(2);
     expect(
       within(screen.getByTestId('wallet-leaderboard')).getByText(/XP from these visits/),
     ).toBeTruthy();

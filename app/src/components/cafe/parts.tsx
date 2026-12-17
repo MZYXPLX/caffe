@@ -24,7 +24,7 @@ export function CafeChips({ cafe, now }: { cafe: MapCafe; now: number }) {
 /** A line of small text after an 18px icon: hours, rating, address. */
 export function DetailLine({
   icon,
-  iconColor = 'cyan',
+  iconColor = 'white',
   color = 'text',
   text,
   testID,

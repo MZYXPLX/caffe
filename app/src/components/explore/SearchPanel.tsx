@@ -202,7 +202,7 @@ function HoodRow({
       onPress={onPress}
       style={styles.hood}
     >
-      <Icon icon={MapIcon} size="inline" color="cyan" />
+      <Icon icon={MapIcon} size="inline" color="white" />
       <Text style={styles.grow}>
         {matchParts(name, query).map((part, k) =>
           part.match ? (
@@ -248,7 +248,7 @@ function CafeRow({
           {listMeta(cafe, now, withArea)}
         </Body>
       </View>
-      <Body small color="cyan" tabular>
+      <Body small color="white" tabular>
         {searchRank(cafe)}
       </Body>
     </PressableScale>

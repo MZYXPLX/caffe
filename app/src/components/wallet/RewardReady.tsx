@@ -16,7 +16,7 @@ import {
   rewardPlace,
 } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
-import { Hut } from '../map/Hut';
+import { CafeIcon } from '../ui/CafeIcon';
 import { Arrive, Button, Heading, PunchCups, Text } from '../ui';
 import { TITLE_HUT } from './CardDetail';
 import { ActionBar, BackToWallet, RewardRow } from './parts';
@@ -69,7 +69,7 @@ export function RewardReady({
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <Hut name={brand.name} tone="pink" width={TITLE_HUT} rewardReady />
+              <CafeIcon cafe={brand.cafes[0] ?? brand} tone="pink" width={TITLE_HUT} rewardReady />
             </View>
             <View style={styles.readyWords}>
               <Heading level="cafeName">

@@ -156,13 +156,13 @@ describe('opening hours', () => {
 });
 
 describe('huts and labels', () => {
-  it('is pink for a card, lime for a challenge, cyan otherwise', () => {
+  it('is pink for a card, cyan for a challenge, white otherwise', () => {
     expect(hutTone(cafe('grove-coffee'))).toBe('pink');
-    expect(hutTone(cafe('nightjar'))).toBe('lime');
-    expect(hutTone(cafe('juniper'))).toBe('cyan');
+    expect(hutTone(cafe('nightjar'))).toBe('cyan');
+    expect(hutTone(cafe('juniper'))).toBe('white');
   });
 
-  it('gives a pink hut that counts for a challenge the lime diamond', () => {
+  it('gives a pink hut that counts for a challenge the cyan diamond', () => {
     expect(hasDiamond(cafe('grove-coffee'))).toBe(true);
     expect(hasDiamond(cafe('lantern'))).toBe(false);
     expect(hasDiamond(cafe('nightjar'))).toBe(false);
@@ -203,19 +203,19 @@ describe('the card over the map', () => {
     expect(focusMeta(oakline, at(17), 1, 11)).toBe('Open until 11 pm · #1 in Gulberg · 1 of 11');
   });
 
-  it('keeps each line in its own colour: punches pink, challenges lime, ratings cyan', () => {
+  it('keeps each line in its own colour: punches pink, challenges cyan, ratings white', () => {
     expect(focusNote(cafe('grove-coffee'))).toEqual({
       tone: 'pink',
       text: '2 more for your reward',
     });
     expect(focusNote(cafe('lantern'))).toEqual({ tone: 'pink', text: 'Reward ready' });
     expect(focusNote(cafe('nightjar'))).toEqual({
-      tone: 'lime',
+      tone: 'cyan',
       text: 'Counts toward your Late shift challenge',
     });
-    expect(focusNote(cafe('juniper'))).toEqual({ tone: 'cyan', text: '4.3 · #4 in Gulberg' });
+    expect(focusNote(cafe('juniper'))).toEqual({ tone: 'white', text: '4.3 · #4 in Gulberg' });
     expect(focusNote(off.cafes.find((c) => c.id === 'juniper')!)).toEqual({
-      tone: 'cyan',
+      tone: 'white',
       text: 'Rated 4.3',
     });
   });
