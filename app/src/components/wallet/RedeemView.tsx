@@ -117,7 +117,13 @@ export function RedeemView({
                 <Text variant="label" color="textMuted">
                   Or read out this code
                 </Text>
-                <Text variant="code" tabular style={styles.digits} testID="redeem-read-out">
+                <Text
+                  variant="body"
+                  weight="semibold"
+                  tabular
+                  style={styles.digits}
+                  testID="redeem-read-out"
+                >
                   {pass.readOutFor(window)}
                 </Text>
               </View>
@@ -200,6 +206,9 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   digits: {
+    // Atkinson 600 at 24/30 (board 10.5), not Lora.
+    fontSize: 24,
+    lineHeight: 30,
     letterSpacing: 4,
   },
   changes: {

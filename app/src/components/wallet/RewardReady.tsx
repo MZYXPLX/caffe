@@ -165,6 +165,8 @@ const styles = StyleSheet.create({
     borderColor: colors.pink,
   },
   readyWords: {
+    // 16 between the street and the headline (board 10.4).
+    paddingTop: space[4],
     paddingHorizontal: space[4] - borderWidth.hairline,
     paddingBottom: space[4] - borderWidth.hairline,
     gap: space[1],
