@@ -134,7 +134,11 @@ export function spokenCafe(cafe: MapCafe, now: number): string {
     cafe.name,
     cafe.punches === null ? null : 'your card',
     rewardReady(cafe) ? 'reward ready' : null,
-    cafe.challenge ? 'counts toward a challenge' : null,
+    cafe.challenge
+      ? cafe.challengeTitle
+        ? `counts toward your challenge, ${cafe.challengeTitle}`
+        : 'counts toward a challenge'
+      : null,
     cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`,
     statusText(cafe, now).replace(' · ', ', ').toLowerCase(),
   ]
@@ -170,7 +174,8 @@ export function focusNote(cafe: MapCafe): { text: string; tone: Tone } {
     const title = cafe.challengeTitle;
     return {
       tone,
-      text: title ? `Counts toward your ${title} challenge` : 'Counts toward a challenge',
+      // The challenge by its short title as 11.3 names it: "Challenge: Try 3 partner cafés…".
+      text: title ? `Challenge: ${title}` : 'Counts toward a challenge',
     };
   }
   if (cafe.reviews < 5 || cafe.rating === null) return { tone, text: 'New, not ranked yet' };

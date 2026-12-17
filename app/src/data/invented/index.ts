@@ -18,7 +18,6 @@ export {
   type Moment,
 } from './explore';
 export {
-  challengeCafesFor,
   CHALLENGES,
   challengeTemplate,
   endOfMonth,

@@ -76,19 +76,6 @@ export const SUGGESTION: ChallengeSuggestion = {
   xp: 100,
 };
 
-/**
- * The cafés the map colours cyan for Ayesha, with the challenge's name: the map's boards (4.2,
- * 5.1) draw these. The map reads them until it reads the world's challenges (N8 pull request).
- */
-const MAP_CHALLENGE_CAFES: Record<string, Record<string, string>> = {
-  ayesha: { 'grove-coffee': 'Late shift', nightjar: 'Late shift', sable: 'Late shift' },
-};
-
-/** The cafés the map shows as counting toward a challenge, for a person. */
-export function challengeCafesFor(userId: string | null): ReadonlyMap<string, string> {
-  return new Map(Object.entries((userId && MAP_CHALLENGE_CAFES[userId]) || {}));
-}
-
 // ---------------------------------------------------------------------------
 // The people on the board.
 // ---------------------------------------------------------------------------
