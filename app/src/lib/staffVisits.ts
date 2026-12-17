@@ -15,6 +15,7 @@ export type CardReward = {
 };
 
 export type CardState = {
+  /** The café's short name, as the counter says it: "Grove card 4 of 6". */
   brandName: string;
   slots: number;
   punches: number;
@@ -133,7 +134,8 @@ function cardRewards(value: unknown): CardReward[] {
 
 function cardState(value: unknown): CardState | null {
   if (!isObject(value)) return null;
-  const brandName = text(value.brand_name);
+  // The short name the café goes by, "Grove", where the server gives one; else its full name.
+  const brandName = text(value.short_name) ?? text(value.brand_name);
   const slots = whole(value.slots);
   const punches = whole(value.punches);
   return brandName !== null && slots && punches !== null

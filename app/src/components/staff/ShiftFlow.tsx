@@ -86,6 +86,8 @@ export type ShiftFlowProps = {
   /** The café, to ask whether an event is on there (17.2 to 17.4). */
   cafeId: string;
   cafeName: string;
+  /** The café's short name, for its card: "Grove card". */
+  cardName?: string;
   /** The last visit this phone recorded. Kept above the shift, so a new shift can undo it. */
   lastVisit: LastVisit | null;
   onLastVisit: Dispatch<SetStateAction<LastVisit | null>>;
@@ -103,6 +105,7 @@ export function ShiftFlow({
   shift,
   cafeId,
   cafeName,
+  cardName,
   lastVisit,
   onLastVisit,
   onActivity,
@@ -465,7 +468,7 @@ export function ShiftFlow({
     return () => clearTimeout(timer);
   }, [opening, onStarted]);
 
-  const screen = { cafeName, onActivity, moves };
+  const screen = { cafeName, cardName, onActivity, moves };
 
   switch (view.name) {
     case 'simulate':
@@ -510,7 +513,7 @@ export function ShiftFlow({
         <EventRequest
           {...screen}
           request={view.request}
-          brandName={cafeName}
+          brandName={cardName ?? cafeName}
           onAnswer={(given) => answer(view.request, given)}
           onClose={() => toScanner()}
         />
