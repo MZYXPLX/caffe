@@ -1,6 +1,12 @@
 // Challenges as screens read them (page 11), apart from the rest of the season so that the map's
 // view can read them without reading the season's screens.
-import { CHALLENGES, CITY, challengeTemplate, type ChallengeTemplate } from '../../invented';
+import {
+  CHALLENGES,
+  CITY,
+  CITY_CAFES,
+  challengeTemplate,
+  type ChallengeTemplate,
+} from '../../invented';
 import type { Challenge, SeasonChallenge } from '../../types';
 import { countedVisits, countingCafeIds, paidRow, stepsOf } from '../rules/challenges';
 import { seasonEnd } from '../rules/season';
@@ -78,17 +84,65 @@ export function challengesUnderWay(world: World, userId: string, now: number): n
 }
 
 /**
- * The cafés a visit to counts toward the challenge Home shows, with its title, for the map's cyan
- * (4.2). Only that one: every café counts toward something, which would colour the whole map.
+ * The neighbourhoods 11.4 lists as not yet: those not visited this season, nearest first (by
+ * their nearest café), as many as the goal still needs.
+ */
+export function nextNeighbourhoods(
+  loyalty: LoyaltyPart,
+  userId: string,
+  season: string,
+  template: ChallengeTemplate,
+): string[] {
+  const steps = stepsOf(loyalty, userId, season, template);
+  const city = season.slice(0, season.indexOf(':'));
+  const nearest = new Map<string, number>();
+  for (const c of CITY_CAFES) {
+    if (c.city !== city) continue;
+    const walk = c.walkMinutes ?? Number.MAX_SAFE_INTEGER;
+    nearest.set(c.area, Math.min(nearest.get(c.area) ?? walk, walk));
+  }
+  return [...nearest.keys()]
+    .filter((a) => !steps.some((s) => s.key === a))
+    .sort((a, b) => nearest.get(a)! - nearest.get(b)! || a.localeCompare(b))
+    .slice(0, Math.max(0, template.goal - steps.length));
+}
+
+/**
+ * The cafés where a visit counts toward one challenge, as 11.4 and the map both read them: for
+ * neighbourhoods, the cafés of the neighbourhoods 11.4 lists as not yet.
+ */
+export function cafesThatCount(
+  loyalty: LoyaltyPart,
+  userId: string,
+  season: string,
+  template: ChallengeTemplate,
+): Set<string> {
+  const ids = countingCafeIds(loyalty, userId, season, template);
+  if (template.kind !== 'neighbourhoods') return new Set(ids);
+  const next = new Set(nextNeighbourhoods(loyalty, userId, season, template));
+  const areas = new Map(CITY_CAFES.map((c) => [c.id, c.area]));
+  return new Set(ids.filter((id) => next.has(areas.get(id) ?? '')));
+}
+
+/**
+ * The map's cyan (4.2, 5.12): every café where a visit counts toward one of the person's
+ * unfinished challenges, with the short title of the first of them in 11.3's order. The same
+ * list as 11.4's "Cafés that count", so a café 11.4 lists is cyan on the map.
  */
 export function challengeCafesOf(
   world: World,
   userId: string | null,
   now: number,
 ): ReadonlyMap<string, string> {
-  const shown = userId ? homeChallengeOf(world, userId, now) : null;
-  const template = shown && challengeTemplate(shown.id);
-  if (!userId || !template) return new Map();
-  const ids = countingCafeIds(world.loyalty, userId, seasonKey(CITY, now), template);
-  return new Map(ids.map((id) => [id, template.shortTitle]));
+  const cafes = new Map<string, string>();
+  if (!userId) return cafes;
+  const season = seasonKey(CITY, now);
+  for (const challenge of challengesFor(world, userId, now)) {
+    const template = challengeTemplate(challenge.id);
+    if (challenge.completedAt || !template) continue;
+    for (const id of cafesThatCount(world.loyalty, userId, season, template)) {
+      if (!cafes.has(id)) cafes.set(id, challenge.shortTitle);
+    }
+  }
+  return cafes;
 }

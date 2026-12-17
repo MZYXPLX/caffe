@@ -2,7 +2,6 @@
 import { distanceMetres } from '../../../lib/cafe';
 import {
   awaySpot,
-  challengeCafesFor,
   CITY_CAFES,
   cityAt,
   POSITION,
@@ -16,6 +15,7 @@ import type { Cafe, MapCafe, Place, PunchCard } from '../../types';
 import { brandById, readyRewardsOf } from '../rules/loyalty';
 import { withReviews } from '../reviews';
 import { minutesOfDay } from '../time';
+import { challengeCafesOf } from './challenges';
 import type { Location, SimAccount, SimCard, SimVisit, World } from '../types';
 
 /** The world at one moment, and where the customer stands (null with location off). */
@@ -93,7 +93,7 @@ export function momentOf({ world, now, position }: View): Moment {
     position,
     clock: minutesOfDay(now),
     punches,
-    challenges: challengeCafesFor(userId),
+    challenges: challengeCafesOf(world, userId, now),
     newCafes: world.catalogue.newCafes,
   };
 }
