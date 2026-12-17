@@ -96,6 +96,8 @@ export type SimCommunityEvent = {
   perk: EventPerk;
   change: EventChange | null;
   cancelledAt: string | null;
+  /** The organiser who cancelled it. */
+  cancelledBy: string | null;
   cancelReason: string | null;
   /** Invented people who are not accounts: going, and scanned in from the list or walking in. */
   others: { going: number; checkedIn: number; walkIns: number };

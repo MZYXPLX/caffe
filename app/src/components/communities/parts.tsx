@@ -1,0 +1,269 @@
+// Pieces the community and event screens share (page 12): the top row, section titles, the
+// photo placeholders, the Report link and the sheet that asks one thing (12.10, 12.14).
+import type { LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { ErrorLine } from '../ErrorLine';
+import { Body, Heading, Icon, PressableScale, Text } from '../ui';
+
+/** Back or Close on the left, a title, and Share on the right. */
+export function ScreenTop({
+  onBack,
+  close = false,
+  title,
+  onShare,
+}: {
+  onBack: () => void;
+  close?: boolean;
+  title?: string;
+  onShare?: () => void;
+}) {
+  return (
+    <View style={styles.top}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={close ? 'Close' : 'Back'}
+        onPress={onBack}
+        style={styles.topButton}
+        testID="top-back"
+      >
+        <Icon icon={close ? X : ChevronLeft} />
+      </Pressable>
+      {title ? (
+        <Text weight="semibold" accessibilityRole="header" style={styles.flex} numberOfLines={1}>
+          {title}
+        </Text>
+      ) : (
+        <View style={styles.flex} />
+      )}
+      {onShare ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Share"
+          onPress={onShare}
+          style={styles.topButton}
+          testID="top-share"
+        >
+          <Icon icon={ShareIcon} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export function SectionTitle({ children }: { children: string }) {
+  return (
+    <Heading level="section" style={styles.section}>
+      {children}
+    </Heading>
+  );
+}
+
+/** A plain line with an icon that does something: Report this community. */
+export function LinkLine({
+  icon = Flag,
+  label,
+  onPress,
+  centred = false,
+  testID,
+}: {
+  icon?: LucideIcon;
+  label: string;
+  onPress: () => void;
+  centred?: boolean;
+  testID?: string;
+}) {
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.link, centred ? styles.centred : null]}
+      testID={testID}
+    >
+      <Icon icon={icon} size="small" color="textMuted" />
+      <Text variant="small" color="textMuted">
+        {label}
+      </Text>
+    </PressableScale>
+  );
+}
+
+/** Loading, could not load, or not there: Back and one line. */
+export function PageMessage({
+  status,
+  missing,
+  failed,
+  onBack,
+  testID,
+}: {
+  status: 'loading' | 'error' | 'ready';
+  missing: string;
+  failed: string;
+  onBack: () => void;
+  testID?: string;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View testID={testID} style={[styles.page, { paddingTop: insets.top }]}>
+      <ScreenTop onBack={onBack} />
+      <View style={styles.message}>
+        {status === 'loading' ? (
+          <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+        ) : status === 'error' ? (
+          <ErrorLine text={failed} />
+        ) : (
+          <Body color="textMuted">{missing}</Body>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** Marked places for the community's own photos until it supplies them. Never stock photos. */
+export function PhotoStrip({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.photos}
+      accessibilityLabel={`${count} ${count === 1 ? 'photo' : 'photos'} supplied by the community`}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={styles.photo} testID="community-photo">
+          <Icon icon={ImageIcon} size="small" color="textMuted" />
+          <Text variant="label" color="textMuted" style={styles.centredText}>
+            Photo supplied by the community
+          </Text>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+/**
+ * A sheet from the bottom that asks one thing, over the dimmed screen (12.10, 12.14). Closing it
+ * (the back button or a tap outside) is `onClose`.
+ */
+export function AskSheet({
+  visible,
+  title,
+  onClose,
+  children,
+  testID,
+}: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  testID?: string;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.dim}>
+        <Pressable
+          accessibilityLabel="Close"
+          onPress={onClose}
+          style={StyleSheet.absoluteFill}
+          testID={testID ? `${testID}-outside` : undefined}
+        />
+        <View
+          style={[styles.sheet, { marginBottom: insets.bottom + space[4] }]}
+          accessibilityViewIsModal
+          testID={testID}
+        >
+          <View style={styles.handle} />
+          <Heading level="cafeName" accessibilityRole="header">
+            {title}
+          </Heading>
+          {children}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const PHOTO = 150;
+
+const styles = StyleSheet.create({
+  top: {
+    minHeight: tapTarget.regular,
+    paddingHorizontal: space[2],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+  },
+  topButton: {
+    width: tapTarget.regular,
+    height: tapTarget.regular,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flex: {
+    flex: 1,
+  },
+  page: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  message: {
+    padding: space[5],
+  },
+  section: {
+    marginBottom: space[3],
+  },
+  link: {
+    minHeight: tapTarget.regular,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  centred: {
+    justifyContent: 'center',
+  },
+  centredText: {
+    textAlign: 'center',
+  },
+  photos: {
+    gap: space[3],
+  },
+  photo: {
+    width: PHOTO,
+    height: 110,
+    padding: space[3],
+    borderRadius: radii.inner,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    borderStyle: 'dashed',
+    backgroundColor: colors.surfaceInner,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+  },
+  dim: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(9, 12, 16, 0.72)',
+  },
+  sheet: {
+    marginHorizontal: space[4],
+    padding: space[5],
+    paddingTop: space[3],
+    gap: space[4],
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.line,
+  },
+});
