@@ -49,7 +49,7 @@ export default function SignInLandingScreen() {
         <View style={styles.brand}>
           <Icon icon={Coffee} />
           <Text variant="section" accessibilityRole="text">
-            Caffe
+            Commotion
           </Text>
         </View>
         <InviteArt cafeName={cafe.name} />

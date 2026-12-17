@@ -284,10 +284,10 @@ select throws_ok($$ select * from private.staff_pins $$, '42501', null, 'owner: 
 select throws_ok($$ select private.check_staff_pin('f1000000-0000-4000-8000-000000000011', '1111') $$,
   '42501', null, 'owner: cannot call the PIN check');
 select throws_ok($$ select public.set_staff_pin('f1000000-0000-4000-8000-000000000011', '9999') $$,
-  '42501', null, 'owner: cannot set PINs (the Caffe team does in Phase 1)');
+  '42501', null, 'owner: cannot set PINs (the Commotion team does in Phase 1)');
 select throws_ok($$ insert into public.cafe_staff (cafe_id, display_name) values
   ('c1000000-0000-4000-8000-000000000001', 'New Barista') $$,
-  '42501', null, 'owner: cannot add staff yet (the Caffe team does in Phase 1)');
+  '42501', null, 'owner: cannot add staff yet (the Commotion team does in Phase 1)');
 select is(pg_temp.rows_changed($$ update public.cafe_staff set removed_at = now()
             where id = 'f1000000-0000-4000-8000-000000000011' $$), 0,
   'owner: cannot remove staff yet');
@@ -298,7 +298,7 @@ select is(pg_temp.rows_changed($$ update public.cafe_staff set display_name = 'B
 reset role;
 
 -- =============================================================================
--- admin (Caffe team)
+-- admin (Commotion team)
 -- =============================================================================
 select pg_temp.login('44444444-4444-4444-8444-444444444444');
 

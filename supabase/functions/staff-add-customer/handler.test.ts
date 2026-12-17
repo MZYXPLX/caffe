@@ -416,7 +416,7 @@ Deno.test('the invite text has no exclamation marks or em dashes', () => {
   const text = inviteText({ brandName: BRAND, link: LINK });
   assertEquals(
     text,
-    `Caffe: ${BRAND} gave you a punch card. Sign in to the Caffe app with this number to see it: ${LINK}`,
+    `Commotion: ${BRAND} gave you a punch card. Sign in to the Commotion app with this number to see it: ${LINK}`,
   );
   assert(!/[!—]/.test(text));
 });

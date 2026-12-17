@@ -1,5 +1,5 @@
 // A new customer, by number (canvas 14): the barista types the +92 number and the drinks, and the
-// card starts with today's punches on it. Caffe sends the customer a link to it.
+// card starts with today's punches on it. Commotion sends the customer a link to it.
 import { uuid } from 'expo';
 import { MessageSquare } from 'lucide-react-native';
 import { useRef, useState } from 'react';

@@ -10,7 +10,7 @@ import { formValues, type FormState } from '@/lib/validation/form';
 import { parsePin, parseStaffForm, type StaffInput } from '@/lib/validation/staff';
 
 const NO_ACCOUNT =
-  'No Caffe account uses this number. Ask them to sign in to the Caffe app once, then try again.';
+  'No Commotion account uses this number. Ask them to sign in to the Commotion app once, then try again.';
 
 /** The staff row to write, with the +92 number turned into the person's account id. */
 async function toRow(

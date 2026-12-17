@@ -1,4 +1,6 @@
-# Caffe
+# Commotion
+
+The app was called Caffe until 16 Dec 2026 (D1). The repo, app ids, Supabase project, internal keys and the design canvases still carry the old name on purpose; anything a person reads says Commotion.
 
 This is the brief for every Claude Code session on this project, whoever is running it. Read it, then read `docs/STATUS.md` before doing anything else. Everything a session needs is in this repo; nothing depends on one person's machine or account.
 
@@ -23,7 +25,7 @@ Online copies exist but are not needed: the build spec is a private claude.ai ar
 
 ## The product
 
-Caffe is a mobile app for café culture in Lahore, Pakistan. It is English only, Android first, with iOS from the same code. Phase 1 has four features.
+Commotion is a mobile app for café culture in Lahore, Pakistan. It is English only, Android first, with iOS from the same code. Phase 1 has four features.
 
 1. **Punch cards (loyalty).**
    - Every partner café has its own punch card. The café sets the number of slots (6 to 12) and the reward text, for example "6 punches = 1 free drink".
@@ -55,9 +57,9 @@ Punches and XP come from the same visit but are separate currencies. Never merge
 - **Café owners:** one role, `owner`, with the same counter jobs plus owner actions: accept or decline event requests, set event perks, reply to and report reviews, and see the café's numbers.
   - From their own phone, signed in with their own +92 number, in a "Manage café" area. No PIN.
   - On the counter phone, with their own PIN.
-  - In Phase 1 the Caffe team adds and removes owners and baristas and sets PINs.
-- **Community organisers:** approved one by one by the Caffe team. They edit the community page, propose events, post announcements and share invite links. They never mark attendance.
-- **The Caffe team:** onboards cafés and communities one by one through an internal admin. There is no self-serve café sign-up in Phase 1.
+  - In Phase 1 the Commotion team adds and removes owners and baristas and sets PINs.
+- **Community organisers:** approved one by one by the Commotion team. They edit the community page, propose events, post announcements and share invite links. They never mark attendance.
+- **The Commotion team:** onboards cafés and communities one by one through an internal admin. There is no self-serve café sign-up in Phase 1.
 
 ### How a customer joins
 
@@ -104,14 +106,14 @@ There are two ways in.
 ### Reviews
 - One per customer per café, editable.
 - Overall 1 to 5 stars, plus coffee, atmosphere and service, up to 3 tags and up to 600 characters.
-- Cafés can reply and report. Only the Caffe team removes reviews.
+- Cafés can reply and report. Only the Commotion team removes reviews.
 
 ### Trust
 - Staff cannot earn punches or XP at their own café, or review it.
 - Flag patterns such as one barista punching the same few customers, any scan of more than 10 drinks, or bursts of reviews.
 
 ### Communities
-- Created by the Caffe team after approving an organiser. One to three organisers or co-hosts each.
+- Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each.
 - Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name.
 - Announcements from organisers only. No in-app chat; a community can link its WhatsApp group.
 - The community board ranks communities each season by verified attendances at their events, never by member count. Ties go to whoever reached the total first.
@@ -122,7 +124,7 @@ There are two ways in.
 - RSVP is open or needs organiser approval (used for women-only or 18+ events). Events can repeat weekly or monthly.
 - Attendance counts only from a barista scan at the host café, from 30 minutes before the start to the end. The scan may have 0 drinks. Walk-ins count if there is room.
 - +30 XP per event attended, once per event, at most 2 events a day. Organisers and the host café's staff earn no attendance XP at their own events.
-- The café can set an event perk, such as a double punch for attendees. Caffe never sets it.
+- The café can set an event perk, such as a double punch for attendees. Commotion never sets it.
 - Attendance is written in the same transaction as the visit, unique on `(event_id, user_id)`.
 - Event status: requested, then confirmed, declined or lapsed (48 hours); confirmed, then cancelled or done. Changing the time or café after confirmation sends a new request to the café.
 - RSVP status: going, waitlist (in order of joining), pending (approval events), cancelled. When someone cancels, the first on the waitlist becomes going and gets a push. Anyone can cancel until the start.

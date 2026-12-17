@@ -24,7 +24,7 @@ function CaughtError({ error, retry }: ErrorBoundaryProps) {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Heading level="section">A screen hit an error</Heading>
       <Text variant="small" color="textMuted">
-        It is saved, and Home shows it so you can send it to the Caffe team.
+        It is saved, and Home shows it so you can send it to the Commotion team.
       </Text>
       <Text variant="label" selectable>
         {text}

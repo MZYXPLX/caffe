@@ -39,7 +39,7 @@ export function Checking({
 }
 
 const ICONS: Record<ProblemKind, LucideIcon> = {
-  notCaffe: QrCode,
+  notCommotion: QrCode,
   stale: Clock,
   signedOut: LogOut,
   used: CheckCheck,

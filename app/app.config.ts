@@ -15,9 +15,9 @@ function readAppEnv(): AppEnv {
 const appEnv = readAppEnv();
 
 const NAMES: Record<AppEnv, string> = {
-  dev: 'Caffe dev',
-  staging: 'Caffe staging',
-  prod: 'Caffe',
+  dev: 'Commotion dev',
+  staging: 'Commotion staging',
+  prod: 'Commotion',
 };
 
 // Android package and iOS bundle id per environment, so all three can sit on one phone.
@@ -87,7 +87,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-camera',
       {
-        cameraPermission: 'Caffe uses the camera to scan check-in codes in staff mode.',
+        cameraPermission: 'Commotion uses the camera to scan check-in codes in staff mode.',
         microphonePermission: false,
         recordAudioAndroid: false,
       },
@@ -106,7 +106,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-location',
       {
         locationWhenInUsePermission:
-          'Caffe uses your location while the app is open to show the nearest cafés first.',
+          'Commotion uses your location while the app is open to show the nearest cafés first.',
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         locationFullAccuracyPermission: false,

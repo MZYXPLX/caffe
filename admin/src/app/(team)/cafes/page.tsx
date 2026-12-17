@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { StatusChip } from '@/components/StatusChip';
 import { requireAdmin } from '@/lib/auth';
 
-export const metadata: Metadata = { title: 'Cafés · Caffe admin' };
+export const metadata: Metadata = { title: 'Cafés · Commotion admin' };
 
 export default async function CafesPage() {
   const { supabase } = await requireAdmin();

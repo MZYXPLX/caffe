@@ -192,7 +192,7 @@ describe('XP preview', () => {
       '+60 XP for Ayesha, including 40 for a first visit.',
     );
     expect(xpLine('Ayesha Rana', xpPreview(2, 0, false))).toBe('No more XP for Ayesha here today.');
-    expect(xpLine('Caffe member', xpPreview(1, 3, false))).toBe('+10 XP for this customer.');
+    expect(xpLine('Commotion member', xpPreview(1, 3, false))).toBe('+10 XP for this customer.');
     expect(xpLine('Ayesha Rana', xpPreview(5, 3, false))).toBe(
       '+30 XP for Ayesha, 3 drinks a day count.',
     );
@@ -277,7 +277,9 @@ describe('undo preview', () => {
     expect(undoBody({ ...VISIT_HELD, punchesAdded: 14, rewardsCreated: 2 })).toContain(
       'the 2 rewards are removed',
     );
-    expect(undoBody({ ...VISIT_HELD, customerName: 'Caffe member' })).toMatch(/^This customer's/);
+    expect(undoBody({ ...VISIT_HELD, customerName: 'Commotion member' })).toMatch(
+      /^This customer's/,
+    );
   });
 
   it('describes the visit as added and the card after an undo', () => {
@@ -362,7 +364,7 @@ describe('reading the server answers', () => {
   it('reads a scan, with no name or card yet', () => {
     expect(parseScan({ ...SCAN, customer: {}, member_since: null })).toMatchObject({
       status: 'ok',
-      customerName: 'Caffe member',
+      customerName: 'Commotion member',
       memberSince: null,
       xpDrinksLeft: 3,
     });
@@ -547,8 +549,8 @@ describe('a scan on the counter', () => {
   });
 
   it.each([
-    [{ status: 'invalid_pass', reason: 'format' }, 'Not a Caffe code'],
-    [{ status: 'invalid_pass', reason: 'device' }, 'Signed out of Caffe'],
+    [{ status: 'invalid_pass', reason: 'format' }, 'Not a Commotion code'],
+    [{ status: 'invalid_pass', reason: 'device' }, 'Signed out of Commotion'],
     [{ status: 'invalid_pass', reason: 'code' }, 'That code is out of date'],
     [{ status: 'code_used' }, 'Code already used'],
     [{ status: 'undone' }, 'That punch was undone'],
@@ -580,7 +582,7 @@ describe('a scan on the counter', () => {
     await scan();
     await fireEvent.press(await screen.findByTestId('scan-add'));
     expect(await screen.findByTestId('scan-error')).toHaveTextContent(
-      'Could not reach Caffe. Tap Add again. The same code is never counted twice.',
+      'Could not reach Commotion. Tap Add again. The same code is never counted twice.',
     );
     await fireEvent.press(screen.getByTestId('scan-add'));
     expect(await screen.findByText('2 punches added for Ayesha Rana')).toBeOnTheScreen();
@@ -699,7 +701,7 @@ describe('the camera', () => {
   it('explains how to turn the camera on after it was refused', async () => {
     camera.__setPermission({ granted: false, canAskAgain: false, status: 'denied' });
     await onShift();
-    expect(screen.getByText(/^Turn on the camera for Caffe/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Turn on the camera for Commotion/)).toBeOnTheScreen();
     expect(screen.getByTestId('scanner-open-settings')).toBeOnTheScreen();
     expect(screen.queryByTestId('scanner-allow')).toBeNull();
     // The shift still works around it.
@@ -842,7 +844,7 @@ describe('a reward on the counter', () => {
     await scan();
     await fireEvent.press(await screen.findByTestId('scan-redeem'));
     expect(await screen.findByTestId('scan-error')).toHaveTextContent(
-      'Could not reach Caffe. Tap Redeem again. A reward is never used twice.',
+      'Could not reach Commotion. Tap Redeem again. A reward is never used twice.',
     );
     await fireEvent.press(screen.getByTestId('scan-redeem'));
     expect(await screen.findByText('Reward redeemed: 1 free drink')).toBeOnTheScreen();
@@ -919,7 +921,7 @@ describe('adding a customer on the test server', () => {
     );
     await send();
     expect(await screen.findByTestId('add-error')).toHaveTextContent(
-      'Could not reach Caffe. Tap Send invite again. Nobody is added twice.',
+      'Could not reach Commotion. Tap Send invite again. Nobody is added twice.',
     );
     await send();
     expect(await screen.findByTestId('add-error')).toHaveTextContent(/^Something went wrong\./);
@@ -932,7 +934,7 @@ describe('adding a customer on the test server', () => {
   });
 
   it.each([
-    ['has_app', 'Already on Caffe', 'Scan code'],
+    ['has_app', 'Already on Commotion', 'Scan code'],
     ['staff_here', 'Works at Larkspur Coffee', 'Scan next customer'],
   ])('says why a number was not added: %s', async (status, title, next) => {
     await addForm(() => ({ data: { status } }));

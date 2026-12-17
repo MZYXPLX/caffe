@@ -1,6 +1,6 @@
-# Caffe admin
+# Commotion admin
 
-The internal website for the Caffe team (M2c): sign in with a +92 number, then add and edit brands, cafés and café staff, and set staff PINs. Next.js (App Router, TypeScript). It runs locally for now; hosting comes later.
+The internal website for the Commotion team (M2c): sign in with a +92 number, then add and edit brands, cafés and café staff, and set staff PINs. Next.js (App Router, TypeScript). It runs locally for now; hosting comes later.
 
 ## Run it
 
@@ -15,7 +15,7 @@ npm run dev                  # http://localhost:3000
 
 `.env.local` takes the Supabase project URL and its **publishable (anon) key**: the local stack's from `npx supabase status`, or caffe-dev's from the dashboard (Project Settings, API Keys). Never put a service role or secret key here. The admin refuses to start with one.
 
-To sign in you need an account that is on the Caffe team (a row in `public.admins`). See "Making someone an admin" in `supabase/README.md`. Anyone else sees "This account is not on the Caffe team." The admin never creates accounts: a number must have signed in to the Caffe app once.
+To sign in you need an account that is on the Commotion team (a row in `public.admins`). See "Making someone an admin" in `supabase/README.md`. Anyone else sees "This account is not on the Commotion team." The admin never creates accounts: a number must have signed in to the Commotion app once.
 
 ## How it is built
 

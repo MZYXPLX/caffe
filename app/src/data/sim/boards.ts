@@ -13,7 +13,7 @@ import {
   setTimeOfDay,
   simSendCode,
   simSignOut,
-  turnOffCounterAsCaffe,
+  turnOffCounterAsCommotion,
 } from './actions';
 import { counterScanPass, recordAt, redeemAt, worldNow } from './counter';
 import { forLater, signInOnCounter } from './counterPhone';
@@ -192,7 +192,7 @@ async function signedInOnCounter(userId: string) {
 
 const BILAL: Shift = { cafeId: GROVE, staffId: 'bilal' };
 
-/** A number nobody in the world has: an invented customer, who has not used Caffe. */
+/** A number nobody in the world has: an invented customer, who has not used Commotion. */
 const NEW_NUMBER = '300 0000031';
 
 /** Ayesha's pass at that moment. */
@@ -596,7 +596,7 @@ export const BOARD_SECTIONS: BoardSection[] = [
         '20b Counter mode turned off elsewhere',
         async () => {
           await atCounter();
-          await turnOffCounterAsCaffe();
+          await turnOffCounterAsCommotion();
         },
         () => counter(),
       ),
@@ -615,9 +615,9 @@ export const BOARD_SECTIONS: BoardSection[] = [
         last: (await visitAgo(3, 2)).last,
         show: 'confirm',
       })),
-      problemBoard('21 Not a Caffe code', 'Not a Caffe code'),
+      problemBoard('21 Not a Commotion code', 'Not a Commotion code'),
       problemBoard('21 Code out of date', 'Out of date'),
-      problemBoard('21 Signed out of Caffe', 'Signed out'),
+      problemBoard('21 Signed out of Commotion', 'Signed out'),
       problemBoard('21 Code used at another café', 'Used at another café'),
       problemBoard('21 Punch undone', 'Undone'),
       problemBoard('21 They work here', 'Works here'),
@@ -655,7 +655,7 @@ export const BOARD_SECTIONS: BoardSection[] = [
         beforeNext('add_customer', 'inviteFails');
         return { add: NEW_NUMBER, drinks: 2, send: newUuid() };
       }),
-      shiftBoard('24 Number already on Caffe', () => ({ add: AYESHA.phone, send: newUuid() })),
+      shiftBoard('24 Number already on Commotion', () => ({ add: AYESHA.phone, send: newUuid() })),
       shiftBoard('24 Number of someone who works here', () => ({
         add: HINA.phone,
         send: newUuid(),

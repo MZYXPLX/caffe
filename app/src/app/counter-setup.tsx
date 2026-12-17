@@ -101,7 +101,7 @@ export default function CounterSetupScreen() {
       <View style={styles.section} testID="counter-setup-not-owner">
         <Heading level="section">Only a café owner can do this</Heading>
         <Body color="textMuted">
-          If you own a café on Caffe, ask the Caffe team to add you as its owner.
+          If you own a café on Commotion, ask the Commotion team to add you as its owner.
         </Body>
       </View>,
     );

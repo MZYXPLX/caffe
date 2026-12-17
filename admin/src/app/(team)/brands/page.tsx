@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { requireAdmin } from '@/lib/auth';
 
-export const metadata: Metadata = { title: 'Brands · Caffe admin' };
+export const metadata: Metadata = { title: 'Brands · Commotion admin' };
 
 export default async function BrandsPage() {
   const { supabase } = await requireAdmin();

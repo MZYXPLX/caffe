@@ -67,9 +67,9 @@ export function blockEnds(lockedUntil: string, now: number): number {
 
 /** What the counter screens say when something goes wrong. */
 export const counterCopy = {
-  network: 'Could not reach Caffe. Check the connection and try again.',
+  network: 'Could not reach Commotion. Check the connection and try again.',
   other: 'Something went wrong. Try again.',
-  noPin: 'No PIN is set for you yet. Ask the Caffe team to set one.',
+  noPin: 'No PIN is set for you yet. Ask the Commotion team to set one.',
   notStaff: 'That name is no longer on the staff list.',
   shiftEnded: 'Shift ended.',
   idle: 'Locked after 10 minutes without use.',

@@ -5,7 +5,7 @@ import { getSession, NOT_ON_TEAM } from '@/lib/auth';
 
 import { signOut } from '../actions';
 
-export const metadata: Metadata = { title: 'Not on the team · Caffe admin' };
+export const metadata: Metadata = { title: 'Not on the team · Commotion admin' };
 
 export default async function NotOnTeamPage() {
   const { user, isAdmin } = await getSession();
@@ -15,9 +15,9 @@ export default async function NotOnTeamPage() {
   return (
     <main>
       <div className="narrow card">
-        <h1>Caffe admin</h1>
+        <h1>Commotion admin</h1>
         <p role="alert">{NOT_ON_TEAM}</p>
-        <p className="muted">Ask someone on the Caffe team to add you, then sign in again.</p>
+        <p className="muted">Ask someone on the Commotion team to add you, then sign in again.</p>
         <form action={signOut}>
           <button type="submit" className="button secondary">
             Sign out

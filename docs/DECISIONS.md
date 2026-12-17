@@ -8,10 +8,10 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 
 | ID | Decision | Confirmed |
 |---|---|---|
-| D1 | The app is called Caffe (working name). English only; no Urdu version for now. | Oct 2026 |
+| D1 | The app is called Commotion; it replaces the working name Caffe. Why, and what was checked: `docs/BRAND-NAME.md`. A trademark lawyer still has to clear it before launch. Internal names keep `caffe`: the repo, app ids (D42), Expo and Supabase projects, storage keys, the check-in pass format and the WhatsApp template names. English only; no Urdu version for now. | 16 Dec 2026 |
 | D2 | Launch city is Lahore. | Oct 2026 |
 | D3 | Phase 1: per-café punch cards, café ranking from reviews, and a user leaderboard of XP from coffees and challenges, kept separate from punches. | Oct 2026 |
-| D4 | Cafés are onboarded one by one by the Caffe team. | Oct 2026 |
+| D4 | Cafés are onboarded one by one by the Commotion team. | Oct 2026 |
 | D5 | Customers are added by cafés at the counter when offered a punch card. | Oct 2026 |
 | D6 | Visual direction: the owner's neon isometric night map, with each café as a glowing glass hut. Earlier directions (Kashi tiles, sketch, pixel art, 2.5D road) are dropped. | Oct 2026 |
 | D7 | "Caffe app design" is the design canvas carried forward. | Oct 2026 |
@@ -26,7 +26,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D32 | Changing the time or café of a confirmed event sends it back to the café as a new request. Owner, with the open defaults. | 15 Dec 2026 |
 | D31 | Event attendance XP: +30 per event, once per event, at most 2 events a day. Owner, with the open defaults. | 15 Dec 2026 |
 | D30 | Organisers propose events; the host café accepts within 48 hours or the request lapses. Owner, with the open defaults. | 15 Dec 2026 |
-| D29 | The Caffe team creates communities after approving an organiser; no self-serve creation. Owner, with the open defaults. | 15 Dec 2026 |
+| D29 | The Commotion team creates communities after approving an organiser; no self-serve creation. Owner, with the open defaults. | 15 Dec 2026 |
 | D28 | Customers can also join from a community's invite link, not only at the counter. Owner, with the open defaults. | 15 Dec 2026 |
 | D27 | Communities is a fifth tab: Home, Explore, Communities, Wallet, Leaderboard. Owner, with the open defaults. | 15 Dec 2026 |
 | D63 | Build the whole app before changes (extends D51). The PM runs S1 to S4 straight through without the owner's phone check after each step; the owner gets updates as it goes and gives one change list in S5. Every outside service is simulated so the whole app works end to end on the phone: sign-in codes, WhatsApp and SMS, pushes (as in-app banners and the notification list), invite links and deferred deep links, location, and the server for loyalty, reviews, communities, events, XP and challenges, with state kept on the phone and a reset on the preview page. Two-person flows (barista scans customer, organiser and host café) can be played on one phone by switching sides. Simulations live behind the data layer and appear only in dev and staging builds; after S5 each one is swapped for the real service, milestone by milestone, without changing the screens. Owner's words: "The options for this will exist and be simulated as if they are working for me to get my full experience". Open defaults are settled with the owner before the run. | 15 Dec 2026 |
@@ -42,10 +42,10 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 | D48 | Rewards can be redeemed at any café of the brand that gave them, matching the shared punch card for a chain. Each reward also records the café that issued it. | 13 Dec 2026 |
 | D46 | Way of working: one worker session at a time; the PM steers it step by step and checks each reply; the PM merges after verifying and green CI, with no owner approval needed per merge. Target: a running app in about two weeks from 13 Dec 2026. | 13 Dec 2026 |
 | D45 | The map and live cafés (with their brands) can be seen before sign-in. Signing in is asked for at the first action that needs an account, such as check in, joining a community or going to an event. | 13 Dec 2026 |
-| D44 | Café staff: one shared counter phone per café, signed in once for the café by its owner. Baristas tap their name and a 4-digit PIN to give punches, which unlocks counter jobs only. Roles are `owner` and `barista`. Owners use their own phone (own sign-in, no PIN) for owner actions (events, perks, review replies, numbers), or their own PIN on the counter phone. The Caffe team adds staff and sets PINs in Phase 1. | 13 Dec 2026 |
+| D44 | Café staff: one shared counter phone per café, signed in once for the café by its owner. Baristas tap their name and a 4-digit PIN to give punches, which unlocks counter jobs only. Roles are `owner` and `barista`. Owners use their own phone (own sign-in, no PIN) for owner actions (events, perks, review replies, numbers), or their own PIN on the counter phone. The Commotion team adds staff and sets PINs in Phase 1. | 13 Dec 2026 |
 | D43 | Design rules in CLAUDE.md and the spec follow the design canvas: check-in, leaderboard, list and staff cards have a 1px line border, Home, café, community and event cards have none (accent border for state); pink also marks the check-in pass timer; orange also marks the staff band; the active tab is an orange icon with a white label, not filled; extra type sizes 18, 22 and 24; gutter 16px at 360px wide or narrower. | 12 Dec 2026 |
 | D40 | Group orders: the payer is scanned for all the drinks, or each friend with the app is scanned for their own. No shared-order feature in Phase 1. | 10 Dec 2026 |
-| D23 | Drinks per scan: up to 20 by default, set per café, so one scan covers a group order. Scans over 10 drinks are flagged for the Caffe team. XP still counts only 3 drinks per café per day (D24). | 10 Dec 2026 |
+| D23 | Drinks per scan: up to 20 by default, set per café, so one scan covers a group order. Scans over 10 drinks are flagged for the Commotion team. XP still counts only 3 drinks per café per day (D24). | 10 Dec 2026 |
 | D24 | XP per drink: 10 XP per drink, at most 3 drinks and 2 check-ins per café per day count toward XP; +40 XP for a first visit to a new café. | 10 Dec 2026 |
 | D22 | "At the café" radius: 150 m. Within it the main action is Check in; elsewhere it is Route. | 10 Dec 2026 |
 | D20 | Sign-in codes and counter invite links go by WhatsApp first (WhatsApp Business API), with a Pakistani SMS gateway as fallback. Specific providers chosen in M2. | 10 Dec 2026 |
@@ -56,7 +56,7 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 
 | ID | Decision | Default | Needed by |
 |---|---|---|---|
-| D42 | Production app id | Not chosen. Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging` as placeholders. The production id is permanent once uploaded to Google Play, so choose it (ideally from the owned domain) before the first Play upload | M6 |
+| D42 | Production app id | Not chosen. Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging` as placeholders. The production id is permanent once uploaded to Google Play, so choose it (ideally from the owned domain, for example `com.getcommotion`, D1) before the first Play upload | M6 |
 | D25 | Walk times | Walk times on labels and the card come from a routing service; the map layout itself is now D57 | M7 |
 | D26 | Café pricing | Free for the first cohort; no billing in Phase 1 | Pilot |
 | D37 | Bingo rows on punch cards | Not in Phase 1; possibly a per-café option later | After launch |
@@ -68,7 +68,8 @@ To change a decision, edit its row (status, date, what was decided) and, if it c
 
 | ID | Decision | Why |
 |---|---|---|
-| D90 | Name "Kaafi" | Replaced by Caffe. |
+| D94 | Name "Caffe" | Working name, replaced by Commotion (D1). |
+| D90 | Name "Kaafi" | Replaced by Caffe, then Commotion (D1). |
 | D91 | Kashi tile, sketch, pixel-art and 2.5D road directions | Replaced by the neon isometric map (D6). |
 | D92 | "CafeXP" canvas | Not carried forward (D7). |
 | D93 | Four tabs (Home, Explore, Wallet, Leaderboard) | Communities tab added (D27). |

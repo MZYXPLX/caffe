@@ -24,7 +24,7 @@ export type TextProps = RNTextProps & {
 };
 
 /**
- * Text in the Caffe type scale. Scales with the system font size; never give it a fixed
+ * Text in the Commotion type scale. Scales with the system font size; never give it a fixed
  * height, so the largest font does not clip. Headlines and café names stop at 150% (see
  * HEADING_MAX_FONT_SCALE) so long words do not break mid-word on a 360 screen.
  */

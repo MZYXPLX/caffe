@@ -6,7 +6,7 @@ type AuthErrorLike =
   { code?: string; status?: number; name?: string; message?: string } | null | undefined;
 
 export const authCopy = {
-  network: 'Could not reach Caffe. Check your connection and try again.',
+  network: 'Could not reach Commotion. Check your connection and try again.',
   sendFailed: 'We could not send the code. Try again in a minute.',
   tooMany: 'Too many tries. Wait a minute, then try again.',
   wrongOrExpired: 'That code is wrong or has expired. Check the digits or send a new code.',

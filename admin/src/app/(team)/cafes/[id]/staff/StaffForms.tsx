@@ -43,7 +43,7 @@ export function StaffForm({ action, initial = {}, submitLabel, cancelHref }: Sta
         />
       </div>
       <Field
-        label="Their Caffe account (mobile number)"
+        label="Their Commotion account (mobile number)"
         name="phone"
         prefix="+92"
         inputMode="tel"
@@ -51,7 +51,7 @@ export function StaffForm({ action, initial = {}, submitLabel, cancelHref }: Sta
         placeholder="300 1234567"
         defaultValue={values.phone}
         error={errors.phone}
-        hint="Needed for owners. Optional for baristas, who can use the counter phone with a PIN alone. They must have signed in to the Caffe app once."
+        hint="Needed for owners. Optional for baristas, who can use the counter phone with a PIN alone. They must have signed in to the Commotion app once."
       />
       <div className="form-actions">
         <SubmitButton>{submitLabel}</SubmitButton>

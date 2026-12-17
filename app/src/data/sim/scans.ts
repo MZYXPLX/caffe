@@ -1,5 +1,5 @@
 // The codes the scanner offers in place of a camera on the simulated world (D63, S2): the customers
-// with Caffe on their phone, the code read last, and one for each scan problem (canvas 21). Each
+// with Commotion on their phone, the code read last, and one for each scan problem (canvas 21). Each
 // is a real code, made at the moment it is picked, and goes the same way as one the camera reads.
 // "Used at another café" and "undone" belong to spare people, so nobody's card here changes.
 import type { SimulatedCode } from '../../lib/counterSource';
@@ -95,7 +95,7 @@ export function simulatedCodes(): SimulatedCode[] {
         ]
       : []),
     {
-      label: 'Not a Caffe code',
+      label: 'Not a Commotion code',
       problem: true,
       read: async () => 'https://example.com/menu',
     },
@@ -112,7 +112,7 @@ export function simulatedCodes(): SimulatedCode[] {
     },
     {
       label: 'Signed out',
-      note: 'A phone that signed out of Caffe',
+      note: 'A phone that signed out of Commotion',
       problem: true,
       read: make((now, at) => ({
         world: now,

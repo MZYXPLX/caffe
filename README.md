@@ -1,4 +1,4 @@
-# Caffe
+# Commotion
 
 A mobile app for café culture in Lahore. Phase 1 has four parts:
 
@@ -27,7 +27,7 @@ docs/
   DECISIONS.md             confirmed decisions and open defaults
   SESSIONS.md              log of working sessions
 app/                       the Expo app (customer and staff modes)
-admin/                     the internal admin website for the Caffe team (Next.js)
+admin/                     the internal admin website for the Commotion team (Next.js)
 supabase/                  database migrations, tests and edge functions
 spec/index.html            build spec (open in a browser)
 design/

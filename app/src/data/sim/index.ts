@@ -21,7 +21,7 @@ export {
   simSignOut,
   simVerifyCode,
   skipAhead,
-  turnOffCounterAsCaffe,
+  turnOffCounterAsCommotion,
   type Shown,
   type SimProfile,
 } from './actions';

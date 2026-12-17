@@ -1,17 +1,18 @@
-# Caffe: account set-up for Meta, Google Play and Apple
+# Commotion: account set-up for Meta, Google Play and Apple
 
-This guide is for the person helping the project owner set up the accounts the Caffe app needs. Caffe is a phone app for cafés in Lahore. It sends sign-in codes by WhatsApp and will be published on Google Play and the Apple App Store.
+This guide is for the person helping the project owner set up the accounts the Commotion app needs. Commotion is a phone app for cafés in Lahore. It sends sign-in codes by WhatsApp and will be published on Google Play and the Apple App Store.
 
 ## Before you start
 
 - **The owner owns every account.** Set them up in the owner's name or the owner's business, with the owner present. Identity checks need their ID card, phone and payment card.
 - **Never send passwords, tokens or codes by chat or email.** Keep them in a shared password manager (for example Bitwarden or 1Password).
-- **The app name is not final.** "Caffe" is a working name. Don't create store listings, or anything else that locks in a name, until the owner confirms the final name.
+- **The app is called Commotion** (chosen 16 Dec 2026; it was Caffe before). A trademark lawyer still has to clear the name, so don't create store listings, or anything else that locks it in, until the owner says it is cleared.
+- **Some names still say `caffe`.** The message template names, the Supabase project and the Meta developer app keep the old name. Customers never see them. Type them exactly as written here.
 - **Turn on two-step verification** on every account you create.
 
 ## Step 0: decide with the owner
 
-1. **Final app name.** It's needed for the stores, the WhatsApp display name and Meta business verification.
+1. **App name: Commotion**, once the lawyer has cleared it. It's needed for the stores, the WhatsApp display name and Meta business verification.
 2. **Individual or company.**
    - **A company account is better if the owner has a registered business** (SECP registration or NTN).
      - Google Play skips the 14-day tester rule (see Google Play below).
@@ -58,19 +59,19 @@ When a barista adds a new customer by phone number, the customer gets this messa
 - **Language:** English
 - **Body** (copy exactly, including the blank line):
   ```
-  Caffe: {{1}} gave you a punch card. Sign in to the Caffe app with this number to see it: {{2}}
+  Commotion: {{1}} gave you a punch card. Sign in to the Commotion app with this number to see it: {{2}}
 
   You are getting this because you gave your number at the counter.
   ```
 - **Sample values:** {{1}} `Grove Coffee`, {{2}} `https://example.com`
 
-Submit it, then wait for **Approved**. If the app name changes later, this template must be made again with the new name.
+Submit it, then wait for **Approved**. If this template was already made with the old name, "Caffe:", make it again with this text.
 
 ### 1.3 Make a permanent access token
 The token on the test page expires within a day. The app needs one that doesn't.
 
 1. Open Business settings: <https://business.facebook.com/settings>
-2. Go to **Users**, **System users**, **Add**. Name it "Caffe server" and give it the **Admin** role.
+2. Go to **Users**, **System users**, **Add**. Name it "Commotion server" and give it the **Admin** role.
 3. Click **Assign assets**:
    - the app "Caffe Dev", with full control;
    - the WhatsApp account, with full control.
@@ -86,7 +87,7 @@ The owner then enters both values in Supabase at <https://supabase.com/dashboard
 - Add `WHATSAPP_ACCESS_TOKEN` (the token) and `WHATSAPP_PHONE_NUMBER_ID` (the ID).
 - Tell the project manager when this is done, but don't send the values.
 
-### 1.4 After the final name is chosen
+### 1.4 After the name is cleared
 1. **Rename the portfolio:** Business settings, **Business info**.
 2. **Business verification:** Business settings, **Security centre**, **Start verification**.
    - You need the legal business name, address, phone, and a website on the owner's domain showing the same name.
@@ -110,7 +111,7 @@ The owner then enters both values in Supabase at <https://supabase.com/dashboard
    - **Personal:** Google requires a closed test before the app can go public, with at least 12 testers opted in for 14 days in a row. That adds at least two weeks before launch. Start finding 12 or more people with Android phones and Gmail accounts now. Rule: <https://support.google.com/googleplay/android-developer/answer/14151465>
    - **Organisation:** needs the D-U-N-S number, the business website, and a business email and phone. It's exempt from the 12-tester rule.
 3. **Complete identity verification.** Google asks for ID documents, and the D-U-N-S number for organisations. It takes a few days.
-4. **Don't create the app yet.** The package id (for example `com.<name>.app`) can never be changed after the first upload, so wait for the final name.
+4. **Don't create the app yet.** The package id (for example `com.<name>.app`) can never be changed after the first upload, so wait until the name is cleared.
 5. **Invite the developer:** **Users and permissions**, **Invite new users**. The project manager will give you the email address. Give them permission to manage releases.
 
 You don't need a payments or merchant profile. The app is free, with no purchases.
@@ -128,7 +129,7 @@ The easiest way is the **Apple Developer** app on an iPhone.
    - **Individual:** the store shows the owner's legal name as the seller.
    - **Organisation:** needs the D-U-N-S number, a legal business, a website, and someone with authority to sign for the business. Apple may phone to confirm. It takes a few days to two weeks.
 3. **Accept the agreements** in App Store Connect: <https://appstoreconnect.apple.com>
-4. **Don't create the app record yet.** The bundle id is permanent, so wait for the final name.
+4. **Don't create the app record yet.** The bundle id is permanent, so wait until the name is cleared.
 5. **Invite the developer:** App Store Connect, **Users and Access**. The project manager will give you the email address. Give them the **App Manager** role.
 
 No Mac is needed. The app is built in the cloud.
@@ -141,7 +142,8 @@ Send this list ticked. Put secrets in the password manager, never in chat.
 
 | Item | Done? |
 |---|---|
-| Final app name confirmed by the owner | |
+| App name confirmed by the owner: Commotion | 16 Dec 2026 |
+| Name cleared by a trademark lawyer | |
 | Individual or company decided; D-U-N-S applied for if company | |
 | Meta: "Hello World" test message arrives | |
 | Meta: template `caffe_sign_in_code` approved | |

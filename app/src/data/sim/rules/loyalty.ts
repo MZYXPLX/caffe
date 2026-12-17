@@ -28,7 +28,7 @@ export const XP_DRINKS_PER_DAY = 3;
 export const XP_CHECKINS_PER_DAY = 2;
 export const FIRST_VISIT_XP = 40;
 export const REWARD_LIFE_MS = 90 * DAY_MS;
-/** Scans of more drinks than this are flagged for the Caffe team. */
+/** Scans of more drinks than this are flagged for the Commotion team. */
 export const FLAG_ABOVE_DRINKS = 10;
 export const UNDO_WITHIN_MS = 10 * MINUTE_MS;
 /** Results kept for repeats: a code is accepted for at most three windows. */
@@ -127,7 +127,7 @@ export function verifyPass(
 // ---------------------------------------------------------------------------
 
 export function customerName(people: People, userId: string): string {
-  return people.accounts.find((a) => a.id === userId)?.name ?? 'Caffe member';
+  return people.accounts.find((a) => a.id === userId)?.name ?? 'Commotion member';
 }
 
 /** private.is_brand_staff: staff of any café of the brand, by their own account. */

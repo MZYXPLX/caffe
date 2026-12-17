@@ -1,6 +1,6 @@
-# Caffe app
+# Commotion app
 
-The Caffe mobile app: Expo (React Native) with TypeScript and Expo Router. Customer and staff modes will live in this one app. Product rules and design rules are in the root `CLAUDE.md`.
+The Commotion mobile app: Expo (React Native) with TypeScript and Expo Router. Customer and staff modes will live in this one app. Product rules and design rules are in the root `CLAUDE.md`.
 
 ## Install
 
@@ -20,15 +20,15 @@ npm start                    # Expo dev server; press a for Android, w for web
 
 `APP_ENV` picks the environment: `dev` (default), `staging` or `prod`. It is read in `app.config.ts` and sets the app name, the Android package and iOS bundle id, and `extra.appEnv`:
 
-| APP_ENV   | App name      | App id                                         |
-| --------- | ------------- | ---------------------------------------------- |
-| `dev`     | Caffe dev     | `com.caffeapp.dev`                             |
-| `staging` | Caffe staging | `com.caffeapp.staging`                         |
-| `prod`    | Caffe         | `com.caffeapp` (placeholder, D42 is undecided) |
+| APP_ENV   | App name          | App id                                         |
+| --------- | ----------------- | ---------------------------------------------- |
+| `dev`     | Commotion dev     | `com.caffeapp.dev`                             |
+| `staging` | Commotion staging | `com.caffeapp.staging`                         |
+| `prod`    | Commotion         | `com.caffeapp` (placeholder, D42 is undecided) |
 
 Different ids mean all three can be installed on one phone. Do not upload a `prod` build to Google Play or the App Store until D42 is decided: the id is permanent once uploaded.
 
-In dev and staging the home screen shows a small line under "Caffe" with the environment and whether Supabase answered, for example "dev · server reachable", and a second line naming the running update or "Built-in code". Production shows nothing extra. For example:
+In dev and staging the home screen shows a small line under "Commotion" with the environment and whether Supabase answered, for example "dev · server reachable", and a second line naming the running update or "Built-in code". Production shows nothing extra. For example:
 
 ```sh
 APP_ENV=staging npx expo config --type public
@@ -135,8 +135,8 @@ Tokens and components follow the root `CLAUDE.md` ("Design rules") and the canva
 The gallery shows every component in every state. It exists only in dev and staging builds; in production the route sends you home.
 
 - In the app: run `npm start`, open the app, and tap "Open the component gallery" on the home screen.
-- On the web: run `npm run web` and open http://localhost:8081/gallery. To check a 360 wide screen, set the browser's device toolbar to 360 wide. The web has no system font size, so the gallery has a "Text 200%" switch (or open `/gallery?text=200`) that draws the Caffe text components at 200%, with the same caps a phone applies. Text inputs are not scaled by it; check those on a phone.
-- On a phone at the largest font: install the preview build (see "EAS builds"), set Android Settings, Display, Font size to the largest (and Display size larger if you want the worst case), then open Caffe staging and tap "Open the component gallery".
+- On the web: run `npm run web` and open http://localhost:8081/gallery. To check a 360 wide screen, set the browser's device toolbar to 360 wide. The web has no system font size, so the gallery has a "Text 200%" switch (or open `/gallery?text=200`) that draws the Commotion text components at 200%, with the same caps a phone applies. Text inputs are not scaled by it; check those on a phone.
+- On a phone at the largest font: install the preview build (see "EAS builds"), set Android Settings, Display, Font size to the largest (and Display size larger if you want the worst case), then open Commotion staging and tap "Open the component gallery".
 
 ## Layout
 
