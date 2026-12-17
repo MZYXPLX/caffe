@@ -18,10 +18,18 @@ const REFUSED: Record<string, string> = {
 
 export default function CafeLookScreen() {
   const router = useRouter();
-  const { cafeId, saved: savedParam } = useLocalSearchParams<{ cafeId: string; saved?: string }>();
+  // `building` and `paint` are for boards only: a new look already picked.
+  const {
+    cafeId,
+    saved: savedParam,
+    building,
+    paint,
+  } = useLocalSearchParams<{ cafeId: string; saved?: string; building?: string; paint?: string }>();
   const auth = useAuth();
   const loaded = useCafeLook(cafeId);
-  const [picked, setPicked] = useState<CafeLook | null>(null);
+  const [picked, setPicked] = useState<CafeLook | null>(
+    building && paint ? ({ building, paint } as CafeLook) : null,
+  );
   const [saved, setSaved] = useState(savedParam === '1');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

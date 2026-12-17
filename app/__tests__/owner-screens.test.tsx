@@ -105,6 +105,41 @@ describe('14.1 and 14.2 Manage café', () => {
   });
 });
 
+describe('an owner of two cafés', () => {
+  it('switches between them', async () => {
+    await show('14.1 Manage café: an owner of two cafés', ManageCafeScreen);
+    expect(screen.getByRole('header', { name: 'Lantern' })).toBeOnTheScreen();
+    expect(screen.getByText('Lantern Model Town')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Lantern Model Town'));
+    expect(
+      [
+        ...mockRouter.replace.mock.calls,
+        ...mockRouter.push.mock.calls,
+        ...mockRouter.navigate.mock.calls,
+      ]
+        .map((c) => JSON.stringify(c))
+        .join(),
+    ).toContain('lantern-model-town');
+  });
+});
+
+describe('14.3 Event request, more states', () => {
+  it('opens on the decline step with the second reason chosen', async () => {
+    await show('14.3 Event request: declining, a reason chosen', OwnerEventRequestScreen);
+    expect(screen.getByTestId('request-reasons')).toBeOnTheScreen();
+    expect(screen.getByTestId('request-send-decline')).toBeOnTheScreen();
+  });
+
+  it('already answered on the counter phone: no buttons', async () => {
+    await show(
+      '14.3 Event request: already answered on the counter phone',
+      OwnerEventRequestScreen,
+    );
+    expect(screen.getByTestId('request-answered')).toHaveTextContent(/Already answered/);
+    expect(screen.queryByTestId('request-accept')).toBeNull();
+  });
+});
+
 describe('14.3 Event request', () => {
   it('accepts with a double punch: the event is confirmed with the perk', async () => {
     await show('14.3 Event request', OwnerEventRequestScreen);
@@ -211,6 +246,13 @@ describe('14.8 and 14.9 Icon and colour', () => {
     await act(async () => {});
     expect(screen.getByTestId('look-save')).toBeDisabled();
     expect(screen.getByTestId('look-rule')).toHaveTextContent(/You can change it again on/);
+  });
+});
+
+describe('14.8 with a new look picked', () => {
+  it('Save is on', async () => {
+    await show('14.8 Icon and colour: a new look picked', CafeLookScreen);
+    expect(screen.getByTestId('look-save')).toBeEnabled();
   });
 });
 

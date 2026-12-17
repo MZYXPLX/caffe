@@ -24,7 +24,11 @@ const REFUSED: Record<string, string> = {
 
 export default function OwnerEventRequestScreen() {
   const router = useRouter();
-  const { cafeId, eventId } = useLocalSearchParams<{ cafeId: string; eventId: string }>();
+  const { cafeId, eventId, decline } = useLocalSearchParams<{
+    cafeId: string;
+    eventId: string;
+    decline?: string;
+  }>();
   const auth = useAuth();
   const manage = useManageCafe(cafeId);
   const request = useEventRequest(eventId);
@@ -117,6 +121,7 @@ export default function OwnerEventRequestScreen() {
       onBack={back}
       onAccept={(perk) => void answer({ accept: true, perk })}
       onDecline={(reason) => void answer({ accept: false, reason })}
+      declineAt={decline === undefined ? undefined : Number(decline)}
     />
   );
 }

@@ -49,6 +49,8 @@ export type EventRequestViewProps = {
   onBack: () => void;
   onAccept: (perk: EventPerk) => void;
   onDecline: (reason: string) => void;
+  /** Boards only: open on the decline step with this reason chosen (its place in the list). */
+  declineAt?: number;
 };
 
 export function EventRequestView({
@@ -61,12 +63,15 @@ export function EventRequestView({
   onBack,
   onAccept,
   onDecline,
+  declineAt,
 }: EventRequestViewProps) {
   const [perk, setPerk] = useState<EventPerk>('double_punch');
   // Large text: None and Double punch go one above the other.
   const large = useLargeText();
-  const [declining, setDeclining] = useState(false);
-  const [reason, setReason] = useState<Reason>(DECLINE_REASONS[0]);
+  const [declining, setDeclining] = useState(declineAt !== undefined);
+  const [reason, setReason] = useState<Reason>(
+    DECLINE_REASONS[declineAt ?? 0] ?? DECLINE_REASONS[0],
+  );
 
   const errorLine = error ? (
     <Text variant="small" color="danger">
