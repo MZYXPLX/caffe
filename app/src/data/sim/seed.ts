@@ -29,6 +29,7 @@ import {
 } from './rules/loyalty';
 import { MINUTE_MS, offsetForTimeOfDay, seasonKey, START_MINUTES } from './time';
 import { base32Encode } from './totp';
+import { seedReviews } from './reviews';
 import type {
   AuthPart,
   CataloguePart,
@@ -251,5 +252,6 @@ export function seedWorld(
     loyalty,
     inbox,
     catalogue,
+    reviews: seedReviews(start),
   };
 }

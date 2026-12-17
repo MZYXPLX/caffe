@@ -28,6 +28,7 @@ import {
   walletOf,
   type View,
 } from './read';
+import { simReviews } from './reviewSource';
 import { passPayload } from './rules/loyalty';
 import { currentWorld, loadWorld, updateWorld, watchWorld } from './store';
 import { WINDOW_MS } from './time';
@@ -41,6 +42,7 @@ const PARTS: Record<Topic, PartName[]> = {
   clock: ['clock'],
   events: ['catalogue'],
   inbox: ['inbox'],
+  reviews: ['reviews'],
 };
 
 /** The last time the phone was asked where it is, and for which setting of the world. */
@@ -187,6 +189,8 @@ export const simSource: DataSource = {
       });
     }
   },
+
+  reviews: simReviews,
 
   now: () => {
     const world = currentWorld();

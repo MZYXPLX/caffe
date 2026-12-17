@@ -56,6 +56,7 @@ import {
   XP_PER_DRINK,
 } from './rules/loyalty';
 import { isOpen } from '../../lib/map/cafes';
+import { pageWithReviews, withReviews } from './reviews';
 import { DAY_MS, dayStart, MINUTE_MS, minutesOfDay } from './time';
 import type { Location, Side, SimAccount, SimCard, SimVisit, World } from './types';
 
@@ -139,7 +140,8 @@ export function momentOf({ world, now, position }: View): Moment {
   };
 }
 
-export const cityOf = (view: View): InventedCity => cityAt(momentOf(view));
+export const cityOf = (view: View): InventedCity =>
+  withReviews(cityAt(momentOf(view)), view.world.reviews);
 
 /** The events the map shows: on now or still to come, from today to six days on. */
 export function mapEventsOf(world: World, now: number): MapEvent[] {
@@ -175,8 +177,10 @@ export const rankedOf = (view: View, scope: ListScope): RankedCafes | null =>
 
 export const searchOf = (view: View, query: string): CafeSearch => searchIn(cityOf(view), query);
 
-export const cafePageOf = (view: View, id: string): CafePage | null =>
-  cafePageIn(cityOf(view), id, new Date(view.now));
+export function cafePageOf(view: View, id: string): CafePage | null {
+  const page = cafePageIn(cityOf(view), id, new Date(view.now));
+  return page && pageWithReviews(page, view.world, view.world.auth.session?.userId ?? null);
+}
 
 /** First name and initials; a new account has no name yet. */
 function nameParts(name: string | null): { firstName: string; initials: string } {
