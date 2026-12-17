@@ -19,8 +19,12 @@ Several workers at once after N1 (D69). Order of work and board numbers: `MILEST
 | Step | Branch | State |
 |---|---|---|
 | N0 records | `design-lit-block` ([PR #24](https://github.com/MZYXPLX/caffe/pull/24)) | merged 17 Dec 2026 |
-| N1 shared parts and café icons | `n1-shared-parts` ([PR #27](https://github.com/MZYXPLX/caffe/pull/27)), then `n1-tools` | in review; session `local_c5943036-f92a-4eab-b414-e331fafbf9da` |
-| N2 to N10 page groups | one branch each, named after the step (`n2-map`, `n3-cafe` and so on) | next; started in the order in `BUILD-BRIEFS.md` as the parts of N1 they need reach `main` |
+| N1 shared parts and café icons | `n1-shared-parts` ([PR #27](https://github.com/MZYXPLX/caffe/pull/27)) | merged 17 Dec 2026. Still to come on `n1-tools`: the data split and the board screenshot tool; session `local_c5943036-f92a-4eab-b414-e331fafbf9da` |
+| N2 Explore map | `n2-map` | prompted, session `local_a499bc63-0b44-4c06-827e-4f919fcdc04c` |
+| N3 Café | `n3-cafe` | prompted, session `local_8f9e79e3-5c7c-4f5e-80da-3c4dd044b7f8` |
+| N4 Check in and wallet | `n4-wallet` | prompted, session `local_9514a4d1-f793-42cc-8b6f-76f351f8fabe` |
+| N7, N6a, N5 | `n7-world` then `n7-communities`, `n6a-home`, `n5-counter` | next; proposed to the owner as cards (the app runs five linked sessions at once unless the owner starts more) |
+| N8, N9a, N9b, N6b, N10 | named after the step | after those |
 | N11 join it up | `n11-join` | last |
 
 States: next, prompted, in review, accepted, merged, rejected.
