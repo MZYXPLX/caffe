@@ -1,119 +1,69 @@
 # Status
 
-Last updated: 15 Dec 2026
+Last updated: 17 Dec 2026
 
-Keep this page short and true. Only the PM session edits it; workers log their work in `SESSIONS.md`.
+Keep this page short and true. Only the PM session edits it; workers log their work in `SESSIONS.md`. The page as it stood before the redesign, with every older task and its pull request, is `archive/status-2026-12-17.md`.
 
 ## Where we are
 
-- **Phase:** Phase 1 build has started. M0 is done: the app is in `app/`, CI builds a debug APK, EAS builds install on a phone, and a Supabase dev project is connected.
-- **Current milestone:** M2 done 14 Dec 2026 (owner checked barista unlock, owner turning counter mode off and customer sign-in, on one phone in turn). M3 done 13 Dec 2026. Plan changed 14 Dec 2026 to screens first (D51). S0 phone previews done 14 Dec 2026 (owner saw the first update arrive without a reinstall). S1 and S2 built and merged 15 Dec 2026; next S3, S4, then the owner's check of everything in S5. Target: a running app about two weeks from 13 Dec 2026 (D46). M1 done 12 Dec 2026.
-- **Scope:** punch cards, café rankings, leaderboard, and communities with events. See `CLAUDE.md`.
+- **Phase:** Phase 1, screens first (D51). The app is called Commotion since 16 Dec 2026 (D1, [PR #23](https://github.com/MZYXPLX/caffe/pull/23)); repo, app ids and internal keys keep the old name.
+- **The design changed.** On 17 Dec 2026 the owner approved a redesign of the whole app (D64 to D70). `CLAUDE.md`, the spec and `design/` describe it. Find any screen by number in `design/BOARDS.md`.
+- **Done:** M0 to M3 (setup, components, accounts, loyalty server) and S0 (phone previews).
+- **Built in the old look, not done:** customer screens (S1), counter and staff screens (S2, M4) and the simulated world (D63). They work end to end on invented data; the new design build (N1 to N11 in `MILESTONES.md`) brings them to the new boards.
+- **Then:** S5, the owner walks every flow and gives one change list; after that M5 onward connects the screens to real services.
 
-## Current task
+## Current task: the new design build
 
-| Task | Branch | Prompt issued | State |
-|---|---|---|---|
-| M1a: tokens, fonts, icons, button, chips, card, input, starter gallery | `m1a-tokens-basics` ([PR #3](https://github.com/MZYXPLX/caffe/pull/3)) | 12 Dec 2026 | accepted, merged 12 Dec 2026 |
-| M1b: sheet, tab bar, mini punch row, hut, community mark, QR, stepper, full gallery (M1 exit check) | `m1b-components-gallery` ([PR #5](https://github.com/MZYXPLX/caffe/pull/5)) | 12 Dec 2026 | accepted, merged 12 Dec 2026 |
-| M2a: schema for users, devices, brands, cafés, café staff and admins, with row-level security and tests | `m2a-accounts-schema` ([PR #6](https://github.com/MZYXPLX/caffe/pull/6)) | 12 Dec 2026 | accepted, merged 13 Dec 2026 |
-| M2b: phone sign-in (WhatsApp first, SMS fallback, test numbers), profile basics, device secret | `m2b-phone-sign-in` ([PR #8](https://github.com/MZYXPLX/caffe/pull/8)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
-| M2c: admin website (brands, cafés, staff, PINs), then counter phone sign-in with barista PINs | `m2c-admin-counter` ([PR #9](https://github.com/MZYXPLX/caffe/pull/9)) | 13 Dec 2026 | accepted, merged 13 Dec 2026 |
-| M3: loyalty backend (visits, punches, cards, rewards, XP, scan, redeem, undo, add customer) | `m3-loyalty-backend` | 14 Dec 2026 | PR #10; accepted, merged 13 Dec 2026 |
-| M4: staff mode (scanner, scan result, undo, redeem, add customer; D49 sheet line) | `m4-staff-mode` | 13 Dec 2026 | step 1 built ([PR #11](https://github.com/MZYXPLX/caffe/pull/11)); finished as S2 below and merged with it 15 Dec 2026 |
-| S0: phone previews (over-the-air updates, one preview build, how-to for workers) and the sign-in code countdown | `s0-phone-previews` ([PR #13](https://github.com/MZYXPLX/caffe/pull/13)) | 14 Dec 2026 | accepted, merged 14 Dec 2026; Sonnet |
-| S1: customer core screens with invented data, in 7 steps (1 data layer and sign-in, 2 tab bar and Home, 3 Explore map, 4 café sheet and page, 5 list and search, 6 check-in, 7 Wallet and rewards) | `s1-customer-screens` ([PR #15](https://github.com/MZYXPLX/caffe/pull/15)) | 14 Dec 2026 | steps 1 (sign-in screens, animations, coffee cups) and 2 (tab bar and Home) accepted by the owner on the phone 14 Dec; step 3 (Explore map 3a to 3e) built and published 14 Dec (update `7ec10ddf`, branch head `efb94fa`), PM review passed, rejected on the owner's phone 14 Dec (the map jitters on every drag and pinch, see Known issues), map fix paused by the owner; that worker session is completed; step 4 (café sheet and page, 4a to 4f) built 14 Dec on Opus (update `3e8732db`, code commit `253444a`), PM review passed, in review on the owner's phone; that session is completed; step 5 (list and search, 5a to 5c) prompted 15 Dec on Opus, the first step of the whole-app run (D63), session `local_3b6d0e30-00fa-4ec1-ba8f-70868fd4625b`, built 15 Dec (code `d1db530`, update `2f2356de`; 601 tests pass locally), PM review passed, CI green; all of S1 merged to `main` 15 Dec 2026 (PR #15, `5e49cf6`), the step 5 and step 8 sessions deleted; step 6 (check-in, 7a to 7c, with the Motion board on React Native Animated and no-op haptics until the new build) built 15 Dec on Opus (update `84560505`, code commit `3e9d627`), PM review passed and CI green, accepted by the owner on the phone 15 Dec; that session is completed; the owner chose check-in and Wallet before the new test build; step 7 (Wallet and rewards, 8a to 8d) built 15 Dec on Opus (code commit `a4d4653`, CI green), Route fix done 15 Dec (Route opens Google Maps on the card, café sheet and café page, D57; code `9adf62a`, CI green on the pull request run; update `0251cf08`), PM review passed, waiting for the owner's phone check; step 8 "fix the map" (owner, 15 Dec) built 15 Dec on Opus: native packages, the motion kit on the UI thread, haptics, brightness, location and Explore as the scroll-up map (D57) with the sheet at peek and full (code `53bad43`, `c1c61c9`, `7d2a1e2`; local checks pass, 526 tests; GitHub CI off); new preview build `771a61e3` (fingerprint changed, the old build gets no more updates), PM review passed; installed by the owner 15 Dec, crashes while scrolling (see Known issues); crash fix and dev crash catcher built 15 Dec (code `8f693be`, update `bbf134ac` to build `771a61e3`; lint, typecheck and 539 tests pass, rerun by the PM; GitHub CI off), PM review passed, no crash on the owner's phone 15 Dec (the map crash is fixed; the step 8 session is completed); the owner's check of Wallet (step 7) and the map's feel folds into S5 (D63); the step 4, 6 and 7 sessions deleted on the owner's word; running alongside the end of step 7 on separate files first: native packages (Reanimated, Gesture Handler, haptics, brightness, location, camera), the motion kit on the UI thread, then Explore rebuilt as the scroll-up map (D57) with the sheet at peek and full, and one new preview build for the owner to install; then step 5 (list and search); with reward wording from D48 in place of the boards' "Grove only" lines and the read-out redeem code built as drawn but flagged (no server support yet); steps 4 to 7 each go to a new session (owner, 14 Dec); steps 1 to 3 Sonnet, steps 4 to 7 Opus (owner, 14 Dec) |
+Several workers at once after N1 (D69). Order of work and board numbers: `MILESTONES.md`.
 
-| Design: Explore as a street with Show all (D57) and a full motion system (D56), from `design/prompts/street-and-motion.md` | `design-street-motion` | 14 Dec 2026 | accepted, merged 14 Dec 2026 ([PR #18](https://github.com/MZYXPLX/caffe/pull/18)); canvas `1797269036-edbe`; the owner chose the flat street look; the owner then replaced the street with the scroll-up map in the same designer session (D57 rewritten 15 Dec; D58 and D59 folded into it); the redraw (3a, 3b, 3d to 3f, C1a to C1c, 4a to 4f) merged 15 Dec on [PR #19](https://github.com/MZYXPLX/caffe/pull/19), canvas `1797281360-f973`; the owner then took the designer's UX fixes except a button on the card (no headline, wrong-way hint, swipe the card up for the full page), merged on [PR #20](https://github.com/MZYXPLX/caffe/pull/20), canvas `1797283057-feec`; designer session completed |
-| Simulated world (D63): one living state on the phone behind the data layer, reset and Play as on `/preview`, simulated sign-in, location, pushes and loyalty server; S1 screens moved onto it. Part A is a plan for the PM, then part B builds | `sim-world` ([PR #21](https://github.com/MZYXPLX/caffe/pull/21)) | 15 Dec 2026 | prompted on Opus, session `local_c3f0067b-5f8b-4c9a-b6f2-ba21f48ef6c8`; brief in the PM notes folder (`sim-world-brief.md`); part A plan accepted 15 Dec (board buttons reset the world; the world clock starts at 5 pm at reset and runs, with skip-ahead); part B built, reviewed, three small fixes made, merged 15 Dec 2026 with CI green at `2d76542`; preview update `74ec8aee` |
-| S2: staff and counter phone screens on the simulated world (boards 12 to 15 and 18 to 24; finishes M4), in 3 parts: plan, counter phone, staff screens | `s2-staff-screens` from `m4-staff-mode` ([PR #22](https://github.com/MZYXPLX/caffe/pull/22), replaces PR #11) | 15 Dec 2026 | prompted on Opus, session `local_916af559-021e-4fb0-b6d7-440719a29bee`; brief in the PM notes folder (`s2-brief.md`); part A accepted 15 Dec (plan in the pull request, with the PM's five answers; they become canvas changes in S5); part B (counter phone) accepted 15 Dec at `3d6059c`; part C (staff screens) accepted and all of S2 merged 15 Dec 2026 (`db35760`) with CI green at `3b2247e`; preview update `bf5be554` |
-States: prompted, in review, accepted, rejected.
+| Step | Branch | State |
+|---|---|---|
+| N0 records | `design-lit-block` | in review |
+| N1 shared parts and café icons | `n1-shared-parts` | next |
+| N2 to N10 page groups | one branch each | after N1 |
+| N11 held boards | | waits for the owner's review |
 
-## Done
-
-- Product scope, rules and architecture written up in `CLAUDE.md` and `spec/index.html`.
-- Design canvas "Caffe app design" covers every Phase 1 screen, including communities and events. Snapshot in `design/canvas/`.
-- Build spec rebuilt to match the canvas, with the full communities flow.
-- 16-milestone plan, about 25 weeks.
-- M0a: Expo app scaffold (SDK 58, TypeScript strict, Expo Router), dev, staging and prod environments, lint, typecheck, tests, and CI that builds a debug APK for arm64-v8a. Accepted 10 Dec 2026.
-- M0b: per-environment app ids, EAS project and build profiles, Supabase `caffe-dev` (Mumbai) with PostGIS, Supabase client and a dev and staging status line. Owner installed the staging build and saw "server reachable". Accepted and merged 12 Dec 2026. **M0 done.**
-- M1a: colour, spacing and type tokens, Lora and Atkinson fonts, Lucide icons, button, chip, card and input, and a starter gallery at `/gallery` (dev and staging only). Canvas re-exported (version `1797029525-7739`) and design rules matched to it (D43). Accepted and merged 12 Dec 2026, with a follow-up ([PR #4](https://github.com/MZYXPLX/caffe/pull/4): type sizes 18, 22, 24 and accent card borders) merged the same day.
-- M1b: sheet, tab bar and staff band, mini punch row, Skia hut, community mark, QR with timer, drinks stepper, full gallery. CI Android build fixed for Skia (swap, capped Gradle and CMake). Owner checked the gallery on a phone at the largest font: minor UI points, to fix later. Accepted and merged 12 Dec 2026. **M1 done.**
-- M2a: tables for users, devices (check-in secret in a private table), brands, cafés (PostGIS), café staff (owner and barista, PIN-only baristas, hashed PINs, D44) and admins, row-level security on every table, 177 pgTAP tests and a database CI job. Map and live cafés readable before sign-in (D45). Accepted and merged 13 Dec 2026; migrations pushed to `caffe-dev` the same day. Invented seed (Grove Coffee, Juniper, Oakline, Grove staff with the local PINs) added to `caffe-dev` on 14 Dec; test number +92 300 0000001 is the Grove owner and an admin.
-- M2b: phone sign-in (WhatsApp first, SMS fallback placeholder), code screen, profile basics, device secret (`register_device`, `revoke_device`), sign-in gate (D45). Merged 13 Dec 2026. On `caffe-dev`: migration pushed, `send-sms` deployed, Send SMS hook on, test numbers +92 300 0000001 to 0000003 work end to end. Real numbers fail until WhatsApp is configured (owner: Meta test number, template `caffe_sign_in_code`, then the PM sets the two WhatsApp secrets). No SMS gateway chosen yet (Eocean and Veevo Tech suggested, unchecked).
-- M3: loyalty backend. Visits, punch and XP ledgers with cached totals, cards, rewards (redeemable at any café of the brand, D48), seasons and flags; check-in pass check (TOTP, 30 s, one window either side); `staff_scan`, `staff_record_visit`, `staff_redeem_reward`, `staff_undo_visit` (10 minutes, full reversal) and the `staff-add-customer` edge function (add by +92 number, invite by WhatsApp then SMS). 592 pgTAP and 31 Deno tests. Merged 13 Dec 2026; migrations and functions on `caffe-dev` the same day. **M3 done.**
-- Canvas re-exported (version `1797186156-019f`): counter phone boards, staff error states, owner profile and the fixes from `design/prompts/counter-phone-screens.md`. Action colour changed to burgundy (D50). Merged 13 Dec 2026 ([PR #12](https://github.com/MZYXPLX/caffe/pull/12)).
-- Plan changed to screens first (D51) with phone previews (D52), 14 Dec 2026: S0 to S5 in `MILESTONES.md`.
-- S0: phone previews (D52). `expo-updates` with a fingerprint runtime version, a `preview` channel, a Restart bar and the running update on the home screen (dev and staging only), `npm run publish:preview` (refuses an update the installed build cannot run) and `docs/PREVIEWS.md`. New preview build installed on the owner's phone; the first update, the sign-in code countdown, reached it without a reinstall. Owner passed all seven S0 phone checks (countdown, 0:00 button, too soon after reopening, a second number), 14 Dec. Android CI now puts its swap file on the second disk. Merged 14 Dec 2026 ([PR #13](https://github.com/MZYXPLX/caffe/pull/13)). **S0 done.**
-- Canvas re-exported (version `1797211689-5307`): 1d welcome and 7b check-in success show two rows of three cups (owner: six in a row looked crowded). Merged 14 Dec 2026 ([PR #17](https://github.com/MZYXPLX/caffe/pull/17)).
-- Canvas re-exported (version `1797211383-b669`): punch slots are coffee cups (D53), with a new `PunchCups` component, 16px cups in `MiniPunchRow`, and "N more for your reward" under each card; drink names on slots removed. Merged 14 Dec 2026 ([PR #16](https://github.com/MZYXPLX/caffe/pull/16)); CLAUDE.md design rules updated.
-- Canvas re-exported (version `1797202669-586c`): sign-in countdown states, "Send a new code in 0:42" (owner approved the prompt and the rename), and "by WhatsApp or SMS" on the phone screen. Merged 14 Dec 2026 ([PR #14](https://github.com/MZYXPLX/caffe/pull/14)); spec sign-in copy matched.
-- S1 customer core screens, all eight steps, with invented data: sign-in, tab bar and Home, café sheet and page, Explore list and search, check-in, Wallet and rewards, and Explore as the scroll-up map (D57) on a new preview build `771a61e3` with Reanimated, Gesture Handler, haptics, brightness, location and camera, plus a dev crash catcher. Merged 15 Dec 2026 ([PR #15](https://github.com/MZYXPLX/caffe/pull/15)), CI green. The owner's look and flow check (the S1 exit) folds into S5 (D63), so S1 is not ticked yet.
-- Simulated world (D63): the whole app runs on one invented world kept on the phone in dev and staging (sign-in with any +92 number, location, clock, counter, messages, loyalty by the real rules), with controls, Play as, boards and Reset on `/preview`; production reads nothing from it. S1 screens moved onto it. Merged 15 Dec 2026 ([PR #21](https://github.com/MZYXPLX/caffe/pull/21)), CI green, 704 app tests. Not yet tried on a phone or at the largest font.
-- S2 staff and counter phone screens: counter set-up, name list, PIN, shifts, turning counter mode off, scanner, scan result, redeem, undo, add a customer and every staff error state, each on the simulated world and the test server through one interface. Both sides run on one phone (`/preview`, "Counter at Grove Coffee"), with a marked simulated scan in dev and staging only. Merged 15 Dec 2026 ([PR #22](https://github.com/MZYXPLX/caffe/pull/22), with PR #11 inside it), CI green, 917 app tests; migration `20261213170000_staff_scan_preview.sql` on `caffe-dev` the same day. Not yet tried on a phone (camera, torch, haptics), with a screen reader, or against the live `caffe-dev`. The owner's look and flow check and the M4 exit check fold into S5 (D63), so S2 and M4 are not ticked yet.
+States: next, prompted, in review, accepted, merged, rejected.
 
 ## Next
 
-1. **The whole-app run (D63).** Open defaults settled 15 Dec: the owner kept all of them (D55, D60 to D62, D27 to D36). S1's eight steps are merged (PR #15, 15 Dec). The simulated world is merged (PR #21, 15 Dec). S2 (staff and counter screens) is merged (PR #22, 15 Dec). Next: S3 (communities and events, with staff boards 16 and 17), then S4 (leaderboard, reviews, profile, notifications), each step in a new Opus worker, straight through without the owner's phone check per step. Every outside service is simulated behind the data layer (D63), including both sides of two-person flows on one phone. Then S5: the owner walks every flow and gives one change list. Then M5 onward swaps each simulation for the real service.
-2. Owner, any time: try the counter on the phone, with the 10-minute idle lock ("+10 min" on `/preview` shows it at once).
-3. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
+1. N1, then N2 to N10 side by side, each merged after the PM has checked it against its boards.
+2. New test build for the owner's phone. The app's name and permission texts are native, so the installed build (`771a61e3`) gets no more updates. Ask the owner before building.
+3. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
+4. The owner reviews the held boards and answers the 21 design questions (`DECISIONS.md`, "Open questions from the design sheet").
+5. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
 ## Known issues
 
-- **"#2 in Gulberg" (S1 step 5).** The canvas shortens Gulberg III to "Gulberg" in rank lines. The invented data now also has Gulberg II, so the short form can read as the wrong area. For the S5 change list: name the neighbourhood in full on the canvas and in the app.
-- **From the simulated world (PR #21), for the S5 change list:** there is no signed-out Home on the canvas (the app shows only the greeting and date); nothing asks a new customer for their name, so Home greets with "Evening." and an icon; the café page marks the wrong row of hours as today on Fridays to Sundays, because the invented hours are the same every day; board 2b now shows Hira at #88, because a first visit earns 50 XP by the rules.
-- **From the staff screens (PR #22), for the S5 change list:** canvas differences, all agreed with the PM and listed in the pull request. The main ones: after Redeem the result stays, with "Scan next customer" and "Add drinks from this order"; turning counter mode off ends on "You turned off counter mode" with "Go to Home"; no "Staff settings" icon; "Redeem reward" and "2 more for a reward"; "No new message went out"; the stepper starts at 1; the card is called "Grove Coffee card"; a customer added by number is never named.
-- **A scanned code lasts 30 to 60 seconds.** By the server's rule (one window either side), a barista who scans and then takes longer than that to add or redeem sees "That code is out of date" and must scan again. Watch for it in S5 and the pilot (M6), above all on big orders and on "Add drinks from this order".
-- **Simulated barista edge cases (PR #21), untested:** if the phone is locked while the barista waits for the next code, the scan may still go through on the expired pass; and on "The phone's own" location the map can still jump to the front when a small move makes two cafés swap places. Both concern the preview only for now; look at the map one again when real location is connected (M7).
+**New design**
+- **Not checked in the design:** screens other than the map at 360px and at the largest text, and how fast the new map runs on a real phone. Workers check the first two as they build; the last needs the owner's phone.
+- **Café building and colour** are in the app's data layer only. The `cafes` table and the admin need the two fields before M7.
+- **The sheet still says Caffe** in its copy. The app says Commotion.
 
-- **The repository is public (15 Dec).** Made public so Actions minutes are free. Anyone can read the code and history; the owner's work email shows on most commits. Never commit secrets or real people's data.
-
-- **Local Supabase will not start (15 Dec).** `supabase start` and `supabase stop` fail on the owner's machine until `SEND_SMS_HOOK_SECRET` is set in the local env, as the CLI rejects the auth hook config. The stopped containers (data kept) start with `docker start`. CI runs the database tests meanwhile. `supabase db push` hits the same check; give that one command a throwaway value (`v1,whsec_` and 32 random bytes in base64), which is not sent anywhere.
-
-- **Explore map jitters (S1 step 3).** The owner's phone video, 14 Dec: the map jumps every time it is dragged or pinched. Cause in the code: fingers are handled on the JavaScript thread (`PanResponder`), the moving layer is a JS-driven `Animated` transform, and on lifting the whole scene is rebuilt in JS while Skia redraws a frame later, so the picture jumps; easing (double tap, selecting a hut) rebuilds the scene every frame. Fix: move gestures and the map camera to the UI thread with Gesture Handler and Reanimated driving the Skia drawing, which needs native packages and so a new preview build (add `expo-camera` for S2 to the same build, so the owner reinstalls once). Paused by the owner 14 Dec; now part of the street map and motion work (D56, D57, Next item 1).
-- **Press scale differs between boards.** The Motion board says 0.97; the Components board still says buttons scale to 98%. Step 6 built 0.97 on the shared button and Home cards; chips, toggles, the stepper, the PIN pad and the tab bar keep their own press for now. Fix the Components board with the next canvas change.
-- **Brightness line on 8d.** S1 step 8 turns brightness up on the 7a pass and the 8d redeem code; board 8d has no brightness line but the app shows one, as 7a does.
-- **Sheet to page is two motions.** The sheet springs up, then the full café page slides in as a native stack screen, not one shared surface (D56). Fine for S1; a shared-element page is later work.
-- **Android manifest permissions.** `SYSTEM_ALERT_WINDOW` and the external storage permissions were in the manifest before S1 step 8. Remove them before the store build (M14) unless something needs them.
-- **Café page reward line.** 4e still says "Punches can only be redeemed at Grove.", which is wrong for a chain (D48); Wallet uses "Your reward is used at Grove Coffee." or "works at any Lantern café". Fix with the next café page change.
-- **Redeem code has no server support.** The read-out digits on 8d are invented, and the redeem QR is the check-in pass code (M3 `staff_redeem_reward` reads the pass and a reward id). Needs a decision before M5.
-- **Events on boards C1a to C1c** still show the old map header; the street has its own Events board (3f). Fix with the next canvas change.
-- **App motion feels stiff (owner, 14 Dec).** Every movement runs on the JavaScript thread, as no gesture or animation package is installed (workers were told to add no native packages, to keep each step an over-the-air update). The café sheet follows a finger only 24px up and then a separate page slides in, where the map guide has one sheet with peek, half and full. The canvas names only four motions. Fix: D56.
-- **Sign-in countdown hard to see.** S0 fixed the "Too many tries" wait with a countdown (owner checked it, 14 Dec). The owner finds "Resend in 0:42" (13px grey, as the canvas draws it) nearly invisible and wants the refused-request countdown red. The canvas now draws them (`1797202669-586c`, [PR #14](https://github.com/MZYXPLX/caffe/pull/14)): "Send a new code in 0:42" on its own line in white 16/24, a 0:00 state, and "asked too soon" states on the phone and code screens with a red line. S1 builds them with the sign-in screens.
-- **Owner profile mixes customer and owner settings.** By design an owner is also a customer, and the canvas Profile has a "Your café" section. The app's Profile is the plain M2 version; S4 matches it to the canvas.
-
-- **Card invites do not send yet.** Needs the WhatsApp template `caffe_card_invite` approved (text in `supabase/README.md`) and the `INVITE_LINK_URL` secret on `caffe-dev` (no store page or landing page yet). Until then customers added by phone are still added, with no message.
-
-- **App name tabled (13 Dec 2026).** A brand-name session proposed Commotion ([PR #7](https://github.com/MZYXPLX/caffe/pull/7), notes only, left open). The owner has tabled the name for now; build continues as Caffe. D1 and D42 are unchanged. Decide before the pilot (M6), when the production app id becomes permanent.
-
-- **Grove has 8 slots in the seed.** `supabase/seed.sql` gives Grove Coffee 8 slots; the canvas and the invented data use 6. Match them when M5 connects the screens to the server.
-- **"Open now" and board 3a.** The app hides closed cafés while "Open now" is on (except when nothing nearby is open, 3d); board 3a shows a closed café with the chip on. Kept as built unless the owner says otherwise.
-- **Mini row cups were 16px.** The canvas draws `MiniPunchRow` cups at 14px (the design prompt asked for 16, and CLAUDE.md said 16 until 14 Dec). Canvas wins: S1 step 4 changes them to 14px.
-- **Café page redeem line and D48.** Board 4e says "Punches can only be redeemed at Grove." Rewards, not punches, are redeemed, and with D48 at any café of the brand. Fix the copy on the canvas and in the app ("any Grove café" for chains) in the next canvas update or step 7.
-- **Gallery sheet top line.** The ui `Sheet` component still draws the 1px top line D49 removed; only the component gallery uses it. Remove it in a later step.
-- **Spec still draws punch dots.** The spec's redrawn screens show the old punch slots; the canvas (`1797211383-b669`, D53 coffee cups) wins. Redraw the spec's cards when S5 updates the canvas and spec.
-- **Reward wording varies on the canvas.** Card detail says "standard drink"; Wallet, Home and the reward notice say "free drink" in places. Each café sets its own reward text, so both can be right; the invented data keeps Grove Coffee's "6 punches = 1 standard drink".
-- **Example data.** The community board on the canvas lists Margin Notes events at Grove Coffee and Oakline, while its page says it meets at Juniper. Invented data only; no rule is affected.
-- **File name.** The people leaderboard board is stored as `Club.dc.html`. The name is internal; "club" must not appear in app copy.
-
-- **Production app id.** Dev and staging use `com.caffeapp.dev` and `com.caffeapp.staging`; prod `com.caffeapp` is a placeholder until D42, which is needed before the first Play upload (M6).
-- **Staging uses the dev database.** Only `caffe-dev` exists. Create staging and production Supabase projects before the pilot (M6).
-- **Expo template leftovers.** The app icons and splash are still Expo template images; replace before launch. (`app/AGENTS.md` was deleted in M1a.)
-- **Debug APK is arm64 only.** It will not install on an x86_64 emulator. Kept that way on purpose to stay within CI disk and time.
-
-- **Sign-in copy names SMS.** The canvas and spec sign-in and invite screens say codes and links come "by SMS". With D20 they can arrive by WhatsApp. The app's sign-in screens already say "WhatsApp or SMS"; keep that when S1 matches them to the canvas, and make the invite copy channel-neutral in S3.
+**Carried over, still true**
+- **A scanned code lasts 30 to 60 seconds** (one window either side). A barista who takes longer sees "That code is out of date" and scans again. Watch in S5 and the pilot (M6).
+- **Simulated barista edge cases, untested:** if the phone is locked while the barista waits for the next code, the scan may still go through on the expired pass; with "The phone's own" location the map can jump to the front when two cafés swap places (look again in M7).
+- **Redeem code has no server support.** The read-out digits are invented, and the redeem QR is the check-in pass code. Needs a decision before M5.
+- **Reward lines and D48.** Rewards are used at any café of the brand. Where a board says punches can only be redeemed at one café, use the brand wording.
+- **Grove has 8 slots in the server seed;** the sheet and invented data use 6. Match them when M5 connects the screens.
+- **Card invites do not send yet.** They need the WhatsApp template `caffe_card_invite` approved with the new name (text in `supabase/README.md`) and the `INVITE_LINK_URL` secret.
+- **Real phone numbers cannot sign in yet:** WhatsApp is not configured on `caffe-dev`; test numbers work.
+- **Local Supabase will not start** on the owner's machine until `SEND_SMS_HOOK_SECRET` is set in the local env. CI runs the database tests. `supabase db push` hits the same check; give that one command a throwaway value (`v1,whsec_` and 32 random bytes in base64).
+- **The repository is public.** Never commit secrets or real people's data.
+- **Android manifest:** remove `SYSTEM_ALERT_WINDOW` and the external storage permissions before the store build (M14).
+- **Production app id** is a placeholder until D42, needed before the first Play upload (M6). **Staging uses the dev database:** create staging and production projects before the pilot (M6).
+- **App icons and splash** are still Expo template images. The debug APK is arm64 only, on purpose.
 
 ## Risks
 
-Keep this to the few risks that could change the plan. If one does, record the response in `DECISIONS.md` and remove it here.
-
-- **Code and invite delivery.** Sign-in and counter invites go by WhatsApp first with SMS fallback (D20). WhatsApp Business API needs a verified Meta business account and approved message templates, which can take weeks. Status 12 Dec 2026: Meta business portfolio created under the temporary name "Caffe"; verification not started because the business name is not final (verifying then renaming can force re-verification). M2 uses the Meta WhatsApp test number (up to 5 recipients), which needs no verification. Verification must pass before the pilot (M6).
-- **Café adoption at the counter.** The loyalty loop only works if baristas scan most orders during busy hours. The pilot (M6) tests this.
-- **Organiser follow-through.** Communities are the main draw; launch needs 8 or more running at least one event a month.
+- **Code and invite delivery.** Sign-in and invites go by WhatsApp first with SMS fallback (D20). Business verification and templates can take weeks and must pass before the pilot (M6). No SMS gateway is chosen.
+- **Café adoption at the counter.** The loop only works if baristas scan most orders in busy hours. The pilot tests this.
+- **Organiser follow-through.** Launch needs 8 or more communities running at least one event a month.
+- **Map speed.** The new map draws far more than the old one. If it cannot hold 30 frames a second on a mid-range phone, simplify the streets before anything else.
 
 ## Blocked on the owner
 
-- Step by step for each account below: `docs/ACCOUNTS.md`.
-- Google Play Console account ($25, needed by M6), Apple Developer account (later), Meta business verification for WhatsApp (needed by M6; waits on the final business name). WhatsApp app with test number on developers.facebook.com (needed by M2, owner setting it up 12 Dec 2026).
-- Collaborators: hadihssn invited with write access on 10 Dec 2026. Add others as needed. Main is not protected (needs GitHub Pro; owner chose the free plan), so "only the owner merges" is by agreement: collaborators must not merge.
-- Whether to delete the unused "CafeXP" canvas and the empty "Kaafi Design System" artifact on claude.ai.
+- Review of the held boards and the 21 design questions.
+- Trademark check of "Commotion" by a lawyer before launch, and the domains in `docs/BRAND-NAME.md`.
+- Accounts, step by step in `docs/ACCOUNTS.md`: Google Play Console (needed by M6), Apple Developer (later), Meta business verification for WhatsApp (needed by M6).
+- Main is not protected on the free plan, so "only the PM merges" is by agreement.

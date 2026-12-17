@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Margin Notes, community page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1800px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div style="box-sizing: border-box; padding: 44px 0 120px; display: flex; flex-direction: column; gap: 32px;">
+
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+      <header style="height: 48px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between;">
+        <a href="Communities.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+        </a>
+        <button type="button" aria-label="Share Margin Notes" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; cursor: pointer;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"></path></svg>
+        </button>
+      </header>
+
+      <sc-if value="{{isWelcome}}" hint-placeholder-val="{{false}}">
+        <div role="status" style="margin: 0 20px; padding: 12px 14px; border-radius: 16px; background: #242C31; display: flex; align-items: flex-start; gap: 12px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><path d="M20 6 9 17l-5-5"></path></svg>
+          <span style="font-size: 14px; line-height: 20px;"><span style="font-weight: 600;">You joined Margin Notes.</span> Its next event is below, ready for you to say you are going.</span>
+        </div>
+      </sc-if>
+
+      <div style="padding: 0 20px; display: flex; flex-direction: column; gap: 16px;">
+        <dc-import name="CommunityMark" initials="MN" size="72" hint-size="72px,72px"></dc-import>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Margin Notes</h1>
+          <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Book circle · Gulberg</span>
+          <sc-if value="{{isOrganiser}}" hint-placeholder-val="{{false}}">
+            <span style="align-self: flex-start; margin-top: 6px; padding: 4px 10px; border-radius: 10px; border: 1px solid #384048; font-size: 13px; line-height: 18px; font-weight: 600;">Organiser</span>
+          </sc-if>
+        </div>
+        <p style="margin: 0; font-size: 16px; line-height: 24px;">We read one book a month and meet on the last Thursday at Juniper to talk it through. Finished, half-read or just curious, you are welcome. Spare copies go round the group.</p>
+
+        <div style="display: flex; gap: 12px;">
+          <sc-if value="{{isVisitor}}" hint-placeholder-val="{{true}}">
+            <a href="CommunityPageJoined.dc.html" style="flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">Join</a>
+          </sc-if>
+          <sc-if value="{{isMember}}" hint-placeholder-val="{{false}}">
+            <button type="button" aria-pressed="true" style="flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #384048; border-radius: 16px; background: transparent; color: #F3F5F6; font-size: 16px; font-weight: 600; cursor: pointer;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Joined
+            </button>
+          </sc-if>
+          <button type="button" style="flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #384048; border-radius: 16px; background: transparent; color: #F3F5F6; font-size: 16px; font-weight: 600; cursor: pointer;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"></path></svg>WhatsApp group
+          </button>
+        </div>
+
+        <sc-if value="{{isMember}}" hint-placeholder-val="{{false}}">
+          <a href="Profile.dc.html" style="min-height: 48px; margin-top: -8px; display: flex; align-items: center; gap: 10px; color: #F3F5F6; text-decoration: none;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+            <span style="flex: 1; font-size: 14px; line-height: 20px;">Event alerts on</span>
+            <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Change</span>
+          </a>
+        </sc-if>
+
+        <sc-if value="{{isOrganiser}}" hint-placeholder-val="{{false}}">
+          <a href="ProposeEvent.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Propose an event
+          </a>
+        </sc-if>
+
+        <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">Hosted by Zara Iqbal and Omar Siddiqui · 86 members</span>
+      </div>
+    </div>
+
+    <section aria-label="Next event" style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Next event</h2>
+      <div style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; gap: 12px;">
+        <a href="EventPage.dc.html" style="display: flex; flex-direction: column; gap: 4px; color: #F3F5F6; text-decoration: none;">
+          <span style="font-size: 16px; line-height: 24px; font-weight: 600;">October read, open discussion</span>
+          <span style="font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">Thu 29 Oct · 9 to 11 pm</span>
+          <span style="font-size: 14px; line-height: 20px; color: #74E4DF;">Juniper</span>
+        </a>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+          <span style="font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">14 of 20 going</span>
+          <span style="padding: 2px 8px; border-radius: 10px; border: 1px solid #FF7ABF; color: #FF7ABF; font-size: 13px; line-height: 18px; font-weight: 600;">Double punch</span>
+        </div>
+        <span role="img" aria-label="14 of 20 places taken" style="display: block; height: 4px; border-radius: 2px; background: #384048; overflow: hidden;"><span style="display: block; width: 70%; height: 100%; background: #F3F5F6;"></span></span>
+        <sc-if value="{{isMember}}" hint-placeholder-val="{{false}}">
+          <a href="EventPage.dc.html" style="margin-top: 4px; min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none;">Going</a>
+        </sc-if>
+        <sc-if value="{{isVisitor}}" hint-placeholder-val="{{true}}">
+          <a href="EventPage.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; color: #F3F5F6; font-size: 14px; font-weight: 600; text-decoration: none;">See the event<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+        </sc-if>
+      </div>
+    </section>
+
+    <section aria-label="Meets at" style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Meets at</h2>
+      <div style="padding: 4px 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column;">
+        <a href="CafePage.dc.html" style="min-height: 72px; display: flex; align-items: center; gap: 14px; color: #F3F5F6; text-decoration: none;">
+          <dc-import name="Hut" tone="cyan" state="open" width="40" hint-size="40px,42px"></dc-import>
+          <span style="flex: 1; display: flex; flex-direction: column;">
+            <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Juniper</span>
+            <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Gulberg III · 7 min walk</span>
+          </span>
+          <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #74E4DF; font-variant-numeric: tabular-nums;" aria-label="Rated 4.7">4.7</span>
+        </a>
+        <a href="CafePage.dc.html" style="min-height: 72px; display: flex; align-items: center; gap: 14px; border-top: 1px solid #384048; color: #F3F5F6; text-decoration: none;">
+          <dc-import name="Hut" tone="cyan" state="open" width="40" hint-size="40px,42px"></dc-import>
+          <span style="flex: 1; display: flex; flex-direction: column;">
+            <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Grove Coffee</span>
+            <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Gulberg III · 4 min walk</span>
+          </span>
+          <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #74E4DF; font-variant-numeric: tabular-nums;" aria-label="Rated 4.6">4.6</span>
+        </a>
+      </div>
+    </section>
+
+    <section aria-label="Past events" style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0 20px; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Past events</h2>
+      <div style="margin: 0 20px; padding: 4px 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">
+        <div style="min-height: 48px; display: flex; align-items: center; gap: 12px;"><span style="width: 56px; color: #8B96A0;">24 Sep</span><span style="flex: 1;">Juniper</span><span>22 attended</span></div>
+        <div style="min-height: 48px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #384048;"><span style="width: 56px; color: #8B96A0;">27 Aug</span><span style="flex: 1;">Grove Coffee</span><span>18 attended</span></div>
+        <div style="min-height: 48px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #384048;"><span style="width: 56px; color: #8B96A0;">30 Jul</span><span style="flex: 1;">Juniper</span><span>19 attended</span></div>
+      </div>
+      <div style="display: flex; gap: 12px; padding-left: 20px; overflow: hidden;" aria-label="Photos from past events">
+        <sc-for list="{{photos}}" as="ph" hint-placeholder-count="3">
+          <div style="width: 150px; height: 110px; flex-shrink: 0; box-sizing: border-box; padding: 8px; border-radius: 16px; background: #242C31; border: 1px dashed #384048; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 16 5-5 4 4 3-3 6 6"></path></svg>
+            <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Photo supplied by the community</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-label="Announcements" style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Announcements</h2>
+      <article style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; gap: 8px;">
+        <span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">Zara Iqbal, organiser · 22 Oct</span>
+        <p style="margin: 0; font-size: 16px; line-height: 24px;">October's book is on the shelf by the window at Juniper if you want to borrow a copy. We will pick November's book at the end of Thursday's meet.</p>
+      </article>
+    </section>
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0;">
+    <dc-import name="TabBar" active="communities" hint-size="390px,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["visitor","joined","organiser","welcome"],"default":"visitor"},"$preview":{"width":390,"height":1800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.state ?? 'visitor';
+    return {
+      isVisitor: st === 'visitor',
+      isMember: st !== 'visitor',
+      isOrganiser: st === 'organiser',
+      isWelcome: st === 'welcome',
+      photos: [{ id: 1 }, { id: 2 }, { id: 3 }]
+    };
+  }
+}
+</script>
+</body>
+</html>

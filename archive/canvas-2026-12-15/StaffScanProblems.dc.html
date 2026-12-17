@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scan problems</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input{font:inherit;color:inherit}</style>
+</helmet>
+<div style="width: 1760px; height: 1966px; box-sizing: border-box; padding: 40px; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px;">
+  <div style="display: flex; flex-direction: column; gap: 6px;">
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Scan problems</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">Shown in place of the scan result when a code cannot be used. Nothing is added in any of them. Each problem has its own icon. Caution for problems the customer can fix, danger for no connection.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(4, 390px); gap: 40px; align-items: start;">
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">1 Not a Caffe code</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="StaffScanProblem" kind="notCaffe" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">2 Code out of date</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="StaffScanProblem" kind="stale" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">3 Customer signed out</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="StaffScanProblem" kind="signedOut" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">4 Code already used</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="StaffScanProblem" kind="used" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">5 Punch was undone</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="StaffScanProblem" kind="undone" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">6 Staff at this café</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="StaffScanProblem" kind="staff" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: #8B96A0;">7 No connection</span>
+      <div style="width: 390px; height: 844px; border-radius: 24px; overflow: hidden; border: 1px solid #384048; box-sizing: content-box;"><dc-import name="StaffScanProblem" kind="offline" hint-size="390px,844px"></dc-import></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1760,"height":1966}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

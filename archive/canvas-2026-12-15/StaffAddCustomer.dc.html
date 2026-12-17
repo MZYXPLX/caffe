@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff mode, add customer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input{font:inherit;color:inherit}input:focus{outline:none}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column;">
+  <div style="box-sizing: border-box; height: 100px; padding: 44px 8px 0 20px; background: #962D4F; display: flex; align-items: center; justify-content: space-between;">
+    <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #FFFFFF;">Staff mode · Grove Coffee</span>
+    <a href="StaffScanner.dc.html" aria-label="Close" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+    </a>
+  </div>
+
+  <div style="flex: 1; box-sizing: border-box; padding: 24px 20px 32px; display: flex; flex-direction: column; gap: 24px;">
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Add a customer</h1>
+      <p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">They get a link by WhatsApp or SMS and sign in with a one-time code. Their Grove card will be waiting, with today's punches on it.</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <label for="staffPhone" style="font-size: 16px; line-height: 24px; font-weight: 600;">Customer's mobile number</label>
+      <div style="display: flex; align-items: stretch; height: 64px; border-radius: 16px; background: #242C31; border: 2px solid {{inputBorder}}; overflow: hidden;">
+        <span style="display: flex; align-items: center; padding: 0 16px; border-right: 1px solid #384048; font-size: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;" aria-hidden="true">+92</span>
+        <input id="staffPhone" type="tel" inputmode="numeric" value="{{phone}}" aria-describedby="staffPhoneHelp" style="flex: 1; min-width: 0; padding: 0 16px; border: 0; background: transparent; font-size: 20px; font-variant-numeric: tabular-nums;">
+      </div>
+      <sc-if value="{{ok}}" hint-placeholder-val="{{true}}"><span id="staffPhoneHelp" style="font-size: 14px; line-height: 20px; color: #8B96A0;">10 digits, starting with 3</span></sc-if>
+      <sc-if value="{{error}}" hint-placeholder-val="{{false}}"><span id="staffPhoneHelp" role="alert" style="display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: #FF8F8F;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF8F8F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5M12 16.5h.01"></path></svg>Type 10 digits starting with 3.</span></sc-if>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <span id="firstDrinks" style="font-size: 16px; line-height: 24px; font-weight: 600;">Drinks in this order</span>
+      <div role="group" aria-labelledby="firstDrinks" style="display: flex; align-items: center; justify-content: space-between; padding: 8px; border-radius: 24px; background: #161C22; border: 1px solid #384048;">
+        <button type="button" aria-label="One fewer drink" disabled="" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; background: #242C31; opacity: 0.4;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+        </button>
+        <span style="font-family: Lora, Georgia, serif; font-size: 34px; line-height: 40px; font-variant-numeric: tabular-nums;">1</span>
+        <button type="button" aria-label="One more drink" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; background: #242C31;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+      </div>
+      <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Their card starts with 1 punch.</span>
+    </div>
+
+    <div style="flex: 1;"></div>
+    <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0;">Ask before adding a number. The customer can delete their data from the app at any time.</p>
+    <a href="StaffAddResult.dc.html" style="min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF; font-size: 18px; font-weight: 600; text-decoration: none;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      Send invite
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"error":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const error = this.props.error === true || this.props.error === 'true';
+    return { error, ok: !error, phone: error ? '321 45678' : '321 4567890', inputBorder: error ? '#FF8F8F' : '#F3F5F6' };
+  }
+}
+</script>
+</body>
+</html>

@@ -28,12 +28,12 @@
     <section style="display: flex; flex-direction: column; gap: 8px;">
       <h2 style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0; font-weight: 600;">Neighbourhoods</h2>
       <a href="ExploreList.dc.html" style="min-height: 56px; padding: 0 14px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; background: #161C22; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; text-decoration: none;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#74E4DF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"></path></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DDE3E7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"></path></svg>
         <span style="flex: 1; font-size: 16px; line-height: 24px;"><strong style="font-weight: 600;">Gulb</strong>erg III</span>
         <span style="font-size: 14px; color: #8B96A0; font-variant-numeric: tabular-nums;">12 cafés</span>
       </a>
       <a href="ExploreList.dc.html" style="min-height: 56px; padding: 0 14px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; background: #161C22; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; text-decoration: none;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#74E4DF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"></path></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DDE3E7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"></path></svg>
         <span style="flex: 1; font-size: 16px; line-height: 24px;"><strong style="font-weight: 600;">Gulb</strong>erg II</span>
         <span style="font-size: 14px; color: #8B96A0; font-variant-numeric: tabular-nums;">5 cafés</span>
       </a>
@@ -43,11 +43,12 @@
       <h2 style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0; font-weight: 600;">Cafés in Gulberg III</h2>
       <sc-for list="{{results}}" as="r" hint-placeholder-count="4">
         <a href="CafePage.dc.html" style="min-height: 64px; padding: 10px 14px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; background: #161C22; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; text-decoration: none;">
+          <dc-import name="CafeIcon" cafe="{{r.name}}" state="{{r.st}}" width="48" hint-size="48px,51px"></dc-import>
           <span style="flex: 1; display: flex; flex-direction: column;">
             <span style="font-size: 16px; line-height: 24px; font-weight: 600;">{{r.name}}</span>
             <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">{{r.meta}}</span>
           </span>
-          <span style="font-size: 14px; color: #74E4DF; font-variant-numeric: tabular-nums;">{{r.rating}}</span>
+          <span style="font-size: 14px; color: #DDE3E7; font-variant-numeric: tabular-nums;">{{r.rating}}</span>
         </a>
       </sc-for>
     </section>
@@ -64,8 +65,8 @@ class Component extends DCLogic {
       results: [
         { name: 'Oakline', meta: '14 min walk · Open until 11 pm', rating: '#1 · 4.7' },
         { name: 'Grove Coffee', meta: '4 min walk · Open until 6 pm', rating: '#2 · 4.6' },
-        { name: 'Lantern', meta: '9 min walk · Open until 11 pm', rating: '#3 · 4.4' },
-        { name: 'Saltbox', meta: '6 min walk · Closed · opens 8 am', rating: 'New' }
+        { name: 'Lantern', st: 'reward', meta: '9 min walk · Open until 11 pm', rating: '#3 · 4.4' },
+        { name: 'Saltbox', st: 'closed', meta: '10 min walk · Closed · opens 8 am', rating: 'New' }
       ]
     };
   }

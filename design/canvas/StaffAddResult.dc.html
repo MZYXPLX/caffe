@@ -23,8 +23,8 @@
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">{{title}}</h1>
     <sc-if value="{{added}}" hint-placeholder-val="{{true}}">
       <section aria-label="Grove card" style="padding: 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 12px;">
-        <dc-import name="PunchCups" have="2" total="6" cols="6" tile="32" next="false" hint-size="316px,32px"></dc-import>
-        <span style="font-size: 16px; line-height: 24px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">Grove card 2 of 6</span>
+        <dc-import name="PunchCups" have="1" total="6" cols="6" tile="32" next="false" hint-size="316px,32px"></dc-import>
+        <span style="font-size: 16px; line-height: 24px; color: #FF7ABF; font-weight: 600; font-variant-numeric: tabular-nums;">Grove card 1 of 6</span>
       </section>
     </sc-if>
     <p style="margin: 0; font-size: 16px; line-height: 24px; font-variant-numeric: tabular-nums;">{{line}}</p>
@@ -41,7 +41,7 @@ class Component extends DCLogic {
   renderVals() {
     const s = ['added', 'notSent', 'hasApp', 'staff'].includes(this.props.state) ? this.props.state : 'added';
     const added = s === 'added' || s === 'notSent';
-    const addedLine = "Ayesha's Grove card has 2 punches. A link is on its way to +92 300 ••• 4567.";
+    const addedLine = "Their Grove card has 1 punch. A link is on its way to +92 321 ••• 7890.";
     return {
       added,
       notSent: s === 'notSent',

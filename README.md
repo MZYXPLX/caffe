@@ -31,8 +31,9 @@ admin/                     the internal admin website for the Commotion team (Ne
 supabase/                  database migrations, tests and edge functions
 spec/index.html            build spec (open in a browser)
 design/
-  canvas/                  snapshot of the Claude Design canvas
-  prompts/                 prompts used to build the canvas
+  BOARDS.md                every board on the approved design sheet, by number
+  canvas/, images/         the boards and a picture of each
+  source/                  drawing code for the café icons and streets
 archive/                   superseded material, kept for history
 ```
 

@@ -11,7 +11,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
 </helmet>
-<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+<div style="isolation: isolate; position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div aria-hidden="true" style="position: absolute; left: 0; top: 0; z-index: -1;"><dc-import name="BlockTop" hint-size="390px,220px"></dc-import></div>
   <div style="box-sizing: border-box; padding: 44px 20px 0; display: flex; flex-direction: column; gap: 16px;">
     <header style="height: 48px; display: flex; align-items: center; justify-content: space-between; margin-right: -12px;">
       <span style="font-size: 18px; line-height: 24px;">Leaderboard</span>
@@ -38,7 +39,7 @@
               <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">{{r.meta}}</span>
             </span>
             <span style="display: flex; flex-direction: column; align-items: flex-end;">
-              <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #DAF77F;">{{r.count}}</span>
+              <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #74E4DF;">{{r.count}}</span>
               <span style="font-size: 12px; line-height: 16px; color: #8B96A0;">attended</span>
             </span>
           </a>
@@ -60,7 +61,7 @@ class Component extends DCLogic {
       { initials: 'NS', name: 'Night Shift Runners', meta: '9 events · Oakline, Grove Coffee', count: 212, yours: true },
       { initials: 'TB', name: 'Tuesday Boards', meta: '8 events · Nightjar', count: 168, yours: false },
       { initials: 'OV', name: 'Open Verse', meta: '5 events · Lantern, Grove Coffee', count: 94, yours: true },
-      { initials: 'MN', name: 'Margin Notes', meta: '4 events · Grove Coffee, Oakline', count: 61, yours: true },
+      { initials: 'MN', name: 'Margin Notes', meta: '4 events · Juniper, Grove Coffee', count: 61, yours: true },
       { initials: 'SD', name: 'Second Draft', meta: '3 events · Lantern', count: 38, yours: false }
     ];
     return {
@@ -71,9 +72,9 @@ class Component extends DCLogic {
         current: d.yours ? 'true' : 'false',
         href: d.initials === 'MN' ? 'CommunityPageJoined.dc.html' : 'CommunityPage.dc.html',
         bg: d.yours ? '#242C31' : '#161C22',
-        border: d.yours ? '2px solid #DAF77F' : '1px solid #384048',
+        border: d.yours ? '2px solid #74E4DF' : '1px solid #384048',
         weight: d.yours ? 600 : 400,
-        rankColor: d.yours ? '#DAF77F' : '#8B96A0'
+        rankColor: d.yours ? '#74E4DF' : '#8B96A0'
       }))
     };
   }

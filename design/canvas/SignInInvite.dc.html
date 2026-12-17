@@ -11,7 +11,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{margin:0;background:#090C10}button,input{font:inherit;color:inherit}input:focus{outline:none}</style>
 </helmet>
-<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; box-sizing: border-box; padding: 92px 20px 32px; display: flex; flex-direction: column; gap: 24px;">
+<div style="isolation: isolate; position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; box-sizing: border-box; padding: 92px 20px 32px; display: flex; flex-direction: column; gap: 24px;">
+  <div aria-hidden="true" style="position: absolute; left: 0; top: 0; z-index: -1;"><dc-import name="BlockTop" hint-size="390px,220px"></dc-import></div>
   <div style="display: flex; flex-direction: column; gap: 16px;">
     <dc-import name="CommunityMark" initials="MN" size="72" hint-size="72px,72px"></dc-import>
     <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Margin Notes invited you to Caffe</h1>
@@ -24,7 +25,7 @@
       <span style="display: flex; align-items: center; padding: 0 14px; border-right: 1px solid #384048; font-size: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;" aria-hidden="true">+92</span>
       <input id="invitePhone" type="tel" inputmode="numeric" autocomplete="tel-national" aria-describedby="invitePhoneHelp" value="321 7654321" style="flex: 1; min-width: 0; padding: 0 14px; border: 0; background: transparent; font-size: 18px; letter-spacing: 0.5px; font-variant-numeric: tabular-nums;">
     </div>
-    <span id="invitePhoneHelp" style="font-size: 13px; line-height: 18px; color: #8B96A0;">10 digits, starting with 3. The +92 is added for you. We will send a 6-digit code by SMS.</span>
+    <span id="invitePhoneHelp" style="font-size: 13px; line-height: 18px; color: #8B96A0;">10 digits, starting with 3. The +92 is added for you. We will send a 6-digit code by WhatsApp or SMS.</span>
   </div>
 
   <div style="flex: 1;"></div>

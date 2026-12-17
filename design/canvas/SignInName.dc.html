@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in: your name</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input,textarea{font:inherit;color:inherit}input:focus,textarea:focus{outline:2px solid #F3F5F6;outline-offset:1px}</style>
+</helmet>
+<div style="isolation: isolate; position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; box-sizing: border-box; padding: 44px 20px 32px; display: flex; flex-direction: column; gap: 24px;">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; z-index: -1;"><dc-import name="BlockTop" hint-size="390px,220px"></dc-import></div>
+<div style="height: 48px;"></div>
+<div style="display: flex; flex-direction: column; gap: 12px;"><h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">What is your name?</h1><p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">Baristas see it when they scan you. It also shows on your reviews and on the leaderboard.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="display: flex; justify-content: space-between; gap: 12px;"><label for="name" style="font-size: 14px; line-height: 20px; font-weight: 600;">Name</label></div><input id="name" type="text" value="Ayesha Rana" style="box-sizing: border-box; width: 100%; padding: 0 14px; border-radius: 16px; background: #242C31; border: 1px solid #384048; font-size: 16px; line-height: 24px; height: 56px; font-variant-numeric: tabular-nums;"><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">You can change it, or hide from the leaderboard, in Profile.</span></div>
+<div style="flex: 1;"></div>
+<a href="SignInWelcome.dc.html" style="min-height: 56px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; border-radius: 16px; font-size: 16px; line-height: 24px; font-weight: 600; text-decoration: none; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF;">Continue</a>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check in pass</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; box-sizing: border-box; padding: 44px 20px 32px; display: flex; flex-direction: column; gap: 20px;">
+  <header style="height: 48px; margin: 0 -12px; display: flex; align-items: center; justify-content: space-between;">
+    <a href="CafeSheet.dc.html" aria-label="Close" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+    </a>
+    <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Check in at Grove Coffee</span>
+    <span style="width: 48px;"></span>
+  </header>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; margin-top: 8px;">
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 30px; line-height: 36px;">Show this to the barista</h1>
+    <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Your personal code changes every 30 seconds.</p>
+  </div>
+
+  <section aria-label="Check-in pass" style="padding: 24px 20px 20px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 18px;">
+    <dc-import name="QR" seed="7" hint-size="240px,240px"></dc-import>
+    <div style="width: 100%; display: flex; flex-direction: column; gap: 8px;">
+      <div style="height: 6px; border-radius: 3px; background: #242C31; overflow: hidden;" role="progressbar" aria-label="Time until a new code" aria-valuemin="0" aria-valuemax="30" aria-valuenow="18"><div style="width: 60%; height: 100%; border-radius: 3px; background: #FF7ABF;"></div></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">
+        <span style="color: #8B96A0;">New code in</span>
+        <span style="font-weight: 600;">0:18</span>
+      </div>
+    </div>
+  </section>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: #242C31;">
+    <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px; line-height: 20px;">
+      <span style="font-weight: 600;">Ayesha Rana</span>
+      <span style="color: #FF7ABF; font-variant-numeric: tabular-nums;">Grove card 4 of 6</span>
+    </div>
+    <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Each drink adds 1 punch to your Grove card and 10 XP to your season on the leaderboard.</span>
+  </div>
+
+  <div style="flex: 1;"></div>
+  <p style="margin: 0; font-size: 13px; line-height: 18px; color: #8B96A0; text-align: center;">Screen brightness is turned up while this code is showing.</p>
+  <a href="CheckInSuccess.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Done</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

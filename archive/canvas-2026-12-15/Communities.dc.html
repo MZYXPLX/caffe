@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Communities</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1100px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;">
+  <div style="box-sizing: border-box; padding: 44px 20px 120px; display: flex; flex-direction: column; gap: 24px;">
+
+    <header style="height: 48px; display: flex; align-items: center; justify-content: space-between; margin-right: -12px;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span style="font-size: 18px; line-height: 24px;">Communities</span>
+      </div>
+      <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+      </a>
+    </header>
+
+    <div style="display: flex; flex-direction: column; gap: 6px; margin-top: -8px;">
+      <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Communities</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Lahore · groups that meet at partner cafés</p>
+    </div>
+
+    <div role="group" aria-label="Filter by interest" style="display: flex; gap: 8px; margin: -8px -20px 0 0; overflow: hidden;">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
+        <button type="button" aria-pressed="{{c.pressed}}" onClick="{{c.onPick}}" style="min-height: 48px; padding: 0; border: 0; background: transparent; flex-shrink: 0; cursor: pointer;"><span style="display: block; padding: 10px 14px; border-radius: 10px; background: {{c.bg}}; color: {{c.color}}; font-size: 13px; line-height: 18px; font-weight: {{c.weight}}; white-space: nowrap;">{{c.label}}</span></button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{isMember}}" hint-placeholder-val="{{true}}">
+      <section aria-label="This week" style="display: flex; flex-direction: column; gap: 12px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">This week</h2>
+        <div style="padding: 4px 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column;">
+          <sc-for list="{{week}}" as="w" hint-placeholder-count="3">
+            <a href="EventPage.dc.html" style="min-height: 72px; display: flex; align-items: center; gap: 14px; border-top: 1px solid {{w.divider}}; color: #F3F5F6; text-decoration: none;">
+              <dc-import name="CommunityMark" initials="{{w.initials}}" size="40" hint-size="40px,40px"></dc-import>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
+                <span style="font-size: 16px; line-height: 24px; font-weight: 600;">{{w.name}}</span>
+                <span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">{{w.when}}</span>
+              </span>
+              <span style="font-size: 14px; line-height: 20px; font-weight: 600; color: {{w.statusColor}}; font-variant-numeric: tabular-nums; white-space: nowrap;">{{w.status}}</span>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-label="Your communities" style="display: flex; flex-direction: column; gap: 12px;">
+        <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Your communities</h2>
+        <div style="display: flex; gap: 12px; margin-right: -20px; overflow: hidden;">
+          <sc-for list="{{mine}}" as="m" hint-placeholder-count="3">
+            <a href="CommunityPageJoined.dc.html" style="width: 168px; min-height: 132px; flex-shrink: 0; box-sizing: border-box; padding: 16px; background: #161C22; border-radius: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; color: #F3F5F6; text-decoration: none;">
+              <dc-import name="CommunityMark" initials="{{m.initials}}" size="40" hint-size="40px,40px"></dc-import>
+              <span style="display: flex; flex-direction: column; gap: 2px;">
+                <span style="font-family: Lora, Georgia, serif; font-size: 20px; line-height: 26px;">{{m.name}}</span>
+                <span style="font-size: 13px; line-height: 18px; color: #8B96A0; font-variant-numeric: tabular-nums;">{{m.next}}</span>
+              </span>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isNew}}" hint-placeholder-val="{{false}}">
+      <p style="margin: 0; padding: 16px; background: #161C22; border-radius: 24px; font-size: 16px; line-height: 24px;">You have not joined a community yet. Join one below and its events will show here and on the map.</p>
+    </sc-if>
+
+    <section aria-label="Discover" style="display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Discover</h2>
+      <sc-for list="{{discover}}" as="d" hint-placeholder-count="3">
+        <a href="CommunityPage.dc.html" style="padding: 16px; background: #161C22; border-radius: 24px; display: flex; align-items: center; gap: 14px; color: #F3F5F6; text-decoration: none;">
+          <dc-import name="CommunityMark" initials="{{d.initials}}" size="48" hint-size="48px,48px"></dc-import>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-family: Lora, Georgia, serif; font-size: 20px; line-height: 26px;">{{d.name}}</span>
+            <span style="font-size: 14px; line-height: 20px;">{{d.kind}}</span>
+            <span style="font-size: 14px; line-height: 20px; color: #8B96A0;">{{d.often}}</span>
+          </span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B96A0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </a>
+      </sc-for>
+    </section>
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0;">
+    <dc-import name="TabBar" active="communities" hint-size="390px,84px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["member","new"],"default":"member"},"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { interest: 'All' };
+  }
+  renderVals() {
+    const isNew = (this.props.state ?? 'member') === 'new';
+    const labels = ['All', 'Books', 'Running', 'Games', 'Writing', 'Poetry'];
+    const all = [
+      { initials: 'SD', name: 'Second Draft', kind: 'Writing · meets at Lantern', often: 'Every other Sunday', tag: 'Writing' },
+      { initials: 'OV', name: 'Open Verse', kind: 'Poetry · meets at Grove Coffee', often: 'First Friday of the month', tag: 'Poetry' },
+      { initials: 'TB', name: 'Tuesday Boards', kind: 'Board games · meets at Nightjar', often: 'Every Tuesday', tag: 'Games' },
+      { initials: 'MN', name: 'Margin Notes', kind: 'Book circle · meets at Juniper', often: 'Last Thursday of the month', tag: 'Books' },
+      { initials: 'NS', name: 'Night Shift Runners', kind: 'Run crew · meets at Oakline', often: 'Every Saturday, 6 am', tag: 'Running' }
+    ];
+    const pool = isNew ? all : all.slice(0, 1).concat(all.slice(2, 3));
+    const pick = this.state.interest;
+    return {
+      isNew,
+      isMember: !isNew,
+      chips: labels.map((l) => {
+        const on = l === pick;
+        return { label: l, pressed: on ? 'true' : 'false', bg: on ? '#F3F5F6' : '#242C31', color: on ? '#090C10' : '#F3F5F6', weight: on ? 600 : 400, onPick: () => this.setState({ interest: l }) };
+      }),
+      week: [
+        { initials: 'MN', name: 'Margin Notes', when: 'Tonight 9 pm · Juniper', status: '14 of 20', statusColor: '#F3F5F6', divider: 'transparent' },
+        { initials: 'TB', name: 'Tuesday Boards', when: 'Tue 7 pm · Nightjar', status: 'Waitlist', statusColor: '#F2B66D', divider: '#384048' },
+        { initials: 'NS', name: 'Night Shift Runners', when: 'Sat 6 am · Oakline', status: '31 going', statusColor: '#F3F5F6', divider: '#384048' }
+      ],
+      mine: [
+        { initials: 'MN', name: 'Margin Notes', next: 'Next: tonight, 9 pm' },
+        { initials: 'NS', name: 'Night Shift Runners', next: 'Next: Sat 31 Oct' },
+        { initials: 'OV', name: 'Open Verse', next: 'Next: Fri 6 Nov' }
+      ],
+      discover: pool.filter((d) => pick === 'All' || d.tag === pick)
+    };
+  }
+}
+</script>
+</body>
+</html>

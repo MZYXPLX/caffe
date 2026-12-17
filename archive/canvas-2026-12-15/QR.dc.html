@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>QR code</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="{{label}}" style="width: 240px; height: 240px; box-sizing: border-box; padding: 16px; background: #FFFFFF; border-radius: 16px; opacity: {{opacity}};">
+  <div style="display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); width: 208px; height: 208px;">
+    <sc-for list="{{cells}}" as="cell" hint-placeholder-count="625">
+      <div style="background: {{cell.bg}};"></div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"int","min":1,"max":999,"default":7},"dim":{"editor":"boolean","default":false},"$preview":{"width":240,"height":240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const n = 25;
+    let s = Number(this.props.seed ?? 7) * 9301 + 49297;
+    const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    const finder = (r, c) => {
+      const inBox = (r0, c0) => r >= r0 && r < r0 + 7 && c >= c0 && c < c0 + 7;
+      const boxes = [[0, 0], [0, n - 7], [n - 7, 0]];
+      for (const [r0, c0] of boxes) {
+        if (inBox(r0, c0)) {
+          const y = r - r0, x = c - c0;
+          const ring = y === 0 || y === 6 || x === 0 || x === 6;
+          const core = y >= 2 && y <= 4 && x >= 2 && x <= 4;
+          return ring || core ? 1 : 0;
+        }
+        const near = r >= r0 - 1 && r <= r0 + 7 && c >= c0 - 1 && c <= c0 + 7;
+        if (near) return 0;
+      }
+      return -1;
+    };
+    const cells = [];
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const f = finder(r, c);
+        let on = f === -1 ? rand() > 0.52 : f === 1;
+        if (r === 6 && c > 7 && c < n - 8) on = c % 2 === 0;
+        if (c === 6 && r > 7 && r < n - 8) on = r % 2 === 0;
+        cells.push({ bg: on ? '#090C10' : '#FFFFFF' });
+      }
+    }
+    const dim = this.props.dim === true || this.props.dim === 'true';
+    return { cells, opacity: dim ? 0.12 : 1, label: dim ? 'Expired check-in code' : 'Your personal check-in code' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Counter, enter PIN</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input{font:inherit;color:inherit}</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column;">
+  <div style="box-sizing: border-box; height: 100px; padding: 44px 8px 0 20px; background: #962D4F; display: flex; align-items: center; justify-content: space-between;">
+    <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #FFFFFF;">Staff mode · Grove Coffee</span>
+    <span style="width: 56px; height: 56px;"></span>
+  </div>
+
+  <div style="height: 56px; padding: 0 20px 0 8px; display: flex; align-items: center; gap: 4px;">
+    <a href="CounterNames.dc.html" aria-label="Back" style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+    </a>
+    <span style="font-size: 18px; line-height: 24px; font-weight: 600;">PIN for Bilal Ahmed</span>
+  </div>
+
+  <div style="flex: 1; box-sizing: border-box; padding: 8px 20px 32px; display: flex; flex-direction: column; align-items: stretch; gap: 20px;">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+      <span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 50%; background: #242C31; border: 1px solid #384048; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600;">BA</span>
+      <sc-if value="{{showDots}}" hint-placeholder-val="{{true}}">
+        <div role="img" aria-label="{{dotsLabel}}" aria-hidden="{{dotsHidden}}" style="display: flex; gap: 20px; padding: 8px 0; visibility: {{dotsVis}};">
+          <sc-for list="{{dots}}" as="d" hint-placeholder-count="4">
+            <span style="width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; background: {{d.bg}}; border: 2px solid {{d.border}};"></span>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <div style="min-height: 48px; display: flex; align-items: flex-start; justify-content: center; text-align: center;">
+      <sc-if value="{{wrong}}" hint-placeholder-val="{{false}}">
+        <p role="alert" style="margin: 0; display: flex; gap: 8px; font-size: 14px; line-height: 20px; color: #FF8F8F; font-variant-numeric: tabular-nums;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF8F8F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5M12 16.5h.01"></path></svg>Wrong PIN. 3 tries left before a 5-minute lock.</p>
+      </sc-if>
+      <sc-if value="{{blocked}}" hint-placeholder-val="{{false}}">
+        <p role="alert" style="margin: 0; display: flex; gap: 8px; font-size: 16px; line-height: 24px; color: #F2B66D; font-variant-numeric: tabular-nums;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2B66D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5M12 16.5h.01"></path></svg>Too many wrong PINs. Try again in 4 minutes.</p>
+      </sc-if>
+      <sc-if value="{{noPin}}" hint-placeholder-val="{{false}}">
+        <p role="status" style="margin: 0; font-size: 16px; line-height: 24px; color: #F3F5F6;">No PIN is set for you yet. Ask the Caffe team to set one.</p>
+      </sc-if>
+    </div>
+    <div style="flex: 1;"></div>
+    <sc-if value="{{showPad}}" hint-placeholder-val="{{true}}">
+      <div role="group" aria-label="Number pad" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; opacity: {{padOpacity}};">
+        <sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+          <button type="button" aria-label="{{k.aria}}" disabled="{{k.disabled}}" onClick="{{k.press}}" style="height: 56px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 16px; background: {{k.bg}}; font-size: 22px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;">{{k.label}}<sc-if value="{{k.isDelete}}" hint-placeholder-val="{{false}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"></path></svg></sc-if></button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{showBack}}" hint-placeholder-val="{{false}}">
+      <a href="CounterNames.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; border: 1px solid #384048; border-radius: 16px; color: #F3F5F6; font-size: 16px; font-weight: 600; text-decoration: none;">Back to names</a>
+    </sc-if>
+    <sc-if value="{{noBack}}" hint-placeholder-val="{{true}}"><div aria-hidden="true" style="height: 56px;"></div></sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["empty","two","wrong","blocked","noPin"],"default":"empty"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { typed: null };
+  }
+  renderVals() {
+    const s = this.props.state || 'empty';
+    const blocked = s === 'blocked';
+    const noPin = s === 'noPin';
+    const start = s === 'two' ? 2 : 0;
+    const n = this.state.typed === null ? start : this.state.typed;
+    const set = v => this.setState({ typed: Math.max(0, Math.min(4, v)) });
+    const dots = [0, 1, 2, 3].map(i => i < n ? { bg: '#F3F5F6', border: '#F3F5F6' } : { bg: 'transparent', border: '#384048' });
+    const digit = d => ({ label: d, aria: d, isDelete: false, disabled: blocked, bg: '#242C31', press: () => set(n + 1) });
+    const keys = ['1','2','3','4','5','6','7','8','9'].map(digit)
+      .concat([{ label: '', aria: 'Nothing', isDelete: false, disabled: true, bg: 'transparent', press: () => {} }, digit('0'),
+        { label: '', aria: 'Delete', isDelete: true, disabled: blocked, bg: 'transparent', press: () => set(n - 1) }]);
+    return {
+      wrong: s === 'wrong', blocked, noPin,
+      showDots: !noPin,
+      dotsHidden: blocked ? 'true' : 'false',
+      dotsVis: blocked ? 'hidden' : 'visible',
+      dotsLabel: n + ' of 4 digits entered',
+      dots,
+      showPad: !noPin,
+      padOpacity: blocked ? 0.35 : 1,
+      showBack: blocked || noPin,
+      noBack: !(blocked || noPin),
+      keys
+    };
+  }
+}
+</script>
+</body>
+</html>
