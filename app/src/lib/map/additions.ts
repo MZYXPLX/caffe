@@ -43,6 +43,7 @@ export function trueAdditions(cafe: MapCafe, { now, events, cafes }: AdditionCon
   const activity = cafe.activity;
   const big = (activity?.cafesInArea ?? 0) >= BIG_AREA;
   const left = minutesToClose(cafe, now);
+  const open = left !== null;
   const neighbours = cafes.filter((other) => other.area === cafe.area);
   const byCheckIns = [...neighbours].sort(
     (a, b) =>
@@ -53,13 +54,15 @@ export function trueAdditions(cafe: MapCafe, { now, events, cafes }: AdditionCon
     reward: rewardReady(cafe),
     event: events.some((event) => event.day === 0 && event.ends > now),
     closing: left !== null && left <= CLOSING_SOON_MINUTES,
-    busy: left !== null && (activity?.checkInsLastHour ?? 0) >= BUSY_CHECK_INS,
+    busy: open && (activity?.checkInsLastHour ?? 0) >= BUSY_CHECK_INS,
     top:
       big &&
       cafe.reviews >= TOP_RATED_REVIEWS &&
       cafe.rank !== null &&
       cafe.rank.inArea <= TOP_PLACES,
+    // The string of lights is lit only while the café is open (4.2, 8.3).
     popular:
+      open &&
       big &&
       (activity?.checkInsThisMonth ?? 0) > 0 &&
       byCheckIns.slice(0, TOP_PLACES).some((other) => other.id === cafe.id),

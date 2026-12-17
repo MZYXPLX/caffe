@@ -3,7 +3,7 @@
 import type { MapCafe } from '../src/data';
 import { additionShapes, ADDITIONS, BUILDINGS, cafeIconShapes } from '../src/lib/cafeIcon';
 import { cafeAdditions, trueAdditions } from '../src/lib/map/additions';
-import { colors } from '../src/theme';
+import { cafeInk, colors, mixColor } from '../src/theme';
 import { boardExplore } from '../testing/world';
 
 const at = (hour: number, minute = 0) => hour * 60 + minute;
@@ -107,6 +107,17 @@ describe('the additions on a café', () => {
     expect(cafeAdditions(small, ctx(area))).toEqual([]);
   });
 
+  it('turns the string of lights off at a closed café, keeping its star (4.2, 8.3)', () => {
+    const lit = cafe('a', {
+      rank: { area: 'Gulberg', inArea: 1, inCity: 1 },
+      activity: { ...cafe('a').activity!, checkInsThisMonth: 900 },
+    });
+    const area = [lit, ...quiet(9)];
+    expect(cafeAdditions(lit, ctx(area))).toEqual(['top', 'popular']);
+    // At 3 am it is closed: no lights, the star stays.
+    expect(trueAdditions(lit, ctx(area, at(3)))).toEqual(['top']);
+  });
+
   it('is new for the first 30 days', () => {
     const joined = (days: number) =>
       cafe('n', { activity: { ...cafe('n').activity!, daysSinceJoined: days } });
@@ -148,6 +159,23 @@ describe('the additions in the scene', () => {
     const [edge] = additionShapes('kiosk', ['closing']);
     expect(edge!.stroke).toBe(colors.caution);
     expect(edge!.fill).toBeUndefined();
+  });
+
+  it('dims the star and flag with a closed building', () => {
+    const fills = (closed: boolean) =>
+      additionShapes('cornerShop', ['top', 'new'], closed)
+        .map((shape) => shape.fill)
+        .filter(Boolean);
+    expect(fills(false)).toEqual([colors.white, colors.white]);
+    const dimmed = fills(true);
+    expect(dimmed).toHaveLength(2);
+    for (const fill of dimmed) expect(fill).not.toBe(colors.white);
+    // The same dimming as the building's own paint.
+    expect(dimmed[0]).toBe(mixColor(colors.white, cafeInk.closedPaintTo, cafeInk.closedPaintMix));
+    // And the icon passes it on.
+    const look = { building: 'cornerShop', paint: 'bottle' } as const;
+    const icon = cafeIconShapes(look, { tone: 'white', closed: true, additions: ['top'] });
+    expect(icon.some((shape) => shape.fill === dimmed[0])).toBe(true);
   });
 
   it('adds them to the icon in place of the plain reward spark', () => {

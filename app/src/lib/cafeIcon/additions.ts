@@ -4,7 +4,7 @@
 // event tonight is the community's mark over the label, drawn by the map, so it adds nothing to
 // the building. Never a badge stuck on. Ported from design/source/gen.js `modScene`, in the
 // café's own drawing units (see draw.ts).
-import { colors } from '../../theme';
+import { cafeInk, colors, mixColor } from '../../theme';
 import { polyPath, type Building, type IconShape } from './draw';
 
 /** The additions, in the order that decides which two show (CLAUDE.md, Café icons). */
@@ -118,22 +118,36 @@ function queue(): IconShape[] {
   return out;
 }
 
-/** The shapes of a café's additions, drawn over its building, in the order given. */
-export function additionShapes(building: Building, additions: readonly Addition[]): IconShape[] {
+/**
+ * The shapes of a café's additions, drawn over its building, in the order given. At a closed café
+ * the star and flag dim with the building, as its paint does.
+ */
+export function additionShapes(
+  building: Building,
+  additions: readonly Addition[],
+  closed = false,
+): IconShape[] {
   const flagged = additions.includes('new');
+  const dim = (colour: string) =>
+    closed ? mixColor(colour, cafeInk.closedPaintTo, cafeInk.closedPaintMix) : colour;
   const out: IconShape[] = [];
   for (const kind of additions) {
     switch (kind) {
       case 'new': {
         const [x, y] = FLAG_AT[building];
-        out.push({ d: line(x, y, y - 24), stroke: colors.text, strokeWidth: 1.6, round: true });
+        out.push({
+          d: line(x, y, y - 24),
+          stroke: dim(colors.text),
+          strokeWidth: 1.6,
+          round: true,
+        });
         out.push({
           d: polyPath([
             [x, y - 24],
             [x + 17, y - 19],
             [x, y - 14],
           ]),
-          fill: colors.white,
+          fill: dim(colors.white),
           stroke: colors.bg,
           strokeWidth: 1,
           round: true,
@@ -142,10 +156,10 @@ export function additionShapes(building: Building, additions: readonly Addition[
       }
       case 'top': {
         const [x, y] = STAR_AT[building];
-        out.push({ d: line(x, y, y - 9), stroke: colors.text, strokeWidth: 1.4, round: true });
+        out.push({ d: line(x, y, y - 9), stroke: dim(colors.text), strokeWidth: 1.4, round: true });
         out.push({
           d: star(x, y - 17, 10),
-          fill: colors.white,
+          fill: dim(colors.white),
           stroke: colors.bg,
           strokeWidth: 1,
           round: true,

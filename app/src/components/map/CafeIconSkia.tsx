@@ -122,7 +122,7 @@ export const CafeIconDrawing = memo(function CafeIconDrawing({
   if (status.focused) extras.push(focusRingShape(toneColor(status.tone), closed));
   // What is going on, drawn into the scene (4.3 to 4.5); else the reward's spark alone.
   const additions = status.additions;
-  if (additions) extras.push(...additionShapes(look.building, additions));
+  if (additions) extras.push(...additionShapes(look.building, additions, closed));
   else if (status.rewardReady) extras.push(rewardSparkleShape);
   const said = additions ? `${look.building}.${additions.join('+')}` : status.rewardReady ? 1 : 0;
   const extra = extras.length
