@@ -13,6 +13,8 @@ import { currentWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
+// Signed in as whoever the board puts on the phone; the screens read the world for the rest.
+jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: 'signedIn' }) }));
 const mockRouter = {
   navigate: jest.fn(),
   push: jest.fn(),
@@ -136,8 +138,9 @@ describe('14.4 to 14.7 reviews', () => {
 
   it('posts a reply as the café', async () => {
     await show('14.5 Reply to a review', ReplyScreen);
-    expect(screen.getByText('Everyone can read this. It shows as Grove Coffee, not your name.'))
-      .toBeOnTheScreen();
+    expect(
+      screen.getByText('Everyone can read this. It shows as Grove Coffee, not your name.'),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('reply-post'));
     await settle();
     const review = currentWorld()!.reviews.reviews.find((r) => r.id === mockParams.reviewId)!;
@@ -178,7 +181,9 @@ describe('14.8 and 14.9 Icon and colour', () => {
     await show('14.8 Icon and colour', CafeLookScreen);
     expect(screen.getByTestId('look-save')).toBeDisabled();
     await fireEvent.press(screen.getByTestId('building-gardenCafe'));
-    expect(screen.getByLabelText('Grove Coffee as a garden café in bottle green')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Grove Coffee as a garden café in bottle green'),
+    ).toBeOnTheScreen();
     expect(currentWorld()!.owner.looks).toEqual({});
     await fireEvent.press(screen.getByTestId('look-save'));
     await settle();

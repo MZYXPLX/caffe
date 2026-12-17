@@ -197,9 +197,7 @@ describe('reports (14.6)', () => {
     const reviews = ownerReviewsOf(view(hina), GROVE, 'all')!;
     expect(reviews.counts).toEqual({ noReply: 2, all: 5, reported: 0 });
     expect(reviews.reviews[0]!.reply).toBeNull();
-    expect(ownerReviewsOf(view(hina), GROVE, 'noReply')!.reviews.every((r) => !r.reply)).toBe(
-      true,
-    );
+    expect(ownerReviewsOf(view(hina), GROVE, 'noReply')!.reviews.every((r) => !r.reply)).toBe(true);
   });
 });
 
@@ -243,8 +241,9 @@ describe('the look (14.8, 14.9)', () => {
     expect(saveLook(hina, 'hina', GROVE, { building: 'cornerShop', paint: 'bottle' }, NOW)).toEqual(
       { reason: 'same_look' },
     );
-    expect(saveLook(hina, 'hina', GROVE, { building: 'castle', paint: 'bottle' } as never, NOW))
-      .toEqual({ reason: 'no_such_look' });
+    expect(
+      saveLook(hina, 'hina', GROVE, { building: 'castle', paint: 'bottle' } as never, NOW),
+    ).toEqual({ reason: 'no_such_look' });
     expect(saveLook(base, 'ayesha', GROVE, garden, NOW)).toEqual({ reason: 'not_owner' });
   });
 

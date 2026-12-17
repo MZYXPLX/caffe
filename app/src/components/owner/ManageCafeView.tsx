@@ -30,6 +30,8 @@ const HERO = { width: 390, height: 240, ground: 186 };
 /** The street scene of board 3.11, where the café in focus stands. */
 const SCENE = { width: 390, height: 576, ground: { x: 147, y: 242 } };
 const ICON = 96;
+/** The street is drawn 1.4 times the map's size so it fills the width, as on the café page. */
+const STREET_ZOOM = 1.4;
 
 /** The café lit up on its street, as on the map. Decorative: the page says everything. */
 export function OwnerHero({ cafe }: { cafe: ManageCafe['cafe'] }) {
@@ -40,7 +42,8 @@ export function OwnerHero({ cafe }: { cafe: ManageCafe['cafe'] }) {
   const groundY = HERO.ground * scale;
   const iconWidth = ICON * scale;
   const iconHeight = cafeIconHeight(iconWidth);
-  const sceneWidth = SCENE.width * scale;
+  const sceneScale = scale * STREET_ZOOM;
+  const sceneWidth = SCENE.width * sceneScale;
   return (
     <View
       pointerEvents="none"
@@ -52,8 +55,8 @@ export function OwnerHero({ cafe }: { cafe: ManageCafe['cafe'] }) {
       <View
         style={{
           position: 'absolute',
-          left: groundX - SCENE.ground.x * scale,
-          top: groundY - SCENE.ground.y * scale,
+          left: groundX - SCENE.ground.x * sceneScale,
+          top: groundY - SCENE.ground.y * sceneScale,
         }}
       >
         <StreetCanvasLoader
@@ -451,7 +454,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   list: {
-    paddingVertical: 0,
+    paddingTop: space[1],
+    paddingBottom: space[1],
   },
   row: {
     minHeight: tapTarget.regular + space[4],
