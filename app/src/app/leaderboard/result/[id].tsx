@@ -21,7 +21,7 @@ export default function SeasonResultScreen() {
   const toBoard = () =>
     router.dismissTo({
       pathname: '/leaderboard',
-      params: { view: 'people', at: String(Date.now()) },
+      params: { show: 'people', at: String(Date.now()) },
     } as unknown as Href);
 
   return (

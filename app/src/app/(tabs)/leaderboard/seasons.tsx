@@ -15,7 +15,7 @@ export default function PastSeasonsScreen() {
   const link = (to: PastLink) =>
     router.dismissTo({
       pathname: '/leaderboard',
-      params: { view: to === 'leaderboard' ? 'people' : 'challenges', at: String(Date.now()) },
+      params: { show: to === 'leaderboard' ? 'people' : 'challenges', at: String(Date.now()) },
     } as unknown as Href);
 
   return (

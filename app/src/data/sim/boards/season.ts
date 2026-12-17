@@ -11,7 +11,7 @@ import { board, fresh, none, type BoardRoute, type BoardSection } from './kit';
 
 const leaderboard = (view: string): BoardRoute => ({
   pathname: '/leaderboard',
-  params: { view, at: fresh() },
+  params: { show: view, at: fresh() },
   tab: true,
 });
 
@@ -60,6 +60,10 @@ export const SEASON_SECTIONS: BoardSection[] = [
       board('11.3 Challenges', none, () => leaderboard('challenges')),
       board('11.4 One challenge', none, () => page('/leaderboard/challenge/neighbourhoods')),
       board('11.4 One challenge, complete', none, () => page('/leaderboard/challenge/early-bird')),
+      // The new cafés challenge counts cafés on the map, so "Show these cafés on the map" shows.
+      board('11.4 One challenge, cafés on the map', none, () =>
+        page('/leaderboard/challenge/three-cafes'),
+      ),
       board('11.5 Past seasons', none, () => page('/leaderboard/seasons')),
       board('11.6 The season is over', monthOver, () => ({
         pathname: `/leaderboard/result/${lastSeasonId()}`,

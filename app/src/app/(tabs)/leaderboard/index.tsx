@@ -1,7 +1,7 @@
 // The Leaderboard tab (page 11): this season's board with its switch, People (11.1),
 // Communities (11.2) and Challenges (11.3). The switch swaps the content in place, with no page
 // movement: the new content fades in over 120 ms, and cuts with less motion (board 19.1).
-// `?view=challenges` opens on a part, as Past seasons' own switch does.
+// `?show=challenges` opens on a part, as Home's "All 3" and Past seasons' own switch do.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -22,14 +22,14 @@ const viewOf = (param: string | undefined): LeaderboardView =>
 
 export default function LeaderboardScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ view?: string; at?: string }>();
-  const [view, setView] = useState<LeaderboardView>(() => viewOf(params.view));
+  const params = useLocalSearchParams<{ show?: string; at?: string }>();
+  const [view, setView] = useState<LeaderboardView>(() => viewOf(params.show));
   // A link with a view (Past seasons' switch, a board on the preview page) shows that part.
-  const asked = `${params.view ?? ''} ${params.at ?? ''}`;
+  const asked = `${params.show ?? ''} ${params.at ?? ''}`;
   const [seen, setSeen] = useState(asked);
   if (seen !== asked) {
     setSeen(asked);
-    if (params.view) setView(viewOf(params.view));
+    if (params.show) setView(viewOf(params.show));
   }
   const reduceMotion = useReduceMotion();
 

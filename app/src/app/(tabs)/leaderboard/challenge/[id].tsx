@@ -18,12 +18,16 @@ export default function ChallengeScreen() {
       ? router.back()
       : router.replace({
           pathname: '/leaderboard',
-          params: { view: 'challenges' },
+          params: { show: 'challenges' },
         } as unknown as Href);
-  // Explore brings the café to the front (N2's map, `focus`). A café too far for the map opens
-  // its page instead.
+  // Explore brings the café to the front (N2's map, `focus`). A fresh `at` starts the map afresh,
+  // so a second tap brings the café back even after the map was scrolled. A café too far for the
+  // map opens its page instead.
   const onMap = (cafeId: string) =>
-    router.navigate({ pathname: '/explore', params: { focus: cafeId } } as unknown as Href);
+    router.navigate({
+      pathname: '/explore',
+      params: { focus: cafeId, at: String(Date.now()) },
+    } as unknown as Href);
   const openCafe = (cafeId: string) =>
     detail?.cafes.find((c) => c.cafe.id === cafeId)?.onMap
       ? onMap(cafeId)
