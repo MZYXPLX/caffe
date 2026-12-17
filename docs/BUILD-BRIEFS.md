@@ -72,9 +72,9 @@ A path a group needs that is not here: choose a plain one and list it in the pul
 
 ## Next workers
 
-Written 17 Dec 2026, not started yet. Start N7 first; the other two can run beside it. Each is its own session on Opus, with its own worktree.
+Written 17 Dec 2026. State is in `STATUS.md`. Each group is its own session on Opus, with its own worktree. "For all" goes to every worker below.
 
-### For all three
+### For all
 Commotion is a café app for Lahore (Expo React Native, TypeScript, Skia), being rebuilt to the numbered boards in `design/` on invented data. N1 to N4 (shared parts, map, café, check in and wallet) are merged in `main`. Push after every board or two.
 Start: `git fetch origin && git checkout -b <branch> origin/main`, then `cd app && npm ci`. Read `CLAUDE.md`, then `docs/BUILD-BRIEFS.md`: "For every worker", your row, "Routes" and your note. Those are your rules.
 Shared parts: `app/src/components/ui` and `components/map` (see `/gallery`). Data is split by group; keep edits to shared files in `src/data` small.
@@ -94,3 +94,24 @@ Boards 6.1 to 6.10, 7.1, 7.2. The old screens work: keep data and rules, rebuild
 
 ### N5 Counter phone and staff scan (`n5-counter`)
 Boards 15.1 to 15.11, 16.1 to 16.14, then 17.1 to 17.4 once `n7-world` is in `main`. Take pictures first and change only what differs. No settings icon on 16.1. Keep the test that counts two taps from scan to done. 56px targets, no stagger, no overshoot.
+
+### N8 Leaderboard and challenges (`n8-season`)
+Boards 11.1 to 11.6. Season and challenges parts of the world, with a test per rule; the world can cross a month end. 11.2 reads N7's community season totals, so it comes last. 11.6 opens by itself from the root layout: the logic lives in `components/season`, with one line in N6a's `app/_layout`.
+
+### 9.4 Check in at an event (`n4-event`, small)
+Needs `n7-world`. Board 9.4 on the check-in success screen: the event, punches doubled when the café gives that, event XP and drinks XP shown apart, a scan with 0 drinks, and the line for organisers and the host's staff, who earn no event XP. "Back to the event" goes to `/communities/event/[id]`. Files: `check-in`, `components/checkIn`, `lib/checkIn`. Rules come from N7's world, never written twice.
+
+### N9a Organiser (`n9a-organiser`)
+Needs `n7-communities`. Boards 13.1 to 13.12, under `/organiser/[communityId]`. 13.1 is N7's community page with the organiser's buttons, so edit that page only for them. What an organiser sends must reach the other side in the world: a proposal shows on the counter phone (17.1) and to the owner (14.3), an answer comes back to 13.6, a change or cancel reaches the people going. Photos use `expo-image-picker`, already in the build.
+
+### N9b Café owner (`n9b-owner`)
+Needs `n7-world`; can run beside N9a. Boards 14.1 to 14.9, under `/owner/[cafeId]`. The event request is the same one as on the counter phone and the first answer counts. Reviews come from N3's part of the world; the owner's report (14.6) is not the customer's report (8.12). A saved look changes the café everywhere, map included. "Message the Commotion team" shows a simulated result, as Help does.
+
+### N6b Profile and notifications (`n6b-profile`)
+Needs N6a, N7 and N9b, because its rows lead to them. Boards 7.3 to 7.8, 7.10, 7.11, 18.3. Push list on 7.9 is the guide for what notifications say. Every notification opens the screen it is about. Deleting the account removes the person's reviews and gives up their event places. 18.3 asks after the first punch or first Going, once more after the first full card, then never.
+
+### N10 Permissions, offline and errors (`n10-states`)
+Last before N11, alone, because it puts states on every group's screens. Boards 18.1, 18.2, 18.4 to 18.10, and the no-internet cases left from 8.8 and 8.11. Shared parts in `components/states`, driven by one connection hook (`expo-network`, already in the build) and the services switches on `/preview`. The check-in code works with no internet on every path.
+
+### N11 Join it up (`n11-join`)
+Walk every journey on board 1.2 and every link in the "Taps" lists of `design/BOARDS.md` in the running app, at 360px. Fix dead ends, remove the placeholders and `not-built`, and list what was walked. No new design.

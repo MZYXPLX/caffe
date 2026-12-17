@@ -1,5 +1,5 @@
-// Communities and their events (page 12).
-import type { Cafe } from './cafes';
+// Communities and their events (pages 12, 13 and 17, 9.4 and 11.2): what the screens read.
+import type { Cafe, MapCafe } from './cafes';
 
 /** The next event the customer is going to. */
 export type NextEvent = {
@@ -23,4 +23,258 @@ export type MapEvent = {
   going: number;
   /** Places, 4 to 60 (CLAUDE.md, Events). */
   capacity: number;
+};
+
+/** A community as a mark, a row or a header shows it. Its initials until it supplies a mark. */
+export type CommunityMark = { id: string; name: string; kind: string; initials: string };
+
+/** The kinds the Communities tab can filter by (12.2). */
+export const COMMUNITY_TAGS = ['Books', 'Running', 'Games', 'Writing', 'Poetry'] as const;
+
+/** Where the customer stands with an event. */
+export type MyRsvp =
+  | { status: 'none' }
+  | { status: 'going' }
+  | { status: 'waitlist'; position: number }
+  | { status: 'pending' }
+  | { status: 'declined' }
+  /** An approval request that got no answer before the start. */
+  | { status: 'closed' };
+
+/**
+ * The event button (12.7): one of seven states, always in the same place. `going` offers Going,
+ * `youAreGoing` offers Cancel, `joinWaitlist`, `onWaitlist` offers Leave waitlist, `request`,
+ * `requestSent`, and `cancelled`.
+ */
+export type EventButtonState =
+  | { kind: 'going'; placesLeft: number }
+  | { kind: 'youAreGoing' }
+  | { kind: 'joinWaitlist' }
+  | { kind: 'onWaitlist'; position: number }
+  | { kind: 'request' }
+  | { kind: 'requestSent' }
+  | { kind: 'cancelled' };
+
+/** Before, during (from 30 minutes before the start, 12.12), after (12.13), or called off. */
+export type EventPhase = 'upcoming' | 'now' | 'over' | 'cancelled';
+
+/** Who may come: anyone, or the organiser approves each person. */
+export type EventAudience = 'open' | 'women' | 'adults';
+
+export type EventPerk = 'none' | 'double_punch';
+
+/** One event as lists, Home and the map's cards show it. */
+export type EventCard = {
+  id: string;
+  title: string;
+  community: CommunityMark;
+  cafe: Cafe;
+  startsAt: string;
+  endsAt: string;
+  going: number;
+  capacity: number;
+  placesLeft: number;
+  audience: EventAudience;
+  phase: EventPhase;
+  mine: MyRsvp;
+};
+
+/** A person who chose to show their name. */
+export type ShownPerson = { id: string; name: string; initials: string };
+
+/** One event's page (12.6, 12.7, 12.12, 12.13). */
+export type EventPage = EventCard & {
+  description: string;
+  perk: EventPerk;
+  cafeDetails: MapCafe;
+  walkMinutes: number | null;
+  /** Within 150 m of the café: Check in; elsewhere Route. */
+  near: boolean;
+  /** The button; null once it has started or is over. */
+  button: EventButtonState | null;
+  /** Only people who chose to show their name, the customer first if they do. */
+  shown: ShownPerson[];
+  /** Going who did not show their name. */
+  hiddenGoing: number;
+  /** Whether the customer's name shows for this community. */
+  myNameShown: boolean;
+  /** 12.14 asks before the first Going or Request to join. */
+  askName: boolean;
+  /** On now: the customer was scanned in. */
+  checkedIn: boolean;
+  /** On now and not going: they may walk in while there is room. */
+  walkIn: boolean;
+  /** Over: how many came, never who. */
+  attended: number;
+  /** Over: the event XP the customer got, if scanned; with why it was none. */
+  myAttendance: { xp: number; noXp: 'organiser' | 'staff' | 'daily_limit' | null } | null;
+  /** Over: they said they were going but were not scanned. */
+  missed: boolean;
+  /** The next event of the community, for "See what is next". */
+  next: EventCard | null;
+  organiser: boolean;
+  signedIn: boolean;
+};
+
+/** Where the customer stands with a community. */
+export type MyMembership = {
+  kind: 'none' | 'member' | 'follower';
+  alerts: { events: boolean; announcements: boolean };
+  organiser: boolean;
+  showName: boolean;
+};
+
+export type Announcement = {
+  id: string;
+  author: string;
+  role: 'organiser' | 'cohost';
+  at: string;
+  text: string;
+  eventId: string | null;
+};
+
+/** A community's page (12.3 to 12.5, 12.8, 13.1). */
+export type CommunityPage = {
+  community: CommunityMark & {
+    area: string;
+    often: string;
+    about: string;
+    whatsapp: string | null;
+    photos: number;
+  };
+  organisers: { name: string; role: 'organiser' | 'cohost' }[];
+  members: number;
+  followers: number;
+  me: MyMembership;
+  /** Joined from an invite: the welcome line shows once (12.5). */
+  welcome: boolean;
+  nextEvent: EventCard | null;
+  /** Every event to come, soonest first, the next one included. */
+  upcoming: EventCard[];
+  meetsAt: { cafe: MapCafe; walkMinutes: number | null }[];
+  /** How many came, never who. */
+  past: { id: string; title: string; startsAt: string; cafe: Cafe; attended: number }[];
+  announcements: Announcement[];
+  signedIn: boolean;
+};
+
+/** A row of the Communities tab. */
+export type CommunityRow = {
+  community: CommunityMark;
+  tag: string;
+  often: string;
+  /** "Book circle · meets at Juniper". */
+  meetsAt: Cafe | null;
+  next: EventCard | null;
+  me: MyMembership['kind'];
+};
+
+/** The Communities tab (12.1, 12.2). Parts with nothing in them are empty and left out. */
+export type CommunitiesTab = {
+  /** Events this week from communities the customer is in, follows or has a place at. */
+  week: EventCard[];
+  /** Theirs: joined or followed, then by next event. */
+  mine: CommunityRow[];
+  discover: CommunityRow[];
+  signedIn: boolean;
+};
+
+/** 12.9 and 12.10: one community's settings, and what leaving would leave. */
+export type CommunitySettings = {
+  community: CommunityMark;
+  me: MyMembership;
+  /** Events the customer is still going to or waiting for. */
+  stillGoing: EventCard[];
+};
+
+/** What a report is about (12.11). */
+export type ReportTarget = { kind: 'community' | 'event'; id: string; name: string };
+
+/** The community board (11.2): by verified attendances this season, never by members. */
+export type CommunityBoard = {
+  /** "December". */
+  season: string;
+  rows: {
+    rank: number;
+    community: CommunityMark;
+    events: number;
+    cafes: string[];
+    attended: number;
+    yours: boolean;
+  }[];
+};
+
+/** What being scanned at an event gave (9.4). */
+export type EventCheckIn = {
+  event: EventCard;
+  /** Event XP: 30, or 0 with why. */
+  xp: number;
+  noXp: 'organiser' | 'staff' | 'daily_limit' | null;
+  walkIn: boolean;
+  /** Extra punches from the café's perk. */
+  bonusPunches: number;
+  perk: EventPerk;
+};
+
+/** An event request the café answers (14.3, 17.1). */
+export type EventRequest = {
+  eventId: string;
+  community: CommunityMark & { pastEvents: number };
+  organiser: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  capacity: number;
+  audience: EventAudience;
+  repeat: 'none' | 'weekly' | 'monthly';
+  note: string;
+  answerBy: string;
+  /** A new time or café for an event already accepted. */
+  isChange: boolean;
+  /** Already answered elsewhere: who and when. */
+  answered: { by: string; at: string; accepted: boolean } | null;
+};
+
+/** The counter's view of a scan during an event (17.2 to 17.4). */
+export type EventScanView = {
+  eventId: string;
+  title: string;
+  community: CommunityMark;
+  kind: 'listed' | 'walkIn' | 'full' | 'approvalOnly' | 'already';
+  checksIn: boolean;
+  perk: EventPerk;
+  xp: number;
+  noXp: 'organiser' | 'staff' | 'daily_limit' | null;
+  going: number;
+  checkedIn: number;
+  walkIns: number;
+  placesLeft: number;
+};
+
+/** One event in the organiser's list (13.6). */
+export type OrganiserEvent = EventCard & {
+  state: 'requested' | 'lapsed' | 'confirmed' | 'declined' | 'cancelled' | 'done';
+  /** People waiting for the organiser's answer. */
+  pending: number;
+  waitlist: number;
+  perk: EventPerk;
+  change: { cafe: Cafe; startsAt: string; endsAt: string; answerBy: string } | null;
+  answerBy: string;
+  locked: boolean;
+  attended: number;
+};
+
+/** A person asking to join an approval event (13.10). Names and past events, never numbers. */
+export type JoinRequest = { userId: string; name: string; initials: string; cameTo: number };
+
+/** The organiser's tools for one community (13.1 to 13.12). */
+export type OrganiserView = {
+  community: CommunityPage['community'];
+  events: OrganiserEvent[];
+  reach: { members: number; followers: number };
+  /** When the next announcement may go out; null when it may now. */
+  nextAnnouncementAt: string | null;
+  inviteCode: string | null;
+  /** The partner cafés an event can be at, with their hours. */
+  cafes: MapCafe[];
 };

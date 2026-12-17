@@ -1,0 +1,145 @@
+// The community and event reads and writes of the simulated world (pages 12, 13 and 17, 9.4 and
+// 11.2), for the data source. Every write is one change to the world: the communities part and the
+// pushes it sends together, or nothing.
+import type { CommunitiesSource } from '../communityTypes';
+import { worldNow } from './counter';
+import {
+  communitiesTabOf,
+  communityBoardOf,
+  communityPageOf,
+  communitySettingsOf,
+  eventCheckInOf,
+  eventPageOf,
+  eventRequestOf,
+  eventRequestsAt,
+  eventScanViewOf,
+  joinRequestsOf,
+  organiserViewOf,
+  placeOf,
+  reportTargetOf,
+  type View,
+} from './read';
+import {
+  announce,
+  answerEvent,
+  answerNameAsk,
+  answerRequest,
+  cancelEvent,
+  cancelRsvp,
+  changeEvent,
+  deleteAnnouncement,
+  editPage,
+  follow,
+  join,
+  joinFromInvite,
+  leave,
+  proposeEvent,
+  reportCommunity,
+  rsvp,
+  setAlerts,
+  setNameShown,
+  welcomeShown,
+  type Act,
+} from './rules/communities';
+import { actOnWorld, loadWorld } from './store';
+import type { World } from './types';
+
+async function view(): Promise<View> {
+  const world = await loadWorld();
+  return { world, now: worldNow(world), position: placeOf(world.place.location) };
+}
+
+const signedOut = { ok: false as const, reason: 'signed_out' };
+
+/** Runs a rule as the signed-in person, and keeps what it changed. */
+function act<T>(rule: (world: World, userId: string, now: number) => Act<T>) {
+  return actOnWorld((world) => {
+    const userId = world.auth.session?.userId;
+    if (!userId) return { patch: null, result: signedOut };
+    const { part, inbox, result } = rule(world, userId, worldNow(world));
+    return {
+      patch: result.ok ? { communities: part, ...(inbox ? { inbox } : {}) } : null,
+      result,
+    };
+  });
+}
+
+export const simCommunities: CommunitiesSource = {
+  tab: async () => {
+    const v = await view();
+    return communitiesTabOf(v);
+  },
+  community: async (id) => communityPageOf(await view(), id),
+  event: async (id) => eventPageOf(await view(), id),
+  settings: async (id) => communitySettingsOf(await view(), id),
+  reportTarget: async (kind, id) => reportTargetOf(await loadWorld(), kind, id),
+  board: async () => communityBoardOf(await view()),
+  eventCheckIn: async (visitId) => {
+    const world = await loadWorld();
+    return eventCheckInOf(world, visitId, worldNow(world));
+  },
+
+  join: (id) => act((w, u, now) => join(w.communities, id, u, now)),
+  follow: (id) => act((w, u, now) => follow(w.communities, id, u, now)),
+  leave: (id) => act((w, u) => leave(w.communities, id, u)),
+  setAlerts: (id, alerts) => act((w, u) => setAlerts(w.communities, id, u, alerts)),
+  setShowName: (id, show) =>
+    act((w, u) => ({ part: setNameShown(w.communities, u, id, show), result: { ok: true } })),
+  answerNameAsk: (show) =>
+    act((w, u) => ({ part: answerNameAsk(w.communities, u, show), result: { ok: true } })),
+  rsvp: (eventId) => act((w, u, now) => rsvp(w.communities, eventId, u, now)),
+  cancelRsvp: (eventId) => act((w, u, now) => cancelRsvp(w.communities, w.inbox, eventId, u, now)),
+  report: (target, reason, note) =>
+    act((w, u, now) => reportCommunity(w.communities, u, target, reason, note, now)),
+  welcomeShown: async (id) => {
+    await act((w, u) => ({ part: welcomeShown(w.communities, id, u), result: { ok: true } }));
+  },
+  joinFromInvite: (code) => act((w, u, now) => joinFromInvite(w.communities, code, u, now)),
+
+  organiser: async (id) => organiserViewOf(await view(), id),
+  joinRequests: async (eventId) => {
+    const world = await loadWorld();
+    return joinRequestsOf(world, eventId, worldNow(world));
+  },
+  propose: (input) => act((w, u, now) => proposeEvent(w.communities, input, u, now)),
+  change: (eventId, input) =>
+    act((w, u, now) => changeEvent(w.communities, w.inbox, eventId, input, u, now)),
+  cancelEvent: (eventId, reason, scope) =>
+    act((w, u, now) => cancelEvent(w.communities, w.inbox, eventId, u, reason, scope, now)),
+  answerJoin: (eventId, userId, answer) =>
+    act((w, u, now) => answerRequest(w.communities, w.inbox, eventId, userId, answer, u, now)),
+  announce: (id, text, eventId) =>
+    act((w, u, now) => announce(w.communities, w.inbox, id, text, eventId, u, now)),
+  deleteAnnouncement: (id) => act((w, u, now) => deleteAnnouncement(w.communities, id, u, now)),
+  editPage: (id, input) => act((w, u) => editPage(w.communities, id, input, u)),
+
+  requests: async (cafeId) => {
+    const world = await loadWorld();
+    return eventRequestsAt(world, cafeId, worldNow(world));
+  },
+  request: async (eventId) => {
+    const world = await loadWorld();
+    return eventRequestOf(world, eventId, worldNow(world));
+  },
+  // Answered with an owner's PIN on the counter phone or from their own phone: no customer
+  // session is needed, the staff id says who.
+  answerEvent: (eventId, answer, staffId) =>
+    actOnWorld((world) => {
+      const { part, inbox, result } = answerEvent(
+        world.communities,
+        world.inbox,
+        eventId,
+        answer,
+        staffId,
+        worldNow(world),
+      );
+      return {
+        patch: result.ok ? { communities: part, ...(inbox ? { inbox } : {}) } : null,
+        result,
+      };
+    }),
+  eventScan: async (cafeId, userId) => {
+    const world = await loadWorld();
+    return eventScanViewOf(world, cafeId, userId, worldNow(world));
+  },
+};

@@ -1,0 +1,70 @@
+// Community and event reads for the screens (pages 12, 13 and 17, 9.4, 11.2). They read again when
+// the communities part, the account, visits, the clock or the customer's place change, so a
+// Going, a scan or a café's answer shows at once. Writes: `communitiesData()`.
+import { useCallback } from 'react';
+
+import { dataSource } from './active';
+import type { Topic } from './source';
+import type {
+  CommunitiesTab,
+  CommunityBoard,
+  CommunityPage,
+  CommunitySettings,
+  EventCheckIn,
+  EventPage,
+  EventRequest,
+  JoinRequest,
+  OrganiserView,
+  ReportTarget,
+} from './types';
+import { useData, type Loaded } from './useData';
+
+const TOPICS: Topic[] = ['account', 'events', 'cards', 'clock', 'location'];
+
+export const communitiesData = () => dataSource().communities;
+
+/** A read that runs again when its key (the ids it reads) changes. */
+function useRead<T>(read: () => Promise<T | null>, deps: unknown[]): Loaded<T | null> {
+  const key = JSON.stringify(deps);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const load = useCallback(() => read(), [key]);
+  return useData(load, TOPICS);
+}
+
+const none = () => Promise.resolve(null);
+
+export const useCommunitiesTab = (): Loaded<CommunitiesTab | null> =>
+  useRead(() => communitiesData().tab(), []);
+
+export const useCommunityPage = (id: string | undefined): Loaded<CommunityPage | null> =>
+  useRead(() => (id ? communitiesData().community(id) : none()), [id]);
+
+export const useEventPage = (id: string | undefined): Loaded<EventPage | null> =>
+  useRead(() => (id ? communitiesData().event(id) : none()), [id]);
+
+export const useCommunitySettings = (id: string | undefined): Loaded<CommunitySettings | null> =>
+  useRead(() => (id ? communitiesData().settings(id) : none()), [id]);
+
+export const useReportTarget = (
+  kind: 'community' | 'event',
+  id: string | undefined,
+): Loaded<ReportTarget | null> =>
+  useRead(() => (id ? communitiesData().reportTarget(kind, id) : none()), [kind, id]);
+
+export const useCommunityBoard = (): Loaded<CommunityBoard | null> =>
+  useRead(() => communitiesData().board(), []);
+
+export const useEventCheckIn = (visitId: string | undefined): Loaded<EventCheckIn | null> =>
+  useRead(() => (visitId ? communitiesData().eventCheckIn(visitId) : none()), [visitId]);
+
+export const useOrganiser = (communityId: string | undefined): Loaded<OrganiserView | null> =>
+  useRead(() => (communityId ? communitiesData().organiser(communityId) : none()), [communityId]);
+
+export const useJoinRequests = (eventId: string | undefined): Loaded<JoinRequest[] | null> =>
+  useRead(() => (eventId ? communitiesData().joinRequests(eventId) : none()), [eventId]);
+
+export const useEventRequests = (cafeId: string | undefined): Loaded<EventRequest[] | null> =>
+  useRead(() => (cafeId ? communitiesData().requests(cafeId) : none()), [cafeId]);
+
+export const useEventRequest = (eventId: string | undefined): Loaded<EventRequest | null> =>
+  useRead(() => (eventId ? communitiesData().request(eventId) : none()), [eventId]);
