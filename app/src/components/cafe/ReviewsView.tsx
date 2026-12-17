@@ -60,7 +60,10 @@ export function ReviewsView({
   const gutter = screenGutter(width);
   const { cafe, spread, parts, reviews, access } = data;
   const ranked = isRanked(cafe) && cafe.rating !== null;
-  const most = Math.max(1, ...spread);
+  const total = Math.max(
+    1,
+    spread.reduce((a, b) => a + b, 0),
+  );
   const hasOwn = reviews.some((r) => r.mine);
   const button = writeButton(access, hasOwn);
   const count = `${cafe.reviews} ${cafe.reviews === 1 ? 'review' : 'reviews'}`;
@@ -109,7 +112,7 @@ export function ReviewsView({
                       {String(5 - i)}
                     </Text>
                     <View style={styles.bar}>
-                      <View style={[styles.barFill, { width: `${(n / most) * 100}%` }]} />
+                      <View style={[styles.barFill, { width: `${(n / total) * 100}%` }]} />
                     </View>
                     <Text variant="label" color="textMuted" tabular style={styles.barCount}>
                       {String(n)}

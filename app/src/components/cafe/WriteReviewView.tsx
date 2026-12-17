@@ -202,6 +202,7 @@ export function WriteReviewView({ draft, onClose, onPost, posting, error }: Writ
                   disabled={!tags.includes(tag) && tags.length >= REVIEW_MAX_TAGS}
                   onPress={() => toggleTag(tag)}
                   compact
+                  outlined
                 />
               ))}
             </View>

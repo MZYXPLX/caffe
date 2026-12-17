@@ -14,6 +14,7 @@ const CANVAS = join(APP, '..', 'design', 'canvas');
 const SOURCES = [
   { name: 'blockTop', file: 'BlockTop.dc.html', svg: '<svg width="390" height="220"' },
   { name: 'sheetMap', file: 'SheetMap.dc.html', svg: '<svg width="390" height="576"' },
+  { name: 'miniMap', file: 'ExploreList.dc.html', svg: '<svg width="350" height="140"' },
 ];
 
 const attrs = (tag) => {
