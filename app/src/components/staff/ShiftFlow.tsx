@@ -17,7 +17,12 @@ import { haptics } from '../../lib/haptics';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { pkMobileError } from '../../lib/phone';
 import type { StaffPreview } from '../../lib/preview';
-import { checkedInNotice, type EventScanView } from '../../lib/staffEvents';
+import {
+  answeredNotice,
+  checkedInNotice,
+  type EventRequest as Request,
+  type EventScanView,
+} from '../../lib/staffEvents';
 import {
   addFailed,
   connectionProblem,
@@ -47,6 +52,7 @@ import {
 import { useCounterBack } from '../counter/useCounterBack';
 import { AddCustomer, type AddCustomerOutcome } from './AddCustomer';
 import { CustomerAdded, type CustomerAddedProps } from './CustomerAdded';
+import { EventRequest, type AnswerOutcome, type EventAnswer } from './EventRequest';
 import { EventScan } from './EventScan';
 import { PunchesAdded, type UndoOutcome } from './PunchesAdded';
 import { Scanner, type ScannerNotice } from './Scanner';
@@ -60,14 +66,15 @@ type View =
   | { name: 'checking' }
   | { name: 'result'; payload: string; scan: ScanOk; redeemed?: RedeemOutcome }
   | { name: 'event'; payload: string; scan: ScanOk; event: EventScanView }
+  | { name: 'request'; request: Request }
   | { name: 'problem'; problem: Problem; retry?: () => void }
   | { name: 'added'; visit: LastVisit; repeat?: boolean; confirm?: boolean; undo?: UndoOutcome }
   | { name: 'addCustomer'; phone?: string; error?: string }
   | { name: 'customer'; result: CustomerAddedProps['result'] };
 
 /** Where the flow opens: on the scanner, or where a board of the preview page puts it. */
-function firstView({ scan, last, show, add, send }: StaffPreview): View {
-  if (scan || send || show === 'undo') return { name: 'checking' };
+function firstView({ scan, last, show, add, send, request }: StaffPreview): View {
+  if (scan || send || request || show === 'undo') return { name: 'checking' };
   if (last && show) return { name: 'added', visit: last, confirm: show === 'confirm' };
   if (add) return { name: 'addCustomer', phone: add, error: pkMobileError(add) };
   return { name: 'scanner' };
@@ -124,6 +131,71 @@ export function ShiftFlow({
   }, []);
 
   const moved = (at: number) => !open.current || turn.current !== at;
+
+  // Event requests waiting at this café, for an owner on shift (17.1). A barista sees none.
+  const owner = shift.role === 'owner';
+  const [requests, setRequests] = useState<Request[]>([]);
+  const onScanner = view.name === 'scanner';
+  useEffect(() => {
+    if (!owner || !onScanner) return;
+    let active = true;
+    void communitiesData()
+      .requests(cafeId)
+      .then((list) => {
+        if (active) setRequests((list ?? []).filter((r) => r.answered === null));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [owner, onScanner, cafeId]);
+
+  /** Opens one request, as it stands now. */
+  async function openRequest(eventId: string) {
+    onActivity();
+    turn.current += 1;
+    const at = turn.current;
+    setView({ name: 'checking' });
+    const request = await communitiesData()
+      .request(eventId)
+      .catch(() => null);
+    if (moved(at)) return;
+    if (request) setView({ name: 'request', request });
+    else toScanner();
+  }
+
+  /** Answers it as the owner on shift. Back on the scanner, unless the screen has more to say. */
+  async function answer(request: Request, given: EventAnswer): Promise<AnswerOutcome | undefined> {
+    const at = turn.current;
+    const result = await communitiesData()
+      .answerEvent(request.eventId, given, shift.staffId)
+      .catch(() => ({ ok: false as const, reason: 'network' }));
+    if (moved(at)) return undefined;
+    if (result.ok && !result.already) {
+      haptics.success();
+      toScanner({ text: answeredNotice(given.accept, request.community.name), tone: 'text' });
+      return undefined;
+    }
+    haptics.warning();
+    if (result.ok && result.already) {
+      // The first answer counts: say whose it was.
+      const now = await communitiesData()
+        .request(request.eventId)
+        .catch(() => null);
+      return {
+        already: now?.answered ?? { ...result.already, accepted: now !== null },
+      };
+    }
+    const reason = result.ok ? '' : result.reason;
+    return {
+      message:
+        reason === 'lapsed'
+          ? 'This request lapsed: 48 hours went by, or the event was about to start.'
+          : reason === 'not_owner'
+            ? 'Only an owner of this café can answer event requests.'
+            : 'Could not send the answer. Check the connection and try again.',
+    };
+  }
 
   // Android Back from any screen but the scanner goes back to the scanner.
   useCounterBack(view.name === 'scanner' ? null : () => toScanner());
@@ -349,9 +421,20 @@ export function ShiftFlow({
   }
 
   /** A board of the preview page goes the way a barista would: the same calls, no faked answer. */
-  async function play({ scan, then, drinks = 1, last, show, add: phone, send }: StaffPreview) {
+  async function play({
+    scan,
+    then,
+    drinks = 1,
+    last,
+    show,
+    add: phone,
+    send,
+    request,
+  }: StaffPreview) {
     if (last) onLastVisit(last);
-    if (last && show === 'undo') {
+    if (request) {
+      await openRequest(request);
+    } else if (last && show === 'undo') {
       const refused = await undo(last);
       if (refused) setView({ name: 'added', visit: last, undo: refused });
     } else if (phone && send) {
@@ -422,6 +505,16 @@ export function ShiftFlow({
           onDone={() => toScanner()}
         />
       );
+    case 'request':
+      return (
+        <EventRequest
+          {...screen}
+          request={view.request}
+          brandName={cafeName}
+          onAnswer={(given) => answer(view.request, given)}
+          onClose={() => toScanner()}
+        />
+      );
     case 'problem':
       return (
         <ScanProblem
@@ -469,6 +562,11 @@ export function ShiftFlow({
             if (lastVisit) setView({ name: 'added', visit: lastVisit });
           }}
           onSimulate={source.simulatedCodes ? () => setView({ name: 'simulate' }) : undefined}
+          requests={requests.map((r) => ({
+            eventId: r.eventId,
+            communityName: r.community.name,
+          }))}
+          onOpenRequest={owner ? (eventId) => void openRequest(eventId) : undefined}
         />
       );
   }

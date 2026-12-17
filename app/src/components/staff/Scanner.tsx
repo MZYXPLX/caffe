@@ -4,6 +4,7 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { usePathname } from 'expo-router';
 import {
+  CalendarPlus,
   CameraOff,
   Check,
   Flashlight,
@@ -57,6 +58,9 @@ export type ScannerProps = StaffScreen & {
   onEndShift: () => void;
   /** Opens the codes to scan without a camera. On the simulated world only. */
   onSimulate?: () => void;
+  /** Event requests waiting for this café, shown to an owner on shift only (17.1). */
+  requests?: { eventId: string; communityName: string }[];
+  onOpenRequest?: (eventId: string) => void;
 };
 
 export function Scanner({
@@ -72,7 +76,10 @@ export function Scanner({
   onOpenUndo,
   onEndShift,
   onSimulate,
+  requests = [],
+  onOpenRequest,
 }: ScannerProps) {
+  const [request] = requests;
   // The preview page, in dev and staging, opens over the counter: no camera runs behind it.
   const showing = usePathname() === COUNTER_PATH;
   const insets = useSafeAreaInsets();
@@ -121,6 +128,19 @@ export function Scanner({
                 {notice.text}
               </Body>
             </FadeIn>
+          ) : null}
+          {request && onOpenRequest ? (
+            <Button
+              testID="scanner-request"
+              variant="secondary"
+              icon={CalendarPlus}
+              label={
+                requests.length === 1
+                  ? `Event request: ${request.communityName}`
+                  : `${requests.length} event requests`
+              }
+              onPress={() => onOpenRequest(request.eventId)}
+            />
           ) : null}
           <Button
             testID="scanner-add"

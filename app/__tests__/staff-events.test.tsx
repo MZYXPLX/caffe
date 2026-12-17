@@ -4,14 +4,15 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
 import CounterScreen from '../src/app/counter';
-import { MARGIN_NOTES_EVENT } from '../src/data/invented';
-import { BOARD_SECTIONS, currentWorld, flushWorld } from '../src/data/sim';
+import { BOOK_SWAP_EVENT, MARGIN_NOTES_EVENT, STAFF } from '../src/data/invented';
+import { BOARD_SECTIONS, currentWorld, flushWorld, playAsCounter } from '../src/data/sim';
 import { forgetWorldForTests } from '../src/data/sim/store';
 import type { EventScanView } from '../src/data/types';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider } from '../src/lib/auth';
 import { CounterProvider } from '../src/lib/counterMode';
 import {
+  answerByLine,
   checkedInNotice,
   eventAddLabel,
   eventCustomerLine,
@@ -19,6 +20,7 @@ import {
   eventNote,
   eventPunches,
   eventSummary,
+  requestWhen,
 } from '../src/lib/staffEvents';
 import { parseRecord, type CardState } from '../src/lib/staffVisits';
 import { openBoard, punchesOf } from '../testing/world';
@@ -162,7 +164,7 @@ describe('event scan words', () => {
 describe('the counter during an event', () => {
   it('has a board for each scan', () => {
     const section = BOARD_SECTIONS.find((s) => s.title === 'Staff events')!;
-    expect(section.boards.map((b) => b.number)).toEqual(['17.2', '17.3', '17.4']);
+    expect(section.boards.map((b) => b.number)).toEqual(['17.1', '17.1', '17.2', '17.3', '17.4']);
   });
 
   it('checks someone going in, with the double punch, in one tap after the scan (17.2)', async () => {
@@ -173,7 +175,7 @@ describe('the counter during an event', () => {
     await press('event-add');
     expect(await screen.findByText('2 punches added for Ayesha Rana')).toBeOnTheScreen();
     expect(attended('ayesha')).toHaveLength(1);
-    expect(punchesOf(live(), 'ayesha', 'juniper')).toBe(before + 2);
+    expect(punchesOf(live(), 'ayesha', 'juniper')).toBe((before ?? 0) + 2);
   });
 
   it('checks someone in without a drink, back on the scanner (17.2)', async () => {
@@ -206,5 +208,82 @@ describe('the counter during an event', () => {
     await press('event-add');
     expect(await screen.findByText('1 punch added for Hira Javed')).toBeOnTheScreen();
     expect(attended('hira')).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('event requests on the counter phone (17.1)', () => {
+  const bookSwap = () => live().communities.events.find((e) => e.id === BOOK_SWAP_EVENT)!;
+
+  async function openRequestBoard(label = '17.1 Event request') {
+    mockParams = (await openBoard(label)).params!;
+    await render(<App />);
+    await screen.findByTestId('event-request');
+  }
+
+  /** Juniper's counter phone, with this person on shift. */
+  async function onShiftAtJuniper(name: string, pin: string) {
+    await playAsCounter('juniper');
+    await render(<App />);
+    await fireEvent.press(await screen.findByText(name));
+    for (const digit of pin) await press(`pin-pad-${digit}`);
+    await screen.findByTestId('scanner');
+  }
+
+  it('words the time and the deadline', () => {
+    const start = new Date(2026, 9, 29, 21, 0).toISOString();
+    const end = new Date(2026, 9, 29, 23, 0).toISOString();
+    expect(requestWhen(start, end)).toBe('Thu 29 Oct · 9 to 11 pm');
+    expect(answerByLine(new Date(2026, 9, 24, 18, 0).toISOString())).toBe(
+      'Answer by Sat 24 Oct, 6 pm, or the request lapses.',
+    );
+  });
+
+  it('shows the request to an owner on shift, never to a barista', async () => {
+    await onShiftAtJuniper('Nadia Karim', '9999');
+    expect(await screen.findByTestId('scanner-request')).toHaveTextContent(
+      'Event request: Margin Notes',
+    );
+    await press('scanner-request');
+    expect(await screen.findByTestId('event-request')).toBeOnTheScreen();
+    expect(screen.getByText('Book swap evening')).toBeOnTheScreen();
+  });
+
+  it('shows no request to a barista', async () => {
+    const barista = STAFF.find((s) => s.cafeId === 'juniper' && s.role === 'barista')!;
+    await onShiftAtJuniper(barista.name, barista.pin!);
+    expect(screen.queryByTestId('scanner-request')).toBeNull();
+  });
+
+  it('accepts with the perk the café picks, and goes back to the scanner', async () => {
+    await openRequestBoard();
+    await press('request-perk-none');
+    await press('request-perk-double_punch');
+    await press('request-accept');
+    expect(await screen.findByTestId('scanner-notice')).toHaveTextContent(
+      'Event accepted. Margin Notes has been told.',
+    );
+    expect(bookSwap()).toMatchObject({ status: 'confirmed', perk: 'double_punch' });
+  });
+
+  it('asks for a reason before it declines', async () => {
+    await openRequestBoard();
+    await press('request-decline');
+    expect(screen.getByTestId('request-decline-send')).toBeDisabled();
+    await fireEvent.press(screen.getByText('We are fully booked then'));
+    await press('request-decline-send');
+    expect(await screen.findByTestId('scanner-notice')).toHaveTextContent(
+      'Event declined. Margin Notes has been told.',
+    );
+    expect(bookSwap()).toMatchObject({
+      status: 'declined',
+      declineReason: 'We are fully booked then',
+    });
+  });
+
+  it('says who answered first, with no buttons to answer again', async () => {
+    await openRequestBoard('17.1 Event request, already answered');
+    expect(screen.getByTestId('request-answered')).toHaveTextContent(/Nadia Karim accepted this/);
+    expect(screen.queryByTestId('request-accept')).toBeNull();
   });
 });
