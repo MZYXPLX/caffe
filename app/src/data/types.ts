@@ -284,6 +284,8 @@ export type CheckInVisit = {
   xp: {
     /** XP the same visit added to the season. */
     added: number;
+    /** Drinks that earned XP: fewer than the punches past 3 drinks a day at a café. */
+    drinksCounted?: number;
     /** The season's XP after the visit. */
     seasonTotal: number;
     /** The place above and how much XP it is ahead; null at the top or hidden from boards. */

@@ -2,7 +2,15 @@
 // one; a full card turns into a reward and the rest go on a new card; XP counts up apart, in cyan.
 import { Check } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   cancelAnimation,
   interpolate,
@@ -18,11 +26,13 @@ import { clock } from '../../lib/dates';
 import { haptics } from '../../lib/haptics';
 import { easing, fadeTo, springTo, timeTo } from '../../lib/motion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
-import { borderWidth, colors, duration, moments, radii, space } from '../../theme';
+import { borderWidth, colors, duration, moments, radii, space, typeScale } from '../../theme';
 import { FormScreen } from '../FormScreen';
+import { BlockTop } from '../map/BlockTop';
 import {
   Body,
   Button,
+  CafeIcon,
   CountUp,
   Heading,
   Icon,
@@ -38,6 +48,18 @@ const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 /** The headline: "2 punches added at Grove Coffee". */
 export function successHeadline(visit: CheckInVisit): string {
   return `${visit.punches} ${punchWord(visit.punches)} added at ${visit.cafe.name}`;
+}
+
+/**
+ * When the daily XP limit held some drinks back: "XP counts 3 drinks a day here, so 2 of your 5
+ * drinks added XP. Every drink still punched your card." Null when every drink counted.
+ */
+export function xpLimitLine(drinks: number, counted: number | undefined): string | null {
+  if (counted === undefined || counted >= drinks) return null;
+  const tail = 'Every drink still punched your card.';
+  if (counted === 0)
+    return `You have had 3 drinks here today, so this visit added no drink XP. ${tail}`;
+  return `XP counts 3 drinks a day at each café, so ${counted} of your ${drinks} drinks added XP. ${tail}`;
 }
 
 /** "910 XP this season · 10 XP behind #46 on the leaderboard". */
@@ -154,6 +176,15 @@ export function SuccessView({
           )
         }
       >
+        <BlockTop />
+        <CafeIcon
+          cafe={visit.cafe}
+          tone="pink"
+          focused
+          rewardReady={land.rewards > 0}
+          width={112}
+          style={styles.icon}
+        />
         <View style={styles.page}>
           <View style={styles.status}>
             <View style={styles.tick}>
@@ -321,12 +352,19 @@ function XpEarned({
   const before = seasonTotal - added;
   const [counted, setCounted] = useState(false);
   const total = counted ? seasonTotal : before;
+  const limit = xpLimitLine(visit.punches, visit.xp.drinksCounted);
+  // On the web the counting number is an input, which does not size to its text.
+  const { fontScale } = useWindowDimensions();
+  const width =
+    Platform.OS === 'web'
+      ? { width: Math.ceil(xpAdded(added).length * typeScale.body.fontSize * 0.62 * fontScale) }
+      : undefined;
   return (
     <View
       style={styles.xp}
       testID="success-xp"
       accessible
-      accessibilityLabel={`Plus ${added} XP. ${seasonLine(seasonTotal, ahead)}`}
+      accessibilityLabel={`Plus ${added} XP. ${seasonLine(seasonTotal, ahead)}${limit ? ` ${limit}` : ''}`}
     >
       <CountUp
         from={0}
@@ -336,11 +374,17 @@ function XpEarned({
         format={xpAdded}
         onDone={() => setCounted(true)}
         color="cyan"
+        style={width}
         testID="success-xp-added"
       />
       <Text variant="label" color="textMuted" tabular style={styles.season}>
         {seasonLine(total, ahead)}
       </Text>
+      {limit ? (
+        <Text variant="label" color="textMuted" style={styles.limit} testID="success-xp-limit">
+          {limit}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -350,9 +394,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bg,
   },
+  icon: {
+    position: 'absolute',
+    top: 24,
+    right: 32,
+  },
   page: {
-    // The canvas starts the tick 48 under the status bar; FormScreen already leaves 8.
-    marginTop: space[10],
+    // The board starts the tick 92 from the top, beside the café at the top right.
+    marginTop: 84,
     gap: space[5],
   },
   status: {
@@ -422,6 +471,9 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     flexGrow: 1,
     flexBasis: 160,
+  },
+  limit: {
+    flexBasis: '100%',
   },
   actions: {
     gap: space[2],

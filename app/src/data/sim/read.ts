@@ -419,6 +419,9 @@ export function checkInVisitOf(world: World, visit: SimVisit, now: number): Chec
   const added = world.loyalty.xp
     .filter((row) => row.visitId === visit.id && row.source !== 'undo')
     .reduce((sum, row) => sum + row.delta, 0);
+  const drinkXp = world.loyalty.xp
+    .filter((row) => row.visitId === visit.id && row.source === 'visit')
+    .reduce((sum, row) => sum + row.delta, 0);
   const standing = standingOf(world.loyalty, visit.userId, cafe.city, now);
   const hidden = world.auth.accounts.find((a) => a.id === visit.userId)?.hiddenFromBoards ?? false;
   return {
@@ -430,6 +433,7 @@ export function checkInVisitOf(world: World, visit: SimVisit, now: number): Chec
     rewardItem: brand.rewardItem,
     xp: {
       added,
+      drinksCounted: drinkXp / XP_PER_DRINK,
       seasonTotal: standing?.xp ?? added,
       ahead: hidden ? null : (standing?.ahead ?? null),
     },

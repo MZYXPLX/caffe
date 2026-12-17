@@ -6,7 +6,8 @@ import { AccessibilityInfo, AppState } from 'react-native';
 
 import CheckInScreen from '../src/app/check-in';
 import { dataSource } from '../src/data';
-import { currentWorld } from '../src/data/sim';
+import { currentWorld, setCounter } from '../src/data/sim';
+import { xpLimitLine } from '../src/components/checkIn/SuccessView';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
 import { getAppEnv } from '../src/lib/appEnv';
 import {
@@ -411,6 +412,28 @@ describe('7b: success', () => {
     expect(screen.getByText('Reward ready', hidden)).toBeTruthy();
     expect(screen.getByText('1 punch on your new Grove card', hidden)).toBeTruthy();
     expect(xpAdded()).toBe('+30 XP');
+  });
+
+  it('says when the daily XP limit held drinks back, while every drink punched', async () => {
+    mockParams = (await openBoard(BOARDS.punch)).params ?? {};
+    await setCounter({ scanDrinks: 5 });
+    await render(<CheckInScreen />);
+    await pass(0);
+    await pass(COUNTER_DELAY_MS);
+    await pass(landingMs(2));
+    await pass(500);
+    expect(screen.getByText('5 punches added at Grove Coffee', hidden)).toBeTruthy();
+    expect(xpAdded()).toBe('+30 XP');
+    expect(screen.getByTestId('success-xp-limit', hidden).props.children).toBe(
+      'XP counts 3 drinks a day at each café, so 3 of your 5 drinks added XP. Every drink still punched your card.',
+    );
+  });
+
+  it('shows no limit line when every drink earned XP', async () => {
+    await scanned('newCard');
+    await pass(landingMs(2) + 1000);
+    expect(screen.queryByTestId('success-xp-limit', hidden)).toBeNull();
+    expect(xpLimitLine(2, 0)).toMatch(/added no drink XP/);
   });
 
   it('shows how close the reward is when the card is not full', async () => {
