@@ -3,8 +3,9 @@
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Coffee } from 'lucide-react-native';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FormScreen } from '../../components/FormScreen';
+import { FORM_TOP, FormScreen } from '../../components/FormScreen';
 import { InviteArt } from '../../components/InviteArt';
 import { LegalLine } from '../../components/LegalLine';
 import { Body, Button, Heading, Icon, Text } from '../../components/ui';
@@ -15,6 +16,7 @@ export default function SignInLandingScreen() {
   const router = useRouter();
   const { invite } = useLocalSearchParams<{ invite?: string }>();
   const invited = useCounterInvite(invite);
+  const insets = useSafeAreaInsets();
 
   if (invited.status === 'loading') {
     return (
@@ -46,13 +48,14 @@ export default function SignInLandingScreen() {
       }
     >
       <View>
+        {/* The street starts at the top of the screen; the brand line sits over it (6.1). */}
+        <InviteArt cafe={cafe} fromTop={insets.top + FORM_TOP} />
         <View style={styles.brand}>
           <Icon icon={Coffee} />
           <Text variant="section" accessibilityRole="text">
             Commotion
           </Text>
         </View>
-        <InviteArt cafe={cafe} />
         <View style={styles.copy}>
           <Heading>{`${cafe.name} gave you a punch card`}</Heading>
           <Body color="textMuted">
@@ -73,6 +76,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   brand: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     minHeight: tapTarget.regular,
     flexDirection: 'row',
     alignItems: 'center',
