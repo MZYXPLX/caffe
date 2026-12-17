@@ -8,6 +8,7 @@ import type { Topic } from './source';
 import type {
   CommunitiesTab,
   CommunityBoard,
+  CommunityMark,
   CommunityPage,
   CommunitySettings,
   EventCheckIn,
@@ -50,6 +51,10 @@ export const useReportTarget = (
   id: string | undefined,
 ): Loaded<ReportTarget | null> =>
   useRead(() => (id ? communitiesData().reportTarget(kind, id) : none()), [kind, id]);
+
+/** The community an invite link opens, before or after signing in (6.8). */
+export const useInvite = (code: string | undefined): Loaded<CommunityMark | null> =>
+  useRead(() => (code ? communitiesData().invite(code) : none()), [code]);
 
 export const useCommunityBoard = (): Loaded<CommunityBoard | null> =>
   useRead(() => communitiesData().board(), []);
