@@ -107,7 +107,7 @@ function Locked({
       if (!active) return;
       if (result.ok) {
         renameCafe(result.cafeName);
-        setList({ status: 'ready', staff: result.staff });
+        setList({ status: 'ready', staff: result.staff, look: result.look });
         const member = result.staff.find((s) => s.id === opening.staffId);
         if (member && asked === 0) setStep({ name: 'pin', member, tryPin: opening.pin });
         if (opening.notice && asked === 0) setNotice(opening.notice);
@@ -172,6 +172,7 @@ function Locked({
   }
   return (
     <NameList
+      cafeId={config.cafeId}
       cafeName={cafeName}
       list={list}
       notice={shifts.notice}
