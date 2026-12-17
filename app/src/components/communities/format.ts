@@ -1,0 +1,121 @@
+// How the community screens write events (CLAUDE.md "Formats"), and how an event page's state
+// becomes the shared event button (board 3.7, 12.7).
+import type { EventCard, EventPage } from '../../data';
+import { clock, dayMonth, daysBetween, longDay } from '../../lib/dates';
+import type { EventButtonState as ButtonLook } from '../ui/EventButton';
+
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** "9 to 11 pm", or "11 am to 1 pm" across noon. */
+export function timeRange(start: Date, end: Date): string {
+  const from = clock(start);
+  const to = clock(end);
+  const sameHalf = from.slice(-2) === to.slice(-2);
+  return `${sameHalf ? from.slice(0, -3) : from} to ${to}`;
+}
+
+/** "Tonight 9 pm", "Tomorrow 7 pm", "Tue 7 pm" this week, "Sat 31 Oct" later. */
+export function shortWhen(start: Date, now: Date): string {
+  const days = daysBetween(now, start);
+  if (days === 0) return `${start.getHours() >= 17 ? 'Tonight' : 'Today'} ${clock(start)}`;
+  if (days === 1) return `Tomorrow ${clock(start)}`;
+  if (days > 1 && days < 7) return `${SHORT_DAYS[start.getDay()]} ${clock(start)}`;
+  return `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+}
+
+/** "Next: tonight, 9 pm", "Next: Sat 31 Oct" (12.1). */
+export function nextLine(start: Date, now: Date): string {
+  const days = daysBetween(now, start);
+  if (days === 0) return `Next: ${start.getHours() >= 17 ? 'tonight' : 'today'}, ${clock(start)}`;
+  if (days === 1) return `Next: tomorrow, ${clock(start)}`;
+  return `Next: ${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+}
+
+/** "Thu 29 Oct · 9 to 11 pm" on cards; "Thursday 29 Oct · 9 to 11 pm" on the event page. */
+export function whenLine(event: Pick<EventCard, 'startsAt' | 'endsAt'>, long = false): string {
+  const start = new Date(event.startsAt);
+  const day = long ? longDay(start) : `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+  return `${day} · ${timeRange(start, new Date(event.endsAt))}`;
+}
+
+/** What the "This week" row says on its right (12.1), and in which colour. */
+export function weekStatus(event: EventCard): { text: string; caution: boolean } {
+  switch (event.mine.status) {
+    case 'waitlist':
+      return { text: 'Waitlist', caution: true };
+    case 'pending':
+      return { text: 'Requested', caution: true };
+    case 'going':
+      return { text: `${event.going} of ${event.capacity}`, caution: false };
+    default:
+      return { text: `${event.going} going`, caution: false };
+  }
+}
+
+/** "14 of 20 going · open to all", and the other lines of 12.6, 12.7, 12.12 and 12.13. */
+export function placesLine(page: EventPage): string {
+  if (page.phase === 'over')
+    return `${page.attended} ${page.attended === 1 ? 'person' : 'people'} came`;
+  if (page.phase === 'now') {
+    return `${page.going} going · ${page.placesLeft > 0 ? 'walk-ins welcome' : 'full'}`;
+  }
+  const who =
+    page.audience === 'women'
+      ? 'women-only, approval needed'
+      : page.audience === 'adults'
+        ? '18+, approval needed'
+        : page.placesLeft > 0
+          ? 'open to all'
+          : 'waitlist open';
+  return `${page.going} of ${page.capacity} going · ${who}`;
+}
+
+/** "Zara or Omar"; "Zara, Omar or Sana". */
+export function orList(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? 'The organisers';
+  return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+}
+
+/** The shared button's look for an event page, or null when the page draws its own line. */
+export function buttonLook(page: EventPage): ButtonLook | null {
+  if (page.cancelled || page.phase === 'cancelled') {
+    return {
+      kind: 'cancelled',
+      by: page.cancelled?.by ?? 'The organisers',
+      date: dayMonth(new Date(page.cancelled?.at ?? page.startsAt)),
+    };
+  }
+  if (page.phase === 'over') {
+    return {
+      kind: 'over',
+      attended: page.myAttendance !== null,
+      xp: page.myAttendance?.xp,
+    };
+  }
+  if (page.phase === 'now') {
+    if (page.checkedIn) return null;
+    if (page.mine.status === 'going') return { kind: 'now', until: clock(new Date(page.endsAt)) };
+    return null;
+  }
+  const b = page.button;
+  if (!b) return null;
+  switch (b.kind) {
+    case 'going':
+      return { kind: 'open' };
+    case 'youAreGoing':
+      return { kind: 'going' };
+    case 'joinWaitlist':
+      return { kind: 'full', capacity: page.capacity };
+    case 'onWaitlist':
+      return { kind: 'waitlisted', position: b.position };
+    case 'request':
+      return {
+        kind: 'approval',
+        note: `This event is ${page.audience === 'adults' ? '18+' : 'women-only'}, so the organisers approve each request before you are added.`,
+      };
+    case 'requestSent':
+      return { kind: 'requested', organisers: orList(page.organisers) };
+    case 'cancelled':
+      return { kind: 'cancelled', by: 'The organisers', date: dayMonth(new Date(page.startsAt)) };
+  }
+}

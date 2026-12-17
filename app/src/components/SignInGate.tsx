@@ -3,16 +3,24 @@ import { useCallback, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../lib/auth';
+import type { SignInWhy } from '../lib/signIn';
 import { colors, space } from '../theme';
 import { Body, Button, Card, Heading } from './ui';
 
 // D45: the app opens without sign-in. Anything that needs an account asks at the first action
 // that needs it, then comes back to where the person was.
 
-/** The sign-in route, carrying where to go after signing in. */
-export function signInHref(next?: string): Href {
+/**
+ * The sign-in route (6.9), carrying where to go after signing in and, optionally, why it was
+ * asked: its title names what was tapped, such as "Sign in to join".
+ */
+export function signInHref(next?: string, why?: SignInWhy): Href {
   const target = next && next.startsWith('/') && !next.startsWith('/sign-in') ? next : undefined;
-  return (target ? `/sign-in?next=${encodeURIComponent(target)}` : '/sign-in') as Href;
+  const query = [
+    target ? `next=${encodeURIComponent(target)}` : '',
+    why ? `why=${why}` : '',
+  ].filter(Boolean);
+  return (query.length ? `/sign-in?${query.join('&')}` : '/sign-in') as Href;
 }
 
 /**
@@ -22,14 +30,14 @@ export function signInHref(next?: string): Href {
  *   const requireSignIn = useRequireSignIn();
  *   onPress={() => { if (requireSignIn()) checkIn(); }}
  */
-export function useRequireSignIn(): (next?: string) => boolean {
+export function useRequireSignIn(): (next?: string, why?: SignInWhy) => boolean {
   const { status } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   return useCallback(
-    (next?: string) => {
+    (next?: string, why?: SignInWhy) => {
       if (status === 'signedIn') return true;
-      router.push(signInHref(next ?? pathname));
+      router.push(signInHref(next ?? pathname, why));
       return false;
     },
     [status, router, pathname],

@@ -1,5 +1,242 @@
-// Boards of page 12 (Communities and events). None yet: the worker who builds these pages adds them here, one section per
-// page, each board labelled by its number on the sheet (design/BOARDS.md).
-import type { BoardSection } from './kit';
+// Boards of page 12 (Communities and events), each labelled by its number on the sheet
+// (design/BOARDS.md). The world starts on Tuesday at 5 pm with Ayesha a member of Margin Notes and
+// going to its October read at Juniper tonight, 9 to 11 pm.
+import {
+  AYESHA,
+  MARGIN_NOTES,
+  MARGIN_NOTES_EVENT,
+  TUESDAY_BOARDS_EVENT,
+  WOMENS_READING_EVENT,
+} from '../../invented';
+import { setLocation, setTimeOfDay } from '../actions';
+import { loadWorld, updateWorld } from '../store';
+import type { CommunitiesPart, SimRsvp } from '../types';
+import { board, fresh, minutes, none, SPOT, type BoardRoute, type BoardSection } from './kit';
 
-export const COMMUNITIES_SECTIONS: BoardSection[] = [];
+const JUNIPER = 'juniper';
+const ME = AYESHA.id;
+
+/** Changes the communities part of the loaded world. */
+async function change(edit: (part: CommunitiesPart) => Partial<CommunitiesPart>) {
+  await loadWorld();
+  updateWorld(({ communities }) => ({ communities: { ...communities, ...edit(communities) } }));
+}
+
+const mine = (r: SimRsvp, eventId: string) => r.eventId === eventId && r.userId === ME;
+
+/** Ayesha is not in Margin Notes, and Kamran has her place tonight, so it still has 14 going. */
+const notInMarginNotes = () =>
+  change((p) => ({
+    memberships: p.memberships.filter((m) => !(m.userId === ME && m.communityId === MARGIN_NOTES)),
+    rsvps: p.rsvps.map((r) => (mine(r, MARGIN_NOTES_EVENT) ? { ...r, userId: 'p:kamran' } : r)),
+  }));
+
+/** Ayesha has not said whether to show her name, so 12.14 asks. */
+const noNameAnswer = () =>
+  change((p) => {
+    const nameAnswer = { ...p.nameAnswer };
+    delete nameAnswer[ME];
+    return { nameAnswer };
+  });
+
+const tab = (): BoardRoute => ({ pathname: '/communities', params: { at: fresh() }, tab: true });
+const community = (params: Record<string, string> = {}): BoardRoute => ({
+  pathname: '/communities/[id]',
+  params: { id: MARGIN_NOTES, ...params, at: fresh() },
+  tab: true,
+});
+const event = (id = MARGIN_NOTES_EVENT, params: Record<string, string> = {}): BoardRoute => ({
+  pathname: '/communities/event/[id]',
+  params: { id, ...params, at: fresh() },
+  tab: true,
+});
+const settings = (params: Record<string, string> = {}): BoardRoute => ({
+  pathname: '/communities/[id]/settings',
+  params: { id: MARGIN_NOTES, ...params, at: fresh() },
+  tab: true,
+});
+
+/** Tonight's event is on: Ayesha at Juniper at 9:10 pm. */
+async function onNow(near = true) {
+  await setLocation(near ? { kind: 'cafe', cafeId: JUNIPER } : SPOT);
+  await setTimeOfDay(minutes(21, 10));
+}
+
+/** Tonight's event is over: 11:30 pm. With `scanned`, Ayesha was scanned in at 9:20 too. */
+async function over(scanned: boolean) {
+  await setTimeOfDay(minutes(23, 30));
+  // 14 others were scanned in, as board 12.13 has it (15 with Ayesha).
+  await change((p) => ({
+    events: p.events.map((e) =>
+      e.id === MARGIN_NOTES_EVENT ? { ...e, others: { ...e.others, checkedIn: 14 } } : e,
+    ),
+  }));
+  if (!scanned) return;
+  await change((p) => {
+    const event = p.events.find((e) => e.id === MARGIN_NOTES_EVENT)!;
+    const at = new Date(new Date(event.startsAt).getTime() + 20 * 60_000).toISOString();
+    return {
+      attendance: [
+        ...p.attendance,
+        {
+          eventId: MARGIN_NOTES_EVENT,
+          userId: ME,
+          visitId: 'v-board-12-13',
+          walkIn: false,
+          xp: 30,
+          noXp: null,
+          at,
+        },
+      ],
+    };
+  });
+}
+
+export const COMMUNITIES_SECTIONS: BoardSection[] = [
+  {
+    title: 'Communities',
+    note: 'Tuesday at 5 pm. Ayesha is in Margin Notes, Night Shift Runners and Open Verse, and going to the October read at Juniper tonight.',
+    boards: [
+      board('12.1 Communities tab', none, tab),
+      board(
+        '12.2 Communities tab: nothing joined',
+        () =>
+          change((p) => ({
+            memberships: p.memberships.filter((m) => m.userId !== ME),
+            rsvps: p.rsvps.filter((r) => r.userId !== ME),
+          })),
+        tab,
+      ),
+      board('12.3 Community page', notInMarginNotes, () => community()),
+      board('12.4 Community page: joined', none, () => community()),
+      board(
+        '12.5 Community page: from an invite',
+        async () => {
+          await notInMarginNotes();
+          await change((p) => ({
+            memberships: [
+              ...p.memberships,
+              {
+                communityId: MARGIN_NOTES,
+                userId: ME,
+                kind: 'member',
+                since: new Date(p.startedAt).toISOString(),
+                alerts: { events: true, announcements: true },
+              },
+            ],
+            welcome: { ...p.welcome, [ME]: [...(p.welcome[ME] ?? []), MARGIN_NOTES] },
+          }));
+        },
+        () => community(),
+      ),
+      board(
+        '12.8 Community page: following',
+        async () => {
+          await notInMarginNotes();
+          await change((p) => ({
+            memberships: [
+              ...p.memberships,
+              {
+                communityId: MARGIN_NOTES,
+                userId: ME,
+                kind: 'follower',
+                since: new Date(p.startedAt).toISOString(),
+                alerts: { events: true, announcements: false },
+              },
+            ],
+          }));
+        },
+        () => community(),
+      ),
+      board('12.9 Your settings for one community', none, () => settings()),
+      board('12.10 Leave: are you sure', none, () => settings({ leave: '1' })),
+      board('12.11 Report a community or event', none, () => ({
+        pathname: '/communities/report',
+        params: { kind: 'community', id: MARGIN_NOTES, at: fresh() },
+        tab: true,
+      })),
+    ],
+  },
+  {
+    title: 'Events',
+    note: 'The October read at Juniper, tonight 9 to 11 pm, and the button in each of its states.',
+    boards: [
+      board('12.6 Event page', notInMarginNotes, () => event()),
+      board('12.7 Event button: you are going', none, () => event()),
+      board(
+        '12.7 Event button: join waitlist',
+        () => change((p) => ({ rsvps: p.rsvps.filter((r) => !mine(r, TUESDAY_BOARDS_EVENT)) })),
+        () => event(TUESDAY_BOARDS_EVENT),
+      ),
+      board('12.7 Event button: on the waitlist', none, () => event(TUESDAY_BOARDS_EVENT)),
+      board('12.7 Event button: request to join', none, () => event(WOMENS_READING_EVENT)),
+      board(
+        '12.7 Event button: request sent',
+        () =>
+          change((p) => ({
+            rsvps: [
+              ...p.rsvps,
+              {
+                eventId: WOMENS_READING_EVENT,
+                userId: ME,
+                status: 'pending',
+                joinedAt: new Date(p.startedAt).toISOString(),
+                queuedAt: null,
+                changedAt: new Date(p.startedAt).toISOString(),
+              },
+            ],
+          })),
+        () => event(WOMENS_READING_EVENT),
+      ),
+      board(
+        '12.7 Event button: event cancelled',
+        () =>
+          change((p) => ({
+            events: p.events.map((e) =>
+              e.id === MARGIN_NOTES_EVENT
+                ? {
+                    ...e,
+                    status: 'cancelled' as const,
+                    cancelledAt: new Date(p.startedAt).toISOString(),
+                    cancelledBy: 'p:zara',
+                    cancelReason: 'Juniper is closed for a private booking.',
+                  }
+                : e,
+            ),
+          })),
+        () => event(),
+      ),
+      board(
+        '12.12 Event page: on now',
+        () => onNow(),
+        () => event(),
+      ),
+      board(
+        '12.12 Event page: on now, away from the café',
+        () => onNow(false),
+        () => event(),
+      ),
+      board(
+        '12.12 Event page: on now, walk in',
+        async () => {
+          await notInMarginNotes();
+          await onNow();
+        },
+        () => event(),
+      ),
+      board(
+        '12.13 Event page: over',
+        () => over(true),
+        () => event(),
+      ),
+      board(
+        '12.13 Event page: over, not scanned',
+        () => over(false),
+        () => event(),
+      ),
+      board('12.14 Show your name?', noNameAnswer, () =>
+        event(MARGIN_NOTES_EVENT, { ask: 'going' }),
+      ),
+    ],
+  },
+];

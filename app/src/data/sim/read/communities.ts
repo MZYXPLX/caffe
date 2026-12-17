@@ -37,6 +37,7 @@ import {
   eventOf,
   eventScanOf,
   eventState,
+  inviteOf,
   goingCount,
   inScanWindow,
   isLocked,
@@ -112,6 +113,7 @@ export function eventCardOf(world: World, event: SimCommunityEvent, now: number)
     capacity: event.capacity,
     placesLeft: placesLeft(part, event),
     audience: event.audience,
+    perk: event.perk,
     phase: phaseOf(event, now),
     mine: myRsvp(part, event, userOf(world), now),
   };
@@ -351,7 +353,6 @@ export function eventPageOf(view: View, eventId: string): EventPage | null {
   return {
     ...card,
     description: event.description,
-    perk: event.perk,
     cafeDetails: cafe,
     walkMinutes: position ? walkMinutesTo(position, cafe) : null,
     near: isHere(position, cafe),
@@ -371,6 +372,13 @@ export function eventPageOf(view: View, eventId: string): EventPage | null {
     missed: over && !mineScan && card.mine.status === 'going',
     next: next ? eventCardOf(world, next, now) : null,
     organiser: userId !== null && isOrganiser(part, event.communityId, userId),
+    organisers: part.roles
+      .filter((r) => r.communityId === event.communityId)
+      .map((r) => personName(world, r.userId).split(' ')[0]!),
+    cancelled:
+      event.status === 'cancelled' && event.cancelledAt
+        ? { by: personName(world, event.cancelledBy ?? event.proposedBy), at: event.cancelledAt }
+        : null,
     signedIn: userId !== null,
   };
 }
@@ -398,15 +406,26 @@ export function communitySettingsOf(view: View, communityId: string): CommunityS
   };
 }
 
+/** The community an invite code opens; null for an unknown code. */
+export function inviteMarkOf(world: World, code: string): CommunityMark | null {
+  const invite = inviteOf(world.communities, code);
+  const community = invite && communityOf(world.communities, invite.communityId);
+  return community ? markOf(community) : null;
+}
+
 export function reportTargetOf(
   world: World,
   kind: 'community' | 'event',
   id: string,
 ): ReportTarget | null {
   const part = world.communities;
-  const found = kind === 'community' ? communityOf(part, id) : eventOf(part, id);
-  if (!found) return null;
-  return { kind, id, name: 'name' in found ? found.name : found.title };
+  if (kind === 'community') {
+    const community = communityOf(part, id);
+    return community ? { kind, id, name: community.name, community: community.name } : null;
+  }
+  const event = eventOf(part, id);
+  const community = event && communityOf(part, event.communityId);
+  return event && community ? { kind, id, name: event.title, community: community.name } : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -549,7 +568,6 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
           state: eventState(e, now),
           pending: part.rsvps.filter((r) => r.eventId === e.id && r.status === 'pending').length,
           waitlist: waitlistOf(part, e.id).length,
-          perk: e.perk,
           change:
             e.change && changeCafe
               ? {

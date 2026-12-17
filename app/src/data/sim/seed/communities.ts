@@ -57,6 +57,7 @@ export function eventFrom(plan: EventPlan, start: number): SimCommunityEvent {
     perk: plan.perk ?? 'none',
     change: null,
     cancelledAt: null,
+    cancelledBy: null,
     cancelReason: null,
     others: { going: plan.going, checkedIn: plan.attended ?? 0, walkIns: 0 },
   };

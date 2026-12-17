@@ -3,7 +3,7 @@
 // of two cafés, whose reward expires in 5 days; Grove Coffee at 4 of 6, its history as board 8b
 // lists it; Oakline at 3 of 10; and Ferrow, started at the counter with nothing since. Hira was
 // added at the Grove counter a moment ago. Every café, person and number is invented.
-import { ferrow, groveCoffee, lantern, lanternModelTown, oakline } from './cafes';
+import { ferrow, groveCoffee, juniper, lantern, lanternModelTown, oakline } from './cafes';
 import { CITY_CAFES } from './explore';
 
 /** A café brand's card: one café, or a chain whose cafés share it (D48). */
@@ -133,6 +133,31 @@ export const STAFF: readonly StaffMember[] = [
   ...CITY_CAFES.filter((cafe) => !NAMED_STAFF.some((s) => s.cafeId === cafe.id)).map((cafe, i) =>
     barista(`${cafe.id}-barista`, cafe.id, MORE_NAMES[i % MORE_NAMES.length]!, '8888'),
   ),
+  // Owners of the cafés that host community events, who answer event requests (14.3, 17.1).
+  {
+    id: 'nadia',
+    cafeId: juniper.id,
+    role: 'owner',
+    name: 'Nadia Karim',
+    userId: null,
+    pin: '9999',
+  },
+  {
+    id: 'tariq',
+    cafeId: lantern.id,
+    role: 'owner',
+    name: 'Tariq Mehmood',
+    userId: null,
+    pin: '9898',
+  },
+  {
+    id: 'rehan',
+    cafeId: oakline.id,
+    role: 'owner',
+    name: 'Rehan Qadir',
+    userId: null,
+    pin: '9797',
+  },
 ];
 
 /** The simulated barista, who scans at a café while a customer is played: the first one there. */

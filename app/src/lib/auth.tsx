@@ -347,3 +347,8 @@ export function useAuth(): AuthContextValue {
   if (!value) throw new Error('useAuth must be used inside <AuthProvider>');
   return value;
 }
+
+/** Like useAuth, but null outside <AuthProvider>: for screens that also render on their own. */
+export function useAuthIfAny(): AuthContextValue | null {
+  return useContext(AuthContext);
+}

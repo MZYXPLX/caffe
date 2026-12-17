@@ -68,6 +68,8 @@ export function homeOf(view: View): Home | null {
         cafe: asCafe(closest),
         distanceMetres: Math.round(distanceMetres(position, closest)),
         card: there ? punchCardAt(closest, there.brand, there.card, there.ready.length) : null,
+        place: { lat: closest.lat, lon: closest.lon },
+        walkMinutes: walkTo(closest.id),
       };
     }
   }
