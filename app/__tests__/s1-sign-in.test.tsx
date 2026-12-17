@@ -222,13 +222,13 @@ describe('1c code', () => {
     expect(screen.getByText('+92 300 0000001').props.children).toBe('+92\u00a0300\u00a00000001');
   });
 
-  it('from an invite, signing in opens the new card', async () => {
+  it('from an invite, signing in asks the name, carrying the invite to the new card', async () => {
     mockParams = { phone: TEST_PHONE, sentAt: sentAgo(1), invite: HIRA_INVITE };
     await withAuth(<SignInCodeScreen />);
     await fireEvent.changeText(screen.getByTestId('code-input'), '123456');
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
     expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: '/sign-in/welcome',
+      pathname: '/sign-in/name',
       params: { invite: HIRA_INVITE },
     });
   });
@@ -292,7 +292,8 @@ describe('preview page', () => {
   const labels = [
     '6.1 Landing from the WhatsApp link',
     '6.2 Phone number, from the invite',
-    '6.9 Phone number, on its own',
+    '6.9 Phone number, from Check in on the map',
+    '6.10 Your name, then the card',
     '6.3 Phone number, asked too soon',
     '6.4 Code, counting down',
     '6.5 Code, countdown over',

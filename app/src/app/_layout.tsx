@@ -7,6 +7,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { WithPreviewBar } from '../components/PreviewBar';
+import { NameGate } from '../components/NameGate';
 import { SimBanner } from '../components/SimBanner';
 import { TextScalePreviewContext } from '../components/ui/textScale';
 import { UpdateNotice } from '../components/UpdateNotice';
@@ -77,6 +78,8 @@ export default function RootLayout() {
           </GestureHandlerRootView>
           {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}
           <CounterGate />
+          {/* After the navigator: a name left unanswered is asked again at the start (6.10). */}
+          <NameGate />
         </CounterProvider>
       </AuthProvider>
     </TextScalePreviewContext.Provider>
