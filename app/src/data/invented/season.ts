@@ -31,18 +31,15 @@ export type ChallengeTemplate = {
   beforeMinutes?: number;
 };
 
-/**
- * Every season's challenges, in the city. The world has partner cafés in four neighbourhoods, so
- * the neighbourhoods challenge asks for four.
- */
+/** Every season's challenges, in the city (boards 7.1, 11.3 and 11.4). */
 export const CHALLENGES: readonly ChallengeTemplate[] = [
   {
     id: 'neighbourhoods',
     kind: 'neighbourhoods',
-    title: 'Visit cafés in 4 neighbourhoods this month',
-    shortTitle: 'Visit cafés in 4 neighbourhoods',
+    title: 'Visit cafés in 5 neighbourhoods this month',
+    shortTitle: 'Visit cafés in 5 neighbourhoods',
     xp: 150,
-    goal: 4,
+    goal: 5,
     unit: 'neighbourhoods',
     unitOne: 'neighbourhood',
   },
@@ -229,11 +226,15 @@ export const JOINED_DAY: Record<string, number> = { ayesha: 3 };
 
 /**
  * Visits before the world began that count toward this season's challenges: their punches and XP
- * are already in Ayesha's cards and her 890. [person, café, day of the month, hour, minute].
+ * are already in Ayesha's cards and her 890. [person, café, day of the month, hour, minute]; a
+ * day of 0 or less is in the month before (-20 is 10 Nov when the season is December).
  */
 export const SEASON_VISITS: readonly [string, string, number, number, number][] = [
+  // Kiln House first in November, so December's visit is a third neighbourhood but not a new café:
+  // 3 of 5 neighbourhoods and 1 of 3 new cafés, as boards 7.1 and 11.3 draw it.
+  ['ayesha', 'kiln-house', -20, 17, 0],
   ['ayesha', 'grove-coffee', 2, 8, 10],
-  ['ayesha', 'larkspur', 3, 11, 0],
+  ['ayesha', 'kiln-house', 3, 11, 0],
   ['ayesha', 'grove-coffee', 5, 8, 25],
   ['ayesha', 'grove-coffee', 9, 7, 55],
   ['ayesha', 'grove-coffee', 14, 8, 5],

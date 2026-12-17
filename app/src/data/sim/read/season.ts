@@ -9,6 +9,7 @@ import {
   type ChallengeTemplate,
 } from '../../invented';
 import type {
+  MapCafe,
   BoardPlace,
   ChallengeDetail,
   ChallengeStep,
@@ -128,13 +129,20 @@ function stepsFor(
     `${cafeName(cafeId)?.shortName ?? 'A café'} · ${time ? clock(new Date(at)) : dayMonth(new Date(at))}`;
   if (template.kind === 'neighbourhoods') {
     const city = season.slice(0, season.indexOf(':'));
-    const areas = [...new Set(CITY_CAFES.filter((c) => c.city === city).map((c) => c.area))];
+    // The neighbourhoods not visited yet, nearest first (by their nearest café), as many as the
+    // goal still needs.
+    const nearest = new Map<string, number>();
+    for (const c of CITY_CAFES) {
+      if (c.city !== city) continue;
+      const walk = c.walkMinutes ?? Number.MAX_SAFE_INTEGER;
+      nearest.set(c.area, Math.min(nearest.get(c.area) ?? walk, walk));
+    }
     const done = steps.map((s) => ({ label: s.key, earned: where(s.cafeId, s.at) }));
-    const left = areas
+    const left = [...nearest.keys()]
       .filter((a) => !steps.some((s) => s.key === a))
-      .sort()
+      .sort((a, b) => nearest.get(a)! - nearest.get(b)! || a.localeCompare(b))
       .map((label) => ({ label, earned: null }));
-    return [...done, ...left].slice(0, Math.max(template.goal, done.length + left.length));
+    return [...done, ...left].slice(0, Math.max(template.goal, done.length));
   }
   const done = steps.map((s) =>
     template.kind === 'newCafes'
@@ -159,18 +167,23 @@ export function challengeDetailOf(view: View, id: string): ChallengeDetail | nul
   const season = seasonKey(CITY, now);
   const challenge = challengeOf(world.loyalty, userId, season, template);
   const ids = new Set(countingCafeIds(world.loyalty, userId, season, template));
+  const steps = stepsFor(world.loyalty, userId, season, template);
+  // For neighbourhoods, the cafés of the neighbourhoods listed as not yet.
+  const next =
+    template.kind === 'neighbourhoods'
+      ? new Set(steps.filter((s) => s.earned === null).map((s) => s.label))
+      : null;
+  // Nearest first: the walk from where the customer is, or from the board's spot without one.
+  const walkOf = (c: MapCafe) =>
+    c.walkMinutes ?? cafeName(c.id)?.walkMinutes ?? Number.MAX_SAFE_INTEGER;
   const cafes: CountingCafe[] = cityOf(view)
-    .cafes.filter((c) => ids.has(c.id))
-    .sort((a, b) =>
-      a.walkMinutes !== null && b.walkMinutes !== null
-        ? a.walkMinutes - b.walkMinutes
-        : (a.rank?.inCity ?? 999) - (b.rank?.inCity ?? 999),
-    )
+    .cafes.filter((c) => ids.has(c.id) && (next === null || next.has(c.area)))
+    .sort((a, b) => walkOf(a) - walkOf(b) || (a.rank?.inCity ?? 999) - (b.rank?.inCity ?? 999))
     .slice(0, 3)
     .map((cafe) => ({ cafe, walkMinutes: cafe.walkMinutes, onMap: ON_MAP.has(cafe.id) }));
   return {
     challenge,
-    steps: stepsFor(world.loyalty, userId, season, template),
+    steps,
     cafes: challenge.completedAt ? [] : cafes,
   };
 }

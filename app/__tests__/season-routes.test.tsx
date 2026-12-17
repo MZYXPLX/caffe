@@ -52,7 +52,7 @@ describe('the Leaderboard tab', () => {
     expect(screen.getByText('December season')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('tab', { name: 'Challenges' }));
     await settle();
-    await fireEvent.press(screen.getByText('Visit cafés in 4 neighbourhoods this month'));
+    await fireEvent.press(screen.getByText('Visit cafés in 5 neighbourhoods this month'));
     await settle();
     expect(view.getPathname()).toBe('/leaderboard/challenge/neighbourhoods');
     expect(screen.getByText('+150 XP · ends 31 Dec')).toBeOnTheScreen();

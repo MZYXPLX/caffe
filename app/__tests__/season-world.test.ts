@@ -142,16 +142,19 @@ describe('11.3 challenges', () => {
     const list = seasonChallengesOf(view())!;
     expect(list.xpEarned).toBe(80);
     expect(list.challenges.map((c) => [c.id, c.done, c.goal, c.completedAt !== null])).toEqual([
-      ['neighbourhoods', 3, 4, false],
-      ['three-cafes', 2, 3, false],
+      ['neighbourhoods', 3, 5, false],
+      ['three-cafes', 1, 3, false],
       ['early-bird', 4, 4, true],
     ]);
   });
 
   it('pays a challenge once, in the visit that completes it', () => {
-    const third = record(seeded.loyalty, JUNIPER, 1, START);
+    // Ferrow is Ayesha's first new café this month: Juniper is the second, Saltbox the third.
+    const second = record(seeded.loyalty, JUNIPER, 1, START);
+    expect((second.result.xp as Record<string, number>).challenge).toBeUndefined();
+    const third = record(second.loyalty, SALTBOX, 1, later(2));
     expect(third.result).toMatchObject({ xp: { challenge: 100 } });
-    const fourth = record(third.loyalty, SALTBOX, 1, later(2));
+    const fourth = record(third.loyalty, TIDEWATER, 1, later(4));
     expect(fourth.result).toMatchObject({ xp: { drinks: 10, first_visit: 40 } });
     expect((fourth.result.xp as Record<string, number>).challenge).toBeUndefined();
     const paid = fourth.loyalty.xp.filter((r) => r.source === 'challenge');
@@ -159,22 +162,23 @@ describe('11.3 challenges', () => {
   });
 
   it('takes the XP back when the visit that completed it is undone, and pays again later', () => {
-    const third = record(seeded.loyalty, JUNIPER, 1, START);
+    const second = record(seeded.loyalty, JUNIPER, 1, START);
+    const third = record(second.loyalty, SALTBOX, 1, later(2));
     const undone = staffUndoVisit(
       third.loyalty,
       people,
-      JUNIPER,
+      SALTBOX,
       third.result.visit_id as string,
-      later(1),
+      later(3),
     );
     expect(undone.result).toMatchObject({ status: 'undone', xp_removed: 150 });
     expect(seasonChallengesOf(view(withLoyalty(undone.loyalty)))!.xpEarned).toBe(80);
-    const again = record(undone.loyalty, SALTBOX, 1, later(2));
+    const again = record(undone.loyalty, SALTBOX, 1, later(4));
     expect(again.result).toMatchObject({ xp: { challenge: 100 } });
   });
 
   it('closes an unfinished challenge with its season: the next starts from zero', () => {
-    // Ayesha reaches her fourth neighbourhood on 2 January: December stays at 3 of 4, unpaid.
+    // Ayesha reaches her fourth neighbourhood on 2 January: December stays at 3 of 5, unpaid.
     const january = record(seeded.loyalty, TIDEWATER, 1, jan(2));
     const inJanuary = seasonChallengesOf(view(withLoyalty(january.loyalty), jan(2)))!;
     expect(inJanuary.challenges.find((c) => c.id === 'neighbourhoods')).toMatchObject({ done: 1 });
@@ -188,16 +192,13 @@ describe('11.4 one challenge', () => {
     const detail = challengeDetailOf(view(), 'neighbourhoods')!;
     expect(detail.steps).toEqual([
       { label: 'Gulberg III', earned: 'Grove · 2 Dec' },
-      { label: 'Gulberg II', earned: 'Larkspur · 3 Dec' },
+      { label: 'Garden Town', earned: 'Kiln House · 3 Dec' },
       { label: 'Model Town', earned: 'Ferrow · 9 Dec' },
-      { label: 'DHA Phase 5', earned: null },
+      // The two nearest neighbourhoods not visited yet.
+      { label: 'Cantt', earned: null },
+      { label: 'Johar Town', earned: null },
     ]);
-    // No café nearby counts: the nearest in the other neighbourhood.
-    expect(detail.cafes.map((c) => c.cafe.area)).toEqual([
-      'DHA Phase 5',
-      'DHA Phase 5',
-      'DHA Phase 5',
-    ]);
+    expect(detail.cafes.map((c) => c.cafe.name)).toEqual(['Owlet', 'Bramblegate', 'Cinderwick']);
   });
 
   it('lists no cafés for a challenge that is complete', () => {

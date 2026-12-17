@@ -125,10 +125,10 @@ describe('7.1 Home, a returning customer', () => {
     await renderHome();
     expect(screen.getByText('+150 XP')).toHaveStyle({ color: colors.cyan });
     expect(styleOf(screen.getByTestId('challenge-progress'))).toMatchObject({
-      width: '75%',
+      width: '60%',
       backgroundColor: colors.cyan,
     });
-    expect(screen.getByText('3 of 4 neighbourhoods')).toBeOnTheScreen();
+    expect(screen.getByText('3 of 5 neighbourhoods')).toBeOnTheScreen();
     expect(screen.getByText('Ends 31 Oct')).toBeOnTheScreen();
     expect(header('October leaderboard')).toBeOnTheScreen();
     expect(screen.getByText('#47')).toHaveStyle({ color: colors.cyan });
