@@ -48,6 +48,7 @@ export default function CounterScreen() {
         key={shifts.shift.token}
         source={source}
         shift={shifts.shift}
+        cafeId={config.cafeId}
         cafeName={config.cafeName}
         lastVisit={shifts.lastVisit}
         onLastVisit={shifts.setLastVisit}
