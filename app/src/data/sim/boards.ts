@@ -201,6 +201,18 @@ function ayeshaCode(world: World, at: number): string {
   return passPayload(phone, windowOf(at));
 }
 
+/** Hira Javed's review of Grove, the one boards 8.12 and 8.13 report. */
+const HIRA_REVIEW = 'rv-grove-coffee-3';
+
+const reviews = (): BoardRoute => ({
+  pathname: '/explore/reviews/grove-coffee',
+  params: { at: fresh() },
+  tab: true,
+});
+
+/** A visit to Grove a week ago, so Ayesha may review it. */
+const groveVisit = () => visitAgo(7 * 24 * 60, 1);
+
 /** A scan of Ayesha by Bilal some minutes ago: the code, and the visit as his phone keeps it. */
 function visitAgo(minutesAgo: number, drinks: number): Promise<{ scan: string; last: LastVisit }> {
   return actOnWorld((world) => {
@@ -475,6 +487,22 @@ export const BOARD_SECTIONS: BoardSection[] = [
         },
         () => explore('selected'),
       ),
+    ],
+  },
+  {
+    title: 'Café reviews',
+    note: 'Ayesha last checked in at Grove 52 days ago, so its reviews open locked; the boards that write or edit give her a Grove visit a week ago. Reports and hiding are for her only; the score never changes.',
+    boards: [
+      board('8.10 All reviews, locked', none, () => reviews()),
+      board('8.10 All reviews, after a visit', groveVisit, () => reviews()),
+      board('8.11 Write a review', groveVisit, () => ({
+        pathname: '/write-review/grove-coffee',
+      })),
+      board('8.12 Report a review', none, () => ({ pathname: `/report-review/${HIRA_REVIEW}` })),
+      board('8.13 Report sent', none, () => ({
+        pathname: `/report-review/${HIRA_REVIEW}`,
+        params: { sent: '1' },
+      })),
     ],
   },
   {

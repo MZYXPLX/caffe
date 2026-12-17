@@ -43,13 +43,20 @@ export function hoursStatus(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number
  * "Open until 6 pm", "Closing at 6 pm, in 25 min", or "Closed now · opens 7:30 am", with
  * "tomorrow" once today's hours are over.
  */
-export function hoursLine(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): string {
+export function hoursLine(
+  cafe: Pick<MapCafe, 'opens' | 'closes'> & { walkMinutes?: number | null },
+  now: number,
+): string {
   const closes = timeOfDay(cafe.closes % DAY || DAY);
   switch (hoursStatus(cafe, now)) {
     case 'open':
       return `Open until ${closes}`;
-    case 'closingSoon':
-      return `Closing at ${closes}, in ${minutesToClose(cafe, now)} min`;
+    case 'closingSoon': {
+      // Board 8.2: when the walk is longer than the time left, say so.
+      const left = minutesToClose(cafe, now) ?? 0;
+      const late = cafe.walkMinutes != null && cafe.walkMinutes > left;
+      return `Closing at ${closes}, in ${left} min${late ? ', you may not make it' : ''}`;
+    }
     case 'closed':
       return `Closed now · opens ${timeOfDay(cafe.opens)}${now >= cafe.opens ? ' tomorrow' : ''}`;
   }
