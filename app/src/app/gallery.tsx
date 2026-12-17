@@ -39,12 +39,12 @@ import {
   CheckInCodes,
   CommunityMarks,
   Cups,
-  Huts,
   Navigation,
   PunchRows,
   SheetDemo,
   Steppers,
 } from '../components/gallery/ComponentSections';
+import { CafeIconBuildings, CafeIconStatuses } from '../components/gallery/CafeIconSections';
 import { Section, StateLabel } from '../components/gallery/shared';
 import { Borders, Radii, Spacing } from '../components/gallery/TokenSections';
 import { getAppEnv } from '../lib/appEnv';
@@ -122,7 +122,8 @@ function Gallery() {
         <SheetDemo />
         <PunchRows />
         <Cups />
-        <Huts />
+        <CafeIconStatuses />
+        <CafeIconBuildings />
         <CommunityMarks />
         <CheckInCodes />
         <Steppers />

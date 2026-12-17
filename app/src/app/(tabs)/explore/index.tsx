@@ -12,6 +12,7 @@ import { ErrorLine } from '../../../components/ErrorLine';
 import { ExploreTop } from '../../../components/explore/ExploreTop';
 import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
 import { useExploreState, type Selection } from '../../../components/explore/selection';
+import { cafeLook } from '../../../lib/cafeIcon';
 import { ScrollMap, type MapRow, type ScrollMapHandle } from '../../../components/map/ScrollMap';
 import { Button, Text } from '../../../components/ui';
 import {
@@ -385,6 +386,7 @@ function rowFor(data: Explore, cafe: MapCafe, filters: Filters, today: Date): Ma
     id: cafe.id,
     label: labelText(cafe, { now, focus: false, when }),
     focusLabel: labelText(cafe, { now, focus: true, when }),
+    look: cafeLook(cafe),
     tone: hutTone(cafe),
     closed: !isOpen(cafe, now),
     rewardReady: rewardReady(cafe),

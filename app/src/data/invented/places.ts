@@ -1,6 +1,8 @@
 // Where the invented customer stands, and how invented cafés are placed around them. The
 // coordinates are real places in Lahore with no real café meant.
+import type { CafeLook } from '../../lib/cafeIcon';
 import type { MapCafe, Place } from '../types';
+import { lookOf } from './looks';
 
 /** Where the invented customer stands, in Gulberg III. */
 export const POSITION: Place = { lat: 31.5102, lon: 74.3456 };
@@ -27,7 +29,14 @@ type Facts = Omit<MapCafe, keyof Place | 'id' | 'name' | 'shortName' | 'area' | 
 /** Stars and reviews. The rank comes from them, by the ranking rule (see invented/explore). */
 export const rated = (rating: number, reviews: number) => ({ rating, reviews });
 
-export type CafeName = { id: string; name: string; shortName: string; area: string; city: string };
+export type CafeName = {
+  id: string;
+  name: string;
+  shortName: string;
+  area: string;
+  city: string;
+  look?: CafeLook;
+};
 
 /** A café so many metres from the customer, with its facts; ranked later, with the city. */
 export function place(
@@ -48,13 +57,10 @@ export function place(
 }
 
 /** A café that appears only here, named after itself. */
-export const made = (name: string, area: string): CafeName => ({
-  id: name.toLowerCase().replace(/ /g, '-'),
-  name,
-  shortName: name,
-  area,
-  city: 'Lahore',
-});
+export const made = (name: string, area: string): CafeName => {
+  const id = name.toLowerCase().replace(/ /g, '-');
+  return { id, name, shortName: name, area, city: 'Lahore', look: lookOf(id) };
+};
 
 /**
  * A café on the Explore map: in the direction so many metres east and north of where the customer

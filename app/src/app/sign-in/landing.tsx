@@ -52,7 +52,7 @@ export default function SignInLandingScreen() {
             Commotion
           </Text>
         </View>
-        <InviteArt cafeName={cafe.name} />
+        <InviteArt cafe={cafe} />
         <View style={styles.copy}>
           <Heading>{`${cafe.name} gave you a punch card`}</Heading>
           <Body color="textMuted">

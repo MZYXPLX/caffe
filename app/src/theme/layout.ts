@@ -193,12 +193,6 @@ export const timerBar = {
   radius: 3,
 } as const;
 
-/** Glass hut: drawn at 96 wide by default, height 118/112 of the width (canvas Hut). */
-export const hut = {
-  defaultWidth: 96,
-  aspect: 118 / 112,
-} as const;
-
 /**
  * Lora headlines (34) and café names (30) stop growing at 150% of their size. A single word cannot wrap at a word
  * boundary, so at 200% a long word in a 34px headline is wider than a 360 screen and would
@@ -227,7 +221,7 @@ export const home = {
 
 /** The Explore map (canvas 3a to 3e, "Map scene" and "How the map behaves"). */
 export const explore = {
-  /** Every hut on the scroll-up map is this wide, whatever its row (map guide, D57). */
+  /** Every café icon on the scroll-up map is this wide, whatever its row (D57). */
   hut: 96,
   /** Labels stop growing at this, so the map stays a map. */
   maxLabelScale: 1.5,

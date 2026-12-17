@@ -23,7 +23,7 @@ import {
 } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { Hut } from '../map/Hut';
+import { CafeIcon } from '../ui/CafeIcon';
 import { Arrive, Button, Heading, PunchCups, RewardLine, Text } from '../ui';
 import { ActionBar, BackToWallet, RewardRow } from './parts';
 
@@ -63,7 +63,12 @@ export function CardDetail({
 
         <View style={styles.title}>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Hut name={brand.name} tone="pink" width={TITLE_HUT} rewardReady={rewards.length > 0} />
+            <CafeIcon
+              cafe={brand.cafes[0] ?? brand}
+              tone="pink"
+              width={TITLE_HUT}
+              rewardReady={rewards.length > 0}
+            />
           </View>
           <View style={styles.titleWords}>
             <Heading level="cafeName">{`${brand.name} card`}</Heading>

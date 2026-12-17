@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import type { PunchCard } from '../../data';
 import { daysBetween } from '../../lib/dates';
 import { home, screenGutter, space } from '../../theme';
-import { Hut } from '../map/Hut';
+import { CafeIcon } from '../ui/CafeIcon';
 import { Heading, Label, MiniPunchRow, spokenCount } from '../ui';
 import { useTextScalePreview } from '../ui/textScale';
 import { CardLink, HomeSection } from './shared';
@@ -85,7 +85,7 @@ function CardTile({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Hut name={cafe.name} tone="pink" width={home.cardTileHut} rewardReady={punches >= slots} />
+        <CafeIcon cafe={cafe} tone="pink" width={home.cardTileHut} rewardReady={punches >= slots} />
       </View>
       <View style={styles.name}>
         <Heading level="section" accessibilityRole="none">

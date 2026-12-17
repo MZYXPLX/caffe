@@ -1,8 +1,9 @@
 // Invented cafés from the design canvas. Never add a real Lahore business.
 import type { Cafe } from '../types';
+import { lookOf } from './looks';
 
 function cafe(id: string, name: string, shortName: string, area: string): Cafe {
-  return { id, name, shortName, area, city: 'Lahore' };
+  return { id, name, shortName, area, city: 'Lahore', look: lookOf(id) };
 }
 
 export const groveCoffee = cafe('grove-coffee', 'Grove Coffee', 'Grove', 'Gulberg III');

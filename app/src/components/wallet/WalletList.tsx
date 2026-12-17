@@ -8,7 +8,7 @@ import type { Loaded, Wallet, WalletCard } from '../../data';
 import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
 import { borderWidth, colors, home, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { Hut } from '../map/Hut';
+import { CafeIcon } from '../ui/CafeIcon';
 import {
   Arrive,
   Body,
@@ -124,7 +124,12 @@ function CardRow({ card, now, onPress }: { card: WalletCard; now: Date; onPress:
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Hut name={brand.name} tone="pink" width={home.cardTileHut} rewardReady={ready} />
+        <CafeIcon
+          cafe={brand.cafes[0] ?? brand}
+          tone="pink"
+          width={home.cardTileHut}
+          rewardReady={ready}
+        />
       </View>
       <View style={styles.name}>
         <Heading level="section" accessibilityRole="none">

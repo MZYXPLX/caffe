@@ -7,8 +7,8 @@
 // Two rules keep it smooth and safe on a phone. The pan's config is made once: Gesture Handler
 // sends a new config to the phone and rebuilds its UI-thread handler whenever the object changes,
 // and the map re-renders as the café in focus changes, in the middle of a drag. And the rows are
-// memoised, with each hut's Skia canvas in its own memoised layer, so a focus change redraws no
-// hut.
+// memoised, with each café's Skia canvas in its own memoised layer, so a focus change redraws no
+// café. Each café's drawing is recorded once and reused (map/CafeIconSkia).
 import { ArrowDown } from 'lucide-react-native';
 import {
   forwardRef,
@@ -54,9 +54,8 @@ import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, radii, space, type ColorToken } from '../../theme';
 import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
-import { HutCanvasLoader } from './HutCanvasLoader';
-import { hutLook } from './hutLook';
-import { hutPlace } from './hutView';
+import { cafeIconHeight, ICON_VIEW, type CafeLook } from '../../lib/cafeIcon';
+import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
 
 /** A community's event floating over its host café (Events on). */
 export type MapMark = {
@@ -74,10 +73,12 @@ export type MapRow = {
   label: string;
   /** Filled, in focus: the name only (or "Name · Closed"). */
   focusLabel: string;
+  /** The café's building and paint (D65). */
+  look: CafeLook;
   tone: Tone;
   closed: boolean;
   rewardReady: boolean;
-  /** A pink hut that also counts for a challenge: a cyan diamond on its label. */
+  /** A pink café that also counts for a challenge: a cyan diamond on its label. */
   diamond: boolean;
   /** "Grove Coffee, your card, 4 min walk, open until 6 pm". */
   spoken: string;
@@ -537,7 +538,13 @@ const Row = memo(function Row({
           />
         </Svg>
       </Animated.View>
-      <HutLayer x={x} tone={row.tone} closed={row.closed} rewardReady={row.rewardReady} />
+      <CafeLayer
+        x={x}
+        look={row.look}
+        tone={row.tone}
+        closed={row.closed}
+        rewardReady={row.rewardReady}
+      />
 
       <Label row={row} x={x} width={width} filled={false} style={outOfFocus} />
       <Label row={row} x={x} width={width} filled style={inFocus} />
@@ -574,29 +581,51 @@ const Row = memo(function Row({
   );
 });
 
+/** Where a café `width` px wide stands on a ground point: its box in the row. */
+function cafePlace(at: { x: number; y: number }, width: number) {
+  const scale = width / ICON_VIEW.width;
+  return {
+    left: at.x - (ICON_VIEW.ground.x - ICON_VIEW.x) * scale,
+    top: at.y - ICON_VIEW.ground.y * scale,
+    width,
+    height: cafeIconHeight(width),
+  };
+}
+
 /**
- * The hut's Skia canvas, in its own memoised layer: drawn when the café's look or column
- * changes, never as the map moves or the café in focus changes.
+ * The café's Skia canvas, in its own memoised layer: drawn when the café's look or column
+ * changes, never as the map moves or the café in focus changes. The ring in focus is the row's
+ * own animated layer, so it is left out here.
  */
-const HutLayer = memo(function HutLayer({
+const CafeLayer = memo(function CafeLayer({
   x,
+  look,
   tone,
   closed,
   rewardReady,
 }: {
   x: number;
+  look: CafeLook;
   tone: Tone;
   closed: boolean;
   rewardReady: boolean;
 }) {
-  const hut = hutPlace({ x, y: GROUND }, explore.hut);
-  const look = useMemo(() => hutLook({ tone, closed, rewardReady }), [tone, closed, rewardReady]);
+  const place = cafePlace({ x, y: GROUND }, explore.hut);
   return (
     <View
       pointerEvents="none"
-      style={[styles.hut, { left: hut.left, top: hut.top, width: hut.width, height: hut.height }]}
+      style={[
+        styles.hut,
+        { left: place.left, top: place.top, width: place.width, height: place.height },
+      ]}
     >
-      <HutCanvasLoader look={look} width={hut.width} height={hut.height} />
+      <CafeIconCanvasLoader
+        look={look}
+        tone={tone}
+        closed={closed}
+        rewardReady={rewardReady}
+        width={place.width}
+      />
     </View>
   );
 });

@@ -1,4 +1,4 @@
-// The picture on the SMS landing screen (canvas 1a): the café's hut on a piece of the night map.
+// The picture on the SMS landing screen (canvas 1a): the café's icon on a piece of the night map.
 // The café floats over the still ground. Decorative: the headline under it says the same thing.
 import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -15,8 +15,9 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { useReduceMotion } from '../lib/useReduceMotion';
 import { colors, radii, screenGutter } from '../theme';
-import { Hut } from './map/Hut';
+import type { Cafe } from '../data/types';
 import { Text } from './ui';
+import { CafeIcon } from './ui/CafeIcon';
 
 // The canvas draws the scene 390 wide and 290 tall.
 const WIDTH = 390;
@@ -86,7 +87,8 @@ function useFloat() {
   return useAnimatedStyle(() => ({ transform: [{ translateY: floatLift(phase.value) }] }));
 }
 
-export function InviteArt({ cafeName }: { cafeName: string }) {
+export function InviteArt({ cafe }: { cafe: Pick<Cafe, 'id' | 'name' | 'look'> }) {
+  const cafeName = cafe.name;
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
   const float = useFloat();
@@ -126,7 +128,7 @@ export function InviteArt({ cafeName }: { cafeName: string }) {
           </View>
         </View>
         <View style={styles.hut}>
-          <Hut name={cafeName} tone="pink" selected width={144} />
+          <CafeIcon cafe={cafe} tone="pink" focused width={144} />
         </View>
       </Animated.View>
     </View>
