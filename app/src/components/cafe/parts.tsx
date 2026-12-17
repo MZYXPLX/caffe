@@ -91,12 +91,17 @@ export function MainActionButton({
         disabled={action === 'checkInLater'}
         onPress={() => (route ? directions.open(cafe) : onPress(action))}
         testID="cafe-main-action"
+        // Less side padding, so "Route in Google Maps · 4 min" keeps to one line at 360 (8.1).
+        style={styles.mainAction}
       />
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  mainAction: {
+    paddingHorizontal: space[3],
+  },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
