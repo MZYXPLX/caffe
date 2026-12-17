@@ -10,12 +10,19 @@ import {
   type SetStateAction,
 } from 'react';
 
+import { communitiesData } from '../../data/useCommunities';
 import { counterCopy, type Shift } from '../../lib/counter';
 import type { CounterSource } from '../../lib/counterSource';
 import { haptics } from '../../lib/haptics';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { pkMobileError } from '../../lib/phone';
 import type { StaffPreview } from '../../lib/preview';
+import {
+  answeredNotice,
+  checkedInNotice,
+  type EventRequest as Request,
+  type EventScanView,
+} from '../../lib/staffEvents';
 import {
   addFailed,
   connectionProblem,
@@ -45,25 +52,29 @@ import {
 import { useCounterBack } from '../counter/useCounterBack';
 import { AddCustomer, type AddCustomerOutcome } from './AddCustomer';
 import { CustomerAdded, type CustomerAddedProps } from './CustomerAdded';
+import { EventRequest, type AnswerOutcome, type EventAnswer } from './EventRequest';
+import { EventScan } from './EventScan';
 import { PunchesAdded, type UndoOutcome } from './PunchesAdded';
-import { Scanner } from './Scanner';
+import { Scanner, type ScannerNotice } from './Scanner';
 import { ScanResult, type AddOutcome, type RedeemOutcome } from './ScanResult';
 import { Checking, ScanProblem } from './ShiftScreens';
 import { SimulatedScan } from './SimulatedScan';
 
 type View =
-  | { name: 'scanner'; notice?: string }
+  | { name: 'scanner'; notice?: ScannerNotice }
   | { name: 'simulate' }
   | { name: 'checking' }
   | { name: 'result'; payload: string; scan: ScanOk; redeemed?: RedeemOutcome }
+  | { name: 'event'; payload: string; scan: ScanOk; event: EventScanView }
+  | { name: 'request'; request: Request }
   | { name: 'problem'; problem: Problem; retry?: () => void }
   | { name: 'added'; visit: LastVisit; repeat?: boolean; confirm?: boolean; undo?: UndoOutcome }
   | { name: 'addCustomer'; phone?: string; error?: string }
   | { name: 'customer'; result: CustomerAddedProps['result'] };
 
 /** Where the flow opens: on the scanner, or where a board of the preview page puts it. */
-function firstView({ scan, last, show, add, send }: StaffPreview): View {
-  if (scan || send || show === 'undo') return { name: 'checking' };
+function firstView({ scan, last, show, add, send, request }: StaffPreview): View {
+  if (scan || send || request || show === 'undo') return { name: 'checking' };
   if (last && show) return { name: 'added', visit: last, confirm: show === 'confirm' };
   if (add) return { name: 'addCustomer', phone: add, error: pkMobileError(add) };
   return { name: 'scanner' };
@@ -72,6 +83,8 @@ function firstView({ scan, last, show, add, send }: StaffPreview): View {
 export type ShiftFlowProps = {
   source: CounterSource;
   shift: Shift;
+  /** The café, to ask whether an event is on there (17.2 to 17.4). */
+  cafeId: string;
   cafeName: string;
   /** The last visit this phone recorded. Kept above the shift, so a new shift can undo it. */
   lastVisit: LastVisit | null;
@@ -88,6 +101,7 @@ export type ShiftFlowProps = {
 export function ShiftFlow({
   source,
   shift,
+  cafeId,
   cafeName,
   lastVisit,
   onLastVisit,
@@ -111,12 +125,77 @@ export function ShiftFlow({
     };
   }, []);
 
-  const toScanner = useCallback((notice?: string) => {
+  const toScanner = useCallback((notice?: ScannerNotice) => {
     turn.current += 1;
     setView({ name: 'scanner', notice });
   }, []);
 
   const moved = (at: number) => !open.current || turn.current !== at;
+
+  // Event requests waiting at this café, for an owner on shift (17.1). A barista sees none.
+  const owner = shift.role === 'owner';
+  const [requests, setRequests] = useState<Request[]>([]);
+  const onScanner = view.name === 'scanner';
+  useEffect(() => {
+    if (!owner || !onScanner) return;
+    let active = true;
+    void communitiesData()
+      .requests(cafeId)
+      .then((list) => {
+        if (active) setRequests((list ?? []).filter((r) => r.answered === null));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [owner, onScanner, cafeId]);
+
+  /** Opens one request, as it stands now. */
+  async function openRequest(eventId: string) {
+    onActivity();
+    turn.current += 1;
+    const at = turn.current;
+    setView({ name: 'checking' });
+    const request = await communitiesData()
+      .request(eventId)
+      .catch(() => null);
+    if (moved(at)) return;
+    if (request) setView({ name: 'request', request });
+    else toScanner();
+  }
+
+  /** Answers it as the owner on shift. Back on the scanner, unless the screen has more to say. */
+  async function answer(request: Request, given: EventAnswer): Promise<AnswerOutcome | undefined> {
+    const at = turn.current;
+    const result = await communitiesData()
+      .answerEvent(request.eventId, given, shift.staffId)
+      .catch(() => ({ ok: false as const, reason: 'network' }));
+    if (moved(at)) return undefined;
+    if (result.ok && !result.already) {
+      haptics.success();
+      toScanner({ text: answeredNotice(given.accept, request.community.name), tone: 'text' });
+      return undefined;
+    }
+    haptics.warning();
+    if (result.ok && result.already) {
+      // The first answer counts: say whose it was.
+      const now = await communitiesData()
+        .request(request.eventId)
+        .catch(() => null);
+      return {
+        already: now?.answered ?? { ...result.already, accepted: now !== null },
+      };
+    }
+    const reason = result.ok ? '' : result.reason;
+    return {
+      message:
+        reason === 'lapsed'
+          ? 'This request lapsed: 48 hours went by, or the event was about to start.'
+          : reason === 'not_owner'
+            ? 'Only an owner of this café can answer event requests.'
+            : 'Could not send the answer. Check the connection and try again.',
+    };
+  }
 
   // Android Back from any screen but the scanner goes back to the scanner.
   useCounterBack(view.name === 'scanner' ? null : () => toScanner());
@@ -134,6 +213,8 @@ export function ShiftFlow({
   async function record(
     payload: string,
     drinks: number,
+    /** The community a check-in is for, to say so after one with no drink. */
+    checkIn?: string,
   ): Promise<Exclude<RecordResult, Recorded> | null> {
     const at = turn.current;
     const result = await recordVisit(source, shift.token, payload, drinks);
@@ -143,7 +224,12 @@ export function ShiftFlow({
       onLastVisit(visit);
       if (!moved(at)) {
         haptics.success();
-        setView({ name: 'added', visit, repeat: result.repeat });
+        // Checked in without a drink (17.2): straight back to the scanner, which says so.
+        if (result.punchesAdded === 0 && checkIn) {
+          toScanner({ text: checkedInNotice(result.customerName, checkIn), tone: 'text' });
+        } else {
+          setView({ name: 'added', visit, repeat: result.repeat });
+        }
       }
       return null;
     }
@@ -193,13 +279,34 @@ export function ShiftFlow({
     return scan;
   }
 
-  async function onScanned(payload: string) {
-    const scan = await look(payload);
-    if (scan) setView({ name: 'result', payload, scan });
+  /**
+   * What the scan means at an event on now at the café (17.2 to 17.4), or null for an ordinary
+   * scan. A full card with no check-in goes to the ordinary result, where the reward can be used.
+   */
+  async function eventFor(scan: ScanOk): Promise<EventScanView | null> {
+    if (!scan.customerId) return null;
+    const event = await communitiesData()
+      .eventScan(cafeId, scan.customerId)
+      .catch(() => null);
+    if (!event || (!event.checksIn && scan.card.rewards.length > 0)) return null;
+    return event;
   }
 
-  async function add(payload: string, drinks: number): Promise<AddOutcome | undefined> {
-    const refused = await record(payload, drinks);
+  async function onScanned(payload: string) {
+    const scan = await look(payload);
+    if (!scan) return;
+    const at = turn.current;
+    const event = await eventFor(scan);
+    if (moved(at)) return;
+    setView(event ? { name: 'event', payload, scan, event } : { name: 'result', payload, scan });
+  }
+
+  async function add(
+    payload: string,
+    drinks: number,
+    checkIn?: string,
+  ): Promise<AddOutcome | undefined> {
+    const refused = await record(payload, drinks, checkIn);
     if (!refused) return undefined;
     if (refused.status === 'error' || refused.status === 'too_many_drinks') {
       haptics.warning();
@@ -293,7 +400,10 @@ export function ShiftFlow({
     }
     if (moved(at)) return undefined;
     if (result.status === 'undone') {
-      toScanner(undoneNotice(visit.customerName, result.card.punches, result.card.slots));
+      toScanner({
+        text: undoneNotice(visit.customerName, result.card.punches, result.card.slots),
+        tone: 'pink',
+      });
       return undefined;
     }
     if (result.status === 'error' && result.kind === 'shiftEnded') {
@@ -311,9 +421,20 @@ export function ShiftFlow({
   }
 
   /** A board of the preview page goes the way a barista would: the same calls, no faked answer. */
-  async function play({ scan, then, drinks = 1, last, show, add: phone, send }: StaffPreview) {
+  async function play({
+    scan,
+    then,
+    drinks = 1,
+    last,
+    show,
+    add: phone,
+    send,
+    request,
+  }: StaffPreview) {
     if (last) onLastVisit(last);
-    if (last && show === 'undo') {
+    if (request) {
+      await openRequest(request);
+    } else if (last && show === 'undo') {
       const refused = await undo(last);
       if (refused) setView({ name: 'added', visit: last, undo: refused });
     } else if (phone && send) {
@@ -322,7 +443,10 @@ export function ShiftFlow({
       const customer = await look(scan);
       if (!customer) return;
       const [reward] = customer.card.rewards;
-      if (then === 'add') {
+      const event = then ? null : await eventFor(customer);
+      if (event) {
+        setView({ name: 'event', payload: scan, scan: customer, event });
+      } else if (then === 'add') {
         await add(scan, drinks);
       } else {
         const redeemed =
@@ -366,6 +490,29 @@ export function ShiftFlow({
           onRedeem={(reward, retry) => redeem(view.payload, reward, retry)}
           onAddDrinks={() => void onScanned(view.payload)}
           onDone={() => toScanner()}
+        />
+      );
+    case 'event':
+      return (
+        <EventScan
+          {...screen}
+          scan={view.scan}
+          event={view.event}
+          startDrinks={opening.scan === view.payload ? opening.drinks : undefined}
+          onAdd={(drinks) =>
+            add(view.payload, drinks, view.event.checksIn ? view.event.community.name : undefined)
+          }
+          onDone={() => toScanner()}
+        />
+      );
+    case 'request':
+      return (
+        <EventRequest
+          {...screen}
+          request={view.request}
+          brandName={cafeName}
+          onAnswer={(given) => answer(view.request, given)}
+          onClose={() => toScanner()}
         />
       );
     case 'problem':
@@ -415,6 +562,11 @@ export function ShiftFlow({
             if (lastVisit) setView({ name: 'added', visit: lastVisit });
           }}
           onSimulate={source.simulatedCodes ? () => setView({ name: 'simulate' }) : undefined}
+          requests={requests.map((r) => ({
+            eventId: r.eventId,
+            communityName: r.community.name,
+          }))}
+          onOpenRequest={owner ? (eventId) => void openRequest(eventId) : undefined}
         />
       );
   }

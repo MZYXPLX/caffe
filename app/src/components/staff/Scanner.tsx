@@ -4,6 +4,7 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { usePathname } from 'expo-router';
 import {
+  CalendarPlus,
   CameraOff,
   Check,
   Flashlight,
@@ -38,13 +39,16 @@ import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { FadeIn, StaffFrame, type StaffScreen } from './StaffFrame';
 import { useUndoMinutes } from './useUndoMinutes';
 
+/** A line under the camera: pink when it is about punches (an undo), white otherwise. */
+export type ScannerNotice = { text: string; tone: 'pink' | 'text' };
+
 export type ScannerProps = StaffScreen & {
   /** Who is on shift, in full. */
   displayName: string;
   /** The last visit this phone recorded, offered for undo while it is recent. */
   lastVisit: LastVisit | null;
-  /** Said once under the camera, after an undo. */
-  notice?: string;
+  /** Said once under the camera, after an undo or a check-in without a drink. */
+  notice?: ScannerNotice;
   /** Opens as if the phone had refused the camera (board 12 of the preview page). */
   cameraOff?: boolean;
   /** Called once with the text of the code read. */
@@ -54,6 +58,9 @@ export type ScannerProps = StaffScreen & {
   onEndShift: () => void;
   /** Opens the codes to scan without a camera. On the simulated world only. */
   onSimulate?: () => void;
+  /** Event requests waiting for this café, shown to an owner on shift only (17.1). */
+  requests?: { eventId: string; communityName: string }[];
+  onOpenRequest?: (eventId: string) => void;
 };
 
 export function Scanner({
@@ -69,7 +76,10 @@ export function Scanner({
   onOpenUndo,
   onEndShift,
   onSimulate,
+  requests = [],
+  onOpenRequest,
 }: ScannerProps) {
+  const [request] = requests;
   // The preview page, in dev and staging, opens over the counter: no camera runs behind it.
   const showing = usePathname() === COUNTER_PATH;
   const insets = useSafeAreaInsets();
@@ -113,11 +123,24 @@ export function Scanner({
           {notice ? (
             // "Undone. Ayesha's card is back to 4 of 6.", where the undo row was.
             <FadeIn moves={moves} style={styles.notice} testID="scanner-notice">
-              <Icon icon={Check} size="inline" color="pink" />
+              <Icon icon={Check} size="inline" color={notice.tone} />
               <Body small style={styles.flex}>
-                {notice}
+                {notice.text}
               </Body>
             </FadeIn>
+          ) : null}
+          {request && onOpenRequest ? (
+            <Button
+              testID="scanner-request"
+              variant="secondary"
+              icon={CalendarPlus}
+              label={
+                requests.length === 1
+                  ? `Event request: ${request.communityName}`
+                  : `${requests.length} event requests`
+              }
+              onPress={() => onOpenRequest(request.eventId)}
+            />
           ) : null}
           <Button
             testID="scanner-add"

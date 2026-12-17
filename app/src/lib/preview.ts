@@ -88,6 +88,8 @@ export type StaffPreview = {
   /** A number typed into Add a customer, and the request id to send it with. */
   add?: string;
   send?: string;
+  /** An event request to open, for an owner on shift (17.1). */
+  request?: string;
 };
 
 /** The whole of it travels as JSON in one param, which a production build ignores. */
