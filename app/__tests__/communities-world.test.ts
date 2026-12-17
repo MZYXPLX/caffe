@@ -830,9 +830,24 @@ describe('events fall on their weekday', () => {
       expect(weekday('runners-saturday')).toBe(6);
       expect(weekday('second-draft-sunday')).toBe(0);
       expect(weekday('open-verse-friday')).toBe(5);
+      expect(
+        new Date(start.getTime() + day('open-verse-friday') * 24 * HOUR_MS).getDate(),
+      ).toBeLessThanOrEqual(7);
       // After this week, so the map's Events board (5.6) keeps its two cafés.
       expect(day('runners-saturday')).toBeGreaterThanOrEqual(7);
       expect(day('second-draft-sunday')).toBeGreaterThanOrEqual(7);
     }
+  });
+
+  test('Tuesday Boards on the next Tuesday, except from a Tuesday start, when it stays this week', () => {
+    const tuesdayBoards = WORLD_EVENTS.find((e) => e.id === 'tuesday-boards')!.day;
+    // A Tuesday start (the tests' and pictures'): day 3, so 5.6 keeps it later this week.
+    expect(new Date(BOARD_START).getDay()).toBe(2);
+    expect(planDay(tuesdayBoards, new Date(BOARD_START))).toBe(3);
+    // A Thursday start: the Tuesday five days on.
+    const thursday = new Date(BOARD_START + 2 * 24 * HOUR_MS);
+    const day = planDay(tuesdayBoards, thursday);
+    expect(day).toBe(5);
+    expect(new Date(thursday.getTime() + day * 24 * HOUR_MS).getDay()).toBe(2);
   });
 });
