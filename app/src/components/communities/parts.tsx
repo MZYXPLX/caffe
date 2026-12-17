@@ -250,7 +250,8 @@ const styles = StyleSheet.create({
   },
   photo: {
     width: PHOTO,
-    height: 110,
+    // Grows with large text so the placeholder words are never cut.
+    minHeight: 110,
     padding: space[3],
     borderRadius: radii.inner,
     borderWidth: borderWidth.hairline,

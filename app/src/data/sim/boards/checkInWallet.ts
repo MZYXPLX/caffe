@@ -1,13 +1,14 @@
 // Boards of pages 9 (Check in) and 10 (Wallet and rewards).
-import { HINA, HIRA } from '../../invented';
-import { playAsCustomer, setCounter, setLocation } from '../actions';
-import { counterScanPass } from '../counter';
-import { currentWorld } from '../store';
-import { GROVE, AT_GROVE, board, none, type BoardRoute, type BoardSection } from './kit';
+import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
+import { playAsCustomer, setCounter, setLocation, setTimeOfDay } from '../actions';
+import { counterScanPass, worldNow } from '../counter';
+import { DAY_MS } from '../time';
+import { currentWorld, loadWorld, updateWorld } from '../store';
+import { GROVE, AT_GROVE, board, minutes, none, type BoardRoute, type BoardSection } from './kit';
 
-const checkIn = (preview?: string): BoardRoute => ({
+const checkIn = (preview?: string, cafe = GROVE): BoardRoute => ({
   pathname: '/check-in',
-  params: { cafe: GROVE, ...(preview ? { preview } : {}) },
+  params: { cafe, ...(preview ? { preview } : {}) },
 });
 
 const wallet = (pathname: string): BoardRoute => ({ pathname, tab: true });
@@ -19,6 +20,68 @@ async function scanAtGrove(drinks: number): Promise<string | null> {
   const made = result?.rewards_created;
   const first = Array.isArray(made) ? (made[0] as { id?: string } | undefined) : undefined;
   return first?.id ?? null;
+}
+
+const JUNIPER = 'juniper';
+
+/**
+ * Margin Notes' October read is on at Juniper, 9 to 11 pm, with a double punch: Ayesha is there
+ * at `time`, going. Juniper closes at 10 pm. As board 9.4 draws it, she has been before: her
+ * Juniper card is at 3 of 8 from a visit two weeks ago.
+ */
+async function atTheRead(time = minutes(21, 12)) {
+  await setLocation({ kind: 'cafe', cafeId: JUNIPER });
+  await setTimeOfDay(time);
+  await loadWorld();
+  updateWorld((world) => {
+    const { loyalty } = world;
+    const at = new Date(worldNow(world) - 14 * DAY_MS).toISOString();
+    return {
+      loyalty: {
+        ...loyalty,
+        cards: [
+          ...loyalty.cards,
+          { userId: AYESHA.id, brandId: JUNIPER, punches: 3, joinedAt: at },
+        ],
+        visits: [
+          ...loyalty.visits,
+          {
+            id: 'v-board-9-4',
+            userId: AYESHA.id,
+            cafeId: JUNIPER,
+            brandId: JUNIPER,
+            staffId: null,
+            drinks: 3,
+            method: 'pass' as const,
+            deviceId: null,
+            codeWindow: null,
+            at,
+            undoneAt: null,
+            undoneStaffId: null,
+            punchesNet: 3,
+            rewardIds: [],
+          },
+        ],
+      },
+    };
+  });
+}
+
+/** The simulated barista scans the pass with no drinks: being there is the visit. */
+const scanNoDrinks = () => setCounter({ scanDrinks: 0, scanAtEvent: true });
+
+/** Ayesha co-hosts Margin Notes, so its events pay her no event XP. */
+async function cohostMarginNotes() {
+  await loadWorld();
+  updateWorld(({ communities }) => ({
+    communities: {
+      ...communities,
+      roles: [
+        ...communities.roles,
+        { communityId: MARGIN_NOTES, userId: AYESHA.id, role: 'cohost' as const },
+      ],
+    },
+  }));
 }
 
 /** Ayesha's Lantern reward, earned before the world began. */
@@ -57,6 +120,46 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
         '9.2 Expired code',
         () => setCounter({ scanDrinks: 0 }),
         () => checkIn('expired'),
+      ),
+    ],
+  },
+  {
+    title: 'Check in at an event',
+    note: 'Margin Notes at Juniper, 9 to 11 pm, with a double punch; Juniper closes at 10 pm. Ayesha is going and holds a Juniper card at 3 of 8. The barista scans the pass 2.5 seconds after it opens. After 10 pm the café shows closed and its page still offers Check in while the event is on.',
+    boards: [
+      board(
+        '9.4 At an event, one drink',
+        async () => {
+          await atTheRead();
+          await setCounter({ scanDrinks: 1 });
+        },
+        () => checkIn(undefined, JUNIPER),
+      ),
+      board(
+        '9.4 At an event, no drinks',
+        async () => {
+          await atTheRead();
+          await scanNoDrinks();
+        },
+        () => checkIn(undefined, JUNIPER),
+      ),
+      board(
+        '9.4 At an event, as its co-host',
+        async () => {
+          await atTheRead();
+          await cohostMarginNotes();
+          await setCounter({ scanDrinks: 1 });
+        },
+        () => checkIn(undefined, JUNIPER),
+      ),
+      board(
+        '9.4 Juniper closed, the event still on',
+        async () => {
+          await atTheRead(minutes(22, 15));
+          await setCounter({ scanDrinks: 0 });
+        },
+        // Juniper's page: closed, and Check in while the event is on (D73).
+        () => ({ pathname: `/explore/cafe/${JUNIPER}`, tab: true }),
       ),
     ],
   },

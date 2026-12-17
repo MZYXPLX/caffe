@@ -17,6 +17,7 @@ import {
   WORLD_EVENTS,
   describe,
   type EventPlan,
+  planDay,
   type EventSet,
 } from '../../invented';
 import { ANSWER_WITHIN_MS } from '../rules/communities';
@@ -28,8 +29,9 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 /** An event from its plan, on the world's calendar. */
 export function eventFrom(plan: EventPlan, start: number): SimCommunityEvent {
-  const startsAt = daysBefore(start, -plan.day, Math.floor(plan.starts / 60), plan.starts % 60);
-  const endsAt = daysBefore(start, -plan.day, Math.floor(plan.ends / 60), plan.ends % 60);
+  const day = planDay(plan.day, new Date(start));
+  const startsAt = daysBefore(start, -day, Math.floor(plan.starts / 60), plan.starts % 60);
+  const endsAt = daysBefore(start, -day, Math.floor(plan.ends / 60), plan.ends % 60);
   const status = plan.status ?? 'confirmed';
   // Asked a week before, or six hours ago for a request still waiting.
   const requestedAt = status === 'requested' ? start - 6 * HOUR_MS : startsAt - 7 * 24 * HOUR_MS;
