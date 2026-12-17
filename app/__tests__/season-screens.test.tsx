@@ -5,6 +5,12 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ChallengeList, chipText, progressText } from '../src/components/season/ChallengeList';
 import { ChallengeView } from '../src/components/season/ChallengeView';
+import {
+  ATTENDANCE_NOTE,
+  CommunitiesBoard,
+  communityMeta,
+  NO_RANKS_YET,
+} from '../src/components/season/CommunitiesBoard';
 import { PastSeasonsView } from '../src/components/season/PastSeasonsView';
 import { PeopleBoard, XP_FOOTNOTE } from '../src/components/season/PeopleBoard';
 import { resultMayOpenOver } from '../src/components/season/SeasonResultOpener';
@@ -16,6 +22,7 @@ import {
 } from '../src/components/season/SeasonResultView';
 import {
   challengeDetailOf,
+  communityBoardOf,
   pastSeasonsOf,
   seasonChallengesOf,
   seasonPeopleOf,
@@ -46,6 +53,30 @@ describe('11.1 people', () => {
     expect(screen.getByText(XP_FOOTNOTE)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('season-past'));
     expect(onPast).toHaveBeenCalled();
+  });
+});
+
+describe('11.2 communities', () => {
+  const board = communityBoardOf(view());
+
+  test('ranks by attendance, marks yours, and opens a community', async () => {
+    const onOpen = jest.fn();
+    await render(<CommunitiesBoard board={board} onOpen={onOpen} />);
+    expect(screen.getByText('December season')).toBeOnTheScreen();
+    expect(screen.getByText('Night Shift Runners (yours)')).toBeOnTheScreen();
+    expect(screen.getByText('Tuesday Boards')).toBeOnTheScreen();
+    expect(screen.getByText('212')).toBeOnTheScreen();
+    expect(screen.getByText(ATTENDANCE_NOTE)).toBeOnTheScreen();
+    expect(communityMeta(board.rows[0]!)).toBe('9 events · Oakline, Grove Coffee');
+    await fireEvent.press(screen.getByLabelText(/^Number 2, Tuesday Boards,/));
+    expect(onOpen).toHaveBeenCalledWith('tuesday-boards');
+  });
+
+  test('shows names without ranks before anyone is scanned this season', async () => {
+    const quiet = { ...board, rows: board.rows.map((r) => ({ ...r, attended: 0 })) };
+    await render(<CommunitiesBoard board={quiet} onOpen={() => {}} />);
+    expect(screen.queryByText('#1')).toBeNull();
+    expect(screen.getByText(NO_RANKS_YET)).toBeOnTheScreen();
   });
 });
 

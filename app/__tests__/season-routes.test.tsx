@@ -1,6 +1,6 @@
 // The Leaderboard tab in the real router (N8): the switch, one challenge, Past seasons and a
 // season's result over the whole screen, and the result that opens by itself once on the 1st.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
@@ -35,6 +35,8 @@ const app = {
   '(tabs)/leaderboard/challenge/[id]': Challenge,
   '(tabs)/leaderboard/seasons': PastSeasons,
   'leaderboard/result/[id]': SeasonResult,
+  // N7 builds the community page; a stand-in here.
+  'communities/[id]': () => <Text>Community page</Text>,
 };
 
 const settle = () => act(async () => {});
@@ -54,6 +56,19 @@ describe('the Leaderboard tab', () => {
     await settle();
     expect(view.getPathname()).toBe('/leaderboard/challenge/neighbourhoods');
     expect(screen.getByText('+150 XP · ends 31 Dec')).toBeOnTheScreen();
+  });
+
+  it('switches to Communities and opens one', async () => {
+    const view = await renderRouter(app, { initialUrl: '/leaderboard' });
+    await settle();
+    await fireEvent.press(
+      within(screen.getByTestId('leaderboard-switch')).getByRole('tab', { name: 'Communities' }),
+    );
+    await settle();
+    expect(screen.getByText('Night Shift Runners (yours)')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText(/^Number 1, Night Shift Runners/));
+    await settle();
+    expect(view.getPathname()).toBe('/communities/night-shift-runners');
   });
 
   it('opens Past seasons, then a month over the whole screen, and closes it', async () => {

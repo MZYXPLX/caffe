@@ -12,7 +12,7 @@ import { CommunitiesBoard } from '../../../components/season/CommunitiesBoard';
 import { SeasonPage, SeasonTopBar, Waiting } from '../../../components/season/parts';
 import { PeopleBoard } from '../../../components/season/PeopleBoard';
 import { Body, Button, LeaderboardSwitch, type LeaderboardView } from '../../../components/ui';
-import { dataNow, useSeasonChallenges, useSeasonPeople } from '../../../data';
+import { dataNow, useCommunityBoard, useSeasonChallenges, useSeasonPeople } from '../../../data';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { duration, space } from '../../../theme';
 
@@ -55,7 +55,11 @@ export default function LeaderboardScreen() {
             }
           />
         ) : (
-          <CommunitiesBoard />
+          <Communities
+            onOpen={(id) =>
+              router.push({ pathname: '/communities/[id]', params: { id } } as unknown as Href)
+            }
+          />
         )}
       </Animated.View>
     </SeasonPage>
@@ -68,6 +72,14 @@ function People({ onPastSeasons }: { onPastSeasons: () => void }) {
     return <Waiting failed={loaded.status !== 'loading'} what="the leaderboard" />;
   }
   return <PeopleBoard people={loaded.data} now={dataNow()} onPastSeasons={onPastSeasons} />;
+}
+
+function Communities({ onOpen }: { onOpen: (id: string) => void }) {
+  const loaded = useCommunityBoard();
+  if (loaded.status !== 'ready' || !loaded.data) {
+    return <Waiting failed={loaded.status !== 'loading'} what="the community board" />;
+  }
+  return <CommunitiesBoard board={loaded.data} onOpen={onOpen} />;
 }
 
 function Challenges({ onOpen }: { onOpen: (id: string) => void }) {

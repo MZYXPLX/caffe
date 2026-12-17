@@ -275,6 +275,32 @@ describe('11.5 past seasons and 11.6 the result', () => {
     expect(result.top.map((p) => p.name)).toEqual(['Hamza Butt', 'Mahnoor Sheikh', 'Usman Tariq']);
   });
 
+  it('counts the events attended from scans, with or without XP', () => {
+    const scanned = (eventId: string, at: number, xp: number) => ({
+      eventId,
+      userId: 'ayesha',
+      visitId: `v-${eventId}`,
+      walkIn: false,
+      xp,
+      noXp: xp ? null : ('organiser' as const),
+      at: new Date(at).toISOString(),
+    });
+    const went: World = {
+      ...seeded,
+      communities: {
+        ...seeded.communities,
+        attendance: [
+          ...seeded.communities.attendance,
+          scanned('ev-a', START, 30),
+          scanned('ev-b', START + 3_600_000, 0),
+          // January's counts in January.
+          scanned('ev-c', jan(2), 30),
+        ],
+      },
+    };
+    expect(seasonResultOf(view(went, jan(5)), '2026-12')!.events).toBe(2);
+  });
+
   it('still shows a hidden person their own result', () => {
     const hiding: World = {
       ...seeded,

@@ -6,6 +6,7 @@ import { CHALLENGES, fieldHidden, fieldName, isFieldPerson } from '../../invente
 import type { LoyaltyPart, SeasonHistory, SeasonPart, SimAccount, World } from '../types';
 import { paidRow, seasonVisitsOf } from './challenges';
 import { seasonBoard, type SeasonTotal } from './loyalty';
+import { seasonKey } from '../time';
 
 /** What others see for a person who hides from public boards (board 11.1, Caffe as Commotion). */
 export const HIDDEN_NAME = 'A Commotion member';
@@ -78,15 +79,14 @@ export function challengesDoneIn(loyalty: LoyaltyPart, userId: string, season: s
   return CHALLENGES.filter((c) => paidRow(loyalty, userId, season, c.id)).length;
 }
 
-/** Events attended in a season, from their XP (N7 writes it with source "event"). */
-export function eventsIn(loyalty: LoyaltyPart, userId: string, season: string): number {
-  const reversed = new Set(loyalty.xp.flatMap((row) => (row.reverses ? [row.reverses] : [])));
-  return loyalty.xp.filter(
-    (row) =>
-      (row.source as string) === 'event' &&
-      row.userId === userId &&
-      row.season === season &&
-      !reversed.has(row.id),
+/**
+ * Events attended in a season: the person's attendances from barista scans (N7), with or without
+ * XP, so an organiser's own events count too. An undone visit takes its attendance with it.
+ */
+export function eventsIn(world: World, userId: string, season: string): number {
+  const city = cityOfSeason(season);
+  return world.communities.attendance.filter(
+    (a) => a.userId === userId && seasonKey(city, Date.parse(a.at)) === season,
   ).length;
 }
 
@@ -124,7 +124,7 @@ export function seasonRecordOf(
       .map((t) => [nameOnBoard(auth.accounts, t.userId, userId).name, t.xp] as [string, number]),
     cafes: new Set(seasonVisitsOf(loyalty, userId, season).map((v) => v.cafeId)).size,
     challenges: challengesDoneIn(loyalty, userId, season),
-    events: eventsIn(loyalty, userId, season),
+    events: eventsIn(world, userId, season),
   };
 }
 
