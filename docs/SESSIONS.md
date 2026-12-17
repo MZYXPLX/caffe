@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 17 Dec 2026 · Claude Code · PM 2, pause at 7 pm
+Changed: Merged the last map fix (PR #42), so N1 to N4 are complete except 9.4. Made the one test build the owner allowed, from `b775f29`; it finished at 4:39 pm and updates can reach it. Walked the main journeys on `main` in a browser: map, café sheet, check in, wallet, redeem, sign in and the counter's scan result work. 1,033 tests pass. Records only after that.
+Decided: Nothing new. N5 to N11 did not start: the app does not let a session that another session started open new ones while the owner is on Remote Control.
+Next: Wait for the owner to say carry on. Then "Next workers" in `docs/BUILD-BRIEFS.md`, N7 first, started from a session the owner opened or in the desktop app. Not checked: anything on a phone. Stopped on branch `pm-status-8` after the commit adding this entry.
+
 ## 17 Dec 2026 · Claude Code · worker (N1, native packages)
 Changed: Branch `n1-native`. Added `expo-image-picker` (photo library only, no microphone, storage permissions blocked on Android), `expo-notifications` (shown on the phone only: `enableRemoteNotifications: false`, so no push entitlement) and `expo-network` (no plugin; it adds the network state permission). No `expo-clipboard`: no board copies text. Permission texts say Commotion; the image picker's camera text matches the scanner's. Jest stand-ins for all three and `__tests__/app-config.test.ts`. No screens. Android prebuild runs clean locally; 1,021 Jest tests pass.
 Decided: Nothing new.
