@@ -50,6 +50,7 @@ export default function CounterScreen() {
         shift={shifts.shift}
         cafeId={config.cafeId}
         cafeName={config.cafeName}
+        cardName={config.cafeShortName}
         lastVisit={shifts.lastVisit}
         onLastVisit={shifts.setLastVisit}
         onActivity={shifts.poke}
@@ -107,7 +108,7 @@ function Locked({
     void fetchCounterStaff(source, config.secret).then((result) => {
       if (!active) return;
       if (result.ok) {
-        renameCafe(result.cafeName);
+        renameCafe(result.cafeName, result.shortName);
         setList({ status: 'ready', staff: result.staff, look: result.look });
         const member = result.staff.find((s) => s.id === opening.staffId);
         if (member && asked === 0) setStep({ name: 'pin', member, tryPin: opening.pin });

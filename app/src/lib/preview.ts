@@ -90,6 +90,8 @@ export type StaffPreview = {
   send?: string;
   /** An event request to open, for an owner on shift (17.1). */
   request?: string;
+  /** Opens it at the reasons for declining. */
+  declining?: boolean;
 };
 
 /** The whole of it travels as JSON in one param, which a production build ignores. */
