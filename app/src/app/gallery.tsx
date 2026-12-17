@@ -46,6 +46,20 @@ import {
 } from '../components/gallery/ComponentSections';
 import { CafeIconBuildings, CafeIconStatuses } from '../components/gallery/CafeIconSections';
 import { Section, StateLabel } from '../components/gallery/shared';
+import {
+  CafeListCards,
+  Challenges,
+  CodeFields,
+  EmptyStates,
+  EventButtons,
+  Leaderboard,
+  Notifications,
+  Reviews,
+  RulesAndRatings,
+  StreetBackgrounds,
+  Toasts,
+  TopBars,
+} from '../components/gallery/SharedPartSections';
 import { Borders, Radii, Spacing } from '../components/gallery/TokenSections';
 import { getAppEnv } from '../lib/appEnv';
 import {
@@ -118,6 +132,7 @@ function Gallery() {
         <Chips />
         <Cards />
         <Inputs />
+        <CodeFields />
         <Navigation />
         <SheetDemo />
         <PunchRows />
@@ -127,6 +142,17 @@ function Gallery() {
         <CommunityMarks />
         <CheckInCodes />
         <Steppers />
+        <TopBars />
+        <Toasts />
+        <RulesAndRatings />
+        <CafeListCards />
+        <Reviews />
+        <Leaderboard />
+        <Challenges />
+        <Notifications />
+        <EmptyStates />
+        <EventButtons />
+        <StreetBackgrounds />
       </ScrollView>
     </TextScalePreviewContext.Provider>
   );
@@ -150,8 +176,8 @@ export const SWATCHES: { token: ColorToken; use: string }[] = [
   { token: 'caution', use: 'Closing soon' },
   { token: 'cautionBg', use: 'Closing soon chip fill' },
   { token: 'danger', use: 'Errors, destructive' },
-  { token: 'open', use: 'Open chip text' },
-  { token: 'openBg', use: 'Open chip fill' },
+  { token: 'open', use: 'Kept for the old Open chip; board 3.1 draws Open plain' },
+  { token: 'openBg', use: 'Kept with open' },
   { token: 'onAction', use: 'Text on action' },
   { token: 'onNeon', use: 'Text on neon fills' },
   { token: 'scrim', use: 'Behind staff dialogs' },

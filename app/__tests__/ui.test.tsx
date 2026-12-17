@@ -300,7 +300,7 @@ describe('FilterChip', () => {
 
 describe('StatusChip', () => {
   it.each([
-    ['open', 'Open', colors.open, colors.openBg],
+    ['open', 'Open', colors.text, colors.surfaceInner],
     ['closingSoon', 'Closing soon', colors.caution, colors.cautionBg],
     ['closed', 'Closed', colors.textMuted, colors.surfaceInner],
   ] as const)('%s reads "%s" in token colours', async (status, label, text, fill) => {

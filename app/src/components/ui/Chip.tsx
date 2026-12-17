@@ -77,7 +77,9 @@ const STATUS: Record<
   CafeStatus,
   { label: string; text: ColorToken; fill?: ColorToken; border: ColorToken }
 > = {
-  open: { label: 'Open', text: 'open', fill: 'openBg', border: 'openBg' },
+  // Board 3.1 draws Open plain, surface-inner with text white, so status colour is kept for
+  // states that need attention.
+  open: { label: 'Open', text: 'text', fill: 'surfaceInner', border: 'surfaceInner' },
   closingSoon: { label: 'Closing soon', text: 'caution', fill: 'cautionBg', border: 'cautionBg' },
   closed: { label: 'Closed', text: 'textMuted', fill: 'surfaceInner', border: 'line' },
   new: { label: 'New', text: 'white', border: 'white' },

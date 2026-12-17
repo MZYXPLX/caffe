@@ -50,6 +50,18 @@ describe('Component gallery', () => {
       'Community mark',
       'QR code and timer',
       'Stepper',
+      'Code field',
+      'Top bars',
+      'Toasts',
+      'Card rules box and rating row',
+      'Café list card',
+      'Review card',
+      'Leaderboard switch and rows',
+      'Challenge card',
+      'Notification row',
+      'Empty state',
+      'Event button',
+      'Streets behind pages',
     ]) {
       expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
     }
