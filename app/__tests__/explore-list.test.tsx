@@ -362,7 +362,7 @@ describe('search (canvas 5b and 5c)', () => {
 
 async function renderList(
   params: Record<string, string> = {},
-  board = '5a Ranked list, Gulberg III',
+  board = '8.7 Ranked list, Gulberg III',
 ) {
   await openBoard(board);
   mockParams = params;
@@ -486,7 +486,7 @@ describe('5a the ranked list', () => {
   });
 
   it('is in rank order with no walk times when location is off (as 3e)', async () => {
-    await renderList({}, '5a Ranked list, location off');
+    await renderList({}, '8.7 Ranked list, location off');
     expect(listed().slice(0, 3)).toEqual(['oakline', 'grove-coffee', 'lantern']);
     expect(row('oakline').getByText('Open until 11 pm')).toBeOnTheScreen();
     expect(screen.queryByText(/min walk/)).toBeNull();
@@ -625,13 +625,13 @@ describe('5b and 5c search', () => {
 
 describe('the preview page', () => {
   it.each([
-    ['5a Ranked list, Gulberg III', { open: '1' }],
-    ['5a Ranked list, location off', {}],
-    ['5a Ranked list, all of Lahore', { scope: 'city' }],
-    ['5a Ranked list, Gulberg II with a new café', { area: 'Gulberg II' }],
-    ['5b Search, a neighbourhood ("Gulb")', { search: 'Gulb' }],
-    ['5b Search, a café by name ("lantern")', { search: 'lantern' }],
-    ['5c Search, no results ("bluebird")', { search: 'bluebird' }],
+    ['8.7 Ranked list, Gulberg III', { open: '1' }],
+    ['8.7 Ranked list, location off', {}],
+    ['8.7 Ranked list, all of Lahore', { scope: 'city' }],
+    ['8.7 Ranked list, Gulberg II with a new café', { area: 'Gulberg II' }],
+    ['8.8 Search, a neighbourhood ("Gulb")', { search: 'Gulb' }],
+    ['8.8 Search, a café by name ("lantern")', { search: 'lantern' }],
+    ['8.9 Search, no results ("bluebird")', { search: 'bluebird' }],
   ])('opens %s in the Explore tab', async (label, params) => {
     await render(<PreviewScreen />);
     await act(async () => {});

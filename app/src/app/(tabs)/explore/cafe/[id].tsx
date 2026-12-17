@@ -2,7 +2,7 @@
 // with the café still picked. "Route" opens Google Maps with the walk (MainActionButton).
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafePageView } from '../../../../components/cafe/CafePageView';
@@ -75,10 +75,24 @@ export default function CafeScreen() {
     <CafePageView
       page={page}
       onBack={back}
-      onShare={() => notBuilt(`Share ${cafe.name}`)}
-      onCall={() => notBuilt(`Call ${cafe.shortName}`)}
+      onShare={() =>
+        void Share.share({ message: `${cafe.name}, ${page.details.address}. On Commotion.` })
+      }
+      onCall={() =>
+        page.details.phone
+          ? void Linking.openURL(`tel:${page.details.phone.replace(/\s/g, '')}`)
+          : notBuilt(`Call ${cafe.shortName}`)
+      }
       onCard={() => router.navigate(cardHref(cafe.id) as Href)}
-      onReviews={() => notBuilt(`Reviews of ${cafe.name}`)}
+      onReviews={() =>
+        router.push({
+          pathname: '/explore/reviews/[id]',
+          params: { id: cafe.id },
+        } as unknown as Href)
+      }
+      onWriteReview={() =>
+        router.push({ pathname: '/write-review/[id]', params: { id: cafe.id } } as unknown as Href)
+      }
       onAction={act}
     />
   );

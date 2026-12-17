@@ -3,16 +3,46 @@
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
 ```
-## 17 Dec 2026 · Claude Code · PM (new design build)
-Changed: Merged the rename to Commotion (PR #23, which brought in PR #7). Recorded the approved design sheet: decisions, rules, milestones, status and spec; the new boards, their notes and a picture of each in `design/`; the old canvas and the old status page in `archive/`. The spec now shows pictures of the boards in place of its own drawings.
-Decided: D64 to D70, all from the owner's words on 16 and 17 Dec. D6, D7 and D62 are superseded. The 21 design questions are listed in `DECISIONS.md` and stay open.
-Next: `docs/STATUS.md`, "Current task".
-
 ## 9 Dec 2026 · Claude Code · <who ran it>
 Changed: ...
 Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
+
+## 17 Dec 2026 · Claude Code · worker (N1, shared parts)
+Changed: Branch `n1-shared-parts`, PR #27 (A to C, merged), then `n1-tools` (D and E). A: tokens to boards 2.1 to 2.3 (white for cafés and ratings, cyan for XP, no lime, six building paints, type and weights). B: café icons, eight buildings in six paints ported from `design/source/cafes.js` into `src/lib/cafeIcon/`, drawn by `CafeIcon` (SVG) and on the map by cached Skia pictures; the glass hut is gone; every invented café has its look. C: every part on board 3.1 plus 3.3, 3.7, 3.10 and 3.11 in `src/components/ui` and `src/components/map`, all on `/gallery`. D: `scripts/shoot-boards.mjs` (Chrome over DevTools, no new package) and `/preview?board=5.1&text=2`. E: boards, data types, sim types, reads, seed, invented data and the gallery split into one file per page group, boards labelled by their new numbers. Lint, typecheck and 961 Jest tests pass. Gallery pictures at 390, 360 and 360 with 200% text are in the PM notes folder, `shots/n1`.
+Decided: Nothing new. Where the boards and `CLAUDE.md` differ, the boards won on looks; listed in the pull request (the Open chip, old to new board numbers).
+Next: The PM reviews PR #34, which has main merged in with N2, N3 and N4 carried into the split files (N3's reviews keep their own `sim/reviews.ts` and `reviewTypes.ts`). Workers take `src/data` and the boards from it. Not checked on a phone or with a screen reader. Stopped after the commit adding this entry.
+
+## 17 Dec 2026 · Claude Code · worker (N3, the café)
+Changed: Branch `n3-cafe`, PR #33. Boards 8.1 to 8.13 and the reviews part of the world (`sim/reviews.ts`) with its rules tested. New routes `/explore/reviews/[id]`, `/write-review/[id]`, `/report-review/[id]`.
+Decided: Nothing new. Staff cannot review any café of their own brand.
+Next: Pictures at 200% text with the board tool. Left for N10: the no-internet cases of 8.8 and 8.11. Small differences are listed in the pull request.
+
+## 17 Dec 2026 · Claude Code · worker (N2, Explore map)
+Changed: Branch `n2-map`, PR #32. Boards 5.1 to 5.11 and the additions 4.3 to 4.5: streets in bands that move with the cafés, marks by D67, the rule that picks the additions (`lib/map/additions.ts`).
+Decided: Nothing new.
+Next: Branch `n2-fixes`: a band of streets can be missing on first open, 200% text pictures. Speed can only be judged on a phone.
+
+## 17 Dec 2026 · Claude Code · worker (N4, check in and wallet)
+Changed: Branch `n4-wallet`, PR #31. Boards 9.1 to 9.3 and 10.1 to 10.5. The PM fixed the data layer dropping a café's building and paint.
+Decided: Nothing new.
+Next: 9.4 once N7's events part is in `main`.
+
+## 17 Dec 2026 · Claude Code · worker (N1, shared parts and café icons)
+Changed: Branch `n1-shared-parts`, PR #27. Colour tokens, the eight café icons in six paints, the parts on 3.1 to 3.11. Then `n1-tools`, PR #34: the board picture tool (`app/scripts/shoot-boards.mjs`) and the data split by page group.
+Decided: The Open chip is plain, as board 3.1 draws it.
+Next: `n1-native`: the native packages the test build needs.
+
+## 17 Dec 2026 · Claude Code · PM 2 (new design build), handover
+Changed: Recorded the owner's answers (D71, D72), released the held boards, brought in the redrawn boards with the new 12.14. Merged N1 to N4 (PRs #27, #31 to #34, #37) after checking them against the boards. Main has 1,016 passing tests.
+Decided: D71, D72. The owner said yes to one new test build (free limits only, no store). All work pauses at 7 pm on 17 Dec 2026 until the owner says to carry on.
+Next: The table in `docs/STATUS.md`. Check and merge `n1-native`, `n2-fixes` and `n3-fixes`; start N7 first, because N4 (9.4), N5, N6a and N9a read its events data. Make the test build by about 5:30 pm from what is merged and working (`docs/PREVIEWS.md`). Compare a group with its boards before merging: the workers' pictures are in the notes folder of the design session, under `shots/`, and `app/scripts/shoot-boards.mjs` takes new ones. Groups that edit the same file in `src/data` conflict: after each merge, tell the running workers to merge main.
+
+## 17 Dec 2026 · Claude Code · PM (new design build)
+Changed: Merged the rename to Commotion (PR #23, which brought in PR #7). Recorded the approved design sheet: decisions, rules, milestones, status and spec; the new boards, their notes and a picture of each in `design/`; the old canvas and the old status page in `archive/`. The spec now shows pictures of the boards in place of its own drawings.
+Decided: D64 to D70, all from the owner's words on 16 and 17 Dec. D6, D7 and D62 are superseded. The 21 design questions are listed in `DECISIONS.md` and stay open.
+Next: `docs/STATUS.md`, "Current task".
 
 ## 16 Dec 2026 · Claude Code · PM (rename to Commotion)
 Changed: Branch `rename-commotion`. Everything a person reads says Commotion: the app's name and copy, staff mode, the admin, the sign-in and invite messages, `CLAUDE.md`, the spec and the docs. New migration `20261216120000_customer_name_commotion.sql` changes the counter's name for a customer with none to "Commotion member". Brought in `docs/BRAND-NAME.md` from PR #7. Kept on purpose: the repo, app ids, Expo slug and link scheme, Supabase project, storage keys, the `caffe1:` pass format and the WhatsApp template names, as changing them breaks installed apps or accounts. Old log entries, design prompts, `archive/` and applied migrations are history and stay as written.

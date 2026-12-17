@@ -70,14 +70,14 @@ beforeEach(() => {
 
 /** Explore as a board opens it, or with no params on the board's world. */
 async function renderExplore(board?: string, width = 390) {
-  const { params } = await openBoard(board ?? '3a Explore, the map');
+  const { params } = await openBoard(board ?? '5.1 Explore, the map');
   mockParams = board && params ? params : {};
   await renderMap(width);
 }
 
 /** Explore on the phone's own location. */
 async function renderOnThePhonesLocation() {
-  await openBoard('3a Explore, the map');
+  await openBoard('5.1 Explore, the map');
   await setLocation({ kind: 'phone' });
   await renderMap(390);
 }
@@ -238,7 +238,7 @@ describe('back from the ranked list (5a)', () => {
       });
       return null;
     }
-    await openBoard('3a Explore, the map');
+    await openBoard('5.1 Explore, the map');
     await render(
       <ExploreStateProvider>
         <ExploreScreen />
@@ -282,7 +282,7 @@ describe('filters', () => {
   });
 
   it('says nothing is open when Open now leaves your cards closed at night', async () => {
-    await renderExplore('3d Explore, nothing open nearby');
+    await renderExplore('5.5 Explore, nothing open nearby');
     await press('Open now');
     await press('My cards');
     expect(focused()).toHaveAccessibleName(/^Grove Coffee/);
@@ -293,7 +293,7 @@ describe('filters', () => {
 
 describe('3b a café further up in focus', () => {
   it('opens with Lantern in focus, third up the map', async () => {
-    await renderExplore('3b Explore, Lantern in focus');
+    await renderExplore('5.2 Explore, Lantern in focus');
     expect(focused()).toHaveAccessibleName(/^Lantern/);
     expect(card().getByText('9 min walk · Open until 11 pm · 3 of 11')).toBeOnTheScreen();
     expect(card().getByText('Reward ready')).toHaveStyle({ color: colors.pink });
@@ -302,7 +302,7 @@ describe('3b a café further up in focus', () => {
 
 describe('C1a to C1c Events on', () => {
   it('keeps the cafés with an event this week and floats the community over the hut', async () => {
-    await renderExplore('C1a Events on, one tonight');
+    await renderExplore('5.6 Events on, one tonight');
     expect(screen.getByRole('button', { name: 'Events' })).toBeSelected();
     expect(screen.getByText('Gulberg III · 2 cafés with events this week')).toBeOnTheScreen();
     expect(hut(/^Grove Coffee/)).toBeNull();
@@ -320,7 +320,7 @@ describe('C1a to C1c Events on', () => {
   });
 
   it('shows the one event at the café in focus, with Going', async () => {
-    await renderExplore('C1a Events on, one tonight');
+    await renderExplore('5.6 Events on, one tonight');
     expect(card().getByText('Margin Notes at Juniper')).toBeOnTheScreen();
     expect(card().getByText('14 of 20 going')).toBeOnTheScreen();
     expect(card().getByText('Juniper · 7 min walk')).toHaveStyle({ color: colors.white });
@@ -332,7 +332,7 @@ describe('C1a to C1c Events on', () => {
   });
 
   it('draws two marks, then a +N square, when a café has more events', async () => {
-    await renderExplore('C1b Events on, three at Grove tonight');
+    await renderExplore('5.7 Events on, three at Grove tonight');
     expect(focused()).toHaveAccessibleName(/^Grove Coffee/);
     expect(
       screen.getByRole('button', { name: 'Open Verse at Grove Coffee, tonight' }),
@@ -357,7 +357,7 @@ describe('C1a to C1c Events on', () => {
   });
 
   it('says when there are no events near you this week', async () => {
-    await renderExplore('C1c Events on, none this week');
+    await renderExplore('5.8 Events on, none this week');
     expect(screen.getByText('Gulberg III · no events this week')).toBeOnTheScreen();
     expect(card().getByText('No events this week')).toBeOnTheScreen();
     await press('See communities');
@@ -378,7 +378,7 @@ describe('C1a to C1c Events on', () => {
 
 describe('3d nothing open nearby', () => {
   it('says so, with what opens first, and shows the closed cafés on request', async () => {
-    await renderExplore('3d Explore, nothing open nearby');
+    await renderExplore('5.5 Explore, nothing open nearby');
     expect(screen.getByText('Gulberg III · 3:10 am')).toBeOnTheScreen();
     expect(card().getByText('Nothing is open nearby')).toBeOnTheScreen();
     expect(card().getByText(/Grove Coffee opens first, at 7:30 am\.$/)).toBeOnTheScreen();
@@ -391,7 +391,7 @@ describe('3d nothing open nearby', () => {
 
 describe('3e location off', () => {
   it('stands the best ranked café first, with names only and no walk times', async () => {
-    await renderExplore('3e Explore, location off');
+    await renderExplore('5.9 Explore, location off');
     expect(screen.getByText('Gulberg III · location is off')).toBeOnTheScreen();
     expect(
       screen.getByText(/^Location is off\. Best ranked first, no walk times\.$/),
@@ -474,7 +474,7 @@ describe('3e location off', () => {
 describe('3f 360 wide', () => {
   it('stands the cafés in three columns, with the same card and top bar', async () => {
     mockWindow = { ...mockWindow, width: 360 };
-    await renderExplore('3f Explore, 360 wide', 360);
+    await renderExplore('5.10 Explore, 360 wide', 360);
     expect(screen.getByRole('button', { name: 'Show as a ranked list' })).toBeOnTheScreen();
     expect(card().getByText('4 min walk · Open until 6 pm · 1 of 11')).toBeOnTheScreen();
     expect(screen.getByTestId('explore')).toHaveStyle({ width: 360 });
@@ -515,7 +515,7 @@ describe('4a the café sheet', () => {
   });
 
   it('opens the full page on a swipe up past 40% or a flick', async () => {
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     const pan = createGestureController('cafe-sheet-pan');
     await act(async () => {
       pan.begin({ translationY: 0, velocityY: 0 });
@@ -531,7 +531,7 @@ describe('4a the café sheet', () => {
   });
 
   it('stays at peek after a short slow drag', async () => {
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     const pan = createGestureController('cafe-sheet-pan');
     await act(async () => {
       pan.begin({ translationY: 0, velocityY: 0 });
@@ -545,7 +545,7 @@ describe('4a the café sheet', () => {
   });
 
   it('goes away on a swipe down', async () => {
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     const pan = createGestureController('cafe-sheet-pan');
     await act(async () => {
       pan.begin({ translationY: 0, velocityY: 0 });
@@ -559,13 +559,13 @@ describe('4a the café sheet', () => {
   });
 
   it('goes away on a tap on the map above it', async () => {
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     await press('Back to the map');
     expect(screen.queryByTestId('cafe-sheet')).toBeNull();
   });
 
   it('shows the rating, hours, your card and the route', async () => {
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     expect(sheet().getByLabelText('Open')).toBeOnTheScreen();
     expect(sheet().queryByLabelText('New')).toBeNull();
     expect(sheet().getByText('4.6 (128) · #2 in Gulberg · 4 min walk')).toBeOnTheScreen();
@@ -579,7 +579,7 @@ describe('4a the café sheet', () => {
   });
 
   it('is about 40% of the screen, 24 round, borderless, 8 above the tab bar', async () => {
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     expect(screen.getByTestId('cafe-sheet')).toHaveStyle({
       minHeight: 312,
       borderRadius: 24,
@@ -592,7 +592,7 @@ describe('4a the café sheet', () => {
   });
 
   it('opens the full page from the handle and the name', async () => {
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     const page = { pathname: '/explore/cafe/[id]', params: { id: 'grove-coffee' } };
     await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
     expect(mockRouter.push).toHaveBeenLastCalledWith(page);
@@ -604,7 +604,7 @@ describe('4a the café sheet', () => {
   });
 
   it('opens the page with a press on the handle', async () => {
-    await renderExplore('4b Café sheet, closing soon');
+    await renderExplore('8.2 Café sheet, closing soon');
     await fireEvent.press(sheet().getByTestId('cafe-sheet-handle'));
     expect(mockRouter.push).toHaveBeenLastCalledWith({
       pathname: '/explore/cafe/[id]',
@@ -614,7 +614,7 @@ describe('4a the café sheet', () => {
 
   it('opens Google Maps with the walk, and the map draws no route (D57)', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     await press(ROUTE);
     expect(openURL).toHaveBeenCalledTimes(1);
     expect(openURL).toHaveBeenCalledWith(mapsLink('grove-coffee'));
@@ -625,7 +625,7 @@ describe('4a the café sheet', () => {
 
   it('says so in the danger colour when Google Maps does not open', async () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValueOnce(new Error('No app can open this link'));
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     await press(ROUTE);
     await act(async () => {});
     expect(sheet().getByText('Google Maps did not open. Try again.')).toHaveStyle({
@@ -635,7 +635,7 @@ describe('4a the café sheet', () => {
 
   it('goes away with the back button, back to the map', async () => {
     const listen = jest.spyOn(BackHandler, 'addEventListener');
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     const onBack = listen.mock.calls.at(-1)![1];
     let handled: boolean | null | undefined;
     await act(async () => {
@@ -650,12 +650,12 @@ describe('4a the café sheet', () => {
     await renderExplore();
     await press('Next café, further up the map');
     await fireEvent.press(screen.getByTestId('hut-juniper'));
-    expect(sheet().getByText('No card here yet · 8-punch card')).toBeOnTheScreen();
+    expect(sheet().getByText('Your first drink here starts an 8-punch card')).toBeOnTheScreen();
     expect(sheet().queryByText('Your card')).toBeNull();
   });
 
   it('asks for location before a route when location is off', async () => {
-    await renderExplore('3e Explore, location off');
+    await renderExplore('5.9 Explore, location off');
     await press('Next café, further up the map');
     await fireEvent.press(screen.getByTestId('hut-grove-coffee'));
     expect(sheet().getByText('4.6 (128) · #2 in Gulberg')).toBeOnTheScreen();
@@ -690,7 +690,7 @@ describe('4a the café sheet', () => {
 
 describe('4b to 4d the café sheet, by state', () => {
   it('4b says when it closes, in caution, with the Closing soon chip', async () => {
-    await renderExplore('4b Café sheet, closing soon');
+    await renderExplore('8.2 Café sheet, closing soon');
     expect(sheet().getByLabelText('Closing soon')).toBeOnTheScreen();
     expect(sheet().queryByLabelText('Open')).toBeNull();
     expect(sheet().getByText('Closing at 6 pm, in 25 min')).toHaveStyle({ color: colors.caution });
@@ -698,7 +698,7 @@ describe('4b to 4d the café sheet, by state', () => {
   });
 
   it('4c says when it opens again, muted, with the Closed chip', async () => {
-    await renderExplore('4c Café sheet, closed');
+    await renderExplore('8.3 Café sheet, closed');
     expect(sheet().getByLabelText('Closed')).toBeOnTheScreen();
     expect(sheet().getByText('Closed now · opens 7:30 am tomorrow')).toHaveStyle({
       color: colors.textMuted,
@@ -707,7 +707,7 @@ describe('4b to 4d the café sheet, by state', () => {
   });
 
   it('4d shows New, not a rank, under 5 reviews', async () => {
-    await renderExplore('4d Café sheet, a new café');
+    await renderExplore('8.4 Café sheet, a new café');
     expect(sheet().getByLabelText('Open')).toBeOnTheScreen();
     expect(sheet().getByLabelText('New')).toBeOnTheScreen();
     expect(sheet().getByText('New, not ranked yet · 4 min walk')).toBeOnTheScreen();
@@ -717,7 +717,7 @@ describe('4b to 4d the café sheet, by state', () => {
 
 describe('4f you are here', () => {
   it('makes Check in the main action within 150 m', async () => {
-    await renderExplore('4f Café sheet, you are here');
+    await renderExplore('8.5 Café sheet, you are here');
     expect(sheet().getByText('You are at Grove Coffee')).toBeOnTheScreen();
     expect(sheet().getByText('4.6 (128) · #2 in Gulberg')).toBeOnTheScreen();
     expect(sheet().queryByRole('button', { name: /^Route/ })).toBeNull();
@@ -729,14 +729,14 @@ describe('4f you are here', () => {
   });
 
   it('waits for opening time at a closed café', async () => {
-    await renderExplore('4f You are here, after closing');
+    await renderExplore('8.5 You are here, after closing');
     expect(sheet().getByText('You are at Grove Coffee')).toBeOnTheScreen();
     expect(sheet().getByRole('button', { name: 'Check in opens at 7:30 am' })).toBeDisabled();
     expect(sheet().queryByRole('button', { name: /^Route/ })).toBeNull();
   });
 
   it('keeps one burgundy button on the screen', async () => {
-    await renderExplore('4f Café sheet, you are here');
+    await renderExplore('8.5 Café sheet, you are here');
     expect(colourUses(colors.action)).toBe(2);
   });
 });
@@ -744,7 +744,7 @@ describe('4f you are here', () => {
 describe('large text', () => {
   it('keeps the main action in view and lets the sheet details scroll', async () => {
     mockWindow = { ...mockWindow, fontScale: 2 };
-    await renderExplore('4a Café sheet, open');
+    await renderExplore('8.1 Café sheet, open');
     expect(sheet().getByRole('button', { name: ROUTE })).toBeOnTheScreen();
     expect(screen.getByTestId('cafe-sheet')).toHaveStyle({ maxHeight: 420 });
   });
@@ -771,21 +771,21 @@ describe('a production build', () => {
 
 describe('preview page', () => {
   it.each([
-    ['3a Explore, the map', 'default'],
-    ['3b Explore, Lantern in focus', 'focus'],
-    ['3d Explore, nothing open nearby', 'openNow'],
-    ['3e Explore, location off', 'default'],
-    ['3f Explore, 360 wide', 'narrow'],
-    ['3a Explore, My cards on', 'myCards'],
-    ['C1a Events on, one tonight', 'events'],
-    ['C1b Events on, three at Grove tonight', 'events'],
-    ['C1c Events on, none this week', 'events'],
-    ['4a Café sheet, open', 'selected'],
-    ['4b Café sheet, closing soon', 'selected'],
-    ['4c Café sheet, closed', 'selected'],
-    ['4d Café sheet, a new café', 'selected'],
-    ['4f Café sheet, you are here', 'selected'],
-    ['4f You are here, after closing', 'selected'],
+    ['5.1 Explore, the map', 'default'],
+    ['5.2 Explore, Lantern in focus', 'focus'],
+    ['5.5 Explore, nothing open nearby', 'openNow'],
+    ['5.9 Explore, location off', 'default'],
+    ['5.10 Explore, 360 wide', 'narrow'],
+    ['5.4 Explore, My cards on', 'myCards'],
+    ['5.6 Events on, one tonight', 'events'],
+    ['5.7 Events on, three at Grove tonight', 'events'],
+    ['5.8 Events on, none this week', 'events'],
+    ['8.1 Café sheet, open', 'selected'],
+    ['8.2 Café sheet, closing soon', 'selected'],
+    ['8.3 Café sheet, closed', 'selected'],
+    ['8.4 Café sheet, a new café', 'selected'],
+    ['8.5 Café sheet, you are here', 'selected'],
+    ['8.5 You are here, after closing', 'selected'],
   ])('opens %s', async (label, preview) => {
     await render(<PreviewScreen />);
     await act(async () => {});
@@ -802,7 +802,7 @@ describe('preview page', () => {
   it('opens 4e Full café page over the map, with Grove picked under it', async () => {
     await render(<PreviewScreen />);
     await act(async () => {});
-    await press('4e Full café page');
+    await press('8.6 Full café page');
     await waitFor(() =>
       expect(mockRouter.dismissTo).toHaveBeenLastCalledWith({
         pathname: '/explore',
@@ -810,7 +810,7 @@ describe('preview page', () => {
       }),
     );
     await screen.unmount();
-    await renderExplore('4e Full café page');
+    await renderExplore('8.6 Full café page');
     expect(screen.getByTestId('cafe-sheet')).toBeOnTheScreen();
     expect(mockRouter.push).toHaveBeenCalledTimes(1);
     expect(mockRouter.push).toHaveBeenLastCalledWith({
@@ -820,7 +820,7 @@ describe('preview page', () => {
   });
 
   it('opens My cards with the filter on', async () => {
-    await renderExplore('3a Explore, My cards on');
+    await renderExplore('5.4 Explore, My cards on');
     expect(screen.getByRole('button', { name: 'My cards' })).toBeSelected();
   });
 });

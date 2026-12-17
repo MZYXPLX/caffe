@@ -370,37 +370,37 @@ describe('the simulated scan', () => {
 // ---------------------------------------------------------------------------
 describe('the staff boards on the preview page', () => {
   const EXPECTED: Record<string, string | RegExp> = {
-    '12 Scanner': /7 min left/,
-    '12 Scanner, camera off': 'Commotion needs the camera to scan codes.',
-    '13 Scan result': 'Grove Coffee card 4 of 6 · 2 more for a reward',
-    '13 Scan result, reward ready': 'Reward ready: 1 standard drink',
-    '13 Reward redeemed': 'Reward redeemed: 1 standard drink',
-    '14 Add a customer': 'Their card starts with 1 punch.',
-    '14 Add a customer, number too short': 'Type 10 digits starting with 3.',
-    '15 Punches added': 'Undo is available for 7 more minutes',
-    '15 Undo, are you sure': 'Undo 2 punches for Ayesha?',
-    '21 Not a Commotion code': 'Not a Commotion code',
-    '21 Code out of date': 'That code is out of date',
-    '21 Signed out of Commotion': 'Signed out of Commotion',
-    '21 Code used at another café': 'Code already used',
-    '21 Punch undone': 'That punch was undone',
-    '21 They work here': 'They work here',
-    '21 No connection': 'No connection',
-    '21c Same code scanned twice': 'This code was already recorded. Nothing was added twice.',
-    '22 Undo refused, too late': /^More than 10 minutes have passed/,
-    '22 Undo refused, newer visit': /^They have had a newer visit since/,
-    '22 Undo refused, reward used': /^A reward from this visit has been used/,
-    '23 Reward already used': /^Reward used on .* at Grove Coffee$/,
-    '23 Reward expired': /^This reward expired on/,
-    '24 Customer added': /A link is on its way to \+92 300 ••• 0031\.$/,
-    '24 Customer added, no message went out': /^No new message went out/,
-    '24 Number already on Commotion': 'Already on Commotion',
-    '24 Number of someone who works here': 'Works at Grove Coffee',
+    '16.1 Scanner': /7 min left/,
+    '16.2 Scanner, camera off': 'Commotion needs the camera to scan codes.',
+    '16.3 Scan result': 'Grove Coffee card 4 of 6 · 2 more for a reward',
+    '16.4 Scan result, reward ready': 'Reward ready: 1 standard drink',
+    '16.4 Reward redeemed': 'Reward redeemed: 1 standard drink',
+    '16.12 Add a customer': 'Their card starts with 1 punch.',
+    '16.12 Add a customer, number too short': 'Type 10 digits starting with 3.',
+    '16.9 Punches added': 'Undo is available for 7 more minutes',
+    '16.10 Undo, are you sure': 'Undo 2 punches for Ayesha?',
+    '16.5 Not a Commotion code': 'Not a Commotion code',
+    '16.5 Code out of date': 'That code is out of date',
+    '16.5 Signed out of Commotion': 'Signed out of Commotion',
+    '16.5 Code used at another café': 'Code already used',
+    '16.5 Punch undone': 'That punch was undone',
+    '16.5 They work here': 'They work here',
+    '16.5 No connection': 'No connection',
+    '16.8 Same code scanned twice': 'This code was already recorded. Nothing was added twice.',
+    '16.11 Undo refused, too late': /^More than 10 minutes have passed/,
+    '16.11 Undo refused, newer visit': /^They have had a newer visit since/,
+    '16.11 Undo refused, reward used': /^A reward from this visit has been used/,
+    '16.6 Reward already used': /^Reward used on .* at Grove Coffee$/,
+    '16.6 Reward expired': /^This reward expired on/,
+    '16.13 Customer added': /A link is on its way to \+92 300 ••• 0031\.$/,
+    '16.14 Customer added, no message went out': /^No new message went out/,
+    '16.14 Number already on Commotion': 'Already on Commotion',
+    '16.14 Number of someone who works here': 'Works at Grove Coffee',
   };
 
   it('are all checked here', () => {
-    const section = BOARD_SECTIONS.find((s) => s.title === 'Staff and counter')!;
-    const labels = section.boards.map((b) => b.label).filter((l) => !/^(18|19|20)/.test(l));
+    const section = BOARD_SECTIONS.find((s) => s.title === 'Staff scan')!;
+    const labels = section.boards.map((b) => b.label);
     expect(labels).toEqual(Object.keys(EXPECTED));
   });
 
@@ -411,10 +411,10 @@ describe('the staff boards on the preview page', () => {
   });
 
   it('open one after another on the same phone, each from the start', async () => {
-    mockParams = (await openBoard('15 Punches added')).params!;
+    mockParams = (await openBoard('16.9 Punches added')).params!;
     await render(<App />);
     expect(await screen.findByTestId('punches-added')).toBeOnTheScreen();
-    const next = await act(() => openBoard('12 Scanner, camera off'));
+    const next = await act(() => openBoard('16.2 Scanner, camera off'));
     mockParams = next.params!;
     await screen.rerender(<App />);
     expect(await screen.findByTestId('scanner-allow')).toBeOnTheScreen();

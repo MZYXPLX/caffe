@@ -25,7 +25,13 @@ export {
   type Shown,
   type SimProfile,
 } from './actions';
-export { BOARD_SECTIONS, type Board, type BoardRoute, type BoardSection } from './boards';
+export {
+  BOARD_SECTIONS,
+  findBoard,
+  type Board,
+  type BoardRoute,
+  type BoardSection,
+} from './boards';
 export { counterAddCustomer, counterUndoLast, refusalText, worldNow } from './counter';
 export { phoneSession, simCounterSource } from './counterPhone';
 export { nextBanner, sessionAccount, type BannerItem } from './read';

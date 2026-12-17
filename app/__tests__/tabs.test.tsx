@@ -80,7 +80,7 @@ describe('tab bar', () => {
 describe('a café in the Explore tab', () => {
   // Ayesha is 4 min from Grove, the nearest café, so it stands at the front.
   beforeEach(async () => {
-    await openBoard('3a Explore, the map');
+    await openBoard('5.1 Explore, the map');
   });
 
   it('opens its sheet, then its full page with the tab bar, and back to the sheet', async () => {

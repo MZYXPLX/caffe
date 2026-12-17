@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Loaded, Wallet, WalletCard } from '../../data';
 import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
-import { borderWidth, colors, home, radii, screenGutter, space, tapTarget } from '../../theme';
+import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
 import { CafeIcon } from '../ui/CafeIcon';
@@ -25,6 +25,9 @@ import { ExpiryLine } from './parts';
 import { WalletEmpty } from './WalletEmpty';
 
 /** Above the cards, under the count: the board's own words. */
+/** The café on each card, as board 10.1 draws it. */
+const CARD_HUT = 56;
+
 export const PUNCHES_STAY = 'Punches stay with the café that gave them.';
 
 export function WalletList({
@@ -76,7 +79,7 @@ export function WalletList({
       <View style={styles.intro}>
         <Heading>Your punch cards</Heading>
         {loaded.status === 'ready' ? (
-          <Body small testID="wallet-summary">
+          <Body small color={cards.length ? 'text' : 'textMuted'} testID="wallet-summary">
             {cards.length
               ? `${walletSummary(cards)} ${PUNCHES_STAY}`
               : 'Each café keeps its own card for you.'}
@@ -132,12 +135,7 @@ function CardRow({ card, now, onPress }: { card: WalletCard; now: Date; onPress:
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <CafeIcon
-          cafe={brand.cafes[0] ?? brand}
-          tone="pink"
-          width={home.cardTileHut}
-          rewardReady={ready}
-        />
+        <CafeIcon cafe={brand.cafes[0] ?? brand} tone="pink" width={CARD_HUT} rewardReady={ready} />
       </View>
       <View style={styles.name}>
         <Heading level="section" accessibilityRole="none">
@@ -225,7 +223,7 @@ const styles = StyleSheet.create({
     right: space[2],
   },
   name: {
-    paddingRight: home.cardTileHut + space[2],
+    paddingRight: CARD_HUT + space[2],
   },
   bottom: {
     flexDirection: 'row',

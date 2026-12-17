@@ -86,7 +86,7 @@ async function pass(ms: number) {
   });
 }
 
-async function open(board = '7a Check-in pass') {
+async function open(board = '9.1 Check-in pass') {
   mockParams = (await openBoard(board)).params ?? {};
   await render(<CheckInScreen />);
   await pass(0);
@@ -292,7 +292,7 @@ describe('7c: the expired code', () => {
   });
 
   it('brings back 7a with a fresh code from "Show a new code" or a tap on the code', async () => {
-    await open('7c Expired code');
+    await open('9.2 Expired code');
     expect(screen.getByTestId('check-in-expired')).toBeTruthy();
     await pass(40_000);
     await fireEvent.press(screen.getByTestId('show-new-code'));
@@ -332,7 +332,7 @@ describe('checking in again', () => {
   });
 
   async function openAt7b() {
-    mockParams = (await openBoard('7b Success, one drink')).params ?? {};
+    mockParams = (await openBoard('9.3 Success, one drink')).params ?? {};
     const shown = await render(<CheckInScreen />);
     await pass(0);
     return shown;
@@ -341,9 +341,9 @@ describe('checking in again', () => {
 
 describe('7b: success', () => {
   const BOARDS = {
-    punch: '7b Success, one drink',
-    full: '7b Success, the card fills (2 drinks)',
-    newCard: '7b Success, a new card (3 drinks)',
+    punch: '9.3 Success, one drink',
+    full: '9.3 Success, the card fills (2 drinks)',
+    newCard: '9.3 Success, a new card (3 drinks)',
   };
   /** Opens the pass and lets the simulated barista scan it. */
   async function scanned(scan: keyof typeof BOARDS) {
@@ -490,7 +490,7 @@ describe('Reduced motion', () => {
 
   it('lands every cup together in one 120 ms fade, with no spring, growing or counting', async () => {
     const success = jest.spyOn(haptics, 'success');
-    await open('7b Success, the card fills (2 drinks)');
+    await open('9.3 Success, the card fills (2 drinks)');
     await pass(COUNTER_DELAY_MS);
     const look = (testID: string) => drawnStyle(screen.getByTestId(testID, hidden));
     await pass(60);

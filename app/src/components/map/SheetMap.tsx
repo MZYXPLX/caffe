@@ -17,6 +17,8 @@ export type SheetMapProps = {
   tone: CafeTone;
   closed?: boolean;
   rewardReady?: boolean;
+  /** A café where you hold a card that also counts for a challenge: a cyan diamond on its label. */
+  inChallenge?: boolean;
   /** The map's size: the room between the screen's header and its tab bar. */
   width: number;
   height: number;
@@ -39,6 +41,7 @@ export function SheetMap({
   tone,
   closed = false,
   rewardReady = false,
+  inChallenge = false,
   width,
   height,
   sheetTop,
@@ -83,6 +86,7 @@ export function SheetMap({
             { backgroundColor: colors[fill], borderColor: colors[closed ? 'line' : tone] },
           ]}
         >
+          {inChallenge && !closed ? <View style={styles.diamond} /> : null}
           <Text
             variant="label"
             weight="semibold"
@@ -108,9 +112,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   label: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingVertical: space[1],
     paddingHorizontal: 10,
     borderWidth: borderWidth.hairline,
     borderRadius: radii.chip,
+  },
+  // As on the map's labels (ScrollMap): a 7px cyan square turned 45 degrees, edged on the fill.
+  diamond: {
+    width: 7,
+    height: 7,
+    marginRight: space[2],
+    backgroundColor: colors.cyan,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.onNeon,
+    transform: [{ rotate: '45deg' }],
   },
 });
