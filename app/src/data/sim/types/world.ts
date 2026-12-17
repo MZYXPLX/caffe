@@ -5,6 +5,7 @@ import type { CounterPart } from './counter';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
 import type { ReviewsPart } from '../reviews';
+import type { SeasonPart } from './season';
 
 /** Where the app's services come from: the world on the phone, or the caffe-dev test server. */
 export type Services = 'simulated' | 'server';
@@ -59,6 +60,7 @@ export type World = {
   inbox: InboxPart;
   catalogue: CataloguePart;
   reviews: ReviewsPart;
+  season: SeasonPart;
 };
 
 export type PartName = keyof World;
@@ -73,6 +75,7 @@ export const PART_NAMES: readonly PartName[] = [
   'inbox',
   'catalogue',
   'reviews',
+  'season',
 ];
 
 /**
@@ -86,10 +89,12 @@ export const PART_VERSIONS: Record<PartName, number> = {
   place: 2,
   auth: 2,
   counter: 1,
-  loyalty: 2,
+  // 3: the field's top three as board 11.1 draws them, and challenge XP (N8).
+  loyalty: 3,
   inbox: 2,
   catalogue: 2,
   reviews: 1,
+  season: 1,
 };
 
 /** JSON, as the server's functions answer. */

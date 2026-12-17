@@ -156,7 +156,9 @@ describe('staff_record_visit', () => {
       card: { punches: 2 },
       xp: { drinks: 20, first_visit: 40 },
     });
-    expect(seasonXp(loyalty, 'ayesha')).toBe(950);
+    // Juniper is also Ayesha's third new café this month: that challenge pays 100 XP, once (N8).
+    expect(result).toMatchObject({ xp_added: 160, xp: { challenge: 100 } });
+    expect(seasonXp(loyalty, 'ayesha')).toBe(1050);
     // A second café visit the same day is not a first one.
     const again = record(loyalty, JUNIPER, 'ayesha', 1, later(1));
     expect(again.result).toMatchObject({ xp: { drinks: 10, first_visit: 0 } });
@@ -302,7 +304,8 @@ describe('staff_undo_visit', () => {
   it('gives back the first-visit bonus for a later first visit', () => {
     const first = record(base, JUNIPER, 'ayesha', 1);
     const undone = undo(first.loyalty, JUNIPER, visitId(first.result));
-    expect(undone.result).toMatchObject({ xp_removed: 50 });
+    // With the 100 XP of the challenge the visit completed (N8).
+    expect(undone.result).toMatchObject({ xp_removed: 150 });
     expect(record(undone.loyalty, JUNIPER, 'ayesha', 1, later(1)).result).toMatchObject({
       xp: { drinks: 10, first_visit: 40 },
     });

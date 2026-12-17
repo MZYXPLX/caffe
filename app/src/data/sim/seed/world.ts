@@ -1,10 +1,7 @@
 // The world at its start: accounts, Ayesha's cards, the season's field, Hira at the counter.
 import {
   AYESHA,
-  AYESHA_SEASON_XP,
-  CITY,
   CITY_CAFES,
-  fieldXp,
   HINA,
   HIRA,
   HIRA_ADDED_MINUTES_AGO,
@@ -17,16 +14,16 @@ import { startCounter } from '../rules/counter';
 import { cardInviteText, dueNotices, sendMessage, sendPush } from '../rules/inbox';
 import {
   recordVisitCore,
-  seasonBoard,
   staffAddCustomer,
   staffAddCustomerInvited,
   type People,
 } from '../rules/loyalty';
-import { MINUTE_MS, offsetForTimeOfDay, seasonKey, START_MINUTES } from '../time';
+import { MINUTE_MS, offsetForTimeOfDay, START_MINUTES } from '../time';
 import { base32Encode } from '../totp';
 import type { AuthPart, CataloguePart, InboxPart, LoyaltyPart, Services, World } from '../types';
 import { seedReviews } from '../reviews';
 import { eventsFrom } from './communities';
+import { seedSeason } from './season';
 
 /** The offset that starts the world at 5 pm on the phone's today. */
 export const startOffset = (realNow: number) => offsetForTimeOfDay(realNow, 0, START_MINUTES);
@@ -116,38 +113,10 @@ export function seedWorld(
     ).loyalty;
   }
 
-  // The season's board, with Ayesha on 890 XP however much this month's visits gave her.
-  const season = seasonKey(CITY, start);
-  const monthStart = new Date(
-    new Date(start).getFullYear(),
-    new Date(start).getMonth(),
-    1,
-  ).getTime();
-  const field = fieldXp().map((xp, i): [string, number, number] => [
-    `field-${i + 1}`,
-    xp,
-    monthStart + i * MINUTE_MS,
-  ]);
-  const hers = seasonBoard(loyalty, season).find((t) => t.userId === AYESHA.id)?.xp ?? 0;
-  loyalty = {
-    ...loyalty,
-    field: { season, entries: field },
-    seq: loyalty.seq + 1,
-    xp: [
-      ...loyalty.xp,
-      {
-        id: `x${loyalty.seq + 1}`,
-        userId: AYESHA.id,
-        season,
-        delta: AYESHA_SEASON_XP - hers,
-        source: 'seed',
-        cafeId: null,
-        visitId: null,
-        at: new Date(Math.max(monthStart, start - 60 * MINUTE_MS)).toISOString(),
-        reverses: null,
-      },
-    ],
-  };
+  // The season's board, with Ayesha on 890 XP however much this month's visits gave her, her
+  // challenges and her past seasons (N8).
+  const seeded = seedSeason(loyalty, start);
+  loyalty = seeded.loyalty;
 
   // Hira, added at the Grove counter by Bilal a few minutes ago, then signed in on her phone.
   let inbox = EMPTY_INBOX;
@@ -223,5 +192,6 @@ export function seedWorld(
     inbox,
     catalogue,
     reviews: seedReviews(start),
+    season: seeded.season,
   };
 }
