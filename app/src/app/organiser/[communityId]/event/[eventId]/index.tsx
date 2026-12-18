@@ -1,0 +1,75 @@
+// Manage one event (13.7), with Cancel event (13.9) over it: `cancel=1` opens it at once, as on the
+// board. Cancelling goes back to Your events; the people going get a push from the data layer.
+import { useState } from 'react';
+import { Share } from 'react-native';
+
+import { PageMessage } from '../../../../../components/communities/parts';
+import { refusalText } from '../../../../../components/organiser/copy';
+import { ManageEventView } from '../../../../../components/organiser/ManageEventView';
+import {
+  FAILED,
+  NOT_ORGANISER,
+  useOrganiserRoute,
+} from '../../../../../components/organiser/useOrganiserRoute';
+import { communitiesData } from '../../../../../data';
+
+export default function ManageEventScreen() {
+  const { view, loaded, now, params, go, swap, back } = useOrganiserRoute<{
+    eventId: string;
+    cancel?: string;
+  }>();
+  const [asking, setAsking] = useState(params.cancel === '1');
+  const [cancelling, setCancelling] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const event = view?.events.find((e) => e.id === params.eventId) ?? null;
+
+  if (!view || !event) {
+    return (
+      <PageMessage
+        testID="manage-event"
+        status={loaded.status}
+        missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
+        failed={FAILED}
+        onBack={() => back()}
+      />
+    );
+  }
+  const eventId = event.id;
+  return (
+    <ManageEventView
+      event={event}
+      now={now}
+      community={view.community.name}
+      inviteLink={view.inviteLink ?? null}
+      showCancel={asking}
+      cancelling={cancelling}
+      error={error}
+      onBack={() => back()}
+      onChange={() => go('/organiser/[communityId]/event/[eventId]/change', { eventId })}
+      onRequests={() => go('/organiser/[communityId]/event/[eventId]/requests', { eventId })}
+      onAnnounce={() => go('/organiser/[communityId]/announce', { eventId })}
+      onEventPage={() => go('/communities/event/[id]', { id: eventId })}
+      onShareQr={() =>
+        void Share.share({
+          message: `Join ${view.community.name} on Commotion: ${view.inviteLink}`,
+        })
+      }
+      onCancelOpen={() => {
+        setError(null);
+        setAsking(true);
+      }}
+      onCancelClose={() => setAsking(false)}
+      onCancel={async (reason, scope) => {
+        setCancelling(true);
+        try {
+          const result = await communitiesData().cancelEvent(eventId, reason, scope);
+          if (!result.ok) return setError(refusalText(result.reason));
+          setAsking(false);
+          swap('/organiser/[communityId]');
+        } finally {
+          setCancelling(false);
+        }
+      }}
+    />
+  );
+}

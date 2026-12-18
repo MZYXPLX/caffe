@@ -131,7 +131,8 @@ export const simSource: DataSource = withSavedLooks({
       const scan = async () => {
         const settings = currentWorld()?.settings;
         const drinks = settings?.counter.scanDrinks ?? 0;
-        if (drinks <= 0 || settings?.side !== 'customer') return;
+        const atEvent = drinks <= 0 && settings?.counter.scanAtEvent === true;
+        if ((drinks <= 0 && !atEvent) || settings?.side !== 'customer') return;
         const result = await counterScanPass(cafeId, drinks);
         const now = currentWorld();
         if (stopped || !now || !result || !codeWasUsed(result)) return;

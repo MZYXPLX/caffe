@@ -55,7 +55,7 @@ describe('Motion tokens', () => {
     expect(press).toEqual({ scale: 0.97, opacity: 0.88, cancelDistance: 8 });
     expect(FLICK_SPEED).toBe(500);
     expect(rubberBand).toEqual({ sheet: 0.3, map: 0.35, mapMaxRows: 0.5 });
-    expect(mapMotion).toEqual({ rowStep: 96, flickMaxCafes: 3 });
+    expect(mapMotion).toEqual({ rowStep: 96 });
     expect(SHEET_GO_ON).toBe(0.4);
     expect(moments).toMatchObject({ punchCupMs: 240, punchStaggerMs: 80, xpCountMs: 400 });
   });

@@ -159,27 +159,27 @@ describe('3a Explore, the scroll-up map', () => {
     expect(screen.queryByTestId('route', hidden)).toBeNull();
   });
 
-  it('moves one café per 96px of finger and puts the next one in focus', async () => {
+  it('moves one café per swipe, however long, and puts the next one in focus', async () => {
     await renderExplore();
-    await drag(96);
+    await drag(400);
     expect(focused()).toHaveAccessibleName(/^Juniper/);
     expect(card().getByText('7 min walk · Open until 10 pm · 2 of 11')).toBeOnTheScreen();
     expect(card().getByText('4.3 · #4 in Gulberg')).toHaveStyle({ color: colors.white });
-    await drag(-96);
+    await drag(-20);
     expect(focused()).toHaveAccessibleName(GROVE);
   });
 
-  it('carries a flick at most three cafés', async () => {
+  it('leaves the map where it is until the finger has gone 12px', async () => {
     await renderExplore();
-    await drag(60, 9000);
-    expect(focused()).toHaveAccessibleName(/^Saltbox/);
-    expect(card().getByText(/· 4 of 11$/)).toBeOnTheScreen();
+    await drag(10);
+    expect(focused()).toHaveAccessibleName(GROVE);
   });
 
-  it('goes one café on a short flick', async () => {
+  it('moves one café on a fast flick too', async () => {
     await renderExplore();
-    await drag(20, 520);
+    await drag(60, 9000);
     expect(focused()).toHaveAccessibleName(/^Juniper/);
+    expect(card().getByText(/· 2 of 11$/)).toBeOnTheScreen();
   });
 
   it('says which way to go when swiping up at the nearest café, until the map moves on', async () => {
@@ -224,7 +224,8 @@ describe('3a Explore, the scroll-up map', () => {
 
   it('goes back to the nearest café from the locate button', async () => {
     await renderExplore();
-    await drag(192);
+    await drag(96);
+    await drag(96);
     expect(focused()).toHaveAccessibleName(/^Lantern/);
     await press('Back to the nearest café');
     await act(async () => {});
@@ -264,7 +265,8 @@ describe('back from the ranked list (5a)', () => {
 describe('filters', () => {
   it('takes closed cafés off with Open now, and the rest close up', async () => {
     await renderExplore();
-    await drag(192);
+    await drag(96);
+    await drag(96);
     expect(hut(/^Saltbox/)).toBeOnTheScreen();
     await press('Open now');
     expect(screen.getByRole('button', { name: 'Open now' })).toBeSelected();

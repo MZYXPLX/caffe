@@ -81,6 +81,28 @@ export function buildingPicture(look: CafeLook, status: CafeIconStatus): SkPictu
   );
 }
 
+/** A café's drawing: its building, then what is going on over it (ring, additions, spark). */
+export function cafePictures(
+  look: CafeLook,
+  status: CafeIconStatus,
+): [SkPicture, SkPicture | null] {
+  const closed = status.closed ?? false;
+  const extras: IconShape[] = [];
+  if (status.focused) extras.push(focusRingShape(toneColor(status.tone), closed));
+  // What is going on, drawn into the scene (4.3 to 4.5); else the reward's spark alone.
+  const additions = status.additions;
+  if (additions) extras.push(...additionShapes(look.building, additions, closed));
+  else if (status.rewardReady) extras.push(rewardSparkleShape);
+  const said = additions ? `${look.building}.${additions.join('+')}` : status.rewardReady ? 1 : 0;
+  const extra = extras.length
+    ? picture(
+        `extra.${status.tone}.${closed ? 1 : 0}.${status.focused ? 1 : 0}.${said}`,
+        () => extras,
+      )
+    : null;
+  return [buildingPicture(look, status), extra];
+}
+
 export type CafeIconDrawingProps = CafeIconStatus & {
   look: CafeLook;
   /** Where the café stands, in the canvas. */
@@ -113,29 +135,16 @@ export const CafeIconDrawing = memo(function CafeIconDrawing({
     { translateY: y - ICON_VIEW.ground.y * scale },
     { scale },
   ];
-  const closed = status.closed ?? false;
   const under =
     opacity < 1
       ? picture(`under.${look.building}.${look.paint}`, () => cafeSilhouette(look))
       : null;
-  const extras: IconShape[] = [];
-  if (status.focused) extras.push(focusRingShape(toneColor(status.tone), closed));
-  // What is going on, drawn into the scene (4.3 to 4.5); else the reward's spark alone.
-  const additions = status.additions;
-  if (additions) extras.push(...additionShapes(look.building, additions, closed));
-  else if (status.rewardReady) extras.push(rewardSparkleShape);
-  const said = additions ? `${look.building}.${additions.join('+')}` : status.rewardReady ? 1 : 0;
-  const extra = extras.length
-    ? picture(
-        `extra.${status.tone}.${closed ? 1 : 0}.${status.focused ? 1 : 0}.${said}`,
-        () => extras,
-      )
-    : null;
+  const [building, extra] = cafePictures(look, status);
   return (
     <Group transform={transform}>
       {under ? <Picture picture={under} /> : null}
       <Group opacity={opacity}>
-        <Picture picture={buildingPicture(look, status)} />
+        <Picture picture={building} />
         {extra ? <Picture picture={extra} /> : null}
       </Group>
     </Group>

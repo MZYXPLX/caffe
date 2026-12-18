@@ -367,6 +367,7 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
               cafe={picked}
               now={data.clock}
               position={data.position}
+              events={eventsAt(data, picked.id)}
               peekHeight={sheetPeek}
               maxHeight={sheetMax}
               mapHeight={view.height}

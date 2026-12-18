@@ -168,7 +168,13 @@ export type EventPlan = {
   community: MapEvent['community'];
   /** The event's name; Margin Notes names its read after the month it is in. */
   title: string | ((start: Date) => string);
-  day: number;
+  /**
+   * Days from the start of the world; or the first given weekday (0 Sunday) from day `from` on,
+   * up to `upTo` if given, else `otherwise`; with `firstOfMonth`, only a date in a month's first week.
+   */
+  day:
+    | number
+    | { weekday: number; from: number; upTo?: number; otherwise?: number; firstOfMonth?: boolean };
   starts: number;
   ends: number;
   /** Invented people going who are not accounts. */
@@ -182,6 +188,18 @@ export type EventPlan = {
   attended?: number;
   note?: string;
 };
+
+/** The day of a plan, counted from the start of the world. */
+export function planDay(day: EventPlan['day'], start: Date): number {
+  if (typeof day === 'number') return day;
+  for (let d = day.from; d <= (day.upTo ?? day.from + 62); d++) {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d);
+    if (date.getDay() !== day.weekday) continue;
+    if (day.firstOfMonth && date.getDate() > 7) continue;
+    return d;
+  }
+  return day.otherwise ?? day.from;
+}
 
 const ref = (id: string): MapEvent['community'] => {
   const c = COMMUNITY_PLANS.find((p) => p.id === id)!;
@@ -226,7 +244,10 @@ const tuesdayBoards: EventPlan = {
   cafeId: 'nightjar',
   community: ref('tuesday-boards'),
   title: 'Board games night',
-  day: 3,
+  // The next Tuesday when it is 1 to 6 days away. When the world starts on a Tuesday that is a
+  // week off, past the map's Events board (5.6), which draws it later this week: then day 3, and
+  // it shows another weekday (accepted by the PM, 17 Dec).
+  day: { weekday: 2, from: 1, upTo: 6, otherwise: 3 },
   starts: at(20),
   ends: at(22),
   going: 16,
@@ -243,8 +264,8 @@ export const WORLD_EVENTS: EventPlan[] = [
     cafeId: oakline.id,
     community: ref('night-shift-runners'),
     title: 'Saturday 5 km',
-    // A Saturday after this week, so the map's Events board (5.6) keeps its two cafés.
-    day: 11,
+    // The first Saturday after this week, so the map's Events board (5.6) keeps its two cafés.
+    day: { weekday: 6, from: 7 },
     starts: at(6),
     ends: at(7, 30),
     going: 31,
@@ -256,7 +277,7 @@ export const WORLD_EVENTS: EventPlan[] = [
     cafeId: lantern.id,
     community: ref('second-draft'),
     title: 'Writing hour',
-    day: 12,
+    day: { weekday: 0, from: 7 },
     starts: at(16),
     ends: at(18),
     going: 5,
@@ -267,7 +288,8 @@ export const WORLD_EVENTS: EventPlan[] = [
     cafeId: lantern.id,
     community: ref('open-verse'),
     title: 'Open mic',
-    day: 17,
+    // "First Friday of the month" (12.1): the first one at least two weeks away.
+    day: { weekday: 5, from: 14, firstOfMonth: true },
     starts: at(19),
     ends: at(21),
     going: 11,
@@ -278,7 +300,7 @@ export const WORLD_EVENTS: EventPlan[] = [
     cafeId: lantern.id,
     community: ref(MARGIN_NOTES),
     title: "Women's reading evening",
-    day: 25,
+    day: 11,
     starts: at(18),
     ends: at(20),
     going: 14,
@@ -291,7 +313,7 @@ export const WORLD_EVENTS: EventPlan[] = [
     cafeId: juniper.id,
     community: ref(MARGIN_NOTES),
     title: 'Book swap evening',
-    day: 30,
+    day: 9,
     starts: at(17),
     ends: at(19),
     going: 0,

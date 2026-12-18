@@ -1,7 +1,7 @@
 // The scroll-up map's geometry and moves (D57, canvas Explore and the map guide): one café per
-// row, rows 96px apart, the front row in focus, and how a drag, a flick and the ends behave.
+// row, rows 96px apart, the front row in focus, and how a swipe and the ends behave.
 // Worklets, so the map can run them on the UI thread; plain numbers, so tests can run them too.
-import { FLICK_SPEED, mapMotion, rubberBand } from '../../theme/motion';
+import { mapMotion, rubberBand } from '../../theme/motion';
 import { stretch } from '../motion';
 
 /** Rows are two grid steps apart; every hut is this wide (map guide, "One café per row"). */
@@ -124,7 +124,10 @@ export function markStrength(
     : rowStrength(ground, slot, pos, height);
 }
 
-/** Where a drag has the map: one café per 96px, stretching past the ends unless motion is reduced. */
+/**
+ * Where a finger has the map past an end: it stretches at 35% of the finger, at most half a row,
+ * unless motion is reduced. Only a swipe the wrong way at an end moves the map with the finger.
+ */
 export function dragTo(start: number, dy: number, last: number, reduced: boolean): number {
   'worklet';
   const raw = start + dy / ROW;
@@ -141,23 +144,21 @@ export function isWrongWay(start: number, dy: number): boolean {
   return start + dy / ROW < -WRONG_WAY;
 }
 
-/**
- * The café a released drag settles on. `from` is where the drag began. A short drag past a third
- * of a row goes on to the next café; faster than 500 px/s moves at least one; a fast flick
- * carries at most three.
- */
-export function settleOn(
-  pos: number,
-  start: number,
-  from: number,
-  velocity: number,
-  last: number,
-): number {
+/** A swipe moves the map one café once the finger has gone this far (owner, 18 Dec 2026). */
+export const SWIPE_STEP = 12;
+
+/** Whether a swipe from `from` pushes past an end: up at the nearest café, down at the furthest. */
+export function pastEnd(from: number, dy: number, last: number): boolean {
   'worklet';
-  let to = Math.round(pos + (velocity / ROW) * 0.18);
-  if (to === from && Math.abs(pos - start) > 0.3) to = from + Math.sign(pos - start);
-  if (Math.abs(velocity) > FLICK_SPEED && to === from) to = from + Math.sign(velocity);
-  const most = mapMotion.flickMaxCafes;
-  to = Math.min(from + most, Math.max(from - most, to));
-  return Math.min(last, Math.max(0, to));
+  return (dy < 0 && from <= 0) || (dy > 0 && from >= last);
+}
+
+/**
+ * The café a swipe takes the map to: exactly one on from `from` once the finger has gone 12px,
+ * however long or fast the swipe, never past the ends. Until then, `from`.
+ */
+export function swipeTo(from: number, dy: number, last: number): number {
+  'worklet';
+  if (Math.abs(dy) < SWIPE_STEP) return from;
+  return Math.min(last, Math.max(0, from + Math.sign(dy)));
 }

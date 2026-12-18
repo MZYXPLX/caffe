@@ -1,7 +1,7 @@
 // A community's page: not joined (12.3), joined (12.4), from an invite (12.5), following (12.8),
 // and the organiser's view (13.1), which is the same page with an Organiser chip and its tools.
 // Past events show how many came, never who.
-import { Bell, Check, ChevronRight, MessageCircle } from 'lucide-react-native';
+import { Bell, Check, ChevronRight, MessageCircle, Plus } from 'lucide-react-native';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
 import { CafeIcon } from '../ui/CafeIcon';
+import { useLargeText } from '../ui/textScale';
 import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Text } from '../ui';
 import { whenLine } from './format';
 import { LinkLine, PhotoStrip, ScreenTop, SectionTitle } from './parts';
@@ -41,6 +42,9 @@ export function CommunityPageView({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
+  // With large text, side-by-side parts go under each other so no word is squeezed.
+  const large = useLargeText();
+  const pair = large ? styles.stack : styles.pair;
   const { community, me } = page;
   const hosted = `Hosted by ${andList(page.organisers.map((o) => o.name))} · ${page.members} members`;
 
@@ -63,7 +67,7 @@ export function CommunityPageView({
           </View>
         ) : null}
 
-        <View style={styles.head}>
+        <View style={[styles.head, page.welcome ? null : styles.headGap]}>
           <CommunityMark name={community.name} size="page" />
           <Heading accessibilityRole="header">{community.name}</Heading>
           <View style={styles.kindRow}>
@@ -86,8 +90,14 @@ export function CommunityPageView({
 
         {me.organiser ? (
           <View style={styles.tools} testID="organiser-tools">
-            <Button label="Propose an event" onPress={() => act.onOrganiser('propose')} />
-            <View style={styles.pair}>
+            {/* Outlined with a plus (13.1): the page's one main button is Going on the next event. */}
+            <Button
+              variant="secondary"
+              icon={Plus}
+              label="Propose an event"
+              onPress={() => act.onOrganiser('propose')}
+            />
+            <View style={pair}>
               <Button
                 variant="secondary"
                 label="Edit page"
@@ -180,12 +190,17 @@ export function CommunityPageView({
                   key={p.id}
                   accessible
                   accessibilityLabel={`${dayMonth(new Date(p.startsAt))}, ${p.cafe.name}, ${p.attended} attended`}
-                  style={[styles.pastRow, i > 0 ? styles.divider : null]}
+                  style={[large ? styles.pastStack : styles.pastRow, i > 0 ? styles.divider : null]}
                 >
-                  <Text variant="small" color="textMuted" tabular style={styles.date}>
+                  <Text
+                    variant="small"
+                    color="textMuted"
+                    tabular
+                    style={large ? null : styles.date}
+                  >
                     {dayMonth(new Date(p.startsAt))}
                   </Text>
-                  <Text variant="small" style={styles.flex}>
+                  <Text variant="small" style={large ? null : styles.flex}>
                     {p.cafe.name}
                   </Text>
                   <Text variant="small" tabular>{`${p.attended} attended`}</Text>
@@ -232,13 +247,16 @@ function Actions({
   onWhatsApp,
 }: { page: CommunityPage; busy: boolean } & CommunityPageActions) {
   const { me, community } = page;
+  const large = useLargeText();
+  const pair = large ? styles.stack : styles.pair;
+  const half = large ? undefined : styles.half;
   const whatsapp = community.whatsapp ? (
     <Button
       variant="secondary"
       icon={MessageCircle}
       label="WhatsApp group"
       size="compact"
-      style={me.kind === 'member' ? [styles.flex, styles.tight] : styles.tight}
+      style={me.kind === 'member' ? [half, styles.tight] : styles.tight}
       onPress={() => onWhatsApp(community.whatsapp!)}
       testID="whatsapp"
     />
@@ -247,13 +265,13 @@ function Actions({
   if (me.kind === 'member') {
     return (
       <View style={styles.actions}>
-        <View style={styles.pair}>
+        <View style={pair}>
           <Button
             variant="secondary"
             icon={Check}
             label="Joined"
             size="compact"
-            style={styles.flex}
+            style={half}
             onPress={onSettings}
             accessibilityHint="Opens your settings for this community"
             testID="joined"
@@ -267,11 +285,11 @@ function Actions({
 
   return (
     <View style={styles.actions}>
-      <View style={styles.pair}>
+      <View style={pair}>
         <Button
           label="Join"
           size="compact"
-          style={styles.flex}
+          style={half}
           disabled={busy}
           onPress={onJoin}
           testID="join"
@@ -282,7 +300,7 @@ function Actions({
             icon={Check}
             label="Following"
             size="compact"
-            style={styles.flex}
+            style={half}
             onPress={onSettings}
             accessibilityHint="Opens your settings for this community"
             testID="following"
@@ -292,7 +310,7 @@ function Actions({
             variant="secondary"
             label="Follow"
             size="compact"
-            style={styles.flex}
+            style={half}
             disabled={busy}
             onPress={onFollow}
             testID="follow"
@@ -300,13 +318,10 @@ function Actions({
         )}
       </View>
       {whatsapp}
-      {me.kind === 'follower' ? (
-        <AlertsLine on={me.alerts.events} onChange={onSettings} />
-      ) : (
-        <Text variant="small" color="textMuted">
-          Join to count as a member. Follow to hear about events only.
-        </Text>
-      )}
+      <Text variant="small" color="textMuted">
+        Join to count as a member. Follow to hear about events only.
+      </Text>
+      {me.kind === 'follower' ? <AlertsLine on={me.alerts.events} onChange={onSettings} /> : null}
     </View>
   );
 }
@@ -344,6 +359,7 @@ function NextEventCard({
 }) {
   const share = event.capacity > 0 ? Math.min(1, event.going / event.capacity) : 0;
   const places = `${event.going} of ${event.capacity} going`;
+  const large = useLargeText();
   return (
     <View style={styles.card} testID="next-event">
       <View style={styles.eventWords}>
@@ -353,8 +369,8 @@ function NextEventCard({
         </Text>
         <Text variant="small">{event.cafe.name}</Text>
       </View>
-      <View style={styles.placesRow}>
-        <Text variant="small" tabular style={styles.flex}>
+      <View style={large ? styles.placesStack : styles.placesRow}>
+        <Text variant="small" tabular style={large ? null : styles.flex}>
           {places}
         </Text>
         {event.perk === 'double_punch' ? (
@@ -408,7 +424,19 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
+  // Two equal halves, whatever their labels.
+  half: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+  },
+  placesStack: {
+    alignItems: 'flex-start',
+    gap: space[2],
+  },
   welcome: {
+    marginTop: space[5],
     padding: space[4],
     flexDirection: 'row',
     gap: space[3],
@@ -417,6 +445,10 @@ const styles = StyleSheet.create({
   },
   head: {
     gap: space[2],
+  },
+  // Clear of the back arrow, as the boards have it; the welcome line takes the room on 12.5.
+  headGap: {
+    marginTop: space[5],
   },
   kindRow: {
     flexDirection: 'row',
@@ -441,9 +473,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: space[3],
   },
-  // Half-width buttons with an icon: 12 at the sides keeps "WhatsApp group" on one line.
+  stack: {
+    gap: space[3],
+  },
+  // Half-width buttons with an icon: 8 at the sides and 4 by the icon keep "WhatsApp group"
+  // on one line at 360 and up.
   tight: {
-    paddingHorizontal: space[3],
+    paddingHorizontal: space[2],
+    gap: space[1],
+  },
+  pastStack: {
+    paddingVertical: space[3],
+    gap: space[1],
   },
   alerts: {
     minHeight: tapTarget.regular,

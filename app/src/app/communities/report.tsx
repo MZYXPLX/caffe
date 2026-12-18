@@ -2,12 +2,12 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
-import { PageMessage } from '../../../components/communities/parts';
+import { PageMessage } from '../../components/communities/parts';
 import {
   CommunityReportSentView,
   ReportCommunityView,
-} from '../../../components/communities/ReportCommunityView';
-import { communitiesData, useReportTarget } from '../../../data';
+} from '../../components/communities/ReportCommunityView';
+import { communitiesData, useReportTarget } from '../../data';
 
 export default function ReportCommunityScreen() {
   const router = useRouter();

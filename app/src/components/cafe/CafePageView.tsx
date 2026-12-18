@@ -46,7 +46,7 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
   const gutter = screenGutter(width);
   const { cafe, clock, position, details } = page;
   const here = isHere(position, cafe);
-  const action = mainAction(position, cafe, clock);
+  const action = mainAction(position, cafe, clock, page.events);
   const address = [details.address, here ? null : walkText(cafe.walkMinutes)]
     .filter(Boolean)
     .join(' · ');
