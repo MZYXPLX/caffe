@@ -239,11 +239,11 @@ Lime is gone (D66). Building paints, used only on a café's building and never f
 
 ### Motion (D56)
 Board 19.1 lists every interaction with its token, interruption, haptic and reduced-motion version.
-- **Principles:** follow the finger one to one; everything can be interrupted; springs carry the flick speed; a press shows within one frame; café, sheet and full page are one surface; calm, little overshoot, one main thing moving at a time; only position, scale and opacity animate; 60 fps on a mid-range Android phone, never below 30.
+- **Principles:** follow the finger one to one (the sheet; the map moves one café per swipe); everything can be interrupted; springs carry the flick speed; a press shows within one frame; café, sheet and full page are one surface; calm, little overshoot, one main thing moving at a time; only position, scale and opacity animate; 60 fps on a mid-range Android phone, never below 30.
 - **Durations:** fast 120 ms, standard 240 ms, slow 400 ms, stagger 80 ms.
 - **Easing:** out `cubic-bezier(0.2, 0, 0, 1)` for arriving, in-out `(0.4, 0, 0.2, 1)` for moving, in `(0.4, 0, 1, 1)` for leaving, linear for time only (the pass timer).
 - **Springs (response, damping ratio):** sheet 0.38 s, 0.9; camera 0.5 s, 1; page 0.36 s, 1; snap (small controls) 0.26 s, 0.92.
-- **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop, or the map one café. The map moves one café per 96px of finger and settles on the camera spring; ends stretch (sheet 0.3, map 0.35 up to half a row).
+- **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop. A swipe on the map, once it has moved 12px, moves the map exactly one café however long or fast it is, on the camera spring, the same move as tapping a café further away; a new swipe while it moves goes one café on from where it is heading. Ends stretch (sheet 0.3; map 0.35 up to half a row, following the finger only there, and springing back on release).
 - **Set moments:** a punch lands at 240 ms per cup, 80 ms apart; XP counts up over 400 ms.
 - **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm), warning (refused scan, wrong code, expired pass). None on scrolling, swiping, panning or ordinary taps.
 - **Reduced motion:** cuts and 120 ms fades only; the map cuts from café to café; the pass timer still runs.

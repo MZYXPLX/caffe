@@ -1,6 +1,6 @@
 // The Explore map that scrolls up (D57, canvas 3a to 3f and C1a to C1c): one fixed isometric
-// view, one café per row, the nearest at the front. A drag down moves up the map one café per
-// 96px, following the finger; a flick carries up to three cafés; the ends stretch. Everything
+// view, one café per row, the nearest at the front. A swipe down moves up the map exactly one
+// café, on the same spring as a tap on a café further away; the ends stretch. Everything
 // moves from shared values on the UI thread, and is never redrawn while the map moves (canvas
 // Motion, "Limits for mid-range phones").
 //
@@ -45,12 +45,13 @@ import {
   dragTo,
   HINT_GONE,
   isWrongWay,
+  pastEnd,
   ROW,
   rowGround,
   rowStrength,
   labelStrength,
   markStrength,
-  settleOn,
+  swipeTo,
 } from '../../lib/map/scroll';
 import { easing, fadeTo, springConfig, timeTo } from '../../lib/motion';
 import { borderWidth, colors, explore, mixColor, radii, space, type ColorToken } from '../../theme';
@@ -177,7 +178,8 @@ export const ScrollMap = memo(
     const lit = useSharedValue<number[]>(rows.map((_, k) => (k === startRow ? 1 : 0)));
     const last = useSharedValue(Math.max(0, shownCount - 1));
     const target = useSharedValue(startPos);
-    const drag = useSharedValue({ start: 0, from: 0, caught: false, moved: false, down: false });
+    // A swipe's mode: 0 not yet moved the map, 1 moved it one café, 2 stretching past an end.
+    const drag = useSharedValue({ start: 0, from: 0, mode: 0, down: false });
     const hintOn = useSharedValue(0);
     const reduced = useSharedValue(reduceMotion);
 
@@ -283,15 +285,22 @@ export const ScrollMap = memo(
       pos.set(withDelay(duration.fast, withSpring(to, springConfig('camera'))));
     }, [pattern]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // One move for a tap on a café further away and for a swipe, so the two look the same. A new
+    // move while the map still moves carries its speed on from where it is: no jump.
+    const moveTo = useCallback(
+      (to: number) => {
+        'worklet';
+        target.set(to);
+        pos.set(reduced.value ? to : withSpring(to, springConfig('camera')));
+      },
+      [pos, target, reduced],
+    );
     const goTo = useCallback(
       (place: number) => {
         const count = latest.current.rows.filter((row) => row.shown).length;
-        const to = Math.min(Math.max(0, place), Math.max(0, count - 1));
-        cancelAnimation(pos);
-        target.set(to);
-        pos.set(latest.current.reduceMotion ? to : withSpring(to, springConfig('camera')));
+        moveTo(Math.min(Math.max(0, place), Math.max(0, count - 1)));
       },
-      [pos, target],
+      [moveTo],
     );
     useImperativeHandle(ref, () => ({ goTo }), [goTo]);
 
@@ -302,50 +311,45 @@ export const ScrollMap = memo(
         activeOffsetY: [-8, 8] as [number, number],
         onBegin: () => {
           'worklet';
-          // A touch stops a settling map where it is.
-          const moving = Math.abs(pos.value - target.value) > 0.001;
-          cancelAnimation(pos);
-          drag.set({
-            start: pos.value,
-            from: moving ? target.value : Math.round(pos.value),
-            caught: moving,
-            moved: false,
-            down: true,
-          });
+          // A swipe while the map still moves goes one café on from where it is heading.
+          drag.set({ start: pos.value, from: target.value, mode: 0, down: true });
         },
         onUpdate: (event: { translationY: number }) => {
           'worklet';
           const d = drag.value;
-          if (!d.moved) drag.set({ ...d, moved: true });
-          pos.set(dragTo(d.start, event.translationY, last.value, reduced.value));
-          // Swiping up at the nearest café: the map stretches and says which way to go.
-          if (hintOn.value === 0 && isWrongWay(d.start, event.translationY)) {
-            hintOn.set(1);
-            scheduleOnRN(setHint, true);
+          // One café per swipe, however long or fast: the rest of the swipe is ignored.
+          if (d.mode === 1) return;
+          const dy = event.translationY;
+          const to = swipeTo(d.from, dy, last.value);
+          if (to !== d.from) {
+            drag.set({ ...d, mode: 1 });
+            moveTo(to);
+            return;
           }
-        },
-        onDeactivate: (event: { velocityY: number }) => {
-          'worklet';
-          const d = drag.value;
-          const to = settleOn(pos.value, d.start, d.from, event.velocityY, last.value);
-          target.set(to);
-          pos.set(
-            reduced.value ? to : withSpring(to, springConfig('camera', event.velocityY / ROW)),
-          );
+          // The wrong way at an end, the map stretches with the finger to show the list ends.
+          if (d.mode === 2 || pastEnd(d.from, dy, last.value)) {
+            if (d.mode !== 2) {
+              cancelAnimation(pos);
+              drag.set({ ...d, mode: 2 });
+            }
+            const push = last.value === 0 ? dy : d.from <= 0 ? Math.min(0, dy) : Math.max(0, dy);
+            pos.set(dragTo(d.start, push, last.value, reduced.value));
+            // Swiping up at the nearest café: the map also says which way to go.
+            if (hintOn.value === 0 && isWrongWay(d.start, dy)) {
+              hintOn.set(1);
+              scheduleOnRN(setHint, true);
+            }
+          }
         },
         onFinalize: () => {
           'worklet';
           const d = drag.value;
-          // A touch that caught the map and did not drag lets it settle on the nearest café.
-          if (!d.moved && d.caught) {
-            const to = Math.round(pos.value);
-            target.set(to);
-            pos.set(reduced.value ? to : withSpring(to, springConfig('camera')));
-          }
-          drag.set({ ...drag.value, down: false });
+          // A stretch springs back to the end on release.
+          if (d.mode === 2) moveTo(d.from);
+          drag.set({ ...d, down: false });
         },
       }),
-      [pos, target, drag, last, reduced, hintOn],
+      [pos, target, drag, last, reduced, hintOn, moveTo],
     );
     const pan = usePanGesture(panConfig);
 
