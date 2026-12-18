@@ -294,25 +294,29 @@ Product decisions live in `docs/DECISIONS.md`. Anything marked "default" there i
 
 ## Keeping this repo current
 
-Several sessions and people work from this repo, so the record has to stay true. Work is run by a project manager (PM) session that runs worker sessions, steers them step by step, then verifies each result and merges it (D46). For the new design build the owner allowed several workers at once (D69): each has its own page group, branch, worktree and pull request, and the PM names one owner for any file two of them need. Any fresh session must be able to pick up from the repo alone.
+Several sessions and people work from this repo over time, so the record has to stay true and any fresh session must be able to pick up from the repo alone. Since 18 Dec 2026 the work is run by one project manager (PM) session at a time, with no manager and no worker sessions beside it (D96).
 
-### Worker sessions
+### The PM
 
-- **Branch:** work on a branch named after the task, for example `m0-setup` or `m3a-schema-ledgers`. Never commit to `main`. Push the branch and open a pull request. The PM merges it after verifying it; never merge it yourself.
-- **Reports:** keep replies to the PM short and plain: what was done, what is left, what blocks you. No repetition; details go in the pull request. Wait for CI to finish and pass before reporting a step done.
-- **End of every session:** add an entry at the top of `docs/SESSIONS.md` on your branch with what you did, what is left, and exactly where you stopped (branch, last commit, the next step).
-- **Hands off:** do not edit `docs/STATUS.md`, `docs/MILESTONES.md` or `docs/DECISIONS.md`. Only the PM does. If you find a decision is needed or a doc is wrong, say so in your pull request and your `SESSIONS.md` entry.
-
-### PM sessions
-
-- **Starting a worker:** give it the cheapest model that can do the task well: Haiku for read-only checks and small edits, Sonnet for most build work (screens, admin pages, tests, wiring existing functions), Opus only for hard server rules (ledgers, transactions, security, auth) or tricky design. Step up only if its work comes back wrong. Exception (owner, 14 Dec 2026): worker sessions from S1 step 4 on run on Opus until the owner says otherwise.
-- **One session per task:** every task gets a new worker session: each step of a milestone sent to a worker (from S1 step 4 on), and each design request to Claude Design. Never reuse a finished or paused session for a new task; a new session can start from an old branch. When a worker's task is done, rename its session to end in "(completed)". (Owner, 14 Dec 2026.)
-- **Long PM sessions:** when the PM session gets long enough to risk context rot, tell the owner and offer a handover to a fresh PM session that starts from the repo, after making `docs/STATUS.md` and the `docs/SESSIONS.md` handover entry current.
-- **A task is prompted, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
+- **One session.** Nothing else runs at the same time: no worker sessions, no parallel sessions. Starting any session needs the owner's word.
+- **Few steps.** Every step re-reads the whole context, so the number of steps drives the cost. Batch commands, do not read code or pictures yourself, and do not watch CI: check once about five minutes after a push.
+- **Helpers, one job at a time.** A small job goes to a helper inside the PM's session (the Agent tool) with a short brief: only the relevant files, the owner's words, what done looks like and a step budget. Give it the cheapest model that does the job well; step up only if its work comes back wrong.
+- **The owner judges on the phone.** Each job ends in one pull request and one preview update (`docs/PREVIEWS.md`). Merge only on the owner's word and green checks. Never say a screen matches the design from computer pictures alone. Records-only pull requests the PM merges itself on green checks.
+- **Measure.** After each job, measure its tokens from the session logs and tell the owner the figure.
+- **Replies to the owner:** short and plain, their exact question answered first, ending with the question in the message itself.
+- **Hand over** when the PM's own steps pass about 150,000 tokens each: tell the owner, make `docs/STATUS.md` and a `docs/SESSIONS.md` handover entry current, and offer a fresh PM that starts from the repo.
+- **A job is briefed, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
 - **A decision is made or changed:** update `docs/DECISIONS.md`, and this file or the build spec if a rule changes.
-- **A task passes verification and CI is green:** merge it, then record it in `docs/STATUS.md`.
-- **A worker session's task is merged and recorded:** delete that session. Its record stays in `docs/SESSIONS.md` and the pull request.
+- **A job is merged:** record it in `docs/STATUS.md`.
 - **A milestone exit check passes:** tick it in `docs/MILESTONES.md` with the date.
+
+### Helpers
+
+- **Branch:** a branch named after the job, for example `n9a-fixes`. Never commit to `main`. Push the branch and open a pull request; never merge it.
+- **Work cheaply:** batch the reading, group the edits, run type check, lint and only the relevant tests once at the end, take no screenshots unless something is broken, and check CI once about five minutes after the push.
+- **Report** to the PM in under ten lines: what was done, what is left, what blocks you. Details go in the pull request.
+- **Session log:** add an entry at the top of `docs/SESSIONS.md` on the branch with what was done, what is left and where it stopped.
+- **Hands off:** do not edit `docs/STATUS.md`, `docs/MILESTONES.md` or `docs/DECISIONS.md`. If a decision is needed or a doc is wrong, say so in the pull request.
 
 ### Anyone
 - **The design sheet changes:** copy its changed `project/` files into `design/canvas/` and its data into `design/source/`, run `node design/source/boards.mjs`, refresh `design/images/`, and note the version in `design/README.md`. Then compare the sheet with the design rules here and update the rules in the same commit before the next task starts.

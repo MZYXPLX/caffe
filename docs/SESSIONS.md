@@ -9,6 +9,12 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 18 Dec 2026 · Claude Code · PM 4 (records)
+Changed: Branch `claude/pm4-records-655c25`. `STATUS.md` rewritten for the new way of working and the paused work (PRs #53, #66, #68, #70; branches `n7-going`, `n6b-profile`). D95 (map swipe) and D96 (one PM, helpers inside it, owner judges on the phone) added; D46 and D69 superseded; D72 no longer has the design session managing the PM. `CLAUDE.md` "Keeping this repo current" rewritten for D96, without the Opus-workers rule. `MILESTONES.md` no longer says N2 to N10 run side by side.
+Decided: D95, D96 (owner, 18 Dec 2026).
+Next: the owner's answer on testing a narrow builder helper on PR #66's leftovers.
+Stopped: branch `claude/pm4-records-655c25`, after the commit that adds this entry.
+
 ## 18 Dec 2026 · Claude Code · worker (map-swipe trial)
 Changed: Branch `map-swipe`. A swipe on the Explore map now moves exactly one café once it has gone 12px, on the camera spring through the same move as a tap on a café further away; a swipe while it moves goes one on from its target. The wrong way at an end it still stretches and shows the hint. Flick and 96px-per-café drag removed from code, tests, CLAUDE.md and the spec.
 Decided: Owner, 18 Dec 2026 (in their words: one café per scroll, same animation as a tap; keep the stretch). Needs a new entry in DECISIONS.md, by the PM.
