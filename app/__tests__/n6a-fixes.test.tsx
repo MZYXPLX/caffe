@@ -8,7 +8,7 @@ import { Text } from 'react-native';
 import TabsLayout from '../src/app/(tabs)/_layout';
 import CommunitiesLayout from '../src/app/(tabs)/communities/_layout';
 import Communities from '../src/app/(tabs)/communities/index';
-import EventPage from '../src/app/(tabs)/communities/event/[id]';
+import EventPage from '../src/app/communities/event/[id]';
 import Home from '../src/app/(tabs)/index';
 import Help from '../src/app/profile/help';
 import Preview from '../src/app/preview';
@@ -21,7 +21,7 @@ jest.mock('../src/lib/supabase', () => ({ checkServer: () => new Promise(() => {
 const settle = () => act(async () => {});
 
 describe('N6a fixes in the router', () => {
-  it("opens the next event's page from Home, inside the Communities tab", async () => {
+  it("opens the next event's page from Home, with no tab bar over it (12.6)", async () => {
     const view = await renderRouter(
       {
         _layout: () => <Stack screenOptions={{ headerShown: false }} />,
@@ -29,10 +29,10 @@ describe('N6a fixes in the router', () => {
         '(tabs)/index': Home,
         '(tabs)/communities/_layout': CommunitiesLayout,
         '(tabs)/communities/index': Communities,
-        '(tabs)/communities/event/[id]': EventPage,
+        'communities/event/[id]': EventPage,
         '(tabs)/communities/[id]/index': () => <Text>Community</Text>,
-        '(tabs)/communities/[id]/settings': () => <Text>Settings</Text>,
-        '(tabs)/communities/report': () => <Text>Report</Text>,
+        'communities/[id]/settings': () => <Text>Settings</Text>,
+        'communities/report': () => <Text>Report</Text>,
         '(tabs)/explore': () => <Text>Explore</Text>,
         '(tabs)/wallet': () => <Text>Wallet</Text>,
         '(tabs)/leaderboard': () => <Text>Leaderboard</Text>,
@@ -44,7 +44,7 @@ describe('N6a fixes in the router', () => {
     await settle();
     expect(view.getPathname()).toMatch(/^\/communities\/event\/[\w-]+$/);
     expect(screen.getByTestId('event-page')).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'Communities' })).toBeSelected();
+    expect(screen.queryByRole('tab', { name: 'Communities' })).toBeNull();
   });
 
   it('shows the status lines at the top of the preview page', async () => {

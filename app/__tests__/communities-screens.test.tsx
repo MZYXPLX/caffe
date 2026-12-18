@@ -11,7 +11,8 @@ import ReportCommunityScreen from '../src/app/communities/report';
 import { signInHref } from '../src/components/SignInGate';
 import { playSignedOut } from '../src/data/sim/actions';
 import { getAppEnv } from '../src/lib/appEnv';
-import { currentWorld } from '../src/data/sim/store';
+import { MARGIN_NOTES_EVENT } from '../src/data/invented';
+import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
@@ -99,6 +100,56 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
     await show('12.5 Community page: from an invite', CommunityScreen);
     expect(screen.getByTestId('community-welcome')).toBeOnTheScreen();
     expect(screen.getByTestId('welcome-going')).toBeOnTheScreen();
+  });
+
+  describe('the next event offers Going only to a member who can simply go', () => {
+    /** Changes Margin Notes' next event in the world, then shows the board again. */
+    async function withEvent(
+      label: string,
+      change: { capacity?: number; audience?: 'open' | 'women' },
+    ) {
+      const route = await openBoard(label);
+      updateWorld((w) => ({
+        communities: {
+          ...w.communities,
+          events: w.communities.events.map((e) =>
+            e.id === MARGIN_NOTES_EVENT ? { ...e, ...change } : e,
+          ),
+        },
+      }));
+      mockParams = route.params ?? {};
+      await render(<CommunityScreen />);
+      await act(async () => {});
+    }
+
+    for (const label of ['12.4 Community page: joined', '12.5 Community page: from an invite']) {
+      it(`${label}: a member who has not answered sees Going, which opens the event`, async () => {
+        await show(label, CommunityScreen);
+        await fireEvent.press(screen.getByTestId('welcome-going'));
+        expect(mockRouter.push).toHaveBeenCalledWith(
+          expect.objectContaining({ params: { id: MARGIN_NOTES_EVENT } }),
+        );
+      });
+
+      it(`${label}: a full event shows See the event`, async () => {
+        await withEvent(label, { capacity: 14 });
+        expect(screen.queryByTestId('welcome-going')).toBeNull();
+        expect(screen.getByTestId('see-event')).toBeOnTheScreen();
+      });
+
+      it(`${label}: an approval event shows See the event`, async () => {
+        await withEvent(label, { audience: 'women' });
+        expect(screen.queryByTestId('welcome-going')).toBeNull();
+        expect(screen.getByTestId('see-event')).toBeOnTheScreen();
+      });
+    }
+
+    it('a follower and someone not joined see See the event', async () => {
+      await show('12.8 Community page: following', CommunityScreen);
+      expect(screen.getByTestId('see-event')).toBeOnTheScreen();
+      await show('12.3 Community page', CommunityScreen);
+      expect(screen.getByTestId('see-event')).toBeOnTheScreen();
+    });
   });
 
   it('following: Join stays, Following opens the settings', async () => {

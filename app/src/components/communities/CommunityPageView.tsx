@@ -122,7 +122,7 @@ export function CommunityPageView({
           {page.nextEvent ? (
             <NextEventCard
               event={page.nextEvent}
-              welcome={page.welcome}
+              member={me.kind === 'member'}
               onPress={() => act.onEvent(page.nextEvent!.id)}
             />
           ) : (
@@ -343,13 +343,27 @@ function AlertsLine({ on, onChange }: { on: boolean; onChange: () => void }) {
   );
 }
 
+/**
+ * Going (12.4, 12.5) for a member who has not answered, when the event is open to all, still to
+ * come and has places left; See the event in every other case. Both open the event page.
+ */
+export function offersGoing(event: EventCard, member: boolean): boolean {
+  return (
+    member &&
+    event.mine.status === 'none' &&
+    event.audience === 'open' &&
+    event.phase === 'upcoming' &&
+    event.placesLeft > 0
+  );
+}
+
 function NextEventCard({
   event,
-  welcome,
+  member,
   onPress,
 }: {
   event: EventCard;
-  welcome: boolean;
+  member: boolean;
   onPress: () => void;
 }) {
   const share = event.capacity > 0 ? Math.min(1, event.going / event.capacity) : 0;
@@ -384,7 +398,7 @@ function NextEventCard({
       >
         <View style={[styles.barFill, { width: `${share * 100}%` }]} />
       </View>
-      {welcome && event.mine.status === 'none' ? (
+      {offersGoing(event, member) ? (
         <Button label="Going" onPress={onPress} testID="welcome-going" />
       ) : (
         <PressableScale
@@ -472,7 +486,7 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   // Half-width buttons with an icon: 8 at the sides and 4 by the icon keep "WhatsApp group"
-  // on one line at 360 and up.
+  // on one line at 390; at 360 it may take two.
   tight: {
     paddingHorizontal: space[2],
     gap: space[1],
