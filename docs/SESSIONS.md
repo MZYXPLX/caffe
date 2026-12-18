@@ -3,6 +3,12 @@
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
 ```
+## 18 Dec 2026, PM 6 (handover to PM 7)
+
+- Done: the `builder` helper type is offered. PR 68 (N9b café owner fixes) merged on the owner's word after main was merged in, checks green and a phone check; done without a helper, about 1.5M tokens. Records PR 78.
+- Left: PR 53, PR 70, `n7-going`, `n6b-profile`, N10, N11. The owner chooses the order.
+- Stopped: the owner asked for a new PM. Hand-over note `HANDOVER-PM7.md` in the PM notes folder; the repo alone is enough.
+
 ## 9 Dec 2026 · Claude Code · <who ran it>
 Changed: ...
 Decided: ... (IDs from DECISIONS.md)
