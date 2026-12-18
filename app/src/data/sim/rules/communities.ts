@@ -17,6 +17,7 @@
 //   there is room. +30 XP once per event, at most 2 events a day; none for the organisers or the
 //   host café's staff. The café's double punch adds a punch for every drink.
 // Nothing here keeps state: each takes the part (and what else it reads) and returns it changed.
+import { insideHours } from '../../../lib/eventHours';
 import { BRANDS, CITY_CAFES, STAFF } from '../../invented';
 import { DAY_MS, HOUR_MS, MINUTE_MS, dayKey, dayStart, minutesOfDay, seasonKey } from '../time';
 import type {
@@ -594,9 +595,8 @@ export function timeProblem(cafeId: string, startsAt: number, endsAt: number, no
   if (!cafe) return 'not_partner';
   if (endsAt <= startsAt) return 'ends_before_start';
   if (startsAt <= now) return 'in_the_past';
-  const opens = dayStart(startsAt) + cafe.opens * MINUTE_MS;
-  const closes = dayStart(startsAt) + cafe.closes * MINUTE_MS;
-  return startsAt >= opens && endsAt <= closes ? null : 'cafe_closed';
+  // The hours rule lives in lib/eventHours, which the organiser's picker reads too.
+  return insideHours(cafe, startsAt, endsAt) ? null : 'cafe_closed';
 }
 
 const capacityOk = (n: number) => Number.isInteger(n) && n >= CAPACITY_MIN && n <= CAPACITY_MAX;

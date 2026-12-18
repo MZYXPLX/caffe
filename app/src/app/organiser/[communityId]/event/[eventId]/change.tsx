@@ -1,0 +1,70 @@
+// Change an event (13.8). Save or Send goes back to Manage one event (13.7): places and description
+// have changed there at once, and a new time or café shows as waiting on the café.
+import { useState } from 'react';
+
+import { PageMessage } from '../../../../../components/communities/parts';
+import { ChangeEventView } from '../../../../../components/organiser/ChangeEventView';
+import { refusalText } from '../../../../../components/organiser/copy';
+import { cafeOrder } from '../../../../../components/organiser/ProposeEventView';
+import {
+  FAILED,
+  NOT_ORGANISER,
+  useOrganiserRoute,
+} from '../../../../../components/organiser/useOrganiserRoute';
+import { communitiesData, useCommunityPage } from '../../../../../data';
+
+export default function ChangeEventScreen() {
+  const { view, loaded, now, params, communityId, back } = useOrganiserRoute<{
+    eventId: string;
+    startsAt?: string;
+    endsAt?: string;
+  }>();
+  const page = useCommunityPage(communityId);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const event = view?.events.find((e) => e.id === params.eventId) ?? null;
+
+  if (!view || !event) {
+    return (
+      <PageMessage
+        testID="change-event"
+        status={loaded.status}
+        missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
+        failed={FAILED}
+        onBack={() => back()}
+      />
+    );
+  }
+  const theirs =
+    page.status === 'ready' && page.data ? page.data.meetsAt.map((m) => m.cafe.id) : [];
+  const initial =
+    params.startsAt && params.endsAt
+      ? { start: Number(params.startsAt), end: Number(params.endsAt) }
+      : null;
+  return (
+    <ChangeEventView
+      event={event}
+      cafes={cafeOrder(view.cafes, [event.cafe.id, ...theirs])}
+      now={now}
+      initial={initial}
+      sending={sending}
+      error={error}
+      onClose={() => back()}
+      onSave={async (edit, sendsTo) => {
+        setSending(true);
+        setError(null);
+        try {
+          const result = await communitiesData().change(event.id, edit);
+          if (!result.ok) {
+            return setError(
+              refusalText(result.reason, { cafe: sendsTo ?? event.cafe.name, going: event.going }),
+            );
+          }
+          back();
+        } finally {
+          setSending(false);
+        }
+      }}
+    />
+  );
+}

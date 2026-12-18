@@ -14,6 +14,25 @@ Changed: PR #75 (records, D95, D96) merged. One general helper fixed five of PR 
 Decided: the design rules stay in `CLAUDE.md` (a helper that skips them costs more than they do).
 Next: a fresh PM tests `builder` on PR #66's 13.1 and 13.10, with exact files and lines in the brief.
 Stopped: branch `pm4-handover`, after the commit that adds this entry. Handover note in the PM notes folder.
+## 18 Dec 2026, helper: owner's phone check of PR #66 (`n9a-organiser`)
+
+Changed: Lora headings no longer lose the bottom of g and y on Android: `Text` gives every Lora variant a little room below on Android (padding with an equal negative margin, so the layout does not move). 13.10: the note "They get a push either way..." now follows the card inside the scroll instead of sitting fixed at the bottom, so every request can be reached. The women's reading evening is now 11 days out, not 25.
+
+Decided: Nothing.
+
+Next: The owner checks the headings, 13.10 and the event date on the phone at normal and largest text. Still open from before: 13.1 stacked buttons at 200% text and 13.6 "Tonight 9 to 11 pm".
+
+Stopped: `n9a-organiser`, after the commit that adds this entry and the preview update.
+
+## 18 Dec 2026, helper: N9a leftovers (`n9a-organiser`, PR #66)
+
+Changed: Merged `main` (Explore map PRs #73, #74; one test conflict, main's side). Organiser boards start at the normal start place, so walk times match the map and page 12. 13.5 and 13.8: Date, Starts and Ends no longer collapse onto each other at large text; the Capacity label wraps above its stepper; a long event name in Your requests pushes its chip to the next line. 13.7: no cross on Cancel event. Book swap evening is now 9 days out, not 30.
+
+Decided: Nothing.
+
+Next: Still open: 13.1 stacked buttons at 200% text, 13.10 last request cut off, and 13.6 "Tonight 9 to 11 pm" (the code already writes that line as "Tonight 9 to 11 pm · Juniper"; the PM should say what is wrong on the phone). Check all on the phone at 360px and 200% text.
+
+Stopped: `n9a-organiser`, the commit after the merge of `main`; next step is the three open points above.
 
 ## 18 Dec 2026 · Claude Code · PM 4 (records)
 Changed: Branch `claude/pm4-records-655c25`. `STATUS.md` rewritten for the new way of working and the paused work (PRs #53, #66, #68, #70; branches `n7-going`, `n6b-profile`). D95 (map swipe) and D96 (one PM, helpers inside it, owner judges on the phone) added; D46 and D69 superseded; D72 no longer has the design session managing the PM. `CLAUDE.md` "Keeping this repo current" rewritten for D96, without the Opus-workers rule. `MILESTONES.md` no longer says N2 to N10 run side by side.
