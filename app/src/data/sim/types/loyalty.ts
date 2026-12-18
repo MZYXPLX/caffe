@@ -41,7 +41,7 @@ export type SimReward = {
   voidedAt: string | null;
 };
 
-export type XpSource = 'visit' | 'first_visit' | 'undo' | 'seed' | 'event';
+export type XpSource = 'visit' | 'first_visit' | 'undo' | 'seed' | 'event' | 'challenge';
 
 /** One row of the append-only XP ledger. */
 export type XpRow = {
@@ -56,6 +56,8 @@ export type XpRow = {
   at: string;
   /** For an undo row: the row it reverses. */
   reverses: string | null;
+  /** For a challenge row: the challenge it pays, once a season. */
+  challenge?: string;
 };
 
 export type SimFlag = {
@@ -80,6 +82,12 @@ export type CardInvite = {
   channel: string | null;
 };
 
+/**
+ * A visit before the world began that counts toward this season's challenges (page 11). Its
+ * punches and XP are already in the cards and the seed row, so it is not a visit of its own.
+ */
+export type SeasonVisit = { userId: string; cafeId: string; at: string };
+
 /** Season XP of the invented people on the leaderboard: [id, xp, reached at (ms)]. */
 export type FieldEntry = [string, number, number];
 
@@ -96,5 +104,7 @@ export type LoyaltyPart = {
   invites: CardInvite[];
   /** Everyone else on this season's board. */
   field: { season: string; entries: FieldEntry[] };
+  /** Visits before the world began that count toward challenges (N8). */
+  seasonVisits?: SeasonVisit[];
   seq: number;
 };

@@ -242,15 +242,3 @@ export const AYESHA_SEASON_XP = 890;
 
 /** How long before the world began Hira was added at the Grove counter. */
 export const HIRA_ADDED_MINUTES_AGO = 3;
-
-/**
- * The rest of this season's board: invented people's XP, best first. Ayesha's 890 is #47, with #46
- * on 920 and #45 on 935, as the check-in boards draw it (7b).
- */
-export function fieldXp(): number[] {
-  const above = [935, 920];
-  for (let xp = 950; above.length < 46; xp += 35) above.unshift(xp);
-  const below: number[] = [];
-  for (let xp = 875; below.length < 40; xp -= 20) below.push(Math.max(10, xp));
-  return [...above, ...below];
-}

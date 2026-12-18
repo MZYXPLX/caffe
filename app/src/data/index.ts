@@ -74,6 +74,17 @@ export type {
   ReadyReward,
   RedeemPass,
   Season,
+  SeasonPeople,
+  SeasonChallenges,
+  SeasonChallenge,
+  ChallengeDetail,
+  ChallengeStep,
+  CountingCafe,
+  PastSeasons,
+  SeasonResult,
+  SeasonId,
+  BoardPlace,
+  BoardYou,
   Brand,
   CardVisit,
   Wallet,
@@ -85,6 +96,7 @@ export * from './reviewTypes';
 export * from './useReviews';
 export * from './communityTypes';
 export * from './useCommunities';
+export * from './useSeason';
 export * from './ownerTypes';
 export * from './useOwner';
 

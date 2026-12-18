@@ -14,6 +14,7 @@ import {
   type FontWeight,
   type TypeVariant,
 } from '../../theme';
+import { useTextScalePreview } from './textScale';
 
 const AnimatedInput = Animated.createAnimatedComponent(TextInput);
 
@@ -85,6 +86,9 @@ export function CountUp({
   });
 
   const first = format(reduceMotion === true ? to : from);
+  // The web's 200% preview, as `Text` draws it; a phone grows the input by its own font setting.
+  const preview = useTextScalePreview();
+  const { fontSize, lineHeight } = StyleSheet.flatten([typeScale[variant], style]) ?? {};
   return (
     <AnimatedInput
       animatedProps={text}
@@ -103,6 +107,9 @@ export function CountUp({
         { color: colors[color], fontFamily: bodyFamilyFor[weight] },
         tabularNums,
         style,
+        preview === 1 || fontSize === undefined || lineHeight === undefined
+          ? null
+          : { fontSize: fontSize * preview, lineHeight: lineHeight * preview },
       ]}
     />
   );

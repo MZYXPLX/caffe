@@ -102,13 +102,18 @@ function startOf(state: ExplorePreview): Start {
 }
 
 export default function ExploreScreen() {
-  const { preview, at } = useLocalSearchParams<{ preview?: string; at?: string }>();
+  const { preview, at, focus } = useLocalSearchParams<{
+    preview?: string;
+    at?: string;
+    focus?: string;
+  }>();
   const state = previewExplore(preview);
-  // A state chosen on the preview page starts afresh each time.
-  return <ExploreMap key={`${state} ${at ?? ''}`} state={state} />;
+  // A state chosen on the preview page starts afresh each time, and so does a café asked for
+  // (11.4, "with that café at the front").
+  return <ExploreMap key={`${state} ${at ?? ''} ${focus ?? ''}`} state={state} focus={focus} />;
 }
 
-function ExploreMap({ state }: { state: ExplorePreview }) {
+function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -116,7 +121,7 @@ function ExploreMap({ state }: { state: ExplorePreview }) {
   const motion = useReduceMotion();
   // Until the phone says, keep still.
   const reduceMotion = motion !== false;
-  const [start] = useState(() => startOf(state));
+  const [start] = useState(() => ({ ...startOf(state), ...(asked ? { focus: asked } : null) }));
 
   const { selection, select, filters, setFilters, focusOn, setFocusOn } = useExploreState();
   useEffect(() => {

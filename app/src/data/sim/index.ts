@@ -21,6 +21,7 @@ export {
   simSignOut,
   simVerifyCode,
   skipAhead,
+  skipToNextMonth,
   turnOffCounterAsCommotion,
   type Shown,
   type SimProfile,

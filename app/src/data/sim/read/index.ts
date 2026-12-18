@@ -9,4 +9,5 @@ export * from './wallet';
 export * from './communities';
 export * from './notifications';
 // Reviews have their own part in ../reviews.ts (N3): its shape, rules, reads and seed.
-// season.ts has nothing yet: add `export * from './season';` with the first.
+export * from './challenges';
+export * from './season';
