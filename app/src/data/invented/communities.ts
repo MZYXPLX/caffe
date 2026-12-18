@@ -300,7 +300,7 @@ export const WORLD_EVENTS: EventPlan[] = [
     cafeId: lantern.id,
     community: ref(MARGIN_NOTES),
     title: "Women's reading evening",
-    day: 25,
+    day: 11,
     starts: at(18),
     ends: at(20),
     going: 14,

@@ -1,4 +1,4 @@
-import { Text as RNText, StyleSheet, type TextProps as RNTextProps } from 'react-native';
+import { Platform, Text as RNText, StyleSheet, type TextProps as RNTextProps } from 'react-native';
 
 import {
   bodyFamilyFor,
@@ -57,11 +57,25 @@ export function Text({
           ? null
           : { fontFamily: bodyFamilyFor[weight ?? DEFAULT_WEIGHT[variant] ?? 'regular'] },
         tabular ? tabularNums : null,
+        isLora ? descenderRoom(scale.fontSize) : null,
         style,
         previewScale === 1 ? null : scaled([scale, style], previewScale),
       ]}
     />
   );
+}
+
+/**
+ * Room under Lora on Android. Lora's g and y reach 0.294 em below the baseline, past its line
+ * metrics (0.274 em), and its line is 1.28 em, taller than 34/40, 30/36 and 24/30. Android centres
+ * the line in the line height and cuts the text at the bottom of its box, so descenders were
+ * clipped at every text size. The padding lets them draw; the equal negative margin keeps the
+ * layout on the sheet. 0.12 em covers the largest text (200%, or 150% for capped headings).
+ */
+function descenderRoom(fontSize: number) {
+  if (Platform.OS !== 'android') return null;
+  const room = Math.ceil(fontSize * 0.12);
+  return { paddingBottom: room, marginBottom: -room };
 }
 
 function scaled(style: RNTextProps['style'], by: number) {

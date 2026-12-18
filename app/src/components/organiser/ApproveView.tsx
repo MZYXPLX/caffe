@@ -45,11 +45,7 @@ export function ApproveView({
             onPress={onShare}
             testID="approve-share"
           />
-        ) : (
-          <Text variant="small" color="textMuted">
-            They get a push either way. You see names and past events only, never phone numbers.
-          </Text>
-        )
+        ) : undefined
       }
     >
       <View style={styles.head}>
@@ -134,6 +130,12 @@ export function ApproveView({
             );
           })}
         </View>
+      )}
+      {none ? null : (
+        // After the card, in the scroll, so the whole list stays reachable at the largest text.
+        <Text variant="small" color="textMuted" testID="approve-note">
+          They get a push either way. You see names and past events only, never phone numbers.
+        </Text>
       )}
       {error ? (
         <Text variant="small" color="danger" accessibilityRole="alert">

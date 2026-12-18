@@ -9,6 +9,16 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 18 Dec 2026, helper: owner's phone check of PR #66 (`n9a-organiser`)
+
+Changed: Lora headings no longer lose the bottom of g and y on Android: `Text` gives every Lora variant a little room below on Android (padding with an equal negative margin, so the layout does not move). 13.10: the note "They get a push either way..." now follows the card inside the scroll instead of sitting fixed at the bottom, so every request can be reached. The women's reading evening is now 11 days out, not 25.
+
+Decided: Nothing.
+
+Next: The owner checks the headings, 13.10 and the event date on the phone at normal and largest text. Still open from before: 13.1 stacked buttons at 200% text and 13.6 "Tonight 9 to 11 pm".
+
+Stopped: `n9a-organiser`, after the commit that adds this entry and the preview update.
+
 ## 18 Dec 2026, helper: N9a leftovers (`n9a-organiser`, PR #66)
 
 Changed: Merged `main` (Explore map PRs #73, #74; one test conflict, main's side). Organiser boards start at the normal start place, so walk times match the map and page 12. 13.5 and 13.8: Date, Starts and Ends no longer collapse onto each other at large text; the Capacity label wraps above its stepper; a long event name in Your requests pushes its chip to the next line. 13.7: no cross on Cancel event. Book swap evening is now 9 days out, not 30.
