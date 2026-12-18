@@ -147,7 +147,7 @@ describe('the map while it moves', () => {
   it('moves the front row only when the card grows, not with every café', async () => {
     await renderMap();
     const card = screen.getByTestId('map-card');
-    const front = () => drawnStyle(screen.getByTestId('row-grove-coffee')).transform;
+    const front = () => drawnStyle(screen.getByTestId('map-world')).transform;
     const before = JSON.stringify(front());
     await fireEvent(card, 'layout', { nativeEvent: { layout: { height: 180 } } });
     await act(async () => {});

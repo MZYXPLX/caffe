@@ -1,14 +1,17 @@
 // The Explore map that scrolls up (D57, canvas 3a to 3f and C1a to C1c): one fixed isometric
 // view, one café per row, the nearest at the front. A drag down moves up the map one café per
 // 96px, following the finger; a flick carries up to three cafés; the ends stretch. Everything
-// moves from shared values on the UI thread: each row is its own layer, moved and faded, and is
-// never redrawn while the map moves (canvas Motion, "Limits for mid-range phones").
+// moves from shared values on the UI thread, and is never redrawn while the map moves (canvas
+// Motion, "Limits for mid-range phones").
 //
-// Two rules keep it smooth and safe on a phone. The pan's config is made once: Gesture Handler
-// sends a new config to the phone and rebuilds its UI-thread handler whenever the object changes,
-// and the map re-renders as the café in focus changes, in the middle of a drag. And the rows are
-// memoised, with each café's Skia canvas in its own memoised layer, so a focus change redraws no
-// café. Each café's drawing is recorded once and reused (map/CafeIconSkia).
+// Three rules keep it in step on a phone. All the rows stand in one world layer, and only that
+// layer moves with the map, in the same frame as the streets and from the same value: a row's own
+// layers change only as it fades or as a filter closes the rows up, so a frame of movement is one
+// change, not three for every café. Nothing renders in React while the map moves: the screen hears
+// of the café in focus once the map is at rest, since a render mid-move holds up the layers.
+// The pan's config is made once: Gesture Handler sends a new config to the phone and rebuilds its
+// UI-thread handler whenever the object changes. And the rows are memoised, with each café an
+// image drawn once and kept (map/CafeIconCanvas), so a focus change redraws no café.
 import { ArrowDown } from 'lucide-react-native';
 import {
   forwardRef,
@@ -20,13 +23,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   useAnimatedReaction,
   useAnimatedStyle,
-  useDerivedValue,
   useSharedValue,
   withDelay,
   withSpring,
@@ -56,7 +58,8 @@ import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
 import { cafeIconHeight, ICON_VIEW, type Addition, type CafeLook } from '../../lib/cafeIcon';
 import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
-import { MapStreets } from './MapStreets';
+import { BAND } from '../../lib/map/streets';
+import { MapStreets, StreetBands } from './MapStreets';
 
 /** A community's event floating over its host café (Events on). */
 export type MapMark = {
@@ -131,6 +134,13 @@ const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
 /** Marks closer than this to the top of the map move beside the label, over this many px. */
 const MARKS_ROOM = 4;
 const BESIDE_OVER = 24;
+/**
+ * On a phone the streets move in a world layer of their own by the same transform as the cafés'
+ * (see StreetBands). On the web each canvas is a WebGL context and a browser keeps 16, so the
+ * streets stay one canvas, moved inside it; the web draws it in the same frame as the cafés.
+ */
+const STREETS_IN_WORLD = Platform.OS !== 'web';
+
 /** Rows a screen reader can reach above the front one: what is on screen. */
 const ROWS_IN_VIEW = 6;
 
@@ -167,11 +177,15 @@ export const ScrollMap = memo(
     const lit = useSharedValue<number[]>(rows.map((_, k) => (k === startRow ? 1 : 0)));
     const last = useSharedValue(Math.max(0, shownCount - 1));
     const target = useSharedValue(startPos);
-    const drag = useSharedValue({ start: 0, from: 0, caught: false, moved: false });
+    const drag = useSharedValue({ start: 0, from: 0, caught: false, moved: false, down: false });
     const hintOn = useSharedValue(0);
     const reduced = useSharedValue(reduceMotion);
 
-    const [focusRow, setFocusRow] = useState(rows[startRow]?.shown ? startRow : -1);
+    const firstFocus = rows[startRow]?.shown ? startRow : -1;
+    const [focusRow, setFocusRow] = useState(firstFocus);
+    // The café in focus on the UI thread, and the last one the screen was told of.
+    const focusAt = useSharedValue(firstFocus);
+    const told = useSharedValue(firstFocus);
     const [hint, setHint] = useState(false);
 
     // The latest props and focus, so the callbacks handed to the rows never change.
@@ -207,8 +221,18 @@ export const ScrollMap = memo(
       },
       (now, before) => {
         if (now === before) return;
+        focusAt.set(now);
         const on = slots.value.map((_, k) => (k === now ? 1 : 0));
         lit.set(reduced.value ? on : timeTo(on, duration.fast, easing.out));
+      },
+    );
+
+    // The screen hears of it once the map is at rest: no finger down, no settling.
+    useAnimatedReaction(
+      () => (drag.value.down || Math.abs(pos.value - target.value) > 0.001 ? -2 : focusAt.value),
+      (now) => {
+        if (now === -2 || now === told.value) return;
+        told.set(now);
         scheduleOnRN(setFocusRow, now);
       },
     );
@@ -286,6 +310,7 @@ export const ScrollMap = memo(
             from: moving ? target.value : Math.round(pos.value),
             caught: moving,
             moved: false,
+            down: true,
           });
         },
         onUpdate: (event: { translationY: number }) => {
@@ -317,6 +342,7 @@ export const ScrollMap = memo(
             target.set(to);
             pos.set(reduced.value ? to : withSpring(to, springConfig('camera')));
           }
+          drag.set({ ...drag.value, down: false });
         },
       }),
       [pos, target, drag, last, reduced, hintOn],
@@ -324,6 +350,12 @@ export const ScrollMap = memo(
     const pan = usePanGesture(panConfig);
 
     const place = useMemo(() => slotsFor(rows, null), [rows]);
+    // The world layer reaches above the map's top by every row and a screen, so each row stands
+    // inside it (a touch outside its parent's box never reaches a button on Android).
+    const world = (rows.length + 2) * ROW + height + BOX_HEIGHT + 2 * BAND;
+    const worldMoves = useAnimatedStyle(() => ({
+      transform: [{ translateY: frontAt.value + pos.value * ROW }],
+    }));
     const focusSlot = focusRow >= 0 ? place[focusRow]! : -1;
 
     // Stable for every row: a tap on the café in focus opens it, on another brings it forward.
@@ -358,37 +390,54 @@ export const ScrollMap = memo(
               cafes={shownCount}
               pos={pos}
               front={frontAt}
+              bandsElsewhere={STREETS_IN_WORLD}
             />
-            {rows
-              .map((row, k) => ({ row, k }))
-              .reverse()
-              .map(({ row, k }) => (
-                <Row
-                  key={row.id}
-                  row={row}
-                  index={k}
-                  cols={cols}
-                  x={columnAt(place[k]!, cols)}
-                  width={width}
-                  height={height}
-                  pos={pos}
-                  front={frontAt}
-                  slots={slots}
-                  shown={shown}
-                  lit={lit}
-                  focus={k === focusRow}
-                  reachable={
-                    row.shown &&
-                    focusSlot >= 0 &&
-                    place[k]! >= focusSlot &&
-                    place[k]! <= focusSlot + ROWS_IN_VIEW
-                  }
-                  reduceMotion={reduceMotion}
-                  onTap={tap}
-                  onMark={mark}
-                  onMore={more}
-                />
-              ))}
+            {STREETS_IN_WORLD ? (
+              <Animated.View
+                testID="map-streets-world"
+                pointerEvents="none"
+                style={[styles.world, { top: -world, width, height: world + height }, worldMoves]}
+              >
+                <StreetBands width={width} height={height} cafes={shownCount} world={world} />
+              </Animated.View>
+            ) : null}
+            <Animated.View
+              testID="map-world"
+              pointerEvents="box-none"
+              style={[styles.world, { top: -world, width, height: world + height }, worldMoves]}
+            >
+              {rows
+                .map((row, k) => ({ row, k }))
+                .reverse()
+                .map(({ row, k }) => (
+                  <Row
+                    key={row.id}
+                    row={row}
+                    index={k}
+                    cols={cols}
+                    x={columnAt(place[k]!, cols)}
+                    world={world}
+                    width={width}
+                    height={height}
+                    pos={pos}
+                    front={frontAt}
+                    slots={slots}
+                    shown={shown}
+                    lit={lit}
+                    focus={k === focusRow}
+                    reachable={
+                      row.shown &&
+                      focusSlot >= 0 &&
+                      place[k]! >= focusSlot &&
+                      place[k]! <= focusSlot + ROWS_IN_VIEW
+                    }
+                    reduceMotion={reduceMotion}
+                    onTap={tap}
+                    onMark={mark}
+                    onMore={more}
+                  />
+                ))}
+            </Animated.View>
           </View>
         </GestureDetector>
 
@@ -420,6 +469,8 @@ type RowProps = {
   index: number;
   cols: number[];
   x: number;
+  /** How far down the world layer the map's y = 0 stands, before the layer moves. */
+  world: number;
   width: number;
   height: number;
   pos: SharedValue<number>;
@@ -443,6 +494,7 @@ const Row = memo(function Row({
   index,
   cols,
   x,
+  world,
   width,
   height,
   pos,
@@ -457,36 +509,36 @@ const Row = memo(function Row({
   onMark,
   onMore,
 }: RowProps) {
+  // Where the row stands in the world layer: it changes only as a filter closes the rows up, when
+  // a row slides from its old column to its new one. The world layer does the moving.
+  const place = useAnimatedStyle(() => {
+    const slot = slots.value[index] ?? index;
+    return {
+      transform: [
+        { translateX: columnBetween(slot, cols) - x },
+        { translateY: world - slot * ROW - GROUND },
+      ],
+    };
+  });
+  // How strongly each layer shows: a number, so a frame that leaves it as it was sends nothing.
   const layer = useAnimatedStyle(() => {
     const slot = slots.value[index] ?? index;
     const ground = rowGround(front.value, slot, pos.value);
-    const strength = rowStrength(ground, slot, pos.value, height) * (shown.value[index] ?? 0);
-    return {
-      opacity: strength,
-      // Closing up after a filter, a row slides from its old column to its new one.
-      transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
-    };
+    return { opacity: rowStrength(ground, slot, pos.value, height) * (shown.value[index] ?? 0) };
   });
   const tonight = row.marks[0]?.brightness === 'today';
   const markLayer = useAnimatedStyle(() => {
     const slot = slots.value[index] ?? index;
     const ground = rowGround(front.value, slot, pos.value);
-    const strength =
-      markStrength(ground, slot, pos.value, height, tonight) * (shown.value[index] ?? 0);
     return {
-      opacity: strength,
-      transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
+      opacity: markStrength(ground, slot, pos.value, height, tonight) * (shown.value[index] ?? 0),
     };
   });
   // The label stays at full strength out of focus; only the building drops to half.
   const labelLayer = useAnimatedStyle(() => {
     const slot = slots.value[index] ?? index;
     const ground = rowGround(front.value, slot, pos.value);
-    const strength = labelStrength(ground, slot, pos.value, height) * (shown.value[index] ?? 0);
-    return {
-      opacity: strength,
-      transform: [{ translateX: columnBetween(slot, cols) - x }, { translateY: ground - GROUND }],
-    };
+    return { opacity: labelStrength(ground, slot, pos.value, height) * (shown.value[index] ?? 0) };
   });
   // With no room above the label, near the top of the map, the marks slide beside it (5.3), a
   // clear gap from the label as drawn.
@@ -501,18 +553,20 @@ const Row = memo(function Row({
       ),
     [row, x, width, labelSize],
   );
-  const besideAmount = useDerivedValue(() => {
-    const slot = slots.value[index] ?? index;
-    const top = rowGround(front.value, slot, pos.value) - MARKS_ABOVE;
-    return Math.min(1, Math.max(0, (MARKS_ROOM - top) / BESIDE_OVER));
+  // Away from the top the marks stay put, and the same still transform sends nothing.
+  const markRow = useAnimatedStyle(() => {
+    const amount = besideAmount(front.value, slots.value[index] ?? index, pos.value);
+    if (amount === 0) return { transform: STILL };
+    return {
+      transform: [
+        { translateX: besideAcross(amount) * beside.dx },
+        { translateY: amount * beside.dy },
+      ],
+    };
   });
-  const markRow = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: besideAcross(besideAmount.value) * beside.dx },
-      { translateY: besideAmount.value * beside.dy },
-    ],
+  const stem = useAnimatedStyle(() => ({
+    opacity: 1 - besideAmount(front.value, slots.value[index] ?? index, pos.value),
   }));
-  const stem = useAnimatedStyle(() => ({ opacity: 1 - besideAmount.value }));
   const inFocus = useAnimatedStyle(() => ({ opacity: lit.value[index] ?? 0 }));
   const outOfFocus = useAnimatedStyle(() => ({ opacity: 1 - (lit.value[index] ?? 0) }));
 
@@ -524,7 +578,7 @@ const Row = memo(function Row({
       <Animated.View
         testID={`row-${row.id}`}
         pointerEvents="box-none"
-        style={[styles.row, { width }, layer]}
+        style={[styles.row, { width }, place, layer]}
       >
         <Animated.View
           pointerEvents="none"
@@ -578,7 +632,7 @@ const Row = memo(function Row({
           ]}
         />
       </Animated.View>
-      <Animated.View pointerEvents="none" style={[styles.row, { width }, labelLayer]}>
+      <Animated.View pointerEvents="none" style={[styles.row, { width }, place, labelLayer]}>
         <Label
           row={row}
           x={x}
@@ -591,7 +645,7 @@ const Row = memo(function Row({
       </Animated.View>
       {row.marks.length > 0 ? (
         // Its own layer: tonight's marks stay bright when the café is out of focus (D67).
-        <Animated.View pointerEvents="box-none" style={[styles.row, { width }, markLayer]}>
+        <Animated.View pointerEvents="box-none" style={[styles.row, { width }, place, markLayer]}>
           <Marks
             row={row}
             x={x}
@@ -640,6 +694,16 @@ export function besideAcross(amount: number): number {
   return Math.min(1, amount / BESIDE_ACROSS_BY);
 }
 
+/** How far the marks have slid beside the label, 0 to 1, as the row nears the top of the map. */
+function besideAmount(front: number, slot: number, pos: number): number {
+  'worklet';
+  const top = rowGround(front, slot, pos) - MARKS_ABOVE;
+  return Math.min(1, Math.max(0, (MARKS_ROOM - top) / BESIDE_OVER));
+}
+
+/** The marks' transform while they stay above the label: one object, so it is never resent. */
+const STILL = [{ translateX: 0 }, { translateY: 0 }];
+
 /** The clear gap between a label and marks beside it. */
 const BESIDE_GAP = 6;
 
@@ -671,7 +735,7 @@ function cafePlace(at: { x: number; y: number }, width: number) {
 }
 
 /**
- * The café's Skia canvas, in its own memoised layer: drawn when the café's look or column
+ * The café's image, in its own memoised layer: drawn when the café's look or column
  * changes, never as the map moves or the café in focus changes. The ring in focus is the row's
  * own animated layer, so it is left out here.
  */
@@ -920,6 +984,10 @@ const styles = StyleSheet.create({
   map: {
     overflow: 'hidden',
     backgroundColor: colors.bg,
+  },
+  world: {
+    position: 'absolute',
+    left: 0,
   },
   row: {
     position: 'absolute',
