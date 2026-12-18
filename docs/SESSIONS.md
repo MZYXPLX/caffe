@@ -9,6 +9,12 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 18 Dec 2026 · Claude Code · PM 4 (handover)
+Changed: PR #75 (records, D95, D96) merged. One general helper fixed five of PR #66's leftovers (about 4.3M tokens in 45 steps, 60% of it the 59k starting load re-read each step). Added the narrow helper `.claude/agents/builder.md`. Gmail and Claude Docs connectors switched off for the account (owner).
+Decided: the design rules stay in `CLAUDE.md` (a helper that skips them costs more than they do).
+Next: a fresh PM tests `builder` on PR #66's 13.1 and 13.10, with exact files and lines in the brief.
+Stopped: branch `pm4-handover`, after the commit that adds this entry. Handover note in the PM notes folder.
+
 ## 18 Dec 2026 · Claude Code · PM 4 (records)
 Changed: Branch `claude/pm4-records-655c25`. `STATUS.md` rewritten for the new way of working and the paused work (PRs #53, #66, #68, #70; branches `n7-going`, `n6b-profile`). D95 (map swipe) and D96 (one PM, helpers inside it, owner judges on the phone) added; D46 and D69 superseded; D72 no longer has the design session managing the PM. `CLAUDE.md` "Keeping this repo current" rewritten for D96, without the Opus-workers rule. `MILESTONES.md` no longer says N2 to N10 run side by side.
 Decided: D95, D96 (owner, 18 Dec 2026).

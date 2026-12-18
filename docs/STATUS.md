@@ -21,7 +21,7 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
-PM 4 brings the records up to date (this pull request). Then it waits for the owner: test a narrow builder helper on PR #66's leftovers, yes or not now.
+PM 4 handed over to a fresh PM on 18 Dec 2026. Next job: the last two organiser fixes on PR #66 (13.1, 13.10), as the first test of the narrow helper `builder` (`.claude/agents/builder.md`: only read, edit, write, shell and search, so a smaller starting load). A helper type loads only when a session starts.
 
 Open work, all paused:
 
@@ -29,7 +29,7 @@ Open work, all paused:
 |---|---|---|
 | N8 Leaderboard and challenges, 11.1 to 11.6 | `n8-season` ([PR #53](https://github.com/MZYXPLX/caffe/pull/53)) | Accepted by the old PM; `main` merged in on 18 Dec. Needs the owner's phone check, then merge |
 | Map challenge colours | `n8-map` ([PR #70](https://github.com/MZYXPLX/caffe/pull/70)) | Touches the map files PRs #73 and #74 changed: expect conflicts. The owner sees 5.1 on the phone before it merges |
-| N9a Organiser, 13.1 to 13.12 | `n9a-organiser` ([PR #66](https://github.com/MZYXPLX/caffe/pull/66)) | Leftovers: merge `main`. At 200% text: 13.5 and 13.8 labels overlap, 13.5 long event name, 13.1 stacked buttons, 13.10 last request cut off. Small: walk times from the normal start place, 13.6 "Tonight 9 to 11 pm", no cross icon on 13.7 "Cancel event", 13.5 sample event in January |
+| N9a Organiser, 13.1 to 13.12 | `n9a-organiser` ([PR #66](https://github.com/MZYXPLX/caffe/pull/66)) | `main` merged in and five leftovers fixed on 18 Dec (`a7fd1aa`; preview update `d73d2b43-057c-4671-bf9d-3bebde3c95d8`, not yet seen on the phone): labels on 13.5 and 13.8, long name on 13.5, 13.5 date, no cross on 13.7, walk times. Left at 200% text: 13.1 stacked buttons, 13.10 last request cut off. 13.6 already reads \"Tonight 9 to 11 pm\" in code: ask the owner what is wrong |
 | N9b Café owner fixes | `n9b-fixes` ([PR #68](https://github.com/MZYXPLX/caffe/pull/68)) | Not checked against the design |
 | "Going" on 12.4 and 13.1 | `n7-going`, no PR | WIP commits, unchecked. Going shows to any member who has not answered when the event has places and is open to all |
 | N6b Profile and notifications | `n6b-profile`, no PR | WIP, barely begun: three files of data types |
