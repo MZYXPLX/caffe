@@ -14,7 +14,8 @@ import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 // Signed in as whoever the board puts on the phone; the screens read the world for the rest.
-jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: 'signedIn' }) }));
+let mockAuth = 'signedIn';
+jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: mockAuth }) }));
 const mockRouter = {
   navigate: jest.fn(),
   push: jest.fn(),
@@ -26,8 +27,13 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
-  Redirect: () => null,
+  usePathname: () => '/owner/grove-coffee/reviews',
+  Redirect: ({ href }: { href: string }) => {
+    mockRedirects.push(href);
+    return null;
+  },
 }));
+const mockRedirects: string[] = [];
 jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
@@ -35,6 +41,8 @@ jest.mock(
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockAuth = 'signedIn';
+  mockRedirects.length = 0;
   jest.mocked(getAppEnv).mockReturnValue('dev');
 });
 
@@ -82,6 +90,7 @@ describe('14.1 and 14.2 Manage café', () => {
     expect(screen.queryByTestId('owner-chart')).toBeNull();
     expect(screen.queryByText('Last 7 days')).toBeNull();
     expect(screen.getByText('No requests waiting')).toBeOnTheScreen();
+    expect(screen.getByText('New · ranked from 5 reviews')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('owner-counter'));
     expect(mockRouter.push).toHaveBeenCalledWith('/counter-setup');
   });
@@ -93,6 +102,41 @@ describe('14.1 and 14.2 Manage café', () => {
     await render(<ManageCafeScreen />);
     await act(async () => {});
     expect(screen.getByText("Only the café's owner can open Manage café.")).toBeOnTheScreen();
+  });
+});
+
+describe('an owner of two cafés', () => {
+  it('switches between them', async () => {
+    await show('14.1 Manage café: an owner of two cafés', ManageCafeScreen);
+    expect(screen.getByRole('header', { name: 'Lantern' })).toBeOnTheScreen();
+    expect(screen.getByText('Lantern Model Town')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Lantern Model Town'));
+    expect(
+      [
+        ...mockRouter.replace.mock.calls,
+        ...mockRouter.push.mock.calls,
+        ...mockRouter.navigate.mock.calls,
+      ]
+        .map((c) => JSON.stringify(c))
+        .join(),
+    ).toContain('lantern-model-town');
+  });
+});
+
+describe('14.3 Event request, more states', () => {
+  it('opens on the decline step with the second reason chosen', async () => {
+    await show('14.3 Event request: declining, a reason chosen', OwnerEventRequestScreen);
+    expect(screen.getByTestId('request-reasons')).toBeOnTheScreen();
+    expect(screen.getByTestId('request-send-decline')).toBeOnTheScreen();
+  });
+
+  it('already answered on the counter phone: no buttons', async () => {
+    await show(
+      '14.3 Event request: already answered on the counter phone',
+      OwnerEventRequestScreen,
+    );
+    expect(screen.getByTestId('request-answered')).toHaveTextContent(/Already answered/);
+    expect(screen.queryByTestId('request-accept')).toBeNull();
   });
 });
 
@@ -202,5 +246,24 @@ describe('14.8 and 14.9 Icon and colour', () => {
     await act(async () => {});
     expect(screen.getByTestId('look-save')).toBeDisabled();
     expect(screen.getByTestId('look-rule')).toHaveTextContent(/You can change it again on/);
+  });
+});
+
+describe('14.8 with a new look picked', () => {
+  it('Save is on', async () => {
+    await show('14.8 Icon and colour: a new look picked', CafeLookScreen);
+    expect(screen.getByTestId('look-save')).toBeEnabled();
+  });
+});
+
+describe('signed out', () => {
+  test('an owner page asks to sign in, then comes back to the same page', async () => {
+    mockAuth = 'signedOut';
+    mockParams = { cafeId: 'grove-coffee' };
+    render(<OwnerReviewsScreen />);
+    await act(async () => {});
+    expect(mockRedirects).toEqual([
+      `/sign-in?next=${encodeURIComponent('/owner/grove-coffee/reviews')}&why=plain`,
+    ]);
   });
 });

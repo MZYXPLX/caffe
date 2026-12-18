@@ -11,7 +11,7 @@ import {
   type OwnerReviews,
 } from '../../data';
 import { colors, radii, space } from '../../theme';
-import { Body, Button, Card, FilterChip, Heading, InnerBox, Text } from '../ui';
+import { Body, Button, Card, FilterChip, Heading, InnerBox, Text, useLargeText } from '../ui';
 import { OwnerBar, OwnerPage, ratingText, ReviewHead } from './parts';
 
 function ReviewItem({
@@ -23,6 +23,8 @@ function ReviewItem({
   onReply: () => void;
   onReport: () => void;
 }) {
+  // Large text: the two buttons go one above the other, so their words keep clear of the edges.
+  const large = useLargeText();
   return (
     <Card bordered style={styles.review} testID={`owner-review-${review.id}`}>
       <ReviewHead
@@ -47,7 +49,7 @@ function ReviewItem({
           </Text>
         </View>
       ) : (
-        <View style={styles.buttons}>
+        <View style={[styles.buttons, large ? styles.stacked : null]}>
           <Button
             variant="secondary"
             size="compact"
@@ -174,6 +176,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space[3],
+  },
+  stacked: {
+    flexDirection: 'column',
   },
   button: {
     flexGrow: 1,
