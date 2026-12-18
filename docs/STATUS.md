@@ -9,7 +9,7 @@ Keep this page short and true. Only the PM edits it. The page before the redesig
 - **Phase:** Phase 1, screens first (D51). The app is called Commotion (D1); repo, app ids and internal keys keep the old name.
 - **The design changed** on 17 Dec 2026 (D64 to D72). Find any screen by number in `design/BOARDS.md`.
 - **Done:** M0 to M3 (setup, components, accounts, loyalty server) and S0 (phone previews).
-- **In `main` in the new design:** shared parts and café icons (N1), Explore map (N2), café (N3), check in and wallet with check in at an event (N4, 9.4), counter and staff (N5), sign in and Home (N6a), communities and events (N7), café owner 14.1 to 14.9 (N9b), organiser 13.1 to 13.12 (N9a). On 18 Dec the owner confirmed on the phone the map's smoothness ([PR #73](https://github.com/MZYXPLX/caffe/pull/73)) and one café per swipe ([PR #74](https://github.com/MZYXPLX/caffe/pull/74), D95). The rest has not been judged on the phone as a whole.
+- **In `main` in the new design:** shared parts and café icons (N1), Explore map (N2), café (N3), check in and wallet with check in at an event (N4, 9.4), counter and staff (N5), sign in and Home (N6a), communities and events (N7), café owner 14.1 to 14.9 (N9b, with the fixes of [PR #68](https://github.com/MZYXPLX/caffe/pull/68)), organiser 13.1 to 13.12 (N9a). On 18 Dec the owner confirmed on the phone the map's smoothness ([PR #73](https://github.com/MZYXPLX/caffe/pull/73)) and one café per swipe ([PR #74](https://github.com/MZYXPLX/caffe/pull/74), D95). The rest has not been judged on the phone as a whole.
 - **Not yet in `main`:** leaderboard and challenges, profile and notifications, offline and error states, joining it all up (N8, N6b, N10, N11).
 - **Then:** S5, the owner walks every flow and gives one change list; after that M5 onward connects the screens to real services.
 
@@ -21,7 +21,7 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
-N9a Organiser (13.1 to 13.12) merged 18 Dec 2026 ([PR #66](https://github.com/MZYXPLX/caffe/pull/66)) on the owner's word after the phone check, with the Android fix for clipped Lora headings in the shared `Text` (a 1.4 em line on Android). The narrow helper `builder` (`.claude/agents/builder.md`) has not loaded in any session yet: the app seems to read helper files from the main folder `C:\Claude Shenanigans\caffe`, which is on an old commit. Next job: the owner chooses.
+PM 6 since 18 Dec 2026. The narrow helper `builder` is offered to PM 6. N9b café owner fixes merged 18 Dec 2026 ([PR #68](https://github.com/MZYXPLX/caffe/pull/68)) on the owner's word after the phone check: main merged in with no conflicts, checks green. The PM did it without a helper; the session had used about 1.5M tokens by the merge, startup included. Next job: the owner chooses.
 
 Open work, all paused:
 
@@ -29,25 +29,22 @@ Open work, all paused:
 |---|---|---|
 | N8 Leaderboard and challenges, 11.1 to 11.6 | `n8-season` ([PR #53](https://github.com/MZYXPLX/caffe/pull/53)) | Accepted by the old PM; `main` merged in on 18 Dec. Needs the owner's phone check, then merge |
 | Map challenge colours | `n8-map` ([PR #70](https://github.com/MZYXPLX/caffe/pull/70)) | Touches the map files PRs #73 and #74 changed: expect conflicts. The owner sees 5.1 on the phone before it merges |
-| N9b Café owner fixes | `n9b-fixes` ([PR #68](https://github.com/MZYXPLX/caffe/pull/68)) | Not checked against the design |
 | "Going" on 12.4 and 13.1 | `n7-going`, no PR | WIP commits, unchecked. Going shows to any member who has not answered when the event has places and is open to all |
 | N6b Profile and notifications | `n6b-profile`, no PR | WIP, barely begun: three files of data types |
 
 ## Next
 
-1. The owner's answer on the helper test (PR #66's leftovers).
-2. One job at a time, each judged on the phone: PR #68, PR #53, PR #70, the Going fix, N6b, N10, N11 (briefs in `BUILD-BRIEFS.md`, order in `MILESTONES.md`).
-3. **Test build** from `b775f29`, ready 17 Dec 2026 ([build page](https://expo.dev/accounts/mzyxplx/projects/caffe/builds/449496d1-adbd-4798-9c9e-f642ca9b806c)). New screens reach it as preview updates (`docs/PREVIEWS.md`); the last ones carried the map trials of 18 Dec. **Until the owner allows another build, add no native package and do not change `app.config.ts`, the `scripts` in `app/package.json` or `app/.gitignore`.**
-4. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
-5. Open question for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`).
-6. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
+1. One job at a time, each judged on the phone: PR #53, PR #70, the Going fix, N6b, N10, N11 (briefs in `BUILD-BRIEFS.md`, order in `MILESTONES.md`).
+2. **Test build** from `b775f29`, ready 17 Dec 2026 ([build page](https://expo.dev/accounts/mzyxplx/projects/caffe/builds/449496d1-adbd-4798-9c9e-f642ca9b806c)). New screens reach it as preview updates (`docs/PREVIEWS.md`); the last ones carried the map trials of 18 Dec. **Until the owner allows another build, add no native package and do not change `app.config.ts`, the `scripts` in `app/package.json` or `app/.gitignore`.**
+3. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
+4. Open question for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`).
+5. D25 (map walk times, M7) and D26 (café pricing, pilot) can wait until after S5.
 
 ## Known issues
 
 **New design**
 - **Tests time out on the owner's computer** when several test runs go at once (the gallery and other heavy screens pass 5 seconds). Trust CI, or run the failing file again with `--testTimeout=60000`.
 - **Not checked in the design:** screens other than the map at 360px and at the largest text, and how fast the new map runs on a real phone. Workers check the first two as they build; the last needs the owner's phone.
-- **Blank street at 360px:** on 14.1 and 8.6 the street behind the café drew blank in the web preview. Not yet found out whether it is the app or the picture tool.
 - **Café building and colour** are in the app's data layer only. The `cafes` table and the admin need the two fields before M7.
 - **Map challenge colour changes** (17 Dec 2026): "Late shift" goes, and cyan follows the person's unfinished challenges, the same list as 11.4. PR #70 does it; the owner sees the map on the phone before it merges.
 - **The design sheet's Motion page** still shows the old follow-the-finger map rule. D95 and `CLAUDE.md` are right.
