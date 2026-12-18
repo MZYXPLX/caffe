@@ -9,6 +9,12 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 18 Dec 2026 · Claude Code · worker (map-swipe trial)
+Changed: Branch `map-swipe`. A swipe on the Explore map now moves exactly one café once it has gone 12px, on the camera spring through the same move as a tap on a café further away; a swipe while it moves goes one on from its target. The wrong way at an end it still stretches and shows the hint. Flick and 96px-per-café drag removed from code, tests, CLAUDE.md and the spec.
+Decided: Owner, 18 Dec 2026 (in their words: one café per scroll, same animation as a tap; keep the stretch). Needs a new entry in DECISIONS.md, by the PM.
+Next: Owner tries it on the phone from the "map-swipe: trial" preview update; PM records the decision and merges if it is right.
+Stopped: branch `map-swipe`, after the commit that adds this entry.
+
 ## 18 Dec 2026 · Claude Code · worker (map-smooth trial)
 Changed: Branch `map-smooth`. Explore map performance only: all rows in one world layer moved by one transform from the same value as the streets; each row's own layers change only as they fade; the screen hears of the café in focus once the map is at rest; café icons are images drawn once, not a Skia canvas each.
 Decided: Nothing new. The card under the map now changes when the map comes to rest, not mid-drag.
