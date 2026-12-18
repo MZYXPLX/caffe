@@ -1,9 +1,9 @@
 // Your café's reviews (14.4), opened from Reviews on Manage café.
-import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { OwnerReviewsView } from '../../../../components/owner/OwnerReviewsView';
-import { OwnerMessage } from '../../../../components/owner/parts';
+import { OwnerMessage, OwnerSignIn } from '../../../../components/owner/parts';
 import { useOwnerReviews, type OwnerReviewFilter } from '../../../../data';
 import { useAuth } from '../../../../lib/auth';
 
@@ -25,7 +25,7 @@ export default function OwnerReviewsScreen() {
       params: { cafeId, reviewId },
     } as unknown as Href);
 
-  if (auth.status === 'signedOut') return <Redirect href={'/sign-in' as Href} />;
+  if (auth.status === 'signedOut') return <OwnerSignIn />;
 
   const reviews = loaded.status === 'ready' ? loaded.data : null;
   if (!reviews) {

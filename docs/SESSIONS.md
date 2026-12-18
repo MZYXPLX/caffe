@@ -3,11 +3,60 @@
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
 ```
+## 18 Dec 2026, PM 6 (handover to PM 7)
+
+- Done: the `builder` helper type is offered. PR 68 (N9b café owner fixes) merged on the owner's word after main was merged in, checks green and a phone check; done without a helper, about 1.5M tokens. Records PR 78.
+- Left: PR 53, PR 70, `n7-going`, `n6b-profile`, N10, N11. The owner chooses the order.
+- Stopped: the owner asked for a new PM. Hand-over note `HANDOVER-PM7.md` in the PM notes folder; the repo alone is enough.
+
 ## 9 Dec 2026 · Claude Code · <who ran it>
 Changed: ...
 Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
+
+## 18 Dec 2026 · Claude Code · PM 4 (handover)
+Changed: PR #75 (records, D95, D96) merged. One general helper fixed five of PR #66's leftovers (about 4.3M tokens in 45 steps, 60% of it the 59k starting load re-read each step). Added the narrow helper `.claude/agents/builder.md`. Gmail and Claude Docs connectors switched off for the account (owner).
+Decided: the design rules stay in `CLAUDE.md` (a helper that skips them costs more than they do).
+Next: a fresh PM tests `builder` on PR #66's 13.1 and 13.10, with exact files and lines in the brief.
+Stopped: branch `pm4-handover`, after the commit that adds this entry. Handover note in the PM notes folder.
+## 18 Dec 2026, helper: owner's phone check of PR #66 (`n9a-organiser`)
+
+Changed: Lora headings no longer lose the bottom of g and y on Android: `Text` gives every Lora variant a little room below on Android (padding with an equal negative margin, so the layout does not move). 13.10: the note "They get a push either way..." now follows the card inside the scroll instead of sitting fixed at the bottom, so every request can be reached. The women's reading evening is now 11 days out, not 25.
+
+Decided: Nothing.
+
+Next: The owner checks the headings, 13.10 and the event date on the phone at normal and largest text. Still open from before: 13.1 stacked buttons at 200% text and 13.6 "Tonight 9 to 11 pm".
+
+Stopped: `n9a-organiser`, after the commit that adds this entry and the preview update.
+
+## 18 Dec 2026, helper: N9a leftovers (`n9a-organiser`, PR #66)
+
+Changed: Merged `main` (Explore map PRs #73, #74; one test conflict, main's side). Organiser boards start at the normal start place, so walk times match the map and page 12. 13.5 and 13.8: Date, Starts and Ends no longer collapse onto each other at large text; the Capacity label wraps above its stepper; a long event name in Your requests pushes its chip to the next line. 13.7: no cross on Cancel event. Book swap evening is now 9 days out, not 30.
+
+Decided: Nothing.
+
+Next: Still open: 13.1 stacked buttons at 200% text, 13.10 last request cut off, and 13.6 "Tonight 9 to 11 pm" (the code already writes that line as "Tonight 9 to 11 pm · Juniper"; the PM should say what is wrong on the phone). Check all on the phone at 360px and 200% text.
+
+Stopped: `n9a-organiser`, the commit after the merge of `main`; next step is the three open points above.
+
+## 18 Dec 2026 · Claude Code · PM 4 (records)
+Changed: Branch `claude/pm4-records-655c25`. `STATUS.md` rewritten for the new way of working and the paused work (PRs #53, #66, #68, #70; branches `n7-going`, `n6b-profile`). D95 (map swipe) and D96 (one PM, helpers inside it, owner judges on the phone) added; D46 and D69 superseded; D72 no longer has the design session managing the PM. `CLAUDE.md` "Keeping this repo current" rewritten for D96, without the Opus-workers rule. `MILESTONES.md` no longer says N2 to N10 run side by side.
+Decided: D95, D96 (owner, 18 Dec 2026).
+Next: the owner's answer on testing a narrow builder helper on PR #66's leftovers.
+Stopped: branch `claude/pm4-records-655c25`, after the commit that adds this entry.
+
+## 18 Dec 2026 · Claude Code · worker (map-swipe trial)
+Changed: Branch `map-swipe`. A swipe on the Explore map now moves exactly one café once it has gone 12px, on the camera spring through the same move as a tap on a café further away; a swipe while it moves goes one on from its target. The wrong way at an end it still stretches and shows the hint. Flick and 96px-per-café drag removed from code, tests, CLAUDE.md and the spec.
+Decided: Owner, 18 Dec 2026 (in their words: one café per scroll, same animation as a tap; keep the stretch). Needs a new entry in DECISIONS.md, by the PM.
+Next: Owner tries it on the phone from the "map-swipe: trial" preview update; PM records the decision and merges if it is right.
+Stopped: branch `map-swipe`, after the commit that adds this entry.
+
+## 18 Dec 2026 · Claude Code · worker (map-smooth trial)
+Changed: Branch `map-smooth`. Explore map performance only: all rows in one world layer moved by one transform from the same value as the streets; each row's own layers change only as they fade; the screen hears of the café in focus once the map is at rest; café icons are images drawn once, not a Skia canvas each.
+Decided: Nothing new. The card under the map now changes when the map comes to rest, not mid-drag.
+Trial 2: the owner saw the icons jitter on smooth streets. The streets canvas was redrawn every frame, and a TextureView's new picture shows a frame after the views move. On phones each street band is now a canvas drawn once inside a world layer moved by the same transform as the cafés; the web keeps one canvas.
+Next: The owner judges it on the phone. Frame rate not measured on a device. The wrong-way hint still renders once mid-drag.
 
 ## 17 Dec 2026 · Claude Code · worker (N9b, café owner)
 Changed: Branch `n9b-owner`, PR #62. Boards 14.1 to 14.9 under `/owner/[cafeId]`: the week's numbers, first week, event request (the same answer as on the counter phone), reviews with reply and report, icon and colour. A new `owner` part of the world; a saved look shows on every screen and the map (`withSavedLooks`). 32 tests.
@@ -32,7 +81,7 @@ Both pull requests are merged (#52, #58). Then `n5-fixes`, the design fixes: the
 Next: The PM reviews `n5-fixes`. The real `card_state` and `counter_staff` need the short name when M5 wires them (no `brands.short_name` column yet). Not checked on a phone.
 
 ## 17 Dec 2026 · Claude Code · PM 3 (new design build), running handover
-Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules` (PR #56, merged). Merged N5 part one (PR #52) after comparing its pictures with the boards, and published a preview update from `56eb477`. Then merged N7's screens (PR #55), sign in and Home (PR #49) and the counter's event screens (PR #58), and published a second update with the first two. Reviewed N8 (PR #53) and sent seven points back. The owner approved 9.4, N9a and N9b; all three started. Merged N9b's owner pages (PR #62) and merged the fixes for Home (PR #64), the counter (PR #65) and communities (PR #60, after one round back), and accepted 9.4 (PR #63). Organisers count on the community board (D74, owner); host staff too, as a default (D75). From now on the PM starts workers itself, after the owner types the go-ahead in the PM's chat; N6b is ready and waits for that. The internet dropped at about 10:05 pm; no work was lost.
+Changed: Took over from PM 2 after the pause. N7, N6a and N5 were started by the manager session, N8 by this one. Status page brought up to date. Merged N7's data (PR #50) after reading its rules; two gaps went back to N7 as `n7-rules` (PR #56, merged). Merged N5 part one (PR #52) after comparing its pictures with the boards, and published a preview update from `56eb477`. Then merged N7's screens (PR #55), sign in and Home (PR #49) and the counter's event screens (PR #58), and published a second update with the first two. Reviewed N8 (PR #53) and sent seven points back. The owner approved 9.4, N9a and N9b; all three started. Merged N9b's owner pages (PR #62) and merged the fixes for Home (PR #64), the counter (PR #65) and communities (PR #60, after one round back), and accepted 9.4 (PR #63). Organisers count on the community board (D74, owner); host staff too, as a default (D75). From now on the PM starts workers itself, after the owner types the go-ahead in the PM's chat. Started N6b on that go-ahead. Two green pull requests (#60, #64) together broke `main`'s lint; fixed in #71. Published update `115442ea` from `b6899b7`. N9a (#66) reviewed and sent back; N8 (#53) accepted pending a merge of `main`. New default D76. The internet dropped at about 10:05 pm; no work was lost.
 Decided: Nothing new. The owner said to carry on at about 7:30 pm.
 Next: The table and "Next" in `docs/STATUS.md`. This entry is kept current after every merge.
 

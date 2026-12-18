@@ -752,7 +752,7 @@ describe('being there: the barista scan', () => {
 
   test('an approval event: someone not on the list is a normal visit', () => {
     const { world } = at9(0);
-    const now = at(18, 30, 25);
+    const now = at(18, 30, 11);
     const scan = eventScanViewOf(world, 'lantern', 'ayesha', now)!;
     expect(scan).toMatchObject({ kind: 'approvalOnly', checksIn: false });
   });

@@ -63,7 +63,14 @@ export type StreetCanvasProps = {
 };
 
 /** Draws the scene to cover the box: scaled to its width, anchored at the top left. */
-export default function StreetCanvas({ scene, width, height }: StreetCanvasProps) {
+export default function StreetCanvas({
+  scene,
+  width: boxWidth,
+  height: boxHeight,
+}: StreetCanvasProps) {
+  // Whole pixels: on the web a canvas with a fractional size draws nothing (360 wide, for one).
+  const width = Math.round(boxWidth);
+  const height = Math.round(boxHeight);
   const [x, y, w] = scene.view;
   const scale = width / w;
   return (

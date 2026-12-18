@@ -37,6 +37,7 @@ import {
   eventOf,
   eventScanOf,
   eventState,
+  inviteLink,
   inviteOf,
   goingCount,
   inScanWindow,
@@ -580,17 +581,22 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
           answerBy: e.answerBy,
           locked: isLocked(e, now),
           attended: attendedCount(part, e),
+          repeat: e.seriesId ? e.repeat : 'none',
+          description: e.description,
         },
       ];
     });
   const reach = announcementReach(part, communityId);
   const next = nextAnnouncementAt(part, communityId, now);
+  const code = part.invites.find((i) => i.communityId === communityId)?.code ?? null;
   return {
     community: page.community,
     events,
     reach: { members: reach.members, followers: reach.followers },
     nextAnnouncementAt: next === null ? null : new Date(next).toISOString(),
-    inviteCode: part.invites.find((i) => i.communityId === communityId)?.code ?? null,
+    inviteCode: code,
+    inviteLink: code ? inviteLink(code) : null,
+    you: personName(world, userId),
     cafes: CITY_CAFES.map((c) => liveCafe(view, c.id) ?? c),
   };
 }
