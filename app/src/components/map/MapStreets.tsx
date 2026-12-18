@@ -12,6 +12,7 @@ import { ROW } from '../../lib/map/scroll';
 import { streetMap } from '../../lib/map/streets';
 import { colors } from '../../theme';
 import { MapStreetsCanvasLoader } from './MapStreetsCanvasLoader';
+import { StreetCanvasLoader } from './StreetCanvasLoader';
 
 /** The top of the map fades into the night: fully by 30px above it, not at all 70px down it. */
 const FADE = { height: 70, strength: 0.7 };
@@ -24,6 +25,11 @@ export type MapStreetsProps = {
   /** The map's place, in rows, and where the front row's ground stands. */
   pos: SharedValue<number>;
   front: SharedValue<number>;
+  /**
+   * On a phone the bands stand in the map's world layer instead (StreetBands), so this draws only
+   * the night and the fade.
+   */
+  bandsElsewhere?: boolean;
 };
 
 /** The street layer, and the soft fade at the top of the map over it. */
@@ -33,6 +39,7 @@ export const MapStreets = memo(function MapStreets({
   cafes,
   pos,
   front,
+  bandsElsewhere = false,
 }: MapStreetsProps) {
   const streets = useMemo(() => streetMap(width, cafes, height), [width, cafes, height]);
   const shift = useDerivedValue(() => front.value + pos.value * ROW);
@@ -44,7 +51,9 @@ export const MapStreets = memo(function MapStreets({
       importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, styles.night]}
     >
-      <MapStreetsCanvasLoader bands={streets.bands} width={width} height={height} shift={shift} />
+      {bandsElsewhere ? null : (
+        <MapStreetsCanvasLoader bands={streets.bands} width={width} height={height} shift={shift} />
+      )}
       <Svg width={width} height={FADE.height} style={styles.fade}>
         <Defs>
           <LinearGradient id="mapTopFade" x1="0" y1="0" x2="0" y2="1">
@@ -58,7 +67,51 @@ export const MapStreets = memo(function MapStreets({
   );
 });
 
+/**
+ * The street bands on a phone: each band's picture in a canvas of its own, drawn once where it
+ * stands in the map's world layer (`world` px down it is the map's y = 0). The layer moves them
+ * with the cafés by one transform, so streets and cafés land in the same frame. A canvas redrawn
+ * as the map moves gives the phone a new street picture a frame after the cafés have moved, and
+ * the cafés seem to jitter on the streets. Every band is there from the first frame; the farther
+ * bands go first, so the nearer ones' edges lie over them as in the one canvas.
+ */
+export const StreetBands = memo(function StreetBands({
+  width,
+  height,
+  cafes,
+  world,
+}: {
+  width: number;
+  height: number;
+  cafes: number;
+  world: number;
+}) {
+  const streets = useMemo(() => streetMap(width, cafes, height), [width, cafes, height]);
+  return (
+    <>
+      {streets.bands.map((band) => {
+        const [, top, , tall] = band.scene.view;
+        return (
+          <View
+            key={band.index}
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.band, { top: world + top, width, height: tall }]}
+          >
+            <StreetCanvasLoader scene={band.scene} width={width} height={tall} />
+          </View>
+        );
+      })}
+    </>
+  );
+});
+
 const styles = StyleSheet.create({
+  band: {
+    position: 'absolute',
+    left: 0,
+  },
   night: {
     backgroundColor: colors.bg,
   },

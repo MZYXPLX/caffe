@@ -12,6 +12,7 @@ Next: ...
 ## 18 Dec 2026 · Claude Code · worker (map-smooth trial)
 Changed: Branch `map-smooth`. Explore map performance only: all rows in one world layer moved by one transform from the same value as the streets; each row's own layers change only as they fade; the screen hears of the café in focus once the map is at rest; café icons are images drawn once, not a Skia canvas each.
 Decided: Nothing new. The card under the map now changes when the map comes to rest, not mid-drag.
+Trial 2: the owner saw the icons jitter on smooth streets. The streets canvas was redrawn every frame, and a TextureView's new picture shows a frame after the views move. On phones each street band is now a canvas drawn once inside a world layer moved by the same transform as the cafés; the web keeps one canvas.
 Next: The owner judges it on the phone. Frame rate not measured on a device. The wrong-way hint still renders once mid-drag.
 
 ## 17 Dec 2026 · Claude Code · worker (N9b, café owner)

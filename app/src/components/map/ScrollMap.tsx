@@ -23,7 +23,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -58,7 +58,8 @@ import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
 import { cafeIconHeight, ICON_VIEW, type Addition, type CafeLook } from '../../lib/cafeIcon';
 import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
-import { MapStreets } from './MapStreets';
+import { BAND } from '../../lib/map/streets';
+import { MapStreets, StreetBands } from './MapStreets';
 
 /** A community's event floating over its host café (Events on). */
 export type MapMark = {
@@ -133,6 +134,13 @@ const MARKS_ABOVE = LABEL_TOP + STEM + MARK;
 /** Marks closer than this to the top of the map move beside the label, over this many px. */
 const MARKS_ROOM = 4;
 const BESIDE_OVER = 24;
+/**
+ * On a phone the streets move in a world layer of their own by the same transform as the cafés'
+ * (see StreetBands). On the web each canvas is a WebGL context and a browser keeps 16, so the
+ * streets stay one canvas, moved inside it; the web draws it in the same frame as the cafés.
+ */
+const STREETS_IN_WORLD = Platform.OS !== 'web';
+
 /** Rows a screen reader can reach above the front one: what is on screen. */
 const ROWS_IN_VIEW = 6;
 
@@ -344,7 +352,7 @@ export const ScrollMap = memo(
     const place = useMemo(() => slotsFor(rows, null), [rows]);
     // The world layer reaches above the map's top by every row and a screen, so each row stands
     // inside it (a touch outside its parent's box never reaches a button on Android).
-    const world = (rows.length + 2) * ROW + height + BOX_HEIGHT;
+    const world = (rows.length + 2) * ROW + height + BOX_HEIGHT + 2 * BAND;
     const worldMoves = useAnimatedStyle(() => ({
       transform: [{ translateY: frontAt.value + pos.value * ROW }],
     }));
@@ -382,7 +390,17 @@ export const ScrollMap = memo(
               cafes={shownCount}
               pos={pos}
               front={frontAt}
+              bandsElsewhere={STREETS_IN_WORLD}
             />
+            {STREETS_IN_WORLD ? (
+              <Animated.View
+                testID="map-streets-world"
+                pointerEvents="none"
+                style={[styles.world, { top: -world, width, height: world + height }, worldMoves]}
+              >
+                <StreetBands width={width} height={height} cafes={shownCount} world={world} />
+              </Animated.View>
+            ) : null}
             <Animated.View
               testID="map-world"
               pointerEvents="box-none"
