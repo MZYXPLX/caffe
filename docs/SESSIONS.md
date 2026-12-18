@@ -9,6 +9,11 @@ Decided: ... (IDs from DECISIONS.md)
 Next: ...
 ```
 
+## 18 Dec 2026 · Claude Code · PM 4 (handover)
+Changed: PR #75 (records, D95, D96) merged. One general helper fixed five of PR #66's leftovers (about 4.3M tokens in 45 steps, 60% of it the 59k starting load re-read each step). Added the narrow helper `.claude/agents/builder.md`. Gmail and Claude Docs connectors switched off for the account (owner).
+Decided: the design rules stay in `CLAUDE.md` (a helper that skips them costs more than they do).
+Next: a fresh PM tests `builder` on PR #66's 13.1 and 13.10, with exact files and lines in the brief.
+Stopped: branch `pm4-handover`, after the commit that adds this entry. Handover note in the PM notes folder.
 ## 18 Dec 2026, helper: owner's phone check of PR #66 (`n9a-organiser`)
 
 Changed: Lora headings no longer lose the bottom of g and y on Android: `Text` gives every Lora variant a little room below on Android (padding with an equal negative margin, so the layout does not move). 13.10: the note "They get a push either way..." now follows the card inside the scroll instead of sitting fixed at the bottom, so every request can be reached. The women's reading evening is now 11 days out, not 25.
