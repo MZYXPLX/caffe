@@ -10,7 +10,6 @@ import {
   Pencil,
   QrCode as QrIcon,
   Users,
-  X,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -137,7 +136,6 @@ export function ManageEventView({
         <Button
           label="Cancel event"
           variant="destructive"
-          icon={X}
           onPress={onCancelOpen}
           testID="manage-cancel"
         />

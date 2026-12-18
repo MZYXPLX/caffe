@@ -9,11 +9,11 @@ import {
   MARGIN_NOTES_EVENT,
   WOMENS_READING_EVENT,
 } from '../../invented';
-import { playAsCustomer } from '../actions';
+import { playAsCustomer, setLocation } from '../actions';
 import { simCommunities } from '../communitySource';
 import { loadWorld, updateWorld } from '../store';
 import type { CommunitiesPart } from '../types';
-import { board, fresh, type BoardRoute, type BoardSection } from './kit';
+import { board, fresh, SPOT, type BoardRoute, type BoardSection } from './kit';
 
 /** The organiser the boards play as. */
 export const ZARA = 'p:zara';
@@ -28,6 +28,8 @@ async function change(edit: (part: CommunitiesPart) => Partial<CommunitiesPart>)
  * member, so the page still counts 86.
  */
 async function asZara() {
+  // The normal start place, so walk times match the map and page 12 (5.1).
+  await setLocation(SPOT);
   await change((p) => ({
     memberships: [
       ...p.memberships.filter((m) => !(m.communityId === MARGIN_NOTES && m.userId === AYESHA.id)),

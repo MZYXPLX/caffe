@@ -3,6 +3,16 @@
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
 ```
+## 18 Dec 2026, helper: N9a leftovers (`n9a-organiser`, PR #66)
+
+Changed: Merged `main` (Explore map PRs #73, #74; one test conflict, main's side). Organiser boards start at the normal start place, so walk times match the map and page 12. 13.5 and 13.8: Date, Starts and Ends no longer collapse onto each other at large text; the Capacity label wraps above its stepper; a long event name in Your requests pushes its chip to the next line. 13.7: no cross on Cancel event. Book swap evening is now 9 days out, not 30.
+
+Decided: Nothing.
+
+Next: Still open: 13.1 stacked buttons at 200% text, 13.10 last request cut off, and 13.6 "Tonight 9 to 11 pm" (the code already writes that line as "Tonight 9 to 11 pm · Juniper"; the PM should say what is wrong on the phone). Check all on the phone at 360px and 200% text.
+
+Stopped: `n9a-organiser`, the commit after the merge of `main`; next step is the three open points above.
+
 ## 9 Dec 2026 · Claude Code · <who ran it>
 Changed: ...
 Decided: ... (IDs from DECISIONS.md)

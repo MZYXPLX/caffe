@@ -286,16 +286,18 @@ function PickBox({
   value,
   onPress,
   locked,
+  large,
   testID,
 }: {
   label: string;
   value: string;
   onPress: () => void;
   locked: boolean;
+  large: boolean;
   testID?: string;
 }) {
   return (
-    <View style={[styles.field, styles.pickField]}>
+    <View style={[styles.field, large ? null : styles.pickField]}>
       <Text variant="small" weight="semibold" importantForAccessibility="no">
         {label}
       </Text>
@@ -364,6 +366,7 @@ export function WhenFields({
     <>
       <View style={[styles.when, large ? styles.whenStacked : null]}>
         <PickBox
+          large={large}
           label="Date"
           value={dayLabel(start)}
           locked={locked}
@@ -371,6 +374,7 @@ export function WhenFields({
           testID="pick-day"
         />
         <PickBox
+          large={large}
           label="Starts"
           value={timeLabel(start)}
           locked={locked}
@@ -378,6 +382,7 @@ export function WhenFields({
           testID="pick-start"
         />
         <PickBox
+          large={large}
           label="Ends"
           value={timeLabel(end)}
           locked={locked}

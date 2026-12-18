@@ -313,7 +313,7 @@ export const WORLD_EVENTS: EventPlan[] = [
     cafeId: juniper.id,
     community: ref(MARGIN_NOTES),
     title: 'Book swap evening',
-    day: 30,
+    day: 9,
     starts: at(17),
     ends: at(19),
     going: 0,

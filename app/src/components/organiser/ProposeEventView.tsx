@@ -57,7 +57,7 @@ export function PlacesStepper({
   const step = (by: number) => onChange(Math.min(CAPACITY_MAX, Math.max(min, value + by)));
   return (
     <View style={styles.capacity}>
-      <Text variant="small" weight="semibold" style={styles.flex}>
+      <Text variant="small" weight="semibold" style={styles.label}>
         {label}
       </Text>
       <View style={styles.stepper} accessibilityRole="adjustable" accessibilityLabel={label}>
@@ -318,7 +318,7 @@ export function ProposeEventView({
                   accessible
                   accessibilityLabel={`${e.title}, ${e.cafe.name}, ${shortDay(e.startsAt)}, ${chip.text}`}
                 >
-                  <View style={styles.flex}>
+                  <View style={styles.requestTitle}>
                     <Text weight="semibold">{e.title}</Text>
                     <Text variant="small" color="textMuted">
                       {`${e.cafe.name} · ${shortDay(e.startsAt)}`}
@@ -348,6 +348,15 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+    minWidth: 0,
+  },
+  label: {
+    flexGrow: 1,
+  },
+  requestTitle: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 160,
     minWidth: 0,
   },
   capacity: {
@@ -387,6 +396,7 @@ const styles = StyleSheet.create({
     minHeight: tapTarget.regular,
     paddingVertical: space[4],
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: space[3],
   },
