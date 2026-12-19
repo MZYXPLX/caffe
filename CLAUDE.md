@@ -25,7 +25,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 
 The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where a board says Caffe, the app says Commotion (D1).
 
-Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1797493176-86e6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
+Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (the repo copy is version `1797713716-55ad` of 20 Dec 2026, which holds boards not yet approved: see `design/README.md`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
 
 ## The product
 

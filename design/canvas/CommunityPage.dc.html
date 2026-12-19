@@ -17,9 +17,9 @@
 
     <div style="display: flex; flex-direction: column; gap: 24px;">
       <header style="height: 48px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between;">
-        <a href="Communities.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+        <sc-if value="{{notOrganiser}}" hint-placeholder-val="{{true}}"><a href="Communities.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
-        </a>
+        </a></sc-if><sc-if value="{{isOrganiser}}" hint-placeholder-val="{{false}}"><a href="CommunitiesManagedOne.dc.html" style="min-height: 48px; padding: 0 12px 0 13px; display: flex; align-items: center; gap: 6px; color: #F3F5F6; text-decoration: none; font-size: 14px; line-height: 20px; font-weight: 600;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m15 18-6-6 6-6"></path></svg>View all communities</a></sc-if>
         <button type="button" aria-label="Share Margin Notes" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; cursor: pointer;">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"></path></svg>
         </button>
@@ -168,6 +168,7 @@ class Component extends DCLogic {
       hasAlerts: st !== 'visitor',
       isMember: st !== 'visitor' && st !== 'following',
       isOrganiser: st === 'organiser',
+      notOrganiser: st !== 'organiser',
       h: { organiser: 2020, visitor: 1940, following: 1990, welcome: 1940 }[st] || 1860,
       isWelcome: st === 'welcome',
       photos: [{ id: 1 }, { id: 2 }, { id: 3 }]

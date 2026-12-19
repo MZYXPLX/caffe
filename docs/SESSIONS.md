@@ -7,6 +7,11 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: PR 53 (N8 leaderboard and challenges) merged on the owner's word after main was merged in, checks green and a phone check. Records PR 80 (old instructions cleared out) by a `builder` helper on Sonnet, about 36,000 tokens. On the owner's word removed four old worktrees, 115 local branches already in main, and the remote branches `design-cup-punch-slots` (`d72720c`), `n1-shared-parts` (`69b5adf`) and `n7-fixes` (`8e83481`), each a few commits not in main. Kept `vibrant-gould-4b5c14` and `m1b-components-gallery-62c8c5` on the owner's word. Session about 4.4M tokens.
 - Left: PR 70, `n7-going`, `n6b-profile`, N10, N11. The owner chooses the order.
 
+## 20 Dec 2026, design assistant (sheet copied into the repo)
+
+- Done: on the owner's word, the live design sheet (version `1797713716-55ad`) copied into `design/`: 450 boards, 221 pictures redrawn, `sheetdata.json` rebuilt from the notes, `BOARDS.md` and the spec's Screens section regenerated. `boards.mjs` gained two states, proposed and changed, for boards the owner has not approved.
+- Left: the owner's approval of the 19 and 20 Dec changes; then the PM records the decisions and changes the rules in `CLAUDE.md` and `spec/index.html` (soft blue for cyan, hangouts, person page, wallet icon, tabs). 18 questions are open on board 1.4.
+
 ## 20 Dec 2026, helper (records cleanup)
 
 - Done: old prompts and M1/M2 screenshots moved to `archive/`; two new design requests added to `design/prompts/`; `docs/BUILD-BRIEFS.md` reworded for D96; `app/README.md` map line fixed; root `.ignore` added.
