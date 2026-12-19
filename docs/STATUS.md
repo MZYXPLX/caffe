@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 18 Dec 2026
+Last updated: 20 Dec 2026
 
 Keep this page short and true. Only the PM edits it. The page before the redesign is `archive/status-2026-12-17.md`; the parallel build of 17 Dec is in this file's git history and in `SESSIONS.md`.
 
@@ -21,7 +21,7 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
-PM 7 from 19 to 20 Dec 2026, handed over; a fresh PM starts from the repo. The narrow helper `builder` works: first used for PR #80, on Sonnet, about 36,000 tokens in 13 steps. N9b café owner fixes merged 18 Dec 2026 ([PR #68](https://github.com/MZYXPLX/caffe/pull/68)) on the owner's word after the phone check: main merged in with no conflicts, checks green. The PM did it without a helper; the session had used about 1.5M tokens by the merge, startup included. Next job: the owner chooses. Records clean-up merged 20 Dec 2026 ([PR #80](https://github.com/MZYXPLX/caffe/pull/80)): old prompts and M1 to M2 screenshots moved to `archive/`, `BUILD-BRIEFS.md` reworded for D96, root `.ignore` skips `archive/`. N8 leaderboard and challenges merged 20 Dec 2026 ([PR #53](https://github.com/MZYXPLX/caffe/pull/53)) on the owner's word after the phone check (preview group 5fe7e0db), main merged in, checks green. PM 7's session used about 4.4M tokens in all.
+PM 7 ran 19 to 20 Dec 2026 and handed over; a fresh PM starts from the repo. Last jobs: N8 leaderboard and challenges merged 20 Dec 2026 ([PR #53](https://github.com/MZYXPLX/caffe/pull/53)) on the owner's word after the phone check, main merged in, checks green; records clean-up merged 20 Dec 2026 ([PR #80](https://github.com/MZYXPLX/caffe/pull/80)): old prompts and M1 to M2 screenshots moved to `archive/`, `BUILD-BRIEFS.md` reworded for D96, root `.ignore` skips `archive/`. The narrow helper `builder` works: first used for PR #80, on Sonnet, about 36,000 tokens in 13 steps. PM 7's session used about 4.4M tokens in all; PM 6's about 1.5M for PR #68 without a helper. Next job: the owner chooses.
 
 Open work, all paused:
 
