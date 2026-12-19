@@ -30,6 +30,13 @@ export const LOOKS: Record<string, CafeLook> = {
   kestrel: { building: 'pavementCafe', paint: 'denim' },
   tidewater: { building: 'roundCafe', paint: 'bottle' },
   wrenfield: { building: 'kiosk', paint: 'mustard' },
+  // Garden Town, Cantt and Johar Town (N8): the neighbourhoods challenge's other places.
+  'kiln-house': { building: 'cottage', paint: 'cream' },
+  quince: { building: 'roofTerrace', paint: 'mustard' },
+  owlet: { building: 'coffeeVan', paint: 'brick' },
+  bramblegate: { building: 'gardenCafe', paint: 'olive' },
+  cinderwick: { building: 'roundCafe', paint: 'cream' },
+  hollyhock: { building: 'pavementCafe', paint: 'bottle' },
 };
 
 /** A café's look from the table; every invented café is in it. */

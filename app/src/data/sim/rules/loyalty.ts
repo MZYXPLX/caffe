@@ -6,9 +6,17 @@
 // the moment, and returns the part as it is after, with the result. Refusals return the part as
 // it was. Punches and XP stay separate currencies throughout.
 import { maskE164 } from '../../../lib/phone';
-import { BRANDS, CITY_CAFES, STAFF, rewardTextOf, type BrandTerms } from '../../invented';
+import {
+  BRANDS,
+  CITY_CAFES,
+  STAFF,
+  laterField,
+  rewardTextOf,
+  type BrandTerms,
+} from '../../invented';
 import { DAY_MS, MINUTE_MS, dayKey, dayStart, seasonKey, windowOf } from '../time';
 import { passCode } from '../totp';
+import { payChallenges } from './challenges';
 import type {
   Json,
   JsonObject,
@@ -221,13 +229,20 @@ export function xpDrinksLeft(
 
 export type SeasonTotal = { userId: string; xp: number; reachedAt: number };
 
-/** Every season total, best first: the most XP, then whoever reached it first. */
-export function seasonBoard(loyalty: LoyaltyPart, season: string): SeasonTotal[] {
+/**
+ * Every season total, best first: the most XP, then whoever reached it first. A season after the
+ * world's first has the invented field as it stands at `asOf` (N8); without `asOf`, none.
+ */
+export function seasonBoard(loyalty: LoyaltyPart, season: string, asOf?: number): SeasonTotal[] {
   const totals = new Map<string, SeasonTotal>();
-  if (loyalty.field.season === season) {
-    for (const [userId, xp, reachedAt] of loyalty.field.entries) {
-      totals.set(userId, { userId, xp, reachedAt });
-    }
+  const field =
+    loyalty.field.season === season
+      ? loyalty.field.entries
+      : asOf !== undefined && season > loyalty.field.season
+        ? laterField(loyalty.field.entries, season, asOf)
+        : [];
+  for (const [userId, xp, reachedAt] of field) {
+    totals.set(userId, { userId, xp, reachedAt });
   }
   const reversed = new Set(loyalty.xp.flatMap((row) => (row.reverses ? [row.reverses] : [])));
   for (const row of loyalty.xp) {
@@ -258,7 +273,7 @@ export function standingOf(
   city: string,
   now: number,
 ): Standing | null {
-  const board = seasonBoard(loyalty, seasonKey(city, now));
+  const board = seasonBoard(loyalty, seasonKey(city, now), now);
   const index = board.findIndex((t) => t.userId === userId);
   if (index < 0) return null;
   const mine = board[index]!;
@@ -456,6 +471,14 @@ export function recordVisitCore(
     xp: [...loyalty.xp, ...xpRows],
     flags,
   };
+  // Challenges this visit completes pay once, in the same change (N8).
+  const paid = payChallenges(
+    loyalty,
+    userId,
+    { id: visitId, cafeId: cafe.id, city: cafe.city },
+    now,
+  );
+  loyalty = paid.loyalty;
 
   const xpDrinksAdded = xpDrinks * XP_PER_DRINK;
   const xpFirst = firstVisit ? FIRST_VISIT_XP : 0;
@@ -468,8 +491,8 @@ export function recordVisitCore(
     punches_added: drinks,
     rewards_created: made.map((r) => ({ id: r.id, expires_at: r.expiresAt })),
     card: cardState(loyalty, userId, brand, now),
-    xp_added: xpDrinksAdded + xpFirst,
-    xp: { drinks: xpDrinksAdded, first_visit: xpFirst },
+    xp_added: xpDrinksAdded + xpFirst + paid.xp,
+    xp: { drinks: xpDrinksAdded, first_visit: xpFirst, ...(paid.xp ? { challenge: paid.xp } : {}) },
   };
   return { loyalty, result };
 }
