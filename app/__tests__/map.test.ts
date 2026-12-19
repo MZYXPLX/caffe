@@ -36,12 +36,13 @@ import {
   dragTo,
   frontRow,
   isWrongWay,
+  pastEnd,
   labelStrength,
   markStrength,
   rowGround,
   rowStrength,
   ROW,
-  settleOn,
+  swipeTo,
 } from '../src/lib/map/scroll';
 import {
   BAND,
@@ -327,10 +328,21 @@ describe('the scroll-up map', () => {
     expect(rowStrength(20, 3, 0, 576)).toBeCloseTo(0.5 * 0.5);
   });
 
-  it('moves one café per 96px of finger, following it one to one', () => {
-    expect(dragTo(0, 96, 9, false)).toBe(1);
-    expect(dragTo(2, 48, 9, false)).toBe(2.5);
-    expect(dragTo(3, -192, 9, false)).toBe(1);
+  it('moves exactly one café per swipe once the finger has gone 12px, never past the ends', () => {
+    expect(swipeTo(0, 11, 9)).toBe(0);
+    expect(swipeTo(0, 12, 9)).toBe(1);
+    expect(swipeTo(2, 400, 9)).toBe(3);
+    expect(swipeTo(3, -12, 9)).toBe(2);
+    expect(swipeTo(3, -960, 9)).toBe(2);
+    expect(swipeTo(0, -60, 9)).toBe(0);
+    expect(swipeTo(9, 60, 9)).toBe(9);
+  });
+
+  it('knows a swipe the wrong way at either end', () => {
+    expect(pastEnd(0, -20, 9)).toBe(true);
+    expect(pastEnd(0, 20, 9)).toBe(false);
+    expect(pastEnd(9, 20, 9)).toBe(true);
+    expect(pastEnd(4, -20, 9)).toBe(false);
   });
 
   it('stretches past the ends at 35% of the finger, at most half a row', () => {
@@ -345,24 +357,6 @@ describe('the scroll-up map', () => {
     expect(isWrongWay(0, -10)).toBe(false);
     expect(isWrongWay(0, -20)).toBe(true);
     expect(isWrongWay(2, -20)).toBe(false);
-  });
-
-  it('settles on the nearest café after a slow drag', () => {
-    expect(settleOn(1.2, 0, 0, 0, 9)).toBe(1);
-    // Past a third of a row, a short drag goes on to the next café.
-    expect(settleOn(0.4, 0, 0, 0, 9)).toBe(1);
-    expect(settleOn(0.2, 0, 0, 0, 9)).toBe(0);
-  });
-
-  it('moves at least one café for a flick faster than 500 px/s', () => {
-    expect(settleOn(0.1, 0, 0, 600, 9)).toBe(1);
-    expect(settleOn(2.9, 3, 3, -600, 9)).toBe(2);
-  });
-
-  it('carries a fast flick up to three cafés, never past the ends', () => {
-    expect(settleOn(1, 0, 0, 6000, 9)).toBe(3);
-    expect(settleOn(8, 6, 6, 9000, 9)).toBe(9);
-    expect(settleOn(0.5, 2, 2, -9000, 9)).toBe(0);
   });
 
   it('stands the front row above the card, or just above the sheet', () => {

@@ -23,16 +23,16 @@ Rules for S0 to S5:
 - Invented data appears only in dev and staging builds, never in production. Use the invented cafés, people and communities from the design sheet; no ratings for real businesses.
 - Taps and flows work end to end, including the empty, error and edge states the canvas draws.
 - Server work already built stays connected: sign-in with test numbers, the counter phone, and the staff scan, record, redeem, undo and add customer functions.
-- After each step the worker publishes a preview update (D52) and the owner checks it on the phone before the next step.
+- After each step the PM publishes a preview update (D52) and the owner checks it on the phone before the next step.
 - No costly integrations until S5 passes: WhatsApp and SMS for real numbers, push notifications, invite links, monitoring.
 
 - [x] **S0 Phone previews** (done 14 Dec 2026) (week 6): over-the-air preview updates to the installed test app (D52), one fresh preview build, and a short how-to for workers. The first update is the sign-in code countdown (owner request, 14 Dec 2026).
   *Exit: a change published from a worker branch reaches the owner's phone without a reinstall.*
 S1 and S2 (and M4) were built and merged on 15 Dec 2026 in the old design; S3 and S4 were never started. The redesign of 17 Dec 2026 (D64) replaces all four with the new design build below. No screen from S1 or S2 counts as done until it matches its new board.
 
-#### New design build (D64, D69, D70)
+#### New design build (D64, D70, D96)
 
-Board numbers are in `design/BOARDS.md`. N1 is finished and merged first; N2 to N10 can run side by side. Every step is checked against its boards and notes, at 360px wide and at the largest text.
+Board numbers are in `design/BOARDS.md`. N1 is finished and merged first; from 18 Dec 2026 the rest go one job at a time (D96). Every step is checked against its boards and notes, at 360px wide and at the largest text.
 
 - [x] **N0 Records** (done 17 Dec 2026): the approved design in the repo (decisions, rules, spec, boards), the old canvas in `archive/`.
   *Exit: nothing a worker reads still describes the old look.*

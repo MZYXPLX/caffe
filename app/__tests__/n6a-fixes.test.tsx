@@ -21,7 +21,7 @@ jest.mock('../src/lib/supabase', () => ({ checkServer: () => new Promise(() => {
 const settle = () => act(async () => {});
 
 describe('N6a fixes in the router', () => {
-  it("opens the next event's page from Home, inside the Communities tab", async () => {
+  it("opens the next event's page from Home, with no tab bar over it", async () => {
     const view = await renderRouter(
       {
         _layout: () => <Stack screenOptions={{ headerShown: false }} />,
@@ -44,7 +44,7 @@ describe('N6a fixes in the router', () => {
     await settle();
     expect(view.getPathname()).toMatch(/^\/communities\/event\/[\w-]+$/);
     expect(screen.getByTestId('event-page')).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'Communities' })).toBeSelected();
+    expect(screen.queryByRole('tab', { name: 'Communities' })).toBeNull();
   });
 
   it('shows the status lines at the top of the preview page', async () => {

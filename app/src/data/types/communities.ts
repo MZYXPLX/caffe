@@ -272,6 +272,10 @@ export type OrganiserEvent = EventCard & {
   answerBy: string;
   locked: boolean;
   attended: number;
+  /** What the organiser wrote about it; changed in 13.8. */
+  description?: string;
+  /** A repeating event: cancelling asks whether it is this one or all that are left (13.9). */
+  repeat?: 'none' | 'weekly' | 'monthly';
 };
 
 /** A person asking to join an approval event (13.10). Names and past events, never numbers. */
@@ -285,6 +289,10 @@ export type OrganiserView = {
   /** When the next announcement may go out; null when it may now. */
   nextAnnouncementAt: string | null;
   inviteCode: string | null;
+  /** The invite link the door QR opens (13.7): the community, ready to join. */
+  inviteLink?: string | null;
+  /** The organiser on the phone, as the page names them: "Zara Iqbal". */
+  you?: string;
   /** The partner cafés an event can be at, with their hours. */
   cafes: MapCafe[];
 };

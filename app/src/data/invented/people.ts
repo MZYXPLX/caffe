@@ -147,7 +147,8 @@ export const STAFF: readonly StaffMember[] = [
     cafeId: lantern.id,
     role: 'owner',
     name: 'Tariq Mehmood',
-    userId: null,
+    // His own account, so he can open Manage café for both Lantern cafés (14.1's café switch).
+    userId: 'tariq',
     pin: '9898',
   },
   {

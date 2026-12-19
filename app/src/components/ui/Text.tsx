@@ -1,4 +1,11 @@
-import { Text as RNText, StyleSheet, type TextProps as RNTextProps } from 'react-native';
+import {
+  Platform,
+  Text as RNText,
+  StyleSheet,
+  useWindowDimensions,
+  type TextProps as RNTextProps,
+  type TextStyle,
+} from 'react-native';
 
 import {
   bodyFamilyFor,
@@ -44,7 +51,18 @@ export function Text({
   const capped = variant === 'headline' || variant === 'cafeName';
   const maxScale = maxFontSizeMultiplier ?? (capped ? HEADING_MAX_FONT_SCALE : undefined);
   const preview = useTextScalePreview();
+  const { fontScale } = useWindowDimensions();
   const previewScale = preview === 1 ? 1 : Math.min(preview, maxScale ?? preview);
+  const previewed = previewScale === 1 ? null : scaled([scale, style], previewScale);
+  const systemScale =
+    rest.allowFontScaling === false ? 1 : maxScale ? Math.min(fontScale, maxScale) : fontScale;
+  const room =
+    isLora && Platform.OS === 'android'
+      ? descenderRoom(
+          StyleSheet.flatten([scale, style, previewed ?? undefined]) as TextStyle,
+          systemScale,
+        )
+      : null;
   return (
     <RNText
       accessibilityRole={isHeading ? 'header' : undefined}
@@ -58,10 +76,41 @@ export function Text({
           : { fontFamily: bodyFamilyFor[weight ?? DEFAULT_WEIGHT[variant] ?? 'regular'] },
         tabular ? tabularNums : null,
         style,
-        previewScale === 1 ? null : scaled([scale, style], previewScale),
+        previewed,
+        room,
       ]}
     />
   );
+}
+
+/** Lora's line on Android, in em. Its descent then reaches 0.334 em, past its g and y (0.294 em). */
+const LORA_ANDROID_LINE = 1.4;
+
+/**
+ * Room for Lora's g and y on Android. React Native applies lineHeight there with a span that
+ * shrinks the font's ascent and descent to fit the line, and the glyphs are drawn clipped to that
+ * line, so padding on the view never reached them. Lora's own line is 1.28 em and its descenders
+ * reach 0.294 em, so 34/40, 30/36, 24/30 and 20/26 all cut them. On Android Lora gets a line of
+ * 1.4 em instead, and equal negative top and bottom margins take the extra height back, so the
+ * box sits where the design puts it. Margins do not grow with the phone's text setting, so the
+ * extra is multiplied by the font scale React Native applies to the line height.
+ */
+function descenderRoom(flat: TextStyle | undefined, systemScale: number): TextStyle | null {
+  const fontSize = flat?.fontSize;
+  const lineHeight = flat?.lineHeight;
+  if (typeof fontSize !== 'number' || typeof lineHeight !== 'number') return null;
+  const line = Math.max(lineHeight, Math.ceil(fontSize * LORA_ANDROID_LINE));
+  const extra = ((line - lineHeight) / 2) * systemScale;
+  if (extra <= 0) return null;
+  return {
+    lineHeight: line,
+    marginTop: marginOf(flat?.marginTop ?? flat?.marginVertical ?? flat?.margin) - extra,
+    marginBottom: marginOf(flat?.marginBottom ?? flat?.marginVertical ?? flat?.margin) - extra,
+  };
+}
+
+function marginOf(value: TextStyle['margin']) {
+  return typeof value === 'number' ? value : 0;
 }
 
 function scaled(style: RNTextProps['style'], by: number) {

@@ -33,4 +33,8 @@ export const STREET_INK: readonly string[] = [
   '#181F25',
   '#11161C',
   '#0A0E13',
+  '#0B0E12',
+  '#0F1318',
+  '#13181E',
+  '#171E24',
 ];

@@ -69,15 +69,15 @@ export default function CommunityScreen() {
       onEvent={(eventId) => go('/communities/event/[id]', { id: eventId })}
       onCafe={(cafeId) => go('/explore/cafe/[id]', { id: cafeId })}
       onReport={() => go('/communities/report', { kind: 'community', id })}
-      onOrganiser={(tool) => go('/not-built', { title: ORGANISER_TOOLS[tool] })}
+      onOrganiser={(tool) => go(ORGANISER_TOOLS[tool], { communityId: id })}
     />
   );
 }
 
-// Page 13 is another worker's (N9a); until it lands these open the placeholder.
+// The organiser's tools (page 13), each a screen of the organiser's area.
 const ORGANISER_TOOLS = {
-  propose: 'Propose an event',
-  edit: 'Edit page',
-  announce: 'Announce',
-  events: 'Manage your events',
+  propose: '/organiser/[communityId]/propose',
+  edit: '/organiser/[communityId]/edit',
+  announce: '/organiser/[communityId]/announce',
+  events: '/organiser/[communityId]',
 } as const;

@@ -1,6 +1,6 @@
 # Commotion
 
-The app was called Caffe until 16 Dec 2026 (D1). The repo, app ids, Supabase project, internal keys and the design sheet still carry the old name on purpose; anything a person reads says Commotion.
+The app was called Caffe until 16 Dec 2026 (D1). The repo, app ids, Supabase project and internal keys still carry the old name on purpose; anything a person reads says Commotion. The live design sheet says Commotion since 20 Dec 2026.
 
 This is the brief for every Claude Code session on this project, whoever is running it. Read it, then read `docs/STATUS.md` before doing anything else. Everything a session needs is in this repo; nothing depends on one person's machine or account.
 
@@ -20,12 +20,12 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `design/canvas/` | The boards themselves, from the "Caffe map directions" canvas: the source of truth for layout, copy and colour. `<Name>.dc.html` is the screen, `Doc<Name>.dc.html` its note. |
 | `design/images/` | A picture of every board. |
 | `design/source/` | The drawing code for the café icons (`cafes.js`) and the streets (`gen.js`), and the data behind `BOARDS.md`. |
-| `design/prompts/` | Prompts sent to Claude Design for the old canvas, kept for history. |
+| `design/prompts/` | Requests sent to Claude Design for the approved sheet. Older ones, for the old canvas, are in `archive/prompts-old-canvas/`. |
 | `archive/` | Superseded material. Do not build from it. |
 
-The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where a board says Caffe, the app says Commotion (D1).
+The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where an older board copy in `design/canvas/` says Caffe, the app says Commotion (D1).
 
-Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1797493176-86e6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
+Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (live version `1797715639-3fa3` on 20 Dec 2026; the copy in `design/` is the 17 Dec snapshot `1797493176-86e6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
 
 ## The product
 
@@ -191,7 +191,7 @@ The app is dark only in Phase 1: an isometric night map of quiet streets, where 
 | text-muted | `#8B96A0` | Secondary text |
 | pink | `#FF7ABF` | Punch cards, rewards and the check-in pass timer. Nothing else. |
 | white | `#DDE3E7` | Cafés, ratings, ranks, reviews. Nothing else. |
-| cyan | `#74E4DF` | XP, leaderboard, challenges. Nothing else. |
+| blue | `#8FB8FF` | XP, leaderboard, challenges. Nothing else. Soft blue replaced cyan `#74E4DF` on 20 Dec 2026 (D97). |
 | action | `#962D4F` | Burgundy. The one primary button on a screen (white text) and the staff mode band |
 | caution | `#F2B66D` | Closing soon, reward ending, waiting on someone |
 | danger | `#FF8F8F` | Errors, and buttons that delete or cancel |
@@ -201,7 +201,7 @@ Lime is gone (D66). Building paints, used only on a café's building and never f
 
 ### Café icons (D65)
 - Eight buildings: corner shop, kiosk, cottage, pavement café, garden café, roof terrace, round café, coffee van. Each comes in the six paints. Every café has a building and a colour from the day it is added; the Commotion team picks them, and the owner can change both later, once every 30 days (14.8).
-- **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, cyan where the café counts toward an active challenge, white for every other café.
+- **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, blue where the café counts toward an active challenge, white for every other café.
 - Closed dims the whole café and turns its lights off. What is going on (a reward waiting, for example) is drawn into the scene, never stuck on as a badge. At most two additions on one café, the first two that are true in this order: reward ready, event tonight, closing soon (30 minutes), busy (10 or more check-ins in the last hour), top rated (top 3 in the neighbourhood by score, 5 or more reviews), popular (top 3 in the neighbourhood by check-ins this month), new (first 30 days). Top rated and popular show only in neighbourhoods with 10 or more partner cafés.
 - The same icon is used on the map, in lists, on cards and in headers, at any size.
 
@@ -239,11 +239,11 @@ Lime is gone (D66). Building paints, used only on a café's building and never f
 
 ### Motion (D56)
 Board 19.1 lists every interaction with its token, interruption, haptic and reduced-motion version.
-- **Principles:** follow the finger one to one; everything can be interrupted; springs carry the flick speed; a press shows within one frame; café, sheet and full page are one surface; calm, little overshoot, one main thing moving at a time; only position, scale and opacity animate; 60 fps on a mid-range Android phone, never below 30.
+- **Principles:** follow the finger one to one (the sheet; the map moves one café per swipe); everything can be interrupted; springs carry the flick speed; a press shows within one frame; café, sheet and full page are one surface; calm, little overshoot, one main thing moving at a time; only position, scale and opacity animate; 60 fps on a mid-range Android phone, never below 30.
 - **Durations:** fast 120 ms, standard 240 ms, slow 400 ms, stagger 80 ms.
 - **Easing:** out `cubic-bezier(0.2, 0, 0, 1)` for arriving, in-out `(0.4, 0, 0.2, 1)` for moving, in `(0.4, 0, 1, 1)` for leaving, linear for time only (the pass timer).
 - **Springs (response, damping ratio):** sheet 0.38 s, 0.9; camera 0.5 s, 1; page 0.36 s, 1; snap (small controls) 0.26 s, 0.92.
-- **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop, or the map one café. The map moves one café per 96px of finger and settles on the camera spring; ends stretch (sheet 0.3, map 0.35 up to half a row).
+- **Press:** scale 0.97 and opacity 0.88 within one frame; 8px of movement cancels it. Flick: 500 px/s moves the sheet one stop. A swipe on the map, once it has moved 12px, moves the map exactly one café however long or fast it is, on the camera spring, the same move as tapping a café further away; a new swipe while it moves goes one café on from where it is heading. Ends stretch (sheet 0.3; map 0.35 up to half a row, following the finger only there, and springing back on release).
 - **Set moments:** a punch lands at 240 ms per cup, 80 ms apart; XP counts up over 400 ms.
 - **Haptics:** light (sheet to peek, toggle, stepper, banner, pull to refresh), medium (staff Undo), success (punch, reward ready, check-in, redeem, staff Confirm), warning (refused scan, wrong code, expired pass). None on scrolling, swiping, panning or ordinary taps.
 - **Reduced motion:** cuts and 120 ms fades only; the map cuts from café to café; the pass timer still runs.
@@ -294,25 +294,29 @@ Product decisions live in `docs/DECISIONS.md`. Anything marked "default" there i
 
 ## Keeping this repo current
 
-Several sessions and people work from this repo, so the record has to stay true. Work is run by a project manager (PM) session that runs worker sessions, steers them step by step, then verifies each result and merges it (D46). For the new design build the owner allowed several workers at once (D69): each has its own page group, branch, worktree and pull request, and the PM names one owner for any file two of them need. Any fresh session must be able to pick up from the repo alone.
+Several sessions and people work from this repo over time, so the record has to stay true and any fresh session must be able to pick up from the repo alone. Since 18 Dec 2026 the work is run by one project manager (PM) session at a time, with no manager and no worker sessions beside it (D96).
 
-### Worker sessions
+### The PM
 
-- **Branch:** work on a branch named after the task, for example `m0-setup` or `m3a-schema-ledgers`. Never commit to `main`. Push the branch and open a pull request. The PM merges it after verifying it; never merge it yourself.
-- **Reports:** keep replies to the PM short and plain: what was done, what is left, what blocks you. No repetition; details go in the pull request. Wait for CI to finish and pass before reporting a step done.
-- **End of every session:** add an entry at the top of `docs/SESSIONS.md` on your branch with what you did, what is left, and exactly where you stopped (branch, last commit, the next step).
-- **Hands off:** do not edit `docs/STATUS.md`, `docs/MILESTONES.md` or `docs/DECISIONS.md`. Only the PM does. If you find a decision is needed or a doc is wrong, say so in your pull request and your `SESSIONS.md` entry.
-
-### PM sessions
-
-- **Starting a worker:** give it the cheapest model that can do the task well: Haiku for read-only checks and small edits, Sonnet for most build work (screens, admin pages, tests, wiring existing functions), Opus only for hard server rules (ledgers, transactions, security, auth) or tricky design. Step up only if its work comes back wrong. Exception (owner, 14 Dec 2026): worker sessions from S1 step 4 on run on Opus until the owner says otherwise.
-- **One session per task:** every task gets a new worker session: each step of a milestone sent to a worker (from S1 step 4 on), and each design request to Claude Design. Never reuse a finished or paused session for a new task; a new session can start from an old branch. When a worker's task is done, rename its session to end in "(completed)". (Owner, 14 Dec 2026.)
-- **Long PM sessions:** when the PM session gets long enough to risk context rot, tell the owner and offer a handover to a fresh PM session that starts from the repo, after making `docs/STATUS.md` and the `docs/SESSIONS.md` handover entry current.
-- **A task is prompted, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
+- **One session.** Nothing else runs at the same time: no worker sessions, no parallel sessions. Starting any session needs the owner's word.
+- **Few steps.** Every step re-reads the whole context, so the number of steps drives the cost. Batch commands, do not read code or pictures yourself, and do not watch CI: check once about five minutes after a push.
+- **Helpers, one job at a time.** A small job goes to a helper inside the PM's session (the Agent tool) with a short brief: only the relevant files, the owner's words, what done looks like and a step budget. Give it the cheapest model that does the job well; step up only if its work comes back wrong.
+- **The owner judges on the phone.** Each job ends in one pull request and one preview update (`docs/PREVIEWS.md`). Merge only on the owner's word and green checks. Never say a screen matches the design from computer pictures alone. Records-only pull requests the PM merges itself on green checks.
+- **Measure.** After each job, measure its tokens from the session logs and tell the owner the figure.
+- **Replies to the owner:** short and plain, their exact question answered first, ending with the question in the message itself.
+- **Hand over** when the PM's own steps pass about 150,000 tokens each: tell the owner, make `docs/STATUS.md` and a `docs/SESSIONS.md` handover entry current, and offer a fresh PM that starts from the repo.
+- **A job is briefed, reviewed, accepted or rejected:** update "Current task" in `docs/STATUS.md`.
 - **A decision is made or changed:** update `docs/DECISIONS.md`, and this file or the build spec if a rule changes.
-- **A task passes verification and CI is green:** merge it, then record it in `docs/STATUS.md`.
-- **A worker session's task is merged and recorded:** delete that session. Its record stays in `docs/SESSIONS.md` and the pull request.
+- **A job is merged:** record it in `docs/STATUS.md`.
 - **A milestone exit check passes:** tick it in `docs/MILESTONES.md` with the date.
+
+### Helpers
+
+- **Branch:** a branch named after the job, for example `n9a-fixes`. Never commit to `main`. Push the branch and open a pull request; never merge it.
+- **Work cheaply:** batch the reading, group the edits, run type check, lint and only the relevant tests once at the end, take no screenshots unless something is broken, and check CI once about five minutes after the push.
+- **Report** to the PM in under ten lines: what was done, what is left, what blocks you. Details go in the pull request.
+- **Session log:** add an entry at the top of `docs/SESSIONS.md` on the branch with what was done, what is left and where it stopped.
+- **Hands off:** do not edit `docs/STATUS.md`, `docs/MILESTONES.md` or `docs/DECISIONS.md`. If a decision is needed or a doc is wrong, say so in the pull request.
 
 ### Anyone
 - **The design sheet changes:** copy its changed `project/` files into `design/canvas/` and its data into `design/source/`, run `node design/source/boards.mjs`, refresh `design/images/`, and note the version in `design/README.md`. Then compare the sheet with the design rules here and update the rules in the same commit before the next task starts.

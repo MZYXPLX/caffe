@@ -1,10 +1,10 @@
 // Boards of page 14 (Café owner), each labelled by its number on the sheet (design/BOARDS.md).
 // Hina owns Grove Coffee and is signed in on her own phone with her own number: no PIN. Second
 // Draft has asked to hold its Sunday writing hours at Grove, as board 14.3 draws it.
-import { HINA } from '../../invented';
+import { HINA, STAFF } from '../../invented';
 import { playAsCustomer } from '../actions';
 import { worldNow } from '../counter';
-import { proposeEvent } from '../rules/communities';
+import { answerEvent, proposeEvent } from '../rules/communities';
 import { loadWorld, updateWorld } from '../store';
 import { DAY_MS, dayStart, HOUR_MS } from '../time';
 import { board, fresh, GROVE, type BoardRoute, type BoardSection } from './kit';
@@ -18,6 +18,49 @@ const owner = (path = '', params: Record<string, string> = {}): BoardRoute => ({
 
 /** Hina on her own phone. */
 const asHina = () => playAsCustomer(HINA.id);
+
+/** Tariq, who owns both Lantern cafés, on his own phone: the café switch shows (14.1). */
+async function asTariq() {
+  const tariq = STAFF.find((s) => s.id === 'tariq')!;
+  await loadWorld();
+  updateWorld(({ auth }) => ({
+    auth: auth.accounts.some((a) => a.id === tariq.userId)
+      ? auth
+      : {
+          ...auth,
+          accounts: [
+            ...auth.accounts,
+            {
+              id: tariq.userId!,
+              phone: '+923000000014',
+              name: tariq.name,
+              area: 'Gulberg III',
+              showName: true,
+              hiddenFromBoards: false,
+              createdAt: auth.accounts[0]!.createdAt,
+            },
+          ],
+        },
+  }));
+  await playAsCustomer(tariq.userId!);
+}
+
+/** Hina already accepted the request on the counter phone, with a double punch (14.3). */
+async function hinaAccepted(eventId: string) {
+  const world = await loadWorld();
+  const now = worldNow(world);
+  updateWorld(({ communities, inbox }) => {
+    const done = answerEvent(
+      communities,
+      inbox,
+      eventId,
+      { accept: true, perk: 'double_punch' },
+      'hina',
+      now - 20 * 60_000,
+    );
+    return done.result.ok ? { communities: done.part, inbox: done.inbox ?? inbox } : null;
+  });
+}
 
 /** Second Draft asks Grove for Sunday writing hours, the first Sunday a week or more away. */
 async function secondDraftAsks(): Promise<string> {
@@ -80,9 +123,11 @@ async function hiraReported() {
 /** Grove was just added: no history, nobody scanned, so its first week shows (14.2). */
 async function groveJustAdded() {
   await loadWorld();
-  updateWorld(({ owner, catalogue }) => ({
+  updateWorld(({ owner, catalogue, reviews }) => ({
     owner: { ...owner, justAdded: [...owner.justAdded, GROVE] },
     catalogue: { ...catalogue, newCafes: [...catalogue.newCafes, GROVE] },
+    // Just added, so nobody has reviewed it yet.
+    reviews: { ...reviews, reviews: reviews.reviews.filter((r) => r.cafeId !== GROVE) },
   }));
 }
 
@@ -114,6 +159,9 @@ export const OWNER_SECTIONS: BoardSection[] = [
         },
         () => owner(),
       ),
+      board('14.1 Manage café: an owner of two cafés', asTariq, () =>
+        owner('', { cafeId: 'lantern' }),
+      ),
       board(
         '14.2 Manage café: first week',
         async () => {
@@ -129,6 +177,29 @@ export const OWNER_SECTIONS: BoardSection[] = [
           async () => {
             await asHina();
             eventId = await secondDraftAsks();
+          },
+          () => owner('/request/[eventId]', { eventId }),
+        );
+      })(),
+      (() => {
+        let eventId = '';
+        return board(
+          '14.3 Event request: declining, a reason chosen',
+          async () => {
+            await asHina();
+            eventId = await secondDraftAsks();
+          },
+          () => owner('/request/[eventId]', { eventId, decline: '1' }),
+        );
+      })(),
+      (() => {
+        let eventId = '';
+        return board(
+          '14.3 Event request: already answered on the counter phone',
+          async () => {
+            await asHina();
+            eventId = await secondDraftAsks();
+            await hinaAccepted(eventId);
           },
           () => owner('/request/[eventId]', { eventId }),
         );
@@ -160,6 +231,9 @@ export const OWNER_SECTIONS: BoardSection[] = [
         () => owner('/reviews/[reviewId]/report', { reviewId: HIRA_REVIEW, sent: '1' }),
       ),
       board('14.8 Icon and colour', asHina, () => owner('/look')),
+      board('14.8 Icon and colour: a new look picked', asHina, () =>
+        owner('/look', { building: 'roundCafe', paint: 'denim' }),
+      ),
       board(
         '14.9 Icon and colour: saved',
         async () => {
