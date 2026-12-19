@@ -9,7 +9,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 20 Dec 2026, design assistant (sheet copied into the repo)
 
-- Done: on the owner's word, the live design sheet (version `1797713716-55ad`) copied into `design/`: 450 boards, 221 pictures redrawn, `sheetdata.json` rebuilt from the notes, `BOARDS.md` and the spec's Screens section regenerated. `boards.mjs` gained two states, proposed and changed, for boards the owner has not approved.
+- Done: on the owner's word, the live design sheet (version `1797715639-3fa3`) copied into `design/`: 451 boards, 222 pictures redrawn, `sheetdata.json` rebuilt from the notes, `BOARDS.md` and the spec's Screens section regenerated. `boards.mjs` gained two states, proposed and changed, for boards the owner has not approved.
 - Left: the owner's approval of the 19 and 20 Dec changes; then the PM records the decisions and changes the rules in `CLAUDE.md` and `spec/index.html` (soft blue for cyan, hangouts, person page, wallet icon, tabs). 18 questions are open on board 1.4.
 
 ## 20 Dec 2026, helper (records cleanup)

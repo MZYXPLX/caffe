@@ -28,6 +28,10 @@ Every board on the approved design sheet, by number, with its note. Written by `
 
 `OpenQuestions` · guide
 
+### 1.5 Where the build stands
+
+`BuildStatus` · guide
+
 ## 2 Colour, type and copy
 
 The few values every screen is built from. If a colour, size or word is not on this page, it does not belong in the app.
@@ -163,7 +167,7 @@ Who uses it: Builders. Each part is one component in the app.
 
 How a café looks on the map: eight buildings, six colours, and what is added to the building when something is going on.
 
-Who uses it: The Caffe team picks a building and colour when a café is added. The owner can change both later, see 14.8.
+Who uses it: The Commotion team picks a building and colour when a café is added. The owner can change both later, see 14.8.
 
 - The building carries the café's own colour. The cup sign, the name label and the ring carry the meaning: pink where you hold a card, blue where the café counts toward your challenge, white for the rest.
 - A café always has a colour, from the day it is added.
@@ -276,7 +280,7 @@ Who uses it: Customers.
   - Tap the map or swipe down: 5.1 Map: nearest café in focus
 - Rules:
   - Within 150 m of the café the button is Check in. Further away it is Route.
-  - Caffe never draws a route itself.
+  - Commotion never draws a route itself.
 - Odd cases:
   - Google Maps is not installed: the route opens in the browser.
 - For the builder: All versions of this sheet (closing soon, closed, new, you are here) are on page 8.
@@ -382,7 +386,7 @@ Who uses it: Customers.
   - (Proposed) The order is rank in your home neighbourhood.
   - Check in still works: the code does not need location.
 - Odd cases:
-  - The phone blocks location for Caffe: Turn on opens 18.2.
+  - The phone blocks location for Commotion: Turn on opens 18.2.
 - For the builder: Home neighbourhood is set in Profile. Without one, the order is Lahore's rank.
 
 ### 5.10 At 360 px wide
@@ -687,8 +691,8 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Sign out: 7.11 Sign out: are you sure
   - Your page: 7.22 Your page, as others see it
 - Rules:
-  - (Proposed) Your number cannot be changed here. The Caffe team does it, because it moves your cards.
-  - Hidden people keep earning XP and show as "A Caffe member".
+  - (Proposed) Your number cannot be changed here. The Commotion team does it, because it moves your cards.
+  - Hidden people keep earning XP and show as "A Commotion member".
   - No alert for cards nearby. The app uses your location only while it is open.
   - "Hide me from the leaderboard" also takes XP and rank off your page. It does not hide the page: that is set on 7.23.
 - Odd cases:
@@ -728,7 +732,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Delete is outlined red, never filled, so it is never the loudest thing.
   - Your reviews are deleted too.
 - Odd cases:
-  - (Proposed) You are the only owner of a café or the only organiser of a community: Delete is off, with a line to message the Caffe team first.
+  - (Proposed) You are the only owner of a café or the only organiser of a community: Delete is off, with a line to message the Commotion team first.
   - (Proposed) You are going to an event: your place goes to the waitlist.
 
 ### 7.6 Delete account: confirm with a code
@@ -782,7 +786,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - Odd cases:
   - (Proposed) Nothing yet: "Nothing new. Punches, rewards and events show up here."
 
-### 7.9 Every push Caffe sends
+### 7.9 Every push Commotion sends
 
 `PushList` · guide
 
@@ -793,10 +797,10 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - When: You tapped Help in Profile, or Lost this number? while signing in.
 - On it:
   - Four common questions, one open at a time
-  - A way to message the Caffe team
+  - A way to message the Commotion team
 - Taps:
   - A question: opens, and closes the one before
-  - Message the Caffe team: WhatsApp
+  - Message the Commotion team: WhatsApp
   - Back: Profile, or the sign-in screen
 - Rules:
   - Works signed out too.
@@ -834,7 +838,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - The shared line, only when you are both in a community and both show your name there
   - Communities they show, each with its mark
   - XP this season and season rank on the right of the name band, under the photo and below the neighbourhood: two chips with blue text
-  - Three facts: on Caffe since, café visits, hangouts
+  - Three facts: on Commotion since, café visits, hangouts
   - (Proposed) Up to five more photos, with up to two more prompts between them
 - Taps:
   - Back: Where you came from
@@ -974,13 +978,13 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - Odd cases:
   - You ask to join their hangout: the page opens from then on.
 
-### 7.19 Person page: left Caffe
+### 7.19 Person page: left Commotion
 
 `PersonPageLeft` · proposed
 
 - When: You tap a person who has deleted their account, for example in an old chat.
 - On it:
-  - One line: "This person has left Caffe"
+  - One line: "This person has left Commotion"
 - Taps:
   - Back: Where you came from
 - Rules:
@@ -996,13 +1000,13 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - What you are reporting: this person, or a photo
   - For a photo: which one
   - Five reasons
-  - An optional note for the Caffe team
+  - An optional note for the Commotion team
   - Send report
 - Taps:
   - Send report: 7.21 Report sent
   - Close: 7.12 Person page
 - Rules:
-  - Works the same as 8.12 and 21.19. Only the Caffe team removes things.
+  - Works the same as 8.12 and 21.19. Only the Commotion team removes things.
   - Any photo can be reported.
   - When the team removes a photo, the person gets a push with the reason: 7.9.
   - The person reported is never told who reported them.
@@ -1071,7 +1075,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - (Proposed) Up to three prompts.
   - The neighbourhood is the one already kept in 7.3. It is never an address.
   - Showing your name in a community is decided in 12.9, not here.
-  - (Proposed) Who can see your page: everyone on Caffe, or only people in your hangouts. Everyone is the default.
+  - (Proposed) Who can see your page: everyone on Commotion, or only people in your hangouts. Everyone is the default.
   - Each change saves by itself. There is no Save button.
 - Odd cases:
   - Six photos: the Add tile goes.
@@ -1094,7 +1098,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - Rules:
   - (Proposed) People pick from this list. They cannot write their own prompt.
   - The prompts are about coffee and meeting up, never romance.
-  - (Proposed) The starting list is on this board. The Caffe team can change it.
+  - (Proposed) The starting list is on this board. The Commotion team can change it.
 - Open question for the owner: up to three prompts of 80 characters, from this list of seven. OK?
 
 ### 7.25 Write your answer
@@ -1454,7 +1458,7 @@ Who uses it: Customers.
   - Close: 8.10 All reviews
 - Rules:
   - The writer is never told who reported.
-  - Only the Caffe team removes a review.
+  - Only the Commotion team removes a review.
 - Odd cases:
   - (Proposed) Your own review has Edit in place of Report.
   - (Proposed) Not signed in: it asks you to sign in first.
@@ -1697,7 +1701,7 @@ Who uses it: Customers.
   - You always see yourself, wherever you are.
 - Odd cases:
   - (Proposed) No XP yet: your row says "Check in once to join".
-  - You are hidden: others see "A Caffe member", you still see yourself.
+  - You are hidden: others see "A Commotion member", you still see yourself.
 
 ### 11.2 Leaderboard: communities
 
@@ -1769,7 +1773,7 @@ Who uses it: Customers.
 
 `SeasonResult` · build · old number New
 
-- When: The first time you open Caffe after a month ends, or you tap a month in 11.5.
+- When: The first time you open Commotion after a month ends, or you tap a month in 11.5.
 - On it:
   - Your place and XP, in blue
   - Better or worse than last month
@@ -1790,7 +1794,7 @@ Who uses it: Customers.
 
 ## 12 Communities and events
 
-Book circles, run crews, game nights. People come to Caffe for these, so they get a tab of their own.
+Book circles, run crews, game nights. People come to Commotion for these, so they get a tab of their own.
 
 Who uses it: Customers. What organisers see is on page 13.
 
@@ -1799,7 +1803,7 @@ Who uses it: Customers. What organisers see is on page 13.
 - Events are only at partner cafés, for 4 to 60 people.
 - Being there counts only when a barista scans you.
 - No chat in a community. A community can link its WhatsApp group. The only chat in the app is inside a hangout, see page 21.
-- The Caffe team approves every community one by one. People can now ask for one in the app: 12.17.
+- The Commotion team approves every community one by one. People can now ask for one in the app: 12.17.
 - Organisers go straight to their community when they open the tab: 13.1.
 
 ### 12.1 Communities tab
@@ -1985,7 +1989,7 @@ Who uses it: Customers. What organisers see is on page 13.
 - Rules:
   - Your place at an event stays until you cancel it.
 - Odd cases:
-  - (Proposed) You are its organiser: Leave is off, with a line to message the Caffe team.
+  - (Proposed) You are its organiser: Leave is off, with a line to message the Commotion team.
 
 ### 12.11 Report a community or event
 
@@ -2111,7 +2115,7 @@ Who uses it: Customers. What organisers see is on page 13.
   - Send for approval: 12.18 Sent
   - Close: ~12.1 Communities tab. What you typed is kept as a draft.
 - Rules:
-  - The Caffe team approves or declines every request. Nothing is listed until then.
+  - The Commotion team approves or declines every request. Nothing is listed until then.
   - The person who sends it becomes the first organiser. The team adds co-organisers, up to three.
   - The name is fixed once approved, as on 13.2.
   - Listing is never paid for.
@@ -2189,7 +2193,7 @@ Who uses it: Customers. What organisers see is on page 13.
 
 What a community's organiser does: keep the page right, propose events, tell people things, and look after who comes.
 
-Who uses it: One to three organisers per community, approved by the Caffe team. They use their own phone and number.
+Who uses it: One to three organisers per community, approved by the Commotion team. They use their own phone and number.
 
 - Organisers never mark who came. Only a barista's scan does.
 - They never see phone numbers or a member list.
@@ -2234,7 +2238,7 @@ Who uses it: One to three organisers per community, approved by the Caffe team. 
   - Save page: 13.1 Community page: organiser view
   - Close: asks if you changed something
 - Rules:
-  - The name is fixed. Changing it goes through the Caffe team.
+  - The name is fixed. Changing it goes through the Commotion team.
   - (Proposed) Changes show at once.
   - About: 400 characters. Photos: 6.
 - Odd cases:
@@ -2445,7 +2449,7 @@ The owner's own area, on their own phone: how the café is doing, requests to an
 Who uses it: Café owners, signed in with their own number. Baristas never see this.
 
 - No PIN here. The PIN is only for the counter phone.
-- In Phase 1 the Caffe team changes hours, photos, staff and the punch card.
+- In Phase 1 the Commotion team changes hours, photos, staff and the punch card.
 - Owners never see a customer's phone number.
 
 ### 14.1 Manage café
@@ -2462,7 +2466,7 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
   - Events: 14.3 Event request
   - 8.10 All reviews: 14.4 Your café's reviews
   - Icon and colour: 14.8 Icon and colour
-  - Message the Caffe team: WhatsApp
+  - Message the Commotion team: WhatsApp
 - Rules:
   - (Proposed) Numbers are for the last 7 full days and update every hour.
   - Punch card and Staff are for reading only.
@@ -2498,11 +2502,11 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
   - What you give people who come
   - Accept and Decline
 - Taps:
-  - Accept event: ManageCafe, and the organiser gets a push
-  - Decline: asks for a reason, then ManageCafe
+  - Accept event: 14.1 Manage café, and the organiser gets a push
+  - Decline: asks for a reason, then 14.1 Manage café
 - Rules:
-  - The same request is on the counter phone (17.1 Event request). The first answer counts.
-  - Only the café sets an event perk. Caffe never does.
+  - The same request is on the counter phone (17.1). The first answer counts.
+  - Only the café sets an event perk. Commotion never does.
 - Odd cases:
   - No answer in 48 hours: it lapses and leaves the list.
 
@@ -2550,7 +2554,7 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 - When: You tapped Report.
 - On it:
   - Five reasons, pick one
-  - A note for the Caffe team
+  - A note for the Commotion team
   - What happens to the review meanwhile
 - Taps:
   - Send report: 14.7 Report sent
@@ -2564,7 +2568,7 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 
 `ReportSent` · build · old number New
 
-- When: The report went to the Caffe team.
+- When: The report went to the Commotion team.
 - On it:
   - When you will hear back
 - Taps:
@@ -2588,7 +2592,7 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
   - Save the new look: 14.9 Icon and colour: saved
 - Rules:
   - Nothing changes for others until you save.
-  - One change every 30 days. The Caffe team can change it at any time.
+  - One change every 30 days. The Commotion team can change it at any time.
 - Odd cases:
   - (Proposed) You close without saving: the old look stays.
 - For the builder: Try it: the buildings and colours on this board work in the preview.
@@ -2679,7 +2683,7 @@ Who uses it: Baristas, and owners when they work the counter.
 
 `CounterTurnedOff` · build · old number 20b
 
-- When: An owner or the Caffe team turned this counter off.
+- When: An owner or the Commotion team turned this counter off.
 - On it:
   - What happened and who can set it up again
 - Taps:
@@ -2727,7 +2731,7 @@ Who uses it: Baristas, and owners when they work the counter.
 - Taps:
   - Turn off counter mode: 15.2 Turn off counter mode
 - Rules:
-  - The Caffe team adds staff and sets PINs in Phase 1.
+  - The Commotion team adds staff and sets PINs in Phase 1.
 
 ### 15.9 Enter your PIN
 
@@ -2766,7 +2770,7 @@ Who uses it: Baristas, and owners when they work the counter.
 - Rules:
   - Five wrong tries lock that name for 5 minutes. Others can still sign in.
 - Odd cases:
-  - Forgot it: the Caffe team sets a new one.
+  - Forgot it: the Commotion team sets a new one.
 
 ## 16 Staff scan
 
@@ -2806,7 +2810,7 @@ Who uses it: Baristas on shift.
 
 `StaffScannerCameraOff` · build · old number 21a
 
-- When: The phone does not let Caffe use the camera.
+- When: The phone does not let Commotion use the camera.
 - On it:
   - Why the camera is needed
   - Allow camera
@@ -2831,7 +2835,7 @@ Who uses it: Baristas on shift.
   - The phone buzzes once when it lands.
 - Odd cases:
   - More drinks than cups left: the rest go on a new card, and the line says so.
-  - More than 10 drinks: it works, and the Caffe team sees it.
+  - More than 10 drinks: it works, and the Commotion team sees it.
 
 ### 16.4 Customer has a reward ready
 
@@ -2882,7 +2886,7 @@ Who uses it: Baristas on shift.
 
 `StaffScanProblems` · build · old number 21b
 
-- When: Not a Caffe code, out of date, signed out, already used, undone, staff at this café, no connection.
+- When: Not a Commotion code, out of date, signed out, already used, undone, staff at this café, no connection.
 - On it:
   - Its own icon for each
   - Amber when the customer can fix it, red for no connection
@@ -2941,7 +2945,7 @@ Who uses it: Baristas on shift.
 - Taps:
   - Scan next customer: 16.1 Scanner
 - Rules:
-  - (Proposed) For anything older, the café messages the Caffe team.
+  - (Proposed) For anything older, the café messages the Commotion team.
 
 ### 16.12 Add a customer
 
@@ -2978,11 +2982,11 @@ Who uses it: Baristas on shift.
 
 `StaffAddResults` · build · old number 24
 
-- When: Added, added but not sent, already on Caffe, belongs to staff, not a valid number.
+- When: Added, added but not sent, already on Commotion, belongs to staff, not a valid number.
 - On it:
   - What happened and what to say
 - Rules:
-  - Already on Caffe: the punch goes on their card and no link is sent.
+  - Already on Commotion: the punch goes on their card and no link is sent.
 
 ## 17 Staff events
 
@@ -3215,7 +3219,7 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
 - Odd cases:
   - (Proposed) One part of a screen fails: only that part shows "Did not load. Try again".
 
-### 18.10 Update Caffe
+### 18.10 Update Commotion
 
 `UpdateNeeded` · build · old number New
 
@@ -3277,7 +3281,23 @@ Who uses it: For the owner to choose from.
 
 ## 21 Hangouts
 
-- 
+Any person can invite a few others to meet, for example "Coffee on Sunday". Hangouts are not communities, so they get a tab of their own, where the Wallet tab used to be.
+
+Who uses it: Customers. The person who starts a hangout is called the starter on this sheet.
+
+- Any signed-in person can start one: a title, a day and time, a place and a number of people.
+- (Proposed) Size: 2 to 8 people, not counting the starter.
+- (Proposed) One open hangout of your own at a time.
+- (Proposed) Up to 14 days ahead.
+- The place can be anywhere. Partner cafés are offered first.
+- The exact place is hidden until the starter accepts you. Before that, everyone sees only the area and the time. A place can be a home.
+- People ask to join. The starter accepts or declines each one.
+- (Proposed) Women only is a label the starter can set. The starter still accepts each person.
+- People see of each other: first name, photo or initials, how long on Commotion, and the communities they chose to show. Never a phone number. Tapping a person opens their page: 7.12.
+- (Proposed) No XP and no punches from a hangout itself. Drinks at a partner café are scanned as usual.
+- (Proposed) Hangouts never show on the Explore map.
+- No new accent colour. Pink, white and blue keep their meanings.
+- No swiping through people, no ratings of people, and nothing paid to meet people.
 
 ### 21.1 Hangouts tab
 
@@ -3392,7 +3412,7 @@ Who uses it: For the owner to choose from.
 - When: You open a hangout you have not asked to join.
 - On it:
   - Title, day and time, area and places left
-  - Who started it: first name, photo or initials, how long on Caffe, and the communities they chose to show
+  - Who started it: first name, photo or initials, how long on Commotion, and the communities they chose to show
   - Who is going, by first name
   - The hangout button, see 21.7
 - Taps:
@@ -3402,7 +3422,7 @@ Who uses it: For the owner to choose from.
   - A person: 7.12 Person page
 - Rules:
   - The exact place is hidden until the starter accepts you. Before that, everyone sees only the area and the time.
-  - People see of each other: first name, photo or initials, how long on Caffe and the communities they show. Never a phone number.
+  - People see of each other: first name, photo or initials, how long on Commotion and the communities they show. Never a phone number.
   - No ratings of people, and nothing to swipe through.
   - Rows show first names. The full name is only on the person page.
 - Odd cases:
@@ -3507,7 +3527,7 @@ Who uses it: For the owner to choose from.
 - When: You tap the waiting card or Answer requests on your hangout.
 - On it:
   - How many are going
-  - One row per person: first name, photo or initials, how long on Caffe, the communities they show, and their note if they wrote one
+  - One row per person: first name, photo or initials, how long on Commotion, the communities they show, and their note if they wrote one
   - Accept and Decline
 - Taps:
   - Accept: The person is going. They get a push with the place, and join the chat.
@@ -3659,13 +3679,13 @@ Who uses it: For the owner to choose from.
 - On it:
   - What you are reporting: the hangout, a person, a message or a photo
   - Five reasons
-  - An optional note for the Caffe team
+  - An optional note for the Commotion team
   - Send report
 - Taps:
   - Send report: 21.20 Report sent
   - Close: Back to where you were
 - Rules:
-  - Works the same as 8.12. Only the Caffe team removes things.
+  - Works the same as 8.12. Only the Commotion team removes things.
   - The person reported is never told who reported them.
   - (Proposed) A report that says someone feels unsafe goes to the top of the team's list.
   - A photo on a person page can be reported here or from the page's own menu: 7.20.
