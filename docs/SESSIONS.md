@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 20 Dec 2026, helper (PR 70 up to date with main)
+
+- Done: merged `origin/main` into `n8-map`; one conflict, `app/__tests__/explore.test.tsx`. Kept main's one-café-per-swipe tests (PRs 73, 74) and PR 70's challenge copy for Juniper ("Challenge: Try 3 partner cafés you have not visited"); no app code changed. Explore, map and season-world tests pass; type check clean.
+- Left: owner checks board 5.1 on the phone (seven cyan cafés; Grove, Lantern, Oakline and Ferrow pink). Lint shows only line-ending noise on this Windows checkout.
+
 ## 20 Dec 2026, PM 7 (handover)
 
 - Done: PR 53 (N8 leaderboard and challenges) merged on the owner's word after main was merged in, checks green and a phone check. Records PR 80 (old instructions cleared out) by a `builder` helper on Sonnet, about 36,000 tokens. On the owner's word removed four old worktrees, 115 local branches already in main, and the remote branches `design-cup-punch-slots` (`d72720c`), `n1-shared-parts` (`69b5adf`) and `n7-fixes` (`8e83481`), each a few commits not in main. Kept `vibrant-gould-4b5c14` and `m1b-components-gallery-62c8c5` on the owner's word. Session about 4.4M tokens.

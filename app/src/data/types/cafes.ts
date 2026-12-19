@@ -33,7 +33,7 @@ export type MapCafe = Cafe &
     punches: number | null;
     /** A visit here counts toward a challenge the customer has under way. */
     challenge: boolean;
-    /** That challenge's name, for the card on the map: "Late shift". */
+    /** That challenge's short title, for the card on the map (11.3). */
     challengeTitle?: string;
     /** The walk from where the customer is; null with location off. */
     walkMinutes: number | null;

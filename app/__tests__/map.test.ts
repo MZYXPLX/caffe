@@ -177,11 +177,16 @@ describe('huts and labels', () => {
   it('is pink for a card, cyan for a challenge, white otherwise', () => {
     expect(hutTone(cafe('grove-coffee'))).toBe('pink');
     expect(hutTone(cafe('nightjar'))).toBe('cyan');
-    expect(hutTone(cafe('juniper'))).toBe('white');
+    // Every map café without a card counts toward Ayesha's new cafés challenge (N8, real
+    // challenges); a café that counts toward nothing is white.
+    expect(hutTone({ ...cafe('juniper'), challenge: false })).toBe('white');
+    // A card keeps the café pink, even where a challenge counts.
+    expect(hutTone({ ...cafe('grove-coffee'), challenge: true })).toBe('pink');
   });
 
   it('puts the small diamond on every café where a challenge counts (5.12)', () => {
-    expect(hasDiamond(cafe('grove-coffee'))).toBe(true);
+    expect(hasDiamond({ ...cafe('grove-coffee'), challenge: true })).toBe(true);
+    expect(hasDiamond(cafe('grove-coffee'))).toBe(false);
     expect(hasDiamond(cafe('lantern'))).toBe(false);
     expect(hasDiamond(cafe('nightjar'))).toBe(true);
   });
@@ -202,13 +207,20 @@ describe('huts and labels', () => {
 
   it('gives every hut spoken words, never colour alone', () => {
     expect(spokenCafe(cafe('grove-coffee'), at(17))).toBe(
-      'Grove Coffee, your card, counts toward a challenge, 4 min walk, open until 6 pm',
+      'Grove Coffee, your card, 4 min walk, open until 6 pm',
     );
-    expect(spokenCafe(cafe('juniper'), at(17))).toBe('Juniper, 7 min walk, open until 10 pm');
+    expect(spokenCafe(cafe('juniper'), at(17))).toBe(
+      'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10 pm',
+    );
+    expect(spokenCafe({ ...cafe('juniper'), challenge: false }, at(17))).toBe(
+      'Juniper, 7 min walk, open until 10 pm',
+    );
     expect(spokenCafe(cafe('lantern'), at(17))).toBe(
       'Lantern, your card, reward ready, 9 min walk, open until 11 pm',
     );
-    expect(spokenCafe(cafe('saltbox'), at(17))).toBe('Saltbox, 10 min walk, closed, opens 8 am');
+    expect(spokenCafe({ ...cafe('saltbox'), challenge: false }, at(17))).toBe(
+      'Saltbox, 10 min walk, closed, opens 8 am',
+    );
   });
 });
 
@@ -229,10 +241,11 @@ describe('the card over the map', () => {
     expect(focusNote(cafe('lantern'))).toEqual({ tone: 'pink', text: 'Reward ready' });
     expect(focusNote(cafe('nightjar'))).toEqual({
       tone: 'cyan',
-      text: 'Counts toward your Late shift challenge',
+      text: 'Challenge: Try 3 partner cafés you have not visited',
     });
-    expect(focusNote(cafe('juniper'))).toEqual({ tone: 'white', text: '4.3 · #4 in Gulberg' });
-    expect(focusNote(off.cafes.find((c) => c.id === 'juniper')!)).toEqual({
+    const juniper = { ...cafe('juniper'), challenge: false };
+    expect(focusNote(juniper)).toEqual({ tone: 'white', text: '4.3 · #4 in Gulberg' });
+    expect(focusNote({ ...off.cafes.find((c) => c.id === 'juniper')!, challenge: false })).toEqual({
       tone: 'white',
       text: 'Rated 4.3',
     });

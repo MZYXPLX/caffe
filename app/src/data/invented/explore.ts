@@ -140,7 +140,7 @@ export type Moment = {
   clock: number;
   /** Punches on the customer's card at each café; absent where they hold none. */
   punches: ReadonlyMap<string, number>;
-  /** The challenge a visit to each café counts toward, by its title: "Late shift". */
+  /** The challenge a visit to each café counts toward, by its short title (11.3). */
   challenges: ReadonlyMap<string, string>;
   /** Cafés shown as new (board 4d). */
   newCafes: readonly string[];

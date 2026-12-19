@@ -19,6 +19,8 @@ import {
   type Shift,
 } from '../src/data/sim/rules/loyalty';
 import { HIDDEN_NAME, markResultShown, nameOnBoard } from '../src/data/sim/rules/season';
+import { ON_MAP } from '../src/data/invented';
+import { challengeCafesOf } from '../src/data/sim/read/challenges';
 import { seedWorld } from '../src/data/sim/seed';
 import { signInAs } from '../src/data/sim/rules/auth';
 import { seasonKey, windowOf } from '../src/data/sim/time';
@@ -26,6 +28,16 @@ import type { LoyaltyPart, World } from '../src/data/sim/types';
 import { BOARD_START } from '../testing/world';
 
 const START = BOARD_START;
+/** The map's cafés cyan for Ayesha on the boards' day. */
+const ON_MAP_CYAN_AYESHA = [
+  'fernhouse',
+  'juniper',
+  'marigold',
+  'nightjar',
+  'sable',
+  'saltbox',
+  'tiller',
+];
 const seeded = seedWorld(START, 0);
 const people: People = { accounts: seeded.auth.accounts, devices: seeded.auth.devices };
 
@@ -318,5 +330,33 @@ describe('11.5 past seasons and 11.6 the result', () => {
   it('has no result for a month not over yet, or one that is not a month', () => {
     expect(seasonResultOf(view(), '2026-12')).toBeNull();
     expect(seasonResultOf(view(), 'soon')).toBeNull();
+  });
+});
+
+describe('the map’s cyan follows the real challenges', () => {
+  const ayesha = as(seeded, 'ayesha');
+  const onMap = (cafes: ReadonlyMap<string, string>) =>
+    [...cafes.keys()].filter((id) => ON_MAP.has(id)).sort();
+
+  it('colours every café that counts toward an unfinished challenge, named by the first', () => {
+    const cafes = challengeCafesOf(ayesha, 'ayesha', START);
+    expect(onMap(cafes)).toEqual(ON_MAP_CYAN_AYESHA);
+    // Not Grove: Ayesha has been, and no unfinished challenge counts it. Early bird is done.
+    expect(cafes.has('grove-coffee')).toBe(false);
+    expect(cafes.get('juniper')).toBe('Try 3 partner cafés you have not visited');
+  });
+
+  it('is the list 11.4 reads: every café it lists is on the map’s list', () => {
+    for (const id of ['three-cafes', 'neighbourhoods']) {
+      const detail = challengeDetailOf(view(ayesha), id)!;
+      const cafes = challengeCafesOf(ayesha, 'ayesha', START);
+      for (const c of detail.cafes) expect(cafes.has(c.cafe.id)).toBe(true);
+    }
+  });
+
+  it('colours nothing for nobody signed in, and much of the map for someone new', () => {
+    expect(challengeCafesOf(seeded, null, START).size).toBe(0);
+    const fresh = challengeCafesOf(seeded, 'nobody-yet', START);
+    expect(onMap(fresh).length).toBeGreaterThan(ON_MAP_CYAN_AYESHA.length);
   });
 });
