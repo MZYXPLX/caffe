@@ -3,9 +3,9 @@
 Every board on the approved design sheet, by number, with its note. Written by `design/source/boards.mjs` from `design/source/sheetdata.json`: do not edit by hand.
 
 - **build**: approved and safe to build. **wait**: later work, not part of this build; do not build it. **guide**: rules, not a screen.
-- **proposed**: a new board the owner has not approved yet (tagged "New screen" on the sheet); do not build it. **changed**: an approved board whose latest change is not approved yet (tagged "Changed"); ask before building the change.
+- **proposed**: a board new on 19 or 20 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed on those days (tagged "Changed"). Both are in Phase 1 by D98, but no milestone covers them yet and the questions on board 1.4 are defaults: ask the owner before building on one.
 - Layout, copy and colours are in `design/canvas/<File>.dc.html`; a picture is in `design/images/<File>.webp`.
-- "(Proposed)" lines are built as written and may change. Where a board says Caffe, the app says Commotion (D1).
+- "(Proposed)" lines are built as written and may change.
 - Old numbers are the ones used before 17 Dec 2026, in the session log and on `/preview`.
 
 ## 1 Start here

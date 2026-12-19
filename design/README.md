@@ -2,7 +2,7 @@
 
 The design sheet (D64): the canvas "Caffe map directions", now titled "Commotion App Design", https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY. Snapshot: version `1797715639-3fa3`, taken 20 Dec 2026. The boards say Commotion, and board 1.5 shows where the build stands.
 
-This snapshot holds work the owner has not approved yet. `BOARDS.md` marks each such board **proposed** (new) or **changed**; do not build those until `docs/DECISIONS.md` records the approval. They are: hangouts (page 21), submit a community and the organiser way in (12.15 to 12.21, 13.13), the wallet as a top-bar icon and the Hangouts tab (3.12, 3.13), the list button on the map, and the person page (7.12 to 7.32). One change is in every board: soft blue `#8FB8FF` replaces cyan `#74E4DF` for XP, the leaderboard and challenges, which the owner chose on 20 Dec 2026 (D97). The last fully approved snapshot is version `1797493176-86e6` of 17 Dec 2026, in git history before this commit.
+This snapshot holds the changes of 19 and 20 Dec 2026, which are in Phase 1 by D98: hangouts (page 21), asking for a community and the organiser's way in (12.15 to 12.21, 13.13), the wallet as a top-bar icon and the Hangouts tab (3.12, 3.13), the list button on the map, the person page (7.12 to 7.32), and soft blue for cyan (D97). `BOARDS.md` marks those boards **proposed** (new) or **changed**. No milestone covers them yet, and the 18 questions on board 1.4 are defaults. The snapshot before them is version `1797493176-86e6` of 17 Dec 2026, in git history.
 
 | Path | What it is |
 |---|---|
