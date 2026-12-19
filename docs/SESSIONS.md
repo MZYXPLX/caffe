@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 20 Dec 2026, helper (records cleanup)
+
+- Done: old prompts and M1/M2 screenshots moved to `archive/`; two new design requests added to `design/prompts/`; `docs/BUILD-BRIEFS.md` reworded for D96; `app/README.md` map line fixed; root `.ignore` added.
+- Left: owner decisions on old worktrees and branches; `CLAUDE.md` design rules slimming waits for the owner's approval of the 19 Dec changes.
+
 ```
 ## 18 Dec 2026, PM 6 (handover to PM 7)
 

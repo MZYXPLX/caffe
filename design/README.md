@@ -12,7 +12,7 @@ The approved design sheet (D64): the canvas "Caffe map directions", https://clau
 | `source/cafes.js` | How the eight café icons and six paints are drawn (4.1, 4.2). |
 | `source/gen.js` | How the streets and the map scenes are drawn (page 5). |
 | `source/sheetdata.json`, `source/boards.mjs` | The notes as data, and the script that writes `BOARDS.md` and the spec's Screens section. |
-| `prompts/` | Prompts for the old canvas, kept for history. |
+| `prompts/` | Requests sent to Claude Design for the approved sheet. Older ones, for the old canvas, are in `archive/prompts-old-canvas/`. |
 
 The boards need the Claude Design runtime to run, so they do not open in a plain browser; use the pictures. Boards that only explored other looks were left out.
 

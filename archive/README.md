@@ -8,3 +8,5 @@ Superseded material kept for history. **Do not build from anything here.** Where
 | `kaafi-design-system/` | Early role tokens and sketch-style glyphs (stamp, rank, scribble, XP). | From the dropped sketch direction. Replaced by the neon isometric design (D6 in `docs/DECISIONS.md`). |
 | `canvas-2026-12-15/` | The last snapshot of the "Caffe app design" canvas (version `1797283057-feec`): glass huts, cyan cafés, lime XP, and the map of cafés only. | Replaced by the design sheet the owner approved on 17 Dec 2026 (D64), now in `design/`. |
 | `status-2026-12-17.md` | `docs/STATUS.md` as it stood before the redesign, with each task up to S2, its branch and its pull request. | Too long to steer by, and it tracked screens in the old look. |
+| `prompts-old-canvas/` | Five prompts sent to Claude Design for the old canvas: coffee cup punch slots, communities, counter phone, sign-in countdown, street and motion. | They describe glass huts and lime. Superseded by the approved sheet (D64). |
+| `screenshots-m1-m2/` | 72 screenshots of the old look from M1 and M2. | The look was replaced by the approved sheet (D64). `docs/SESSIONS.md` still mentions them by name. |
