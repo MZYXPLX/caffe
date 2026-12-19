@@ -16,6 +16,6 @@ The approved design sheet (D64): the canvas "Caffe map directions", https://clau
 
 The boards need the Claude Design runtime to run, so they do not open in a plain browser; use the pictures. Boards that only explored other looks were left out.
 
-Where a board says Caffe, the app says Commotion (D1). When the sheet changes, follow "The design sheet changes" in `CLAUDE.md`.
+The live sheet says Commotion since 20 Dec 2026; the boards in this folder are older and may say Caffe. The app says Commotion (D1). When the sheet changes, follow "The design sheet changes" in `CLAUDE.md`.
 
 The canvas before this one, "Caffe app design", is in `archive/canvas-2026-12-15/`.

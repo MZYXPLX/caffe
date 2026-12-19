@@ -1,6 +1,6 @@
 # Commotion
 
-The app was called Caffe until 16 Dec 2026 (D1). The repo, app ids, Supabase project, internal keys and the design sheet still carry the old name on purpose; anything a person reads says Commotion.
+The app was called Caffe until 16 Dec 2026 (D1). The repo, app ids, Supabase project and internal keys still carry the old name on purpose; anything a person reads says Commotion. The live design sheet says Commotion since 20 Dec 2026.
 
 This is the brief for every Claude Code session on this project, whoever is running it. Read it, then read `docs/STATUS.md` before doing anything else. Everything a session needs is in this repo; nothing depends on one person's machine or account.
 
@@ -23,9 +23,9 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `design/prompts/` | Requests sent to Claude Design for the approved sheet. Older ones, for the old canvas, are in `archive/prompts-old-canvas/`. |
 | `archive/` | Superseded material. Do not build from it. |
 
-The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where a board says Caffe, the app says Commotion (D1).
+The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where an older board copy in `design/canvas/` says Caffe, the app says Commotion (D1).
 
-Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1797493176-86e6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
+Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (live version `1797715639-3fa3` on 20 Dec 2026; the copy in `design/` is the 17 Dec snapshot `1797493176-86e6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
 
 ## The product
 
