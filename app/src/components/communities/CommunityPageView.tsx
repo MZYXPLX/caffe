@@ -128,7 +128,7 @@ export function CommunityPageView({
           {page.nextEvent ? (
             <NextEventCard
               event={page.nextEvent}
-              member={me.kind === 'member'}
+              member={me.kind === 'member' || me.organiser}
               onPress={() => act.onEvent(page.nextEvent!.id)}
             />
           ) : (

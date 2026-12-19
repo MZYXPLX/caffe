@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 20 Dec 2026, helper (N7 Going on the community page)
+
+- Done: finished `n7-going`. Merged main (one conflict, `n6a-fixes.test.tsx`, kept main's tests and the new "(12.6)" title). Going on the next-event card shows to a member, or an organiser (13.1), who has not answered, when the event is open to all, to come and has places left; otherwise See the event. Board 12.4 starts with Ayesha not having answered. Added tests for the organiser and for already going, past, cancelled and full events. Type check and both test files pass.
+- Left: owner looks at 12.4, 12.5 and 13.1 on the phone. Zara's own place on 13.1 is going in the invented data, so 13.1 shows See the event there; left alone.
+
 ## 20 Dec 2026, helper (PR 70 up to date with main)
 
 - Done: merged `origin/main` into `n8-map`; one conflict, `app/__tests__/explore.test.tsx`. Kept main's one-café-per-swipe tests (PRs 73, 74) and PR 70's challenge copy for Juniper ("Challenge: Try 3 partner cafés you have not visited"); no app code changed. Explore, map and season-world tests pass; type check clean.
