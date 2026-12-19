@@ -166,7 +166,7 @@ The gallery shows every component in every state. It exists only in dev and stag
 | `src/lib/supabase.ts`     | The Supabase client and the server health check.                                                                                                 |
 | `src/lib/appEnv.ts`       | Reads the build's environment (dev, staging or prod).                                                                                            |
 | `src/components/ui/`      | Design system components: text, icon, button, chips, card, text fields, sheet, tab bar, staff band, punch row, community mark, QR code, stepper. |
-| `src/components/map/`     | The Skia glass hut. The full map comes in M7.                                                                                                    |
+| `src/components/map/`     | The isometric night Explore map, drawn with Skia: streets, café icons and labels.                                                                |
 | `src/components/gallery/` | Sections of the component gallery.                                                                                                               |
 | `src/components/`         | Other shared components.                                                                                                                         |
 | `src/app/gallery.tsx`     | Component gallery (dev and staging only).                                                                                                        |
