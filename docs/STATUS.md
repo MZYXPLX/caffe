@@ -47,7 +47,7 @@ Open work, all paused:
 - **Café building and colour** are in the app's data layer only. The `cafes` table and the admin need the two fields before M7.
 - **Map challenge colour changes** (17 Dec 2026): "Late shift" goes, and cyan follows the person's unfinished challenges, the same list as 11.4. PR #70 does it; the owner sees the map on the phone before it merges.
 - **The design sheet's Motion page** still shows the old follow-the-finger map rule. D95 and `CLAUDE.md` are right.
-- **The live sheet says Commotion** since 20 Dec 2026, and has a build status board, 1.5. The repo copy in `design/canvas/` is older and still says Caffe.
+- **The design sheet and the repo copy match** since 20 Dec 2026: version `1797715639-3fa3`, which says Commotion and has a build status board, 1.5. Hangouts, the person page and the other 19 and 20 Dec changes are in Phase 1 (D98) with their rules in `CLAUDE.md`, but no milestone or server plan covers them yet.
 
 **Carried over, still true**
 - **A scanned code lasts 30 to 60 seconds** (one window either side). A barista who takes longer sees "That code is out of date" and scans again. Watch in S5 and the pilot (M6).

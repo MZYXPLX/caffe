@@ -10,7 +10,21 @@ const GUIDE = /^(1|2|19)\.|^5\.1[23]$|^7\.9$/;
 
 const all = pages.flatMap((p) => (p.groups ?? []).flatMap((g) => g.items));
 const byName = Object.fromEntries(all.map((i) => [i.n, i]));
-const state = (i) => (WAIT.has(i.no) ? 'wait' : GUIDE.test(i.no) ? 'guide' : 'build');
+// Boards drawn on 19 and 20 Dec 2026 carry the sheet's own tag, New screen or Changed (D98).
+const state = (i) =>
+  WAIT.has(i.no)
+    ? 'wait'
+    : i.st === 'new'
+      ? 'proposed'
+      : i.st === 'changed'
+        ? 'changed'
+        : GUIDE.test(i.no)
+          ? 'guide'
+          : 'build';
+const NOTE = {
+  proposed: 'New on 19 or 20 Dec 2026 (D98). ',
+  changed: 'Changed on 19 or 20 Dec 2026 (D98). ',
+};
 const link = (s) => {
   const named = (n) => (byName[n] ? `${byName[n].no} ${byName[n].t}` : n);
   return s.replace(/\{(\w+)\}/g, (_, n) => named(n)).trim().replace(/^\w+$/, named);
@@ -25,8 +39,9 @@ const md = [
   'Every board on the approved design sheet, by number, with its note. Written by `design/source/boards.mjs` from `design/source/sheetdata.json`: do not edit by hand.',
   '',
   '- **build**: approved and safe to build. **wait**: later work, not part of this build; do not build it. **guide**: rules, not a screen.',
+  '- **proposed**: a board new on 19 or 20 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed on those days (tagged "Changed"). Both are in Phase 1 by D98, but no milestone covers them yet and the questions on board 1.4 are defaults: ask the owner before building on one.',
   '- Layout, copy and colours are in `design/canvas/<File>.dc.html`; a picture is in `design/images/<File>.webp`.',
-  '- "(Proposed)" lines are built as written and may change. Where a board says Caffe, the app says Commotion (D1).',
+  '- "(Proposed)" lines are built as written and may change.',
   '- Old numbers are the ones used before 17 Dec 2026, in the session log and on `/preview`.',
   '',
 ];
@@ -39,6 +54,7 @@ for (const p of pages) {
     md.push(`### ${i.no} ${i.t}`, '');
     md.push(`\`${i.n}\` · ${state(i)}${i.was ? ` · old number ${i.was}` : ''}`, '');
     const body = [
+      ...(i.chg ? [`- What changed: ${link(i.chg)}`] : []),
       ...(i.when ? [`- When: ${line(i.when)}`] : []),
       ...list('On it', i.on),
       ...(i.act?.length
@@ -63,7 +79,7 @@ const shots = pages
       .filter((i) => existsSync(`design/images/${i.n}.webp`))
       .map(
         (i) =>
-          `<figure class="bd"><img loading="lazy" src="../design/images/${i.n}.webp" alt="${esc(`${i.no} ${i.t}`)}"><figcaption><b>${i.no} ${esc(i.t)}</b>${WAIT.has(i.no) ? '<i>Later, not in this build.</i> ' : ''}${esc(line(i.when ?? ''))}</figcaption></figure>`,
+          `<figure class="bd"><img loading="lazy" src="../design/images/${i.n}.webp" alt="${esc(`${i.no} ${i.t}`)}"><figcaption><b>${i.no} ${esc(i.t)}</b>${WAIT.has(i.no) ? '<i>Later, not in this build.</i> ' : ''}${NOTE[state(i)] ? `<i>${NOTE[state(i)]}</i>` : ''}${esc(line(i.when ?? ''))}</figcaption></figure>`,
       );
     return `<div style="margin-top:28px"><h3>${p.no}. ${esc(p.name)}</h3><p class="small">${esc(p.what ?? '')}</p><div class="row" style="align-items:flex-start">${figs.join('\n')}</div></div>`;
   });
@@ -74,4 +90,6 @@ if (spec.includes(a)) {
   writeFileSync('spec/index.html', out);
 }
 const count = (s) => all.filter((i) => state(i) === s).length;
-console.log(`${count('build')} build, ${count('wait')} wait, ${count('guide')} guide`);
+console.log(
+  `${count('build')} build, ${count('proposed')} proposed, ${count('changed')} changed, ${count('wait')} wait, ${count('guide')} guide`,
+);

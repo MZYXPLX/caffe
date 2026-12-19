@@ -25,11 +25,11 @@ This is the brief for every Claude Code session on this project, whoever is runn
 
 The design sheet is the app's default spec for screens, flows, copy and behaviour (D72). When it and this file disagree on how something looks, the sheet wins. When they disagree on a rule, this file wins; record the conflict in `docs/DECISIONS.md` and ask the project owner. Where an older board copy in `design/canvas/` says Caffe, the app says Commotion (D1).
 
-Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (live version `1797715639-3fa3` on 20 Dec 2026; the copy in `design/` is the 17 Dec snapshot `1797493176-86e6`). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
+Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1797715639-3fa3` on 20 Dec 2026, which is also the copy in `design/`; it holds the changes of 19 and 20 Dec 2026, see `design/README.md` and D98). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
 
 ## The product
 
-Commotion is a mobile app for café culture in Lahore, Pakistan. It is English only, Android first, with iOS from the same code. Phase 1 has four features.
+Commotion is a mobile app for café culture in Lahore, Pakistan. It is English only, Android first, with iOS from the same code. Phase 1 has five features.
 
 1. **Punch cards (loyalty).**
    - Every partner café has its own punch card. The café sets the number of slots (6 to 12) and the reward text, for example "6 punches = 1 free drink".
@@ -49,9 +49,14 @@ Commotion is a mobile app for café culture in Lahore, Pakistan. It is English o
 
 Punches and XP come from the same visit but are separate currencies. Never merge them in code, copy or colour.
 
+5. **Hangouts.**
+   - Any person can invite a few others to meet, for example "Coffee on Sunday". Hangouts are not communities.
+   - Everyone has a page that others can open from a hangout, so people can judge a meeting.
+   - Meeting people comes first here; the rules are under Hangouts and Person page below (D98).
+
 ### Who uses it
 
-- **Customers:** see cafés on a map, check in, collect punches, redeem rewards, review cafés, follow their season rank and challenges, and join communities and go to their events.
+- **Customers:** see cafés on a map, check in, collect punches, redeem rewards, review cafés, follow their season rank and challenges, join communities and go to their events, and start and join hangouts.
 - **Baristas:** use staff mode on the café's shared counter phone (D44).
   - The counter phone is signed in once for the café by its owner. At the start of a shift a barista taps their name and enters their 4-digit PIN; the phone locks back to the name list at the end of the shift or after idle time. Every punch records the barista who gave it.
   - Scan the customer's code, set the number of drinks and confirm. That is two taps.
@@ -121,10 +126,10 @@ There are two ways in.
 - Flag patterns such as one barista punching the same few customers, any scan of more than 10 drinks, or bursts of reviews.
 
 ### Communities
-- Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each.
+- Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each. A signed-in person can ask for a community in the app, one request at a time; the team approves it or declines with a reason, and the person can send again. An organiser of one community lands on it when they open the Communities tab; with two or more they land on the tab (default).
 - Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name. Hidden is the default; the app asks once per person, at their first Going or Request to join (12.14), and the answer counts for every community until changed.
 - The page's About is up to 400 characters, with up to 6 photos.
-- Announcements from organisers only, one a day; messages about a changed or cancelled event do not count. No in-app chat; a community can link its WhatsApp group.
+- Announcements from organisers only, one a day; messages about a changed or cancelled event do not count. No chat in a community; a community can link its WhatsApp group. The only chat in the app is inside a hangout.
 - The community board ranks communities each season by verified attendances at their events, never by member count. Ties go to whoever reached the total first.
 
 ### Events
@@ -138,6 +143,24 @@ There are two ways in.
 - Event status: requested, then confirmed, declined or lapsed (48 hours); confirmed, then cancelled or done. Changing the time or café after confirmation sends a new request to the café. Both are locked in the last 3 hours before the start; cancelling still works.
 - RSVP status: going, waitlist (in order of joining), pending (approval events), cancelled. When someone cancels, the first on the waitlist becomes going and gets a push. Anyone can cancel until the start.
 - The event page button has seven states: Going, You are going (Cancel), Join waitlist, You are Nth on the waitlist (Leave waitlist), Request to join, Request sent, Event cancelled. The full flow is in the build spec under Flows.
+
+### Hangouts (D98)
+- Any signed-in person can start a hangout: a title, a day and time, a place and a number of people.
+- People ask to join; the starter accepts or declines each one. Requests show in the order they came in. Ones still waiting when the hangout starts lapse (default).
+- The exact place is hidden until the starter accepts you; before that everyone sees only the area and the time. The place can be anywhere, including a home; partner cafés are offered first.
+- People see of each other: first name, photo or initials, how long on Commotion and the communities they show. Never a phone number. Tapping a person opens their page.
+- A hangout has a chat, the only chat in the app. Text only (default). It closes 24 hours after the hangout starts. The starter can remove someone and anyone can leave.
+- No swiping through people, no ratings of people, and nothing paid to meet people.
+- Defaults: 2 to 8 people, not counting the starter; one open hangout of your own at a time; up to 14 days ahead; "Women only" is a label the starter sets and the app does not check; a hangout itself gives no XP and no punches (drinks at a partner café are scanned as usual); hangouts never show on the Explore map.
+
+### Person page (D98)
+- Everyone signed in has a page that other people can open from a hangout: the starter, people going, requests and names in the chat, and nowhere else (default). It helps people judge a meeting. It is not a feed and not a dating profile.
+- It shows the full name, up to 6 photos, up to three prompts with answers of up to 80 characters (default), the communities the person shows, XP and rank this season as two chips beside the name, and three facts: on Commotion since, café visits, hangouts. Never age, phone number, punch cards or rewards.
+- The full name shows only on the page. Rows and the chat keep first names.
+- A person hidden from the leaderboard shows no XP and no rank on their page (default).
+- A white tick beside the name means a barista has scanned this person at a partner café or event.
+- A person can make their page private; others then see only that it is private.
+- Anyone can report a page or a photo, and hide a person for themselves only. Only the Commotion team removes a photo.
 
 ### Account and notifications
 - Signing in on a new phone stops the old phone's code.
@@ -230,7 +253,7 @@ Lime is gone (D66). Building paints, used only on a café's building and never f
 - **Icons:** a 1.5px outline set, Lucide style.
 
 ### Navigation
-- **Tabs:** Home, Explore, Communities, Wallet, Leaderboard. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
+- **Tabs:** Home, Explore, Communities, Hangouts, Leaderboard. The Hangouts icon is two speech bubbles. The wallet is not a tab: it is the ticket icon in the top bar beside the bell, on Home, the Explore map and list, Communities, Hangouts and the three Leaderboard views, with a pink dot while a reward is ready. On the Explore map the list button sits on the map, top right, not in the bar. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
 - **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, 96px between rows, every café icon 96px, nearest at the front. Cafés step across four columns (three at 360px wide) so names never sit on each other. Only the front café is in focus (dashed ring, filled label), with its details and its place in the order in a card above the tab bar; the others sit at 50%. Quiet night streets run around the cafés, always darker and lower than any café (D68). There is no route, no "You are here" dot, no street names and no headline. Swiping up at the nearest café stretches the map and shows a hint, "Swipe down for cafés further away", until the map moves on. With location off, the best ranked café sits at the front and the rest follow in rank order, with names only. Board 5.12 has the rules, 5.13 the drawing layers. Keep the layers separate: cars and people come later, between the streets and the buildings.
 - **Explore filters:** Open now, My cards, Events. Cafés a filter leaves out are not on the map at all; the rest close up in the same order.
 - **Leaderboard switch:** People, Communities, Challenges.
