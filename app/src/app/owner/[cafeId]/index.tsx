@@ -1,13 +1,13 @@
 // Manage café (14.1), or its first week (14.2) until the first scan. Opened from Profile (7.4)
 // by the café's owner on their own phone, signed in with their own number: no PIN here.
-import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { MessageCircle } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ManageCafeView } from '../../../components/owner/ManageCafeView';
-import { OwnerMessage } from '../../../components/owner/parts';
+import { OwnerMessage, OwnerSignIn } from '../../../components/owner/parts';
 import { Toast } from '../../../components/ui';
 import { useManageCafe } from '../../../data';
 import { getAppEnv } from '../../../lib/appEnv';
@@ -34,7 +34,7 @@ export default function ManageCafeScreen() {
     } as unknown as Href);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile' as Href));
 
-  if (auth.status === 'signedOut') return <Redirect href={'/sign-in' as Href} />;
+  if (auth.status === 'signedOut') return <OwnerSignIn />;
 
   const manage = loaded.status === 'ready' ? loaded.data : null;
   if (!manage) {

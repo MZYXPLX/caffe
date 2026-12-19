@@ -1,0 +1,398 @@
+// The organiser's screens (boards 13.1 to 13.12), each opened from its board in the simulated world
+// with Zara Iqbal on the phone, and the one rule they add: an event only inside the café's hours.
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+
+import CommunityScreen from '../src/app/(tabs)/communities/[id]';
+import AnnounceScreen from '../src/app/organiser/[communityId]/announce';
+import EditScreen from '../src/app/organiser/[communityId]/edit';
+import EventsScreen from '../src/app/organiser/[communityId]/index';
+import PostedScreen from '../src/app/organiser/[communityId]/posted';
+import ProposeScreen from '../src/app/organiser/[communityId]/propose';
+import ChangeScreen from '../src/app/organiser/[communityId]/event/[eventId]/change';
+import ManageScreen from '../src/app/organiser/[communityId]/event/[eventId]/index';
+import RequestsScreen from '../src/app/organiser/[communityId]/event/[eventId]/requests';
+import { cafeOrder } from '../src/components/organiser/ProposeEventView';
+import { endChoices, firstTimes, midnight, startChoices } from '../src/components/organiser/when';
+import { communitiesData } from '../src/data';
+import { CITY_CAFES } from '../src/data/invented';
+import { worldNow } from '../src/data/sim/counter';
+import { proposeEvent, timeProblem } from '../src/data/sim/rules/communities';
+import { currentWorld } from '../src/data/sim/store';
+import { getAppEnv } from '../src/lib/appEnv';
+import { insideHours } from '../src/lib/eventHours';
+import { openBoard } from '../testing/world';
+
+jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
+const mockRouter = {
+  navigate: jest.fn(),
+  push: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  canGoBack: () => true,
+};
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+}));
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [{ uri: 'file:///picked.jpg' }],
+  })),
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(getAppEnv).mockReturnValue('dev');
+});
+
+async function show(label: string, Screen: () => React.ReactElement | null) {
+  const route = await openBoard(label);
+  mockParams = route.params ?? {};
+  await render(<Screen />);
+  await act(async () => {});
+}
+
+const settle = () => act(async () => new Promise((done) => setTimeout(done, 50)));
+const tap = async (testID: string) => {
+  await fireEvent.press(screen.getByTestId(testID));
+  await settle();
+};
+const world = () => currentWorld()!;
+const part = () => world().communities;
+const now = () => worldNow(world());
+const HOUR = 3_600_000;
+const JUNIPER = 'juniper';
+
+describe('the café hours rule, kept in one place (13.5, D73)', () => {
+  const cafe = { opens: 8 * 60, closes: 23 * 60 };
+  const day = new Date(2026, 11, 20).getTime();
+
+  it('allows an event inside the hours and refuses one outside', () => {
+    expect(insideHours(cafe, day + 21 * HOUR, day + 23 * HOUR)).toBe(true);
+    expect(insideHours(cafe, day + 7 * HOUR, day + 9 * HOUR)).toBe(false);
+    expect(insideHours(cafe, day + 22 * HOUR, day + 24 * HOUR)).toBe(false);
+    expect(insideHours({ opens: 8 * 60, closes: 25 * 60 }, day + 23 * HOUR, day + 25 * HOUR)).toBe(
+      true,
+    );
+  });
+
+  it('the data rule refuses what the picker greys out', async () => {
+    await openBoard('13.6 Your events');
+    const juniper = CITY_CAFES.find((c) => c.id === JUNIPER)!;
+    const t = now();
+    const tomorrow = midnight(t) + 24 * HOUR;
+    const starts = startChoices(tomorrow, juniper, t);
+    const closed = starts.find((c) => !c.open)!;
+    const open = starts.find((c) => c.open)!;
+    expect(timeProblem(JUNIPER, closed.at, closed.at + HOUR / 2, t)).toBe('cafe_closed');
+    expect(timeProblem(JUNIPER, open.at, open.at + HOUR / 2, t)).toBeNull();
+    for (const end of endChoices(open.at, juniper)) {
+      expect(timeProblem(JUNIPER, open.at, end.at, t) === null).toBe(end.open);
+    }
+  });
+
+  it('suggests a first time the café is open', async () => {
+    await openBoard('13.6 Your events');
+    const juniper = CITY_CAFES.find((c) => c.id === JUNIPER)!;
+    const t = now();
+    const first = firstTimes(juniper, t);
+    expect(insideHours(juniper, first.start, first.end)).toBe(true);
+    expect(first.start).toBeGreaterThan(t);
+  });
+});
+
+describe('13.1 the community page with the organiser tools', () => {
+  it('shows the Organiser chip and opens each tool', async () => {
+    await show('13.1 Community page: organiser view', CommunityScreen);
+    expect(screen.getByTestId('organiser-chip')).toBeOnTheScreen();
+    expect(screen.getByText(/86 members/)).toBeOnTheScreen();
+    const tools = within(screen.getByTestId('organiser-tools'));
+    for (const [label, pathname] of [
+      ['Propose an event', '/organiser/[communityId]/propose'],
+      ['Edit page', '/organiser/[communityId]/edit'],
+      ['Announce', '/organiser/[communityId]/announce'],
+      ['Manage your events', '/organiser/[communityId]'],
+    ] as const) {
+      await fireEvent.press(tools.getByRole('button', { name: label }));
+      expect(mockRouter.push).toHaveBeenLastCalledWith({
+        pathname,
+        params: { communityId: 'margin-notes' },
+      });
+    }
+  });
+});
+
+describe('13.2 Edit the page', () => {
+  it('saves what you are, About and a new photo at once; the name is fixed', async () => {
+    await show('13.2 Edit the page', EditScreen);
+    expect(screen.getByText('Zara Iqbal (you)')).toBeOnTheScreen();
+    expect(screen.getByText('3 of 6')).toBeOnTheScreen();
+    expect(screen.getByTestId('edit-name').props.editable).toBe(false);
+    await fireEvent.changeText(screen.getByTestId('edit-kind'), 'Reading group');
+    await tap('edit-photo-add');
+    expect(screen.getByText('4 of 6')).toBeOnTheScreen();
+    await tap('edit-save');
+    const c = part().communities.find((x) => x.id === 'margin-notes')!;
+    expect(c.kind).toBe('Reading group');
+    expect(c.photos).toBe(4);
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('says when the link is not a WhatsApp group link', async () => {
+    await show('13.2 Edit the page', EditScreen);
+    await fireEvent.changeText(screen.getByTestId('edit-whatsapp'), 'https://example.com/group');
+    await tap('edit-save');
+    expect(screen.getByText(/This is not a WhatsApp group link/)).toBeOnTheScreen();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('asks before closing with changes', async () => {
+    await show('13.2 Edit the page', EditScreen);
+    await fireEvent.changeText(screen.getByTestId('edit-about'), 'Changed');
+    await tap('top-back');
+    expect(screen.getByTestId('leave-sheet')).toBeOnTheScreen();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('13.3 and 13.4 announcements', () => {
+  it('posts once a day, with who it reaches, and can be deleted', async () => {
+    await show('13.3 Write an announcement', AnnounceScreen);
+    expect(screen.getByText('97 of 300')).toBeOnTheScreen();
+    expect(screen.getByTestId('announce-event')).toBeOnTheScreen();
+    expect(screen.getByText(/Goes to 86 members and \d+ followers/)).toBeOnTheScreen();
+    await tap('announce-post');
+    const posted = part().announcements.filter((a) => a.authorId === 'p:zara' && !a.deletedAt);
+    expect(posted).toHaveLength(2);
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: '/organiser/[communityId]/posted',
+      params: { communityId: 'margin-notes', id: posted[1]!.id },
+    });
+
+    // The same day again: the button is off and says when.
+    await render(<AnnounceScreen />);
+    await settle();
+    expect(screen.getByText(/You can post again tomorrow/)).toBeOnTheScreen();
+    expect(screen.getByTestId('announce-one-a-day')).toBeOnTheScreen();
+  });
+
+  it('13.4 deletes it from the page', async () => {
+    await show('13.4 Announcement posted', PostedScreen);
+    expect(screen.getByText('Announcement posted')).toBeOnTheScreen();
+    await tap('posted-delete');
+    await tap('delete-confirm');
+    expect(part().announcements.find((a) => a.id === mockParams.id)!.deletedAt).not.toBeNull();
+    expect(screen.getByText('Announcement deleted')).toBeOnTheScreen();
+  });
+});
+
+describe('13.5 Propose an event', () => {
+  it('sends a request the café sees on the counter phone and in Manage café', async () => {
+    await show('13.5 Propose an event', ProposeScreen);
+    expect(screen.getByDisplayValue('November read, first half')).toBeOnTheScreen();
+    await tap('propose-send');
+    const made = part().events.find((e) => e.title === 'November read, first half')!;
+    expect(made.status).toBe('requested');
+    const requests = await communitiesData().requests(made.cafeId);
+    expect(requests?.some((r) => r.eventId === made.id)).toBe(true);
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: '/organiser/[communityId]',
+      params: { communityId: 'margin-notes' },
+    });
+  });
+
+  it('greys out times the café is closed', async () => {
+    await show('13.5 Propose an event', ProposeScreen);
+    await tap('pick-start');
+    const sheet = within(screen.getByTestId('pick-sheet'));
+    expect(sheet.getAllByText('Closed').length).toBeGreaterThan(0);
+    expect(sheet.getByText(/Times it is closed cannot be picked/)).toBeOnTheScreen();
+  });
+
+  it('lists the community’s cafés first', () => {
+    const cafes = CITY_CAFES.map((c) => ({ ...c, walkMinutes: 5 }));
+    expect(
+      cafeOrder(cafes as never, ['lantern', JUNIPER])
+        .map((c) => c.id)
+        .slice(0, 2),
+    ).toEqual(['lantern', JUNIPER]);
+  });
+
+  it('a repeating event makes a run the café answers once', async () => {
+    await openBoard('13.6 Your events');
+    const juniper = CITY_CAFES.find((c) => c.id === JUNIPER)!;
+    const t = now();
+    const at = firstTimes(juniper, t);
+    const { result } = proposeEvent(
+      part(),
+      {
+        communityId: 'margin-notes',
+        cafeId: JUNIPER,
+        title: 'Weekly read',
+        description: '',
+        startsAt: at.start,
+        endsAt: at.end,
+        capacity: 12,
+        audience: 'open',
+        repeat: 'weekly',
+        note: '',
+      },
+      'p:zara',
+      t,
+    );
+    expect(result.ok && result.eventIds).toHaveLength(4);
+  });
+});
+
+describe('13.6 Your events', () => {
+  it('lists every event with its state, declined last', async () => {
+    await show('13.6 Your events', EventsScreen);
+    expect(screen.getByText(/Accepted · 14 of 20 going/)).toBeOnTheScreen();
+    expect(screen.getByText(/Waiting for Juniper, until/)).toBeOnTheScreen();
+    expect(screen.getByText(/Accepted · 3 people want to join/)).toBeOnTheScreen();
+    expect(screen.getByText('Declined by Nightjar')).toBeOnTheScreen();
+    const ids = screen
+      .getAllByTestId(/^organiser-event-/)
+      .map((n) => String(n.props.testID).replace('organiser-event-', ''));
+    expect(ids.at(-1)).toBe('late-reading');
+  });
+
+  it('opens Manage, Approve, and Propose filled in for a declined one', async () => {
+    await show('13.6 Your events', EventsScreen);
+    await tap('organiser-event-margin-notes');
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/organiser/[communityId]/event/[eventId]',
+      params: { communityId: 'margin-notes', eventId: 'margin-notes' },
+    });
+    await tap('organiser-event-womens-reading');
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/organiser/[communityId]/event/[eventId]/requests',
+      params: { communityId: 'margin-notes', eventId: 'womens-reading' },
+    });
+    await tap('organiser-event-late-reading');
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: '/organiser/[communityId]/propose',
+      params: { communityId: 'margin-notes', from: 'late-reading' },
+    });
+  });
+});
+
+describe('13.7 and 13.9 Manage one event and cancel it', () => {
+  it('shows places, the perk and a door QR that only opens the community', async () => {
+    await show('13.7 Manage one event', ManageScreen);
+    expect(screen.getByText('14 of 20 going')).toBeOnTheScreen();
+    expect(screen.getByText('Accepted by Juniper')).toBeOnTheScreen();
+    expect(screen.getByText('Juniper gives a double punch at this event.')).toBeOnTheScreen();
+    await tap('manage-qr');
+    expect(screen.getByTestId('door-qr')).toBeOnTheScreen();
+    expect(screen.getByText(/It does not check anyone in/)).toBeOnTheScreen();
+  });
+
+  it('cancels after asking, and everyone going gets a push', async () => {
+    await show('13.9 Cancel an event', ManageScreen);
+    expect(screen.getByText(/All 14 people going and Juniper get a push/)).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByTestId('cancel-reason'), 'Juniper lost power');
+    await tap('cancel-confirm');
+    expect(part().events.find((e) => e.id === 'margin-notes')!.status).toBe('cancelled');
+    const pushes = world().inbox.pushes.filter((p) => p.about === 'margin-notes');
+    expect(pushes.some((p) => p.body === 'Juniper lost power')).toBe(true);
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: '/organiser/[communityId]',
+      params: { communityId: 'margin-notes' },
+    });
+  });
+
+  it('Keep event leaves it as it is', async () => {
+    await show('13.9 Cancel an event', ManageScreen);
+    await tap('cancel-keep');
+    expect(part().events.find((e) => e.id === 'margin-notes')!.status).toBe('confirmed');
+  });
+});
+
+describe('13.8 Change an event', () => {
+  it('a new time warns and goes to the café as a new request; the old time stands', async () => {
+    await show('13.8 Change an event', ChangeScreen);
+    expect(screen.getByTestId('change-warning')).toBeOnTheScreen();
+    expect(screen.getByText(/You changed the date and the start time/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Send to Juniper' })).toBeOnTheScreen();
+    const before = part().events.find((e) => e.id === 'margin-notes')!.startsAt;
+    await tap('change-save');
+    const event = part().events.find((e) => e.id === 'margin-notes')!;
+    expect(event.startsAt).toBe(before);
+    expect(event.change).not.toBeNull();
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it('only places changed: the button says Save and it changes at once', async () => {
+    await openBoard('13.7 Manage one event');
+    mockParams = { communityId: 'margin-notes', eventId: 'margin-notes' };
+    await render(<ChangeScreen />);
+    await settle();
+    await fireEvent.changeText(screen.getByTestId('change-places'), '24');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeOnTheScreen();
+    await tap('change-save');
+    expect(part().events.find((e) => e.id === 'margin-notes')!.capacity).toBe(24);
+  });
+
+  it('never fewer places than people going', async () => {
+    await openBoard('13.7 Manage one event');
+    mockParams = { communityId: 'margin-notes', eventId: 'margin-notes' };
+    await render(<ChangeScreen />);
+    await settle();
+    await fireEvent.changeText(screen.getByTestId('change-places'), '10');
+    await tap('change-save');
+    expect(screen.getByText('Never fewer than the 14 people already going.')).toBeOnTheScreen();
+  });
+
+  it('in the last 3 hours time and café are locked', async () => {
+    await openBoard('13.7 Manage one event');
+    const { setTimeOfDay } = jest.requireActual('../src/data/sim/actions');
+    await setTimeOfDay(19 * 60);
+    mockParams = { communityId: 'margin-notes', eventId: 'margin-notes' };
+    await render(<ChangeScreen />);
+    await settle();
+    expect(screen.getByTestId('change-locked')).toBeOnTheScreen();
+    expect(screen.getByTestId('pick-start').props.accessibilityState.disabled).toBe(true);
+  });
+});
+
+describe('13.10 to 13.12 Approve people', () => {
+  it('Approve makes them going, with a push; Decline too', async () => {
+    await show('13.10 Approve people', RequestsScreen);
+    expect(screen.getByText('Came to 3 of your events')).toBeOnTheScreen();
+    expect(screen.getByText('First time at one of your events')).toBeOnTheScreen();
+    expect(screen.queryByText(/\+92/)).toBeNull();
+    await tap('approve-p:fatima');
+    await tap('decline-p:zainab');
+    const rsvp = (u: string) =>
+      part().rsvps.find((r) => r.eventId === 'womens-reading' && r.userId === u)!.status;
+    expect(rsvp('p:fatima')).toBe('going');
+    expect(rsvp('p:zainab')).toBe('declined');
+    expect(
+      world().inbox.pushes.filter((p) => ['p:fatima', 'p:zainab'].includes(p.userId)),
+    ).toHaveLength(2);
+  });
+
+  it('full: Waitlist in place of Approve, in the order approved', async () => {
+    await show('13.11 Approve people: event full', RequestsScreen);
+    expect(screen.getByTestId('approve-full')).toBeOnTheScreen();
+    expect(screen.getByText('20 of 20 going')).toBeOnTheScreen();
+    await tap('waitlist-hira');
+    expect(
+      part().rsvps.find((r) => r.eventId === 'womens-reading' && r.userId === 'hira')!.status,
+    ).toBe('waitlist');
+  });
+
+  it('nobody waiting: how many are going and Share the event', async () => {
+    await show('13.12 Approve people: nobody waiting', RequestsScreen);
+    expect(screen.getByText('17 of 20 going')).toBeOnTheScreen();
+    expect(screen.getByTestId('approve-none')).toBeOnTheScreen();
+    expect(screen.getByTestId('approve-share')).toBeOnTheScreen();
+  });
+});

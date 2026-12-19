@@ -1,9 +1,9 @@
 // Reply to a review (14.5). Post reply goes back to the reviews (14.4); the customer gets a push.
 // `draft` starts the box with words (the board preview).
-import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
-import { OwnerMessage } from '../../../../../components/owner/parts';
+import { OwnerMessage, OwnerSignIn } from '../../../../../components/owner/parts';
 import { ReplyView } from '../../../../../components/owner/ReplyView';
 import { ownerData, useOwnerReview } from '../../../../../data';
 import { useAuth } from '../../../../../lib/auth';
@@ -30,7 +30,7 @@ export default function ReplyScreen() {
           params: { cafeId },
         } as unknown as Href);
 
-  if (auth.status === 'signedOut') return <Redirect href={'/sign-in' as Href} />;
+  if (auth.status === 'signedOut') return <OwnerSignIn />;
 
   const review = loaded.status === 'ready' ? loaded.data : null;
   if (!review) {

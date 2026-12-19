@@ -18,11 +18,21 @@ export {
   type Moment,
 } from './explore';
 export {
-  challengeCafesFor,
-  challengeCountFor,
-  challengeFor,
+  CHALLENGES,
+  challengeTemplate,
   endOfMonth,
+  fieldHidden,
+  fieldName,
+  fieldXp,
+  isFieldPerson,
+  JOINED_DAY,
+  laterField,
+  PAST_RESULTS,
+  SEASON_VISITS,
   SUGGESTION,
+  type ChallengeKind,
+  type ChallengeTemplate,
+  type PastResult,
 } from './season';
 export { rankedIn, searchIn } from './list';
 export {
@@ -31,7 +41,6 @@ export {
   BRANDS,
   brandOfCafe,
   counterStaffAt,
-  fieldXp,
   HINA,
   HIRA,
   HIRA_ADDED_MINUTES_AGO,

@@ -1,5 +1,5 @@
-// Invented cafés in the neighbourhoods beyond the Explore map: Gulberg II, Model Town and DHA
-// Phase 5. They are in the ranked lists and search (canvas 5a to 5c), not on the map, which shows
+// Invented cafés in the neighbourhoods beyond the Explore map: Gulberg II, Model Town, DHA
+// Phase 5, and (N8) Garden Town, Cantt and Johar Town. They are in the ranked lists and search (canvas 5a to 5c), not on the map, which shows
 // the cafés near the customer. The names are made up; never add a real Lahore business.
 import type { MapCafe } from '../types';
 import { lanternModelTown } from './cafes';
@@ -19,6 +19,9 @@ function far(
 export const GULBERG_II = 'Gulberg II';
 export const MODEL_TOWN = 'Model Town';
 export const DHA_PHASE_5 = 'DHA Phase 5';
+export const GARDEN_TOWN = 'Garden Town';
+export const CANTT = 'Cantt';
+export const JOHAR_TOWN = 'Johar Town';
 
 export const FARTHER: MapCafe[] = [
   // Gulberg II, to the north: five cafés, one too new to rank (canvas 5b).
@@ -85,5 +88,44 @@ export const FARTHER: MapCafe[] = [
     opens: at(8),
     closes: at(19),
     ...rated(4.1, 12),
+  }),
+
+  // N8: three more neighbourhoods, so the neighbourhoods challenge can ask for five, as boards
+  // 7.1, 11.3 and 11.4 draw it. Every café here has fewer than 5 reviews: "New" and unranked,
+  // so the ranked lists (8.6 to 8.10) stay as they are.
+  // Garden Town, to the south: Ayesha's third neighbourhood this month (Kiln House).
+  far(made('Kiln House', GARDEN_TOWN), -300, -1300, {
+    opens: at(8),
+    closes: at(22),
+    ...rated(4.5, 3),
+  }),
+  far(made('Quince', GARDEN_TOWN), 100, -1500, {
+    opens: at(10),
+    closes: at(23),
+    ...rated(4.3, 2),
+  }),
+
+  // Cantt, to the north-east: the nearest neighbourhood Ayesha has not been to.
+  far(made('Owlet', CANTT), 700, 600, {
+    opens: at(7),
+    closes: at(25),
+    ...rated(4.4, 4),
+  }),
+  far(made('Bramblegate', CANTT), 1100, 900, {
+    opens: at(9),
+    closes: at(21),
+    ...rated(4.2, 1),
+  }),
+
+  // Johar Town, to the south-west.
+  far(made('Cinderwick', JOHAR_TOWN), -1300, -700, {
+    opens: at(8),
+    closes: at(23),
+    ...rated(4.6, 2),
+  }),
+  far(made('Hollyhock', JOHAR_TOWN), -1500, -1000, {
+    opens: at(11),
+    closes: at(22),
+    ...rated(4.1, 3),
   }),
 ];

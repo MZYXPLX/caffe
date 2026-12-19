@@ -100,7 +100,7 @@ const card = () => within(screen.getByTestId('map-card'));
 const sheet = () => within(screen.getByTestId('cafe-sheet'));
 const styleOf = (id: string) => screen.getByTestId(id).props.style;
 /** A hut the customer can reach now: the café in focus and those just above it. */
-const hut = (name: RegExp) => screen.queryByRole('button', { name });
+const hut = (name: RegExp | string) => screen.queryByRole('button', { name });
 /** The hut in focus: the one selected (a filter chip on is selected too). */
 const focused = () => {
   const huts = screen
@@ -110,7 +110,10 @@ const focused = () => {
   return huts[0]!;
 };
 
-const GROVE = 'Grove Coffee, your card, counts toward a challenge, 4 min walk, open until 6 pm';
+const GROVE = 'Grove Coffee, your card, 4 min walk, open until 6 pm';
+// Juniper counts toward Ayesha's new cafés challenge (the map's cyan follows the real challenges).
+const JUNIPER =
+  'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10 pm';
 /** Route as a screen reader hears it (canvas 4a): it opens Google Maps. */
 const ROUTE = 'Route to Grove Coffee, 4 min walk. Opens Google Maps';
 /** Google Maps walking directions to a café: its coordinates and nothing else. */
@@ -152,34 +155,36 @@ describe('3a Explore, the scroll-up map', () => {
 
   it('gives every hut it shows spoken words, and never draws a route or a dot', async () => {
     await renderExplore();
-    expect(hut(/^Juniper, 7 min walk, open until 10 pm$/)).toBeOnTheScreen();
+    expect(hut(JUNIPER)).toBeOnTheScreen();
     expect(hut(/^Lantern, your card, reward ready/)).toBeOnTheScreen();
     expect(screen.queryByText('You are here', hidden)).toBeNull();
     expect(screen.queryByTestId('route-card')).toBeNull();
     expect(screen.queryByTestId('route', hidden)).toBeNull();
   });
 
-  it('moves one café per 96px of finger and puts the next one in focus', async () => {
+  it('moves one café per swipe, however long, and puts the next one in focus', async () => {
     await renderExplore();
-    await drag(96);
+    await drag(400);
     expect(focused()).toHaveAccessibleName(/^Juniper/);
     expect(card().getByText('7 min walk · Open until 10 pm · 2 of 11')).toBeOnTheScreen();
-    expect(card().getByText('4.3 · #4 in Gulberg')).toHaveStyle({ color: colors.white });
-    await drag(-96);
+    expect(card().getByText('Challenge: Try 3 partner cafés you have not visited')).toHaveStyle({
+      color: colors.cyan,
+    });
+    await drag(-20);
     expect(focused()).toHaveAccessibleName(GROVE);
   });
 
-  it('carries a flick at most three cafés', async () => {
+  it('leaves the map where it is until the finger has gone 12px', async () => {
     await renderExplore();
-    await drag(60, 9000);
-    expect(focused()).toHaveAccessibleName(/^Saltbox/);
-    expect(card().getByText(/· 4 of 11$/)).toBeOnTheScreen();
+    await drag(10);
+    expect(focused()).toHaveAccessibleName(GROVE);
   });
 
-  it('goes one café on a short flick', async () => {
+  it('moves one café on a fast flick too', async () => {
     await renderExplore();
-    await drag(20, 520);
+    await drag(60, 9000);
     expect(focused()).toHaveAccessibleName(/^Juniper/);
+    expect(card().getByText(/· 2 of 11$/)).toBeOnTheScreen();
   });
 
   it('says which way to go when swiping up at the nearest café, until the map moves on', async () => {
@@ -206,7 +211,7 @@ describe('3a Explore, the scroll-up map', () => {
     await renderExplore();
     await press('Next café, further up the map');
     expect(focused()).toHaveAccessibleName(/^Juniper/);
-    expect(announce).toHaveBeenLastCalledWith('Juniper, 7 min walk, open until 10 pm');
+    expect(announce).toHaveBeenLastCalledWith(JUNIPER);
     await press('Previous café, nearer');
     expect(focused()).toHaveAccessibleName(GROVE);
     // There is nothing nearer than the nearest café.
@@ -224,7 +229,8 @@ describe('3a Explore, the scroll-up map', () => {
 
   it('goes back to the nearest café from the locate button', async () => {
     await renderExplore();
-    await drag(192);
+    await drag(96);
+    await drag(96);
     expect(focused()).toHaveAccessibleName(/^Lantern/);
     await press('Back to the nearest café');
     await act(async () => {});
@@ -264,7 +270,8 @@ describe('back from the ranked list (5a)', () => {
 describe('filters', () => {
   it('takes closed cafés off with Open now, and the rest close up', async () => {
     await renderExplore();
-    await drag(192);
+    await drag(96);
+    await drag(96);
     expect(hut(/^Saltbox/)).toBeOnTheScreen();
     await press('Open now');
     expect(screen.getByRole('button', { name: 'Open now' })).toBeSelected();

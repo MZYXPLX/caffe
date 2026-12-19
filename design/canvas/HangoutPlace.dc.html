@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pick the place</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Lora:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input,textarea{font:inherit;color:inherit}input:focus,textarea:focus{outline:2px solid #F3F5F6;outline-offset:1px}</style>
+</helmet>
+<div style="isolation: isolate; position: relative; width: 390px; height: 942px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; box-sizing: border-box; padding: 44px 20px 32px; display: flex; flex-direction: column; gap: 20px;">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; z-index: -1;"><dc-import name="BlockTop" hint-size="390px,220px"></dc-import></div>
+<header style="min-height: 48px; flex-shrink: 0; margin: 0 -12px; display: flex; align-items: center; justify-content: space-between;">
+<a href="HangoutStart.dc.html" aria-label="Back" style="width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m15 18-6-6 6-6"></path></svg></a>
+<span style="flex: 1; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Start a hangout</span></header>
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Where?</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Pick a public place</p></div>
+<section aria-label="Partner cafés near you" style="display: flex; flex-direction: column; gap: 12px;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;">
+<h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Partner cafés near you</h2></div>
+<div role="radiogroup" aria-label="Partner cafés" style="padding: 4px 16px; background: #161C22; border-radius: 24px;"><button type="button" role="radio" aria-checked="true" style="width: 100%; min-height: 72px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-top: 1px solid transparent; background: transparent; text-align: left; cursor: pointer;"><dc-import name="CafeIcon" cafe="Grove Coffee" state="open" width="48" hint-size="48px,51px"></dc-import><span style="flex: 1; min-width: 0; display: flex; flex-direction: column;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">Grove Coffee</span><span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">Gulberg III · 4 min walk</span></span><span aria-hidden="true" style="width: 22px; height: 22px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; border: 2px solid #F3F5F6; display: flex; align-items: center; justify-content: center;"><span style="width: 10px; height: 10px; border-radius: 50%; background: #F3F5F6;"></span></span></button><button type="button" role="radio" aria-checked="false" style="width: 100%; min-height: 72px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-top: 1px solid #384048; background: transparent; text-align: left; cursor: pointer;"><dc-import name="CafeIcon" cafe="Juniper" state="open" width="48" hint-size="48px,51px"></dc-import><span style="flex: 1; min-width: 0; display: flex; flex-direction: column;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">Juniper</span><span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">Gulberg III · 7 min walk</span></span><span aria-hidden="true" style="width: 22px; height: 22px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; border: 2px solid #8B96A0; display: flex; align-items: center; justify-content: center;"><span style="width: 10px; height: 10px; border-radius: 50%; background: transparent;"></span></span></button><button type="button" role="radio" aria-checked="false" style="width: 100%; min-height: 72px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-top: 1px solid #384048; background: transparent; text-align: left; cursor: pointer;"><dc-import name="CafeIcon" cafe="Nightjar" state="open" width="48" hint-size="48px,51px"></dc-import><span style="flex: 1; min-width: 0; display: flex; flex-direction: column;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">Nightjar</span><span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">Gulberg III · 8 min walk</span></span><span aria-hidden="true" style="width: 22px; height: 22px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; border: 2px solid #8B96A0; display: flex; align-items: center; justify-content: center;"><span style="width: 10px; height: 10px; border-radius: 50%; background: transparent;"></span></span></button><button type="button" role="radio" aria-checked="false" style="width: 100%; min-height: 72px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-top: 1px solid #384048; background: transparent; text-align: left; cursor: pointer;"><dc-import name="CafeIcon" cafe="Lantern" state="open" width="48" hint-size="48px,51px"></dc-import><span style="flex: 1; min-width: 0; display: flex; flex-direction: column;"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">Lantern</span><span style="font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;">Gulberg III · 9 min walk</span></span><span aria-hidden="true" style="width: 22px; height: 22px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; border: 2px solid #8B96A0; display: flex; align-items: center; justify-content: center;"><span style="width: 10px; height: 10px; border-radius: 50%; background: transparent;"></span></span></button></div></section>
+<section aria-label="Somewhere else" style="display: flex; flex-direction: column; gap: 12px;"><div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;">
+<h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Somewhere else</h2></div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0;">
+<div style="display: flex; justify-content: space-between; gap: 12px;"><label for="pname" style="font-size: 14px; line-height: 20px; font-weight: 600;">Place name</label></div>
+<input id="pname" type="text" value="" placeholder="For example, Jilani Park, gate 2" style="box-sizing: border-box; width: 100%; padding: 0 14px; border-radius: 16px; background: #242C31; border: 1px solid #384048; font-size: 16px; line-height: 24px; height: 56px; font-variant-numeric: tabular-nums;"></div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0;">
+<div style="display: flex; justify-content: space-between; gap: 12px;"><label for="parea" style="font-size: 14px; line-height: 20px; font-weight: 600;">Area</label></div>
+<input id="parea" type="text" value="" placeholder="For example, Gulberg III" style="box-sizing: border-box; width: 100%; padding: 0 14px; border-radius: 16px; background: #242C31; border: 1px solid #384048; font-size: 16px; line-height: 24px; height: 56px; font-variant-numeric: tabular-nums;"><span style="font-size: 13px; line-height: 18px; color: #8B96A0;">Everyone sees the area. Only people you accept see the place name.</span></div></section>
+<div style="flex: 1;"></div>
+<a href="HangoutStart.dc.html" style="min-height: 56px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; border-radius: 16px; font-size: 16px; line-height: 24px; font-weight: 600; text-decoration: none; background: #962D4F; border: 1px solid #962D4F; color: #FFFFFF;">Use this place</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":942}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // A community's page: not joined (12.3), joined (12.4), from an invite (12.5), following (12.8),
 // and the organiser's view (13.1), which is the same page with an Organiser chip and its tools.
 // Past events show how many came, never who.
-import { Bell, Check, ChevronRight, MessageCircle } from 'lucide-react-native';
+import { Bell, Check, ChevronRight, MessageCircle, Plus } from 'lucide-react-native';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -90,7 +90,13 @@ export function CommunityPageView({
 
         {me.organiser ? (
           <View style={styles.tools} testID="organiser-tools">
-            <Button label="Propose an event" onPress={() => act.onOrganiser('propose')} />
+            {/* Outlined with a plus (13.1): the page's one main button is Going on the next event. */}
+            <Button
+              variant="secondary"
+              icon={Plus}
+              label="Propose an event"
+              onPress={() => act.onOrganiser('propose')}
+            />
             <View style={pair}>
               <Button
                 variant="secondary"

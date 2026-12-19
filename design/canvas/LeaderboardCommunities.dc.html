@@ -16,9 +16,9 @@
   <div style="box-sizing: border-box; padding: 44px 20px 0; display: flex; flex-direction: column; gap: 16px;">
     <header style="height: 48px; display: flex; align-items: center; justify-content: space-between; margin-right: -12px;">
       <span style="font-size: 18px; line-height: 24px;">Leaderboard</span>
-      <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+      <div style="flex-shrink: 0; display: flex; align-items: center;"><a href="Wallet.dc.html" aria-label="Wallet" style="position: relative; width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"></path></svg></a><a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
-      </a>
+      </a></div>
     </header>
 
     <dc-import name="LeaderboardSwitch" active="communities" hint-size="350px,48px"></dc-import>
@@ -39,7 +39,7 @@
               <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">{{r.meta}}</span>
             </span>
             <span style="display: flex; flex-direction: column; align-items: flex-end;">
-              <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #74E4DF;">{{r.count}}</span>
+              <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #8FB8FF;">{{r.count}}</span>
               <span style="font-size: 12px; line-height: 16px; color: #8B96A0;">attended</span>
             </span>
           </a>
@@ -72,9 +72,9 @@ class Component extends DCLogic {
         current: d.yours ? 'true' : 'false',
         href: d.initials === 'MN' ? 'CommunityPageJoined.dc.html' : 'CommunityPage.dc.html',
         bg: d.yours ? '#242C31' : '#161C22',
-        border: d.yours ? '2px solid #74E4DF' : '1px solid #384048',
+        border: d.yours ? '2px solid #8FB8FF' : '1px solid #384048',
         weight: d.yours ? 600 : 400,
-        rankColor: d.yours ? '#74E4DF' : '#8B96A0'
+        rankColor: d.yours ? '#8FB8FF' : '#8B96A0'
       }))
     };
   }

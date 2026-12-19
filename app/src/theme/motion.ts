@@ -77,7 +77,7 @@ export const press = {
   cancelDistance: 8,
 } as const;
 
-/** A flick faster than this, in points a second, moves the sheet one stop, or the map one café. */
+/** A flick faster than this, in points a second, moves the sheet one stop. */
 export const FLICK_SPEED = 500;
 
 /** Share of finger movement past an end (canvas Motion, "Press, flick and stretch"). */
@@ -90,10 +90,8 @@ export const rubberBand = {
 
 /** The scroll-up map (D57, canvas Motion "Map"). */
 export const mapMotion = {
-  /** Points of finger that move the map one café. */
+  /** Rows on the map are this far apart; a swipe moves the map one row. */
   rowStep: 96,
-  /** A fast flick carries at most this many cafés. */
-  flickMaxCafes: 3,
 } as const;
 
 /** The café sheet: past this share of the gap a slow release goes on to the next stop. */

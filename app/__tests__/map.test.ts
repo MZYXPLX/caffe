@@ -36,12 +36,13 @@ import {
   dragTo,
   frontRow,
   isWrongWay,
+  pastEnd,
   labelStrength,
   markStrength,
   rowGround,
   rowStrength,
   ROW,
-  settleOn,
+  swipeTo,
 } from '../src/lib/map/scroll';
 import {
   BAND,
@@ -176,11 +177,16 @@ describe('huts and labels', () => {
   it('is pink for a card, cyan for a challenge, white otherwise', () => {
     expect(hutTone(cafe('grove-coffee'))).toBe('pink');
     expect(hutTone(cafe('nightjar'))).toBe('cyan');
-    expect(hutTone(cafe('juniper'))).toBe('white');
+    // Every map café without a card counts toward Ayesha's new cafés challenge (N8, real
+    // challenges); a café that counts toward nothing is white.
+    expect(hutTone({ ...cafe('juniper'), challenge: false })).toBe('white');
+    // A card keeps the café pink, even where a challenge counts.
+    expect(hutTone({ ...cafe('grove-coffee'), challenge: true })).toBe('pink');
   });
 
   it('puts the small diamond on every café where a challenge counts (5.12)', () => {
-    expect(hasDiamond(cafe('grove-coffee'))).toBe(true);
+    expect(hasDiamond({ ...cafe('grove-coffee'), challenge: true })).toBe(true);
+    expect(hasDiamond(cafe('grove-coffee'))).toBe(false);
     expect(hasDiamond(cafe('lantern'))).toBe(false);
     expect(hasDiamond(cafe('nightjar'))).toBe(true);
   });
@@ -201,13 +207,20 @@ describe('huts and labels', () => {
 
   it('gives every hut spoken words, never colour alone', () => {
     expect(spokenCafe(cafe('grove-coffee'), at(17))).toBe(
-      'Grove Coffee, your card, counts toward a challenge, 4 min walk, open until 6 pm',
+      'Grove Coffee, your card, 4 min walk, open until 6 pm',
     );
-    expect(spokenCafe(cafe('juniper'), at(17))).toBe('Juniper, 7 min walk, open until 10 pm');
+    expect(spokenCafe(cafe('juniper'), at(17))).toBe(
+      'Juniper, counts toward your challenge, Try 3 partner cafés you have not visited, 7 min walk, open until 10 pm',
+    );
+    expect(spokenCafe({ ...cafe('juniper'), challenge: false }, at(17))).toBe(
+      'Juniper, 7 min walk, open until 10 pm',
+    );
     expect(spokenCafe(cafe('lantern'), at(17))).toBe(
       'Lantern, your card, reward ready, 9 min walk, open until 11 pm',
     );
-    expect(spokenCafe(cafe('saltbox'), at(17))).toBe('Saltbox, 10 min walk, closed, opens 8 am');
+    expect(spokenCafe({ ...cafe('saltbox'), challenge: false }, at(17))).toBe(
+      'Saltbox, 10 min walk, closed, opens 8 am',
+    );
   });
 });
 
@@ -228,10 +241,11 @@ describe('the card over the map', () => {
     expect(focusNote(cafe('lantern'))).toEqual({ tone: 'pink', text: 'Reward ready' });
     expect(focusNote(cafe('nightjar'))).toEqual({
       tone: 'cyan',
-      text: 'Counts toward your Late shift challenge',
+      text: 'Challenge: Try 3 partner cafés you have not visited',
     });
-    expect(focusNote(cafe('juniper'))).toEqual({ tone: 'white', text: '4.3 · #4 in Gulberg' });
-    expect(focusNote(off.cafes.find((c) => c.id === 'juniper')!)).toEqual({
+    const juniper = { ...cafe('juniper'), challenge: false };
+    expect(focusNote(juniper)).toEqual({ tone: 'white', text: '4.3 · #4 in Gulberg' });
+    expect(focusNote({ ...off.cafes.find((c) => c.id === 'juniper')!, challenge: false })).toEqual({
       tone: 'white',
       text: 'Rated 4.3',
     });
@@ -314,10 +328,21 @@ describe('the scroll-up map', () => {
     expect(rowStrength(20, 3, 0, 576)).toBeCloseTo(0.5 * 0.5);
   });
 
-  it('moves one café per 96px of finger, following it one to one', () => {
-    expect(dragTo(0, 96, 9, false)).toBe(1);
-    expect(dragTo(2, 48, 9, false)).toBe(2.5);
-    expect(dragTo(3, -192, 9, false)).toBe(1);
+  it('moves exactly one café per swipe once the finger has gone 12px, never past the ends', () => {
+    expect(swipeTo(0, 11, 9)).toBe(0);
+    expect(swipeTo(0, 12, 9)).toBe(1);
+    expect(swipeTo(2, 400, 9)).toBe(3);
+    expect(swipeTo(3, -12, 9)).toBe(2);
+    expect(swipeTo(3, -960, 9)).toBe(2);
+    expect(swipeTo(0, -60, 9)).toBe(0);
+    expect(swipeTo(9, 60, 9)).toBe(9);
+  });
+
+  it('knows a swipe the wrong way at either end', () => {
+    expect(pastEnd(0, -20, 9)).toBe(true);
+    expect(pastEnd(0, 20, 9)).toBe(false);
+    expect(pastEnd(9, 20, 9)).toBe(true);
+    expect(pastEnd(4, -20, 9)).toBe(false);
   });
 
   it('stretches past the ends at 35% of the finger, at most half a row', () => {
@@ -332,24 +357,6 @@ describe('the scroll-up map', () => {
     expect(isWrongWay(0, -10)).toBe(false);
     expect(isWrongWay(0, -20)).toBe(true);
     expect(isWrongWay(2, -20)).toBe(false);
-  });
-
-  it('settles on the nearest café after a slow drag', () => {
-    expect(settleOn(1.2, 0, 0, 0, 9)).toBe(1);
-    // Past a third of a row, a short drag goes on to the next café.
-    expect(settleOn(0.4, 0, 0, 0, 9)).toBe(1);
-    expect(settleOn(0.2, 0, 0, 0, 9)).toBe(0);
-  });
-
-  it('moves at least one café for a flick faster than 500 px/s', () => {
-    expect(settleOn(0.1, 0, 0, 600, 9)).toBe(1);
-    expect(settleOn(2.9, 3, 3, -600, 9)).toBe(2);
-  });
-
-  it('carries a fast flick up to three cafés, never past the ends', () => {
-    expect(settleOn(1, 0, 0, 6000, 9)).toBe(3);
-    expect(settleOn(8, 6, 6, 9000, 9)).toBe(9);
-    expect(settleOn(0.5, 2, 2, -9000, 9)).toBe(0);
   });
 
   it('stands the front row above the card, or just above the sheet', () => {

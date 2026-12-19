@@ -20,9 +20,9 @@
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
         <span style="font-size: 18px; line-height: 24px;">Communities</span>
       </div>
-      <a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+      <div style="flex-shrink: 0; display: flex; align-items: center;"><a href="SubmitCommunity.dc.html" aria-label="Submit your community" style="width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M12 5v14M5 12h14"></path></svg></a><a href="Wallet.dc.html" aria-label="Wallet" style="position: relative; width: 48px; height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2"></path></svg></a><a href="Notifications.dc.html" aria-label="Notifications" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
-      </a>
+      </a></div>
     </header>
 
     <div style="display: flex; flex-direction: column; gap: 6px; margin-top: -8px;">
@@ -71,6 +71,7 @@
 
     <sc-if value="{{isNew}}" hint-placeholder-val="{{false}}">
       <p style="margin: 0; padding: 16px; background: #161C22; border-radius: 24px; font-size: 16px; line-height: 24px;">You have not joined a community yet. Join one below and its events will show here and on the map.</p>
+      <a href="SubmitCommunity.dc.html" style="margin-top: -16px; min-height: 48px; align-self: flex-start; display: flex; align-items: center; color: #F3F5F6; font-size: 14px; line-height: 20px; font-weight: 600;">Run a community? Submit it</a>
     </sc-if>
 
     <section aria-label="Discover" style="display: flex; flex-direction: column; gap: 12px;">

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Note 21.22</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Lora:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input,textarea{font:inherit;color:inherit}input:focus,textarea:focus{outline:2px solid #F3F5F6;outline-offset:1px}</style>
+</helmet>
+<div style="width: 380px; height: 524px; box-sizing: border-box; padding: 24px; overflow: hidden; background: #161C22; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; display: flex; flex-direction: column; gap: 20px;">
+<header style="display: flex; flex-direction: column; gap: 8px;"><div style="display: flex; justify-content: space-between; align-items: center;"><span style="font-size: 15px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums;">21.22</span><span style="flex-shrink: 0; align-self: flex-start; padding: 3px 9px; border-radius: 10px; border: 1px solid #F2B66D; background: #090C10; color: #F2B66D; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap;">New screen</span></div><h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 24px; line-height: 30px;">Hangouts tab at 360 px with the largest text</h2></header><section style="display: flex; flex-direction: column; gap: 7px;"><h3 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #8B96A0;">When it shows</h3><p style="margin: 0; font-size: 15px; line-height: 22px; color: #F3F5F6;">The phone is 360 px wide and its text size is at its largest.</p></section><section style="display: flex; flex-direction: column; gap: 7px;"><h3 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #8B96A0;">What is on it</h3><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px;"><li style="display: flex; gap: 10px; font-size: 15px; line-height: 22px;"><span aria-hidden="true" style="width: 4px; height: 4px; margin-top: 9px; flex-shrink: 0; border-radius: 50%; background: #8B96A0;"></span><span>Text at 200%</span></li><li style="display: flex; gap: 10px; font-size: 15px; line-height: 22px;"><span aria-hidden="true" style="width: 4px; height: 4px; margin-top: 9px; flex-shrink: 0; border-radius: 50%; background: #8B96A0;"></span><span>The status of your own hangouts drops under the title</span></li><li style="display: flex; gap: 10px; font-size: 15px; line-height: 22px;"><span aria-hidden="true" style="width: 4px; height: 4px; margin-top: 9px; flex-shrink: 0; border-radius: 50%; background: #8B96A0;"></span><span>Tab labels stay at 12 px, as on 5.11</span></li></ul></section><section style="display: flex; flex-direction: column; gap: 7px;"><h3 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: #8B96A0;">Rules</h3><ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px;"><li style="display: flex; gap: 10px; font-size: 15px; line-height: 22px;"><span aria-hidden="true" style="width: 4px; height: 4px; margin-top: 9px; flex-shrink: 0; border-radius: 50%; background: #8B96A0;"></span><span>Lines wrap, nothing is cut off. The screen scrolls further.</span></li><li style="display: flex; gap: 10px; font-size: 15px; line-height: 22px;"><span aria-hidden="true" style="width: 4px; height: 4px; margin-top: 9px; flex-shrink: 0; border-radius: 50%; background: #8B96A0;"></span><span>The top bar title grows to 150% and no more, so the ticket and the bell keep their 48 px.</span></li></ul></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":380,"height":524}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

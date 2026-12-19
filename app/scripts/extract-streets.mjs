@@ -1,5 +1,5 @@
 // Extracts the night streets drawn on boards 3.10 (BlockTop), 3.11 (SheetMap), 5.x (ExploreList),
-// 6.1 (SignInLanding) and 7.1 (Home's top card) into data the
+// 6.1 (SignInLanding), 7.1 (Home's top card), 14.1 (ManageCafe) and 14.8 (CafeLook) into data the
 // app draws with Skia: src/components/map/streets/<name>.ts, with every colour kept as an index
 // into one palette in src/theme/streets.ts (colour literals live only in src/theme).
 //
@@ -18,6 +18,8 @@ const SOURCES = [
   { name: 'miniMap', file: 'ExploreList.dc.html', svg: '<svg width="350" height="140"' },
   { name: 'landingStreet', file: 'SignInLanding.dc.html', svg: '<svg width="390" height="426"' },
   { name: 'homeStreet', file: 'Home.dc.html', svg: '<svg width="350" height="136"' },
+  { name: 'ownerStreet', file: 'ManageCafe.dc.html', svg: '<svg width="390" height="220"' },
+  { name: 'lookStreet', file: 'CafeLook.dc.html', svg: '<svg width="350" height="220"' },
 ];
 
 const attrs = (tag) => {

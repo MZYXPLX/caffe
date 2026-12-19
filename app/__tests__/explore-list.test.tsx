@@ -187,7 +187,7 @@ describe('the invented cafés, ranked by the rule', () => {
     expect(list.area).toBeNull();
     const ranked = list.cafes.filter((c) => c.rank);
     expect(ranked.map((c) => c.rank!.inCity)).toEqual(ranked.map((_, k) => k + 1));
-    expect(names(list.cafes.slice(-2))).toEqual(['Thistle', 'Dovecote']);
+    expect(names(list.cafes.slice(-2))).toEqual(['Quince', 'Bramblegate']);
     expect(list.cafes).toHaveLength(city().cafes.length);
   });
 
@@ -200,7 +200,7 @@ describe('the invented cafés, ranked by the rule', () => {
   });
 
   it('has no list for a neighbourhood without partner cafés', () => {
-    expect(boardRanked({ kind: 'area', area: 'Johar Town' })).toBeNull();
+    expect(boardRanked({ kind: 'area', area: 'Iqbal Town' })).toBeNull();
   });
 });
 
@@ -336,6 +336,9 @@ describe('search (canvas 5b and 5c)', () => {
       'Gulberg II',
       'Model Town',
       'DHA Phase 5',
+      'Cantt',
+      'Garden Town',
+      'Johar Town',
     ]);
     expect(foundNothing(found)).toBe(false);
     expect(boardSearch('lah').city?.name).toBe('Lahore');

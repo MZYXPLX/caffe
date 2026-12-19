@@ -93,6 +93,7 @@ describe('the map while it moves', () => {
     await drag(96);
     expect(focused()).toHaveAccessibleName(/^Juniper/);
     await drag(192);
+    await drag(96);
     expect(focused()).toHaveAccessibleName(/^Saltbox/);
     await fireEvent.press(screen.getByRole('button', { name: 'Previous café, nearer' }));
     expect(focused()).toHaveAccessibleName(/^Lantern/);
@@ -119,7 +120,7 @@ describe('the map while it moves', () => {
       await act(async () => {
         jest.advanceTimersByTime(2000);
       });
-      expect(focused()).toHaveAccessibleName(/^Saltbox/);
+      expect(focused()).toHaveAccessibleName(/^Juniper/);
       expect(getByGestureTestId('scroll-map-pan')).toBe(pan);
     } finally {
       jest.useRealTimers();
@@ -147,7 +148,7 @@ describe('the map while it moves', () => {
   it('moves the front row only when the card grows, not with every café', async () => {
     await renderMap();
     const card = screen.getByTestId('map-card');
-    const front = () => drawnStyle(screen.getByTestId('row-grove-coffee')).transform;
+    const front = () => drawnStyle(screen.getByTestId('map-world')).transform;
     const before = JSON.stringify(front());
     await fireEvent(card, 'layout', { nativeEvent: { layout: { height: 180 } } });
     await act(async () => {});
