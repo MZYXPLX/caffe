@@ -21,7 +21,7 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
-PM 6 since 18 Dec 2026. The narrow helper `builder` is offered to PM 6. N9b café owner fixes merged 18 Dec 2026 ([PR #68](https://github.com/MZYXPLX/caffe/pull/68)) on the owner's word after the phone check: main merged in with no conflicts, checks green. The PM did it without a helper; the session had used about 1.5M tokens by the merge, startup included. Next job: the owner chooses.
+PM 6 since 18 Dec 2026. The narrow helper `builder` is offered to PM 6. N9b café owner fixes merged 18 Dec 2026 ([PR #68](https://github.com/MZYXPLX/caffe/pull/68)) on the owner's word after the phone check: main merged in with no conflicts, checks green. The PM did it without a helper; the session had used about 1.5M tokens by the merge, startup included. Next job: the owner chooses. PM 7 since 19 Dec 2026. Records clean-up merged 20 Dec 2026 ([PR #80](https://github.com/MZYXPLX/caffe/pull/80)): old prompts and M1 to M2 screenshots moved to `archive/`, `BUILD-BRIEFS.md` reworded for D96, root `.ignore` skips `archive/`. PR #53 is published as a preview update (group 5fe7e0db) and waits for the owner's phone check.
 
 Open work, all paused:
 

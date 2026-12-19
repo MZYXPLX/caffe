@@ -11,7 +11,7 @@ What each page group of the new design build needs: boards, files it owns, order
 - **Questions:** the sheet is the app's default spec for screens, flows, copy and behaviour (D72). Every open question is answered (D71), and the boards are redrawn to match. Lines tagged "(Proposed)" are built as written. Only page 20 is not built. If the sheet clashes with a rule in `CLAUDE.md`, ask the PM in one line and carry on with something else.
 - **Links between groups:** every link on a board goes in. If the screen it opens belongs to a group that is not merged yet, use the route in the table under "Routes" and add a plain placeholder for it only if the file does not exist; that group replaces it.
 - **Files:** stay inside the ones your group owns (below). Do not edit `src/theme` or a shared part in `src/components/ui`; if one lacks something, add an optional prop in its own commit and list it in the pull request. Never change how it looks for others.
-- **Check:** lint, typecheck and tests pass, with tests for each rule you touch. Run `app/scripts/shoot-boards.mjs` for every board in the job at 390px, 360px, and 360px with 200% text; look at each picture beside its board and fix what differs. Small differences you cannot fix quickly go on a list in the pull request; broken flows, wrong rules and unreadable text are fixed.
+- **Check:** lint, typecheck and tests pass, with tests for each rule you touch. Take no screenshots unless something looks broken (`CLAUDE.md`); the owner judges the screens on the phone. Small differences you cannot fix quickly go on a list in the pull request; broken flows, wrong rules and unreadable text are fixed.
 - **Every screen:** taps do what the note says, screen reader labels are set, tap targets are 48px (56 in staff mode), and motion follows board 19.1 with its reduced-motion version. Copy has no emoji, em dashes or exclamation marks. Where a board says Caffe, the app says Commotion.
 - **Commit and push after each board or two:** work can be cut off at a usage limit.
 - **Finish:** merge the latest `origin/main` into the branch, push, open a pull request, and check CI once, about five minutes later. List in the pull request: the boards done, what differs from a board and why, links left out, and anything unsure. Add the session log entry to `docs/SESSIONS.md` on the branch. Do not edit `STATUS.md`, `MILESTONES.md` or `DECISIONS.md`. Do not publish a preview update.
@@ -78,9 +78,9 @@ Written 17 Dec 2026, reworded 20 Dec 2026 (D96). State is in `STATUS.md`. Jobs r
 Commotion is a café app for Lahore (Expo React Native, TypeScript, Skia), being rebuilt to the numbered boards in `design/` on invented data. N1 to N4 (shared parts, map, café, check in and wallet) are merged in `main`. Push after every board or two.
 Start: `git fetch origin && git checkout -b <branch> origin/main`, then `cd app && npm ci`. Read `CLAUDE.md`, then `docs/BUILD-BRIEFS.md`: "For every job", your row, "Routes" and your note.
 Shared parts: `app/src/components/ui` and `components/map` (see `/gallery`). Data is split by group; keep edits to shared files in `src/data` small.
-Pictures: `app/scripts/shoot-boards.mjs` (how to is in `app/README.md`) at 390, 360 and 360 with 200% text. Compare each with its board.
+Pictures: only when something looks broken, with `app/scripts/shoot-boards.mjs` (how to is in `app/README.md`). The owner judges on the phone.
 Pull request: draft after the first two boards, its text kept current (done, exact next step). Small visual differences are listed; broken flows, wrong rules and unreadable text are fixed.
-Done: green CI, pictures, a report of ten lines at most to the PM. Never merge.
+Done: green CI, a report of ten lines at most to the PM. Never merge.
 
 No native changes: the owner's test build (17 Dec 2026) is installed once and later screens reach it as updates. Add no native package, and leave `app.config.ts`, the `scripts` in `app/package.json` and `app/.gitignore` as they are.
 
