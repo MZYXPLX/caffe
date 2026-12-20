@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 20 Dec 2026
+Last updated: 21 Dec 2026
 
 Keep this page short and true. Only the PM edits it. The page before the redesign is `archive/status-2026-12-17.md`; the parallel build of 17 Dec is in this file's git history and in `SESSIONS.md`.
 
@@ -9,7 +9,7 @@ Keep this page short and true. Only the PM edits it. The page before the redesig
 - **Phase:** Phase 1, screens first (D51). The app is called Commotion (D1); repo, app ids and internal keys keep the old name.
 - **The design changed** on 17 Dec 2026 (D64 to D72). Find any screen by number in `design/BOARDS.md`.
 - **Done:** M0 to M3 (setup, components, accounts, loyalty server) and S0 (phone previews).
-- **In `main` in the new design:** shared parts and café icons (N1), Explore map (N2), café (N3), check in and wallet with check in at an event (N4, 9.4), counter and staff (N5), sign in and Home (N6a), communities and events (N7), café owner 14.1 to 14.9 (N9b, with the fixes of [PR #68](https://github.com/MZYXPLX/caffe/pull/68)), organiser 13.1 to 13.12 (N9a), leaderboard and challenges 11.1 to 11.6 (N8, [PR #53](https://github.com/MZYXPLX/caffe/pull/53), judged on the phone 20 Dec), the map's cyan following the real challenges ([PR #70](https://github.com/MZYXPLX/caffe/pull/70), judged on the phone 20 Dec). On 18 Dec the owner confirmed on the phone the map's smoothness ([PR #73](https://github.com/MZYXPLX/caffe/pull/73)) and one café per swipe ([PR #74](https://github.com/MZYXPLX/caffe/pull/74), D95). The rest has not been judged on the phone as a whole.
+- **In `main` in the new design:** shared parts and café icons (N1), Explore map (N2), café (N3), check in and wallet with check in at an event (N4, 9.4), counter and staff (N5), sign in and Home (N6a), communities and events (N7), café owner 14.1 to 14.9 (N9b, with the fixes of [PR #68](https://github.com/MZYXPLX/caffe/pull/68)), organiser 13.1 to 13.12 (N9a), leaderboard and challenges 11.1 to 11.6 (N8, [PR #53](https://github.com/MZYXPLX/caffe/pull/53), judged on the phone 20 Dec), the map's cyan following the real challenges ([PR #70](https://github.com/MZYXPLX/caffe/pull/70), judged on the phone 20 Dec), Going on the community page ([PR #86](https://github.com/MZYXPLX/caffe/pull/86), judged on the phone 21 Dec). On 18 Dec the owner confirmed on the phone the map's smoothness ([PR #73](https://github.com/MZYXPLX/caffe/pull/73)) and one café per swipe ([PR #74](https://github.com/MZYXPLX/caffe/pull/74), D95). The rest has not been judged on the phone as a whole.
 - **Not yet in `main`:** profile and notifications, offline and error states, joining it all up (N6b, N10, N11).
 - **Then:** S5, the owner walks every flow and gives one change list; after that M5 onward connects the screens to real services.
 
@@ -21,18 +21,17 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
-PM 7 ran 19 to 20 Dec 2026 and handed over; a fresh PM starts from the repo. Last jobs: N8 leaderboard and challenges merged 20 Dec 2026 ([PR #53](https://github.com/MZYXPLX/caffe/pull/53)) on the owner's word after the phone check, main merged in, checks green; records clean-up merged 20 Dec 2026 ([PR #80](https://github.com/MZYXPLX/caffe/pull/80)): old prompts and M1 to M2 screenshots moved to `archive/`, `BUILD-BRIEFS.md` reworded for D96, root `.ignore` skips `archive/`. The narrow helper `builder` works: first used for PR #80, on Sonnet, about 36,000 tokens in 13 steps. PM 7's session used about 4.4M tokens in all; PM 6's about 1.5M for PR #68 without a helper. PM 8 started 20 Dec 2026. Map challenge colours merged 20 Dec 2026 ([PR #70](https://github.com/MZYXPLX/caffe/pull/70)) on the owner's word after the phone check: a `builder` helper on Sonnet merged main in (one test file clashed), about 32,000 tokens, checks green. Order agreed with the owner: the Going fix, the owner's decision on the 19 Dec communities and hangouts changes, N6b, N10, N11. Now: the Going fix, with a `builder` helper on Sonnet.
+PM 7 ran 19 to 20 Dec 2026 and handed over; a fresh PM starts from the repo. Last jobs: N8 leaderboard and challenges merged 20 Dec 2026 ([PR #53](https://github.com/MZYXPLX/caffe/pull/53)) on the owner's word after the phone check, main merged in, checks green; records clean-up merged 20 Dec 2026 ([PR #80](https://github.com/MZYXPLX/caffe/pull/80)): old prompts and M1 to M2 screenshots moved to `archive/`, `BUILD-BRIEFS.md` reworded for D96, root `.ignore` skips `archive/`. The narrow helper `builder` works: first used for PR #80, on Sonnet, about 36,000 tokens in 13 steps. PM 7's session used about 4.4M tokens in all; PM 6's about 1.5M for PR #68 without a helper. PM 8 started 20 Dec 2026. Map challenge colours merged 20 Dec 2026 ([PR #70](https://github.com/MZYXPLX/caffe/pull/70)) on the owner's word after the phone check: a `builder` helper on Sonnet merged main in (one test file clashed), about 32,000 tokens, checks green. The Going fix merged 21 Dec 2026 ([PR #86](https://github.com/MZYXPLX/caffe/pull/86)) on the owner's word after the phone check: a `builder` helper on Sonnet, about 46,000 tokens, checks green. Going shows on the community page's next-event card to a member or organiser who has not answered, when the event is open to all, still to come and has places left. The 19 and 20 Dec changes are decided (D98), so nothing waits on that. Next job: the owner chooses; the PM suggests the soft blue theme change (D97), then a build plan for the D98 screens, then N6b, N10, N11.
 
 Open work, all paused:
 
 | What | Branch | State |
 |---|---|---|
-| "Going" on 12.4 and 13.1 | `n7-going`, no PR | In progress with a helper since 20 Dec. Going shows to any member who has not answered when the event has places and is open to all |
 | N6b Profile and notifications | `n6b-profile`, no PR | WIP, barely begun: three files of data types |
 
 ## Next
 
-1. One job at a time, each judged on the phone: the Going fix, the owner's decision on the 19 Dec changes, N6b, N10, N11 (briefs in `BUILD-BRIEFS.md`, order in `MILESTONES.md`).
+1. One job at a time, each judged on the phone: the soft blue theme (D97), a build plan for the D98 screens (hangouts, person page, wallet icon, new tabs), N6b, N10, N11 (briefs in `BUILD-BRIEFS.md`, order in `MILESTONES.md`).
 2. **Test build** from `b775f29`, ready 17 Dec 2026 ([build page](https://expo.dev/accounts/mzyxplx/projects/caffe/builds/449496d1-adbd-4798-9c9e-f642ca9b806c)). New screens reach it as preview updates (`docs/PREVIEWS.md`); the last ones carried the map trials of 18 Dec. **Until the owner allows another build, add no native package and do not change `app.config.ts`, the `scripts` in `app/package.json` or `app/.gitignore`.**
 3. On `caffe-dev` after the rename: `npx supabase db push`, then redeploy `send-sms` and `staff-add-customer`.
 4. Open question for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`).
