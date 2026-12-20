@@ -31,9 +31,9 @@
           <a href="ChallengeDetail.dc.html" style="padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #161C22; border: 1px solid {{c.border}}; border-radius: 24px; color: #F3F5F6; text-decoration: none;">
             <span style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;">
               <span style="font-size: 16px; line-height: 24px; font-weight: 600;">{{c.title}}</span>
-              <span style="flex-shrink: 0; padding: 2px 8px; border-radius: 10px; border: 1px solid #8FB8FF; background: {{c.xpBg}}; color: {{c.xpColor}}; font-size: 13px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">{{c.xp}}</span>
+              <span style="flex-shrink: 0; padding: 2px 8px; border-radius: 10px; border: 1px solid #74E4DF; background: {{c.xpBg}}; color: {{c.xpColor}}; font-size: 13px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">{{c.xp}}</span>
             </span>
-            <span role="img" aria-label="{{c.progressLabel}}" style="display: block; height: 8px; border-radius: 4px; background: #242C31; overflow: hidden;"><span style="display: block; width: {{c.pct}}%; height: 100%; border-radius: 4px; background: #8FB8FF;"></span></span>
+            <span role="img" aria-label="{{c.progressLabel}}" style="display: block; height: 8px; border-radius: 4px; background: #242C31; overflow: hidden;"><span style="display: block; width: {{c.pct}}%; height: 100%; border-radius: 4px; background: #74E4DF;"></span></span>
             <span style="display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; color: #8B96A0; font-variant-numeric: tabular-nums;"><span>{{c.progress}}</span><span>{{c.due}}</span></span>
           </a>
         </li>
@@ -49,8 +49,8 @@
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    const open = { border: '#384048', xpBg: 'transparent', xpColor: '#8FB8FF' };
-    const done = { border: '#8FB8FF', xpBg: '#8FB8FF', xpColor: '#090C10' };
+    const open = { border: '#384048', xpBg: 'transparent', xpColor: '#74E4DF' };
+    const done = { border: '#74E4DF', xpBg: '#74E4DF', xpColor: '#090C10' };
     return {
       challenges: [
         { title: 'Visit cafés in 5 neighbourhoods this month', xp: '+150 XP', pct: 60, progress: '3 of 5 neighbourhoods', progressLabel: '3 of 5 neighbourhoods', due: 'Ends 31 Oct', ...open },
