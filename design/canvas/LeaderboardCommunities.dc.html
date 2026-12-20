@@ -39,7 +39,7 @@
               <span style="font-size: 13px; line-height: 18px; color: #8B96A0;">{{r.meta}}</span>
             </span>
             <span style="display: flex; flex-direction: column; align-items: flex-end;">
-              <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #8FB8FF;">{{r.count}}</span>
+              <span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #74E4DF;">{{r.count}}</span>
               <span style="font-size: 12px; line-height: 16px; color: #8B96A0;">attended</span>
             </span>
           </a>
@@ -72,9 +72,9 @@ class Component extends DCLogic {
         current: d.yours ? 'true' : 'false',
         href: d.initials === 'MN' ? 'CommunityPageJoined.dc.html' : 'CommunityPage.dc.html',
         bg: d.yours ? '#242C31' : '#161C22',
-        border: d.yours ? '2px solid #8FB8FF' : '1px solid #384048',
+        border: d.yours ? '2px solid #74E4DF' : '1px solid #384048',
         weight: d.yours ? 600 : 400,
-        rankColor: d.yours ? '#8FB8FF' : '#8B96A0'
+        rankColor: d.yours ? '#74E4DF' : '#8B96A0'
       }))
     };
   }

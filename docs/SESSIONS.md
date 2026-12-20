@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 21 Dec 2026, helper (sheet copied: cyan is back)
+
+- Done: live design sheet version `1797729891-ea6c` copied into `design/canvas/` (56 board files and `canvas.json`) and `sheetdata.json`; `boards.mjs` run. Board 2.1: cyan `#74E4DF` for XP, leaderboard and challenges; dimmed on the map `#61BDBA` (8.9 to 1 on bg). `CLAUDE.md` colour row and challenge wording, `spec/index.html` and `design/README.md` set back to cyan. Not touched: `app/`, `docs/STATUS.md`, `MILESTONES.md`, `DECISIONS.md`.
+- Also changed on the sheet, not turned into rules: leaderboard people board 11.1 now has a line saying how many are above and below you and a scrolling list (up to 49 above, 50 below, opens on your row); board `PaletteTwo` and the page `Old, do not build` are gone. 1.4 now records that soft blue was tried and dropped.
+- Left: pictures in `design/images/` not redrawn (the boards need the Claude Design runtime); `D97` in `docs/DECISIONS.md` and the app theme need the PM; the app theme was already cyan.
+
 ## 20 Dec 2026, helper (N7 Going on the community page)
 
 - Done: finished `n7-going`. Merged main (one conflict, `n6a-fixes.test.tsx`, kept main's tests and the new "(12.6)" title). Going on the next-event card shows to a member, or an organiser (13.1), who has not answered, when the event is open to all, to come and has places left; otherwise See the event. Board 12.4 starts with Ayesha not having answered. Added tests for the organiser and for already going, past, cancelled and full events. Type check and both test files pass.

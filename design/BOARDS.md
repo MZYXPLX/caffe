@@ -38,7 +38,7 @@ The few values every screen is built from. If a colour, size or word is not on t
 
 Who uses it: Anyone who designs or builds a screen.
 
-- Pink is punch cards and rewards, blue is XP and challenges, white is cafés and ratings. No other accent colours.
+- Pink is punch cards and rewards, cyan is XP and challenges, white is cafés and ratings. No other accent colours.
 - One burgundy button on a screen at most.
 - Never show meaning by colour alone. There is always a word, a number or a shape too.
 
@@ -169,7 +169,7 @@ How a café looks on the map: eight buildings, six colours, and what is added to
 
 Who uses it: The Commotion team picks a building and colour when a café is added. The owner can change both later, see 14.8.
 
-- The building carries the café's own colour. The cup sign, the name label and the ring carry the meaning: pink where you hold a card, blue where the café counts toward your challenge, white for the rest.
+- The building carries the café's own colour. The cup sign, the name label and the ring carry the meaning: pink where you hold a card, cyan where the café counts toward your challenge, white for the rest.
 - A café always has a colour, from the day it is added.
 - What is going on is drawn into the scene, never stuck on as a badge.
 - Two additions at most on one café.
@@ -538,7 +538,7 @@ Who uses it: New customers, and anyone on a new phone.
 - On it:
   - The punch card with its first punch
   - What fills it and what you get
-  - XP from the same visit, in blue, kept apart from the punch
+  - XP from the same visit, in cyan, kept apart from the punch
 - Taps:
   - Open my card: 10.3 One punch card
   - Explore cafés nearby: 5.1 Map: nearest café in focus
@@ -780,7 +780,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Mark all as read: clears the dots
   - A hangout row: 21.11 Requests, 21.9 the hangout, or 21.14 Chat
 - Rules:
-  - The icon takes the colour of its subject: pink for cards, blue for XP, white for the rest.
+  - The icon takes the colour of its subject: pink for cards, cyan for XP, white for the rest.
   - Kept for 30 days.
   - Chat messages are grouped: one row per hangout, however many messages.
 - Odd cases:
@@ -837,7 +837,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - A prompt and the answer, in their own words
   - The shared line, only when you are both in a community and both show your name there
   - Communities they show, each with its mark
-  - XP this season and season rank on the right of the name band, under the photo and below the neighbourhood: two chips with blue text
+  - XP this season and season rank on the right of the name band, under the photo and below the neighbourhood: two chips with cyan text
   - Three facts: on Commotion since, café visits, hangouts
   - (Proposed) Up to five more photos, with up to two more prompts between them
 - Taps:
@@ -859,7 +859,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - (Proposed) Hangouts counts the hangouts this person was going to when they started.
   - It is a way to judge a meeting. It is not a feed and not a dating profile.
   - The band is flat, with no gradient, so the name always passes 4.5 to 1.
-  - The XP and rank chips follow the sheet: 10 px corners, blue text for XP, on surface-inner. They cannot be tapped.
+  - The XP and rank chips follow the sheet: 10 px corners, cyan text for XP, on surface-inner. They cannot be tapped.
 - Odd cases:
   - A name longer than two lines on the band: the band grows upward over the photo. The name is never cut.
   - No neighbourhood set: the pin line is left out.
@@ -1539,7 +1539,7 @@ Who uses it: Customers, with a barista on the other side (page 16).
   - How many punches and where
   - Who confirmed and when
   - The card filling up, cup by cup
-  - XP counting up, in blue
+  - XP counting up, in cyan
 - Taps:
   - See my reward: 10.4 Reward ready
   - Done: 7.1 Home
@@ -1677,7 +1677,7 @@ A monthly season for the city. It is about standing, not spending.
 
 Who uses it: Customers.
 
-- XP is blue. It is never spent and never mixed with punches.
+- XP is cyan. It is never spent and never mixed with punches.
 - 10 XP a drink, +40 XP for a café you have not been to, +30 XP an event.
 - At most 3 drinks and 2 check-ins per café per day count.
 - On a tie, whoever got there first is ahead.
@@ -1690,15 +1690,17 @@ Who uses it: Customers.
 - When: You opened the Leaderboard tab.
 - On it:
   - The top three
-  - A gap line, then the people around you
-  - Your own row with a blue edge
+  - A line saying how many people are above and below you, then a list that scrolls
+  - Your own row with a cyan edge
   - Days left
 - Taps:
   - Past seasons: 11.5 Past seasons
   - Communities or Challenges: the switch changes the list
   - Bell: 7.8 Notifications
 - Rules:
-  - You always see yourself, wherever you are.
+  - You always see yourself, wherever you are. The list opens with your row in view.
+  - The list scrolls and holds up to 49 people above you and 50 below.
+  - The top three stay above the list. A person in the top three is not repeated in it.
 - Odd cases:
   - (Proposed) No XP yet: your row says "Check in once to join".
   - You are hidden: others see "A Commotion member", you still see yourself.
@@ -1775,7 +1777,7 @@ Who uses it: Customers.
 
 - When: The first time you open Commotion after a month ends, or you tap a month in 11.5.
 - On it:
-  - Your place and XP, in blue
+  - Your place and XP, in cyan
   - Better or worse than last month
   - What you did: cafés, challenges, events
   - The top three
@@ -3296,7 +3298,7 @@ Who uses it: Customers. The person who starts a hangout is called the starter on
 - People see of each other: first name, photo or initials, how long on Commotion, and the communities they chose to show. Never a phone number. Tapping a person opens their page: 7.12.
 - (Proposed) No XP and no punches from a hangout itself. Drinks at a partner café are scanned as usual.
 - (Proposed) Hangouts never show on the Explore map.
-- No new accent colour. Pink, white and blue keep their meanings.
+- No new accent colour. Pink, white and cyan keep their meanings.
 - No swiping through people, no ratings of people, and nothing paid to meet people.
 
 ### 21.1 Hangouts tab
