@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 21 Dec 2026, design assistant (pictures redrawn, leaderboard list rule)
+
+- Done: 76 pictures in `design/images/` redrawn from the sheet copy (version `1797729891-ea6c`), so they show cyan and the scrolling list on 11.1. The leaderboard list rule is in `CLAUDE.md`, `spec/index.html` and `docs/DECISIONS.md` (D99).
+- Left: the Communities view (11.2) still has its short list on the sheet. The owner has not confirmed that a person in the top three is left out of the list.
+- Stopped at: pull request open, waiting for the owner.
+
 ## 21 Dec 2026, helper (sheet copied: cyan is back)
 
 - Done: live design sheet version `1797729891-ea6c` copied into `design/canvas/` (56 board files and `canvas.json`) and `sheetdata.json`; `boards.mjs` run. Board 2.1: cyan `#74E4DF` for XP, leaderboard and challenges; dimmed on the map `#61BDBA` (8.9 to 1 on bg). `CLAUDE.md` colour row and challenge wording, `spec/index.html` and `design/README.md` set back to cyan. Not touched: `app/`, `docs/STATUS.md`, `MILESTONES.md`, `DECISIONS.md`.
