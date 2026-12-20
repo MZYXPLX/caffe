@@ -21,7 +21,7 @@ jest.mock('../src/lib/supabase', () => ({ checkServer: () => new Promise(() => {
 const settle = () => act(async () => {});
 
 describe('N6a fixes in the router', () => {
-  it("opens the next event's page from Home, with no tab bar over it", async () => {
+  it("opens the next event's page from Home, with no tab bar over it (12.6)", async () => {
     const view = await renderRouter(
       {
         _layout: () => <Stack screenOptions={{ headerShown: false }} />,

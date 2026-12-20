@@ -43,6 +43,12 @@ async function change(edit: (part: CommunitiesPart) => Partial<CommunitiesPart>)
 
 const mine = (r: SimRsvp, eventId: string) => r.eventId === eventId && r.userId === ME;
 
+/** Ayesha is a member who has not answered tonight's read; her place goes to Kamran (12.4). */
+const notGoingTonight = () =>
+  change((p) => ({
+    rsvps: p.rsvps.map((r) => (mine(r, MARGIN_NOTES_EVENT) ? { ...r, userId: 'p:kamran' } : r)),
+  }));
+
 /** Ayesha is not in Margin Notes, and Kamran has her place tonight, so it still has 14 going. */
 const notInMarginNotes = () =>
   change((p) => ({
@@ -126,7 +132,7 @@ export const COMMUNITIES_SECTIONS: BoardSection[] = [
         tab,
       ),
       board('12.3 Community page', notInMarginNotes, () => community()),
-      board('12.4 Community page: joined', none, () => community()),
+      board('12.4 Community page: joined', notGoingTonight, () => community()),
       board(
         '12.5 Community page: from an invite',
         async () => {

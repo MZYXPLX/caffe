@@ -8,10 +8,12 @@ import CommunityScreen from '../src/app/(tabs)/communities/[id]';
 import CommunitySettingsScreen from '../src/app/communities/[id]/settings';
 import EventScreen from '../src/app/communities/event/[id]';
 import ReportCommunityScreen from '../src/app/communities/report';
+import { offersGoing } from '../src/components/communities/CommunityPageView';
 import { signInHref } from '../src/components/SignInGate';
 import { playSignedOut } from '../src/data/sim/actions';
 import { getAppEnv } from '../src/lib/appEnv';
-import { currentWorld } from '../src/data/sim/store';
+import { MARGIN_NOTES_EVENT } from '../src/data/invented';
+import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
@@ -99,6 +101,88 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
     await show('12.5 Community page: from an invite', CommunityScreen);
     expect(screen.getByTestId('community-welcome')).toBeOnTheScreen();
     expect(screen.getByTestId('welcome-going')).toBeOnTheScreen();
+  });
+
+  describe('the next event offers Going only to a member who can simply go', () => {
+    /** Changes Margin Notes' next event in the world, then shows the board again. */
+    async function withEvent(
+      label: string,
+      change: { capacity?: number; audience?: 'open' | 'women' },
+    ) {
+      const route = await openBoard(label);
+      updateWorld((w) => ({
+        communities: {
+          ...w.communities,
+          events: w.communities.events.map((e) =>
+            e.id === MARGIN_NOTES_EVENT ? { ...e, ...change } : e,
+          ),
+        },
+      }));
+      mockParams = route.params ?? {};
+      await render(<CommunityScreen />);
+      await act(async () => {});
+    }
+
+    for (const label of ['12.4 Community page: joined', '12.5 Community page: from an invite']) {
+      it(`${label}: a member who has not answered sees Going, which opens the event`, async () => {
+        await show(label, CommunityScreen);
+        await fireEvent.press(screen.getByTestId('welcome-going'));
+        expect(mockRouter.push).toHaveBeenCalledWith(
+          expect.objectContaining({ params: { id: MARGIN_NOTES_EVENT } }),
+        );
+      });
+
+      it(`${label}: a full event shows See the event`, async () => {
+        await withEvent(label, { capacity: 14 });
+        expect(screen.queryByTestId('welcome-going')).toBeNull();
+        expect(screen.getByTestId('see-event')).toBeOnTheScreen();
+      });
+
+      it(`${label}: an approval event shows See the event`, async () => {
+        await withEvent(label, { audience: 'women' });
+        expect(screen.queryByTestId('welcome-going')).toBeNull();
+        expect(screen.getByTestId('see-event')).toBeOnTheScreen();
+      });
+    }
+
+    it('13.1: an organiser who has not answered sees Going, like a member', async () => {
+      const route = await openBoard('13.1 Community page: organiser view');
+      updateWorld((w) => ({
+        communities: {
+          ...w.communities,
+          rsvps: w.communities.rsvps.filter(
+            (r) => !(r.eventId === MARGIN_NOTES_EVENT && r.userId === 'p:zara'),
+          ),
+        },
+      }));
+      mockParams = route.params ?? {};
+      await render(<CommunityScreen />);
+      await act(async () => {});
+      expect(screen.getByTestId('organiser-chip')).toBeOnTheScreen();
+      expect(screen.getByTestId('welcome-going')).toBeOnTheScreen();
+    });
+
+    it('already going, a past event, a cancelled event and a full event show See the event', () => {
+      const base = {
+        mine: { status: 'none' },
+        audience: 'open',
+        phase: 'upcoming',
+        placesLeft: 3,
+      } as never as Parameters<typeof offersGoing>[0];
+      expect(offersGoing(base, true)).toBe(true);
+      expect(offersGoing({ ...base, mine: { status: 'going' } } as never, true)).toBe(false);
+      expect(offersGoing({ ...base, phase: 'over' }, true)).toBe(false);
+      expect(offersGoing({ ...base, phase: 'cancelled' }, true)).toBe(false);
+      expect(offersGoing({ ...base, placesLeft: 0 }, true)).toBe(false);
+      expect(offersGoing(base, false)).toBe(false);
+    });
+
+    it('a follower and someone not joined see See the event', async () => {
+      await show('12.8 Community page: following', CommunityScreen);
+      expect(screen.getByTestId('see-event')).toBeOnTheScreen();
+      await show('12.3 Community page', CommunityScreen);
+      expect(screen.getByTestId('see-event')).toBeOnTheScreen();
+    });
   });
 
   it('following: Join stays, Following opens the settings', async () => {
