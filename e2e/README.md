@@ -70,7 +70,7 @@ Android 11's image does not work: it crashes on an instruction it cannot transla
 
 ## What is installed, and how to remove it
 
-Everything is in `C:\Android` (set `E2E_ANDROID` to use another folder), about 10 GB:
+Everything is in `C:\Android` (set `E2E_ANDROID` to use another folder), about 12 GB:
 
 | Folder | What | From |
 |---|---|---|
