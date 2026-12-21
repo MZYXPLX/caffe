@@ -91,7 +91,7 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 
 **Part B, organisers (about 4.5 working days, after Part A):**
 - [x] B1 Server for communities, members, one event, Going and Cancel with a capacity (`b1-communities-server`, Opus, 1 day). Merged 22 Dec 2026 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)); built in about an hour, about 136,000 tokens. Not yet pushed to `caffe-dev`.
-- [ ] B2 Attendance at the scan (`b2-attendance`, Opus, 1 day). The staff scan takes tonight's event and 0 drinks, and writes attendance in the same transaction as the visit.
+- [ ] B2 Attendance at the scan (`b2-attendance`, Opus, 1 day). The staff scan takes tonight's event and 0 drinks, and writes attendance in the same transaction as the visit. Server half merged 22 Dec 2026 ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)), about 138,000 tokens; the counter screen is still to connect.
 - [ ] B3 The community page, the event page, Going and Cancel on real data; the Communities tab comes back (`b3-communities-live`, Opus, 1 day).
 - [ ] B4 A plain share link (`b4-share-link`, Sonnet, 0.5 day). It opens the community in the app, or a small web page for people without the app. No deferred deep link. Needs the domain.
 - [ ] B5 Communities and events created by hand by the team (`b5-by-hand`, Sonnet, 0.5 day).
