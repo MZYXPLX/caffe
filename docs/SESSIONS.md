@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (emulator and scripted tap-through, D102)
+
+- Done: `node e2e/run.mjs` boots a headless Android 14 emulator, puts this checkout's JavaScript into the 17 Dec preview APK, and runs six Maestro flows offline on the invented world. All six passed in two full runs from cold (490 s; 534 s with `--watch`). Java, Android tools, Maestro and scrcpy are in `C:\\Android` (about 12 GB); no new build. How it works and how to remove it: `e2e/README.md`.
+- Found: on the small phone the keyboard covers a form's bottom button (seen on sign-in; `FormScreen.tsx` does no keyboard avoiding on Android). The flows close the keyboard first. The emulator's ARM translation breaks `Math.random`; the test bundle replaces it.
+- Left: nothing from the brief. A branch that adds a picture or font needs a new build before the flows can show it.
+- Stopped at: pull request open, not merged.
+
 ## 21 Dec 2026, design assistant (pictures redrawn, leaderboard list rule)
 
 - Done: 76 pictures in `design/images/` redrawn from the sheet copy (version `1797729891-ea6c`), so they show cyan and the scrolling list on 11.1. The leaderboard list rule is in `CLAUDE.md`, `spec/index.html` and `docs/DECISIONS.md` (D99).

@@ -1,0 +1,41 @@
+# The counter: name and PIN, scan, set two drinks, confirm, undo.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- assertVisible: '4 of 6'
+- runFlow: common/counter-shift.yaml
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- tapOn: 'Ayesha.*'
+- extendedWaitUntil:
+    visible: {id: scan-result}
+    timeout: 15000
+- assertVisible: '.*4 of 6.*'
+- tapOn: {id: drinks-more}
+- assertVisible: 'Add 2 punches'
+- tapOn: {id: scan-add}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '2 punches added for Ayesha.*'
+- tapOn: {id: added-undo}
+- extendedWaitUntil:
+    visible: {id: undo-confirm}
+    timeout: 15000
+- tapOn: {id: undo-yes}
+- extendedWaitUntil:
+    notVisible: {id: undo-confirm}
+    timeout: 15000
+# Back on the customer's side, the card is as it was.
+- tapOn: {id: preview-bar-open}
+- scrollUntilVisible:
+    element: 'Ayesha Rana'
+    direction: UP
+- tapOn: 'Ayesha Rana'
+- back
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
+- assertVisible: '4 of 6'

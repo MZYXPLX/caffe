@@ -1,0 +1,7 @@
+# The preview page: who is on the phone, the counter and the simulated barista.
+appId: com.caffeapp.staging
+---
+- openLink: caffe://preview
+- extendedWaitUntil:
+    visible: {id: preview}
+    timeout: 15000

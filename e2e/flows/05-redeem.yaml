@@ -1,0 +1,45 @@
+# The reward's code shows; then the barista redeems it and it is gone.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- assertVisible: '1 free drink at Lantern.*'
+# First with the barista not redeeming, so the code stays up to be checked.
+- runFlow: common/preview.yaml
+- scrollUntilVisible:
+    element: 'Redeem a reward code that shows'
+    centerElement: true
+- tapOn: 'Redeem a reward code that shows'
+- back
+- tapOn: {id: home-reward}
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- tapOn: 'Lantern'
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+- tapOn: {id: redeem}
+- extendedWaitUntil:
+    visible: {id: redeem-card}
+    timeout: 15000
+- assertVisible: {id: redeem-countdown}
+- scrollUntilVisible:
+    element: {id: keep-reward}
+- tapOn: {id: keep-reward}
+# Then the barista redeems it.
+- runFlow: common/preview.yaml
+- scrollUntilVisible:
+    element: 'Redeem a reward code that shows'
+    centerElement: true
+- tapOn: 'Redeem a reward code that shows'
+- back
+- tapOn: {id: redeem}
+- extendedWaitUntil:
+    notVisible: {id: redeem-card}
+    timeout: 30000
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
+- assertNotVisible: {id: home-reward}
+- assertNotVisible: '1 free drink at Lantern.*'

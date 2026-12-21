@@ -1,0 +1,17 @@
+# The wallet lists the cards; the Grove card opens with its count and rules.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- assertVisible: '4 of 6'
+- tapOn: 'Wallet'
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- tapOn: '.*Grove Coffee.*'
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- assertVisible: 'Grove Coffee card'
+- assertVisible: 'Punch card, 4 of 6'
+- scrollUntilVisible:
+    element: {id: card-rules}
