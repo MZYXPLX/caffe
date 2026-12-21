@@ -1,0 +1,372 @@
+// The tap-through (D102): `node e2e/run.mjs [flow ...]`. Builds this checkout's JavaScript into the
+// preview build's APK, puts it on a headless emulator that has no network, and runs the flows.
+// e2e/README.md has the set-up.
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const E2E = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.dirname(E2E);
+const APP = path.join(REPO, 'app');
+const OUT = path.join(E2E, '.out');
+
+const HOME = process.env.E2E_ANDROID ?? 'C:\\Android';
+const SDK = path.join(HOME, 'Sdk');
+const JAVA_HOME = path.join(HOME, 'jdk-17');
+const ADB = path.join(SDK, 'platform-tools', 'adb.exe');
+const EMULATOR = path.join(SDK, 'emulator', 'emulator.exe');
+const BUILD_TOOLS = path.join(SDK, 'build-tools', '35.0.0');
+const MAESTRO = path.join(HOME, 'maestro', 'bin', 'maestro.bat');
+const SCRCPY = path.join(HOME, 'scrcpy', 'scrcpy.exe');
+const KEYSTORE = path.join(HOME, 'e2e.keystore');
+const PRELUDE = path.join(E2E, 'device', 'prelude.js');
+
+// The preview build the flows run inside (docs/STATUS.md). Change both lines after a new build.
+const BUILD_ID = '449496d1-adbd-4798-9c9e-f642ca9b806c';
+const BASE_APK = path.join(HOME, 'apk', 'commotion-preview-449496d1.apk');
+
+const AVD = 'commotion';
+const SERIAL = 'emulator-5580';
+const PORT = '5580';
+const SNAPSHOT = 'e2e';
+const PACKAGE = 'com.caffeapp.staging';
+
+const env = {
+  ...process.env,
+  JAVA_HOME,
+  ANDROID_HOME: SDK,
+  ANDROID_SDK_ROOT: SDK,
+  ANDROID_AVD_HOME: path.join(HOME, 'avd'),
+  MAESTRO_CLI_NO_ANALYTICS: '1',
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true',
+  MSYS_NO_PATHCONV: '1',
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function run(file, args, options = {}) {
+  return execFileSync(file, args, {
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024,
+    ...options,
+  });
+}
+
+const adb = (...args) => run(ADB, ['-s', SERIAL, ...args], { timeout: 180_000 });
+const tryAdb = (...args) => {
+  try {
+    return adb(...args).trim();
+  } catch {
+    return '';
+  }
+};
+
+const git = (...args) => run('git', args, { cwd: REPO }).trim();
+
+function fail(message) {
+  console.error(message);
+  process.exit(2);
+}
+
+/** What the app under test is made of, and a key that changes when any of it does. */
+function appVersion() {
+  const commit = git('rev-parse', '--short', 'HEAD');
+  const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
+  const dirty = git('status', '--porcelain', '--', 'app');
+  const hash = createHash('sha1');
+  hash.update(git('rev-parse', 'HEAD:app'));
+  hash.update(git('diff', 'HEAD', '--', 'app'));
+  for (const file of git('ls-files', '--others', '--exclude-standard', '--', 'app').split('\n')) {
+    if (file) hash.update(file).update(fs.readFileSync(path.join(REPO, file)));
+  }
+  hash.update(BUILD_ID).update(fs.readFileSync(PRELUDE));
+  return {
+    key: hash.digest('hex').slice(0, 12),
+    line: `commit ${commit} (${branch})${dirty ? ' plus uncommitted changes in app/' : ''}`,
+  };
+}
+
+/** The preview build's APK with this checkout's JavaScript in place of its own. */
+function buildApk(key) {
+  const apk = path.join(OUT, 'apk', `${key}.apk`);
+  if (fs.existsSync(apk)) return apk;
+  if (!fs.existsSync(BASE_APK)) {
+    fail(`Missing ${BASE_APK}. Download the APK of EAS build ${BUILD_ID} there (e2e/README.md).`);
+  }
+  if (!fs.existsSync(path.join(APP, 'node_modules'))) fail('Run `npm ci` in app/ first.');
+
+  const stage = path.join(OUT, 'stage');
+  fs.rmSync(stage, { recursive: true, force: true });
+  fs.mkdirSync(path.join(stage, 'assets'), { recursive: true });
+  fs.mkdirSync(path.join(stage, 'res'), { recursive: true });
+
+  // Offline on purpose: the Supabase address is one nothing answers, so no run can reach a server.
+  const appEnv = {
+    ...env,
+    APP_ENV: 'staging',
+    EXPO_NO_DOTENV: '1',
+    EXPO_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:9',
+    EXPO_PUBLIC_SUPABASE_ANON_KEY: 'e2e-offline-not-a-key',
+    EXPO_PUBLIC_UPDATE_MESSAGE: '',
+  };
+  const node = (args) => run(process.execPath, args, { cwd: APP, env: appEnv, timeout: 600_000 });
+
+  // The bundle only works inside a build with the same native code.
+  const cli = path.join('node_modules', 'expo-updates', 'bin', 'cli.js');
+  const native = JSON.parse(node([cli, 'fingerprint:generate', '--platform', 'android'])).hash;
+  run(path.join(JAVA_HOME, 'bin', 'jar.exe'), ['xf', BASE_APK, 'assets/fingerprint'], {
+    cwd: stage,
+  });
+  const built = fs.readFileSync(path.join(stage, 'assets', 'fingerprint'), 'utf8').trim();
+  fs.rmSync(path.join(stage, 'assets', 'fingerprint'));
+  if (native !== built) {
+    fail(
+      `This checkout's native code (${native.slice(0, 10)}) differs from build ${BUILD_ID.slice(0, 8)} ` +
+        `(${built.slice(0, 10)}): a new preview build is needed (docs/PREVIEWS.md, e2e/README.md).`,
+    );
+  }
+
+  console.log('Building the JavaScript bundle (about a minute).');
+  node([
+    path.join('node_modules', 'expo', 'bin', 'cli'),
+    'export:embed',
+    '--platform', 'android',
+    '--dev', 'false',
+    '--entry-file', path.join('node_modules', 'expo-router', 'entry.js'),
+    '--bundle-output', path.join(stage, 'bundle.js'),
+    '--assets-dest', path.join(stage, 'res'),
+  ]);
+
+  // The prelude goes in front, then the whole is compiled as a release build would be.
+  const source = path.join(stage, 'test-bundle.js');
+  fs.writeFileSync(
+    source,
+    fs.readFileSync(PRELUDE, 'utf8') + fs.readFileSync(path.join(stage, 'bundle.js'), 'utf8'),
+  );
+  run(path.join(APP, 'node_modules', 'hermes-compiler', 'hermesc', 'win64-bin', 'hermesc.exe'), [
+    '-emit-binary', '-O', '-w',
+    '-out', path.join(stage, 'assets', 'index.android.bundle'), source,
+  ]);
+
+  fs.mkdirSync(path.dirname(apk), { recursive: true });
+  // Only the newest one is kept: each is about 60 MB.
+  for (const old of fs.readdirSync(path.dirname(apk))) {
+    fs.rmSync(path.join(path.dirname(apk), old), { force: true });
+  }
+  const unaligned = path.join(stage, 'unaligned.apk');
+  fs.copyFileSync(BASE_APK, unaligned);
+  run(path.join(JAVA_HOME, 'bin', 'jar.exe'), ['uf0', unaligned, '-C', stage, 'assets/index.android.bundle']);
+  const aligned = path.join(stage, 'aligned.apk');
+  run(path.join(BUILD_TOOLS, 'zipalign.exe'), ['-f', '-p', '4', unaligned, aligned]);
+  if (!fs.existsSync(KEYSTORE)) {
+    run(path.join(JAVA_HOME, 'bin', 'keytool.exe'), [
+      '-genkeypair', '-keystore', KEYSTORE, '-storepass', 'android', '-keypass', 'android',
+      '-alias', 'e2e', '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000',
+      '-dname', 'CN=e2e',
+    ]);
+  }
+  run(path.join(JAVA_HOME, 'bin', 'java.exe'), [
+    '-jar', path.join(BUILD_TOOLS, 'lib', 'apksigner.jar'),
+    'sign', '--ks', KEYSTORE, '--ks-pass', 'pass:android', '--out', apk, aligned,
+  ]);
+  fs.rmSync(stage, { recursive: true, force: true });
+  return apk;
+}
+
+const running = () => run(ADB, ['devices']).includes(`${SERIAL}\tdevice`);
+
+/** Starts the emulator from the saved snapshot if there is one. */
+async function boot() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const log = fs.openSync(path.join(OUT, 'emulator.log'), 'w');
+  const child = spawn(
+    EMULATOR,
+    [
+      '-avd', AVD, '-port', PORT,
+      '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'host',
+      '-snapshot', SNAPSHOT, '-no-snapshot-save',
+    ],
+    { env, detached: true, stdio: ['ignore', log, log] },
+  );
+  child.unref();
+  const end = Date.now() + 5 * 60_000;
+  while (Date.now() < end) {
+    await sleep(2000);
+    if (running() && tryAdb('shell', 'getprop', 'sys.boot_completed') === '1') return child;
+    if (child.exitCode !== null) break;
+  }
+  child.kill();
+  fail(`The emulator did not boot. See ${path.join(OUT, 'emulator.log')}.`);
+}
+
+/** --watch: a window that mirrors the emulator and cannot control it. Nothing if it cannot. */
+function watch() {
+  try {
+    if (!fs.existsSync(SCRCPY) || !running()) return;
+    const open = run('powershell.exe', [
+      '-NoProfile',
+      '-Command',
+      "Get-CimInstance Win32_Process -Filter \"name='scrcpy.exe'\" | ForEach-Object CommandLine",
+    ]);
+    if (open.includes(SERIAL)) return;
+    spawn(SCRCPY, ['-s', SERIAL, '--no-control'], {
+      env: { ...env, ADB },
+      detached: true,
+      stdio: 'ignore',
+    }).unref();
+  } catch {
+    // Watching is a convenience: the run goes on without it.
+  }
+}
+
+/** Puts the APK on the emulator unless it is there already, and saves the snapshot. */
+async function install(apk, key) {
+  const marker = '/data/local/tmp/e2e-app';
+  if (tryAdb('shell', 'cat', marker) === key && tryAdb('shell', 'pm', 'path', PACKAGE)) return;
+  console.log('Installing the app on the emulator.');
+  // No network: the app can then neither fetch a preview update nor reach a server.
+  adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
+  adb('shell', 'settings', 'put', 'global', 'window_animation_scale', '0');
+  adb('shell', 'settings', 'put', 'global', 'transition_animation_scale', '0');
+  tryAdb('uninstall', PACKAGE);
+  adb('install', apk);
+  // The build holds arm64 libraries only. Android translates them, but the app's loader looks for
+  // them unpacked, so they are unpacked by hand (needs root, which this image allows).
+  adb('root');
+  await sleep(2000);
+  adb('wait-for-device');
+  adb('push', path.join(E2E, 'device', 'libs.sh'), '/data/local/tmp/e2e-libs.sh');
+  adb('shell', 'sh', '/data/local/tmp/e2e-libs.sh', PACKAGE);
+  adb('shell', `echo ${key} > ${marker}`);
+  adb('shell', 'input', 'keyevent', 'HOME');
+  await sleep(3000);
+  adb('emu', 'avd', 'snapshot', 'save', SNAPSHOT);
+}
+
+/** One flow with Maestro. Returns its time and, when it failed, the step it failed on. */
+async function runFlow(file) {
+  const name = path.basename(file, '.yaml');
+  const dir = path.join(OUT, 'fail', name);
+  fs.rmSync(dir, { recursive: true, force: true });
+  const scratch = path.join(OUT, 'maestro', name);
+  fs.rmSync(scratch, { recursive: true, force: true });
+  tryAdb('logcat', '-c');
+  const started = Date.now();
+  const { code, output } = await new Promise((resolve) => {
+    let text = '';
+    const child = spawn(
+      'cmd.exe',
+      ['/d', '/c', MAESTRO, '--device', SERIAL, 'test', '--test-output-dir', scratch, '--debug-output', scratch, file],
+      { env, cwd: E2E, windowsHide: true },
+    );
+    child.stdout.on('data', (chunk) => (text += chunk));
+    child.stderr.on('data', (chunk) => (text += chunk));
+    const limit = setTimeout(() => {
+      text += '\nTimed out after 6 minutes.';
+      spawn('taskkill', ['/pid', String(child.pid), '/t', '/f']);
+    }, 6 * 60_000);
+    child.on('close', (status) => {
+      clearTimeout(limit);
+      resolve({ code: status, output: text });
+    });
+  });
+  const seconds = Math.round((Date.now() - started) / 1000);
+  if (code === 0) {
+    fs.rmSync(scratch, { recursive: true, force: true });
+    return { name, seconds, passed: true };
+  }
+  // Kept only for a failure: the picture, the app's log and Maestro's output.
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'maestro.txt'), output);
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'screen.png'),
+      run(ADB, ['-s', SERIAL, 'exec-out', 'screencap', '-p'], { encoding: 'buffer' }),
+    );
+    // What was on screen as words: cheaper to read than the picture.
+    const tree = run('cmd.exe', ['/d', '/c', MAESTRO, '--device', SERIAL, 'hierarchy', '--compact']);
+    fs.writeFileSync(
+      path.join(dir, 'screen.txt'),
+      [...tree.matchAll(/(?:resource-id|text|accessibilityText)=[^;"]+/g)]
+        .map((match) => match[0])
+        .filter((word) => !word.includes('com.android.systemui'))
+        .join('\n'),
+    );
+    fs.writeFileSync(
+      path.join(dir, 'logcat.txt'),
+      adb('logcat', '-d', '-v', 'brief', 'ReactNativeJS:V', 'AndroidRuntime:E', 'DEBUG:F', '*:S'),
+    );
+  } catch {
+    // The emulator may be the thing that failed: Maestro's output is still there.
+  }
+  fs.rmSync(scratch, { recursive: true, force: true });
+  // The first step Maestro did not complete.
+  const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  // A step that failed says FAILED; a script that threw says Exception on its own line.
+  const at = lines.findIndex((line) => /FAILED$|Exception:/.test(line));
+  const step = (at >= 0 ? lines.slice(at, at + 2).join(" ") : (lines.at(-1) ?? "")).slice(0, 200);
+  return { name, seconds, passed: false, step };
+}
+
+async function main() {
+  for (const needed of [ADB, EMULATOR, MAESTRO, path.join(JAVA_HOME, 'bin', 'java.exe')]) {
+    if (!fs.existsSync(needed)) fail(`Missing ${needed}: see "Set-up" in e2e/README.md.`);
+  }
+  const args = process.argv.slice(2);
+  const keep = args.includes('--keep');
+  const wanted = args.filter((arg) => !arg.startsWith('--'));
+  const flows = fs
+    .readdirSync(path.join(E2E, 'flows'))
+    .filter((file) => file.endsWith('.yaml'))
+    .filter((file) => !wanted.length || wanted.some((name) => file.includes(name)))
+    .sort()
+    .map((file) => path.join(E2E, 'flows', file));
+  if (!flows.length) fail(`No flow matches ${wanted.join(', ')}.`);
+
+  const started = Date.now();
+  const version = appVersion();
+  console.log(`App: ${version.line}, in preview build ${BUILD_ID.slice(0, 8)}, offline.`);
+  const apk = buildApk(version.key);
+
+  const startedHere = !running();
+  if (startedHere) await boot();
+  let failed = 0;
+  try {
+    if (args.includes('--watch')) watch();
+    await install(apk, version.key);
+    for (const flow of flows) {
+      let result = await runFlow(flow);
+      // Maestro now and then loses the device between flows. That alone is tried once more.
+      if (!result.passed && /is not connected/.test(result.step)) {
+        console.log(`      ${result.name}: the device was lost, trying once more.`);
+        run(ADB, ['wait-for-device'], { timeout: 60_000 });
+        result = await runFlow(flow);
+      }
+      if (!result.passed) failed += 1;
+      console.log(
+        `${result.passed ? 'PASS' : 'FAIL'}  ${result.name}  ${result.seconds} s` +
+          (result.passed ? '' : `  at: ${result.step}  (e2e/.out/fail/${result.name})`),
+      );
+    }
+  } finally {
+    if (startedHere && !keep) {
+      tryAdb('emu', 'kill');
+      await sleep(5000);
+      try {
+        run(ADB, ['kill-server']);
+      } catch {
+        // Already stopped.
+      }
+    }
+  }
+  console.log(
+    `${flows.length - failed} of ${flows.length} passed in ${Math.round((Date.now() - started) / 1000)} s.`,
+  );
+  process.exit(failed ? 1 : 0);
+}
+
+await main();

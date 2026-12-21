@@ -1,0 +1,8 @@
+# A fresh world: the app's data is cleared, so Ayesha is signed in, at Grove Coffee, at 5 pm.
+appId: com.caffeapp.staging
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: {id: home-check-in}
+    timeout: 90000

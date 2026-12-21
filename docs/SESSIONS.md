@@ -7,6 +7,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: the app's first real data source, `app/src/data/live/` (pure mapping in `map.ts`, server reads in `source.ts`): the check-in code from this phone's secret (`caffe1:<device_id>:<code>`, the TOTP moved to `app/src/lib/totp.ts` and shared with the simulated world, server vectors in a test), Wallet and a card from the person's own rows, and the punch landing by asking the server every 2 seconds. Production always reads it; dev and staging get a "Real data" choice on the preview page, remembered, which also moves sign-in to the test server and restarts the app. Everything else is `emptySource`.
 - Left: redeem (A2), Home and the tabs (A3). Known limits in the pull request: no barista names, no walk time or Route on the real card, no "places ahead" on the punch landing. Owner checks it on two phones.
 - Stopped at: pull request open, preview update published, waiting for the owner.
+## 22 Dec 2026, helper (emulator and scripted tap-through, D102)
+
+- Done: `node e2e/run.mjs` boots a headless Android 14 emulator, puts this checkout's JavaScript into the 17 Dec preview APK, and runs six Maestro flows offline on the invented world. All six passed in two full runs from cold (490 s; 534 s with `--watch`). Java, Android tools, Maestro and scrcpy are in `C:\\Android` (about 12 GB); no new build. How it works and how to remove it: `e2e/README.md`.
+- Found: on the small phone the keyboard covers a form's bottom button (seen on sign-in; `FormScreen.tsx` does no keyboard avoiding on Android). The flows close the keyboard first. The emulator's ARM translation breaks `Math.random`; the test bundle replaces it.
+- Left: nothing from the brief. A branch that adds a picture or font needs a new build before the flows can show it.
+- Stopped at: pull request open, not merged.
 
 ## 21 Dec 2026, design assistant (pictures redrawn, leaderboard list rule)
 

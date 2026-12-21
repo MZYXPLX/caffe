@@ -1,0 +1,26 @@
+# Opens Grove's counter phone and starts a barista's shift with the invented PIN the preview shows.
+appId: com.caffeapp.staging
+---
+- runFlow: preview.yaml
+- scrollUntilVisible:
+    element: {id: counter-pins}
+    centerElement: true
+- copyTextFrom: {id: counter-pins}
+- evalScript: ${output.barista = maestro.copiedText.match(/, ([A-Za-z]+) [A-Za-z]+ ([0-9]{4})/)}
+- evalScript: ${output.name = output.barista[1]}
+- evalScript: ${output.pin = output.barista[2]}
+- tapOn: 'Counter at Grove Coffee'
+- extendedWaitUntil:
+    visible: {id: counter-names}
+    timeout: 15000
+- tapOn: ${output.name + ".*"}
+- extendedWaitUntil:
+    visible: {id: pin-pad}
+    timeout: 15000
+- tapOn: {id: 'pin-pad-${output.pin[0]}'}
+- tapOn: {id: 'pin-pad-${output.pin[1]}'}
+- tapOn: {id: 'pin-pad-${output.pin[2]}'}
+- tapOn: {id: 'pin-pad-${output.pin[3]}'}
+- extendedWaitUntil:
+    visible: {id: scanner}
+    timeout: 15000
