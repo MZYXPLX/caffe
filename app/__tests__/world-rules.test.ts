@@ -19,7 +19,7 @@ import {
 import { createAccount } from '../src/data/sim/rules/auth';
 import { seedWorld } from '../src/data/sim/seed';
 import { DAY_MS, MINUTE_MS, seasonKey, windowOf } from '../src/data/sim/time';
-import { base32Encode, passCode } from '../src/data/sim/totp';
+import { base32Encode, passCode } from '../src/lib/totp';
 import type { JsonObject, LoyaltyPart } from '../src/data/sim/types';
 import { BOARD_START } from '../testing/world';
 

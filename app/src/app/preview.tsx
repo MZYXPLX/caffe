@@ -10,6 +10,8 @@ import { View } from 'react-native';
 import { EnvStatus } from '../components/EnvStatus';
 import { FormScreen } from '../components/FormScreen';
 import { Body, Button, FilterChip, Heading, PhoneField, Text, ToggleRow } from '../components/ui';
+import { liveCafes } from '../data/live/source';
+import { realDataOn, setRealData } from '../data/realData';
 import {
   BOARD_SECTIONS,
   counterAddCustomer,
@@ -47,6 +49,7 @@ import { getAppEnv } from '../lib/appEnv';
 import { COUNTER_PATH, startAt, useCounterMode } from '../lib/counterMode';
 import { clock, longDay } from '../lib/dates';
 import { formatE164, normalisePkMobile, pkMobileError } from '../lib/phone';
+import { reloadApp } from '../lib/updates';
 import { space } from '../theme';
 
 const MINUTE = 60_000;
@@ -185,6 +188,11 @@ export default function PreviewScreen() {
           accessibilityRole="alert"
         >{`There is no board ${asked.missing}.`}</Text>
       ) : null}
+      <RealDataControls
+        onCheckIn={(cafeId) =>
+          router.push({ pathname: '/check-in', params: { cafe: cafeId } } as unknown as Href)
+        }
+      />
       <WorldControls onCounter={() => startAt(router, COUNTER_PATH as Href)} />
       <View style={{ gap: space[2] }}>
         <Heading level="section">Boards</Heading>
@@ -248,6 +256,57 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
       <Text weight="semibold">{title}</Text>
       {children}
     </View>
+  );
+}
+
+/**
+ * "Real data" (A1): the screens read the caffe-dev test server, and sign-in uses it, until it is
+ * switched back. The app restarts on each change. With it on, the check-in code at each live café
+ * opens from here, as Explore and the café page do not read the server yet.
+ */
+function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }) {
+  const [on] = useState(realDataOn);
+  const [cafes, setCafes] = useState<{ id: string; name: string }[]>([]);
+
+  useEffect(() => {
+    if (!on) return;
+    let active = true;
+    liveCafes().then(
+      (found) => active && setCafes(found),
+      () => {},
+    );
+    return () => {
+      active = false;
+    };
+  }, [on]);
+
+  const choose = (next: boolean) => {
+    if (next === on) return;
+    setRealData(next);
+    void reloadApp();
+  };
+
+  return (
+    <Part title="Data">
+      <Row>
+        <FilterChip label="Simulated world" selected={!on} onPress={() => choose(false)} />
+        <FilterChip label="Real data" selected={on} onPress={() => choose(true)} />
+      </Row>
+      <Body small color="textMuted">
+        {on
+          ? 'Wallet, cards and the check-in code read the caffe-dev test server, and sign-in uses it too. Other tabs show nothing yet.'
+          : 'The screens read the simulated world. Real data reads the caffe-dev test server instead; the app restarts.'}
+      </Body>
+      {cafes.map((cafe) => (
+        <Button
+          key={cafe.id}
+          variant="secondary"
+          size="compact"
+          label={`Check-in code at ${cafe.name}`}
+          onPress={() => onCheckIn(cafe.id)}
+        />
+      ))}
+    </Part>
   );
 }
 
