@@ -52,8 +52,37 @@ Board numbers are in `design/BOARDS.md`. N1 is finished and merged first; from 1
 - [ ] **N11 Join it up**: every tab and journey on board 1.2 works with no dead ends, and a new test build is ready for the owner's phone. (The held boards this step used to cover are now in their groups, D71.)
   *Exit: the owner can walk every journey on their phone.*
 
+#### Build order from 21 Dec 2026 (D99)
+
+The owner's changes of 19 and 20 Dec 2026 (D98) add 57 boards and change 33. The owner approved this order on 21 Dec 2026. It replaces the order of N6b, N10 and N11 above. One job at a time, each ending in one pull request and one preview update, judged by the owner on the phone. Which job covers each changed board is in `BUILD-BRIEFS.md`.
+
+- [ ] **J1 New tabs and top bar**: 3.2, 3.12, 3.13; the wallet as a page (10.1, 10.2); the list button on the map; the top bars of Home, Explore, Communities and the Leaderboard views. Needs the owner's answer to question 11 on board 1.4.
+- [ ] **J2 People leaderboard**: 11.1 as on the sheet since 21 Dec 2026 (how many people are above and below you, then a scrolling list).
+- [ ] **J3 Organiser's way in and asking for a community**: 12.1, 12.2, 12.15 to 12.21, 13.1, 13.13. Needs the owner's answers to questions 1 to 3 on board 1.4.
+- [ ] **J4 Profile and notifications (N6b)**: 7.3 to 7.8, 7.10, 7.11, 18.3.
+- [ ] **J5 Person page**: 7.12 to 7.32. Starts only when the owner has answered all 18 questions on board 1.4. Nothing is built on a suggested answer.
+- [ ] **J6 Hangouts, part 1**: 21.1 to 21.9 and 21.21 to 21.24 (the tab, starting one, the page, asking to join).
+- [ ] **J7 Hangouts, part 2**: 21.10 to 21.20, 21.25 and 21.26 (yours, requests, chat, change, cancel, leave, report).
+- [ ] **J8 Permissions, offline, errors (N10)**: 18.1, 18.2, 18.4 to 18.10.
+- [ ] **J9 Join it up (N11)** and a new test build, on the owner's word.
+  *Exit for J1 to J9: every screen matches its board, works end to end on the simulated world, and the owner has judged it on the phone.*
+
 - [ ] **S5 Flow review** (week 8): the owner walks every flow end to end as a customer, barista, owner and organiser; the fix list is cleared; the design sheet is updated wherever the app changed the design.
   *Exit: the owner signs off the look and flow of every screen.*
+
+### The owner's jobs, from 21 Dec 2026 (D99)
+
+These run beside the build and start now, because each takes weeks and the pilot (M6) cannot start without them.
+
+- [ ] Pick the pilot area.
+- [ ] Sign 3 to 5 pilot cafés.
+- [ ] Confirm 2 communities for the pilot (M9's exit needs two real communities running events).
+- [ ] Google Play Console account (`docs/ACCOUNTS.md`).
+- [ ] Meta business verification for WhatsApp (`docs/ACCOUNTS.md`).
+- [ ] Trademark check of "Commotion" by a lawyer (`docs/BRAND-NAME.md`).
+- [ ] Answer the 18 questions on board 1.4: question 11 before J1, questions 1 to 3 before J3, all 18 before J5.
+- [ ] Answer the store-rule questions under M11b before J6.
+- Later: a WhatsApp number for help (before production), the Apple Developer account (before M14).
 
 ### Connect and launch
 
@@ -72,7 +101,16 @@ Board numbers are in `design/BOARDS.md`. N1 is finished and merged first; from 1
   *Exit: a test season rolls over correctly for people and communities.*
 - [ ] **M11 Home and profile** (week 17): connect the Home, profile and notification screens: Home with next event, first-day Home, notifications, profile, my communities, data export, account deletion.
   *Exit: no Home section is ever empty for a new or returning customer.*
-- [ ] **M12 Admin and trust** (weeks 17 to 18): admin web app, organiser approval, flag queue, review and event moderation, attendance flags.
+- [ ] **M11b Hangouts and person page** (not in the 25-week plan; PM's estimate of 21 Dec 2026: 6 to 8 weeks for one developer): server work and connecting the hangout and person page screens.
+  - Hangouts (about 1.5 weeks): start, change and cancel; requests in the order they came, accept, decline, lapse at the start; the limits; the exact place kept on the server until the starter accepts you.
+  - Chat (about 1.5 weeks): live messages, closing 24 hours after the start, remove and leave, pushes.
+  - Person page (about 1 week): photo upload and storage, prompts, the privacy switch, the tick, the three facts.
+  - Safety and store rules (about 2 weeks): report a hangout, a person, a photo or a message; block a person, enforced on the server; a filter for objectionable text; terms a person must accept before their first hangout, photo or message; suspend and remove accounts; the admin queue for these reports and for removing photos (with M12); a public page with the rules, a contact and the child safety standards.
+  - Connecting the screens and tests (about 1 week).
+  - Store rules this answers, checked 21 Dec 2026: Google Play's User Generated Content policy (terms accepted before posting, in-app report of content and users, blocking, timely action), Google Play's Child Safety Standards policy if the app is listed as Social, and Apple's guideline 1.2 (filter, report with timely answers, block, published contact). Read the live policy pages again before the store upload.
+  - Open for the owner, before J6: blocking a person (today's rule is only "hide for yourself"); the terms step; how fast a report about a person is answered and who answers each day; whether photos are checked before they show or only after a report; the store category and the lowest age.
+  *Exit: two test people arrange a hangout end to end (request, accept, the place shown only after acceptance, chat), a report and a block work, and a reported photo is removed from the admin.*
+- [ ] **M12 Admin and trust** (weeks 17 to 18): admin web app, organiser approval, requests for a community (D98), flag queue, review and event moderation, attendance flags; the report queue for people, photos, hangouts and chat messages is built with M11b.
   *Exit: the team onboards a café or a community in under 30 minutes without a developer.*
 - [ ] **M13 Hardening** (weeks 19 to 20): low-end Android performance, accessibility, offline, security review, load test including a 40-person event.
   *Exit: no critical or high issues are open; crash-free above 99.5% in testing.*

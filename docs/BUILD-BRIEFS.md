@@ -115,3 +115,49 @@ Last before N11, alone, because it puts states on every group's screens. Boards 
 
 ### N11 Join it up (`n11-join`)
 Walk every journey on board 1.2 and every link in the "Taps" lists of `design/BOARDS.md` in the running app, at 360px. Fix dead ends, remove the placeholders and `not-built`, and list what was walked. No new design.
+
+## Build order from 21 Dec 2026 (D99)
+
+The owner approved this order on 21 Dec 2026. Steps and exit checks are in `MILESTONES.md`. "For every job" above still holds, with these changes: boards tagged **proposed** or **changed** in `BOARDS.md` are built (D98), but a line tagged "(Proposed)" that depends on one of the 18 questions on board 1.4 waits for the owner's answer. Nothing is built on a suggested answer.
+
+| Job | Boards | Branch | Model to start on |
+|---|---|---|---|
+| J1 New tabs and top bar | 3.2, 3.12, 3.13, 10.1, 10.2, and the top bars below | `j1-tabs-top-bar` | Sonnet |
+| J2 People leaderboard | 11.1 | `j2-leaderboard-list` | Sonnet |
+| J3 Organiser's way in, asking for a community | 12.1, 12.2, 12.15 to 12.21, 13.1, 13.13 | `j3-community-requests` | Sonnet |
+| J4 Profile and notifications (N6b) | 7.3 to 7.8, 7.10, 7.11, 18.3 | `n6b-profile` | Opus |
+| J5 Person page | 7.12 to 7.32 | `j5-person-page` | Opus |
+| J6 Hangouts, part 1 | 21.1 to 21.9, 21.21 to 21.24 | `j6-hangouts` | Opus |
+| J7 Hangouts, part 2 | 21.10 to 21.20, 21.25, 21.26 | `j7-hangouts-chat` | Opus |
+| J8 Permissions, offline, errors (N10) | 18.1, 18.2, 18.4 to 18.10 | `n10-states` | Sonnet |
+| J9 Join it up (N11), test build | board 1.2 | `n11-join` | Opus |
+
+### Which job covers each of the 33 changed boards
+
+| Job | Changed boards | What changes there |
+|---|---|---|
+| J1 | 3.2 | Hangouts in the tab bar in place of Wallet |
+| J1 | 3.11, 4.4, 4.5, 5.1 to 5.11, 8.7 | The ticket and the bell in the top bar; on the map the list button sits on the map, top right |
+| J1 | 7.1, 7.2 | The ticket in Home's top bar, with the pink dot while a reward is ready |
+| J1 | 10.1, 10.2 | The wallet opens as a page: back arrow, the title Wallet, no tab bar |
+| J1 | 11.1, 11.2, 11.3, 11.5 | The ticket in the top bar of the Leaderboard views |
+| J1, then J3 | 12.1 | J1 adds the ticket; J3 adds the + |
+| J2 | 11.1 | The new list: how many above and below you, up to 49 above and 50 below, opening on your row |
+| J3 | 12.2, 13.1 | The + and its plain line; the Communities tab opens on the organiser's own community |
+| J4 | 7.3, 7.8 | A row for your page (it opens 7.22, built in J5); hangout rows in notifications (they open the hangout, built in J6 and J7) |
+| J8 | 18.4, 18.6, 18.7, 18.8 | The offline and loading versions in the new frame: the wallet ones as a page, the others with the ticket |
+
+### J1 New tabs and top bar (`j1-tabs-top-bar`)
+First, because every later screen sits inside it. One shared top bar part with the ticket (22px in a 48px target, spoken label "Wallet" or "Wallet, reward ready", pink dot while a reward is ready on every screen that shows it) and the bell. The Hangouts tab opens a plain placeholder until J6. `/wallet` becomes a page outside the tabs; every link to the wallet still works. On the Explore map the list button moves onto the map, top right. Whether 10.3 and 10.4 lose the tab bar is question 11 on board 1.4: the owner answers before this job starts.
+
+### J2 People leaderboard (`j2-leaderboard-list`)
+Board 11.1 as on the sheet since 21 Dec 2026. The picture in `design/images/` is older than the board file; build from `design/canvas/` and the note.
+
+### J3 Organiser's way in and asking for a community (`j3-community-requests`)
+An organiser of one community lands on it from the Communities tab (13.1), with "View all communities" back to the tab. A signed-in person asks for a community (12.17 to 12.21), one request at a time. Questions 1 to 3 on board 1.4 are the owner's to answer first.
+
+### J5 Person page (`j5-person-page`)
+Viewing (7.12 to 7.21, 7.29 to 7.32), then your own page (7.22 to 7.28). Reached from the preview boards and from 7.3 until hangouts exist. Rules in `CLAUDE.md` under "Person page"; every line there marked default waits for the owner's answer.
+
+### J6 and J7 Hangouts (`j6-hangouts`, `j7-hangouts-chat`)
+Rules in `CLAUDE.md` under "Hangouts". The exact place never reaches a person the starter has not accepted, also in the simulated world. People open the person page from J5. The store-rule questions under M11b in `MILESTONES.md` are answered by the owner before J6, because block and the terms step add screens.
