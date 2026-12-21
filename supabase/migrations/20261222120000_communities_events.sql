@@ -232,9 +232,10 @@ create policy "event_rsvps: admins read all"
 -- ---------------------------------------------------------------------------
 -- Counts. Computed fields: the API can select them beside a row's own columns, for example
 -- events?select=*,going_count,places_left. security definer, because the rows they count are
--- hidden from the caller; they give a number and never who.
+-- hidden from the caller; they give a number and never who. The
+-- arguments are unnamed so that the generated types list each count on its row.
 -- ---------------------------------------------------------------------------
-create or replace function public.member_count(p_community public.communities)
+create or replace function public.member_count(public.communities)
 returns integer
 language sql
 stable
@@ -242,10 +243,10 @@ security definer
 set search_path = ''
 as $$
   select count(*)::integer from public.community_members m
-   where m.community_id = p_community.id
+   where m.community_id = ($1).id
 $$;
 
-create or replace function public.going_count(p_event public.events)
+create or replace function public.going_count(public.events)
 returns integer
 language sql
 stable
@@ -253,17 +254,17 @@ security definer
 set search_path = ''
 as $$
   select count(*)::integer from public.event_rsvps r
-   where r.event_id = p_event.id and r.status = 'going'
+   where r.event_id = ($1).id and r.status = 'going'
 $$;
 
-create or replace function public.places_left(p_event public.events)
+create or replace function public.places_left(public.events)
 returns integer
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select greatest(p_event.capacity - public.going_count(p_event), 0)
+  select greatest(($1).capacity - public.going_count($1), 0)
 $$;
 
 revoke all on function public.member_count(public.communities) from public, anon;

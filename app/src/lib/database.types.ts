@@ -1031,7 +1031,7 @@ export type Database = {
         }[]
       }
       going_count: {
-        Args: { p_event: Database["public"]["Tables"]["events"]["Row"] }
+        Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
           error: true
         } & "the function public.going_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
@@ -1040,13 +1040,13 @@ export type Database = {
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
       member_count: {
-        Args: { p_community: Database["public"]["Tables"]["communities"]["Row"] }
+        Args: { "": Database["public"]["Tables"]["communities"]["Row"] }
         Returns: {
           error: true
         } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
       places_left: {
-        Args: { p_event: Database["public"]["Tables"]["events"]["Row"] }
+        Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
           error: true
         } & "the function public.places_left with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
