@@ -100,6 +100,19 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 
 **Left out of the first version:** hangouts, the person page, the leaderboard, reviews, the waitlist, approval RSVPs and announcements. The SMS fallback is written only if Meta has not approved by 28 Dec 2026 (D101): half a day more.
 
+**Part C, the full app on the server (D105; about 12 working days of helper jobs, the PM's rough estimate of 22 Dec 2026, to be measured again after C2):** the owner wants the test build to read every screen from the server, with sample data in the test database, "as close to a real app as possible". It runs beside Parts A and B from 22 Dec 2026. Test database and test builds only; production keeps the first-version shape until each part is ready for real customers.
+- [ ] C1 Sample data in the test database (`c1-sample-data`, Sonnet then Opus, 1 day). Real Lahore cafés and communities by name and place from public sources (OpenStreetMap for cafés), with invented people, visits, reviews and a season of XP. The list is kept outside this public repository; the loader is in it. Each later job adds its own sample rows.
+- [ ] C2 Explore map, list, search and the café page from the server (`c2-explore-live`, Opus, 1 day). The `cafes` table gets its building and colour.
+- [ ] C3 Reviews and ranking, server and screens (`c3-reviews-ranking`, Opus, 2 days).
+- [ ] C4 Leaderboard and seasons (`c4-leaderboard-live`, Opus, 1 day).
+- [ ] C5 Challenges, server and screens (`c5-challenges`, Opus, 1.5 days).
+- [ ] C6 The rest of communities: the organiser area, announcements, the waitlist, approvals and the community board (`c6-communities-rest`, Opus, 2.5 days, after Part B).
+- [ ] C7 The café owner area from the server (`c7-owner-live`, Opus, 1 day).
+- [ ] C8 Profile and notifications, screens and server (`c8-profile-notifications`, Opus, 2 days; the screens are not built yet, N6b).
+  *Exit: on the test build with real data chosen, every tab is back and every screen the app has reads from the server, with nothing from the simulated world.*
+
+Not in Part C: hangouts and the person page (no screens and no server yet, M11b).
+
 ### The owner's jobs, from 21 Dec 2026 (D99)
 
 These run beside the build and start now, because each takes weeks and the pilot (M6) cannot start without them.
