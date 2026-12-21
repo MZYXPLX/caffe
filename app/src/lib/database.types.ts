@@ -411,6 +411,49 @@ export type Database = {
           },
         ]
       }
+      event_attendance: {
+        Row: {
+          created_at: string
+          event_id: string
+          user_id: string
+          visit_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          user_id: string
+          visit_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          user_id?: string
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_attendance_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_attendance_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_attendance_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: true
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_rsvps: {
         Row: {
           created_at: string
@@ -913,6 +956,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "visits_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "visits_staff_id_fkey"
             columns: ["staff_id"]
             isOneToOne: false
@@ -1120,10 +1170,20 @@ export type Database = {
           pin_set_at: string
         }[]
       }
-      staff_record_visit: {
-        Args: { p_drinks: number; p_payload: string; p_shift_token: string }
-        Returns: Json
-      }
+      staff_record_visit:
+        | {
+            Args: { p_drinks: number; p_payload: string; p_shift_token: string }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_drinks: number
+              p_event_id: string
+              p_payload: string
+              p_shift_token: string
+            }
+            Returns: Json
+          }
       staff_redeem_reward: {
         Args: { p_payload: string; p_reward_id: string; p_shift_token: string }
         Returns: Json

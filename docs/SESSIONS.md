@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (B2: attendance at the scan, server)
+
+- Done: migration `20261222180000_event_attendance.sql` (the `event_attendance` table, events in `staff_scan`, a second form of `staff_record_visit` with an event, undo taking attendance back), pgTAP test 13, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Left: the migration is not on caffe-dev, and the counter screen is not connected. The choices for the PM are in the pull request.
+- Stopped at: branch `b2-attendance`, on top of B1, pull request open.
+
 ## 22 Dec 2026, helper (B1: server for communities, one event, Going and Cancel)
 
 - Done: migration `20261222120000_communities_events.sql` (five tables, their row rules, counts, `rsvp_going` and `rsvp_cancel`; one show-name answer per person on `users`, and the names of people who show theirs through `event_shown_going` and `community_shown_members`), pgTAP tests 11 and 12, one invented community with an event in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
