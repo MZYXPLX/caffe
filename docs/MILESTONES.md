@@ -52,7 +52,9 @@ Board numbers are in `design/BOARDS.md`. N1 is finished and merged first; from 1
 - [ ] **N11 Join it up**: every tab and journey on board 1.2 works with no dead ends, and a new test build is ready for the owner's phone. (The held boards this step used to cover are now in their groups, D71.)
   *Exit: the owner can walk every journey on their phone.*
 
-#### Build order from 21 Dec 2026 (D99)
+#### Build order from 21 Dec 2026 (D99), paused the same day (D100)
+
+**Paused by the owner on 21 Dec 2026 (D100).** The first usable version below comes first. The order here stands for when the owner restarts it.
 
 The owner's changes of 19 and 20 Dec 2026 (D98) add 57 boards and change 33. The owner approved this order on 21 Dec 2026. It replaces the order of N6b, N10 and N11 above. One job at a time, each ending in one pull request and one preview update, judged by the owner on the phone. Which job covers each changed board is in `BUILD-BRIEFS.md`.
 
@@ -69,6 +71,29 @@ The owner's changes of 19 and 20 Dec 2026 (D98) add 57 boards and change 33. The
 
 - [ ] **S5 Flow review** (week 8): the owner walks every flow end to end as a customer, barista, owner and organiser; the fix list is cleared; the design sheet is updated wherever the app changed the design.
   *Exit: the owner signs off the look and flow of every screen.*
+
+### First usable version (D100)
+
+On 21 Dec 2026 the owner paused J1 to J9 above. The first goal is a version real cafés and organisers can use. Nothing starts until the owner has seen the estimate and answered the open questions. The estimates are the PM's, of 21 Dec 2026, in weeks for one developer, from a read of the code the same day.
+
+**Part A, cafés (about 4 to 5 weeks):**
+- [ ] Real-number sign-in. The WhatsApp sender is written; it needs Meta verification, the approved template `caffe_sign_in_code`, the secrets and the hook on the hosted project. No SMS fallback is written and no gateway is chosen (D20). About 0.5 week of work, plus Meta's wait.
+- [ ] The customer's card and code connected. No screen reads real data yet: the app has no real data source, only the simulated one and an empty one. Needs the real pass from the device secret (the pieces exist), the wallet, one card, the reward and the check-in result read from the server. About 2 weeks.
+- [ ] Redeem on the server. Today a reward is redeemed only when a barista scans the pass; the code on the redeem screen is invented. The owner says how the code works first. About 0.5 week.
+- [ ] The invite message sends: the approved template `caffe_card_invite`, `INVITE_LINK_URL` and a page for the link to open. About 0.5 week, plus Meta's wait.
+- [ ] Unfinished tabs hidden: there is no way to hide a tab today. About 0.5 week.
+- [ ] A real set-up, needed though not on the owner's list: staging and production databases, the production app id (D42), a new build, and a way for customers to install it. About 1 week.
+  *Exit: a customer added at a real counter signs in with their own number, collects punches and redeems a reward, on the production set-up.*
+
+**Part B, organisers (about 3 to 4 weeks, after Part A):**
+- [ ] Server for communities, members, one event, Going and Cancel with a capacity, and attendance. Nothing of this exists on the server; `visits.event_id` is a bare column. About 1.5 weeks.
+- [ ] Attendance at the café: the staff scan takes an event and 0 drinks, and writes attendance in the same transaction as the visit. About 0.5 week.
+- [ ] The community page, the event page, Going and Cancel reading real data. About 1 week.
+- [ ] A plain share link: a small web page that opens the app or the store. No deferred deep link. Needs a domain. About 0.5 week.
+- [ ] Communities and events created by hand by the team, with a written script. About 0.25 week.
+  *Exit: a person opens a share link, joins, taps Going, and is scanned at the café as attending.*
+
+**Left out of the first version:** hangouts, the person page, the leaderboard, reviews, the waitlist, approval RSVPs and announcements.
 
 ### The owner's jobs, from 21 Dec 2026 (D99)
 
