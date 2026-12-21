@@ -20,6 +20,11 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: the app's first real data source, `app/src/data/live/` (pure mapping in `map.ts`, server reads in `source.ts`): the check-in code from this phone's secret (`caffe1:<device_id>:<code>`, the TOTP moved to `app/src/lib/totp.ts` and shared with the simulated world, server vectors in a test), Wallet and a card from the person's own rows, and the punch landing by asking the server every 2 seconds. Production always reads it; dev and staging get a "Real data" choice on the preview page, remembered, which also moves sign-in to the test server and restarts the app. Everything else is `emptySource`.
 - Left: redeem (A2), Home and the tabs (A3). Known limits in the pull request: no barista names, no walk time or Route on the real card, no "places ahead" on the punch landing. Owner checks it on two phones.
 - Stopped at: pull request open, preview update published, waiting for the owner.
+## 22 Dec 2026, helper (B2: attendance at the scan, server)
+
+- Done: migration `20261222180000_event_attendance.sql` (the `event_attendance` table, events in `staff_scan`, a second form of `staff_record_visit` with an event, undo taking attendance back), pgTAP test 13, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Left: the migration is not on caffe-dev, and the counter screen is not connected. The choices for the PM are in the pull request.
+- Stopped at: branch `b2-attendance`, on top of B1, pull request open.
 
 ## 22 Dec 2026, helper (B1: server for communities, one event, Going and Cancel)
 
