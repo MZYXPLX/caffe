@@ -8,11 +8,31 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - D101: the four read-out digits are gone from the redeem screen and the simulated world. The counter side had no way to type them.
 - Left (part two): merge `main` once A1 is in, check `e2e/flows/05-redeem.yaml`, run the tap-through, open the pull request.
 
+## 22 Dec 2026, helper (A1 tap-through, pull request 93)
+
+- Done: `main` merged into the branch; `05-redeem` and `03-check-in` scroll the longer Preview screen through one shared step with a longer limit (`e2e/flows/common/preview-barista.yaml`); no check changed. Two full runs after the fix, both six of six.
+- Found: the fault was the flow's time limit, not the app: the first full run failed in `03-check-in` with "Simulated barista" just come into view.
+- Left: nothing from the brief.
+- Stopped at: pull request open, not merged.
+
 ## 21 Dec 2026, helper (A1 the customer's real code, wallet and card)
 
 - Done: the app's first real data source, `app/src/data/live/` (pure mapping in `map.ts`, server reads in `source.ts`): the check-in code from this phone's secret (`caffe1:<device_id>:<code>`, the TOTP moved to `app/src/lib/totp.ts` and shared with the simulated world, server vectors in a test), Wallet and a card from the person's own rows, and the punch landing by asking the server every 2 seconds. Production always reads it; dev and staging get a "Real data" choice on the preview page, remembered, which also moves sign-in to the test server and restarts the app. Everything else is `emptySource`.
 - Left: redeem (A2), Home and the tabs (A3). Known limits in the pull request: no barista names, no walk time or Route on the real card, no "places ahead" on the punch landing. Owner checks it on two phones.
 - Stopped at: pull request open, preview update published, waiting for the owner.
+
+## 22 Dec 2026, helper (B1: server for communities, one event, Going and Cancel)
+
+- Done: migration `20261222120000_communities_events.sql` (five tables, their row rules, counts, `rsvp_going` and `rsvp_cancel`; one show-name answer per person on `users`, and the names of people who show theirs through `event_shown_going` and `community_shown_members`), pgTAP tests 11 and 12, one invented community with an event in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Left: the migration is not on caffe-dev. B2 adds attendance at the scan and B3 connects the screens; the choices for the PM are in the pull request.
+- Stopped at: branch `b1-communities-server`, pull request open.
+
+## 22 Dec 2026, PM 8 (handover to PM 9)
+
+- Done: first usable version planned as jobs A1 to B6 in real days (D100, D101); A1 built ([PR #93](https://github.com/MZYXPLX/caffe/pull/93), open); the emulator tap-through set up and merged ([PR #97](https://github.com/MZYXPLX/caffe/pull/97), D102); the PM now merges on green checks and a passing tap-through (D103); the three-day rule (D104). Earlier in the session: PRs #70 and #86 merged on the owner's word, cyan back in the records (#88), the build order J1 to J9 (D99, paused by D100).
+- Left: A1's `05-redeem` flow still fails on the branch, so A1 is not merged; B1 not started; A2 to A6 and B2 to B6; the keyboard bug on sign-in at 360 dp.
+- Stopped at: `docs/STATUS.md`, "Current task", holds the handover note. A fresh PM starts from the repo.
+
 ## 22 Dec 2026, helper (emulator and scripted tap-through, D102)
 
 - Done: `node e2e/run.mjs` boots a headless Android 14 emulator, puts this checkout's JavaScript into the 17 Dec preview APK, and runs six Maestro flows offline on the invented world. All six passed in two full runs from cold (490 s; 534 s with `--watch`). Java, Android tools, Maestro and scrcpy are in `C:\\Android` (about 12 GB); no new build. How it works and how to remove it: `e2e/README.md`.

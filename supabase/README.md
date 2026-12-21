@@ -7,7 +7,7 @@ Database schema, row-level security, seed and tests for Commotion. Hosted dev pr
 | Path | What it is |
 |---|---|
 | `migrations/` | Schema changes, applied in order. Never edit one that has been pushed; add a new one. |
-| `seed.sql` | Invented brands and cafés for local work. Applied by `supabase db reset`, not pushed to hosted projects. |
+| `seed.sql` | Invented brands, cafés and one community with an event, for local work. Applied by `supabase db reset`, not pushed to hosted projects. |
 | `tests/` | pgTAP tests, run with `supabase test db`. |
 | `config.toml` | Local stack settings. |
 
@@ -352,3 +352,62 @@ After merge:
 2. **Deploy the function:** `npx supabase functions deploy staff-add-customer --no-verify-jwt` (the counter phone has no user session; the shift token authorises it). Redeploy `send-sms` too, since its code now imports `_shared/messaging.ts`: `npx supabase functions deploy send-sms --no-verify-jwt`. Its behaviour is unchanged.
 3. **Set the invite link:** `npx supabase secrets set INVITE_LINK_URL=https://...` (the store listing or a landing page until deep links in M9). The WhatsApp secrets set for `send-sms` are reused. Until the template is approved, invites fail and `invite_sent` is false; customers are still added.
 4. **Template:** submit `caffe_card_invite` as above.
+
+## Communities and events (B1)
+
+Tables: `communities`, `community_roles`, `community_members`, `events`, `event_rsvps`. Nobody signed out reads any of them.
+
+| Table | Who reads | Who writes |
+|---|---|---|
+| `communities`, `community_roles` | anyone signed in | admins |
+| `community_members` | your own row | you, for yourself: join (insert) and leave (delete). An organiser or co-host cannot leave: the delete changes no row. |
+| `events` | anyone signed in, once confirmed (also cancelled and done) | admins |
+| `event_rsvps` | your own row | nobody directly, only the two functions below |
+
+A community has at most three rows in `community_roles`. Counts are computed fields, selected beside the row: `communities?select=*,member_count` and `events?select=*,going_count,places_left`.
+
+**Showing your name** is one answer per person, on their own `users` row, and counts for every community and event.
+
+| State | `show_name_asked` | `show_name` |
+|---|---|---|
+| Not asked yet, counts as hidden | false | false |
+| Hidden | true | false |
+| Shown | true | true |
+
+To answer, update both columns. Changing `show_name` alone also counts as an answer; saving the value it already has does not. Once asked, a person stays asked.
+
+`event_shown_going(event_id)` and `community_shown_members(community_id)` return `user_id` and `name` for the people who show their name, in the order they joined. Everyone else is only in the counts.
+
+`rsvp_going(event_id)` and `rsvp_cancel(event_id)` lock the event, then return `{"status": "going" | "cancelled", "going": n, "places_left": n}`. Calling either twice gives the same result.
+
+| Error | Meaning |
+|---|---|
+| `42501` | Not signed in |
+| `P0002` | No such event |
+| `CF011` | Going only: the event is not confirmed |
+| `CF012` | The event has started |
+| `CF013` | Going only: the event is full |
+| `CF014` | Cancel only: this person never said Going |
+
+### Adding a community and an event by hand
+
+Until the admin site has pages for it, use the SQL Editor (it runs as `postgres`). Organisers need an account first. A role does not make someone a member, so add both.
+
+```
+with c as (
+  insert into public.communities (name, slug, kind, tag, area, often, about)
+  values ('Name', 'name-in-the-link', 'Book circle', 'Books', 'Gulberg III', 'Every Thursday', 'About text')
+  returning id
+), u as (
+  select id from public.users where phone = '+923000000001'
+), r as (
+  insert into public.community_roles (community_id, user_id, role, display_name)
+  select c.id, u.id, 'organiser', 'Name on the page' from c, u
+)
+insert into public.community_members (community_id, user_id) select c.id, u.id from c, u;
+
+insert into public.events (community_id, cafe_id, title, description, starts_at, ends_at, capacity, status)
+values ('<community id>', '<cafe id>', 'Title', 'What happens', '2027-01-07 19:00+05', '2027-01-07 21:00+05', 12, 'confirmed');
+```
+
+`tag` is one of Books, Running, Games, Writing, Poetry. `status` is `requested` unless you say `confirmed`.
