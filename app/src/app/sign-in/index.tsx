@@ -10,6 +10,7 @@ import { LegalLine } from '../../components/LegalLine';
 import { ResendWait } from '../../components/ResendWait';
 import { Body, Button, Heading, PhoneField, Text } from '../../components/ui';
 import { useCounterInvite } from '../../data';
+import { useFirstVersion } from '../../lib/firstVersion';
 import { counterCopy, plainCopy, whyOf } from '../../lib/signIn';
 import { useSendCode } from '../../lib/useSendCode';
 import { space, tapTarget } from '../../theme';
@@ -23,6 +24,7 @@ export default function SignInPhoneScreen() {
   }>();
   const invited = useCounterInvite(invite);
   const cafeName = invited.status === 'ready' ? invited.data?.card.cafe.name : undefined;
+  const firstVersion = useFirstVersion();
   const plain = plainCopy(whyOf(why, next));
   const { value, change, error, sending, waiting, left, submit, tooSoon } = useSendCode({
     invite,
@@ -64,7 +66,8 @@ export default function SignInPhoneScreen() {
           returnKeyType="send"
           onSubmitEditing={submit}
         />
-        <LostNumber onPress={() => router.push('/profile/help' as Href)} />
+        {/* Help is not built yet, so the first version leaves it out. */}
+        {firstVersion ? null : <LostNumber onPress={() => router.push('/profile/help' as Href)} />}
       </View>
     </FormScreen>
   );

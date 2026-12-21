@@ -1,5 +1,6 @@
-// The top of Home: the way to Profile and notifications, then the greeting.
-import { Bell, User } from 'lucide-react-native';
+// The top of Home: the way to Profile, the wallet (the ticket, first version) and notifications, then
+// the greeting.
+import { Bell, Ticket, User } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Home } from '../../data';
@@ -12,12 +13,19 @@ export function HomeHeader({
   now,
   onProfile,
   onNotifications,
+  onWallet,
+  rewardReady = false,
 }: {
   /** Null where there is no data: the greeting then has no name. */
   customer: Home['customer'] | null;
   now: Date;
   onProfile: () => void;
-  onNotifications: () => void;
+  /** Left out: no bell. */
+  onNotifications?: () => void;
+  /** The ticket (3.13), to all punch cards. Left out: no ticket. */
+  onWallet?: () => void;
+  /** The pink dot on the ticket. */
+  rewardReady?: boolean;
 }) {
   const fresh = customer?.newNotifications ?? 0;
   return (
@@ -41,22 +49,40 @@ export function HomeHeader({
             )}
           </View>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={fresh ? `Notifications, ${fresh} new` : 'Notifications'}
-          onPress={onNotifications}
-          style={styles.bell}
-        >
-          <Icon icon={Bell} />
-          {fresh ? <View style={styles.dot} testID="bell-dot" /> : null}
-        </Pressable>
+        <View style={styles.actions}>
+          {onWallet ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={rewardReady ? 'Wallet, reward ready' : 'Wallet'}
+              onPress={onWallet}
+              style={styles.bell}
+              testID="home-ticket"
+            >
+              <Icon icon={Ticket} />
+              {rewardReady ? (
+                <View style={[styles.dot, styles.rewardDot]} testID="ticket-dot" />
+              ) : null}
+            </Pressable>
+          ) : null}
+          {onNotifications ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={fresh ? `Notifications, ${fresh} new` : 'Notifications'}
+              onPress={onNotifications}
+              style={styles.bell}
+            >
+              <Icon icon={Bell} />
+              {fresh ? <View style={styles.dot} testID="bell-dot" /> : null}
+            </Pressable>
+          ) : null}
+        </View>
       </View>
       <View style={styles.greeting}>
         <Heading>
           {customer?.firstName ? `${greeting(now)}, ${customer.firstName}.` : `${greeting(now)}.`}
         </Heading>
         <Text variant="small" color="textMuted">
-          {customer ? `${customer.area} · ${longDay(now)}` : longDay(now)}
+          {customer?.area ? `${customer.area} · ${longDay(now)}` : longDay(now)}
         </Text>
       </View>
     </View>
@@ -87,6 +113,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  actions: {
+    flexDirection: 'row',
+  },
   bell: {
     width: tapTarget.regular,
     height: tapTarget.regular,
@@ -103,6 +132,9 @@ const styles = StyleSheet.create({
     borderWidth: borderWidth.strong,
     borderColor: colors.bg,
     backgroundColor: colors.text,
+  },
+  rewardDot: {
+    backgroundColor: colors.pink,
   },
   greeting: {
     gap: 6,

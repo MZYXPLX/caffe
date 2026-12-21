@@ -3,6 +3,7 @@
 // src/data hands this out only outside production.
 import { AppState } from 'react-native';
 
+import { cardCheckInAt } from '../../lib/cafe';
 import { phonePosition, positionIfAllowed, turnOnLocation } from '../location';
 import type { DataSource, Topic } from '../source';
 import type { Place } from '../types';
@@ -36,6 +37,7 @@ import { passPayload } from './rules/loyalty';
 import { currentWorld, loadWorld, updateWorld, watchWorld } from './store';
 import { WINDOW_MS } from './time';
 import type { PartName, World } from './types';
+import { cafeById } from './read/view';
 
 /** The parts of the world each topic reads. */
 const PARTS: Record<Topic, PartName[]> = {
@@ -102,6 +104,12 @@ export const simSource: DataSource = withSavedLooks({
   rankedCafes: async (scope) => rankedOf(await viewNow(), scope),
   searchCafes: async (query) => searchOf(await viewNow(), query),
   cafePage: async (id) => cafePageOf(await viewNow(), id),
+  async cardCheckIn(cafeId) {
+    const view = await viewNow();
+    const cafes = walletCardAt(view, cafeId)?.brand.cafes ?? [];
+    const placed = cafes.map((cafe) => ({ cafe, place: cafeById(cafe.id) ?? null }));
+    return cardCheckInAt(placed, view.position)?.cafe ?? null;
+  },
   checkInPass: async (cafeId) => checkInPassOf(await viewNow(), cafeId, passCodeFor),
 
   watchCheckIns(cafeId, onScan) {

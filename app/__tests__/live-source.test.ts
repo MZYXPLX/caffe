@@ -2,6 +2,7 @@
 // jest.mock calls below run before these imports.
 import { dataSource } from '../src/data/active';
 import { liveSource } from '../src/data/live/source';
+import { phonePosition, positionIfAllowed } from '../src/data/location';
 import * as realData from '../src/data/realData';
 import { simSource } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -62,6 +63,10 @@ function mockClient() {
   };
 }
 
+jest.mock('../src/data/location', () => ({
+  phonePosition: jest.fn(async () => null),
+  positionIfAllowed: jest.fn(async () => null),
+}));
 jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockClient() }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
 
@@ -98,6 +103,49 @@ beforeEach(async () => {
 
 afterEach(() => {
   jest.useRealTimers();
+});
+
+describe('Home', () => {
+  const place = { lat: 31.51, lon: 74.35 };
+  beforeEach(() => {
+    tables.cafes = tables.cafes!.map((row) => ({
+      ...row,
+      status: 'live',
+      location: { type: 'Point', coordinates: [place.lon, place.lat] },
+    }));
+  });
+
+  it('reads the person, their card and the café they are at; it asks for location once', async () => {
+    jest.mocked(phonePosition).mockResolvedValueOnce(place);
+    expect(await liveSource.home()).toMatchObject({
+      customer: { firstName: 'Ayesha', initials: 'A' },
+      nearby: { cafe: { id: CAFE }, distanceMetres: 0, card: { punches: 1 } },
+      cards: [{ cafe: { id: CAFE }, punches: 1, slots: 6 }],
+      firstReward: { cafeName: 'Grove Coffee', punchesAway: 5 },
+      nextEvent: null,
+      challenge: null,
+      season: null,
+    });
+    expect(await liveSource.home()).toMatchObject({ nearby: null, cards: [{ punches: 1 }] });
+    expect(phonePosition).toHaveBeenCalledTimes(1);
+    expect(positionIfAllowed).toHaveBeenCalledTimes(1);
+    expect(await liveSource.cardCheckIn(CAFE)).toMatchObject({ id: CAFE });
+  });
+
+  it('does not wait long for the position, and reads again when it comes', async () => {
+    let answer: (at: typeof place) => void = () => {};
+    jest
+      .mocked(positionIfAllowed)
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const onChange = jest.fn();
+    const stop = liveSource.watch(['cards'], onChange);
+    expect(await liveSource.home()).toMatchObject({ nearby: null });
+    answer(place);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(await liveSource.home()).toMatchObject({ nearby: { cafe: { id: CAFE } } });
+    stop();
+  });
 });
 
 it('gives the real pass from this phone secret', async () => {
