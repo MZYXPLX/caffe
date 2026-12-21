@@ -2,6 +2,7 @@
 import {
   CircleAlert,
   Clock,
+  CalendarX2,
   CheckCheck,
   LogOut,
   QrCode,
@@ -45,6 +46,7 @@ const ICONS: Record<ProblemKind, LucideIcon> = {
   used: CheckCheck,
   undone: Undo2,
   staff: UserX,
+  event: CalendarX2,
   offline: WifiOff,
   other: CircleAlert,
 };

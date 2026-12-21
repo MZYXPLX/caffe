@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (B2: attendance at the counter, app, part one)
+
+- Done: the counter phone reads the events on now from `staff_scan` and shows them on the event scan screen (17.2 to 17.4). A check-in goes through the four-argument `staff_record_visit`, any other visit through the three-argument one. The done screen, undo and each refusal say what happened to the check-in. New: a choice when two events are on at once, which no board draws.
+- Left: the emulator flow and the pull request (part two). `staff_scan` does not send head counts, places left, the perk, approval only events, or whether this person will get event XP, so the screen leaves those out.
+- Stopped at: branch `b2-counter-events`, pushed, no pull request.
+
 ## 22 Dec 2026, helper (B2: attendance at the scan, server)
 
 - Done: migration `20261222180000_event_attendance.sql` (the `event_attendance` table, events in `staff_scan`, a second form of `staff_record_visit` with an event, undo taking attendance back), pgTAP test 13, the README section and the generated types. Docker was not running, so the tests ran in CI only.

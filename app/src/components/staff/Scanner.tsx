@@ -30,7 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAppEnv } from '../../lib/appEnv';
 import { COUNTER_PATH } from '../../lib/counterMode';
-import type { LastVisit } from '../../lib/staffCopy';
+import { checkInOnly, type LastVisit } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { InitialsCircle } from '../counter/InitialsCircle';
 import { IconTile } from '../counter/CounterPage';
@@ -149,7 +149,13 @@ export function Scanner({
             label="Add a new customer"
             onPress={onAddCustomer}
           />
-          {minutesLeft > 0 ? <UndoLink minutesLeft={minutesLeft} onPress={onOpenUndo} /> : null}
+          {minutesLeft > 0 ? (
+            <UndoLink
+              what={lastVisit && checkInOnly(lastVisit) ? 'check-in' : 'punch'}
+              minutesLeft={minutesLeft}
+              onPress={onOpenUndo}
+            />
+          ) : null}
           <Button
             testID="counter-end-shift"
             variant="secondary"
@@ -374,13 +380,21 @@ function Corners() {
   );
 }
 
-function UndoLink({ minutesLeft, onPress }: { minutesLeft: number; onPress: () => void }) {
+function UndoLink({
+  what,
+  minutesLeft,
+  onPress,
+}: {
+  what: 'punch' | 'check-in';
+  minutesLeft: number;
+  onPress: () => void;
+}) {
   const { focused, focusHandlers } = useFocusRing();
   return (
     <Pressable
       testID="scanner-undo"
       accessibilityRole="button"
-      accessibilityLabel={`Undo last punch, ${minutesLeft} min left`}
+      accessibilityLabel={`Undo last ${what}, ${minutesLeft} min left`}
       onPress={onPress}
       {...focusHandlers}
       style={({ pressed }) => [
@@ -391,7 +405,8 @@ function UndoLink({ minutesLeft, onPress }: { minutesLeft: number; onPress: () =
     >
       <Icon icon={Undo2} size="inline" />
       <Text weight="semibold" tabular style={styles.undoText}>
-        Undo last punch <Text color="textMuted">{`· ${minutesLeft} min left`}</Text>
+        {`Undo last ${what} `}
+        <Text color="textMuted">{`· ${minutesLeft} min left`}</Text>
       </Text>
     </Pressable>
   );
