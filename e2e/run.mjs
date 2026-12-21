@@ -19,6 +19,7 @@ const ADB = path.join(SDK, 'platform-tools', 'adb.exe');
 const EMULATOR = path.join(SDK, 'emulator', 'emulator.exe');
 const BUILD_TOOLS = path.join(SDK, 'build-tools', '35.0.0');
 const MAESTRO = path.join(HOME, 'maestro', 'bin', 'maestro.bat');
+const SCRCPY = path.join(HOME, 'scrcpy', 'scrcpy.exe');
 const KEYSTORE = path.join(HOME, 'e2e.keystore');
 const PRELUDE = path.join(E2E, 'device', 'prelude.js');
 
@@ -202,6 +203,26 @@ async function boot() {
   fail(`The emulator did not boot. See ${path.join(OUT, 'emulator.log')}.`);
 }
 
+/** --watch: a window that mirrors the emulator and cannot control it. Nothing if it cannot. */
+function watch() {
+  try {
+    if (!fs.existsSync(SCRCPY) || !running()) return;
+    const open = run('powershell.exe', [
+      '-NoProfile',
+      '-Command',
+      "Get-CimInstance Win32_Process -Filter \"name='scrcpy.exe'\" | ForEach-Object CommandLine",
+    ]);
+    if (open.includes(SERIAL)) return;
+    spawn(SCRCPY, ['-s', SERIAL, '--no-control'], {
+      env: { ...env, ADB },
+      detached: true,
+      stdio: 'ignore',
+    }).unref();
+  } catch {
+    // Watching is a convenience: the run goes on without it.
+  }
+}
+
 /** Puts the APK on the emulator unless it is there already, and saves the snapshot. */
 async function install(apk, key) {
   const marker = '/data/local/tmp/e2e-app';
@@ -285,9 +306,9 @@ async function runFlow(file) {
   fs.rmSync(scratch, { recursive: true, force: true });
   // The first step Maestro did not complete.
   const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const begin = lines.findIndex((line) => line.startsWith("> Flow"));
-  const stopped = lines.slice(begin + 1).find((line) => !/(COMPLETED|SKIPPED|WARNED)$/.test(line));
-  const step = (stopped ?? lines.at(-1) ?? "").slice(0, 160);
+  // A step that failed says FAILED; a script that threw says Exception on its own line.
+  const at = lines.findIndex((line) => /FAILED$|Exception:/.test(line));
+  const step = (at >= 0 ? lines.slice(at, at + 2).join(" ") : (lines.at(-1) ?? "")).slice(0, 200);
   return { name, seconds, passed: false, step };
 }
 
@@ -315,9 +336,16 @@ async function main() {
   if (startedHere) await boot();
   let failed = 0;
   try {
+    if (args.includes('--watch')) watch();
     await install(apk, version.key);
     for (const flow of flows) {
-      const result = await runFlow(flow);
+      let result = await runFlow(flow);
+      // Maestro now and then loses the device between flows. That alone is tried once more.
+      if (!result.passed && /is not connected/.test(result.step)) {
+        console.log(`      ${result.name}: the device was lost, trying once more.`);
+        run(ADB, ['wait-for-device'], { timeout: 60_000 });
+        result = await runFlow(flow);
+      }
       if (!result.passed) failed += 1;
       console.log(
         `${result.passed ? 'PASS' : 'FAIL'}  ${result.name}  ${result.seconds} s` +

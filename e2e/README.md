@@ -1,0 +1,96 @@
+# The tap-through (D102)
+
+Six flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
+
+## Run it
+
+From the repo root, with `npm ci` already done in `app/`:
+
+```sh
+node e2e/run.mjs              # all flows
+node e2e/run.mjs 04 redeem    # the flows whose file names contain these
+node e2e/run.mjs --keep       # leave the emulator running afterwards
+node e2e/run.mjs --watch      # also open a view-only window on the emulator (scrcpy)
+```
+
+It prints which commit it is testing, one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 9 minutes, so run it in the background.
+
+## What the app under test is
+
+The **preview build's APK with this checkout's JavaScript put inside it**, on an emulator with **no network** (airplane mode). So:
+
+- **To test a branch that is not merged:** check it out, `npm ci` in `app/`, run. Nothing is published, and the owner's phone is not touched.
+- Uncommitted changes in `app/` are included, and the first line says so.
+- It never takes a preview update and never reaches a server: the Supabase address in the test bundle is one that nothing answers. The app runs on the invented world with simulated services.
+- Every flow starts by clearing the app's data, so it begins from the same world (Ayesha signed in, at Grove Coffee, 5 pm) and depends on no other flow.
+- A new picture or font file added by a branch is **not** put in the APK: it needs a new build before the flows can show it.
+
+## When a new build is needed
+
+The run compares the native fingerprint of the checkout with the APK's and stops if they differ (`docs/PREVIEWS.md`, "When a new build is needed"). After a new preview build, change `BUILD_ID` and `BASE_APK` at the top of `run.mjs` and download the APK:
+
+```sh
+cd app
+npx -y eas-cli build:view <build id> --json   # artifacts.buildUrl is the APK
+curl -L -o C:/Android/apk/commotion-preview-<first 8 of the id>.apk "<buildUrl>"
+```
+
+## Reading a failure
+
+`e2e/.out/fail/<flow>/` (ignored by git) holds, for a failed flow only:
+
+| File | What it is |
+|---|---|
+| `maestro.txt` | Every step. Look for `FAILED` or `Exception`. |
+| `screen.txt` | The text and `testID`s on screen at the end. Read this before the picture. |
+| `screen.png` | The picture. |
+| `logcat.txt` | JavaScript errors and native crashes. |
+
+`e2e/.out/emulator.log` is the emulator's own. If the app is wrong, leave the flow failing and report the bug: do not weaken the check.
+
+## Adding or changing a flow
+
+A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) and `counter-shift.yaml` (counter phone, name and PIN). Each job keeps its own flow current.
+
+- Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
+- Wait for something (`extendedWaitUntil`), never for a number of seconds.
+- Check what matters (the right card, the punch count before and after), not only that a tap worked.
+- On this small phone the keyboard covers a form's bottom button: `hideKeyboard` before tapping it. Buttons below the fold need `scrollUntilVisible`.
+- The simulated barista scans and redeems 2.5 seconds after a code shows. To check the code itself, turn that off on the preview page first (see `03-check-in.yaml` and `05-redeem.yaml`).
+- To write a flow, keep the emulator up (`--keep`) and use `C:\Android\maestro\bin\maestro.bat --device emulator-5580 hierarchy --compact`.
+
+## Two things the emulator needs
+
+The preview build holds `arm64-v8a` libraries only (`app/eas.json`), and a PC runs x86_64. Android 14's emulator image translates them, with two gaps that `run.mjs` covers:
+
+1. The app looks for its libraries unpacked, so `device/libs.sh` unpacks them after each install.
+2. The translation gets `Math.random` wrong inside the JavaScript engine (it returns numbers like 9.3e24, which made a sign-in code unreadable), so `device/prelude.js` replaces it in the test bundle. Phones are not affected.
+
+Android 11's image does not work: it crashes on an instruction it cannot translate. Treat a failure that looks like impossible arithmetic as a possible third gap, and check it on a phone before calling it a bug.
+
+## What is installed, and how to remove it
+
+Everything is in `C:\Android` (set `E2E_ANDROID` to use another folder), about 10 GB:
+
+| Folder | What | From |
+|---|---|---|
+| `jdk-17` | Temurin JDK 17 | adoptium |
+| `Sdk` | Command-line tools, platform-tools, emulator, build-tools 35.0.0, Android 14 `google_apis` x86_64 image | Google |
+| `maestro` | Maestro CLI 2.14.0 | its GitHub releases |
+| `avd` | The virtual phone `commotion` (Small Phone, 360 dp wide, 2 GB of memory) | made here |
+| `apk` | The preview build's APK | EAS |
+| `scrcpy` | scrcpy 5.1, only for `--watch` | Genymobile's GitHub release |
+| `e2e.keystore` | A throwaway key that signs the test APK | made here |
+
+To remove it all, delete `C:\Android`; delete `%USERPROFILE%\.maestro` and `%USERPROFILE%\.android` for their caches (keep `.android` if another Android tool uses it). Nothing was added to `PATH`, the registry or Windows features.
+
+## Set it up again
+
+1. Download the JDK 17 zip (Adoptium), Google's "command line tools only" zip for Windows and `maestro.zip`, check their checksums, and unpack them to `C:\Android\jdk-17`, `C:\Android\Sdk\cmdline-tools\latest` and `C:\Android\maestro`.
+2. Put these four lines in a file and install them with `sdkmanager.bat --sdk_root=C:\Android\Sdk --package_file=<file>` (given on the command line, the `;` is lost): `platform-tools`, `emulator`, `build-tools;35.0.0`, `system-images;android-34;google_apis;x86_64`.
+3. With `ANDROID_AVD_HOME=C:\Android\avd`, from a `.cmd` file: `avdmanager.bat create avd -n commotion -k "system-images;android-34;google_apis;x86_64" -d small_phone`.
+4. In `C:\Android\avd\commotion.avd\config.ini`: `hw.ramSize=2048`, `vm.heapSize=256M`, `disk.dataPartition.size=3G`, `hw.audioInput=no`, `hw.audioOutput=no`, `hw.camera.back=none`, `hw.sdCard=no`, `hw.keyboard=yes`.
+5. `emulator -accel-check` must say WHPX is usable. If not, the Windows Hypervisor Platform feature is off: that needs the owner and a restart.
+6. Download the APK (above). The first run boots cold and saves a snapshot named `e2e`; later runs start from it.
+
+The emulator takes about 3.7 GB of the laptop's memory while it runs.

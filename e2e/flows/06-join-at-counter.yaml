@@ -1,0 +1,60 @@
+# A barista adds a number; the customer signs in with it and finds the card with its first punch.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/counter-shift.yaml
+- tapOn: {id: scanner-add}
+- extendedWaitUntil:
+    visible: {id: add-customer}
+    timeout: 15000
+- tapOn: {id: add-phone}
+- inputText: '3000000098'
+- hideKeyboard
+- assertVisible: 'Their card starts with 1 punch.'
+- scrollUntilVisible:
+    element: {id: add-send}
+- tapOn: {id: add-send}
+- extendedWaitUntil:
+    visible: {id: add-result}
+    timeout: 15000
+- tapOn: {id: preview-bar-open}
+- scrollUntilVisible:
+    element: 'Signed out'
+    direction: UP
+- tapOn: 'Signed out'
+- back
+- extendedWaitUntil:
+    visible: {id: home-signed-out}
+    timeout: 15000
+- tapOn: {id: home-sign-in}
+- tapOn: {id: phone-input}
+- inputText: '3000000098'
+- hideKeyboard
+- tapOn: {id: send-code}
+- extendedWaitUntil:
+    visible: '[0-9]{6} is your verification code.*'
+    timeout: 15000
+- copyTextFrom:
+    text: '[0-9]{6} is your verification code.*'
+- evalScript: ${output.code = maestro.copiedText.slice(0, 6)}
+- tapOn: {id: code-input}
+- inputText: ${output.code}
+- extendedWaitUntil:
+    visible: {id: sign-in-name}
+    timeout: 15000
+- tapOn: {id: name-input}
+- inputText: 'Sana'
+- hideKeyboard
+- tapOn: {id: name-continue}
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
+- tapOn: 'Wallet'
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- tapOn: '.*Grove Coffee.*'
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- assertVisible: 'Punch card, 1 of 6'
