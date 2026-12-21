@@ -161,3 +161,23 @@ Viewing (7.12 to 7.21, 7.29 to 7.32), then your own page (7.22 to 7.28). Reached
 
 ### J6 and J7 Hangouts (`j6-hangouts`, `j7-hangouts-chat`)
 Rules in `CLAUDE.md` under "Hangouts". The exact place never reaches a person the starter has not accepted, also in the simulated world. People open the person page from J5. The store-rule questions under M11b in `MILESTONES.md` are answered by the owner before J6, because block and the terms step add screens.
+
+## First usable version (D100, D101)
+
+The build order above (D99) is paused. These jobs connect what is already built to the server, for a version real cafés and organisers can use. Order, days and exit checks are in `MILESTONES.md`. "For every job" above still holds. The app only: nothing here sets up Meta, Google Play or a domain (`ACCOUNTS.md`, section 5).
+
+| Job | Branch | Model to start on |
+|---|---|---|
+| A1 The customer's real code, wallet and card | `a1-live-card` | Opus |
+| A2 Redeem by scanning | `a2-redeem-scan` | Sonnet |
+| A3 The first-version shell | `a3-first-shell` | Opus |
+| A4 Joining at the counter with a real number | `a4-real-join` | Sonnet |
+| A5 Production set-up | `a5-production` | Opus |
+| B1 Server for communities and one event | `b1-communities-server` | Opus |
+| B2 Attendance at the scan | `b2-attendance` | Opus |
+| B3 Community and event pages on real data | `b3-communities-live` | Opus |
+| B4 A plain share link | `b4-share-link` | Sonnet |
+| B5 Communities and events by hand | `b5-by-hand` | Sonnet |
+
+### A1 The customer's real code, wallet and card (`a1-live-card`)
+The app's first real data source, in `app/src/data/live/`, beside the simulated one. It answers `checkInPass`, `watchCheckIns`, `wallet`, `walletCard`, `watch` and `now` of `DataSource` (`app/src/data/source.ts`) from the server; everything else stays as `emptySource` until its own job. The code comes from the device secret (`app/src/lib/device.ts`), in the payload `caffe1:<device_id>:<code>`, and must equal the server's `private.totp_code`. The wallet and card read the person's own `cards`, `rewards`, `visits` and `punch_ledger` with `brands` and `cafes`, under the row rules already in place: no new server code is expected, and no rule is loosened. While the code is on screen the app asks the server every 2 seconds for a new visit of its own, so the punch lands. A production build always reads the real source. Dev and staging builds keep the simulated world, with a "Real data" choice on the preview screen (`app/src/app/preview.tsx`) that is remembered. Not in A1: redeem (A2), Home and the tabs (A3). Nothing in a screen's look changes.

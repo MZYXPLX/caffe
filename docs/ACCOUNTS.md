@@ -157,6 +157,29 @@ Send this list ticked. Put secrets in the password manager, never in chat.
 | Apple: enrolment approved | |
 | Apple: developer invited to App Store Connect | |
 
+## 5. What the app needs from this side, and by when (D101)
+
+Since 21 Dec 2026 the owner and the brain session do everything outside the app, and the PM builds the app only. This is the PM's one list. The dates assume each phone check comes back the same day; the job names are in `MILESTONES.md`, "First usable version". Secrets go into Supabase secrets or the password manager, never into chat or this repo.
+
+| # | What the app needs | Where it goes | Needed for | About when |
+|---|---|---|---|---|
+| 1 | Two phones for the checks: one as the counter phone of a test café, one as the customer with a test number | The owner's hands | A1 onward | Now |
+| 2 | Template `caffe_sign_in_code` approved. If Meta approved another name or language, the exact name and language code | Tell the PM | A4 | 24 Dec 2026 |
+| 3 | Template `caffe_card_invite` approved, the same way | Tell the PM | A4 | 24 Dec 2026 |
+| 4 | The permanent access token and the phone number ID | Supabase secrets `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`, on `caffe-dev` first and on the production project at A5 | A4, A5 | 24 Dec 2026 |
+| 5 | Only if Meta has not approved by 28 Dec 2026: the SMS provider's name, its API page, and its key in Supabase secrets | Tell the PM; key in Supabase secrets | A fallback job, half a day | 28 Dec 2026 |
+| 6 | The domain, and a way to publish on it: one small page for links, and the file `/.well-known/assetlinks.json` that lets a link open the app | Tell the PM who publishes the files it hands over, or give access to the host | A4 (invite link), B4 (share link) | 24 Dec 2026 |
+| 7 | The production app id (D42). It is permanent once uploaded to Google Play | Tell the PM | A5 | 28 Dec 2026 |
+| 8 | Google Play: the app created in the Play Console with that id, a closed test track, and 12 or more testers who stay in for 14 days | Play Console | A5, A6 | 28 Dec 2026 |
+| 9 | How the build reaches Google Play: the owner uploads the file the PM hands over, or a Play service account key is added in EAS | Tell the PM | A5 | 28 Dec 2026 |
+| 10 | The addresses of the privacy policy and terms pages | Tell the PM; the Play listing needs them too | A5 | 28 Dec 2026 |
+| 11 | The owner's word for a new build and for a production Supabase project. The PM gives the cost first | Tell the PM | A5 | 28 Dec 2026 |
+| 12 | Each signed café's details: name, area, location, hours, card slots (6 to 12), reward text, staff names | Typed into the admin, never into the repo | A6 | 29 Dec 2026 |
+| 13 | A WhatsApp number for help. The Help button stays hidden until there is one | Tell the PM | The closed test | 29 Dec 2026 |
+| 14 | Two communities: name, about text, mark, the organisers' numbers; and each one's first event: host café, day, time, capacity | Entered by hand by the team, never into the repo | B5 | 4 Jan 2027 |
+
+Nothing is needed from Apple for the first version: it is Android first.
+
 ## Costs and timing at a glance
 
 | Account | Cost | Usual wait |
