@@ -7,6 +7,19 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: migration `20261222150000_sample_data.sql` with `private.sample_load` and `private.sample_unload` (cafés, 150 people and the owners, two months of visits with punches, rewards and XP, communities with events), refused unless a database is marked by hand; `supabase/sample/make-call.mjs`; pgTAP test 20; the README section "Sample data". No real name is in the repo.
 - Left: the PM marks caffe-dev and runs the call. Attendance, reviews, challenges and announcements each add a section when their tables exist.
 - Stopped at: branch `c1-sample-data`, pull request open.
+## 22 Dec 2026, PM 9: three helpers, Parts A and B, and the full app on the server (D105)
+
+- **Did:** started as PM 9 from PM 8's handover. Ran up to three helpers at once (D104). Merged B1 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)) and B2's server half ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)) on the owner's word. A1's tap-through passed six of six. Built and pushed, not merged: A2 and A3 part one, B3 part one, the counter screen for events, the sample data loader ([PR #107](https://github.com/MZYXPLX/caffe/pull/107)) and C2's server half ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)). Recorded D105 and Part C.
+- **Tokens, helpers only, as each reported:** B1 136,000; B2 server 138,000; A1 fix 58,000; A2 part one 65,000; A3 part one 190,000; B3 part one 191,000; counter screen 132,000; sample list 160,000; loader 160,000; C2 server not measured. About 1.2 million in all, plus the PM's own steps, not measured.
+- **Mistake:** the first sample list was lost when its helper's worktree was cleaned up; it was gathered again.
+- **Left:** everything in the handover note in `STATUS.md`. Nothing is on `caffe-dev`; no preview update was published.
+- **Stopped at:** waiting for the owner's word on A1's merge, the load into `caffe-dev` and C2's server merge; A2 part two was with its helper.
+
+## 22 Dec 2026, helper (B2: attendance at the scan, server)
+
+- Done: migration `20261222180000_event_attendance.sql` (the `event_attendance` table, events in `staff_scan`, a second form of `staff_record_visit` with an event, undo taking attendance back), pgTAP test 13, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Left: the migration is not on caffe-dev, and the counter screen is not connected. The choices for the PM are in the pull request.
+- Stopped at: branch `b2-attendance`, on top of B1, pull request open.
 
 ## 22 Dec 2026, helper (B1: server for communities, one event, Going and Cancel)
 

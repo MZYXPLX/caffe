@@ -222,11 +222,11 @@ caffe1:<device_id>:<code>
 
 | Table | Holds | Clients read |
 |---|---|---|
-| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (for M9). `method` is `pass` (a scan: code window required) or `phone` (added by number: no code window, no device). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
+| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (the event it marked attendance at, B2). `method` is `pass` (a scan: code window required) or `phone` (added by number: no code window, no device). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
 | `punch_ledger` | Append-only, in the order written (`id`). `+drinks` (`visit`) per visit, `-slots` (`card_full`) for each card that filled, with its reward, and for an undone visit an `undo` row reversing each of its rows (`reverses`, once each). | own; admins |
 | `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. | own; admins |
 | `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Redeemed: `redeemed_at`, `redeemed_cafe_id`, `redeemed_staff_id`. Voided by an undo: `voided_at`. Ready while not redeemed, not voided and not expired. | own; admins |
-| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `undo` keyed by the id of the row it reverses. | own; admins |
+| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `event` by event, person and how often that award was undone, `undo` keyed by the id of the row it reverses. | own; admins |
 | `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
 | `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there. | anyone |
 | `flags` | For the Commotion team: `large_order` (more than 10 drinks). | admins |
@@ -244,12 +244,12 @@ All four are called by the counter phone as `anon` with the shift token from `co
 
 | status | Also returns |
 |---|---|
-| `ok` | `customer.display_name` (or "Commotion member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet) |
+| `ok` | `customer.display_name` (or "Commotion member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet), `events` (see Attendance below) |
 | `invalid_pass` | `reason`: `format` (not a Commotion pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
 | `code_used` | This code was already recorded at another café. |
 | `undone` | This code was a visit here that was undone: ask for the next code. |
 
-`staff_record_visit(shift_token, payload, drinks)` records one visit in one transaction.
+`staff_record_visit(shift_token, payload, drinks)` records one visit in one transaction. A second form takes an event as well: see Attendance below.
 
 | status | Meaning |
 |---|---|
@@ -291,7 +291,7 @@ Rules they apply:
 
 - **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards.
 - **Rewards:** redeemed at any café of the brand (D48), once, before they expire. The free drink adds no punch and no XP.
-- **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
+- **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins with drinks earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
 - **Repeats:** a code window is one visit. The customer's lock (shared by record, redeem and undo) makes parallel retries wait and then return the first result.
 - **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back, and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
 - **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
@@ -389,6 +389,28 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 | `CF012` | The event has started |
 | `CF013` | Going only: the event is full |
 | `CF014` | Cancel only: this person never said Going |
+
+### Attendance at the scan (B2)
+
+Migration `20261222180000_event_attendance.sql`. `event_attendance` has one row per person per event, with the visit that marked it. People read their own rows; only the counter functions write.
+
+`staff_scan` returns `events`: confirmed events at this café whose scans count now (30 minutes before the start to the end, both included), or `[]`. Each has `id`, `title`, `community_name`, `starts_at`, `ends_at`, `going`, `attended` (already marked) and `has_room` (a walk-in would fit).
+
+`staff_record_visit(shift_token, payload, drinks, event_id)` records the visit and the attendance together. `drinks` may be 0. It returns what the three-argument form does, plus `xp.event` and `event` (`id`, `title`, `community_name`, `attendance`, `xp`, `no_xp_reason`). `no_xp_reason` is null, `organiser`, `daily_limit` or `already_attended`; with the last, `attendance` is false because an earlier scan marked it. The three-argument form is unchanged. Both exist as separate functions, and the event argument has no default, so the API can always tell them apart.
+
+| Extra status | Meaning. Nothing written. |
+|---|---|
+| `event_not_here` | No such event at this café. |
+| `event_not_confirmed` | Requested, declined, lapsed, cancelled or done. |
+| `event_outside_window` | `opens_at` and `ends_at` say when scans count. |
+| `event_full` | Not Going, and no place left. |
+| `already_attended` | 0 drinks and already marked, so there is nothing to record. |
+
+0 drinks without an event stays error `22023`. A code window is still one visit: a repeat returns the first result even if it names an event the first scan did not, so ask for the next code.
+
+- **Room:** capacity, less everyone Going, less walk-ins already scanned. `places_left` counts the same way.
+- **XP:** +30, once per event, at most 2 events per Asia/Karachi day. None for the community's organisers and co-hosts. The host café's staff are refused as `staff_here`.
+- **Undo:** `staff_undo_visit` also deletes the attendance and reverses its XP, and returns `event` (`id`, `title`). The next code can mark the person again.
 
 ### Adding a community and an event by hand
 
