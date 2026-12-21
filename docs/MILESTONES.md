@@ -72,28 +72,33 @@ The owner's changes of 19 and 20 Dec 2026 (D98) add 57 boards and change 33. The
 - [ ] **S5 Flow review** (week 8): the owner walks every flow end to end as a customer, barista, owner and organiser; the fix list is cleared; the design sheet is updated wherever the app changed the design.
   *Exit: the owner signs off the look and flow of every screen.*
 
-### First usable version (D100)
+### First usable version (D100, D101)
 
-On 21 Dec 2026 the owner paused J1 to J9 above. The first goal is a version real cafés and organisers can use. Nothing starts until the owner has seen the estimate and answered the open questions. The estimates are the PM's, of 21 Dec 2026, in weeks for one developer, from a read of the code the same day.
+On 21 Dec 2026 the owner paused J1 to J9 above. The first goal is a version real cafés and organisers can use. The owner's answers are in D101.
 
-**Part A, cafés (about 4 to 5 weeks):**
-- [ ] Real-number sign-in. The WhatsApp sender is written; it needs Meta verification, the approved template `caffe_sign_in_code`, the secrets and the hook on the hosted project. No SMS fallback is written and no gateway is chosen (D20). About 0.5 week of work, plus Meta's wait.
-- [ ] The customer's card and code connected. No screen reads real data yet: the app has no real data source, only the simulated one and an empty one. Needs the real pass from the device secret (the pieces exist), the wallet, one card, the reward and the check-in result read from the server. About 2 weeks.
-- [ ] Redeem on the server. Today a reward is redeemed only when a barista scans the pass; the code on the redeem screen is invented. The owner says how the code works first. About 0.5 week.
-- [ ] The invite message sends: the approved template `caffe_card_invite`, `INVITE_LINK_URL` and a page for the link to open. About 0.5 week, plus Meta's wait.
-- [ ] Unfinished tabs hidden: there is no way to hide a tab today. About 0.5 week.
-- [ ] A real set-up, needed though not on the owner's list: staging and production databases, the production app id (D42), a new build, and a way for customers to install it. About 1 week.
+The estimate is the PM's, of 21 Dec 2026, in working days of helper jobs at the pace so far: M0 to M3 and the screens were planned at about 7 weeks and took about 9 days. A day here assumes the owner's phone check comes back the same day. That pace comes mostly from screens on invented data; these jobs touch the server and need two phones to check, so the PM measures again after A1.
+
+It covers the app only. Meta, Google Play, the domain and an SMS provider are with the owner and the brain session (D101); what the app needs from them, and by when, is in `ACCOUNTS.md`, section 5. Briefs are in `BUILD-BRIEFS.md`.
+
+**Part A, cafés (about 5 working days):**
+- [ ] A1 The customer's real code, wallet and card (`a1-live-card`, Opus, 1 day). The app's first real data source: the code from the device secret, the wallet and one card read from the server, the punch landing after a scan. Briefed 21 Dec 2026.
+- [ ] A2 Redeem by scanning (`a2-redeem-scan`, Sonnet, 0.5 day). The redeem screen shows the customer's code, with no typed digits (D101); the reward goes when the barista redeems it.
+- [ ] A3 The first-version shell (`a3-first-shell`, Opus, 1 day). Home on real data, the Home tab only, the wallet as the ticket icon in the top bar, and nothing unfinished within reach.
+- [ ] A4 Joining at the counter with a real number (`a4-real-join`, Sonnet, 0.5 day). Sign-in codes and the invite message send for real; the invite link opens the app on the card. Needs the approved templates, the token and the domain.
+- [ ] A5 Production set-up (`a5-production`, Opus, 1 day). The production database, the production app id (D42) and a new build for the Play closed test. Needs the app id, the Play app and the owner's word for a build.
+- [ ] A6 A dry run at a real counter, and its fixes (1 day).
   *Exit: a customer added at a real counter signs in with their own number, collects punches and redeems a reward, on the production set-up.*
 
-**Part B, organisers (about 3 to 4 weeks, after Part A):**
-- [ ] Server for communities, members, one event, Going and Cancel with a capacity, and attendance. Nothing of this exists on the server; `visits.event_id` is a bare column. About 1.5 weeks.
-- [ ] Attendance at the café: the staff scan takes an event and 0 drinks, and writes attendance in the same transaction as the visit. About 0.5 week.
-- [ ] The community page, the event page, Going and Cancel reading real data. About 1 week.
-- [ ] A plain share link: a small web page that opens the app or the store. No deferred deep link. Needs a domain. About 0.5 week.
-- [ ] Communities and events created by hand by the team, with a written script. About 0.25 week.
+**Part B, organisers (about 4.5 working days, after Part A):**
+- [ ] B1 Server for communities, members, one event, Going and Cancel with a capacity (`b1-communities-server`, Opus, 1 day). Nothing of this exists on the server today.
+- [ ] B2 Attendance at the scan (`b2-attendance`, Opus, 1 day). The staff scan takes tonight's event and 0 drinks, and writes attendance in the same transaction as the visit.
+- [ ] B3 The community page, the event page, Going and Cancel on real data; the Communities tab comes back (`b3-communities-live`, Opus, 1 day).
+- [ ] B4 A plain share link (`b4-share-link`, Sonnet, 0.5 day). It opens the community in the app, or a small web page for people without the app. No deferred deep link. Needs the domain.
+- [ ] B5 Communities and events created by hand by the team (`b5-by-hand`, Sonnet, 0.5 day).
+- [ ] B6 A dry run with one real event, and its fixes (0.5 day).
   *Exit: a person opens a share link, joins, taps Going, and is scanned at the café as attending.*
 
-**Left out of the first version:** hangouts, the person page, the leaderboard, reviews, the waitlist, approval RSVPs and announcements.
+**Left out of the first version:** hangouts, the person page, the leaderboard, reviews, the waitlist, approval RSVPs and announcements. The SMS fallback is written only if Meta has not approved by 28 Dec 2026 (D101): half a day more.
 
 ### The owner's jobs, from 21 Dec 2026 (D99)
 
