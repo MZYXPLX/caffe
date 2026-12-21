@@ -45,7 +45,9 @@ create function pg_temp.sample(p_kind text) returns setof uuid language sql as $
   select id from private.sample_rows where kind = p_kind
 $$;
 
--- The parity check: the same three visits through staff_record_visit and through sample_visit.
+-- The parity check: the same three visits through staff_record_visit and through sample_visit, each
+-- at an event: 0 drinks, which must not use up a check-in; 2 drinks; and 13 at a third event, which
+-- is over the day's limit of 2.
 -- This runs first and leaves the test numbers with a history of their own at a seeded café.
 insert into auth.users (id, phone)
 select ('93000000-0000-4000-8000-00000000000' || n)::uuid, '92300000000' || n from generate_series(1, 3) n;
@@ -59,21 +61,31 @@ insert into private.staff_shifts (token_hash, counter_device_id, cafe_id, cafe_s
 values (private.secret_digest('tok-20'), 'e9300000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001',
         'f0000000-0000-4000-8000-000000000002', now(), now() + interval '12 hours');
 
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
+select ('a9300000-0000-4000-8000-00000000000' || n)::uuid, m.id, 'c0000000-0000-4000-8000-000000000001',
+       'Parity evening ' || n, now(), now() + interval '2 hours', 10, 'confirmed'
+  from (select id from public.communities order by id limit 1) m, generate_series(1, 3) n;
+
 select is(public.staff_record_visit('tok-20', 'caffe1:' || s.device_id || ':'
-            || private.totp_code(s.totp_secret, private.code_window(now()) + t.step), t.drinks) ->> 'status',
+            || private.totp_code(s.totp_secret, private.code_window(now()) + t.step), t.drinks, t.event_id::uuid) ->> 'status',
           'recorded', 'the counter records a visit of ' || t.drinks)
-  from private.device_secrets s, (values (-1, 2), (0, 2), (1, 13)) t(step, drinks)
+  from private.device_secrets s, (values (-1, 0, 'a9300000-0000-4000-8000-000000000001'),
+    (0, 2, 'a9300000-0000-4000-8000-000000000002'), (1, 13, 'a9300000-0000-4000-8000-000000000003')) t(step, drinks, event_id)
  where s.device_id = 'd9300000-0000-4000-8000-000000000001';
 select private.sample_visit(gen_random_uuid(), c, b, 'f0000000-0000-4000-8000-000000000002',
          '93000000-0000-4000-8000-000000000002', t.drinks,
-         date_trunc('day', now() at time zone 'Asia/Karachi') at time zone 'Asia/Karachi' + t.hour * interval '1 hour')
-  from public.cafes c join public.brands b on b.id = c.brand_id, (values (9, 2), (12, 2), (15, 13)) t(hour, drinks)
+         date_trunc('day', now() at time zone 'Asia/Karachi') at time zone 'Asia/Karachi' + t.hour * interval '1 hour', t.event_id::uuid)
+  from public.cafes c join public.brands b on b.id = c.brand_id, (values (9, 0, 'a9300000-0000-4000-8000-000000000001'),
+    (12, 2, 'a9300000-0000-4000-8000-000000000002'), (15, 13, 'a9300000-0000-4000-8000-000000000003')) t(hour, drinks, event_id)
  where c.id = 'c0000000-0000-4000-8000-000000000001';
 
 create function pg_temp.earned(p_user uuid) returns jsonb language sql as $$
   select jsonb_build_object(
     'punches', (select jsonb_agg(jsonb_build_array(reason, delta) order by id) from public.punch_ledger where user_id = p_user),
     'xp', (select jsonb_agg(jsonb_build_array(source, delta, season_id, city) order by id) from public.xp_ledger where user_id = p_user),
+    'event_keys', (select jsonb_agg(replace(source_id, p_user::text, 'me') order by id) from public.xp_ledger where user_id = p_user and source = 'event'),
+    'attended', (select jsonb_agg(jsonb_build_array(a.event_id, v.event_id, v.drinks) order by a.event_id)
+                   from public.event_attendance a join public.visits v on v.id = a.visit_id where a.user_id = p_user),
     'card', (select jsonb_agg(punches) from public.cards where user_id = p_user),
     'season', (select jsonb_agg(jsonb_build_array(season_id, xp)) from public.season_totals where user_id = p_user),
     'rewards', (select jsonb_agg(jsonb_build_array(reward_text, expires_at - created_at)) from public.rewards where user_id = p_user),
@@ -81,6 +93,8 @@ create function pg_temp.earned(p_user uuid) returns jsonb language sql as $$
 $$;
 select is(pg_temp.earned('93000000-0000-4000-8000-000000000002'), pg_temp.earned('93000000-0000-4000-8000-000000000001'),
   'a sample visit earns exactly what the counter gives');
+select is((select jsonb_agg(jsonb_build_array(source, delta) order by id) from public.xp_ledger where user_id = '93000000-0000-4000-8000-000000000002'),
+  '[["first_visit", 40], ["event", 30], ["visit", 20], ["event", 30], ["visit", 10]]', 'and that is what the rules say');
 
 -- The mark ---------------------------------------------------------------------
 select is((select count(*) from private.test_database), 0::bigint, 'no migration and no seed marks a database');
@@ -109,7 +123,7 @@ select is(made -> 'cafe', '6', 'six cafés') from made;
 select is(made -> 'brand', '5', 'five brands: two locations share one') from made;
 select is(made -> 'people', '155', '150 customers and an owner for each brand') from made;
 select is(made -> 'community', '3', 'three communities') from made;
-select ok((made ->> 'event')::integer between 3 and 6, 'one or two events each') from made;
+select ok((made ->> 'event')::integer between 4 and 9, 'one or two events to come each, and past ones') from made;
 select ok((made ->> 'visits')::integer between 700 and 1300, 'about a thousand visits') from made;
 select is(made -> 'kept_from_before', '{}', 'nothing was there before') from made;
 
@@ -158,7 +172,7 @@ select ok((select max(n) >= 15 and min(n) = 0 and percentile_disc(0.5) within gr
 
 -- Punches, cards and rewards.
 select is_empty($$ select v.id from my_visits v left join public.punch_ledger p on p.visit_id = v.id and p.reason = 'visit'
-  group by v.id, v.drinks having count(p.id) <> 1 or sum(p.delta) <> v.drinks $$, 'one punch per drink');
+  group by v.id, v.drinks having count(p.id) <> (v.drinks > 0)::integer or coalesce(sum(p.delta), 0) <> v.drinks $$, 'one punch per drink');
 select is_empty($$ select w.id from public.rewards w join public.brands b on b.id = w.brand_id
   left join public.punch_ledger p on p.reward_id = w.id and p.reason = 'card_full' and p.visit_id = w.visit_id
   where w.user_id in (select pg_temp.sample('user')) group by w.id, b.card_slots having count(p.id) <> 1 or sum(p.delta) <> -b.card_slots $$,
@@ -188,7 +202,7 @@ select is_empty($$ select v.id from my_visits v full join (select * from public.
 select is_empty($$
   with ordered as (
     select v.*, row_number() over w as nth, lag(v.drinks) over w as earlier
-      from my_visits v window w as (partition by v.user_id, v.cafe_id, v.day order by v.created_at)
+      from my_visits v window w as (partition by v.user_id, v.cafe_id, v.day, v.drinks > 0 order by v.created_at)
   ), due as (
     select id, 10 * case nth when 1 then least(drinks, 3) when 2 then least(drinks, 3 - least(earlier, 3)) else 0 end as xp from ordered
   )
@@ -222,12 +236,45 @@ select is_empty($$ select c.id from public.communities c where c.id in (select p
   'one organiser and up to two co-hosts, all members');
 select ok((select count(*) filter (where show_name) between 10 and 75 from public.users where id in (select pg_temp.sample('user'))),
   'some people show their name and most do not');
-select is_empty($$ select e.id from public.events e where e.id in (select pg_temp.sample('event'))
+select is_empty($$ select e.id from public.events e where e.id in (select id from private.sample_rows where kind = 'event' and n % 10 <> 9)
   and (e.status <> 'confirmed' or e.starts_at not between now() and now() + interval '15 days' or e.cafe_id not in (select pg_temp.sample('cafe'))
     or public.going_count(e) > e.capacity) $$, 'events are confirmed, in the coming two weeks, at a sample café, and never over capacity');
 select is((select count(*) from public.events e where e.id in (select pg_temp.sample('event')) and public.places_left(e) = 0), 1::bigint, 'one event is full');
 select is_empty($$ select 1 from public.event_rsvps r join public.users u on u.id = r.user_id where not u.show_name_asked and u.id in (select pg_temp.sample('user')) $$,
   'everyone who answered an event was asked about their name');
+
+-- Attendance.
+create temp view past as select e.* from public.events e where e.id in (select id from private.sample_rows where kind = 'event' and n % 10 = 9);
+select ok((select count(*) > 0 from past), 'there are past events');
+select is_empty($$ select e.id from public.events e where e.id in (select id from past) and (e.status <> 'confirmed'
+  or e.ends_at >= now() or e.starts_at < now() - interval '15 days' or e.created_at >= e.starts_at or public.going_count(e) >= e.capacity
+  or e.starts_at < (select m.created_at from public.communities m where m.id = e.community_id)
+  or exists (select 1 from public.event_rsvps r where r.event_id = e.id and r.created_at > e.starts_at)) $$,
+  'they are over, within two weeks, with room left, and answered before they began');
+select ok((select count(*) from public.event_attendance a join past e on e.id = a.event_id)
+  between 3 and (select count(*) - 1 from public.event_rsvps r join past e on e.id = r.event_id where r.status = 'going'),
+  'some of those going came, and not all');
+select is_empty($$
+  select coalesce(v.id, a.visit_id) from (select * from my_visits where event_id is not null) v
+    full join (select * from public.event_attendance where user_id in (select pg_temp.sample('user'))) a on a.visit_id = v.id
+    left join past e on e.id = v.event_id
+   where v.id is null or a.visit_id is null or e.id is null or a.event_id <> v.event_id or a.user_id <> v.user_id or a.created_at <> v.created_at
+      or v.cafe_id <> e.cafe_id or v.created_at not between e.starts_at - interval '30 minutes' and e.ends_at
+      or not exists (select 1 from public.event_rsvps r where r.event_id = e.id and r.user_id = v.user_id and r.status = 'going')
+$$, 'each attendance is a visit by someone going, at the host café, inside the event''s window');
+select is_empty('select id from my_visits where drinks = 0 and event_id is null', 'only an event visit may have no drinks');
+select is_empty($$
+  with ranked as (
+    select v.id, v.user_id, v.event_id, o.user_id is not null as runs,
+           row_number() over (partition by v.user_id, v.day, o.user_id is not null order by v.created_at) as nth
+      from my_visits v join past e on e.id = v.event_id
+      left join public.community_roles o on o.community_id = e.community_id and o.user_id = v.user_id
+  )
+  select coalesce(r.id, x.visit_id) from ranked r
+    full join (select * from public.xp_ledger where source = 'event' and user_id in (select pg_temp.sample('user'))) x on x.visit_id = r.id
+   where r.id is null or coalesce(x.delta, 0) <> case when r.runs or r.nth > 2 then 0 else 30 end
+      or x.source_id <> concat_ws(':', r.event_id, r.user_id, 0)
+$$, '30 XP per event, for 2 events a day, and none for its organisers');
 
 -- Again ------------------------------------------------------------------------
 create temp table once as select * from pg_temp.snap();
@@ -251,7 +298,7 @@ create temp table target as
     join private.sample_rows q on q.kind = 'cafe' and q.n = 1
     join public.cafes c on c.id = q.id
     join public.cafe_staff s on s.cafe_id = c.id and s.role = 'owner';
-select private.sample_visit(gen_random_uuid(), c, b, t.staff_id, '93000000-0000-4000-8000-000000000003', 13, now())
+select private.sample_visit(gen_random_uuid(), c, b, t.staff_id, '93000000-0000-4000-8000-000000000003', 13, now(), t.event_id)
   from target t join public.cafes c on c.id = t.cafe_id join public.brands b on b.id = c.brand_id;
 insert into public.community_members (community_id, user_id) select community_id, '93000000-0000-4000-8000-000000000003' from target;
 delete from public.event_rsvps where (event_id, user_id) = (select r.event_id, r.user_id from public.event_rsvps r join target t using (event_id) limit 1);

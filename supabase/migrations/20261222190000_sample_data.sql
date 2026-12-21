@@ -1,5 +1,5 @@
 -- C1: a sample world for the test database (D105). private.sample_load builds cafés, people, two
--- months of visits with everything they earn, and communities with events, from two lists of
+-- months of visits with everything they earn, and communities with events and attendance, from two lists of
 -- places given as JSON; private.sample_unload takes it away again. See "Sample data" in
 -- supabase/README.md.
 --
@@ -191,7 +191,8 @@ create or replace function private.sample_visit(
   p_staff_id uuid,
   p_user_id uuid,
   p_drinks integer,
-  p_at timestamptz
+  p_at timestamptz,
+  p_event_id uuid default null
 )
 returns void
 language plpgsql
@@ -207,11 +208,15 @@ declare
   v_counted integer;
   v_first boolean;
   v_xp integer := 0;
+  v_xp_event integer := 0;
+  v_attends boolean := p_event_id is not null and not exists (
+    select 1 from public.event_attendance a where a.event_id = p_event_id and a.user_id = p_user_id);
   v_season uuid;
 begin
-  -- Today's earlier check-ins here, the drinks that already counted, and whether this is the
+  -- Today's earlier check-ins with drinks here, the drinks that already counted, and whether this is the
   -- customer's first live visit to the café.
-  select count(*) filter (where v.created_at >= v_day_start and v.created_at < v_day_start + interval '1 day'),
+  select count(*) filter (where v.drinks > 0 and v.created_at >= v_day_start
+                            and v.created_at < v_day_start + interval '1 day'),
          count(*) = 0
     into v_checkins, v_first
     from public.visits v
@@ -223,38 +228,58 @@ begin
      and v.created_at >= v_day_start and v.created_at < v_day_start + interval '1 day'
      and v.undone_at is null;
 
-  insert into public.visits (id, user_id, cafe_id, staff_id, drinks, method, code_window, created_at)
-  values (p_visit_id, p_user_id, p_cafe.id, p_staff_id, p_drinks, 'pass', private.code_window(p_at), p_at);
+  insert into public.visits (id, user_id, cafe_id, staff_id, drinks, method, code_window, event_id, created_at)
+  values (p_visit_id, p_user_id, p_cafe.id, p_staff_id, p_drinks, 'pass', private.code_window(p_at),
+          case when v_attends then p_event_id end, p_at);
 
-  -- Punches and full cards.
-  insert into public.cards (user_id, brand_id, created_at, updated_at)
-  values (p_user_id, p_brand.id, p_at, p_at)
-  on conflict (user_id, brand_id) do nothing;
-  insert into public.punch_ledger (user_id, brand_id, cafe_id, delta, reason, visit_id, staff_id, created_at)
-  values (p_user_id, p_brand.id, p_cafe.id, p_drinks, 'visit', p_visit_id, p_staff_id, p_at);
-  select c.punches + p_drinks into v_punches
-    from public.cards c where c.user_id = p_user_id and c.brand_id = p_brand.id;
+  -- Punches and full cards. No drinks, no card.
+  if p_drinks > 0 then
+    insert into public.cards (user_id, brand_id, created_at, updated_at)
+    values (p_user_id, p_brand.id, p_at, p_at)
+    on conflict (user_id, brand_id) do nothing;
+    insert into public.punch_ledger (user_id, brand_id, cafe_id, delta, reason, visit_id, staff_id, created_at)
+    values (p_user_id, p_brand.id, p_cafe.id, p_drinks, 'visit', p_visit_id, p_staff_id, p_at);
+    select c.punches + p_drinks into v_punches
+      from public.cards c where c.user_id = p_user_id and c.brand_id = p_brand.id;
 
-  while v_punches >= p_brand.card_slots loop
-    v_filled := v_filled + 1;
-    v_reward_id := private.sample_uuid('reward/' || p_visit_id || '/' || v_filled);
-    insert into public.rewards (id, user_id, brand_id, cafe_id, visit_id, reward_text, created_at, expires_at)
-    values (v_reward_id, p_user_id, p_brand.id, p_cafe.id, p_visit_id, p_brand.reward_text, p_at,
-            p_at + interval '90 days');
-    insert into public.punch_ledger (user_id, brand_id, cafe_id, delta, reason, visit_id, reward_id, staff_id, created_at)
-    values (p_user_id, p_brand.id, p_cafe.id, -p_brand.card_slots, 'card_full', p_visit_id, v_reward_id,
-            p_staff_id, p_at);
-    v_punches := v_punches - p_brand.card_slots;
-  end loop;
+    while v_punches >= p_brand.card_slots loop
+      v_filled := v_filled + 1;
+      v_reward_id := private.sample_uuid('reward/' || p_visit_id || '/' || v_filled);
+      insert into public.rewards (id, user_id, brand_id, cafe_id, visit_id, reward_text, created_at, expires_at)
+      values (v_reward_id, p_user_id, p_brand.id, p_cafe.id, p_visit_id, p_brand.reward_text, p_at,
+              p_at + interval '90 days');
+      insert into public.punch_ledger (user_id, brand_id, cafe_id, delta, reason, visit_id, reward_id, staff_id, created_at)
+      values (p_user_id, p_brand.id, p_cafe.id, -p_brand.card_slots, 'card_full', p_visit_id, v_reward_id,
+              p_staff_id, p_at);
+      v_punches := v_punches - p_brand.card_slots;
+    end loop;
 
-  update public.cards c set punches = v_punches, updated_at = p_at
-   where c.user_id = p_user_id and c.brand_id = p_brand.id;
+    update public.cards c set punches = v_punches, updated_at = p_at
+     where c.user_id = p_user_id and c.brand_id = p_brand.id;
+  end if;
 
   -- XP: 10 per drink, for 3 drinks and 2 check-ins per café per day; 40 for a first visit.
   if v_checkins < 2 then
     v_xp := 10 * greatest(0, least(p_drinks, 3 - v_counted));
   end if;
-  if v_xp > 0 or v_first then
+
+  -- Attendance: 30 for an event, at most 2 events a day, none for the community's organisers.
+  if v_attends then
+    insert into public.event_attendance (event_id, user_id, visit_id, created_at)
+    values (p_event_id, p_user_id, p_visit_id, p_at);
+    if not exists (
+      select 1 from public.events e join public.community_roles o on o.community_id = e.community_id
+       where e.id = p_event_id and o.user_id = p_user_id
+    ) and (
+      select count(*) from public.xp_ledger x join public.visits v on v.id = x.visit_id
+       where x.user_id = p_user_id and x.source = 'event' and v.undone_at is null
+         and v.created_at >= v_day_start and v.created_at < v_day_start + interval '1 day'
+    ) < 2 then
+      v_xp_event := 30;
+    end if;
+  end if;
+
+  if v_xp > 0 or v_first or v_xp_event > 0 then
     v_season := private.season_for(p_cafe.city, p_at);
     if v_xp > 0 then
       insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, cafe_id, visit_id, created_at)
@@ -264,6 +289,13 @@ begin
       insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, cafe_id, visit_id, created_at)
       values (p_user_id, v_season, p_cafe.city, 40, 'first_visit', p_visit_id::text, p_cafe.id, p_visit_id, p_at);
       v_xp := v_xp + 40;
+    end if;
+    if v_xp_event > 0 then
+      -- The last part counts undone awards; sample visits are never undone.
+      insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, cafe_id, visit_id, created_at)
+      values (p_user_id, v_season, p_cafe.city, v_xp_event, 'event', concat_ws(':', p_event_id, p_user_id, 0),
+              p_cafe.id, p_visit_id, p_at);
+      v_xp := v_xp + v_xp_event;
     end if;
     insert into public.season_totals (user_id, season_id, xp, reached_at)
     values (p_user_id, v_season, v_xp, p_at)
@@ -710,6 +742,127 @@ begin
        where t.place <= greatest(v_going, 0) + case when r.i > 1 or j > 1 then 1 else 0 end;
     end loop;
   end loop;
+end;
+$$;
+
+-- One event of each community in the last two weeks, at the host of its next one, and the scans of
+-- those who came. sample_visit needs time order, so nobody comes who has a later visit already.
+-- Runs last.
+create or replace function private.sample_attendance(p_seed integer)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_today date := (now() at time zone 'Asia/Karachi')::date;
+  v_age integer;
+  v_day date;
+  v_hours integer[];
+  v_start integer;
+  v_event_id uuid;
+  v_event public.events;
+  v_cafe public.cafes;
+  v_brand public.brands;
+  v_staff uuid;
+  v_going integer;
+  r record;
+  p record;
+begin
+  for r in
+    select m.id, m.tag, m.created_at, s.n, e.cafe_id
+      from private.sample_rows s
+      join public.communities m on m.id = s.id
+      join private.sample_rows x on x.kind = 'event' and x.n = s.n * 10 + 1
+      join public.events e on e.id = x.id and e.community_id = m.id
+     where s.kind = 'community' and exists (select 1 from public.community_roles o where o.community_id = m.id)
+     order by s.n
+  loop
+    -- At least two days after the community began, on a day the café was open.
+    v_age := floor(extract(epoch from now() - r.created_at) / 86400)::integer;
+    continue when v_age < 4;
+    v_day := v_today - 1 - floor(private.sample_rand(p_seed, 'past/' || r.n) * least(12, v_age - 3))::integer;
+    select c.* into v_cafe from public.cafes c where c.id = r.cafe_id;
+    select b.* into v_brand from public.brands b where b.id = v_cafe.brand_id;
+    v_hours := private.sample_day_hours(v_cafe.hours, v_day);
+    continue when v_hours is null;
+    v_start := 1080;
+    if v_hours[1] > v_start or v_hours[2] < v_start + 120 then
+      v_start := ((v_hours[1] + 59) / 60) * 60;
+    end if;
+    continue when private.sample_at(v_day, v_start + 120) >= now();
+
+    v_event_id := private.sample_uuid('event/' || r.id || '/past');
+    insert into public.events (id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, created_at)
+    values (v_event_id, r.id, r.cafe_id,
+            case r.tag when 'Books' then 'Quiet reading evening' when 'Running' then 'Short loop, then coffee'
+                       when 'Poetry' then 'Favourite poems evening' when 'Writing' then 'Writing together'
+                       else 'Card games evening' end,
+            'An easy evening at the café. New people are welcome.',
+            private.sample_at(v_day, v_start), private.sample_at(v_day, v_start + 120),
+            (array[12, 15, 20, 24, 30])[1 + floor(private.sample_rand(p_seed, 'places/past/' || r.n) * 5)::integer],
+            'confirmed', greatest(r.created_at, private.sample_at(v_day, v_start) - interval '6 days'))
+    on conflict (id) do nothing;
+    insert into private.sample_rows (kind, id, n) values ('event', v_event_id, r.n * 10 + 9)
+    on conflict (kind, id) do nothing;
+    select e.* into v_event from public.events e where e.id = v_event_id;
+
+    -- Who said yes before it began: the people who run it, then members, then others.
+    v_going := least(v_event.capacity - 1 - public.going_count(v_event), floor(v_event.capacity
+      * (0.5 + 0.4 * private.sample_rand(p_seed, 'going/past/' || r.n)))::integer);
+    insert into public.event_rsvps (event_id, user_id, status, created_at, updated_at)
+    select v_event_id, t.id, 'going', t.at, t.at
+      from (select u.id, row_number() over (order by (o.user_id is not null) desc, (m.user_id is not null) desc,
+                     private.sample_rand(p_seed, 'rsvp/past/' || r.n || '/' || s.n), s.n) as place,
+                   greatest(v_event.created_at, u.created_at)
+                     + (v_event.starts_at - greatest(v_event.created_at, u.created_at))
+                     * private.sample_rand(p_seed, 'said/past/' || r.n || '/' || s.n) as at
+              from private.sample_rows s
+              join public.users u on u.id = s.id
+              left join public.community_members m on m.community_id = r.id and m.user_id = u.id
+              left join public.community_roles o on o.community_id = r.id and o.user_id = u.id
+             where s.kind = 'user' and s.n <= 150 and u.created_at < v_event.starts_at - interval '1 day'
+               and not exists (
+                 select 1 from public.event_rsvps x join public.events e on e.id = x.event_id
+                  where x.user_id = u.id and x.status = 'going'
+                    and e.starts_at < v_event.ends_at and e.ends_at > v_event.starts_at)) t
+     where t.place <= v_going;
+
+    -- The season, as in sample_history, if no visit has needed it yet.
+    with made as (
+      insert into public.seasons (id, city, starts_at, ends_at)
+      select private.sample_uuid('season/' || v_cafe.city || '/' || t.m::date), v_cafe.city,
+             t.m at time zone 'Asia/Karachi', (t.m + interval '1 month') at time zone 'Asia/Karachi'
+        from (select date_trunc('month', v_event.starts_at at time zone 'Asia/Karachi') as m) t
+      on conflict (city, starts_at) do nothing
+      returning id
+    )
+    insert into private.sample_rows (kind, id, n) select 'season', made.id, 1 from made;
+
+    select s.id into v_staff
+      from public.cafe_staff s
+      join private.sample_rows x on x.kind = 'staff' and x.id = s.id
+     where s.cafe_id = v_cafe.id and s.role = 'barista'
+     order by private.sample_rand(p_seed, 'shift/' || s.id || '/' || v_day), s.id
+     limit 1;
+
+    -- Most of them came, scanned from 25 minutes before the start to 45 after it.
+    for p in
+      select s.id, s.n, private.sample_rand(p_seed, 'round/' || r.n || '/' || s.n) as drinks,
+             date_trunc('second', v_event.starts_at
+               + (private.sample_rand(p_seed, 'came at/' || r.n || '/' || s.n) * 70 - 25) * interval '1 minute') as at
+        from public.event_rsvps x
+        join private.sample_rows s on s.kind = 'user' and s.id = x.user_id
+       where x.event_id = v_event_id and x.status = 'going'
+         and private.sample_rand(p_seed, 'came/' || r.n || '/' || s.n) < 0.85
+       order by at, s.n
+    loop
+      continue when private.is_brand_staff(p.id, v_brand.id) or exists (
+        select 1 from public.visits v where v.user_id = p.id and v.created_at > p.at - interval '20 minutes');
+      perform private.sample_visit(
+        private.sample_uuid('visit/' || v_event_id || '/' || p.n), v_cafe, v_brand, v_staff, p.id,
+        case when p.drinks < 0.35 then 0 when p.drinks < 0.85 then 1 else 2 end, p.at, v_event_id);
+    end loop;
+  end loop;
 
   -- The app asks about showing your name at the first Going, so everyone here has answered.
   update public.users u set show_name_asked = true
@@ -822,6 +975,7 @@ begin
   perform private.sample_people(p_seed);
   perform private.sample_history(p_seed);
   perform private.sample_communities(p_communities, p_seed);
+  perform private.sample_attendance(p_seed);
 
   return (
     with mine as (select s.id from private.sample_rows s where s.kind = 'user')
@@ -835,6 +989,7 @@ begin
       'xp', (select sum(x.delta) from public.xp_ledger x where x.user_id in (select id from mine)),
       'members', (select count(*) from public.community_members m where m.user_id in (select id from mine)),
       'going', (select count(*) from public.event_rsvps x where x.status = 'going' and x.user_id in (select id from mine)),
+      'attended', (select count(*) from public.event_attendance a where a.user_id in (select id from mine)),
       'kept_from_before', v_unloaded -> 'kept')
     || (select jsonb_object_agg(t.kind, t.total)
           from (select s.kind, count(*) as total from private.sample_rows s where s.kind <> 'user' group by s.kind) t)
@@ -851,11 +1006,12 @@ revoke all on function private.sample_pick(double precision, double precision[])
 revoke all on function private.sample_hours(text, integer, text) from public, anon, authenticated;
 revoke all on function private.sample_day_hours(jsonb, date) from public, anon, authenticated;
 revoke all on function private.sample_at(date, double precision) from public, anon, authenticated;
-revoke all on function private.sample_visit(uuid, public.cafes, public.brands, uuid, uuid, integer, timestamptz)
+revoke all on function private.sample_visit(uuid, public.cafes, public.brands, uuid, uuid, integer, timestamptz, uuid)
   from public, anon, authenticated;
 revoke all on function private.sample_cafes(jsonb, integer) from public, anon, authenticated;
 revoke all on function private.sample_people(integer) from public, anon, authenticated;
 revoke all on function private.sample_history(integer) from public, anon, authenticated;
 revoke all on function private.sample_communities(jsonb, integer) from public, anon, authenticated;
+revoke all on function private.sample_attendance(integer) from public, anon, authenticated;
 revoke all on function private.sample_unload() from public, anon, authenticated;
 revoke all on function private.sample_load(jsonb, jsonb, integer) from public, anon, authenticated;

@@ -463,11 +463,12 @@ select private.sample_unload();
 
 - **The lists:** cafés are `{osm_type, osm_id, name, lat, lon, area, brand, opening_hours}`, 1 to 100 of them; communities are `{name, kind, about}`, at most 30. Leave a row out of the file to leave it out of the world. Hours are read when they look like `Mo-Fr 08:00-23:00; Sa-Su 10:00-23:00`; otherwise the café gets a plain invented week.
 - **People:** 150 customers and one owner per brand. Their numbers are `+92 399` and seven digits. Pakistani mobile operators use 30x to 34x, with 355 for SCO and 364 once used by Instaphone; no operator is known to have been given 39x, so no message can reach a real person. They have no phone registered, so staff can add drinks for them by number but cannot scan them.
+- **Events:** each community has one or two confirmed events to come and, if it is at least four days old and the host café was open, one in the last two weeks. Most of the people going to the past one were scanned there, with the attendance and its XP.
 - **PINs:** each sample staff member gets a random PIN that nobody knows. Set one in the admin site for the café you want to test. It is lost when the café is loaded again, unless the café was kept.
 - **Real accounts:** the seed, the test numbers and real accounts are never changed. If a real account has used something in the sample world (a visit, a membership, an RSVP, a counter phone), unload keeps that café, community or event with what it depends on, says so under `kept`, and the next load takes it up again. While a café is kept and unloaded, its owner shows as a barista without an account.
 - **Record:** `private.sample_rows` lists every brand, café, staff member, community, event, season and account the loader made. Everything else it makes belongs to a sample account and goes with it.
 
-### Adding a section (attendance, reviews, challenges, announcements)
+### Adding a section (reviews, challenges, announcements)
 
 1. In a new migration, write `private.sample_<name>(p_seed integer)`. Take rows from `private.sample_rows` and every choice from `private.sample_rand(p_seed, '<key>')`, never `random()`; make ids with `private.sample_uuid`.
 2. Replace `private.sample_load` with a copy that also calls it, and add its counts.
