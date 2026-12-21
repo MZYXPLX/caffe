@@ -107,6 +107,7 @@ There are two ways in.
 - Each challenge pays its XP once.
 - Ties go to whoever reached the total first.
 - Customers can hide from public boards and keep their XP.
+- The people board shows the top three, then a list that scrolls: up to 49 people above you and 50 below, opening with your own row in view. A person in the top three is not repeated in the list (D99).
 - The season result opens by itself once after a season ends, then stays in Past seasons.
 
 ### Ranking
