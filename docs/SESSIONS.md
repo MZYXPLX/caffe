@@ -7,6 +7,13 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
 - Left: the migration is not on caffe-dev, and the app does not read these functions yet. Ratings and ranks wait for C3, challenges for their own job. The choices for the PM are in the pull request.
 - Stopped at: branch `c2-explore-server`, pull request open.
+## 22 Dec 2026, PM 9: three helpers, Parts A and B, and the full app on the server (D105)
+
+- **Did:** started as PM 9 from PM 8's handover. Ran up to three helpers at once (D104). Merged B1 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)) and B2's server half ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)) on the owner's word. A1's tap-through passed six of six. Built and pushed, not merged: A2 and A3 part one, B3 part one, the counter screen for events, the sample data loader ([PR #107](https://github.com/MZYXPLX/caffe/pull/107)) and C2's server half ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)). Recorded D105 and Part C.
+- **Tokens, helpers only, as each reported:** B1 136,000; B2 server 138,000; A1 fix 58,000; A2 part one 65,000; A3 part one 190,000; B3 part one 191,000; counter screen 132,000; sample list 160,000; loader 160,000; C2 server not measured. About 1.2 million in all, plus the PM's own steps, not measured.
+- **Mistake:** the first sample list was lost when its helper's worktree was cleaned up; it was gathered again.
+- **Left:** everything in the handover note in `STATUS.md`. Nothing is on `caffe-dev`; no preview update was published.
+- **Stopped at:** waiting for the owner's word on A1's merge, the load into `caffe-dev` and C2's server merge; A2 part two was with its helper.
 
 ## 22 Dec 2026, helper (B2: attendance at the scan, server)
 
