@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026: A2 part one, redeem by scanning on real data (branch `a2-redeem-scan`, on top of A1)
+
+- The live source now answers `redeemPass` (the check-in pass's payload, for a ready reward of your own) and `watchRedeem` (asks every 2 seconds whether it is redeemed). No server change.
+- D101: the four read-out digits are gone from the redeem screen and the simulated world. The counter side had no way to type them.
+- Left (part two): merge `main` once A1 is in, check `e2e/flows/05-redeem.yaml`, run the tap-through, open the pull request.
+
 ## 21 Dec 2026, helper (A1 the customer's real code, wallet and card)
 
 - Done: the app's first real data source, `app/src/data/live/` (pure mapping in `map.ts`, server reads in `source.ts`): the check-in code from this phone's secret (`caffe1:<device_id>:<code>`, the TOTP moved to `app/src/lib/totp.ts` and shared with the simulated world, server vectors in a test), Wallet and a card from the person's own rows, and the punch landing by asking the server every 2 seconds. Production always reads it; dev and staging get a "Real data" choice on the preview page, remembered, which also moves sign-in to the test server and restarts the app. Everything else is `emptySource`.

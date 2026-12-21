@@ -155,7 +155,7 @@ export type Wallet = { cards: WalletCard[] };
 
 /**
  * The code a barista scans to redeem a reward (canvas 8d). Its text sits behind the data layer,
- * as the check-in pass's does: invented in S1, and in M5 whatever the server's redeem needs.
+ * as the check-in pass's does: invented in the simulated world, the pass payload on the server.
  * Nothing on the phone redeems a reward; only the barista's scan does.
  */
 export type RedeemPass = {
@@ -163,9 +163,4 @@ export type RedeemPass = {
   reward: WalletReward;
   /** The QR code's text for one 30-second code window (see lib/checkIn). */
   codeFor(window: number): string;
-  /**
-   * Four digits to read out when the scan fails, for one window. Invented: the server has no
-   * read-out code yet.
-   */
-  readOutFor(window: number): string;
 };
