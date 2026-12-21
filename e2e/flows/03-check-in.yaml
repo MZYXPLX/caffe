@@ -7,7 +7,6 @@ appId: com.caffeapp.staging
 - runFlow: common/preview.yaml
 - scrollUntilVisible:
     element: 'Simulated barista'
-    centerElement: true
 - tapOn: '0'
 - back
 - tapOn: {id: check-in}
@@ -24,7 +23,6 @@ appId: com.caffeapp.staging
 - runFlow: common/preview.yaml
 - scrollUntilVisible:
     element: 'Simulated barista'
-    centerElement: true
 - tapOn: '1'
 - back
 - tapOn: {id: check-in}
