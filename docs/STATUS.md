@@ -21,6 +21,21 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
+**PM 9, running now (22 Dec 2026):** up to three helpers, each in its own worktree (D104). The handover note below is as PM 8 left it; where the two differ, this is newer.
+
+| Job | Branch | Model | State |
+|---|---|---|---|
+| B1 Server for communities, one event, Going and Cancel | `b1-communities-server` | Opus | **Merged 22 Dec 2026** ([PR #100](https://github.com/MZYXPLX/caffe/pull/100), `937edba`) on the owner's word, all ten checks green, 730 database tests; server only, so no tap-through. About 136,000 tokens. Whether a name shows is one answer per person (`users.show_name`, `show_name_asked`); `event_shown_going` and `community_shown_members` list only people who show it. Not yet on `caffe-dev`: it needs `supabase db push`. |
+| A1 flow fix | `a1-live-card`, [PR #93](https://github.com/MZYXPLX/caffe/pull/93) | Sonnet | Running on the emulator: merges `main` in, fixes `05-redeem` without weakening a check, runs all six flows twice, checks CI once. Not reported yet. |
+| A2 Redeem by scanning | `a2-redeem-scan`, from `a1-live-card` | Sonnet | Part one done and pushed (`b8354fb`), about 65,000 tokens: the live source redeems, the read-out digits are off (D101). Part two waits for A1 to merge: merge `main`, the flow, the tap-through, the pull request. |
+| A3 The first-version shell | `a3-first-shell`, from `a2-redeem-scan` | Opus | Part one done and pushed (`3555d5c`), about 190,000 tokens; not run on the emulator or the real server. Home reads name, cards and rewards from the server. The switch is `app/src/lib/firstVersion.ts`: always on in production, a "First version" choice on the Preview screen elsewhere. `TAB_BAR_WITH_ONE_TAB` is false (bar hidden) until the owner answers. The bell is hidden; initials open Profile with Sign out. Part two, after A2: a new flow for the shell, and a fix so a scan at another branch of a chain shows the success screen with location off. Known: "Manage café" has no way in (C7). |
+| B2 Attendance at the scan, server | `b2-attendance`, from B1 | Opus | Running since 22 Dec 2026. Database code and tests only; the counter screen is connected later. Server only, so its merge needs the owner's word (D103). |
+| C1 Sample data, step one | none | Sonnet | The list is gathered (40 cafés from OpenStreetMap, 9 communities from public pages, about 152,000 tokens). Its first copy was lost when the helper's worktree was cleaned up, the PM's mistake; the helper is writing it again to `C:\Claude Shenanigans\commotion-sample-data\`, outside the repository. Step two is the loader into the test database. |
+
+Next: A2 part two then A3 part two as the emulator frees; the C1 loader; C2 once the A and B branches it touches are merged. Nothing is published as a preview update without the owner's word.
+
+**The full app on the server (D105, 22 Dec 2026):** the owner wants the test build to read every screen from the server, with real Lahore cafés and communities by name and place and invented ratings, reviews, people and XP, all in the test database, "as close to a real app as possible". Test database and test builds only; nothing real goes in this public repository. The jobs are Part C in `MILESTONES.md`, C1 to C8, about 12 helper days, beside A and B, never more than three helpers at once. Only the wallet, card and code read the database today.
+
 **Handover, PM 8 to PM 9 (22 Dec 2026):** PM 8's steps passed 250,000 tokens each, so it handed over on the owner's standing word (D104). Where things are:
 
 - **The three-day rule (D104)** runs to the end of 24 Dec 2026: up to three helpers at once, own worktrees, never the same files, one emulator in turn; Opus for server logic and real data, Sonnet for set-up and scripts; two failed jobs in a row means stop and report.
