@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunitySettings } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
 import { Body, Button, CommunityMark, Heading, Icon, Text, ToggleRow } from '../ui';
 import { AskSheet } from './parts';
@@ -24,6 +25,8 @@ export function CommunitySettingsView({
   onAskLeave,
   onStay,
   busy = false,
+  whole = true,
+  error = null,
   ...act
 }: {
   settings: CommunitySettings;
@@ -32,6 +35,10 @@ export function CommunitySettingsView({
   onAskLeave: () => void;
   onStay: () => void;
   busy?: boolean;
+  /** False leaves out the alerts, and the name is one answer for every community. */
+  whole?: boolean;
+  /** Why the last change was refused. */
+  error?: string | null;
 } & CommunitySettingsActions) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -63,32 +70,36 @@ export function CommunitySettingsView({
             <CommunityMark name={community.name} size="card" />
             <View style={styles.flex}>
               <Heading accessibilityRole="header">Your settings</Heading>
-              <Text variant="small" color="textMuted">
-                {`Only for ${community.name}`}
-              </Text>
+              {whole ? (
+                <Text variant="small" color="textMuted">
+                  {`Only for ${community.name}`}
+                </Text>
+              ) : null}
             </View>
           </View>
 
-          <View style={styles.group}>
-            <Heading level="section">Alerts</Heading>
-            <View style={styles.card}>
-              <ToggleRow
-                label="New events"
-                help="When a café confirms one"
-                value={me.alerts.events}
-                onValueChange={(events) => act.onAlerts({ events })}
-                divider
-                testID="alerts-events"
-              />
-              <ToggleRow
-                label="Announcements"
-                help="When an organiser posts"
-                value={me.alerts.announcements}
-                onValueChange={(announcements) => act.onAlerts({ announcements })}
-                testID="alerts-announcements"
-              />
+          {whole ? (
+            <View style={styles.group}>
+              <Heading level="section">Alerts</Heading>
+              <View style={styles.card}>
+                <ToggleRow
+                  label="New events"
+                  help="When a café confirms one"
+                  value={me.alerts.events}
+                  onValueChange={(events) => act.onAlerts({ events })}
+                  divider
+                  testID="alerts-events"
+                />
+                <ToggleRow
+                  label="Announcements"
+                  help="When an organiser posts"
+                  value={me.alerts.announcements}
+                  onValueChange={(announcements) => act.onAlerts({ announcements })}
+                  testID="alerts-announcements"
+                />
+              </View>
             </View>
-          </View>
+          ) : null}
 
           <View style={styles.group}>
             <Heading level="section">Your name</Heading>
@@ -102,8 +113,9 @@ export function CommunitySettingsView({
               />
             </View>
             <Text variant="small" color="textMuted">
-              Off: you still count as going, and nobody sees that it is you. The organisers see your
-              name only when an event needs their approval.
+              {whole
+                ? 'Off: you still count as going, and nobody sees that it is you. The organisers see your name only when an event needs their approval.'
+                : 'Off: you still count as going, and nobody sees that it is you. This is one answer for every community.'}
             </Text>
           </View>
         </View>
@@ -115,6 +127,7 @@ export function CommunitySettingsView({
           { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[4] },
         ]}
       >
+        {error ? <ErrorLine text={error} testID="settings-error" /> : null}
         {me.organiser ? (
           <Text variant="small" color="textMuted" testID="organiser-leave">
             {`You organise ${community.name}, so you cannot leave it here. Message the Commotion team to hand it over.`}
@@ -137,8 +150,7 @@ export function CommunitySettingsView({
         testID="leave-sheet"
       >
         <Body small>
-          Alerts stop and you no longer count as a member. You keep your punches, rewards and XP.
-          You can join again at any time.
+          {`${whole ? 'Alerts stop and you' : 'You'} no longer count as a member. You keep your punches, rewards and XP. You can join again at any time.`}
         </Body>
         {still ? (
           <View style={styles.still} testID="still-going">

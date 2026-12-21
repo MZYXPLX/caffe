@@ -3,6 +3,7 @@
 // Going, a scan or a café's answer shows at once. Writes: `communitiesData()`.
 import { useCallback } from 'react';
 
+import { useFirstVersion } from '../lib/firstVersion';
 import { dataSource } from './active';
 import type { Topic } from './source';
 import type {
@@ -23,6 +24,15 @@ import { useData, type Loaded } from './useData';
 const TOPICS: Topic[] = ['account', 'events', 'cards', 'clock', 'location'];
 
 export const communitiesData = () => dataSource().communities;
+
+/**
+ * Whether the community screens show everything on their boards. False on real data and in the first
+ * version, where they hide what is not built on the server yet.
+ */
+export const useWholeCommunities = (): boolean => {
+  const firstVersion = useFirstVersion();
+  return communitiesData().whole && !firstVersion;
+};
 
 /** A read that runs again when its key (the ids it reads) changes. */
 function useRead<T>(read: () => Promise<T | null>, deps: unknown[]): Loaded<T | null> {

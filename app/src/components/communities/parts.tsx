@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { Body, Heading, Icon, PressableScale, Text } from '../ui';
+import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
 
 /** Back or Close on the left, a title, and Share on the right. */
 export function ScreenTop({
@@ -107,12 +107,15 @@ export function PageMessage({
   missing,
   failed,
   onBack,
+  onSignIn,
   testID,
 }: {
   status: 'loading' | 'error' | 'ready';
   missing: string;
   failed: string;
   onBack: () => void;
+  /** Nobody is signed in and the page needs it: a way to sign in, in place of `missing`. */
+  onSignIn?: () => void;
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
@@ -124,6 +127,11 @@ export function PageMessage({
           <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
         ) : status === 'error' ? (
           <ErrorLine text={failed} />
+        ) : onSignIn ? (
+          <View style={styles.signIn}>
+            <Body color="textMuted">Sign in to see this page.</Body>
+            <Button label="Sign in" onPress={onSignIn} />
+          </View>
         ) : (
           <Body color="textMuted">{missing}</Body>
         )}
@@ -207,6 +215,9 @@ export function AskSheet({
 const PHOTO = 150;
 
 const styles = StyleSheet.create({
+  signIn: {
+    gap: space[4],
+  },
   top: {
     minHeight: tapTarget.regular,
     paddingHorizontal: space[2],

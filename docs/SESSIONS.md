@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper: B3 part one, communities and events on real data (branch `b3-communities-live`, on top of A3 and B1)
+
+- Done: `app/src/data/live/communities.ts` answers the Communities tab, a community, an event, join and leave, Going and Cancel, and the one answer about showing your name. Communities is the second tab of the first version (`COMMUNITIES_TAB` in `app/src/lib/firstVersion.ts`), with a community, its settings and an event; the tab bar shows on both tabs.
+- What the server does not have is hidden through one flag, `whole` on `CommunitiesSource`: Follow, alerts, reports, organiser tools, the waitlist, event check-in and links to café pages. The same parts are hidden on invented data while the first version is on. With it off, the invented world is unchanged.
+- Left (part two): a tap-through flow, the emulator run, the pull request. The migration of B1 has to be on the test server first.
+
 ## 22 Dec 2026, helper: A3 part one, the first-version shell (branch `a3-first-shell`, on top of A2)
 
 - Done: Home reads the person's own name, cards, rewards and the nearest live café on real data; parts with no server source are not drawn. One switch, `app/src/lib/firstVersion.ts`: always on in production, "First version" on the preview page elsewhere, remembered. With it on, Home is the only tab (bar hidden), the wallet is the ticket in the top bar with a pink dot, and every other screen is refused by an allowlist (`FirstVersionGate`), links included.

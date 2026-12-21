@@ -1,4 +1,4 @@
-// The first version real cafés use (D100, D101): Home alone, the wallet as the ticket in its top
+// The first version real cafés use (D100, D101): Home and Communities, the wallet as the ticket in its top
 // bar, and nothing unfinished within reach. This file is the one switch and its settings. It is
 // always on in a production build; dev and staging builds turn it on from the preview page, and it
 // is remembered across restarts.
@@ -7,6 +7,9 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { getAppEnv } from './appEnv';
+
+/** Communities is the second tab, with a community, its settings and an event. */
+export const COMMUNITIES_TAB = true;
 
 /** With Home as the only tab: false hides the tab bar, true shows it with Home alone. */
 export const TAB_BAR_WITH_ONE_TAB = false;
@@ -27,11 +30,12 @@ const ROOT_SCREENS = [
   'sign-in/name',
   'sign-in/landing',
   'sign-in/welcome',
+  ...(COMMUNITIES_TAB ? ['communities/event/[id]', 'communities/[id]/settings'] : []),
 ];
 /** Dev and staging: the way to switch it off again. */
 const PREVIEW_SCREENS = ['preview', 'gallery'];
 /** The wallet is not a tab, but its pages live in the tab group. */
-const TAB_GROUP_SCREENS = ['index', 'wallet'];
+const TAB_GROUP_SCREENS = ['index', 'wallet', ...(COMMUNITIES_TAB ? ['communities'] : [])];
 
 /** Whether the first version opens this screen of the root stack or the tab group. */
 export function inFirstVersion(group: 'root' | 'tabs', route: string): boolean {
