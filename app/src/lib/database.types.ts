@@ -203,6 +203,127 @@ export type Database = {
           },
         ]
       }
+      communities: {
+        Row: {
+          about: string
+          area: string
+          created_at: string
+          id: string
+          kind: string
+          mark: string | null
+          name: string
+          often: string
+          photos: string[]
+          slug: string
+          tag: string
+          whatsapp: string | null
+          member_count: number | null
+        }
+        Insert: {
+          about?: string
+          area: string
+          created_at?: string
+          id?: string
+          kind: string
+          mark?: string | null
+          name: string
+          often: string
+          photos?: string[]
+          slug: string
+          tag: string
+          whatsapp?: string | null
+        }
+        Update: {
+          about?: string
+          area?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          mark?: string | null
+          name?: string
+          often?: string
+          photos?: string[]
+          slug?: string
+          tag?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      community_members: {
+        Row: {
+          community_id: string
+          created_at: string
+          show_name: boolean
+          user_id: string
+        }
+        Insert: {
+          community_id: string
+          created_at?: string
+          show_name?: boolean
+          user_id: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          show_name?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_members_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_roles: {
+        Row: {
+          community_id: string
+          created_at: string
+          display_name: string
+          role: Database["public"]["Enums"]["community_role"]
+          user_id: string
+        }
+        Insert: {
+          community_id: string
+          created_at?: string
+          display_name: string
+          role?: Database["public"]["Enums"]["community_role"]
+          user_id: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          display_name?: string
+          role?: Database["public"]["Enums"]["community_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_roles_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       counter_devices: {
         Row: {
           cafe_id: string
@@ -289,6 +410,101 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_rsvps: {
+        Row: {
+          created_at: string
+          event_id: string
+          status: Database["public"]["Enums"]["rsvp_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          status: Database["public"]["Enums"]["rsvp_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          status?: Database["public"]["Enums"]["rsvp_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_rsvps_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_rsvps_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          cafe_id: string
+          capacity: number
+          community_id: string
+          created_at: string
+          description: string
+          ends_at: string
+          id: string
+          starts_at: string
+          status: Database["public"]["Enums"]["event_status"]
+          title: string
+          going_count: number | null
+          places_left: number | null
+        }
+        Insert: {
+          cafe_id: string
+          capacity: number
+          community_id: string
+          created_at?: string
+          description?: string
+          ends_at: string
+          id?: string
+          starts_at: string
+          status?: Database["public"]["Enums"]["event_status"]
+          title: string
+        }
+        Update: {
+          cafe_id?: string
+          capacity?: number
+          community_id?: string
+          created_at?: string
+          description?: string
+          ends_at?: string
+          id?: string
+          starts_at?: string
+          status?: Database["public"]["Enums"]["event_status"]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
             referencedColumns: ["id"]
           },
         ]
@@ -814,9 +1030,27 @@ export type Database = {
           status: string
         }[]
       }
+      going_count: {
+        Args: { p_event: Database["public"]["Tables"]["events"]["Row"] }
+        Returns: {
+          error: true
+        } & "the function public.going_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
       is_admin: { Args: never; Returns: boolean }
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
+      member_count: {
+        Args: { p_community: Database["public"]["Tables"]["communities"]["Row"] }
+        Returns: {
+          error: true
+        } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
+      places_left: {
+        Args: { p_event: Database["public"]["Tables"]["events"]["Row"] }
+        Returns: {
+          error: true
+        } & "the function public.places_left with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
       register_counter_device: {
         Args: { p_cafe_id: string }
         Returns: {
@@ -836,6 +1070,8 @@ export type Database = {
         Returns: undefined
       }
       revoke_device: { Args: { p_device_id: string }; Returns: undefined }
+      rsvp_cancel: { Args: { p_event_id: string }; Returns: Json }
+      rsvp_going: { Args: { p_event_id: string }; Returns: Json }
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
@@ -889,7 +1125,16 @@ export type Database = {
     }
     Enums: {
       cafe_status: "draft" | "live" | "paused"
+      community_role: "organiser" | "co-host"
       device_platform: "android" | "ios"
+      event_status:
+        | "requested"
+        | "confirmed"
+        | "declined"
+        | "lapsed"
+        | "cancelled"
+        | "done"
+      rsvp_status: "going" | "cancelled"
       staff_role: "owner" | "barista"
     }
     CompositeTypes: {
@@ -1019,7 +1264,17 @@ export const Constants = {
   public: {
     Enums: {
       cafe_status: ["draft", "live", "paused"],
+      community_role: ["organiser", "co-host"],
       device_platform: ["android", "ios"],
+      event_status: [
+        "requested",
+        "confirmed",
+        "declined",
+        "lapsed",
+        "cancelled",
+        "done",
+      ],
+      rsvp_status: ["going", "cancelled"],
       staff_role: ["owner", "barista"],
     },
   },

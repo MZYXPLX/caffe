@@ -85,3 +85,55 @@ insert into private.staff_pins (cafe_staff_id, pin_hash) values
   ('f0000000-0000-4000-8000-000000000001', extensions.crypt('1111', extensions.gen_salt('bf'))),
   ('f0000000-0000-4000-8000-000000000002', extensions.crypt('2222', extensions.gen_salt('bf'))),
   ('f0000000-0000-4000-8000-000000000003', extensions.crypt('3333', extensions.gen_salt('bf')));
+
+-- One invented community (B1): an organiser, a co-host, three more members, and one confirmed
+-- event at Juniper at 7 pm four days after the seed runs. Two people are going.
+insert into auth.users (
+  instance_id, id, aud, role, phone, phone_confirmed_at, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  phone_change, phone_change_token, email_change_token_current, reauthentication_token
+)
+select '00000000-0000-0000-0000-000000000000', ('e0000000-0000-4000-8000-00000000001' || n)::uuid,
+       'authenticated', 'authenticated', '92300000011' || n, now(), now(), now(),
+       '{"provider": "phone", "providers": ["phone"]}', '{}',
+       '', '', '', '', '', '', '', ''
+  from generate_series(1, 5) n;
+
+update public.users u set display_name = v.name
+  from (values
+    ('e0000000-0000-4000-8000-000000000011'::uuid, 'Zara Malik'),
+    ('e0000000-0000-4000-8000-000000000012'::uuid, 'Omar Sheikh'),
+    ('e0000000-0000-4000-8000-000000000013'::uuid, 'Nida Rafiq'),
+    ('e0000000-0000-4000-8000-000000000014'::uuid, 'Hamza Tariq'),
+    ('e0000000-0000-4000-8000-000000000015'::uuid, 'Maryam Aslam')
+  ) v(id, name)
+ where u.id = v.id;
+
+insert into public.communities (id, name, slug, kind, tag, area, often, about) values
+  ('d0000000-0000-4000-8000-000000000001', 'Dog Ear Readers', 'dog-ear-readers', 'Book circle',
+   'Books', 'Gulberg III', 'Every second week',
+   'We read one short book at a time and talk about it over coffee. Come even if you have not finished it.');
+
+insert into public.community_roles (community_id, user_id, role, display_name) values
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000011', 'organiser', 'Zara Malik'),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000012', 'co-host', 'Omar Sheikh');
+
+insert into public.community_members (community_id, user_id, show_name) values
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000011', true),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000012', true),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000013', true),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000014', false),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000015', false);
+
+insert into public.events (id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status)
+select 'd1000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001',
+       'c0000000-0000-4000-8000-000000000002', 'Short stories evening',
+       'Bring one short story you like. We read a few aloud and talk about them.',
+       t.starts_at, t.starts_at + interval '2 hours', 12, 'confirmed'
+  from (select (date_trunc('day', now() at time zone 'Asia/Karachi') + interval '4 days 19 hours')
+          at time zone 'Asia/Karachi' as starts_at) t;
+
+insert into public.event_rsvps (event_id, user_id, status) values
+  ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000013', 'going'),
+  ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000014', 'going');
