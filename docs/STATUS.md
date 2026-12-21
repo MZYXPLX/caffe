@@ -32,7 +32,7 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 Next after these: B2 once B1 is merged ([PR #100](https://github.com/MZYXPLX/caffe/pull/100) is open). Nothing is published as a preview update without the owner's word.
 
-**Sample data (D105, 22 Dec 2026):** the owner wants the full app populated with real Lahore cafés and communities from public sources, in the database. Not started. Two jobs when a helper place is free: a Sonnet helper gathers the list (names and places only) into the test database, never the repository; an Opus job makes the test build fill every screen from it under a "Sample data" mark. Open with the owner: invented ratings and reviews on real cafés, or none. Only the wallet, card and code read the database today, so nothing shows on a phone until the second job.
+**Sample data (D105, 22 Dec 2026):** the owner wants the full app populated: real Lahore cafés and communities from public sources by name and place, with invented ratings, reviews, people and XP, all in the test database and read from the server, not the simulated world, "as close to a real app as possible". Test database and test builds only; nothing real goes in this public repository. Not started. The PM has given the owner a rough job list (about 12 helper days beyond Parts A and B: sample data, Explore and café page, reviews and ranking, leaderboard, challenges, the rest of communities, the owner area, profile and notifications) and waits for the go and the order. Only the wallet, card and code read the database today.
 
 **Handover, PM 8 to PM 9 (22 Dec 2026):** PM 8's steps passed 250,000 tokens each, so it handed over on the owner's standing word (D104). Where things are:
 
