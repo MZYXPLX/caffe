@@ -21,6 +21,19 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
+**PM 9, running now (22 Dec 2026):** three helpers, each in its own worktree (D104). The handover note below is as PM 8 left it; where the two differ, this is newer.
+
+| Job | Branch | Model | State |
+|---|---|---|---|
+| B1 Server for communities, one event, Going and Cancel | `b1-communities-server` | Opus | Running since 22 Dec 2026. Database code and pgTAP tests only; no emulator. Brief in `BUILD-BRIEFS.md`. |
+| A1 flow fix | `a1-live-card`, [PR #93](https://github.com/MZYXPLX/caffe/pull/93) | Sonnet | Running. The pull request conflicted with `main` again after the handover, so the helper merges `main` in first, then fixes `05-redeem` in `e2e/flows/` without weakening a check, runs all six flows twice and checks CI once. An app bug is reported, not worked round. It has the emulator. |
+| A2 Redeem by scanning | `a2-redeem-scan`, from `a1-live-card` | Sonnet | Part one done and pushed (`b8354fb`), about 65,000 tokens: the live source redeems, the read-out digits are off (D101), no counter-side entry for digits was found. The helper reports type check and tests pass; not yet checked by CI. Part two waits for A1 to merge: merge `main`, the flow, the tap-through, the pull request. |
+| A3 The first-version shell, part one | `a3-first-shell`, from `a2-redeem-scan` | Opus | Running since 22 Dec 2026. Home on real data and one switch for the first-version shape; the tab bar with one tab is a one-line setting, hidden for now, until the owner answers. App code and unit tests only; its flow and pull request are part two. Not merged before the owner answers. |
+
+Next after these: B2 once B1 is merged ([PR #100](https://github.com/MZYXPLX/caffe/pull/100) is open). Nothing is published as a preview update without the owner's word.
+
+**Sample data (D105, 22 Dec 2026):** the owner wants the full app populated: real Lahore cafés and communities from public sources by name and place, with invented ratings, reviews, people and XP, all in the test database and read from the server, not the simulated world, "as close to a real app as possible". Test database and test builds only; nothing real goes in this public repository. Not started. The PM has given the owner a rough job list (about 12 helper days beyond Parts A and B: sample data, Explore and café page, reviews and ranking, leaderboard, challenges, the rest of communities, the owner area, profile and notifications) and waits for the go and the order. Only the wallet, card and code read the database today.
+
 **Handover, PM 8 to PM 9 (22 Dec 2026):** PM 8's steps passed 250,000 tokens each, so it handed over on the owner's standing word (D104). Where things are:
 
 - **The three-day rule (D104)** runs to the end of 24 Dec 2026: up to three helpers at once, own worktrees, never the same files, one emulator in turn; Opus for server logic and real data, Sonnet for set-up and scripts; two failed jobs in a row means stop and report.
