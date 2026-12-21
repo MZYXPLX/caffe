@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C1 step two: sample data loader)
+
+- Done: migration `20261222150000_sample_data.sql` with `private.sample_load` and `private.sample_unload` (cafés, 150 people and the owners, two months of visits with punches, rewards and XP, communities with events), refused unless a database is marked by hand; `supabase/sample/make-call.mjs`; pgTAP test 20; the README section "Sample data". No real name is in the repo.
+- Left: the PM marks caffe-dev and runs the call. Attendance, reviews, challenges and announcements each add a section when their tables exist.
+- Stopped at: branch `c1-sample-data`, pull request open.
+
 ## 22 Dec 2026, helper (B1: server for communities, one event, Going and Cancel)
 
 - Done: migration `20261222120000_communities_events.sql` (five tables, their row rules, counts, `rsvp_going` and `rsvp_cancel`; one show-name answer per person on `users`, and the names of people who show theirs through `event_shown_going` and `community_shown_members`), pgTAP tests 11 and 12, one invented community with an event in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
