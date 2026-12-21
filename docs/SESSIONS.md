@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, PM 8 (handover to PM 9)
+
+- Done: first usable version planned as jobs A1 to B6 in real days (D100, D101); A1 built ([PR #93](https://github.com/MZYXPLX/caffe/pull/93), open); the emulator tap-through set up and merged ([PR #97](https://github.com/MZYXPLX/caffe/pull/97), D102); the PM now merges on green checks and a passing tap-through (D103); the three-day rule (D104). Earlier in the session: PRs #70 and #86 merged on the owner's word, cyan back in the records (#88), the build order J1 to J9 (D99, paused by D100).
+- Left: A1's `05-redeem` flow still fails on the branch, so A1 is not merged; B1 not started; A2 to A6 and B2 to B6; the keyboard bug on sign-in at 360 dp.
+- Stopped at: `docs/STATUS.md`, "Current task", holds the handover note. A fresh PM starts from the repo.
+
 ## 22 Dec 2026, helper (emulator and scripted tap-through, D102)
 
 - Done: `node e2e/run.mjs` boots a headless Android 14 emulator, puts this checkout's JavaScript into the 17 Dec preview APK, and runs six Maestro flows offline on the invented world. All six passed in two full runs from cold (490 s; 534 s with `--watch`). Java, Android tools, Maestro and scrcpy are in `C:\\Android` (about 12 GB); no new build. How it works and how to remove it: `e2e/README.md`.
