@@ -21,6 +21,16 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
+**PM 9, running now (22 Dec 2026):** three helpers, each in its own worktree (D104). The handover note below is as PM 8 left it; where the two differ, this is newer.
+
+| Job | Branch | Model | State |
+|---|---|---|---|
+| B1 Server for communities, one event, Going and Cancel | `b1-communities-server` | Opus | Running since 22 Dec 2026. Database code and pgTAP tests only; no emulator. Brief in `BUILD-BRIEFS.md`. |
+| A1 flow fix | `a1-live-card`, [PR #93](https://github.com/MZYXPLX/caffe/pull/93) | Sonnet | Running. The pull request conflicted with `main` again after the handover, so the helper merges `main` in first, then fixes `05-redeem` in `e2e/flows/` without weakening a check, runs all six flows twice and checks CI once. An app bug is reported, not worked round. It has the emulator. |
+| A2 Redeem by scanning, part one | `a2-redeem-scan`, from `a1-live-card` | Sonnet | Running. App code and unit tests only: the live source's redeem code and its watch, and the read-out digits taken off (D101). It stays out of `e2e/` until A1 is merged; part two is the flow, the tap-through and the pull request. Brief in `BUILD-BRIEFS.md`. |
+
+Next after these: A3 (waits on the owner's tab bar answer, below), B2 once B1 is merged. Nothing is published as a preview update without the owner's word.
+
 **Handover, PM 8 to PM 9 (22 Dec 2026):** PM 8's steps passed 250,000 tokens each, so it handed over on the owner's standing word (D104). Where things are:
 
 - **The three-day rule (D104)** runs to the end of 24 Dec 2026: up to three helpers at once, own worktrees, never the same files, one emulator in turn; Opus for server logic and real data, Sonnet for set-up and scripts; two failed jobs in a row means stop and report.
