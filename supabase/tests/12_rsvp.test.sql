@@ -1,7 +1,7 @@
 -- Going and Cancel: rsvp_going and rsvp_cancel, with the counts they return.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(40);
 
 -- Helpers -------------------------------------------------------------------
 create function pg_temp.uid(n int) returns uuid language sql immutable as $$
@@ -44,6 +44,8 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 -- Fixtures (as postgres) ------------------------------------------------------
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230011200' || lpad(n::text, 2, '0') from generate_series(1, 6) n;
+
+update public.users set display_name = 'Person ' || right(id::text, 1) where id::text like '11000000-%';
 
 insert into public.brands (id, name, card_slots, reward_text) values
   ('b1200000-0000-4000-8000-000000000001', 'Test Brand', 8, '8 punches = 1 free drink');
@@ -119,6 +121,60 @@ select pg_temp.login(1);
 select throws_ok($$ select public.rsvp_cancel(pg_temp.event(4)) $$, 'CF012', null, 'no Cancel after the start');
 select is(public.rsvp_cancel(pg_temp.event(2)), pg_temp.answer('cancelled', 0, 4),
   'a place at a cancelled event can still be given up before its start');
+reset role;
+
+-- Who shows as going --------------------------------------------------------------------------
+-- 3, 4, 1 and 5 hold the four places of event 1, and nobody has been asked about their name.
+-- A second event and two communities with 3 in them.
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status) values
+  (pg_temp.event(5), 'a1200000-0000-4000-8000-000000000001', 'c1200000-0000-4000-8000-000000000001',
+   'Second evening', now() + interval '3 days', now() + interval '3 days 2 hours', 4, 'confirmed');
+insert into public.communities (id, name, slug, kind, tag, area, often) values
+  ('a1200000-0000-4000-8000-000000000002', 'Test Runners', 'test-runners', 'Run crew', 'Running',
+   'Gulberg III', 'Every Sunday');
+insert into public.community_members (community_id, user_id) values
+  ('a1200000-0000-4000-8000-000000000001', pg_temp.uid(3)),
+  ('a1200000-0000-4000-8000-000000000002', pg_temp.uid(3));
+
+-- Every list person 3 could be on: two events and two communities.
+create function pg_temp.lists_with(n int) returns int language sql as $$
+  select count(*)::int from (
+    select user_id from public.event_shown_going(pg_temp.event(1))
+    union all select user_id from public.event_shown_going(pg_temp.event(5))
+    union all select user_id from public.community_shown_members('a1200000-0000-4000-8000-000000000001')
+    union all select user_id from public.community_shown_members('a1200000-0000-4000-8000-000000000002')
+  ) l where user_id = pg_temp.uid(n)
+$$;
+grant execute on all functions in schema pg_temp to anon, authenticated;
+
+select pg_temp.login(5);
+select lives_ok($$ update public.users set show_name = true, show_name_asked = true $$, 'person 5 shows their name');
+select pg_temp.login(3);
+select is(public.rsvp_going(pg_temp.event(5)), pg_temp.answer('going', 1, 3), 'going without being a member');
+select pg_temp.login(6);
+select is(pg_temp.lists_with(3), 0, 'not asked counts as hidden on every list');
+select pg_temp.login(3);
+select lives_ok($$ update public.users set show_name = true, show_name_asked = true $$, 'person 3 shows their name');
+select pg_temp.login(6);
+select is(pg_temp.lists_with(3), 4, 'they appear in every community and event at once');
+select results_eq($$ select * from public.event_shown_going(pg_temp.event(1)) $$,
+  $$ values (pg_temp.uid(3), 'Person 3'::text), (pg_temp.uid(5), 'Person 5'::text) $$,
+  'the names come in the order they joined, and the two hidden people are left out');
+select is((select e.going_count from public.events e where e.id = pg_temp.event(1)), 4,
+  'the hidden people are still in the number');
+select ok(not exists (select 1 from public.event_shown_going(pg_temp.event(1)) g where g::text like '%92300%')
+    and not exists (select 1 from public.community_shown_members('a1200000-0000-4000-8000-000000000001') m
+                     where m::text like '%92300%'), 'no list holds a phone number');
+select is((select count(*)::int from public.event_rsvps), 0, 'the RSVP rows themselves stay closed');
+select pg_temp.login(3);
+select lives_ok($$ update public.users set show_name = false $$, 'person 3 hides their name again');
+select pg_temp.login(6);
+select is(pg_temp.lists_with(3), 0, 'they disappear from every community and event at once');
+select pg_temp.login(5);
+select is(public.rsvp_cancel(pg_temp.event(1)), pg_temp.answer('cancelled', 3, 1), 'person 5 cancels');
+select is((select count(*)::int from public.event_shown_going(pg_temp.event(1))), 0,
+  'someone who cancelled is off the list');
+select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 4, 0), 'and goes again');
 reset role;
 
 -- Deleting an account frees its place ------------------------------------------------------

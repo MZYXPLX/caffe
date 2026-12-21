@@ -2,7 +2,7 @@
 -- a signed-in person and an admin can read and write.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(60);
+select plan(71);
 
 -- Helpers -------------------------------------------------------------------
 create function pg_temp.uid(n int) returns uuid language sql immutable as $$
@@ -34,10 +34,14 @@ end $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
 -- Fixtures (as postgres) ------------------------------------------------------
--- 1 a customer, 2 a member who shows their name, 3 a member who does not, 4 to 6 organisers,
+-- 1 a customer, 2 a member who shows their name, 3 a member who hides it, 4 to 6 organisers
+-- (4 a member who was never asked),
 -- 7 one too many, 8 an admin.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230011100' || lpad(n::text, 2, '0') from generate_series(1, 8) n;
+update public.users set display_name = 'Person ' || right(id::text, 1) where id::text like '11000000-%';
+update public.users set show_name = true, show_name_asked = true where id = pg_temp.uid(2);
+update public.users set show_name = false, show_name_asked = true where id = pg_temp.uid(3);
 insert into public.admins (user_id) values (pg_temp.uid(8));
 
 insert into public.brands (id, name, card_slots, reward_text) values
@@ -56,10 +60,10 @@ insert into public.community_roles (community_id, user_id, role, display_name) v
   ('a1100000-0000-4000-8000-000000000001', pg_temp.uid(4), 'organiser', 'Organiser Four'),
   ('a1100000-0000-4000-8000-000000000001', pg_temp.uid(5), 'co-host', 'Organiser Five');
 
-insert into public.community_members (community_id, user_id, show_name) values
-  ('a1100000-0000-4000-8000-000000000001', pg_temp.uid(2), true),
-  ('a1100000-0000-4000-8000-000000000001', pg_temp.uid(3), false),
-  ('a1100000-0000-4000-8000-000000000001', pg_temp.uid(4), false);
+insert into public.community_members (community_id, user_id) values
+  ('a1100000-0000-4000-8000-000000000001', pg_temp.uid(2)),
+  ('a1100000-0000-4000-8000-000000000001', pg_temp.uid(3)),
+  ('a1100000-0000-4000-8000-000000000001', pg_temp.uid(4));
 
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 select ('e1100000-0000-4000-8000-00000000000' || n)::uuid, 'a1100000-0000-4000-8000-000000000001',
@@ -119,7 +123,8 @@ select throws_ok(format('select * from public.%I', t), '42501', null, 'signed ou
   from unnest(array['communities', 'community_roles', 'community_members', 'events', 'event_rsvps']) t;
 select ok(not has_function_privilege('anon', f, 'execute'), 'signed out: cannot call ' || f)
   from unnest(array['public.member_count(public.communities)', 'public.going_count(public.events)',
-    'public.places_left(public.events)', 'public.rsvp_going(uuid)', 'public.rsvp_cancel(uuid)']) f;
+    'public.places_left(public.events)', 'public.rsvp_going(uuid)', 'public.rsvp_cancel(uuid)',
+    'public.event_shown_going(uuid)', 'public.community_shown_members(uuid)']) f;
 reset role;
 
 -- A signed-in person --------------------------------------------------------------
@@ -130,9 +135,10 @@ select is((select count(*)::int from public.community_roles
             where community_id = 'a1100000-0000-4000-8000-000000000001'), 3, 'person: reads who runs one');
 select set_eq($$ select status::text from public.events where id::text like 'e1100000-%' $$,
   array['confirmed', 'cancelled', 'done'], 'person: reads events the café has said yes to');
-select results_eq($$ select user_id from public.community_members
-    where community_id = 'a1100000-0000-4000-8000-000000000001' $$,
-  $$ values (pg_temp.uid(2)) $$, 'person: sees only the member who shows their name');
+select is((select count(*)::int from public.community_members), 0, 'person: reads no one else''s membership');
+select results_eq($$ select * from public.community_shown_members('a1100000-0000-4000-8000-000000000001') $$,
+  $$ values (pg_temp.uid(2), 'Person 2'::text) $$,
+  'person: gets the name of the member who shows it, not of one who hides it or was never asked');
 select is((select c.member_count from public.communities c where c.slug = 'test-readers'), 3,
   'person: reads the number of members, hidden ones included');
 select results_eq($$ select e.going_count, e.places_left from public.events e
@@ -168,12 +174,7 @@ select throws_ok($$ insert into public.community_members (community_id, user_id)
   '42501', null, 'person: cannot join for someone else');
 select lives_ok($$ insert into public.community_members (community_id, user_id)
   values ('a1100000-0000-4000-8000-000000000001', pg_temp.uid(1)) $$, 'person: joins');
-select is((select show_name from public.community_members where user_id = pg_temp.uid(1)), false,
-  'person: their name is hidden by default');
-select is(pg_temp.rows_changed($$ update public.community_members set show_name = true
-  where user_id = pg_temp.uid(1) $$), 1, 'person: shows their name');
-select is(pg_temp.rows_changed($$ update public.community_members set show_name = false
-  where user_id = pg_temp.uid(2) $$), 0, 'person: cannot change another member''s choice');
+select is((select count(*)::int from public.community_members), 1, 'person: reads their own membership only');
 select throws_ok($$ update public.community_members set community_id = 'a1100000-0000-4000-8000-000000000002' $$,
   '42501', null, 'person: cannot move a membership');
 select is(pg_temp.rows_changed($$ delete from public.community_members where user_id = pg_temp.uid(2) $$), 0,
@@ -187,6 +188,26 @@ select is(pg_temp.rows_changed($$ delete from public.community_members where use
   'organiser: cannot leave their own community');
 select is(pg_temp.rows_changed($$ update public.communities set about = 'x' $$), 0,
   'organiser: cannot edit the page yet');
+reset role;
+
+-- One answer per person ----------------------------------------------------------------
+select pg_temp.login(4);
+select results_eq($$ select show_name, show_name_asked from public.users $$, $$ values (false, false) $$,
+  'answer: not asked at first');
+select lives_ok($$ update public.users set display_name = 'Person 4', show_name = false $$,
+  'answer: the profile screen saves a name');
+select is((select show_name_asked from public.users), false, 'answer: which is not an answer');
+select lives_ok($$ update public.users set show_name = false, show_name_asked = true $$, 'answer: hidden');
+select results_eq($$ select show_name, show_name_asked from public.users $$, $$ values (false, true) $$,
+  'answer: hidden is told apart from not asked');
+select lives_ok($$ update public.users set show_name_asked = false $$, 'answer: trying to be asked again');
+select is((select show_name_asked from public.users), true, 'answer: once asked, stays asked');
+reset role;
+select pg_temp.login(5);
+select lives_ok($$ update public.users set show_name = true $$, 'answer: the profile switch turned on');
+select is((select show_name_asked from public.users), true, 'answer: counts as asked');
+select is(pg_temp.rows_changed($$ update public.users set show_name = true, show_name_asked = true
+  where id = pg_temp.uid(3) $$), 0, 'answer: nobody can answer for someone else');
 reset role;
 
 -- An admin --------------------------------------------------------------------------

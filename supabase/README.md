@@ -360,11 +360,23 @@ Tables: `communities`, `community_roles`, `community_members`, `events`, `event_
 | Table | Who reads | Who writes |
 |---|---|---|
 | `communities`, `community_roles` | anyone signed in | admins |
-| `community_members` | your own row, and rows with `show_name` on | you, for yourself: join (insert), `show_name`, leave (delete). An organiser or co-host cannot leave: the delete changes no row. |
+| `community_members` | your own row | you, for yourself: join (insert) and leave (delete). An organiser or co-host cannot leave: the delete changes no row. |
 | `events` | anyone signed in, once confirmed (also cancelled and done) | admins |
 | `event_rsvps` | your own row | nobody directly, only the two functions below |
 
 A community has at most three rows in `community_roles`. Counts are computed fields, selected beside the row: `communities?select=*,member_count` and `events?select=*,going_count,places_left`.
+
+**Showing your name** is one answer per person, on their own `users` row, and counts for every community and event.
+
+| State | `show_name_asked` | `show_name` |
+|---|---|---|
+| Not asked yet, counts as hidden | false | false |
+| Hidden | true | false |
+| Shown | true | true |
+
+To answer, update both columns. Changing `show_name` alone also counts as an answer; saving the value it already has does not. Once asked, a person stays asked.
+
+`event_shown_going(event_id)` and `community_shown_members(community_id)` return `user_id` and `name` for the people who show their name, in the order they joined. Everyone else is only in the counts.
 
 `rsvp_going(event_id)` and `rsvp_cancel(event_id)` lock the event, then return `{"status": "going" | "cancelled", "going": n, "places_left": n}`. Calling either twice gives the same result.
 

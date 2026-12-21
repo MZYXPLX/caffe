@@ -4,7 +4,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 22 Dec 2026, helper (B1: server for communities, one event, Going and Cancel)
 
-- Done: migration `20261222120000_communities_events.sql` (five tables, their row rules, counts, `rsvp_going` and `rsvp_cancel`), pgTAP tests 11 and 12, one invented community with an event in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Done: migration `20261222120000_communities_events.sql` (five tables, their row rules, counts, `rsvp_going` and `rsvp_cancel`; one show-name answer per person on `users`, and the names of people who show theirs through `event_shown_going` and `community_shown_members`), pgTAP tests 11 and 12, one invented community with an event in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
 - Left: the migration is not on caffe-dev. B2 adds attendance at the scan and B3 connects the screens; the choices for the PM are in the pull request.
 - Stopped at: branch `b1-communities-server`, pull request open.
 

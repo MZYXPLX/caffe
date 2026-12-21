@@ -2,7 +2,7 @@
 -- capacity.
 --
 -- Communities, roles and events are written by the Commotion team only (D101). A signed-in
--- person writes just their own membership. RSVPs are written only by rsvp_going and
+-- person writes just their own membership, and one answer about showing their name. RSVPs are written only by rsvp_going and
 -- rsvp_cancel below, each in one transaction. Nobody signed out reads any of this.
 --
 -- Errors from rsvp_going and rsvp_cancel, by SQLSTATE:
@@ -15,6 +15,39 @@
 --
 -- Not here yet: waitlist, approval, following, announcements, invites, repeats, perks,
 -- proposals and attendance (D100).
+
+-- ---------------------------------------------------------------------------
+-- Showing your name: one answer per person, for every community and event (12.14). Three states:
+--   not asked  show_name_asked false, show_name false   counts as hidden; the app asks
+--   hidden     show_name_asked true,  show_name false
+--   shown      show_name_asked true,  show_name true
+-- Answering is an update of both columns on your own users row. Changing show_name alone, as the
+-- profile screen does, counts as an answer. Saving the same show_name again does not, because
+-- that screen sends it with every change. Once asked, a person stays asked.
+-- ---------------------------------------------------------------------------
+alter table public.users add column show_name_asked boolean not null default false;
+update public.users set show_name_asked = true where show_name;
+alter table public.users add constraint users_shown_was_asked check (show_name_asked or not show_name);
+
+grant update (show_name_asked) on table public.users to authenticated;
+
+create or replace function private.users_show_name_asked()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.show_name_asked := new.show_name_asked or old.show_name_asked
+    or new.show_name is distinct from old.show_name;
+  return new;
+end;
+$$;
+
+revoke all on function private.users_show_name_asked() from public, anon, authenticated;
+
+create trigger users_show_name_asked
+  before update on public.users
+  for each row execute function private.users_show_name_asked();
 
 -- ---------------------------------------------------------------------------
 -- communities
@@ -89,12 +122,12 @@ create trigger community_roles_max_three
   for each row execute function private.community_roles_max_three();
 
 -- ---------------------------------------------------------------------------
--- community_members: who joined. Hidden from other people unless the member shows their name.
+-- community_members: who joined. Other people see only the number, and the names that
+-- community_shown_members gives.
 -- ---------------------------------------------------------------------------
 create table public.community_members (
   community_id uuid not null references public.communities (id) on delete cascade,
   user_id uuid not null references public.users (id) on delete cascade,
-  show_name boolean not null default false,
   created_at timestamptz not null default now(),
   primary key (community_id, user_id)
 );
@@ -168,8 +201,8 @@ grant select on table public.communities, public.community_roles, public.communi
 grant insert, update, delete on table public.communities, public.community_roles, public.events
   to authenticated;
 
--- Your own membership: join, show or hide your name, leave.
-grant insert (community_id, user_id, show_name), update (show_name), delete
+-- Your own membership: join and leave.
+grant insert (community_id, user_id), delete
   on table public.community_members to authenticated;
 
 create policy "communities: signed-in people read"
@@ -188,18 +221,14 @@ create policy "community_roles: admins manage"
   using ((select public.is_admin()))
   with check ((select public.is_admin()));
 
-create policy "community_members: read own and shown"
+create policy "community_members: read own"
   on public.community_members for select to authenticated
-  using (user_id = (select auth.uid()) or show_name);
+  using (user_id = (select auth.uid()));
 create policy "community_members: admins read all"
   on public.community_members for select to authenticated
   using ((select public.is_admin()));
 create policy "community_members: join"
   on public.community_members for insert to authenticated
-  with check (user_id = (select auth.uid()));
-create policy "community_members: show or hide own name"
-  on public.community_members for update to authenticated
-  using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 -- An organiser or co-host leaves through the Commotion team.
 create policy "community_members: leave"
@@ -275,6 +304,48 @@ grant execute on function public.going_count(public.events) to authenticated, se
 grant execute on function public.places_left(public.events) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
+-- Names. Only people who chose to show theirs, in the order they joined; everyone else is only
+-- in the counts above. An unknown id, or an event people cannot read, gives no rows.
+-- ---------------------------------------------------------------------------
+create or replace function public.event_shown_going(p_event_id uuid)
+returns table (user_id uuid, name text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select u.id, private.customer_name(u.id)
+    from public.event_rsvps r
+    join public.events e on e.id = r.event_id
+    join public.users u on u.id = r.user_id
+   where r.event_id = p_event_id
+     and r.status = 'going'
+     and e.status in ('confirmed', 'cancelled', 'done')
+     and u.show_name
+   order by r.updated_at, u.id
+$$;
+
+create or replace function public.community_shown_members(p_community_id uuid)
+returns table (user_id uuid, name text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select u.id, private.customer_name(u.id)
+    from public.community_members m
+    join public.users u on u.id = m.user_id
+   where m.community_id = p_community_id
+     and u.show_name
+   order by m.created_at, u.id
+$$;
+
+revoke all on function public.event_shown_going(uuid) from public, anon;
+revoke all on function public.community_shown_members(uuid) from public, anon;
+grant execute on function public.event_shown_going(uuid) to authenticated, service_role;
+grant execute on function public.community_shown_members(uuid) to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
 -- Going and Cancel. Both lock the event row first, so people tapping at once are counted one
 -- after another. The time is read after the lock, not at the start of the transaction.
 -- Both return {"status": "going" | "cancelled", "going": n, "places_left": n}.
@@ -328,10 +399,11 @@ begin
     if public.places_left(v_event) = 0 then
       raise exception 'this event is full' using errcode = 'CF013';
     end if;
-    insert into public.event_rsvps (event_id, user_id, status)
-    values (p_event_id, v_user, 'going')
+    -- The time after the lock, so the order people joined is the order they got their places.
+    insert into public.event_rsvps (event_id, user_id, status, updated_at)
+    values (p_event_id, v_user, 'going', clock_timestamp())
     on conflict (event_id, user_id)
-      do update set status = excluded.status, updated_at = now();
+      do update set status = excluded.status, updated_at = excluded.updated_at;
   end if;
 
   return jsonb_build_object('status', 'going',
@@ -351,7 +423,7 @@ declare
 begin
   v_event := private.lock_event_before_start(p_event_id);
 
-  update public.event_rsvps r set status = 'cancelled', updated_at = now()
+  update public.event_rsvps r set status = 'cancelled', updated_at = clock_timestamp()
    where r.event_id = p_event_id and r.user_id = v_user and r.status = 'going';
   if not found and not exists (
     select 1 from public.event_rsvps r where r.event_id = p_event_id and r.user_id = v_user

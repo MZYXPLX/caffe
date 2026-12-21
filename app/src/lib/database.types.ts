@@ -253,19 +253,16 @@ export type Database = {
         Row: {
           community_id: string
           created_at: string
-          show_name: boolean
           user_id: string
         }
         Insert: {
           community_id: string
           created_at?: string
-          show_name?: boolean
           user_id: string
         }
         Update: {
           community_id?: string
           created_at?: string
-          show_name?: boolean
           user_id?: string
         }
         Relationships: [
@@ -835,6 +832,7 @@ export type Database = {
           id: string
           phone: string | null
           show_name: boolean
+          show_name_asked: boolean
         }
         Insert: {
           created_at?: string
@@ -843,6 +841,7 @@ export type Database = {
           id: string
           phone?: string | null
           show_name?: boolean
+          show_name_asked?: boolean
         }
         Update: {
           created_at?: string
@@ -851,6 +850,7 @@ export type Database = {
           id?: string
           phone?: string | null
           show_name?: boolean
+          show_name_asked?: boolean
         }
         Relationships: []
       }
@@ -1008,6 +1008,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      community_shown_members: {
+        Args: { p_community_id: string }
+        Returns: {
+          name: string
+          user_id: string
+        }[]
+      }
       counter_lock: { Args: { p_shift_token: string }; Returns: boolean }
       counter_shift: {
         Args: { p_shift_token: string }
@@ -1028,6 +1035,13 @@ export type Database = {
           locked_until: string
           shift_token: string
           status: string
+        }[]
+      }
+      event_shown_going: {
+        Args: { p_event_id: string }
+        Returns: {
+          name: string
+          user_id: string
         }[]
       }
       going_count: {
