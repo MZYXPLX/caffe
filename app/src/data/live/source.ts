@@ -11,6 +11,8 @@ import { passCode } from '../../lib/totp';
 import { emptySource, type DataSource, type Topic } from '../source';
 import { phonePosition, positionIfAllowed } from '../location';
 import type { CheckInVisit, Place } from '../types';
+import { emptySeason } from '../types/season';
+import { homeChallengeOf, liveChallenges } from './challenges';
 import { liveCommunities } from './communities';
 import {
   brandIdsOf,
@@ -260,9 +262,12 @@ export async function liveCafes(): Promise<{ id: string; name: string }[]> {
   return rows(await db.from('cafes').select('id, name').order('name'));
 }
 
+const challenges = liveChallenges({ client, signedInUser, rows, position });
+
 export const liveSource: DataSource = {
   ...emptySource,
   communities: liveCommunities({ client, signedInUser, rows, changed }),
+  season: { ...emptySeason, ...challenges.season },
 
   async checkInPass(cafeId) {
     const db = client();
@@ -380,15 +385,16 @@ export const liveSource: DataSource = {
     const db = client();
     const userId = db && (await signedInUser(db));
     if (!db || !userId) return null;
-    const [user, cards, cafes, earned, place] = await Promise.all([
+    const [user, cards, cafes, earned, place, mine] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),
       walletRows(db, userId),
       db.from('cafes').select(PLACED_CAFE_COLUMNS).eq('status', 'live'),
       db.from('rewards').select('id').eq('user_id', userId).is('voided_at', null).limit(1),
       position(),
+      challenges.forHome(db),
     ]);
     if (user.error) throw user.error;
-    return homeOf({
+    const home = homeOf({
       displayName: user.data?.display_name ?? null,
       rows: cards,
       cafes: rows(cafes),
@@ -396,6 +402,7 @@ export const liveSource: DataSource = {
       position: place,
       now: new Date(),
     });
+    return mine ? { ...home, ...homeChallengeOf(mine, cards.visits) } : home;
   },
 
   async cardCheckIn(cafeId) {

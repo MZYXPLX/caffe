@@ -292,9 +292,9 @@ function nameParts(name: string | null): { firstName: string; initials: string }
 }
 
 /**
- * Home from the person's own rows (7.1, 7.2). The server has no next event, challenge or
+ * Home from the person's own rows (7.1, 7.2). The server has no next event or
  * leaderboard place for the app yet, no home neighbourhood and no walking times: those stay empty,
- * and Home leaves them out.
+ * and Home leaves them out. The challenge is added by the source (./challenges).
  */
 export function homeOf(input: {
   displayName: string | null;
