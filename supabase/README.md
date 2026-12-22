@@ -227,7 +227,7 @@ caffe1:<device_id>:<code>
 | `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Redeemed: `redeemed_at`, `redeemed_cafe_id`, `redeemed_staff_id`. Voided by an undo: `voided_at`. Ready while not redeemed, not voided and not expired. | own; admins |
 | `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `event` by event, person and how often that award was undone, `undo` keyed by the id of the row it reverses. | own; admins |
 | `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
-| `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there. | anyone |
+| `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there or by the scheduler. Set when it closes: `closed_at`, `people`, `top_xp`. | anyone |
 | `flags` | For the Commotion team: `large_order` (more than 10 drinks). | admins |
 | `private.visit_results` | The first result of each visit, returned again for a repeat. | nobody |
 | `private.add_customer_requests` | The counter phone's request id for each add by phone, per café, so a retry returns the first result. | nobody |
@@ -352,6 +352,28 @@ After merge:
 2. **Deploy the function:** `npx supabase functions deploy staff-add-customer --no-verify-jwt` (the counter phone has no user session; the shift token authorises it). Redeploy `send-sms` too, since its code now imports `_shared/messaging.ts`: `npx supabase functions deploy send-sms --no-verify-jwt`. Its behaviour is unchanged.
 3. **Set the invite link:** `npx supabase secrets set INVITE_LINK_URL=https://...` (the store listing or a landing page until deep links in M9). The WhatsApp secrets set for `send-sms` are reused. Until the template is approved, invites fail and `invite_sent` is false; customers are still added.
 4. **Template:** submit `caffe_card_invite` as above.
+
+## Leaderboard and seasons (C4)
+
+Boards 11.1, 11.5 and 11.6. Migration `20261222220000_leaderboard_seasons.sql`. Nothing here changes XP. A season is named by its city and its month, "2026-12".
+
+| Table | Holds | Clients read |
+|---|---|---|
+| `season_results` | Each person's final place, frozen when the season closes: `rank`, `xp`, `on_board` (false if they were hidden then), `cafes`, `events`, and `seen_at`, the only column that changes later. | own; admins |
+
+| Function | Who | Answers |
+|---|---|---|
+| `season_board(p_city, p_season default null)` | signed in | `season`, `city`, `starts_at`, `ends_at`, `closed`, `people`, `top` (places 1 to 3), `you` (`name`, `hidden`, `rank` or null with no XP, `xp`, `ahead`), `above`, `below`, `list` (up to 49 places above you, you, and 50 below, without the top three). A place is `rank`, `name`, `xp`, `you`. Null season means this month; null answer means no such season. |
+| `my_past_seasons(p_city)` | signed in | `best_rank`, `joined_on`, `current`, and `seasons`, newest first: `season`, `city`, `starts_at`, `ends_at`, `rank`, `xp`, `people`, `top_xp`, `top`, `cafes`, `events`, `before` (the month directly before, or null), `best`, `seen`. |
+| `season_result_to_open(p_city)` | signed in | The month that ended last, if you have a result for it and have not seen it; otherwise null. |
+| `mark_season_result_seen(p_city, p_season)` | signed in | True the first time, then false. |
+| `set_hidden_from_boards(p_hidden)` | signed in | The setting. |
+| `close_ended_seasons()` | service role | How many it closed. Freezes the results of every ended season and opens this month in every city with a live café or an earlier season. Safe to call twice, and late. |
+
+- **Order:** most XP first; ties to the earlier `season_totals.reached_at`.
+- **Hidden people** are on nobody else's board and take no place. They see themselves at the place they would hold. `private.season_ranking` decides who is on a board, and for whom.
+- **Closing** waits 10 minutes after the month ends, because a visit can be undone for 10 minutes. Nothing calls `close_ended_seasons()` yet: until something does, no season has a result. Once a day at 00:15 in Lahore (19:15 UTC) is enough.
+- `ends_at` is the first moment of the next month, not the season's last minute.
 
 ## Communities and events (B1)
 

@@ -143,3 +143,36 @@ select 'd1000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000
 insert into public.event_rsvps (event_id, user_id, status) values
   ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000013', 'going'),
   ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000014', 'going');
+
+-- This month's Lahore leaderboard (C4): eight invented people with XP. Omar and Nida tie, Omar
+-- first. Hamza is hidden from boards. Hina has no XP. The XP has no visits behind it: local only.
+insert into auth.users (
+  instance_id, id, aud, role, phone, phone_confirmed_at, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  phone_change, phone_change_token, email_change_token_current, reauthentication_token
+)
+select '00000000-0000-0000-0000-000000000000', ('e0000000-0000-4000-8000-00000000001' || n)::uuid,
+       'authenticated', 'authenticated', '92300000011' || n, now(), now(), now(),
+       '{"provider": "phone", "providers": ["phone"]}', '{}',
+       '', '', '', '', '', '', '', ''
+  from generate_series(6, 8) n;
+
+update public.users u set display_name = v.name
+  from (values
+    ('e0000000-0000-4000-8000-000000000016'::uuid, 'Saad Mirza'),
+    ('e0000000-0000-4000-8000-000000000017'::uuid, 'Laiba Anwar'),
+    ('e0000000-0000-4000-8000-000000000018'::uuid, 'Danish Rizvi')
+  ) v(id, name)
+ where u.id = v.id;
+update public.users set hidden_from_boards = true where id = 'e0000000-0000-4000-8000-000000000014';
+
+with given as (
+  insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, created_at)
+  select ('e0000000-0000-4000-8000-00000000001' || n)::uuid, private.season_for('Lahore', now()), 'Lahore',
+         xp, 'visit', 'seed-' || n, now() - make_interval(secs => 10 - n)
+    from (values (1, 240), (2, 180), (3, 180), (4, 150), (5, 120), (6, 90), (7, 60), (8, 10)) t(n, xp)
+  returning user_id, season_id, delta, created_at
+)
+insert into public.season_totals (user_id, season_id, xp, reached_at)
+select user_id, season_id, delta, created_at from given;
