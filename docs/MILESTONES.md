@@ -81,8 +81,8 @@ The estimate is the PM's, of 21 Dec 2026, in working days of helper jobs at the 
 It covers the app only. Meta, Google Play, the domain and an SMS provider are with the owner and the brain session (D101); what the app needs from them, and by when, is in `ACCOUNTS.md`, section 5. Briefs are in `BUILD-BRIEFS.md`.
 
 **Part A, cafés (about 5 working days):**
-- [ ] A1 The customer's real code, wallet and card (`a1-live-card`, Opus, 1 day). The app's first real data source: the code from the device secret, the wallet and one card read from the server, the punch landing after a scan. Briefed 21 Dec 2026.
-- [ ] A2 Redeem by scanning (`a2-redeem-scan`, Sonnet, 0.5 day). The redeem screen shows the customer's code, with no typed digits (D101); the reward goes when the barista redeems it.
+- [x] A1 The customer's real code, wallet and card (`a1-live-card`, Opus, 1 day). The app's first real data source: the code from the device secret, the wallet and one card read from the server, the punch landing after a scan. Briefed 21 Dec 2026. Merged 22 Dec 2026 ([PR #93](https://github.com/MZYXPLX/caffe/pull/93)).
+- [x] A2 Redeem by scanning (`a2-redeem-scan`, Sonnet, 0.5 day). The redeem screen shows the customer's code, with no typed digits (D101); the reward goes when the barista redeems it. Merged 22 Dec 2026 ([PR #113](https://github.com/MZYXPLX/caffe/pull/113)).
 - [ ] A3 The first-version shell (`a3-first-shell`, Opus, 1 day). Home on real data, the Home tab only, the wallet as the ticket icon in the top bar, and nothing unfinished within reach.
 - [ ] A4 Joining at the counter with a real number (`a4-real-join`, Sonnet, 0.5 day). Sign-in codes and the invite message send for real; the invite link opens the app on the card. Needs the approved templates, the token and the domain.
 - [ ] A5 Production set-up (`a5-production`, Opus, 1 day). The production database, the production app id (D42) and a new build for the Play closed test. Needs the app id, the Play app and the owner's word for a build.
@@ -91,7 +91,7 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 
 **Part B, organisers (about 4.5 working days, after Part A):**
 - [x] B1 Server for communities, members, one event, Going and Cancel with a capacity (`b1-communities-server`, Opus, 1 day). Merged 22 Dec 2026 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)); built in about an hour, about 136,000 tokens. Not yet pushed to `caffe-dev`.
-- [ ] B2 Attendance at the scan (`b2-attendance`, Opus, 1 day). The staff scan takes tonight's event and 0 drinks, and writes attendance in the same transaction as the visit.
+- [ ] B2 Attendance at the scan (`b2-attendance`, Opus, 1 day). The staff scan takes tonight's event and 0 drinks, and writes attendance in the same transaction as the visit. Server half merged 22 Dec 2026 ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)), about 138,000 tokens; the counter screen is still to connect.
 - [ ] B3 The community page, the event page, Going and Cancel on real data; the Communities tab comes back (`b3-communities-live`, Opus, 1 day).
 - [ ] B4 A plain share link (`b4-share-link`, Sonnet, 0.5 day). It opens the community in the app, or a small web page for people without the app. No deferred deep link. Needs the domain.
 - [ ] B5 Communities and events created by hand by the team (`b5-by-hand`, Sonnet, 0.5 day).
@@ -101,7 +101,8 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 **Left out of the first version:** hangouts, the person page, the leaderboard, reviews, the waitlist, approval RSVPs and announcements. The SMS fallback is written only if Meta has not approved by 28 Dec 2026 (D101): half a day more.
 
 **Part C, the full app on the server (D105; about 12 working days of helper jobs, the PM's rough estimate of 22 Dec 2026, to be measured again after C2):** the owner wants the test build to read every screen from the server, with sample data in the test database, "as close to a real app as possible". It runs beside Parts A and B from 22 Dec 2026. Test database and test builds only; production keeps the first-version shape until each part is ready for real customers.
-- [ ] C1 Sample data in the test database (`c1-sample-data`, Sonnet then Opus, 1 day). Real Lahore cafés and communities by name and place from public sources (OpenStreetMap for cafés), with invented people, visits, reviews and a season of XP. The list is kept outside this public repository; the loader is in it. Each later job adds its own sample rows.
+- [x] C1 Sample data in the test database (`c1-sample-data`, Sonnet then Opus, 1 day). Real Lahore cafés and communities by name and place from public sources (OpenStreetMap for cafés), with invented people, visits, reviews and a season of XP. The list is kept outside this public repository; the loader is in it. Each later job adds its own sample rows. Done 22 Dec 2026: the loader merged ([PR #107](https://github.com/MZYXPLX/caffe/pull/107)) and the sample world loaded on `caffe-dev` (43 cafés, 8 communities, 187 people, 1,129 visits).
+- [ ] C1b The "Sample data" mark (`c1b-sample-mark`, Opus, 0.5 day). A job of its own on the owner's word of 22 Dec 2026: in a test build reading a database marked as a test database, every screen carries a visible "Sample data" mark. It is finished before the first preview update that shows real names.
 - [ ] C2 Explore map, list, search and the café page from the server (`c2-explore-live`, Opus, 1 day). The `cafes` table gets its building and colour.
 - [ ] C3 Reviews and ranking, server and screens (`c3-reviews-ranking`, Opus, 2 days).
 - [ ] C4 Leaderboard and seasons (`c4-leaderboard-live`, Opus, 1 day).

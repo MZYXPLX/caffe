@@ -7,6 +7,11 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: `app/src/data/live/communities.ts` answers the Communities tab, a community, an event, join and leave, Going and Cancel, and the one answer about showing your name. Communities is the second tab of the first version (`COMMUNITIES_TAB` in `app/src/lib/firstVersion.ts`), with a community, its settings and an event; the tab bar shows on both tabs.
 - What the server does not have is hidden through one flag, `whole` on `CommunitiesSource`: Follow, alerts, reports, organiser tools, the waitlist, event check-in and links to café pages. The same parts are hidden on invented data while the first version is on. With it off, the invented world is unchanged.
 - Left (part two): a tap-through flow, the emulator run, the pull request. The migration of B1 has to be on the test server first.
+## 22 Dec 2026, helper: A3 part two, the first-version shell (branch `a3-first-shell`)
+
+- Done: `main` merged in (no conflicts). A scan at another branch of a chain now shows the success screen, under the branch that scanned, on real data and in the simulated world, with a unit test for each. New flow `e2e/flows/08-first-version.yaml`: "First version" on, Home with no tabs, four hidden links land on Home, ticket, card, code, back, then off and the five tabs return.
+- Tap-through on `87c454e`, 7 of 7 passed in 765 s: 01 80 s, 02 31 s, 03 129 s, 04 97 s, 05 123 s, 06 135 s, 08 150 s. Flows 01 to 06 needed no change.
+- Left: a new person with no card and location off has no way to their code; "Manage café" has no way in. The branch fix has not been tried against the real server.
 
 ## 22 Dec 2026, helper: A3 part one, the first-version shell (branch `a3-first-shell`, on top of A2)
 
@@ -14,17 +19,60 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - The code: Check in on Home within 150 m; with location off, on the person's card (board 8.5).
 - Left (part two): a tap-through flow with the switch on, the emulator run, the pull request. A new person with no card and location off has no way to their code. "Manage café" has no way in today, with or without the switch.
 
+## 22 Dec 2026, helper (C2: Explore and the café page, server half)
+
+- Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
+- Left: the migration is not on caffe-dev, and the app does not read these functions yet. Ratings and ranks wait for C3, challenges for their own job. The choices for the PM are in the pull request.
+- Stopped at: branch `c2-explore-server`, pull request open.
+## 22 Dec 2026, helper (A2 part two: redeem tap-through)
+
+- Done: `main` merged in; `05-redeem` now also checks that no read-out digits show (D101). Full run 6 of 6 (672 s).
+- Seen: the run before was 5 of 6: `01-sign-in` hit its 20 s scroll limit on the Preview page. It passed alone and in the next full run; the flow is unchanged.
+- Found: with `app/node_modules` as a junction the tap-through showed screens from outside this branch. A real copy of `node_modules` and a reinstall of the app fixed it.
+- Stopped at: pull request open, not merged.
+
 ## 22 Dec 2026: A2 part one, redeem by scanning on real data (branch `a2-redeem-scan`, on top of A1)
 
 - The live source now answers `redeemPass` (the check-in pass's payload, for a ready reward of your own) and `watchRedeem` (asks every 2 seconds whether it is redeemed). No server change.
 - D101: the four read-out digits are gone from the redeem screen and the simulated world. The counter side had no way to type them.
 - Left (part two): merge `main` once A1 is in, check `e2e/flows/05-redeem.yaml`, run the tap-through, open the pull request.
 
+## 22 Dec 2026, helper (A1 tap-through, pull request 93)
+
+- Done: `main` merged into the branch; `05-redeem` and `03-check-in` scroll the longer Preview screen through one shared step with a longer limit (`e2e/flows/common/preview-barista.yaml`); no check changed. Two full runs after the fix, both six of six.
+- Found: the fault was the flow's time limit, not the app: the first full run failed in `03-check-in` with "Simulated barista" just come into view.
+- Left: nothing from the brief.
+- Stopped at: pull request open, not merged.
+
 ## 21 Dec 2026, helper (A1 the customer's real code, wallet and card)
 
 - Done: the app's first real data source, `app/src/data/live/` (pure mapping in `map.ts`, server reads in `source.ts`): the check-in code from this phone's secret (`caffe1:<device_id>:<code>`, the TOTP moved to `app/src/lib/totp.ts` and shared with the simulated world, server vectors in a test), Wallet and a card from the person's own rows, and the punch landing by asking the server every 2 seconds. Production always reads it; dev and staging get a "Real data" choice on the preview page, remembered, which also moves sign-in to the test server and restarts the app. Everything else is `emptySource`.
 - Left: redeem (A2), Home and the tabs (A3). Known limits in the pull request: no barista names, no walk time or Route on the real card, no "places ahead" on the punch landing. Owner checks it on two phones.
 - Stopped at: pull request open, preview update published, waiting for the owner.
+## 22 Dec 2026, helper (C1: loader brought up to date with B2)
+
+- **Done:** pull request 107 has `main` with B2 in it. The loader's migration is now `20261222190000_sample_data.sql`, after B2's. `private.sample_visit` had drifted: a visit with 0 drinks used up one of the day's two check-ins for XP and opened a card. Both now follow `private.record_visit_core`. It also takes an event and writes the attendance and its XP. New `private.sample_attendance` gives each community one past event, with the scans of those who came. Test 20 compares three event visits with the counter's own.
+- **Left:** the load into `caffe-dev`. Café buildings, paints and `live_at` come with C2.
+- **Stopped at:** pull request 107, for the PM. Nothing was loaded anywhere.
+
+## 22 Dec 2026, helper (C1 step two: sample data loader)
+
+- Done: migration `20261222150000_sample_data.sql` with `private.sample_load` and `private.sample_unload` (cafés, 150 people and the owners, two months of visits with punches, rewards and XP, communities with events), refused unless a database is marked by hand; `supabase/sample/make-call.mjs`; pgTAP test 20; the README section "Sample data". No real name is in the repo.
+- Left: the PM marks caffe-dev and runs the call. Attendance, reviews, challenges and announcements each add a section when their tables exist.
+- Stopped at: branch `c1-sample-data`, pull request open.
+## 22 Dec 2026, PM 9: three helpers, Parts A and B, and the full app on the server (D105)
+
+- **Did:** started as PM 9 from PM 8's handover. Ran up to three helpers at once (D104). Merged B1 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)) and B2's server half ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)) on the owner's word. A1's tap-through passed six of six. Built and pushed, not merged: A2 and A3 part one, B3 part one, the counter screen for events, the sample data loader ([PR #107](https://github.com/MZYXPLX/caffe/pull/107)) and C2's server half ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)). Recorded D105 and Part C.
+- **Tokens, helpers only, as each reported:** B1 136,000; B2 server 138,000; A1 fix 58,000; A2 part one 65,000; A3 part one 190,000; B3 part one 191,000; counter screen 132,000; sample list 160,000; loader 160,000; C2 server not measured. About 1.2 million in all, plus the PM's own steps, not measured.
+- **Mistake:** the first sample list was lost when its helper's worktree was cleaned up; it was gathered again.
+- **Left:** everything in the handover note in `STATUS.md`. Nothing is on `caffe-dev`; no preview update was published.
+- **Stopped at:** waiting for the owner's word on A1's merge, the load into `caffe-dev` and C2's server merge; A2 part two was with its helper.
+
+## 22 Dec 2026, helper (B2: attendance at the scan, server)
+
+- Done: migration `20261222180000_event_attendance.sql` (the `event_attendance` table, events in `staff_scan`, a second form of `staff_record_visit` with an event, undo taking attendance back), pgTAP test 13, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Left: the migration is not on caffe-dev, and the counter screen is not connected. The choices for the PM are in the pull request.
+- Stopped at: branch `b2-attendance`, on top of B1, pull request open.
 
 ## 22 Dec 2026, helper (B1: server for communities, one event, Going and Cancel)
 

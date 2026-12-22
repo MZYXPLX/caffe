@@ -4,9 +4,7 @@ appId: com.caffeapp.staging
 - runFlow: common/start.yaml
 - assertVisible: '4 of 6'
 # First with nobody scanning, so the code stays up to be checked.
-- runFlow: common/preview.yaml
-- scrollUntilVisible:
-    element: 'Simulated barista'
+- runFlow: common/preview-barista.yaml
 - tapOn: '0'
 - back
 - tapOn: {id: check-in}
@@ -20,9 +18,7 @@ appId: com.caffeapp.staging
 - tapOn: {id: pass-close}
 - assertVisible: '4 of 6'
 # Then the barista scans one drink.
-- runFlow: common/preview.yaml
-- scrollUntilVisible:
-    element: 'Simulated barista'
+- runFlow: common/preview-barista.yaml
 - tapOn: '1'
 - back
 - tapOn: {id: check-in}

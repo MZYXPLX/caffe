@@ -223,6 +223,35 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
   expect(onScan).toHaveBeenCalledTimes(1);
 });
 
+it('lands a scan at another branch of the chain, under that branch (D48)', async () => {
+  const branch = '66666666-6666-4666-8666-666666666666';
+  const other = '77777777-7777-4777-8777-777777777777';
+  tables.cafes!.push(
+    { ...tables.cafes![0]!, id: branch, name: 'Grove Coffee Model Town' },
+    { ...tables.cafes![0]!, id: other, name: 'Juniper', brand_id: 'another-brand' },
+  );
+  jest.useFakeTimers();
+  const onScan = jest.fn();
+  const stop = liveSource.watchCheckIns(CAFE, onScan);
+  await jest.advanceTimersByTimeAsync(0);
+
+  const scan = { ...tables.visits![0]!, device_id: DEVICE, method: 'pass' };
+  tables.visits!.push(
+    { ...scan, id: 'v-2', cafe_id: branch, created_at: '2026-12-21T10:00:00Z' },
+    { ...scan, id: 'v-3', cafe_id: other, created_at: '2026-12-21T10:01:00Z' },
+  );
+  tables.punch_ledger!.push({ user_id: USER, visit_id: 'v-2', delta: 1, reason: 'visit' });
+  tables.cards![0]!.punches = 2;
+  await jest.advanceTimersByTimeAsync(4000);
+  stop();
+  expect(onScan).toHaveBeenCalledTimes(1);
+  expect(onScan.mock.calls[0][0]).toMatchObject({
+    visitId: 'v-2',
+    cafe: { id: branch },
+    card: { slots: 6, punchesBefore: 1 },
+  });
+});
+
 const REWARD = '55555555-5555-4555-8555-555555555555';
 
 function reward(over: Record<string, unknown> = {}) {

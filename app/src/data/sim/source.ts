@@ -4,6 +4,7 @@
 import { AppState } from 'react-native';
 
 import { cardCheckInAt } from '../../lib/cafe';
+import { brandOfCafe } from '../invented/people';
 import { phonePosition, positionIfAllowed, turnOnLocation } from '../location';
 import type { DataSource, Topic } from '../source';
 import type { Place } from '../types';
@@ -123,8 +124,10 @@ export const simSource: DataSource = withSavedLooks({
         const now = currentWorld();
         const deviceId = now?.auth.session?.deviceId;
         if (!now || !deviceId) return;
+        // A chain's branches share one card, so a scan at any of them lands (D48).
+        const brandId = brandOfCafe(cafeId)?.id;
         const fresh = now.loyalty.visits.find(
-          (v) => !seen.has(v.id) && v.cafeId === cafeId && v.deviceId === deviceId,
+          (v) => !seen.has(v.id) && v.brandId === brandId && v.deviceId === deviceId,
         );
         for (const v of now.loyalty.visits) seen.add(v.id);
         const visit = fresh && checkInVisitOf(now, fresh, worldNow(now));

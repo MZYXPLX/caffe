@@ -1,0 +1,9 @@
+# In the first version, a link (LINK) to a screen it leaves out shows Home instead.
+appId: com.caffeapp.staging
+---
+- openLink: ${LINK}
+- extendedWaitUntil:
+    visible: {id: home-ticket}
+    timeout: 15000
+- assertVisible: {id: home-check-in}
+- assertNotVisible: {id: tab-bar}

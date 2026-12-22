@@ -50,7 +50,7 @@ export type DataSource = {
   /** The check-in pass at a café, or null when there is no such café or nobody signed in. */
   checkInPass(cafeId: string): Promise<CheckInPass | null>;
   /**
-   * Follows scans of this phone's pass at a café and calls `onScan` with each visit a barista
+   * Follows scans of this phone's pass at a café, or at another branch of its chain, and calls `onScan` with each visit a barista
    * records. Returns a function that stops following.
    */
   watchCheckIns(cafeId: string, onScan: (visit: CheckInVisit) => void): () => void;

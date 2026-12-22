@@ -286,17 +286,31 @@ export const liveSource: DataSource = {
 
   watchCheckIns(cafeId, onScan) {
     let seen: Set<string> | null = null;
+    // A chain's branches share one card, so a scan at any of them lands (D48).
+    let shared: { brand: BrandRow; cafes: CafeRow[] } | null = null;
 
     return every(async (stopped) => {
       const db = client();
       const userId = db && (await signedInUser(db));
       if (!db || !userId || !UUID.test(cafeId)) return;
+      if (!shared) {
+        const place = await cafeAndBrand(db, cafeId);
+        if (!place) return;
+        const cafes = rows(
+          await db.from('cafes').select(CAFE_COLUMNS).eq('brand_id', place.brand.id),
+        );
+        shared = { brand: place.brand, cafes };
+      }
+      const { brand, cafes } = shared;
       const device = await getStoredDevice();
       let query = db
         .from('visits')
         .select(VISIT_COLUMNS)
         .eq('user_id', userId)
-        .eq('cafe_id', cafeId)
+        .in(
+          'cafe_id',
+          cafes.map((c) => c.id),
+        )
         .order('created_at', { ascending: false })
         .limit(10);
       if (device?.userId === userId) query = query.eq('device_id', device.id);
@@ -309,10 +323,9 @@ export const liveSource: DataSource = {
       const fresh = latest.filter((v) => !seen!.has(v.id) && !v.undone_at).reverse();
       for (const v of latest) seen.add(v.id);
       if (fresh.length === 0) return;
-      const place = await cafeAndBrand(db, cafeId);
-      if (!place) return;
       for (const v of fresh) {
-        const visit = await checkInVisit(db, userId, v, place);
+        const cafe = cafes.find((c) => c.id === v.cafe_id)!;
+        const visit = await checkInVisit(db, userId, v, { cafe, brand });
         if (stopped()) return;
         onScan(visit);
       }
