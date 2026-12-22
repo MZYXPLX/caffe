@@ -4,22 +4,30 @@ Six flows run on a headless Android emulator, tapped by [Maestro](https://maestr
 
 ## Run it
 
-From the repo root, with `npm ci` already done in `app/`:
+From the repo root, with a real `app/node_modules` (`npm ci` in `app/`):
 
 ```sh
 node e2e/run.mjs              # all flows
 node e2e/run.mjs 04 redeem    # the flows whose file names contain these
 node e2e/run.mjs --keep       # leave the emulator running afterwards
 node e2e/run.mjs --watch      # also open a view-only window on the emulator (scrcpy)
+node e2e/run.mjs --fresh      # build the APK again and install it again, though nothing changed
 ```
 
-It prints which commit it is testing, one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 9 minutes, so run it in the background.
+A linked `app/node_modules` (a junction or a symbolic link) is refused: linked checkouts share the bundler's cache (`%TEMP%\metro-cache`), and one can then be built with another's screens. In a worktree, copy the folder instead:
+
+```sh
+cmd /c rmdir "<this checkout>\app\node_modules"   # only if it is a link: removes the link, not the folder behind it
+robocopy "<other checkout>\app\node_modules" "<this checkout>\app\node_modules" /E /MT:16 /NFL /NDL /NJH /NJS /NP   # PowerShell or cmd; exit codes below 8 are success
+```
+
+It prints which commit it is testing, a hash of the bundle and how many of its modules are this checkout's `app/src` (it stops if any is another's), one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 9 minutes, so run it in the background.
 
 ## What the app under test is
 
 The **preview build's APK with this checkout's JavaScript put inside it**, on an emulator with **no network** (airplane mode). So:
 
-- **To test a branch that is not merged:** check it out, `npm ci` in `app/`, run. Nothing is published, and the owner's phone is not touched.
+- **To test a branch that is not merged:** check it out, `npm ci` in `app/` (or copy `node_modules` as above), run. Nothing is published, and the owner's phone is not touched.
 - Uncommitted changes in `app/` are included, and the first line says so.
 - It never takes a preview update and never reaches a server: the Supabase address in the test bundle is one that nothing answers. The app runs on the invented world with simulated services.
 - Every flow starts by clearing the app's data, so it begins from the same world (Ayesha signed in, at Grove Coffee, 5 pm) and depends on no other flow.
