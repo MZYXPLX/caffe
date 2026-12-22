@@ -6,7 +6,8 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - Done: on real data a community's page shows its announcements; an organiser posts one a day, deletes it, and edits what the community is, About and the WhatsApp link. The Leaderboard's Communities view reads the server's board. The calls are in `app/src/data/live/communityNews.ts`.
 - How: what real data cannot do stays hidden: the push promises, the door QR, and in Edit page the mark and the photos. "Announce it" on an event shows only once the café has accepted it. A community's page asks the server one more thing, beside its first reads, and so do the organiser's screens; Home and Explore ask nothing more.
-- Left: no board draws a way to a past month's community board, so it opens only from `/leaderboard?show=communities&season=2026-11`. The free message about a changed or cancelled event cannot be sent once the day's announcement is used, because the server does not say when one is due. The tap-through.
+- Then: `announcement_reach` also says which events have a message due (cancelled, or a new time or café accepted). Linking one opens the button when the day's announcement is used, from Announce it on the event or the link on 13.3; everything else stays closed until tomorrow.
+- Left: no board draws a way to a past month's community board, so it opens only from `/leaderboard?show=communities&season=2026-11`. The tap-through.
 - Stopped at: branch `c6-communities-rest-live`, stacked on pull requests 168 and 170; not merged. It needs migration `20261223140000` on the database it reads.
 
 ## 23 Dec 2026: what organisers write, and the community board (C6, server)

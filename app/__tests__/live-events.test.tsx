@@ -204,7 +204,7 @@ beforeEach(() => {
           events: [],
         },
       ]),
-    announcement_reach: () => ok({ members: 12, followers: 0, next_at: null }),
+    announcement_reach: () => ok({ members: 12, followers: 0, next_at: null, events: [] }),
     event_join_requests: () => ok([{ user_id: OTHER, name: 'Sana Malik', came_to: 2 }]),
     rsvp_going: () => ok({ status: 'going', going: 2, places_left: 2 }),
     rsvp_cancel: () => ok({ status: 'cancelled' }),

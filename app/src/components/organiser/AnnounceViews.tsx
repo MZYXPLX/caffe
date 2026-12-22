@@ -1,6 +1,7 @@
 // Write an announcement (13.3) and Announcement posted (13.4). Up to 300 characters, a link to one
 // event if wanted, and who it goes to. One a day; messages about a changed or cancelled event do
 // not count. It stays on the page; deleting takes it off, but a push already sent stays sent.
+// Such a message can go out when the day's announcement is used: linking its event opens the button.
 // `pushes` is false on real data for now: nothing then says that one goes out.
 import { Bell, Link2, Megaphone, X } from 'lucide-react-native';
 import { useState } from 'react';
@@ -57,17 +58,23 @@ export function WriteAnnouncementView({
   error: string | null;
   pushes?: boolean;
   onClose: () => void;
-  onPost: (text: string, eventId: string | null) => void;
+  /** `counts` is false for a message about a changed or cancelled event. */
+  onPost: (text: string, eventId: string | null, counts: boolean) => void;
 }) {
   const [text, setText] = useState(draft);
   const [linked, setLinked] = useState<string | null>(eventId);
   const [picking, setPicking] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const due = (id: string | null) => view.messagesDue?.some((m) => m.eventId === id) ?? false;
+  const used = view.nextAnnouncementAt !== null;
+  // Once the day's announcement is used, only an event with a message due is worth linking.
   const linkable: OrganiserEvent[] = view.events.filter(
-    (e) => e.state === 'confirmed' && Date.parse(e.endsAt) > now,
+    (e) =>
+      due(e.id) ||
+      (e.state === 'confirmed' && Date.parse(e.endsAt) > now && !(used && view.messagesDue)),
   );
   const event = view.events.find((e) => e.id === linked) ?? null;
-  const blocked = view.nextAnnouncementAt !== null;
+  const blocked = used && !due(linked);
   const ready = !blocked && text.trim().length > 0 && !posting;
   const close = () => (text.trim() && text !== draft ? setLeaving(true) : onClose());
 
@@ -85,7 +92,7 @@ export function WriteAnnouncementView({
           <Button
             label={blocked ? againText(view.nextAnnouncementAt!, now) : 'Post announcement'}
             disabled={!ready}
-            onPress={() => onPost(text.trim(), linked)}
+            onPress={() => onPost(text.trim(), linked, !due(linked))}
             testID="announce-post"
           />
         </>
@@ -162,7 +169,7 @@ export function WriteAnnouncementView({
             <View style={styles.flex}>
               <Text>{e.title}</Text>
               <Text variant="label" color="textMuted">
-                {`${shortDay(e.startsAt)} · ${e.cafe.name}`}
+                {`${shortDay(e.startsAt)} · ${e.cafe.name}${e.state === 'cancelled' ? ' · Cancelled' : ''}`}
               </Text>
             </View>
             <Radio on={e.id === linked} />
@@ -188,6 +195,7 @@ export function AnnouncementPostedView({
   deleted,
   error,
   pushes = true,
+  counts = true,
   onClose,
   onSeePage,
   onDelete,
@@ -196,6 +204,8 @@ export function AnnouncementPostedView({
   deleted: boolean;
   error: string | null;
   pushes?: boolean;
+  /** Whether it was the day's announcement. */
+  counts?: boolean;
   onClose: () => void;
   onSeePage: () => void;
   onDelete: () => void;
@@ -250,7 +260,9 @@ export function AnnouncementPostedView({
         <Text color="textMuted">
           {pushes
             ? 'It comes off your page. The push already went out and cannot be called back.'
-            : 'It comes off your page. It still counts as your announcement for today.'}
+            : counts
+              ? 'It comes off your page. It still counts as your announcement for today.'
+              : 'It comes off your page.'}
         </Text>
         <Button
           label="Delete announcement"

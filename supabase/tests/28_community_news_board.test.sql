@@ -44,6 +44,11 @@ $$;
 create function pg_temp.reach(n integer, community integer) returns text language sql as $$
   select pg_temp.act(n, format('select public.announcement_reach(%L)', pg_temp.id('a1', community)))
 $$;
+-- The events with a message due, as "20 cancelled, 21 changed".
+create function pg_temp.due(n integer, community integer) returns text language sql as $$
+  select string_agg(right(e ->> 'id', 2) || ' ' || (e ->> 'what'), ', ' order by o)
+    from jsonb_array_elements(pg_temp.reach(n, community)::jsonb -> 'events') with ordinality t(e, o)
+$$;
 create function pg_temp.edit(n integer, community integer, args text) returns text language sql as $$
   select pg_temp.act(n, format('select public.edit_community_page(%L, %s)', pg_temp.id('a1', community), args))
 $$;
@@ -123,7 +128,9 @@ select is((select jsonb_build_array(name, kind, area, often, about, whatsapp) fr
   '["Alpha Readers", "Reading circle", "Test Area", "Every week", "", null]', 'the name and the rest are as they were');
 
 -- Announcements (13.3, 13.4) -----------------------------------------------------------
-select is(pg_temp.reach(10, 1)::jsonb, '{"members": 3, "followers": 0, "next_at": null}', 'a post reaches the members and can go out now');
+select is(pg_temp.reach(10, 1)::jsonb - 'events', '{"members": 3, "followers": 0, "next_at": null}', 'a post reaches the members and can go out now');
+select is(pg_temp.due(10, 1), '20 cancelled, 21 changed', 'a cancelled event and one that moved each have a message due');
+select is(pg_temp.reach(12, 2)::jsonb -> 'events', '[]', 'and only to the community they are of');
 select is(pg_temp.post(10, 1, E' \n '), '22023 length', 'an announcement says something');
 select is(pg_temp.post(10, 1, repeat('a', 301)), '22023 length', 'in up to 300 characters');
 select is(pg_temp.post(10, 1, 'Hello', 2), '22023 event', 'the event is the community''s own');
@@ -131,14 +138,18 @@ select is(pg_temp.post(10, 1, 'Hello', 22), '22023 event', 'and one that people 
 
 select is(pg_temp.post(10, 1, 'Tuesday is off, sorry', 20)::jsonb - 'id', '{"members": 3, "followers": 0}', 'a message about a cancelled event goes out');
 select is(pg_temp.reach(10, 1)::jsonb ->> 'next_at', null, 'and is not the day''s announcement');
+select is(pg_temp.due(10, 1), '21 changed', 'the one it was about has none left');
 create temp table first_post as select (pg_temp.post(10, 1, repeat('é', 300), 23)::jsonb ->> 'id')::uuid as id;
 select ok((select id is not null from first_post), 'the day''s announcement has room for 300 characters');
 select is((pg_temp.reach(11, 1)::jsonb ->> 'next_at')::timestamptz, pg_temp.today() + interval '1 day', 'the next one can go out at midnight in Pakistan');
+select is(pg_temp.due(11, 1), '21 changed', 'but the message about the event that moved is still due');
 select is((pg_temp.post(10, 1, repeat('é', 300), 23)::jsonb ->> 'id')::uuid, (select id from first_post), 'the same post again is the first');
 select is(pg_temp.post(11, 1, 'One more'), 'CF040 one_a_day', 'a co-host cannot post a second');
 select is(pg_temp.post(10, 1, 'One more', 23), 'CF040 one_a_day', 'nor can anyone about an event that did not change');
 select is(pg_temp.post(11, 1, 'Again about Tuesday', 20), 'CF040 one_a_day', 'nor a second time about the same cancelled event');
 select is(pg_temp.post(11, 1, 'Wednesday starts later', 21)::jsonb - 'id', '{"members": 3, "followers": 0}', 'but one about an event that moved goes out');
+select is(pg_temp.due(11, 1), null, 'after which nothing is due');
+select is(pg_temp.post(11, 1, 'And again', 21), 'CF040 one_a_day', 'nor can a second one about it go out');
 select is(pg_temp.post(12, 2, 'Hello from the other one')::jsonb - 'id', '{"members": 10, "followers": 0}', 'each community has its own day');
 select is((select count(*) from public.announcements where community_id = pg_temp.id('a1', 1)), 3::bigint, 'three posts in all');
 
@@ -164,6 +175,13 @@ update public.announcements set created_at = pg_temp.today() where id = (select 
 select is(pg_temp.post(10, 1, 'Instead of that one'), 'CF040 one_a_day', 'the day begins at midnight in Pakistan');
 update public.announcements set created_at = pg_temp.today() - interval '1 second' where id = (select id from first_post);
 select is(pg_temp.post(10, 1, 'A new day')::jsonb - 'id', '{"members": 3, "followers": 0}', 'and a new day has its own');
+
+-- A new change, a cancelled request nobody saw, and an event that would be over.
+update public.event_requests set answered_at = clock_timestamp() where event_id = pg_temp.id('e1', 21);
+update public.events set status = 'cancelled', withdrawn = true, cancelled_at = now() where id = pg_temp.id('e1', 22);
+select is(pg_temp.due(10, 1), '21 changed', 'an event that moves again has a message due again, one nobody saw has none');
+update public.events set starts_at = now() - interval '3 hours', ends_at = now() - interval '1 hour' where id = pg_temp.id('e1', 21);
+select is(pg_temp.due(10, 1), null, 'and none once it would have ended');
 
 -- The board (11.2) -----------------------------------------------------------------------
 create function pg_temp.came(event integer, person integer, at timestamptz) returns void language sql as $$

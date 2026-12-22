@@ -149,7 +149,7 @@ beforeEach(() => {
   };
   answers = {
     organiser_events: () => ok([event()]),
-    announcement_reach: () => ok({ members: 12, followers: 0, next_at: null }),
+    announcement_reach: () => ok({ members: 12, followers: 0, next_at: null, events: [] }),
     community_announcements: () => ok([news()]),
     post_announcement: () => ok({ id: NEWS, members: 12, followers: 0 }),
     delete_announcement: () => ok(true),
@@ -226,7 +226,8 @@ describe('an announcement', () => {
     await show(AnnounceScreen);
     await fireEvent.changeText(screen.getByTestId('announce-text'), 'Come early.');
     answers.post_announcement = () => no('CF040', 'one_a_day');
-    answers.announcement_reach = () => ok({ members: 12, followers: 0, next_at: midnight() });
+    answers.announcement_reach = () =>
+      ok({ members: 12, followers: 0, next_at: midnight(), events: [] });
     await tap('announce-post');
     expect(
       screen.getByText('One announcement a day. You can post again tomorrow.'),
@@ -235,6 +236,42 @@ describe('an announcement', () => {
     expect(screen.getByDisplayValue('Come early.')).toBeOnTheScreen();
     expect(screen.getByText('You can post again tomorrow')).toBeOnTheScreen();
     expect(screen.getByTestId('announce-one-a-day')).toBeOnTheScreen();
+  });
+
+  it('about a changed or cancelled event goes out when the day’s is used', async () => {
+    const OFF = id(9);
+    answers.organiser_events = () => ok([event(), event({ id: OFF, state: 'cancelled' })]);
+    answers.announcement_reach = () =>
+      ok({
+        members: 12,
+        followers: 0,
+        next_at: midnight(),
+        events: [{ id: OFF, what: 'cancelled' }],
+      });
+    // The event nothing happened to: closed until tomorrow.
+    await show(AnnounceScreen, { communityId: ROOM, eventId: EVENT, draft: 'It is off.' });
+    expect(screen.getByText('You can post again tomorrow')).toBeOnTheScreen();
+    await tap('announce-unlink');
+    expect(screen.getByTestId('announce-post')).toBeDisabled();
+    await tap('announce-link');
+    expect(screen.queryByTestId(`announce-pick-${EVENT}`)).toBeNull();
+    expect(screen.getByText(/ · Cancelled$/)).toBeOnTheScreen();
+    await tap(`announce-pick-${OFF}`);
+    expect(screen.queryByTestId('announce-one-a-day')).toBeNull();
+    await tap('announce-post');
+    expect(called('post_announcement')).toEqual([
+      { p_community_id: ROOM, p_text: 'It is off.', p_event_id: OFF },
+    ]);
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: '/organiser/[communityId]/posted',
+      params: { communityId: ROOM, id: NEWS, counts: '0' },
+    });
+    await screen.unmount();
+
+    // It was not the day's, so deleting it says nothing about today.
+    await show(PostedScreen, { communityId: ROOM, id: NEWS, counts: '0' });
+    await tap('posted-delete');
+    expect(screen.getByText('It comes off your page.')).toBeOnTheScreen();
   });
 
   it('says every refusal in the screens’ words', async () => {
@@ -340,7 +377,7 @@ describe('Edit page', () => {
 
 it('gives the organiser’s view its reach, and null to anyone else', async () => {
   const at = midnight();
-  answers.announcement_reach = () => ok({ members: 12, followers: 0, next_at: at });
+  answers.announcement_reach = () => ok({ members: 12, followers: 0, next_at: at, events: [] });
   expect(await data().organiser(ROOM)).toMatchObject({
     reach: { members: 12, followers: 0 },
     nextAnnouncementAt: at,

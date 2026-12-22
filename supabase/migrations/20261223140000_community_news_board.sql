@@ -1,7 +1,8 @@
 -- C6, second half: what organisers write (13.2 to 13.4) and the community board (11.2).
 --
 --   edit_community_page(community, kind, about, whatsapp)  organisers: the words on their page
---   announcement_reach(community)                          organisers: who a post reaches, and when
+--   announcement_reach(community)                          organisers: who a post reaches, when, and
+--                                                          the events with a message still due
 --   post_announcement(community, text, event)              organisers: one a day
 --   delete_announcement(announcement)                      organisers: off the page
 --   community_announcements(community)                     anyone signed in: what the page shows
@@ -132,8 +133,27 @@ as $$
                  at time zone 'Asia/Karachi' as starts) d
 $$;
 
--- What 13.3 shows before posting.
---   {members, followers, next_at}
+-- Whether a message about this event may go out beside the day's announcement, and why: 'cancelled',
+-- 'changed' when its new time or café was accepted, or null. One for each change, until the event
+-- would have ended.
+create function private.message_due(p_event public.events, p_now timestamptz)
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select case when p_event.status = 'cancelled' then 'cancelled' else 'changed' end
+    from (select greatest(p_event.cancelled_at, (
+            select max(q.answered_at) from public.event_requests q
+             where q.event_id = p_event.id and q.kind = 'change' and q.status = 'accepted')) as at) c
+   where p_event.status in ('confirmed', 'cancelled', 'done') and not p_event.withdrawn
+     and c.at is not null and p_event.ends_at > p_now
+     and not exists (select 1 from public.announcements a
+                      where a.event_id = p_event.id and not a.counts and a.created_at >= c.at)
+$$;
+
+-- What 13.3 shows before posting. events are those with a message due that does not use up the day.
+--   {members, followers, next_at, events: [{id, what: 'cancelled' or 'changed'}]}
 create function public.announcement_reach(p_community_id uuid)
 returns jsonb
 language plpgsql
@@ -144,15 +164,22 @@ as $$
 declare
   v_community public.communities := private.community_as_organiser(p_community_id, false);
 begin
-  return jsonb_build_object('members', public.member_count(v_community), 'followers', 0,
-                            'next_at', private.next_announcement_at(p_community_id));
+  return jsonb_build_object(
+    'members', public.member_count(v_community),
+    'followers', 0,
+    'next_at', private.next_announcement_at(p_community_id),
+    'events', coalesce((
+      select jsonb_agg(jsonb_build_object('id', e.id, 'what', d.what) order by e.starts_at, e.id)
+        from public.events e
+        cross join lateral private.message_due(e, clock_timestamp()) d(what)
+       where e.community_id = p_community_id and d.what is not null
+    ), '[]'::jsonb));
 end;
 $$;
 
 -- Post an announcement (13.3), if wanted about one of the community's events that people can see.
--- One about an event that was cancelled, or whose new time or café was accepted, does not use up the
--- day: one such message for each change, until the event would have ended. A further one is an
--- ordinary announcement. The same post again on the same day returns the first.
+-- One about an event with a message due (private.message_due) does not use up the day. A further one
+-- is an ordinary announcement. The same post again on the same day returns the first.
 --   {id, members, followers}
 create function public.post_announcement(p_community_id uuid, p_text text, p_event_id uuid default null)
 returns jsonb
@@ -167,7 +194,6 @@ declare
   v_now constant timestamptz := clock_timestamp();
   v_text constant text := btrim(coalesce(p_text, ''), E' \t\r\n');
   v_event public.events;
-  v_changed timestamptz;
   v_free boolean := false;
   v_id uuid;
 begin
@@ -182,12 +208,7 @@ begin
     if not found then
       perform private.refuse_event('22023', 'event', 'this is not an event on the community''s page');
     end if;
-    v_changed := greatest(v_event.cancelled_at, (
-      select max(q.answered_at) from public.event_requests q
-       where q.event_id = p_event_id and q.kind = 'change' and q.status = 'accepted'));
-    v_free := v_changed is not null and v_event.ends_at > v_now and not exists (
-      select 1 from public.announcements a
-       where a.event_id = p_event_id and not a.counts and a.created_at >= v_changed);
+    v_free := private.message_due(v_event, v_now) is not null;
   end if;
 
   select a.id into v_id from public.announcements a
@@ -647,6 +668,7 @@ $$;
 -- ---------------------------------------------------------------------------
 revoke all on function private.community_as_organiser(uuid, boolean) from public, anon, authenticated;
 revoke all on function private.next_announcement_at(uuid) from public, anon, authenticated;
+revoke all on function private.message_due(public.events, timestamptz) from public, anon, authenticated;
 revoke all on function private.community_totals(text, timestamptz, timestamptz) from public, anon, authenticated;
 revoke all on function private.freeze_community_board(uuid) from public, anon, authenticated;
 revoke all on function private.seasons_community_results() from public, anon, authenticated;

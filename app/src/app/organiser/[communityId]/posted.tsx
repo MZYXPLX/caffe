@@ -8,7 +8,7 @@ import { useOrganiserRoute } from '../../../components/organiser/useOrganiserRou
 import { communitiesData } from '../../../data';
 
 export default function AnnouncementPostedScreen() {
-  const { params, back } = useOrganiserRoute<{ id?: string }>();
+  const { params, back } = useOrganiserRoute<{ id?: string; counts?: string }>();
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +18,7 @@ export default function AnnouncementPostedScreen() {
       deleted={deleted}
       error={error}
       pushes={communitiesData().whole}
+      counts={params.counts !== '0'}
       onClose={() => back('page')}
       onSeePage={() => back('page')}
       onDelete={async () => {

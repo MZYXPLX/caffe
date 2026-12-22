@@ -143,8 +143,16 @@ type EventItem = {
   change: { cafe_id: string; starts_at: string; ends_at: string; answer_by: string } | null;
 };
 
-/** announcement_reach: who a post is for, and when the next one may go out if not now. */
-type ReachJson = { members: number; followers: number; next_at: string | null };
+/**
+ * announcement_reach: who a post is for, when the next one may go out if not now, and the events
+ * with a message due beside it.
+ */
+type ReachJson = {
+  members: number;
+  followers: number;
+  next_at: string | null;
+  events: { id: string; what: 'cancelled' | 'changed' }[];
+};
 
 /** A café that is no longer live, which the organiser cannot read. */
 const goneCafe = (id: string): Cafe => ({
@@ -368,6 +376,7 @@ export function liveEventLife({
         events: items.map((item) => organiserEventOf(item, mark, cafes, now)),
         reach: { members: reach.members, followers: reach.followers },
         nextAnnouncementAt: reach.next_at,
+        messagesDue: reach.events.map((e) => ({ eventId: e.id, what: e.what })),
         inviteCode: null,
         inviteLink: null,
         ...(role.data ? { you: role.data.display_name } : {}),
