@@ -1305,7 +1305,6 @@ export type Database = {
           cafes: number
           created_at: string
           events: number
-          on_board: boolean
           rank: number
           season_id: string
           seen_at: string | null
@@ -1316,7 +1315,6 @@ export type Database = {
           cafes?: number
           created_at?: string
           events?: number
-          on_board: boolean
           rank: number
           season_id: string
           seen_at?: string | null
@@ -1327,7 +1325,6 @@ export type Database = {
           cafes?: number
           created_at?: string
           events?: number
-          on_board?: boolean
           rank?: number
           season_id?: string
           seen_at?: string | null

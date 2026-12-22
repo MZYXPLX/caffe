@@ -356,15 +356,15 @@ After merge:
 
 ## Leaderboard and seasons (C4)
 
-Boards 11.1, 11.5 and 11.6. Migration `20261222220000_leaderboard_seasons.sql`. Nothing here changes XP. A season is named by its city and its month, "2026-12".
+Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` and `20261223120000_hidden_on_board.sql` (D108). Nothing here changes XP. A season is named by its city and its month, "2026-12".
 
 | Table | Holds | Clients read |
 |---|---|---|
-| `season_results` | Each person's final place, frozen when the season closes: `rank`, `xp`, `on_board` (false if they were hidden then), `cafes`, `events`, and `seen_at`, the only column that changes later. | own; admins |
+| `season_results` | Each person's final place, frozen when the season closes: `rank`, `xp`, `cafes`, `events`, and `seen_at`, the only column that changes later. | own; admins |
 
 | Function | Who | Answers |
 |---|---|---|
-| `season_board(p_city, p_season default null)` | signed in | `season`, `city`, `starts_at`, `ends_at`, `closed`, `people`, `top` (places 1 to 3), `you` (`name`, `hidden`, `rank` or null with no XP, `xp`, `ahead`), `above`, `below`, `list` (up to 49 places above you, you, and 50 below, without the top three). A place is `rank`, `name`, `xp`, `you`. Null season means this month; null answer means no such season. |
+| `season_board(p_city, p_season default null)` | signed in | `season`, `city`, `starts_at`, `ends_at`, `closed`, `people`, `top` (places 1 to 3), `you` (`name`, `hidden`, `rank` or null with no XP, `xp`, `ahead`), `above`, `below`, `list` (up to 49 places above you, you, and 50 below, without the top three). A place is `rank`, `name`, `xp`, `you`, `hidden`; a hidden person's has no `name`. Null season means this month; null answer means no such season. |
 | `my_past_seasons(p_city)` | signed in | `best_rank`, `joined_on`, `current`, and `seasons`, newest first: `season`, `city`, `starts_at`, `ends_at`, `rank`, `xp`, `people`, `top_xp`, `top`, `cafes`, `events`, `before` (the month directly before, or null), `best`, `seen`. |
 | `season_result_to_open(p_city)` | signed in | The month that ended last, if you have a result for it and have not seen it; otherwise null. |
 | `mark_season_result_seen(p_city, p_season)` | signed in | True the first time, then false. |
@@ -372,7 +372,7 @@ Boards 11.1, 11.5 and 11.6. Migration `20261222220000_leaderboard_seasons.sql`. 
 | `close_ended_seasons()` | service role | How many it closed. Freezes the results of every ended season and opens this month in every city with a live café or an earlier season. Safe to call twice, and late. |
 
 - **Order:** most XP first; ties to the earlier `season_totals.reached_at`.
-- **Hidden people** are on nobody else's board and take no place. They see themselves at the place they would hold. `private.season_ranking` decides who is on a board, and for whom.
+- **Hidden people** keep their place and are counted, in closed seasons too (D108). To everyone else their row is `rank`, `xp` and `hidden: true`, with no name or id; they see their own row as themselves. The setting as it is now decides. `private.season_ranking` says who is where, `private.board_place` what a row gives away.
 - **Closing** waits 10 minutes after the month ends, because a visit can be undone for 10 minutes. Nothing calls `close_ended_seasons()` yet: until something does, no season has a result. Once a day at 00:15 in Lahore (19:15 UTC) is enough.
 - `ends_at` is the first moment of the next month, not the season's last minute.
 
