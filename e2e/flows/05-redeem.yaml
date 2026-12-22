@@ -4,10 +4,7 @@ appId: com.caffeapp.staging
 - runFlow: common/start.yaml
 - assertVisible: '1 free drink at Lantern.*'
 # First with the barista not redeeming, so the code stays up to be checked.
-- runFlow: common/preview.yaml
-- scrollUntilVisible:
-    element: 'Redeem a reward code that shows'
-    centerElement: true
+- runFlow: common/preview-barista.yaml
 - tapOn: 'Redeem a reward code that shows'
 - back
 - tapOn: {id: home-reward}
@@ -27,10 +24,7 @@ appId: com.caffeapp.staging
     element: {id: keep-reward}
 - tapOn: {id: keep-reward}
 # Then the barista redeems it.
-- runFlow: common/preview.yaml
-- scrollUntilVisible:
-    element: 'Redeem a reward code that shows'
-    centerElement: true
+- runFlow: common/preview-barista.yaml
 - tapOn: 'Redeem a reward code that shows'
 - back
 - tapOn: {id: redeem}

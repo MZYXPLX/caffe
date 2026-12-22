@@ -30,9 +30,9 @@ appId: com.caffeapp.staging
     timeout: 15000
 # Back on the customer's side, the card is as it was.
 - tapOn: {id: preview-bar-open}
+- runFlow: common/preview-top.yaml
 - scrollUntilVisible:
     element: 'Ayesha Rana'
-    direction: UP
 - tapOn: 'Ayesha Rana'
 - back
 - extendedWaitUntil:

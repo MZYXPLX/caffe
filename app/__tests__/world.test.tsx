@@ -39,7 +39,7 @@ import {
 } from '../src/data/sim';
 import { counterScanPass } from '../src/data/sim/counter';
 import { forgetWorldForTests } from '../src/data/sim/store';
-import { emptySource } from '../src/data/source';
+import { liveSource } from '../src/data/live/source';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider, useAuth } from '../src/lib/auth';
 import { punchesOf } from '../testing/world';
@@ -521,8 +521,8 @@ describe('a production build', () => {
     mockEnv.mockReturnValue('prod');
   });
 
-  it('reads nothing, and never the simulated world', async () => {
-    expect(dataSource()).toBe(emptySource);
+  it('reads the server (A1), and never the simulated world', async () => {
+    expect(dataSource()).toBe(liveSource);
     expect(await dataSource().home()).toBeNull();
     expect(() => loadWorld()).toThrow('not in production builds');
     await expect(resetWorld()).rejects.toThrow('not in production builds');

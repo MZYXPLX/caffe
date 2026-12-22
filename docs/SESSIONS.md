@@ -7,6 +7,36 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: the counter phone reads the events on now from `staff_scan` and shows them on the event scan screen (17.2 to 17.4). A check-in goes through the four-argument `staff_record_visit`, any other visit through the three-argument one. The done screen, undo and each refusal say what happened to the check-in. New: a choice when two events are on at once, which no board draws.
 - Left: the emulator flow and the pull request (part two). `staff_scan` does not send head counts, places left, the perk, approval only events, or whether this person will get event XP, so the screen leaves those out.
 - Stopped at: branch `b2-counter-events`, pushed, no pull request.
+## 22 Dec 2026, helper (A1 tap-through, pull request 93)
+
+- Done: `main` merged into the branch; `05-redeem` and `03-check-in` scroll the longer Preview screen through one shared step with a longer limit (`e2e/flows/common/preview-barista.yaml`); no check changed. Two full runs after the fix, both six of six.
+- Found: the fault was the flow's time limit, not the app: the first full run failed in `03-check-in` with "Simulated barista" just come into view.
+- Left: nothing from the brief.
+- Stopped at: pull request open, not merged.
+
+## 21 Dec 2026, helper (A1 the customer's real code, wallet and card)
+
+- Done: the app's first real data source, `app/src/data/live/` (pure mapping in `map.ts`, server reads in `source.ts`): the check-in code from this phone's secret (`caffe1:<device_id>:<code>`, the TOTP moved to `app/src/lib/totp.ts` and shared with the simulated world, server vectors in a test), Wallet and a card from the person's own rows, and the punch landing by asking the server every 2 seconds. Production always reads it; dev and staging get a "Real data" choice on the preview page, remembered, which also moves sign-in to the test server and restarts the app. Everything else is `emptySource`.
+- Left: redeem (A2), Home and the tabs (A3). Known limits in the pull request: no barista names, no walk time or Route on the real card, no "places ahead" on the punch landing. Owner checks it on two phones.
+- Stopped at: pull request open, preview update published, waiting for the owner.
+## 22 Dec 2026, helper (C1: loader brought up to date with B2)
+
+- **Done:** pull request 107 has `main` with B2 in it. The loader's migration is now `20261222190000_sample_data.sql`, after B2's. `private.sample_visit` had drifted: a visit with 0 drinks used up one of the day's two check-ins for XP and opened a card. Both now follow `private.record_visit_core`. It also takes an event and writes the attendance and its XP. New `private.sample_attendance` gives each community one past event, with the scans of those who came. Test 20 compares three event visits with the counter's own.
+- **Left:** the load into `caffe-dev`. Café buildings, paints and `live_at` come with C2.
+- **Stopped at:** pull request 107, for the PM. Nothing was loaded anywhere.
+
+## 22 Dec 2026, helper (C1 step two: sample data loader)
+
+- Done: migration `20261222150000_sample_data.sql` with `private.sample_load` and `private.sample_unload` (cafés, 150 people and the owners, two months of visits with punches, rewards and XP, communities with events), refused unless a database is marked by hand; `supabase/sample/make-call.mjs`; pgTAP test 20; the README section "Sample data". No real name is in the repo.
+- Left: the PM marks caffe-dev and runs the call. Attendance, reviews, challenges and announcements each add a section when their tables exist.
+- Stopped at: branch `c1-sample-data`, pull request open.
+## 22 Dec 2026, PM 9: three helpers, Parts A and B, and the full app on the server (D105)
+
+- **Did:** started as PM 9 from PM 8's handover. Ran up to three helpers at once (D104). Merged B1 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)) and B2's server half ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)) on the owner's word. A1's tap-through passed six of six. Built and pushed, not merged: A2 and A3 part one, B3 part one, the counter screen for events, the sample data loader ([PR #107](https://github.com/MZYXPLX/caffe/pull/107)) and C2's server half ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)). Recorded D105 and Part C.
+- **Tokens, helpers only, as each reported:** B1 136,000; B2 server 138,000; A1 fix 58,000; A2 part one 65,000; A3 part one 190,000; B3 part one 191,000; counter screen 132,000; sample list 160,000; loader 160,000; C2 server not measured. About 1.2 million in all, plus the PM's own steps, not measured.
+- **Mistake:** the first sample list was lost when its helper's worktree was cleaned up; it was gathered again.
+- **Left:** everything in the handover note in `STATUS.md`. Nothing is on `caffe-dev`; no preview update was published.
+- **Stopped at:** waiting for the owner's word on A1's merge, the load into `caffe-dev` and C2's server merge; A2 part two was with its helper.
 
 ## 22 Dec 2026, helper (B2: attendance at the scan, server)
 

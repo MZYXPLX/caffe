@@ -1,0 +1,201 @@
+// A1: the live source against a stand-in for the server, and which source a build reads. The
+// jest.mock calls below run before these imports.
+import { dataSource } from '../src/data/active';
+import { liveSource } from '../src/data/live/source';
+import * as realData from '../src/data/realData';
+import { simSource } from '../src/data/sim';
+import { getAppEnv } from '../src/lib/appEnv';
+import { setSecureItem } from '../src/lib/secureStorage';
+import { passCode } from '../src/lib/totp';
+
+const USER = '11111111-1111-4111-8111-111111111111';
+const CAFE = '22222222-2222-4222-8222-222222222222';
+const BRAND = '33333333-3333-4333-8333-333333333333';
+const DEVICE = '44444444-4444-4444-8444-444444444444';
+const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+
+type Rows = Record<string, Record<string, unknown>[]>;
+let tables: Rows;
+
+// Just enough of supabase-js: select, eq, is, in, order, limit, maybeSingle and await.
+function mockClient() {
+  const from = (table: string) => {
+    const tests: ((row: Record<string, unknown>) => boolean)[] = [];
+    let sort: { column: string; ascending: boolean } | null = null;
+    let cap: number | null = null;
+    const run = () => {
+      let found = (tables[table] ?? []).filter((row) => tests.every((t) => t(row)));
+      if (sort) {
+        const { column, ascending } = sort;
+        found = [...found].sort(
+          (a, b) => String(a[column]).localeCompare(String(b[column])) * (ascending ? 1 : -1),
+        );
+      }
+      return cap === null ? found : found.slice(0, cap);
+    };
+    const query = {
+      select: () => query,
+      eq: (column: string, value: unknown) => (tests.push((r) => r[column] === value), query),
+      is: (column: string, value: unknown) => (tests.push((r) => r[column] === value), query),
+      in: (column: string, values: unknown[]) => (
+        tests.push((r) => values.includes(r[column])),
+        query
+      ),
+      order: (column: string, options: { ascending: boolean }) => {
+        sort = { column, ascending: options.ascending };
+        return query;
+      },
+      limit: (n: number) => ((cap = n), query),
+      maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
+      then: (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) =>
+        Promise.resolve({ data: run(), error: null }).then(resolve, reject),
+    };
+    return query;
+  };
+  return {
+    from,
+    rpc: jest.fn(),
+    auth: {
+      getSession: async () => ({ data: { session: { user: { id: USER } } } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+    },
+  };
+}
+
+jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockClient() }));
+jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
+
+beforeEach(async () => {
+  tables = {
+    brands: [
+      { id: BRAND, name: 'Grove Coffee', card_slots: 6, reward_text: '6 punches = 1 free drink' },
+    ],
+    cafes: [
+      { id: CAFE, name: 'Grove Coffee', area: 'Gulberg III', city: 'Lahore', brand_id: BRAND },
+    ],
+    users: [{ id: USER, display_name: 'Ayesha' }],
+    cards: [{ user_id: USER, brand_id: BRAND, punches: 1, created_at: '2026-12-01T09:00:00Z' }],
+    rewards: [],
+    visits: [
+      {
+        id: 'v-1',
+        user_id: USER,
+        cafe_id: CAFE,
+        device_id: null,
+        created_at: '2026-12-01T09:00:00Z',
+        drinks: 1,
+        method: 'phone',
+        undone_at: null,
+      },
+    ],
+    punch_ledger: [{ user_id: USER, visit_id: 'v-1', delta: 1, reason: 'visit' }],
+    xp_ledger: [],
+    season_totals: [],
+  };
+  await setSecureItem('caffe.device', JSON.stringify({ id: DEVICE, userId: USER }));
+  await setSecureItem('caffe.device.secret', SECRET);
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+it('gives the real pass from this phone secret', async () => {
+  const pass = await liveSource.checkInPass(CAFE);
+  expect(pass).toMatchObject({
+    cafe: { id: CAFE, shortName: 'Grove' },
+    customerName: 'Ayesha',
+    card: { slots: 6, punches: 1, rewardText: '6 punches = 1 free drink' },
+    xpPerDrink: 10,
+  });
+  expect(pass!.codeFor(1)).toBe(`caffe1:${DEVICE}:287082`);
+  expect(pass!.codeFor(57_000_000)).toBe(`caffe1:${DEVICE}:${passCode(SECRET, 57_000_000)}`);
+});
+
+it('gives no pass at a café id that is not the server kind', async () => {
+  expect(await liveSource.checkInPass('grove-coffee')).toBeNull();
+});
+
+it('reads the wallet and the card at a café', async () => {
+  const wallet = await liveSource.wallet();
+  expect(wallet!.cards).toHaveLength(1);
+  expect(wallet!.cards[0]!.history).toEqual([
+    expect.objectContaining({ id: 'v-1', punches: 1, joined: true, by: null }),
+  ]);
+  expect((await liveSource.walletCard(CAFE))!.punches).toBe(1);
+});
+
+it('lands each new visit from this phone once, every 2 seconds, until stopped', async () => {
+  jest.useFakeTimers();
+  const onScan = jest.fn();
+  const changed = jest.fn();
+  const stopWatch = liveSource.watch(['cards'], changed);
+  const stop = liveSource.watchCheckIns(CAFE, onScan);
+  await jest.advanceTimersByTimeAsync(0);
+  expect(onScan).not.toHaveBeenCalled();
+
+  tables.visits!.push({
+    id: 'v-2',
+    user_id: USER,
+    cafe_id: CAFE,
+    device_id: DEVICE,
+    created_at: '2026-12-21T10:00:00Z',
+    drinks: 2,
+    method: 'pass',
+    undone_at: null,
+  });
+  tables.punch_ledger!.push({ user_id: USER, visit_id: 'v-2', delta: 2, reason: 'visit' });
+  tables.xp_ledger!.push({
+    user_id: USER,
+    visit_id: 'v-2',
+    season_id: 's-1',
+    delta: 20,
+    source: 'visit',
+  });
+  tables.season_totals!.push({ user_id: USER, season_id: 's-1', xp: 50 });
+  tables.cards![0]!.punches = 3;
+
+  await jest.advanceTimersByTimeAsync(2000);
+  expect(onScan).toHaveBeenCalledTimes(1);
+  expect(onScan.mock.calls[0][0]).toMatchObject({
+    visitId: 'v-2',
+    punches: 2,
+    card: { slots: 6, punchesBefore: 1 },
+    xp: { added: 20, seasonTotal: 50 },
+  });
+  expect(changed).toHaveBeenCalledTimes(1);
+
+  await jest.advanceTimersByTimeAsync(4000);
+  expect(onScan).toHaveBeenCalledTimes(1);
+
+  stop();
+  stopWatch();
+  tables.visits!.push({ ...tables.visits![1]!, id: 'v-3' });
+  await jest.advanceTimersByTimeAsync(4000);
+  expect(onScan).toHaveBeenCalledTimes(1);
+});
+
+describe('which source a build reads', () => {
+  const env = getAppEnv as jest.Mock;
+
+  afterEach(() => {
+    env.mockReturnValue('dev');
+    realData.forgetRealDataForTests();
+  });
+
+  it('reads the server in production, always', () => {
+    env.mockReturnValue('prod');
+    expect(dataSource()).toBe(liveSource);
+  });
+
+  it('reads the world in dev and staging until Real data is on, and remembers it', () => {
+    expect(dataSource()).toBe(simSource);
+    realData.setRealData(true);
+    expect(dataSource()).toBe(liveSource);
+    realData.forgetRealDataForTests();
+    expect(realData.realDataOn()).toBe(true);
+    realData.setRealData(false);
+    env.mockReturnValue('staging');
+    expect(dataSource()).toBe(simSource);
+  });
+});
