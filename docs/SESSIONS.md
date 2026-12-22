@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper: looks and opening dates for the sample cafés (branch `c2-sample-looks`)
+
+- Done: `private.sample_dress_cafes(seed)` gives every sample café a building, a paint, a `live_at` before its first visit (about one in eight is new) and, where the list has one, a short name. `sample_load` calls it last. Test 23 covers it.
+- Left: the PM runs `select private.sample_dress_cafes(1);` once on the test server after the merge, on the owner's word. Not run there yet.
+
 ## 22 Dec 2026, helper (C5 brought up to date as a chain)
 
 Brought up to date as a chain (114, 115, 120): merged `main`, C3 and C4.
