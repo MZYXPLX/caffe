@@ -27,6 +27,8 @@ begin
   perform set_config('role', 'postgres', true);
   return r;
 end $$;
+-- What news() read and removed, for the check at the end.
+create temp table told (kind text not null, words text not null);
 -- What person n was told since the last look: "kind | title | body | screen", in order. Then gone.
 create function pg_temp.news(n integer) returns text language plpgsql as $$
 declare
@@ -34,6 +36,7 @@ declare
 begin
   select coalesce(string_agg(concat_ws(' | ', x.kind, x.title, x.body, x.target ->> 'screen'), E'\n' order by x.id), 'nothing')
     into r from public.notifications x where x.user_id = pg_temp.uid(n);
+  insert into told select x.kind, x.title || ' ' || x.body from public.notifications x where x.user_id = pg_temp.uid(n);
   delete from public.notifications x where x.user_id = pg_temp.uid(n);
   return r;
 end $$;
@@ -316,7 +319,10 @@ select pg_temp.act(2, format('select public.revoke_device(%L)', pg_temp.id('d1',
 select is(pg_temp.tokens() || ' ' || pg_temp.token(2, 2, 'token-d'), '- - P0002', 'signing out removes it, and that phone takes no other');
 
 -- Nobody's details ------------------------------------------------------------------------------------
-select is((select count(*) from public.notifications x where x.title || x.body ~ 'Qandeel|\+?92300'), 0::bigint, 'no person''s name or number in any of them');
+insert into told select x.kind, x.title || ' ' || x.body from public.notifications x;
+select is((select string_agg(distinct t.kind, ' ' order by t.kind) from told t),
+          'challenge community event organiser owner punches reward_ready reward_used season visit_undone', 'every kind is here for the next check; a reply, the café''s own words, went with its review reply above');
+select is((select count(*) from told t where t.words ~ 'Qandeel|92300'), 0::bigint, 'no person''s name or number in any of them');
 
 select * from finish();
 rollback;
