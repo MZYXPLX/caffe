@@ -69,6 +69,11 @@ appId: com.caffeapp.staging
     timeout: 15000
 - assertNotVisible: {id: organiser-tools}
 - assertNotVisible: {id: organiser-chip}
+# Back to the list: a tab keeps the page that was open in it, and the last check looks for the list.
+- back
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000
 - openLink: caffe://profile
 - extendedWaitUntil:
     visible: {id: profile}

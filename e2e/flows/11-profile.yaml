@@ -166,6 +166,10 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: '.*, Sana\.'
     timeout: 15000
+# The message with the code lies over the top of Home for 20 seconds, Profile included.
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
     visible: {id: profile-name}
