@@ -1,6 +1,6 @@
 # The account deletion page
 
-Google Play asks every app with accounts for a web page where a person can ask for their account to be deleted without opening the app. The owner publishes this page with the domain and gives its address in the Play listing (Data safety, "Delete account URL"). The text below is the PM's draft of 23 Dec 2026 (D111). Words in square brackets are for the owner to fill in.
+Google Play asks every app with accounts for a web page where a person can ask for their account to be deleted without opening the app. The owner publishes this page with the domain and gives its address in the Play listing (Data safety, "Delete account URL"). The text below is the PM's draft of 23 Dec 2026 (D111), without the part on asking the team by WhatsApp or email, which the owner removed the same day (D112). Words in square brackets are for the owner to fill in.
 
 It describes what the server does since pull request 179. If that changes, change this page too.
 
@@ -17,14 +17,6 @@ Commotion is an app by [the developer name shown on Google Play].
 3. We send a 6-digit code to your mobile number. Enter it.
 
 Your account is deleted at once, on every phone you were signed in on.
-
-### Without the app
-
-Send a WhatsApp message to [help number] from the mobile number you signed up with, saying "Delete my account".
-
-Or write to [email address] with your mobile number. We send a message to that number to check that it is you.
-
-We delete the account within [7] days and tell you when it is done.
 
 ### What is deleted
 
@@ -53,7 +45,6 @@ In the app you can change your name, hide yourself from the leaderboard and leav
 
 ## For the owner before publishing
 
-- Fill in the developer name, the WhatsApp help number (`ACCOUNTS.md`, section 5, item 13) and an email address on the domain.
-- The 7 days is the PM's suggestion. Choose a number the team can keep.
+- Fill in the developer name.
 - The 30 days for safety copies must match the production database's plan. The PM confirms it in A5.
-- Requests that come this way need a way for the team to delete an account that keeps the café's totals, as the app does. Deleting a person by hand in the database dashboard wipes that history. An admin page for it is being built.
+- Open point (D112): this page now names only the way inside the app. As far as the PM knows, Google Play wants the page to let a person ask for deletion without installing the app. The team deleting on request is removed; a web page where the person enters their number and a 6-digit code and deletes the account themselves would cover it without any work for the team. Not built; the owner decides.
