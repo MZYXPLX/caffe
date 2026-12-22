@@ -7,7 +7,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: branch `d-first-version-joined` holds the profile and account screens (174, with 170, 172 and 173 in it), the first version's tabs and tools (177), the two admin pages (176), the daily job and the review terms step (178), and main.
 - Where they met: in the first version Profile has the name, the number, the two switches, Your café and Sign out, and nothing of notifications, Help, photo, home neighbourhood or Your data. The question about notifications (18.3) does not open there. Announce, Announcement posted and Edit page promise no push and offer no picture there, on the invented world too.
 - The terms step is in `CLAUDE.md` (Reviews) and in the build spec.
-- Tap-through: flow 10 is new (a first review, the terms step, Not now, Accept and post, an edit). Flow 09 expected two tabs in the first version and now expects four. Flow 08 also checks Profile and the closed links.
+- Tap-through: flow 10 is new (a first review, the terms step, Not now, Accept and post, an edit). Flow 09 expected two tabs in the first version and now expects four. Flow 08 also checks Profile and the closed links. Flow 11 is new: Profile, Notifications, Help, Delete account and Sign out in the whole app.
 - Left: put the migrations `20261223140000`, `150000`, `160000`, `170000` and `180000` on the test database in that order, together with the preview update.
 - Stopped at: pull request open from this branch, not merged.
 ## 23 Dec 2026: pull request 174 through the tap-through

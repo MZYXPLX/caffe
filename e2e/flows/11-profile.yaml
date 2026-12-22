@@ -1,0 +1,215 @@
+# Profile and account (7.3 to 7.11), in the whole app: a new name and a switch are kept, a notification
+# opens its screen and is read, Help, Delete account up to the code and back out, the check before
+# signing out. Then a new number signs in and deletes that account for good (7.7).
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: profile-name}
+    timeout: 15000
+- assertVisible: 'Ayesha Rana'
+- tapOn: {id: profile-name}
+- eraseText: 30
+- inputText: 'Ayesha Malik'
+- hideKeyboard
+- scrollUntilVisible:
+    element: {id: profile-save}
+- tapOn: {id: profile-save}
+- extendedWaitUntil:
+    visible: {id: profile-saved}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: toggle-hide-boards}
+    centerElement: true
+- assertVisible: {id: toggle-hide-boards, checked: false}
+- tapOn: {id: toggle-hide-boards}
+- extendedWaitUntil:
+    visible: {id: toggle-hide-boards, checked: true}
+    timeout: 15000
+# Both are kept after leaving.
+- back
+- extendedWaitUntil:
+    visible: {id: home-check-in}
+    timeout: 15000
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: profile-name, text: 'Ayesha Malik'}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: toggle-hide-boards}
+    centerElement: true
+- assertVisible: {id: toggle-hide-boards, checked: true}
+- back
+# A notification: unread, opens the reward it is about, and is read after that.
+- extendedWaitUntil:
+    visible: {id: home-check-in}
+    timeout: 15000
+- tapOn: 'Notifications.*'
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Unread, Your reward at Lantern expires soon.*'
+    centerElement: true
+- tapOn: 'Unread, Your reward at Lantern expires soon.*'
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+- openLink: caffe://notifications
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Your reward at Lantern expires soon, .*'
+    centerElement: true
+- assertNotVisible: 'Unread, Your reward at Lantern expires soon.*'
+# Help: a question opens its answer.
+- openLink: caffe://profile
+- extendedWaitUntil:
+    visible: {id: profile-name}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-help}
+    centerElement: true
+- tapOn: {id: profile-help}
+- extendedWaitUntil:
+    visible: {id: help}
+    timeout: 15000
+- assertNotVisible: {id: help-answer-1}
+- tapOn: {id: help-question-1}
+- assertVisible: {id: help-answer-1}
+- scrollUntilVisible:
+    element: {id: help-message}
+- back
+# Delete account: off until she says she understands, then the code, then Keep my account.
+- extendedWaitUntil:
+    visible: {id: profile}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-delete}
+    centerElement: true
+- tapOn: {id: profile-delete}
+- extendedWaitUntil:
+    visible: {id: delete-account}
+    timeout: 15000
+- assertVisible: 'You lose'
+- scrollUntilVisible:
+    element: {id: delete-next}
+- assertVisible: {id: delete-next, enabled: false}
+- scrollUntilVisible:
+    element: {id: delete-understood}
+    direction: UP
+- tapOn: {id: delete-understood}
+- scrollUntilVisible:
+    element: {id: delete-next}
+- tapOn: {id: delete-next}
+- extendedWaitUntil:
+    visible: {id: delete-account-code}
+    timeout: 15000
+- hideKeyboard
+- scrollUntilVisible:
+    element: {id: delete-keep}
+- tapOn: {id: delete-keep}
+- extendedWaitUntil:
+    visible: {id: profile}
+    timeout: 15000
+- assertNotVisible: {id: delete-account-code}
+# Sign out asks first (7.11): staying keeps her here.
+- scrollUntilVisible:
+    element: {id: sign-out}
+    centerElement: true
+- tapOn: {id: sign-out}
+- extendedWaitUntil:
+    visible: {id: sign-out-sheet}
+    timeout: 15000
+- assertVisible: 'Sign out\?'
+- tapOn: {id: sign-out-stay}
+- extendedWaitUntil:
+    notVisible: {id: sign-out-sheet}
+    timeout: 15000
+- tapOn: {id: sign-out}
+- extendedWaitUntil:
+    visible: {id: sign-out-confirm}
+    timeout: 15000
+- tapOn: {id: sign-out-confirm}
+- extendedWaitUntil:
+    visible: {id: home-signed-out}
+    timeout: 15000
+# A new person, only for deleting. Her own code must be the one on the banner.
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
+- tapOn: {id: home-sign-in}
+- extendedWaitUntil:
+    visible: {id: phone-input}
+    timeout: 15000
+- tapOn: {id: phone-input}
+- inputText: '3000000098'
+- hideKeyboard
+- tapOn: {id: send-code}
+- extendedWaitUntil:
+    visible: {id: sim-banner}
+    timeout: 15000
+- copyTextFrom:
+    text: '[0-9]{6} is your verification code.*'
+- evalScript: ${output.code = maestro.copiedText.slice(0, 6)}
+- tapOn: {id: code-input}
+- inputText: ${output.code}
+- extendedWaitUntil:
+    visible: {id: sign-in-name}
+    timeout: 15000
+- tapOn: {id: name-input}
+- inputText: 'Sana'
+- hideKeyboard
+- tapOn: {id: name-continue}
+- extendedWaitUntil:
+    visible: '.*, Sana\.'
+    timeout: 15000
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: profile-name}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-delete}
+    centerElement: true
+- tapOn: {id: profile-delete}
+- extendedWaitUntil:
+    visible: {id: delete-understood}
+    timeout: 15000
+- assertVisible: 'Your name, photo and mobile number'
+- tapOn: {id: delete-understood}
+- scrollUntilVisible:
+    element: {id: delete-next}
+# The code from signing in is off the banner, so one that shows now is a new one. None comes while the
+# last one still works.
+- extendedWaitUntil:
+    notVisible: {id: sim-banner}
+    timeout: 60000
+- tapOn: {id: delete-next}
+- extendedWaitUntil:
+    visible: {id: delete-account-code}
+    timeout: 15000
+- runFlow:
+    when:
+      visible: '[0-9]{6} is your verification code.*'
+    commands:
+      - copyTextFrom:
+          text: '[0-9]{6} is your verification code.*'
+      - evalScript: ${output.code = maestro.copiedText.slice(0, 6)}
+- tapOn: {id: delete-code}
+- inputText: ${output.code}
+- hideKeyboard
+- scrollUntilVisible:
+    element: {id: delete-confirm}
+- tapOn: {id: delete-confirm}
+- extendedWaitUntil:
+    visible: {id: delete-account-done}
+    timeout: 15000
+- assertVisible: 'Your account is deleted'
+- scrollUntilVisible:
+    element: {id: delete-close}
+- tapOn: {id: delete-close}
+- extendedWaitUntil:
+    visible: {id: home-signed-out}
+    timeout: 15000

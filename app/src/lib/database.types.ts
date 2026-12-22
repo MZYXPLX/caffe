@@ -1738,8 +1738,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      announcement_reach: { Args: { p_community_id: string }; Returns: Json }
       accept_review_terms: { Args: { p_version: string }; Returns: undefined }
+      announcement_reach: { Args: { p_community_id: string }; Returns: Json }
       answer_join_request: {
         Args: { p_answer: string; p_event_id: string; p_user_id: string }
         Returns: Json
