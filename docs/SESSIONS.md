@@ -7,6 +7,11 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Done:** migration `20261222230000_challenges.sql`: `challenges` and `challenge_progress`, the three kinds the app has (neighbourhoods, new cafés, early check-ins), progress and the single XP payment in the visit's transaction, taken back by undo, the team's two functions and the three reads for 11.3, 11.4 and the map. Three invented challenges in the seed, pgTAP test 19, the README section "Challenges".
 - **Left:** the app half, the sample loader's challenges and "challenges done" on past seasons; all three are described in the pull request.
 - **Stopped at:** pull request open, not merged. Nothing was pushed to a hosted database.
+## 22 Dec 2026, helper (C2: Explore and the café page, server half)
+
+- Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
+- Left: the migration is not on caffe-dev, and the app does not read these functions yet. Ratings and ranks wait for C3, challenges for their own job. The choices for the PM are in the pull request.
+- Stopped at: branch `c2-explore-server`, pull request open.
 ## 22 Dec 2026, helper (A2 part two: redeem tap-through)
 
 - Done: `main` merged in; `05-redeem` now also checks that no read-out digits show (D101). Full run 6 of 6 (672 s).
