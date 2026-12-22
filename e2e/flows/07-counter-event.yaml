@@ -35,14 +35,10 @@ appId: com.caffeapp.staging
     timeout: 15000
 - assertVisible: ${'Undone\. Ayesha.* card is back to ' + output.before + ' of ' + output.slots + ' and the check-in to Margin Notes is removed\.'}
 # Scanned again, she is going and not in, the count is back and so is the card.
-- tapOn: {id: scanner-simulate}
-- extendedWaitUntil:
-    visible: {id: simulated-scan}
-    timeout: 15000
-- tapOn: 'Ayesha Rana.*'
-- extendedWaitUntil:
-    visible: {id: event-scan}
-    timeout: 15000
+- runFlow:
+    file: common/scan-next-code.yaml
+    env:
+      NAME: 'Ayesha Rana.*'
 - assertVisible: '.*9 of 14 going checked in · 2 walk-ins'
 - assertVisible: ${output.line}
 - tapOn: {id: scan-close}
@@ -77,17 +73,10 @@ appId: com.caffeapp.staging
 - assertVisible: 'Undo check-in'
 - tapOn: {id: added-next}
 # Scanned again: in already, so there is no second check-in and no visit without a drink.
-- extendedWaitUntil:
-    visible: {id: scanner-simulate}
-    timeout: 15000
-- tapOn: {id: scanner-simulate}
-- extendedWaitUntil:
-    visible: {id: simulated-scan}
-    timeout: 15000
-- tapOn: 'Hira.*'
-- extendedWaitUntil:
-    visible: {id: event-scan}
-    timeout: 15000
+- runFlow:
+    file: common/scan-next-code.yaml
+    env:
+      NAME: 'Hira.*'
 - assertVisible: '.*9 of 14 going checked in · 3 walk-ins'
 - assertVisible: 'Checked in · Juniper card 0 of [0-9]+'
 - assertVisible: {id: event-add, text: 'Add 1 punch'}
