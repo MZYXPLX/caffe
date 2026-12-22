@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (A2 part two: redeem tap-through)
+
+- Done: `main` merged in; `05-redeem` now also checks that no read-out digits show (D101). Full run 6 of 6 (672 s).
+- Seen: the run before was 5 of 6: `01-sign-in` hit its 20 s scroll limit on the Preview page. It passed alone and in the next full run; the flow is unchanged.
+- Found: with `app/node_modules` as a junction the tap-through showed screens from outside this branch. A real copy of `node_modules` and a reinstall of the app fixed it.
+- Stopped at: pull request open, not merged.
+
 ## 22 Dec 2026: A2 part one, redeem by scanning on real data (branch `a2-redeem-scan`, on top of A1)
 
 - The live source now answers `redeemPass` (the check-in pass's payload, for a ready reward of your own) and `watchRedeem` (asks every 2 seconds whether it is redeemed). No server change.
