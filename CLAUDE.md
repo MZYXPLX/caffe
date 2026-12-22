@@ -315,6 +315,11 @@ Product decisions live in `docs/DECISIONS.md`. Anything marked "default" there i
 - The owner plans on the design sheet. Ideas and discussion come first; write a prompt or build only when asked.
 - Their style rules (the "Never" list above) apply to every screen, page and piece of copy.
 - All example cafés, communities and people in designs are invented. Never attach made-up ratings to real Lahore businesses, and never commit real customer or café data to this repo.
+- **One exception, the test database (D105):** it holds real Lahore cafés and communities by name and place, with invented people, ratings, reviews, visits and events, so the test build feels like the real app. Its limits:
+  - test builds and the test database only, never production;
+  - never in this repo: the list stays outside it, and the repo holds only the loader;
+  - never in anything public, such as store screenshots or the promo video;
+  - a "Sample data" mark shows in the app wherever they appear, and no preview update shows real names without it.
 
 ## Keeping this repo current
 

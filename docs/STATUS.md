@@ -35,6 +35,13 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 - **C5 Challenges, server half** (`c5-challenges-server`, from `main`): briefed and running on Opus. Migration `20261222230000_challenges.sql`, test 19. Progress is written inside the visit transaction; the loader's `private.sample_visit` will need the same later.
 - **Next in line:** A3 part two (A2 is merged; it waits for the emulator and a free helper), then B3 part two; C2's app half after A3; the loader's sections for C2 to C5 once they are in `main`.
 
+**The owner's instructions of 22 Dec 2026, evening:**
+1. D105 is confirmed; the rule in `CLAUDE.md` ("Working with the project owner") now carries the exception and its limits: test builds only, never production, never in this repo, never in anything public.
+2. The "Sample data" mark is a job of its own (C1b in `MILESTONES.md`), finished before the first preview update that shows real names.
+3. After [PR #121](https://github.com/MZYXPLX/caffe/pull/121) (the tap-through guard) is merged, run all six flows again on `main`.
+4. Send a preview update tonight once A3 and B3 are in. With the mark first (2), since that update shows real names. Before sending, make sure the test number the owner signs in with has a card, a reward and a community in the sample world.
+- **Order for tonight:** the counter flow (running) frees the emulator; A3 part two, its merge; B3 part two, its merge; the mark; the guard's merge and six flows on `main`; the preview update. Each code merge still needs the owner's word by number.
+
 **Handover, PM 9 to PM 10 (22 Dec 2026):** PM 9's steps reached about 150,000 tokens each, so it handed over on the owner's standing word (D104). PM 9 ran one long day. Read this note, then D104 and D105.
 
 **The rules in force**
