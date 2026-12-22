@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import { realDataOn } from '../data/realData';
 import {
   currentWorld,
   loadWorld,
@@ -72,10 +73,11 @@ type Mode = Services | 'loading';
 
 /**
  * Which services sign-in uses (D63): the simulated world's, or the test server's, as the preview
- * page sets it. Production, and a provider given a client (tests), always use the server.
+ * page sets it. Production, a provider given a client (tests), and "Real data" (A1: the screens
+ * read the server, so the person and the phone must be real) always use the server.
  */
 function useServices(serverOnly: boolean): Mode {
-  const fixed = serverOnly || !worldAllowed();
+  const fixed = serverOnly || !worldAllowed() || realDataOn();
   const [mode, setMode] = useState<Mode>(() =>
     fixed ? 'server' : (currentWorld()?.settings.services ?? 'loading'),
   );

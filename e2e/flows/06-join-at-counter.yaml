@@ -18,9 +18,9 @@ appId: com.caffeapp.staging
     visible: {id: add-result}
     timeout: 15000
 - tapOn: {id: preview-bar-open}
+- runFlow: common/preview-top.yaml
 - scrollUntilVisible:
     element: 'Signed out'
-    direction: UP
 - tapOn: 'Signed out'
 - back
 - extendedWaitUntil:

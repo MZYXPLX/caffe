@@ -1,0 +1,314 @@
+// The app's first real data source (A1): the customer's check-in code, wallet and card, read from
+// the server under the row rules already in place ("read own" on cards, rewards, visits,
+// punch_ledger, xp_ledger and season_totals; anyone reads live cafés and their brands). Everything
+// else stays as emptySource until its own job: redeem is A2, Home and the tabs A3.
+import { AppState } from 'react-native';
+
+import { ensureDeviceRegistered, getDeviceSecret, getStoredDevice } from '../../lib/device';
+import { getSupabase, type TypedSupabaseClient } from '../../lib/supabase';
+import { passCode } from '../../lib/totp';
+import { emptySource, type DataSource, type Topic } from '../source';
+import type { CheckInVisit } from '../types';
+import {
+  brandIdsOf,
+  checkInPassOf,
+  checkInVisitOf,
+  walletCardOf,
+  walletOf,
+  type BrandRow,
+  type CafeRow,
+  type CardRow,
+  type VisitRow,
+  type WalletRows,
+} from './map';
+
+/** How often the code screen asks the server for a new visit. */
+export const SCAN_POLL_MS = 2000;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CAFE_COLUMNS = 'id, name, area, city, brand_id';
+const BRAND_COLUMNS = 'id, name, card_slots, reward_text';
+const VISIT_COLUMNS = 'id, cafe_id, created_at, drinks, method, undone_at';
+const HISTORY_LIMIT = 200;
+
+/** The pass's QR text for one 30-second window: `caffe1:<device_id>:<code>` (verify_pass). */
+export function passPayload(deviceId: string, secretBase32: string, window: number): string {
+  return `caffe1:${deviceId}:${passCode(secretBase32, window)}`;
+}
+
+function client(): TypedSupabaseClient | null {
+  try {
+    return getSupabase();
+  } catch {
+    return null;
+  }
+}
+
+async function signedInUser(db: TypedSupabaseClient): Promise<string | null> {
+  const { data } = await db.auth.getSession();
+  return data.session?.user.id ?? null;
+}
+
+/** Throws on a read error, so a screen shows its error state rather than an empty wallet. */
+function rows<T>(result: { data: T[] | null; error: unknown }): T[] {
+  if (result.error) throw result.error;
+  return result.data ?? [];
+}
+
+// Wallet and card re-read after a visit lands, and when the app comes back to the front.
+const listeners = new Set<() => void>();
+const changed = () => [...listeners].forEach((listener) => listener());
+const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
+
+async function cafeAndBrand(
+  db: TypedSupabaseClient,
+  cafeId: string,
+): Promise<{ cafe: CafeRow; brand: BrandRow } | null> {
+  if (!UUID.test(cafeId)) return null;
+  const cafe = await db.from('cafes').select(CAFE_COLUMNS).eq('id', cafeId).maybeSingle();
+  if (cafe.error) throw cafe.error;
+  if (!cafe.data) return null;
+  const brand = await db
+    .from('brands')
+    .select(BRAND_COLUMNS)
+    .eq('id', cafe.data.brand_id)
+    .maybeSingle();
+  if (brand.error) throw brand.error;
+  return brand.data ? { cafe: cafe.data, brand: brand.data } : null;
+}
+
+async function cardAt(
+  db: TypedSupabaseClient,
+  userId: string,
+  brandId: string,
+): Promise<CardRow | null> {
+  const card = await db
+    .from('cards')
+    .select('brand_id, punches, created_at')
+    .eq('user_id', userId)
+    .eq('brand_id', brandId)
+    .maybeSingle();
+  if (card.error) throw card.error;
+  return card.data;
+}
+
+/** This phone's device id and secret for the signed-in person, registering it if need be. */
+async function thisDevice(
+  db: TypedSupabaseClient,
+  userId: string,
+): Promise<{ id: string; secret: string } | null> {
+  let stored = await getStoredDevice();
+  let secret = await getDeviceSecret();
+  if (!stored || stored.userId !== userId || !secret) {
+    await ensureDeviceRegistered(db, userId);
+    stored = await getStoredDevice();
+    secret = await getDeviceSecret();
+  }
+  return stored && stored.userId === userId && secret ? { id: stored.id, secret } : null;
+}
+
+async function walletRows(db: TypedSupabaseClient, userId: string): Promise<WalletRows> {
+  const [cards, rewards] = await Promise.all([
+    db.from('cards').select('brand_id, punches, created_at').eq('user_id', userId),
+    db
+      .from('rewards')
+      .select('id, brand_id, cafe_id, created_at, expires_at, reward_text')
+      .eq('user_id', userId)
+      .is('redeemed_at', null)
+      .is('voided_at', null),
+  ]);
+  const base = { cards: rows(cards), rewards: rows(rewards) };
+  const brandIds = brandIdsOf(base);
+  if (brandIds.length === 0) return { ...base, brands: [], cafes: [], visits: [], ledger: [] };
+
+  const [brands, cafes, visits] = await Promise.all([
+    db.from('brands').select(BRAND_COLUMNS).in('id', brandIds),
+    db.from('cafes').select(CAFE_COLUMNS).in('brand_id', brandIds),
+    db
+      .from('visits')
+      .select(VISIT_COLUMNS)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(HISTORY_LIMIT),
+  ]);
+  const visitRows = rows(visits);
+  const ledger =
+    visitRows.length === 0
+      ? []
+      : rows(
+          await db
+            .from('punch_ledger')
+            .select('visit_id, delta, reason')
+            .eq('user_id', userId)
+            .eq('reason', 'visit')
+            .in(
+              'visit_id',
+              visitRows.map((v) => v.id),
+            ),
+        );
+  return { ...base, brands: rows(brands), cafes: rows(cafes), visits: visitRows, ledger };
+}
+
+/** Everything the punch landing shows about one new visit. */
+async function checkInVisit(
+  db: TypedSupabaseClient,
+  userId: string,
+  visit: VisitRow,
+  place: { cafe: CafeRow; brand: BrandRow },
+): Promise<CheckInVisit> {
+  const [card, ledger, xp] = await Promise.all([
+    cardAt(db, userId, place.brand.id),
+    db
+      .from('punch_ledger')
+      .select('visit_id, delta, reason')
+      .eq('user_id', userId)
+      .eq('visit_id', visit.id),
+    db
+      .from('xp_ledger')
+      .select('season_id, delta, source')
+      .eq('user_id', userId)
+      .eq('visit_id', visit.id),
+  ]);
+  const xpRows = rows(xp);
+  const seasonId = xpRows[0]?.season_id;
+  let seasonTotal = 0;
+  if (seasonId) {
+    const total = await db
+      .from('season_totals')
+      .select('xp')
+      .eq('user_id', userId)
+      .eq('season_id', seasonId)
+      .maybeSingle();
+    if (total.error) throw total.error;
+    seasonTotal = total.data?.xp ?? 0;
+  }
+  return checkInVisitOf({
+    visit,
+    ...place,
+    card,
+    ledger: rows(ledger),
+    xp: xpRows,
+    seasonTotal,
+  });
+}
+
+/** Live cafés on the server, for the preview page's way to a real check-in code. */
+export async function liveCafes(): Promise<{ id: string; name: string }[]> {
+  const db = client();
+  if (!db) return [];
+  return rows(await db.from('cafes').select('id, name').order('name'));
+}
+
+export const liveSource: DataSource = {
+  ...emptySource,
+
+  async checkInPass(cafeId) {
+    const db = client();
+    const userId = db && (await signedInUser(db));
+    if (!db || !userId) return null;
+    const place = await cafeAndBrand(db, cafeId);
+    if (!place) return null;
+    const [device, card, user] = await Promise.all([
+      thisDevice(db, userId),
+      cardAt(db, userId, place.brand.id),
+      db.from('users').select('display_name').eq('id', userId).maybeSingle(),
+    ]);
+    if (!device) return null;
+    return checkInPassOf({
+      ...place,
+      card,
+      customerName: user.data?.display_name ?? null,
+      codeFor: (window) => passPayload(device.id, device.secret, window),
+    });
+  },
+
+  watchCheckIns(cafeId, onScan) {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let seen: Set<string> | null = null;
+
+    const poll = async () => {
+      const db = client();
+      const userId = db && (await signedInUser(db));
+      if (!db || !userId || !UUID.test(cafeId)) return;
+      const device = await getStoredDevice();
+      let query = db
+        .from('visits')
+        .select(VISIT_COLUMNS)
+        .eq('user_id', userId)
+        .eq('cafe_id', cafeId)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      if (device?.userId === userId) query = query.eq('device_id', device.id);
+      const latest = rows(await query);
+      // The first answer is what was there before the code showed: nothing to land.
+      if (!seen) {
+        seen = new Set(latest.map((v) => v.id));
+        return;
+      }
+      const fresh = latest.filter((v) => !seen!.has(v.id) && !v.undone_at).reverse();
+      for (const v of latest) seen.add(v.id);
+      if (fresh.length === 0) return;
+      const place = await cafeAndBrand(db, cafeId);
+      if (!place) return;
+      for (const v of fresh) {
+        const visit = await checkInVisit(db, userId, v, place);
+        if (stopped) return;
+        onScan(visit);
+      }
+      changed();
+    };
+
+    const loop = () => {
+      if (stopped) return;
+      poll()
+        .catch(() => {
+          // Offline or a failed read: ask again on the next tick.
+        })
+        .finally(() => {
+          if (!stopped) timer = setTimeout(loop, SCAN_POLL_MS);
+        });
+    };
+    loop();
+
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
+  },
+
+  async wallet() {
+    const db = client();
+    const userId = db && (await signedInUser(db));
+    if (!db || !userId) return null;
+    return walletOf(await walletRows(db, userId), new Date());
+  },
+
+  async walletCard(cafeId) {
+    const db = client();
+    const userId = db && (await signedInUser(db));
+    if (!db || !userId) return null;
+    const place = await cafeAndBrand(db, cafeId);
+    if (!place) return null;
+    return walletCardOf(place.brand.id, await walletRows(db, userId), new Date());
+  },
+
+  watch(topics, onChange) {
+    if (!topics.some((topic) => PERSONAL_TOPICS.includes(topic))) return () => {};
+    listeners.add(onChange);
+    const front = AppState.addEventListener('change', (state) => {
+      if (state === 'active') onChange();
+    });
+    // Read again after the callback returns: the auth client holds a lock while it runs.
+    const auth = client()?.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(onChange, 0);
+    });
+    return () => {
+      listeners.delete(onChange);
+      front.remove();
+      auth?.data.subscription.unsubscribe();
+    };
+  },
+
+  now: () => new Date(),
+};
