@@ -1048,8 +1048,8 @@ begin
     perform private.refuse_event('CF017', 'lapsed', 'this request was not answered in time');
   end if;
   if v_request.status = 'withdrawn'
-     or v_event.status <> case v_request.kind when 'new' then 'requested'::public.event_status
-                                              else 'confirmed'::public.event_status end then
+     or (v_request.kind = 'new' and v_event.status <> 'requested')
+     or (v_request.kind = 'change' and v_event.status <> 'confirmed') then
     perform private.refuse_event('CF011', 'not_open', 'this request was taken back');
   end if;
 
