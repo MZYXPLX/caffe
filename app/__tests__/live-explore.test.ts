@@ -270,7 +270,7 @@ describe('the ranked lists', () => {
       area: 'Model Town',
       cafes: [{ id: FAR }],
     });
-    expect(mockRpc).toHaveBeenLastCalledWith('explore_cafes', { p_area: 'Model Town' });
+    expect(mockRpc).toHaveBeenCalledWith('explore_cafes', { p_area: 'Model Town' });
   });
 
   it('lists the city with location off, and nothing for an area with no cafés', async () => {

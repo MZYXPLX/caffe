@@ -11,6 +11,7 @@ import { passCode } from '../../lib/totp';
 import { emptySource, type DataSource, type Topic } from '../source';
 import { phonePosition, positionIfAllowed } from '../location';
 import type { CheckInVisit, Place } from '../types';
+import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveCommunities } from './communities';
 import { liveExplore } from './explore';
 import { homeSeasonOf, liveLeaderboard } from './leaderboard';
@@ -305,15 +306,16 @@ export async function liveCafes(): Promise<{ id: string; name: string }[]> {
   return rows(await db.from('cafes').select('id, name').order('name'));
 }
 
-/** The cafés themselves; `withReviews` puts their ratings and ranks on. */
+const challenges = liveChallenges({ client, signedInUser, rows, position });
+/** The cafés themselves; `withReviews` puts their ratings and ranks on, `withChallenges` the challenges. */
 const cafeReads = liveExplore({ client, rows, position, changed });
 const leaderboard = liveLeaderboard({ client, signedInUser });
 
 export const liveSource: DataSource = {
   ...emptySource,
-  ...withReviews(cafeReads, { client, signedInUser }),
+  ...withChallenges(withReviews(cafeReads, { client, signedInUser }), challenges.cafes),
   communities: liveCommunities({ client, signedInUser, rows, changed }),
-  season: { ...emptySource.season, ...leaderboard.season },
+  season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),
 
@@ -437,12 +439,13 @@ export const liveSource: DataSource = {
     const allCafes = Promise.resolve(
       db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).then(rows),
     );
-    const [user, cards, cafes, place, board] = await Promise.all([
+    const [user, cards, cafes, place, board, mine] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),
       walletRows(db, userId, allCafes),
       allCafes,
       position(),
       leaderboard.forOthers(db),
+      challenges.forHome(db),
     ]);
     if (user.error) throw user.error;
     const home = homeOf({
@@ -453,7 +456,11 @@ export const liveSource: DataSource = {
       position: place,
       now: new Date(),
     });
-    return { ...home, season: homeSeasonOf(board, cards.visits) };
+    return {
+      ...home,
+      season: homeSeasonOf(board, cards.visits),
+      ...(mine ? homeChallengeOf(mine, cards.visits) : {}),
+    };
   },
 
   async cardCheckIn(cafeId) {

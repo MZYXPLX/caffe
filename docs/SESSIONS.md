@@ -9,6 +9,18 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Left: the server has no community board (11.2), so that view says it has not started. The scrolling list of 11.1 (D99, J2) is not built: the screen still shows the person between two neighbours. Not tried against a real server or on a phone.
 - Stopped at: branch `c4-leaderboard-live`, stacked on pull request 148.
 
+## 22 Dec 2026, helper (sample world: reviews, finished season, challenges, PINs)
+
+- Done: migration `20261222270000` with `private.sample_pins`, `sample_season`, `sample_challenges` and `sample_reviews`. `sample_load` runs them last; each also works on a world that is already loaded and keeps a test account's history. `sample_visit` now moves challenges as a real visit does. `sample_unload` and `sample_unadopt` take all of it away. Test 24 is new; tests 20, 22 and 23 changed where a fact changed (scores and last season's places now move with the sample world, challenge XP). Read "Reviews, seasons and challenges" in `supabase/README.md`.
+- Found: `explore_cafes` (migration `20261222200000`) still returns null ratings and ranks and 0 reviews for every café, from before `cafe_scores` existed. The map, lists, search and café page read it, so they go on showing "New" until it reads `cafe_scores`. Not in this job, so not changed; test 14 checks the nulls.
+- Left: run the four calls on `caffe-dev` after the merge. Announcements are not in the loader yet.
+- Stopped at: pull request open, not merged.
+## 22 Dec 2026, helper (C5: challenges on real data, app half)
+
+- **Who:** a helper for PM 11, on branch `c5-challenges-live`, stacked on `c5-challenges-server` (pull request 120).
+- **Done:** with real data on, the Challenges view, one challenge and Home's challenge read the server, in `app/src/data/live/challenges.ts`. Progress, done and the XP paid are the server's own. A function gives the cafés that count, ready for the map.
+- **Then:** brought up to date on the loading fix and the reviews (pull request 148). The cafés that count toward an active challenge are cyan on the map.
+- **Left:** nothing in the app. Not tried against a real server or on a phone.
 ## 22 Dec 2026, helper (C3: reviews and ranking, app half)
 
 - Done: `app/src/data/live/reviews.ts`: on real data, all reviews of a café, writing and editing one, reporting one, hiding a person, and the owner's reviews, reply and report read and write the server. `withReviews` puts ratings, ranks, scores, tags and the latest reviews on Explore, the lists, search and the café page; it was joined here once 144 merged. No screen changed.
