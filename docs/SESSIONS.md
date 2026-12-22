@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C5: challenges on real data, app half)
+
+- **Who:** a helper for PM 11, on branch `c5-challenges-live`, stacked on `c5-challenges-server` (pull request 120).
+- **Done:** with real data on, the Challenges view, one challenge and Home's challenge read the server, in `app/src/data/live/challenges.ts`. Progress, done and the XP paid are the server's own. A function gives the cafés that count, ready for the map.
+- **Then:** brought up to date on the loading fix and the reviews (pull request 148). The cafés that count toward an active challenge are cyan on the map.
+- **Left:** nothing in the app. Not tried against a real server or on a phone.
 ## 22 Dec 2026, helper (C3: reviews and ranking, app half)
 
 - Done: `app/src/data/live/reviews.ts`: on real data, all reviews of a café, writing and editing one, reporting one, hiding a person, and the owner's reviews, reply and report read and write the server. `withReviews` puts ratings, ranks, scores, tags and the latest reviews on Explore, the lists, search and the café page; it was joined here once 144 merged. No screen changed.
