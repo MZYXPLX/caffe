@@ -178,8 +178,8 @@ select pg_temp.set_slots(12);
 select pg_temp.keep('e1', pg_temp.rec('tok-27-1', 6, 3, 0, 1));
 select is(pg_temp.of(pg_temp.j('e1')) || ' ' || (pg_temp.j('e1') -> 'event' ->> 'attendance'), '1/12 true',
   'attendance with drinks: the card of 6 fills and the next has 12');
-select is(pg_temp.of(pg_temp.undo('e1')) || ' ' || (select count(*) from public.event_attendance where user_id = pg_temp.uid(6)),
-  '4/6 0', 'its undo takes back the attendance and restores the card of 6');
+select is(pg_temp.of(pg_temp.undo('e1')), '4/6', 'its undo restores the card of 6');
+select is_empty($$ select 1 from public.event_attendance where user_id = pg_temp.uid(6) $$, 'and takes back the attendance');
 select pg_temp.keep('e2', pg_temp.rec('tok-27-1', 7, 0, 0, 1));
 select is(pg_temp.of(pg_temp.j('e2')), '2/6', 'attendance without a drink leaves the card alone');
 select is(pg_temp.of(pg_temp.undo('e2')), '2/6', 'and so does its undo');
