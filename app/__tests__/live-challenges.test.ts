@@ -250,9 +250,10 @@ describe('one challenge (11.4)', () => {
     expect(detail!.cafes.map((c) => c.cafe.id)).toEqual(['Near', 'Next', 'Mid']);
     expect(detail!.cafes[0]).toMatchObject({
       cafe: { opens: 480, closes: 1410, challenge: true, look: { building: 'kiosk' } },
-      walkMinutes: null,
+      walkMinutes: expect.any(Number),
       onMap: true,
     });
+    expect(detail!.cafes[0]!.cafe.walkMinutes).toBe(detail!.cafes[0]!.walkMinutes);
     // Closed today: closed by the app's rule, with the next opening.
     expect(detail!.cafes[1]!.cafe).toMatchObject({ opens: 540, closes: 540 });
     expect(detail!.cafes[2]!.cafe).toMatchObject({ opens: 1080, closes: 1560 });
@@ -264,24 +265,12 @@ describe('one challenge (11.4)', () => {
     mockAnswers.explore_cafes = ok(city);
     const detail = await liveSource.season.challenge(ID);
     expect(detail!.cafes.map((c) => c.cafe.id)).toEqual(['Far', 'Mid', 'Near']);
+    expect(detail!.cafes[0]!.walkMinutes).toBeNull();
     expect(detail!.steps).toEqual([
       { label: 'The Grove Coffee', earned: 'Gulberg III · 10 Dec' },
       { label: 'A café you have not visited', earned: null },
       { label: 'A café you have not visited', earned: null },
     ]);
-  });
-
-  it.each([
-    // Open on last night's hours, and before opening on hours that run past midnight.
-    ['2026-12-21T20:00:00Z', { mon: [['18:00', '02:00']] }, { opens: 1080, closes: 1560 }],
-    ['2026-12-21T20:00:00Z', { tue: [['18:00', '02:00']] }, { opens: 1080, closes: 1440 }],
-    ['2026-12-22T07:00:00Z', {}, { opens: 0, closes: 0 }],
-  ])('has the hours that matter at %s', async (at, hours, expected) => {
-    jest.setSystemTime(new Date(at));
-    mockAnswers.challenge_detail = ok(underWay);
-    mockAnswers.explore_cafes = ok([cafe('Near', 'DHA', 31.51, hours)]);
-    const detail = await liveSource.season.challenge(ID);
-    expect(detail!.cafes[0]!.cafe).toMatchObject(expected);
   });
 
   it('shows a finished one with the XP paid and no cafés', async () => {

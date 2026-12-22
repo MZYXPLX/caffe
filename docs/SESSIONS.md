@@ -6,7 +6,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - **Who:** a helper for PM 11, on branch `c5-challenges-live`, stacked on `c5-challenges-server` (pull request 120).
 - **Done:** with real data on, the Challenges view, one challenge and Home's challenge read the server, in `app/src/data/live/challenges.ts`. Progress, done and the XP paid are the server's own. A function gives the cafés that count, ready for the map.
-- **Left:** joining it to Explore (cyan cafés, walking times) after pull request 144; the pull request names the lines. Not tried against a real server or on a phone.
+- **Left:** the cyan cafés on the Explore map; the pull request names the lines. Not tried against a real server or on a phone.
 ## 22 Dec 2026, helper (B2: pull request 126 brought up to date with main)
 
 - Done: merged `main` (Sample data band, A3, B3, stricter `e2e/run.mjs`). The one conflict was the flow count in `e2e/README.md` (now nine). No conflict in app code. `tsc`, lint and `staff-attendance.test.tsx` pass.

@@ -9,21 +9,16 @@ import type {
   ChallengeDetail,
   ChallengeStep,
   Home,
-  MapCafe,
   Place,
   SeasonChallenge,
   SeasonChallenges,
   SeasonSource,
 } from '../types';
+import { mapCafeOf, type ExploreRow } from './explore';
 import { shortNameOf, type VisitRow } from './map';
 
 type Functions = Database['public']['Functions'];
 type CountingRow = Functions['my_challenge_cafes']['Returns'][number];
-type Returned = Functions['explore_cafes']['Returns'][number];
-type Unset = 'punches' | 'rating' | 'rank_in_area' | 'rank_in_city';
-/** One row of explore_cafes. The generated types leave out that these columns can be null. */
-export type CafeDetailRow = Omit<Returned, Unset> & { [K in Unset]: Returned[K] | null };
-
 /** private.challenge_card: one challenge with this person's progress. */
 export type ChallengeJson = {
   id: string;
@@ -63,11 +58,8 @@ export type ChallengeDetailJson = ChallengeJson & {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CITY = 'Lahore';
 const MINUTE_MS = 60_000;
-const DAY = 24 * 60;
 /** Lahore is five hours ahead of UTC all year. */
 const LAHORE_MS = 5 * 60 * MINUTE_MS;
-/** By getUTCDay, as cafes.hours names them. */
-const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /** 11.4 lists the nearest three. */
 const CAFES_SHOWN = 3;
 
@@ -133,7 +125,7 @@ export function homeChallengeOf(
       ? {
           id: start.id,
           title: start.title,
-          // The board names cafés within a 10 min walk; walking times are not read here yet.
+          // The board names two cafés within a 10 min walk; Home does not read which cafés count.
           note: `Ends ${dayMonth(new Date(challengeOf(start).endsAt))}`,
           xp: start.xp,
         }
@@ -149,56 +141,6 @@ export function challengeCafesOf(rows: readonly CountingRow[]): ReadonlyMap<stri
   const cafes = new Map<string, string>();
   for (const row of rows) if (!cafes.has(row.cafe_id)) cafes.set(row.cafe_id, row.short_title);
   return cafes;
-}
-
-/** The hours a café is open on now, else its next ones, in the app's one pair of minutes. */
-function hoursNow(hours: unknown, now: Date): { opens: number; closes: number } {
-  const there = inLahore(now);
-  const minute = there.getUTCHours() * 60 + there.getUTCMinutes();
-  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-  // From last night, which may still be going, to the same day next week.
-  for (let ahead = -1; ahead <= 7; ahead++) {
-    const key = DAY_KEYS[(there.getUTCDay() + ahead + 7) % 7]!;
-    const next = ((hours as Record<string, [string, string][]> | null)?.[key] ?? [])
-      .map(([from, to]) => {
-        const [opens, closes] = [minutes(from), minutes(to)];
-        return { opens, closes: closes <= opens ? closes + DAY : closes };
-      })
-      .sort((a, b) => a.opens - b.opens)
-      .find((r) => ahead * DAY + r.closes > minute);
-    if (!next) continue;
-    if (ahead * DAY + next.opens <= minute) return next;
-    // Not open yet: the pair must not read as open now, by the app's rule (lib/map/cafes isOpen).
-    if (ahead > 0) return { opens: next.opens, closes: next.opens };
-    return minute < next.closes - DAY ? { opens: next.opens, closes: DAY } : next;
-  }
-  return { opens: 0, closes: 0 };
-}
-
-/** A café that counts, for its row on 11.4. */
-function countingCafeOf(row: CafeDetailRow, shortTitle: string, now: Date): MapCafe {
-  return {
-    id: row.id,
-    name: row.name,
-    shortName: row.short_name,
-    look: { building: row.building, paint: row.paint },
-    area: row.area,
-    city: row.city,
-    lat: row.lat,
-    lon: row.lon,
-    ...hoursNow(row.hours, now),
-    slots: row.slots,
-    punches: row.punches,
-    challenge: true,
-    challengeTitle: shortTitle,
-    walkMinutes: null,
-    rating: row.rating,
-    reviews: row.reviews,
-    rank:
-      row.rank_in_area !== null && row.rank_in_city !== null
-        ? { area: row.area, inArea: row.rank_in_area, inCity: row.rank_in_city }
-        : null,
-  };
 }
 
 function stepsMade(json: ChallengeDetailJson): ChallengeStep[] {
@@ -222,7 +164,7 @@ function stepsMade(json: ChallengeDetailJson): ChallengeStep[] {
  */
 export function challengeDetailOf(
   json: ChallengeDetailJson,
-  details: readonly CafeDetailRow[],
+  details: readonly ExploreRow[],
   position: Place | null,
   now: Date,
 ): ChallengeDetail | null {
@@ -252,12 +194,15 @@ export function challengeDetailOf(
   return {
     challenge,
     steps: [...steps, ...todo.map((label) => ({ label, earned: null }))],
-    cafes: cafes.slice(0, CAFES_SHOWN).map((row) => ({
-      cafe: countingCafeOf(row, json.short_title, now),
-      walkMinutes: null,
-      // Explore holds every live café of the city.
-      onMap: true,
-    })),
+    cafes: cafes.slice(0, CAFES_SHOWN).map((row) => {
+      const cafe = mapCafeOf(row, position, now);
+      return {
+        cafe: { ...cafe, challenge: true, challengeTitle: json.short_title },
+        walkMinutes: cafe.walkMinutes,
+        // Explore holds every live café of the city.
+        onMap: true,
+      };
+    }),
   };
 }
 
@@ -308,7 +253,7 @@ export function liveChallenges({ client, signedInUser, rows, position }: Challen
           db.rpc('explore_cafes', { p_city: CITY }),
           position(),
         ]);
-        return challengeDetailOf(json, rows<CafeDetailRow>(details), place, now);
+        return challengeDetailOf(json, rows<ExploreRow>(details), place, now);
       },
     },
 
