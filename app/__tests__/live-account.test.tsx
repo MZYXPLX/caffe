@@ -60,9 +60,11 @@ jest.mock('../src/lib/supabase', () => ({
   }),
 }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'prod' }));
-const mockPush = jest.fn();
+jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: 'signedIn', userId: mockMe }) }));
+const mockOpen = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
+  useRouter: () => ({ navigate: mockOpen, back: jest.fn(), canGoBack: () => true }),
+  usePathname: () => '/notifications',
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -128,15 +130,17 @@ describe('Notifications (7.8)', () => {
     await fireEvent.press(screen.getByText('Reward ready at Grove Coffee'));
     await settle();
     expect(calls).toContainEqual(['mark_notification_read', { p_id: 12 }]);
-    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining(CAFE));
+    expect(mockOpen).toHaveBeenCalledWith(expect.stringContaining(CAFE));
     expect(screen.queryAllByLabelText(/^Unread/)).toHaveLength(0);
   });
 
-  it('marks all as read, and fails when the read does', async () => {
+  it('marks all as read, and leaves the dots when that does not reach the server', async () => {
     await account.markAllNoticesRead();
     expect((await account.notices())!.every((n) => n.read)).toBe(true);
     answers.mark_all_notifications_read = () => no('08006');
-    await expect(account.markAllNoticesRead()).rejects.toMatchObject({ code: '08006' });
+    notices = notices.map((n) => ({ ...n, read_at: null }));
+    await account.markAllNoticesRead();
+    expect((await account.notices())!.some((n) => n.read)).toBe(false);
   });
 
   it('asks nothing when nobody is signed in', async () => {

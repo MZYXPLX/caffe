@@ -262,7 +262,7 @@ describe('the way in, on Profile (7.4)', () => {
   it('is not there for a customer, nor when the server cannot be reached', async () => {
     asCustomer();
     await show(ProfileScreen);
-    expect(asked()).toEqual(['owner_cafes']);
+    expect(asked()).toEqual(['my_settings', 'owner_cafes']);
     expect(screen.queryByText(/^Manage /)).toBeNull();
     owned = [{ id: CAFE, name: 'Grove Coffee' }];
     offline = true;

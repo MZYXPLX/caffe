@@ -79,8 +79,8 @@ function rows<T>(result: { data: T[] | null; error: unknown }): T[] {
 const listeners = new Map<() => void, readonly Topic[]>();
 const changed = () => [...listeners.keys()].forEach((listener) => listener());
 /** Only what shows notifications and their settings: Home and Explore do not read again for them. */
-const inboxChanged = () =>
-  [...listeners].forEach(([listener, topics]) => topics.includes('inbox') && listener());
+const noticesChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('notices') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -324,7 +324,7 @@ const leaderboard = liveLeaderboard({ client, signedInUser });
 export const liveSource: DataSource = {
   ...emptySource,
   ...withChallenges(rankedReads, challenges.counting),
-  account: liveAccount({ client, signedInUser, inboxChanged }),
+  account: liveAccount({ client, signedInUser, noticesChanged }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
   season: { ...leaderboard.season, ...challenges.season },
 

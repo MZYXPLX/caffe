@@ -3,6 +3,8 @@
 // notifications, decides when 18.3 is due and what deleting takes. Whether the phone shows
 // notifications is the phone's own answer. No push is sent yet, so no push token is stored, and a
 // photo has nowhere to go.
+import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 
 import { clearStoredDevice } from '../../lib/device';
@@ -20,7 +22,7 @@ type Tools = {
   client: () => TypedSupabaseClient | null;
   signedInUser: (db: TypedSupabaseClient) => Promise<string | null>;
   /** The list or the settings changed: only the screens that show them read again. */
-  inboxChanged: () => void;
+  noticesChanged: () => void;
 };
 
 type SettingsJson = { area: string | null; areas: string[]; switches: NoticeSwitches };
@@ -56,22 +58,11 @@ export const NO_AREA = 'Not chosen yet';
 /** How long a code that was right is good for another try. The server takes 5 minutes. */
 const CODE_KEPT_MS = 4 * 60_000;
 
-/** The phone's side of notifications. A build from before the package was added has none. */
-async function phoneNotices() {
-  try {
-    return await import('expo-notifications');
-  } catch {
-    return null;
-  }
-}
-
-async function phoneAllows(): Promise<boolean> {
-  try {
-    return (await (await phoneNotices())?.getPermissionsAsync())?.granted ?? false;
-  } catch {
-    return false;
-  }
-}
+const phoneAllows = (): Promise<boolean> =>
+  Notifications.getPermissionsAsync().then(
+    (answer) => answer.granted,
+    () => false,
+  );
 
 /** The person's data as text, a heading for each part they have something in. */
 export function exportTextOf(data: DataJson): string {
@@ -140,7 +131,7 @@ export function exportTextOf(data: DataJson): string {
   ].join('\n');
 }
 
-export function liveAccount({ client, signedInUser, inboxChanged }: Tools): AccountSource {
+export function liveAccount({ client, signedInUser, noticesChanged }: Tools): AccountSource {
   /** Runs `call` for the signed-in person and throws its error; `none` when nobody is. */
   async function asMe<T>(
     call: (db: TypedSupabaseClient) => PromiseLike<{ data: T; error: unknown }>,
@@ -153,7 +144,7 @@ export function liveAccount({ client, signedInUser, inboxChanged }: Tools): Acco
   }
   const write = async (call: Parameters<typeof asMe>[0]) => {
     await asMe(call);
-    inboxChanged();
+    noticesChanged();
   };
   /** The last code that was right: a second try, after a lost answer, does not need a new one. */
   let checked: { code: string; userId: string; at: number } | null = null;
@@ -182,8 +173,10 @@ export function liveAccount({ client, signedInUser, inboxChanged }: Tools): Acco
         })) ?? null
       );
     },
-    markNoticeRead: (id) => write((db) => db.rpc('mark_notification_read', { p_id: Number(id) })),
-    markAllNoticesRead: () => write((db) => db.rpc('mark_all_notifications_read')),
+    // When these do not reach the server the dots stay, which says it already.
+    markNoticeRead: (id) =>
+      write((db) => db.rpc('mark_notification_read', { p_id: Number(id) })).catch(() => {}),
+    markAllNoticesRead: () => write((db) => db.rpc('mark_all_notifications_read')).catch(() => {}),
 
     async settings() {
       const [kept, allows] = await Promise.all([
@@ -206,9 +199,8 @@ export function liveAccount({ client, signedInUser, inboxChanged }: Tools): Acco
       write((db) => db.rpc('set_notice_switch', { p_switch: which, p_on: on })),
 
     async turnOnNotifications() {
-      const phone = await phoneNotices();
-      const now = await phone?.getPermissionsAsync();
-      if (!phone || (!now?.granted && !now?.canAskAgain)) {
+      const now = await Notifications.getPermissionsAsync();
+      if (!now.granted && !now.canAskAgain) {
         // Refused before: only the phone's settings can turn them on.
         await Linking.openSettings();
         return;
@@ -216,21 +208,21 @@ export function liveAccount({ client, signedInUser, inboxChanged }: Tools): Acco
       if (!now.granted) {
         // Android 13 asks only once the app has a channel.
         if (Platform.OS === 'android') {
-          await phone.setNotificationChannelAsync('default', {
+          await Notifications.setNotificationChannelAsync('default', {
             name: 'Commotion',
-            importance: phone.AndroidImportance.DEFAULT,
+            importance: AndroidImportance.DEFAULT,
           });
         }
-        await phone.requestPermissionsAsync();
+        await Notifications.requestPermissionsAsync();
       }
-      inboxChanged();
+      noticesChanged();
     },
     async askDue() {
-      if (!(await phoneNotices()) || (await phoneAllows())) return false;
+      if (await phoneAllows()) return false;
       return (await asMe((db) => db.rpc('notice_ask_due'))) ?? false;
     },
     async markAsked() {
-      await asMe((db) => db.rpc('mark_notice_asked'));
+      await asMe((db) => db.rpc('mark_notice_asked')).catch(() => {});
     },
 
     async losses() {
