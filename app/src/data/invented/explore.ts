@@ -3,14 +3,15 @@
 // Lahore with no real café meant.
 // What a café means to the customer (their punches, a challenge, the walk) comes from the world at
 // the moment of reading, through `cityAt`.
-import { distanceMetres } from '../../lib/cafe';
+import { walkMinutesTo } from '../../lib/cafe';
 import { rankCafes } from '../../lib/ranking';
 import type { CafeRank, Explore, MapCafe, MapEvent, Place } from '../types';
 import { activityOf } from './activity';
 import { ferrow, groveCoffee, juniper, lantern, oakline } from './cafes';
 import { FARTHER } from './neighbourhoods';
-import { at, made, METRES_A_MINUTE, placeOnMap, rated } from './places';
+import { at, made, placeOnMap, rated } from './places';
 
+export { walkMinutesTo };
 export { POSITION } from './places';
 
 /** The ranking rule's sums: the invented reviews are all recent, so each weighs 1 (lib/ranking). */
@@ -126,11 +127,6 @@ export const CITY = 'Lahore';
 
 /** A board's new café shows these few reviews (canvas 4d: too few to be ranked). */
 const NEW_CAFE = rated(4.8, 3);
-
-/** How far a place is on foot at the invented pace: at least a minute. */
-export function walkMinutesTo(position: Place, cafe: Place): number {
-  return Math.max(1, Math.round(distanceMetres(position, cafe) / METRES_A_MINUTE));
-}
 
 /** What the world says about the customer and the moment, for the cafés to show it. */
 export type Moment = {

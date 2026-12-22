@@ -7,6 +7,35 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Who:** a helper for PM 11, on branch `c5-challenges-live`, stacked on `c5-challenges-server` (pull request 120).
 - **Done:** with real data on, the Challenges view, one challenge and Home's challenge read the server, in `app/src/data/live/challenges.ts`. Progress, done and the XP paid are the server's own. A function gives the cafés that count, ready for the map.
 - **Left:** joining it to Explore (cyan cafés, walking times) after pull request 144; the pull request names the lines. Not tried against a real server or on a phone.
+## 22 Dec 2026, helper (B2: pull request 126 brought up to date with main)
+
+- Done: merged `main` (Sample data band, A3, B3, stricter `e2e/run.mjs`). The one conflict was the flow count in `e2e/README.md` (now nine). No conflict in app code. `tsc`, lint and `staff-attendance.test.tsx` pass.
+- Tap-through on the merge commit `7fae8cf` (one run, no failures, 9 of 9 in 1365 s): 01 74 s, 02 32 s, 03 132 s, 04 110 s, 05 226 s, 06 207 s, 07 108 s, 08 156 s, 09 151 s. 377 of 377 `app/src` modules from that checkout.
+- Left: nothing from the brief. No test is left failing.
+- Stopped at: pull request open, not merged.
+
+## 22 Dec 2026, helper (B2: attendance at the counter, tap-through, pull request 126)
+
+- Done: flow `07-counter-event` (check in with a drink, undo, check in without a drink, scan again) and the shared step `common/scan-next-code.yaml`. Fixed: the summary said a person already checked in was not checked in.
+- Tap-through on `68053df`, one run, seven of seven: 01 67 s, 02 32 s, 03 128 s, 04 96 s, 05 120 s, 06 129 s, 07 96 s. An earlier run on `c7e7dac` was 4 of 7 (03, 04, 06 ran out of time, with the emulator from `--keep` left up beforehand and about 1 GB of memory free); the three passed on the next run with no change.
+- Left: nothing from the brief. No test is left failing.
+- Stopped at: pull request open, not merged.
+
+## 22 Dec 2026, helper (B2: attendance at the counter, app, part one)
+
+- Done: the counter phone reads the events on now from `staff_scan` and shows them on the event scan screen (17.2 to 17.4). A check-in goes through the four-argument `staff_record_visit`, any other visit through the three-argument one. The done screen, undo and each refusal say what happened to the check-in. New: a choice when two events are on at once, which no board draws.
+- Left: the emulator flow and the pull request (part two). `staff_scan` does not send head counts, places left, the perk, approval only events, or whether this person will get event XP, so the screen leaves those out.
+- Stopped at: branch `b2-counter-events`, pushed, no pull request.
+## 22 Dec 2026, helper: C2, Explore and the café page on real data (branch `c2-explore-live`)
+
+- Done: `app/src/data/live/explore.ts` answers the Explore map, the ranked lists, search, the café page and "Turn on" location from `explore_cafes`, `search_cafes` and `cafe_page`. A waiting reward comes from the server's `reward_ready`, popular from its `is_popular`; both are optional fields on the app's café, and the simulated world works them out as before. Opening hours, the clock and event times are Lahore's.
+- Choices: the map holds every live café in the city, nearest first. With location off the order is by name, as there are no ranks yet, and the bar names Lahore, as the server knows no home neighbourhood. Walk times are a straight line at the simulated world's pace until D25's routing service.
+- Left: reviews, ranks, challenges and photos (listed in the pull request). Home, Wallet and Communities still draw a café's look from its id, not the server's building. Not tried against a real server.
+
+## 22 Dec 2026, helper: looks and opening dates for the sample cafés (branch `c2-sample-looks`)
+
+- Done: `private.sample_dress_cafes(seed)` gives every sample café a building, a paint, a `live_at` before its first visit (about one in eight is new) and, where the list has one, a short name. `sample_load` calls it last. Test 23 covers it.
+- Left: the PM runs `select private.sample_dress_cafes(1);` once on the test server after the merge, on the owner's word. Not run there yet.
 
 ## 22 Dec 2026, helper (C5 brought up to date as a chain)
 

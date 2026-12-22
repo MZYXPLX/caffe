@@ -1,5 +1,5 @@
 // The app's first real data source (A1, A2): the customer's check-in code, wallet, card and reward
-// code, and Home, read from the server under the row rules already in place ("read own" on cards, rewards, visits,
+// code, Home, and Explore with the café page (./explore), read from the server under the row rules already in place ("read own" on cards, rewards, visits,
 // punch_ledger, xp_ledger and season_totals; anyone reads live cafés and their brands). Everything
 // else stays as emptySource until its own job.
 import { AppState } from 'react-native';
@@ -14,6 +14,7 @@ import type { CheckInVisit, Place } from '../types';
 import { emptySeason } from '../types/season';
 import { homeChallengeOf, liveChallenges } from './challenges';
 import { liveCommunities } from './communities';
+import { liveExplore } from './explore';
 import {
   brandIdsOf,
   cardCheckInOf,
@@ -266,6 +267,7 @@ const challenges = liveChallenges({ client, signedInUser, rows, position });
 
 export const liveSource: DataSource = {
   ...emptySource,
+  ...liveExplore({ client, rows, position, changed }),
   communities: liveCommunities({ client, signedInUser, rows, changed }),
   season: { ...emptySeason, ...challenges.season },
 

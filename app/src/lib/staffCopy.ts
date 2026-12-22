@@ -1,9 +1,12 @@
 // What the staff screens (canvas 12 to 15, 21 to 24) work out and say. All pure, so it is tested.
 // The server decides everything; these previews only describe what it will do or did.
+import type { EventScanView } from '../data/types';
 import type {
   Added,
   CardReward,
   CardState,
+  CheckedIn,
+  EventRefusal,
   PassProblem,
   Recorded,
   RecordResult,
@@ -33,16 +36,24 @@ export type LastVisit = {
   recordedAt: number;
   /** The barista who recorded it. */
   by: string;
+  /** The event it checked them in to, and the event XP that gave. */
+  event?: VisitEvent;
 };
+
+export type VisitEvent = Pick<CheckedIn, 'xp' | 'noXp' | 'already'> & { communityName: string };
 
 export function lastVisitFrom(
   record: Recorded,
   by: string,
   previous: LastVisit | null,
   now = Date.now(),
+  /** The community the barista checked them in to, where the answer does not name it. */
+  communityName?: string,
 ): LastVisit {
   // A repeat of the visit already held keeps its time and barista.
   if (previous && previous.visitId === record.visitId) return previous;
+  const { checkedIn } = record;
+  const community = checkedIn?.communityName ?? communityName;
   return {
     visitId: record.visitId,
     customerName: record.customerName,
@@ -54,6 +65,16 @@ export function lastVisitFrom(
     xpAdded: record.xpAdded,
     recordedAt: now,
     by,
+    ...(checkedIn && community
+      ? {
+          event: {
+            communityName: community,
+            xp: checkedIn.xp,
+            noXp: checkedIn.noXp,
+            already: checkedIn.already,
+          },
+        }
+      : null),
   };
 }
 
@@ -197,8 +218,33 @@ export function redeemProblem(
   }
 }
 
+export const NO_EVENT_XP: Record<NonNullable<EventScanView['noXp']>, string> = {
+  organiser: 'no event XP for an organiser',
+  staff: 'no event XP for staff here',
+  daily_limit: '2 events a day count for XP',
+};
+
+/** What being there gave: "+30 XP", or why it gave none. */
+export const eventXpLine = ({ xp, noXp }: VisitEvent): string =>
+  xp > 0 ? `+${xp} XP` : noXp ? NO_EVENT_XP[noXp] : 'no event XP';
+
+/** The "Event" row on the punches added screen. */
+export const eventLine = (event: VisitEvent): string =>
+  event.already
+    ? `Already checked in to ${event.communityName}`
+    : `Checked in to ${event.communityName}, ${eventXpLine(event)}`;
+
+/** The community whose check-in goes when the visit is undone. */
+const undoesCheckIn = (visit: Pick<LastVisit, 'event'>): string | null =>
+  visit.event && !visit.event.already ? visit.event.communityName : null;
+
+/** A check-in without a drink: there are no punches to speak of. */
+export const checkInOnly = (visit: LastVisit): boolean =>
+  visit.punchesAdded === 0 && undoesCheckIn(visit) !== null;
+
 /** The "Added" row on the punches added screen. */
 export function addedLine(visit: LastVisit): string {
+  if (checkInOnly(visit)) return `No punches, card at ${visit.punchesAfter} of ${visit.slots}`;
   const added = punchCount(visit.punchesAdded);
   const { rewardsCreated: rewards, punchesAfter: after, slots } = visit;
   if (rewards === 0) return `${added}, card now ${after} of ${slots}`;
@@ -209,6 +255,7 @@ export function addedLine(visit: LastVisit): string {
 }
 
 export function undoTitle(visit: LastVisit): string {
+  if (checkInOnly(visit)) return `Undo the check-in for ${shortName(visit.customerName)}?`;
   return `Undo ${punchCount(visit.punchesAdded)} for ${shortName(visit.customerName)}?`;
 }
 
@@ -217,9 +264,11 @@ export function undoBody(visit: LastVisit): string {
   const owner = isUnnamed(visit.customerName)
     ? "This customer's"
     : `${shortName(visit.customerName)}'s`;
-  const parts = [
-    `${owner} ${visit.brandName} card goes back to ${punchesBefore(visit)} of ${visit.slots}`,
-  ];
+  const community = undoesCheckIn(visit);
+  const parts = checkInOnly(visit)
+    ? [`${owner} check-in to ${community} is removed`]
+    : [`${owner} ${visit.brandName} card goes back to ${punchesBefore(visit)} of ${visit.slots}`];
+  if (community && !checkInOnly(visit)) parts.push(`the check-in to ${community} is removed`);
   if (visit.rewardsCreated === 1) parts.push('the reward is removed');
   if (visit.rewardsCreated > 1) parts.push(`the ${visit.rewardsCreated} rewards are removed`);
   if (visit.xpAdded > 0) parts.push(`the ${visit.xpAdded} XP from this visit is taken off`);
@@ -228,24 +277,80 @@ export function undoBody(visit: LastVisit): string {
   return `${list}. You cannot redo this.`;
 }
 
-export function undoneNotice(customerName: string, punches: number, slots: number): string {
+export function undoneNotice(
+  customerName: string,
+  punches: number,
+  slots: number,
+  /** The visit undone, when it may have had a check-in. */
+  visit?: LastVisit,
+): string {
   const owner = isUnnamed(customerName) ? 'The' : `${shortName(customerName)}'s`;
-  return `Undone. ${owner} card is back to ${punches} of ${slots}.`;
+  const community = visit ? undoesCheckIn(visit) : null;
+  if (visit && checkInOnly(visit)) return `Undone. ${owner} check-in to ${community} is removed.`;
+  const checkIn = community ? ` and the check-in to ${community} is removed` : '';
+  return `Undone. ${owner} card is back to ${punches} of ${slots}${checkIn}.`;
 }
 
 // Statuses ------------------------------------------------------------------------------
 
 /** Each scan problem has its own icon (canvas 21). */
 export type ProblemKind =
-  'notCommotion' | 'stale' | 'signedOut' | 'used' | 'undone' | 'staff' | 'offline' | 'other';
+  | 'notCommotion'
+  | 'stale'
+  | 'signedOut'
+  | 'used'
+  | 'undone'
+  | 'staff'
+  | 'event'
+  | 'offline'
+  | 'other';
 
 export type Problem = { kind: ProblemKind; title: string; message: string };
 
-type Refused = PassProblem | Extract<RecordResult, { status: 'staff_here' }>;
+type Refused = PassProblem | EventRefusal | Extract<RecordResult, { status: 'staff_here' }>;
+
+/** After a check-in was refused: the next scan is told how things stand now. */
+const ADD_WITHOUT_EVENT = 'Nothing was added. Scan again to add their drinks.';
 
 /** A scan or record that added nothing. */
-export function scanProblem(result: Refused): Problem {
+export function scanProblem(result: Refused, now = Date.now()): Problem {
   switch (result.status) {
+    case 'event_full':
+      return {
+        kind: 'event',
+        title: 'Event is full',
+        message: `There is no room for a walk-in. ${ADD_WITHOUT_EVENT}`,
+      };
+    case 'event_not_here':
+      return {
+        kind: 'event',
+        title: 'Event is not at this café',
+        message: `It may have moved. ${ADD_WITHOUT_EVENT}`,
+      };
+    case 'event_not_confirmed':
+      return {
+        kind: 'event',
+        title: 'Event is not on',
+        message: `It was cancelled or changed. ${ADD_WITHOUT_EVENT}`,
+      };
+    case 'event_outside_window': {
+      const { opensAt, endsAt } = result;
+      if (opensAt && now < Date.parse(opensAt)) {
+        return {
+          kind: 'event',
+          title: 'Check-in is not open yet',
+          message: `It opens at ${formatTime(Date.parse(opensAt))}. ${ADD_WITHOUT_EVENT}`,
+        };
+      }
+      const ended = endsAt ? `It ended at ${formatTime(Date.parse(endsAt))}. ` : '';
+      return { kind: 'event', title: 'Event has ended', message: `${ended}${ADD_WITHOUT_EVENT}` };
+    }
+    case 'already_attended':
+      return {
+        kind: 'event',
+        title: 'Already checked in',
+        message: 'They were checked in to this event before. Nothing was added twice.',
+      };
     case 'invalid_pass':
       return {
         format: {
