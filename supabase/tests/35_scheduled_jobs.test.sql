@@ -63,7 +63,7 @@ values (pg_temp.uid(8), false, false, false, false, false);
 delete from public.notifications;
 insert into public.notifications (user_id, kind, title, body, source_key, created_at) values
   (pg_temp.uid(10), 'punches', 'Old', '', 'old', now() - interval '30 days'),
-  (pg_temp.uid(10), 'punches', 'Recent', '', 'recent', now() - interval '29 days');
+  (pg_temp.uid(10), 'punches', 'Recent', 'Kept.', 'recent', now() - interval '29 days');
 
 select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending',
   'every step of the daily job goes well');
@@ -80,7 +80,7 @@ select is(pg_temp.news(6), 'nothing', 'not for one that is over');
 select is(pg_temp.news(7), 'nothing', 'not for a deleted account');
 select matches(pg_temp.news(8), 'ends in 7 days', 'the switches speak for the push: the list still says it');
 select is((select s.rewards from private.person_settings s where s.user_id = pg_temp.uid(8)), false, 'and the switch stays off');
-select is(pg_temp.news(10), 'punches | Recent', 'a notification older than 30 days is gone, a newer one stays');
+select is(pg_temp.news(10), 'punches | Recent | Kept.', 'a notification older than 30 days is gone, a newer one stays');
 
 update public.rewards set expires_at = pg_temp.day(6) where id = pg_temp.id('e2', 1);
 update public.notifications set read_at = now() where user_id = pg_temp.uid(1);
