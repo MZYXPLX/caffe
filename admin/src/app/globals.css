@@ -275,7 +275,8 @@ fieldset {
 }
 
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: var(--text);
   background: var(--surface-inner);
@@ -286,8 +287,14 @@ select {
   width: 100%;
 }
 
+textarea {
+  padding: 12px 14px;
+  resize: vertical;
+}
+
 input[aria-invalid='true'],
-select[aria-invalid='true'] {
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
   border-color: var(--danger);
 }
 

@@ -1,6 +1,6 @@
 # Commotion admin
 
-The internal website for the Commotion team (M2c): sign in with a +92 number, then add and edit brands, cafés and café staff, set staff PINs, answer review reports and create challenges. Next.js (App Router, TypeScript). It runs locally for now; hosting comes later.
+The internal website for the Commotion team (M2c): sign in with a +92 number, then add and edit brands, cafés and café staff, set staff PINs, create communities and set their organisers, answer review reports and create challenges. Next.js (App Router, TypeScript). It runs locally for now; hosting comes later.
 
 ## Run it
 
@@ -27,6 +27,7 @@ To sign in you need an account that is on the Commotion team (a row in `public.a
 - **PIN status** comes from `staff_pin_status(cafe_id)` (migration `20261213130000`), which tells admins who has a PIN and when it was set, never the hash.
 - **Review reports** (`/reports`) come from `team_review_reports()`: open ones grouped by review, the one due soonest first, then the last 50 answered. Dismiss calls `team_dismiss_reports`, with the reports that were on screen; Remove calls `team_remove_review`, which cannot be undone.
 - **Challenges** (`/challenges`) come from `team_challenges()`, this month and later. The form's hints (a goal the city cannot meet yet, a title or XP already used) never stop a save. A saved challenge can only be turned on or off, and the tables do not record who did it.
+- **Communities** (`/communities`) are written straight to the table under row security. Adding an organiser calls `team_add_organiser`, which finds the person by number and makes them a member too; removing calls `team_remove_organiser`, which refuses the last one unless the page has warned. Members are only ever a count, and an organiser's number leaves the server as its last 3 digits. There is no way to hide or delete a community, and no photo upload.
 - **Shared with the app:** the database types (`@db/types` points at `app/src/lib/database.types.ts`), and copies of `app/src/lib/phone.ts` and `authErrors.ts`, which a test keeps identical.
 
 ## Checks
