@@ -144,7 +144,7 @@ export function ShiftFlow({
     if (!owner || !onScanner) return;
     let active = true;
     void communitiesData()
-      .requests(cafeId)
+      .requests(cafeId, shift.token)
       .then((list) => {
         if (active) setRequests((list ?? []).filter((r) => r.answered === null));
       })
@@ -152,7 +152,7 @@ export function ShiftFlow({
     return () => {
       active = false;
     };
-  }, [owner, onScanner, cafeId]);
+  }, [owner, onScanner, cafeId, shift.token]);
 
   /** Opens one request, as it stands now. */
   async function openRequest(eventId: string, declining = false) {
@@ -161,7 +161,7 @@ export function ShiftFlow({
     const at = turn.current;
     setView({ name: 'checking' });
     const request = await communitiesData()
-      .request(eventId)
+      .request(eventId, shift.token)
       .catch(() => null);
     if (moved(at)) return;
     if (request) setView({ name: 'request', request, declining });
@@ -172,32 +172,42 @@ export function ShiftFlow({
   async function answer(request: Request, given: EventAnswer): Promise<AnswerOutcome | undefined> {
     const at = turn.current;
     const result = await communitiesData()
-      .answerEvent(request.eventId, given, shift.staffId)
+      .answerEvent(request.eventId, given, shift.staffId, shift.token)
       .catch(() => ({ ok: false as const, reason: 'network' }));
     if (moved(at)) return undefined;
     if (result.ok && !result.already) {
       haptics.success();
-      toScanner({ text: answeredNotice(given.accept, request.community.name), tone: 'text' });
+      const { whole } = communitiesData();
+      toScanner({
+        text: answeredNotice(given.accept, request.community.name, whole),
+        tone: 'text',
+      });
       return undefined;
     }
     haptics.warning();
     if (result.ok && result.already) {
       // The first answer counts: say whose it was.
       const now = await communitiesData()
-        .request(request.eventId)
+        .request(request.eventId, shift.token)
         .catch(() => null);
       return {
         already: now?.answered ?? { ...result.already, accepted: now !== null },
       };
     }
     const reason = result.ok ? '' : result.reason;
+    if (reason === 'shift_ended') {
+      onShiftGone();
+      return undefined;
+    }
     return {
       message:
         reason === 'lapsed'
           ? 'This request lapsed: 48 hours went by, or the event was about to start.'
           : reason === 'not_owner'
             ? 'Only an owner of this café can answer event requests.'
-            : 'Could not send the answer. Check the connection and try again.',
+            : reason === 'taken_back'
+              ? 'The organisers took this request back.'
+              : 'Could not send the answer. Check the connection and try again.',
     };
   }
 
@@ -537,6 +547,7 @@ export function ShiftFlow({
           request={view.request}
           startDeclining={view.declining}
           brandName={cardName ?? cafeName}
+          perks={communitiesData().whole}
           onAnswer={(given) => answer(view.request, given)}
           onClose={() => toScanner()}
         />

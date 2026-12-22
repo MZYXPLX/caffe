@@ -13,6 +13,7 @@ import { phonePosition, positionIfAllowed } from '../location';
 import type { CheckInVisit, Place } from '../types';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveCommunities } from './communities';
+import { nextEventAt } from './eventLife';
 import { liveExplore } from './explore';
 import { homeSeasonOf, liveLeaderboard } from './leaderboard';
 import {
@@ -314,7 +315,7 @@ const leaderboard = liveLeaderboard({ client, signedInUser });
 export const liveSource: DataSource = {
   ...emptySource,
   ...withChallenges(withReviews(cafeReads, { client, signedInUser }), challenges.cafes),
-  communities: liveCommunities({ client, signedInUser, rows, changed }),
+  communities: liveCommunities({ client, signedInUser, rows, position, changed }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),
@@ -439,13 +440,14 @@ export const liveSource: DataSource = {
     const allCafes = Promise.resolve(
       db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).then(rows),
     );
-    const [user, cards, cafes, place, board, mine] = await Promise.all([
+    const [user, cards, cafes, place, board, mine, nextEvent] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),
       walletRows(db, userId, allCafes),
       allCafes,
       position(),
       leaderboard.forOthers(db),
       challenges.forHome(db),
+      nextEventAt(db, userId, allCafes),
     ]);
     if (user.error) throw user.error;
     const home = homeOf({
@@ -458,6 +460,7 @@ export const liveSource: DataSource = {
     });
     return {
       ...home,
+      nextEvent,
       season: homeSeasonOf(board, cards.visits),
       ...(mine ? homeChallengeOf(mine, cards.visits) : {}),
     };

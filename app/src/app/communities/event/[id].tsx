@@ -9,7 +9,7 @@ import { AskSheet, PageMessage } from '../../../components/communities/parts';
 import { signInHref } from '../../../components/SignInGate';
 import { Body, Button, Text } from '../../../components/ui';
 import { refusedText } from '../../../components/communities/format';
-import { communitiesData, useEventPage, useWholeCommunities } from '../../../data';
+import { communitiesData, useEventLife, useEventPage, useWholeCommunities } from '../../../data';
 import { useAuthIfAny } from '../../../lib/auth';
 import { openWalkingDirections } from '../../../lib/directions';
 import { space } from '../../../theme';
@@ -22,6 +22,7 @@ export default function EventScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const whole = useWholeCommunities();
+  const waitlist = useEventLife();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const [ask, setAsk] = useState<'going' | 'request' | null>(asked ?? null);
   const page = loaded.status === 'ready' ? loaded.data : null;
@@ -67,7 +68,10 @@ export default function EventScreen() {
       } else if (kind === 'going' || kind === 'joinWaitlist' || kind === 'request') {
         const done = await data.rsvp(id);
         if (!done.ok) refused(done.reason);
-        else if (page.askName) setAsk(kind === 'request' ? 'request' : 'going');
+        // Full by the time they tapped: they are on the waitlist, and the page says so.
+        else if (page.askName && (whole || done.status !== 'waitlist')) {
+          setAsk(kind === 'request' ? 'request' : 'going');
+        }
       }
     } finally {
       setBusy(false);
@@ -89,6 +93,7 @@ export default function EventScreen() {
         page={page}
         busy={busy}
         whole={whole}
+        waitlist={waitlist}
         error={error}
         onClose={close}
         onShare={() =>

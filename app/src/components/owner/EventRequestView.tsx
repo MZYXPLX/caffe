@@ -42,6 +42,8 @@ export type EventRequestViewProps = {
   cafeName: string;
   /** The card's name for the perk line: "Grove". */
   cardName: string;
+  /** False where the café cannot set a perk yet: the choice is left out. */
+  perks?: boolean;
   /** Already answered (here or on the counter phone), or lapsed: what to say, and no buttons. */
   closed: { lead: string; text: string } | null;
   busy: boolean;
@@ -57,6 +59,7 @@ export function EventRequestView({
   request,
   cafeName,
   cardName,
+  perks = true,
   closed,
   busy,
   error,
@@ -65,7 +68,7 @@ export function EventRequestView({
   onDecline,
   declineAt,
 }: EventRequestViewProps) {
-  const [perk, setPerk] = useState<EventPerk>('double_punch');
+  const [perk, setPerk] = useState<EventPerk>(perks ? 'double_punch' : 'none');
   // Large text: None and Double punch go one above the other.
   const large = useLargeText();
   const [declining, setDeclining] = useState(declineAt !== undefined);
@@ -182,7 +185,7 @@ export function EventRequestView({
             label="Why decline"
           />
         </View>
-      ) : (
+      ) : !perks ? null : (
         <View style={styles.group}>
           <Text variant="small" weight="semibold">
             Event perk for attendees (optional)

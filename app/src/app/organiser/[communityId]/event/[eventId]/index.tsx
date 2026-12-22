@@ -40,6 +40,7 @@ export default function ManageEventScreen() {
       event={event}
       now={now}
       community={view.community.name}
+      whole={communitiesData().whole}
       inviteLink={view.inviteLink ?? null}
       showCancel={asking}
       cancelling={cancelling}

@@ -15,6 +15,20 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Found: board 14.1 says opening hours, photos, staff and the punch card are changed by the Commotion team, so an owner has no function for them. The rule that a started card keeps its number of slots (10.3) is not on the server: the counter functions read the brand's slots at each scan. It needs building before the team changes a brand's slots.
 - Left: the app half (`emptyOwner` in `app/src/data/live/reviews.ts`), the count of waiting event requests on 14.1 (from the event requests job), the scan giving the double punch, and the perk when the counter phone accepts (17.1).
 - Stopped at: branch `c7-owner-server`, pull request open, not merged.
+## 22 Dec 2026, helper (C6: the life of an event, in the app)
+
+- Done: events on real data follow the server's functions of pull request 164. The event button shows its seven states, and Going on a full event says which place on the waitlist it gave. Organisers see their events and propose, change, cancel and answer people who ask to join. The café's requests are read and answered with the owner's own sign-in or with their PIN shift on the counter phone. Home shows the next event the person is going to.
+- How: `app/src/data/live/eventLife.ts` holds the calls. Screens leave out what the server does not have (perks, pushes, Announce, Edit page, the door QR) when `whole` is false; `eventLife` says the rest is there. The time picker knows the café's hours for each day of the week on real data.
+- Changed: a Home load asks the server one more thing (the next event), sent with the first reads.
+- Left: the organiser's area is not in the first version's list of screens (`lib/firstVersion`), so production does not open it; the way into Manage café is pull request 163's; a declined change of time is not told to the organiser until there are pushes; the tap-through.
+- Stopped at: branch `c6-events-live`, stacked on `c6-events-server`; pull request open, not merged.
+
+## 22 Dec 2026, helper (C6: the life of an event, on the server)
+
+- Done: migration `20261223100000_event_life.sql`. Organisers propose, change and cancel events and answer people who ask to join; the host café's owner accepts or declines on their own phone or with their PIN shift on the counter phone; a request lapses after 48 hours without any job; a full event has a waitlist that moves up by itself. Tests in `25_event_life.test.sql`, and the function list in `supabase/README.md`.
+- Changed: `rsvp_going` on a full event now joins the waitlist instead of refusing, so test 12 changed with it.
+- Left: the app half; pushes (no table for them yet); a walk-in at an event that needs approval is still let in by the counter; perks and announcements.
+- Stopped at: branch `c6-events-server`.
 
 ## 22 Dec 2026, helper (a café looks the same everywhere)
 

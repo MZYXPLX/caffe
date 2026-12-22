@@ -1,4 +1,5 @@
 // Communities and their events (pages 12, 13 and 17, 9.4 and 11.2): what the screens read.
+import type { CafeHours } from '../../lib/eventHours';
 import type { Cafe, MapCafe, Place } from './cafes';
 
 /** The next event the customer is going to. */
@@ -116,8 +117,8 @@ export type EventPage = EventCard & {
   organiser: boolean;
   /** First names of who answers a request: "Zara or Omar". */
   organisers: string[];
-  /** Who cancelled it, and when; null where that is not kept. */
-  cancelled: { by: string; at: string } | null;
+  /** Who cancelled it, when, and why if they said; null where that is not kept. */
+  cancelled: { by: string; at: string; reason?: string | null } | null;
   signedIn: boolean;
 };
 
@@ -276,6 +277,8 @@ export type OrganiserEvent = EventCard & {
   description?: string;
   /** A repeating event: cancelling asks whether it is this one or all that are left (13.9). */
   repeat?: 'none' | 'weekly' | 'monthly';
+  /** Why the café said no, the last time it was asked. */
+  declineReason?: string | null;
 };
 
 /** A person asking to join an approval event (13.10). Names and past events, never numbers. */
@@ -294,5 +297,5 @@ export type OrganiserView = {
   /** The organiser on the phone, as the page names them: "Zara Iqbal". */
   you?: string;
   /** The partner cafés an event can be at, with their hours. */
-  cafes: MapCafe[];
+  cafes: (MapCafe & Pick<CafeHours, 'week'>)[];
 };

@@ -64,10 +64,12 @@ export type PageInput = {
 export type CommunitiesSource = {
   /**
    * Whether the whole of pages 12, 13 and 17 answers. False on the server for now: following,
-   * alerts, waitlists, approval, reports, organiser tools and event check-in are not there, and the
-   * screens hide what leads to them.
+   * alerts, reports, announcements, perks, invite links, pushes and event check-in are not there,
+   * and the screens hide what leads to them.
    */
   whole: boolean;
+  /** Whether events have a waitlist, approval, their organiser's tools and the café's answer. */
+  eventLife: boolean;
   // Customers
   tab(): Promise<CommunitiesTab | null>;
   community(id: string): Promise<CommunityPage | null>;
@@ -125,13 +127,16 @@ export type CommunitiesSource = {
   editPage(communityId: string, input: PageInput): Promise<CommunityResult>;
 
   // The host café (14.3, 17.1 to 17.4)
-  requests(cafeId: string): Promise<EventRequest[] | null>;
-  request(eventId: string): Promise<EventRequest | null>;
+  // `shiftToken` is the owner's shift on the counter phone; without it, the owner signed in on
+  // their own phone.
+  requests(cafeId: string, shiftToken?: string): Promise<EventRequest[] | null>;
+  request(eventId: string, shiftToken?: string): Promise<EventRequest | null>;
   /** Accept with a perk, or decline with a reason. `staffId` is the owner who answered. */
   answerEvent(
     eventId: string,
     answer: { accept: true; perk: EventPerk } | { accept: false; reason: string },
     staffId: string,
+    shiftToken?: string,
   ): Promise<CommunityResult<{ already: { by: string; at: string } | null }>>;
   /** What a scan of this person at the café means during an event; null when none is on. */
   eventScan(cafeId: string, userId: string): Promise<EventScanView | null>;
@@ -143,6 +148,7 @@ const refused = async () => ({ ok: false as const, reason: 'no_data' });
 /** Knows nothing: what a production build reads until the server source exists. */
 export const emptyCommunities: CommunitiesSource = {
   whole: false,
+  eventLife: false,
   tab: no,
   community: no,
   event: no,

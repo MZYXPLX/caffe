@@ -49,6 +49,7 @@ export default function ProposeEventScreen() {
       }}
       sending={sending}
       error={error}
+      pushes={communitiesData().whole}
       onBack={() => back()}
       onSend={async (input, cafeName) => {
         setSending(true);

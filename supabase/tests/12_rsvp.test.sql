@@ -1,7 +1,7 @@
 -- Going and Cancel: rsvp_going and rsvp_cancel, with the counts they return.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(40);
+select plan(41);
 
 -- Helpers -------------------------------------------------------------------
 create function pg_temp.uid(n int) returns uuid language sql immutable as $$
@@ -97,18 +97,20 @@ select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 4, 0), 't
 select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 4, 0),
   'someone with a place at a full event keeps it on a second tap');
 select pg_temp.login(5);
-select throws_ok($$ select public.rsvp_going(pg_temp.event(1)) $$, 'CF013', null, 'a full event refuses');
+select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('waitlist', 4, 0) || '{"position": 1}',
+  'a full event puts them on the waitlist');
 select results_eq($$ select e.going_count, e.places_left from public.events e where e.id = pg_temp.event(1) $$,
-  $$ values (4, 0) $$, 'the refusal changed no count');
+  $$ values (4, 0) $$, 'which changed no count');
 
--- A freed place goes to whoever taps next ----------------------------------------------
+-- A freed place goes to the first on the waitlist ------------------------------------------
 select pg_temp.login(2);
-select is(public.rsvp_cancel(pg_temp.event(1)), pg_temp.answer('cancelled', 3, 1), 'one person cancels');
+select is(public.rsvp_cancel(pg_temp.event(1)), pg_temp.answer('cancelled', 4, 0), 'one person cancels');
 select pg_temp.login(5);
-select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 4, 0), 'the next person takes the place');
+select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 4, 0), 'the person waiting has the place');
 select pg_temp.login(2);
-select throws_ok($$ select public.rsvp_going(pg_temp.event(1)) $$, 'CF013', null,
+select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('waitlist', 4, 0) || '{"position": 1}',
   'and the one who cancelled has no claim on it');
+select is(public.rsvp_cancel(pg_temp.event(1)), pg_temp.answer('cancelled', 4, 0), 'they leave the waitlist');
 
 -- Not open, started, unknown --------------------------------------------------------------
 select pg_temp.login(6);

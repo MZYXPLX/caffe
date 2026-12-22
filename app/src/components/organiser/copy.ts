@@ -38,7 +38,10 @@ export function eventStatus(event: OrganiserEvent): { text: string; tone: Tone }
     case 'requested':
       return { text: `Waiting for ${cafe}, until ${shortDay(event.answerBy)}`, tone: 'caution' };
     case 'declined':
-      return { text: `Declined by ${cafe}`, tone: 'danger' };
+      return {
+        text: `Declined by ${cafe}${event.declineReason ? `. ${event.declineReason}` : ''}`,
+        tone: 'danger',
+      };
     case 'lapsed':
       return { text: `No answer from ${cafe}`, tone: 'danger' };
     case 'cancelled':
