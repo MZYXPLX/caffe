@@ -9,6 +9,25 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Choice: Home still waits for the position, 0.8 seconds at most (was 1.5), because the nearest café goes in at the top and would push the rest down.
 - Left: not tried on a real phone against the real server. Round trips that could go on the Communities pages are listed in the pull request.
 
+## 22 Dec 2026, helper (B2: pull request 126 brought up to date with main)
+
+- Done: merged `main` (Sample data band, A3, B3, stricter `e2e/run.mjs`). The one conflict was the flow count in `e2e/README.md` (now nine). No conflict in app code. `tsc`, lint and `staff-attendance.test.tsx` pass.
+- Tap-through on the merge commit `7fae8cf` (one run, no failures, 9 of 9 in 1365 s): 01 74 s, 02 32 s, 03 132 s, 04 110 s, 05 226 s, 06 207 s, 07 108 s, 08 156 s, 09 151 s. 377 of 377 `app/src` modules from that checkout.
+- Left: nothing from the brief. No test is left failing.
+- Stopped at: pull request open, not merged.
+
+## 22 Dec 2026, helper (B2: attendance at the counter, tap-through, pull request 126)
+
+- Done: flow `07-counter-event` (check in with a drink, undo, check in without a drink, scan again) and the shared step `common/scan-next-code.yaml`. Fixed: the summary said a person already checked in was not checked in.
+- Tap-through on `68053df`, one run, seven of seven: 01 67 s, 02 32 s, 03 128 s, 04 96 s, 05 120 s, 06 129 s, 07 96 s. An earlier run on `c7e7dac` was 4 of 7 (03, 04, 06 ran out of time, with the emulator from `--keep` left up beforehand and about 1 GB of memory free); the three passed on the next run with no change.
+- Left: nothing from the brief. No test is left failing.
+- Stopped at: pull request open, not merged.
+
+## 22 Dec 2026, helper (B2: attendance at the counter, app, part one)
+
+- Done: the counter phone reads the events on now from `staff_scan` and shows them on the event scan screen (17.2 to 17.4). A check-in goes through the four-argument `staff_record_visit`, any other visit through the three-argument one. The done screen, undo and each refusal say what happened to the check-in. New: a choice when two events are on at once, which no board draws.
+- Left: the emulator flow and the pull request (part two). `staff_scan` does not send head counts, places left, the perk, approval only events, or whether this person will get event XP, so the screen leaves those out.
+- Stopped at: branch `b2-counter-events`, pushed, no pull request.
 ## 22 Dec 2026, helper: C2, Explore and the café page on real data (branch `c2-explore-live`)
 
 - Done: `app/src/data/live/explore.ts` answers the Explore map, the ranked lists, search, the café page and "Turn on" location from `explore_cafes`, `search_cafes` and `cafe_page`. A waiting reward comes from the server's `reward_ready`, popular from its `is_popular`; both are optional fields on the app's café, and the simulated world works them out as before. Opening hours, the clock and event times are Lahore's.
