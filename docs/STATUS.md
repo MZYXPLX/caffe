@@ -40,6 +40,7 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 **The rules in force**
 - **Three helpers at once** to the end of 24 Dec 2026 (D104), own worktrees, never the same files, one emulator in turn; Opus for server logic and real data, Sonnet for set-up and scripts; two failed jobs in a row means stop and report.
 - **The full app on the server (D105):** the owner wants the test build to read every screen from the server, with real Lahore cafés and communities by name and place and invented people, ratings and XP in the test database, "as close to a real app as possible". The jobs are Part C in `MILESTONES.md`, run beside Parts A and B. Test database and test builds only; nothing real goes in this public repository.
+- **Four failures, then stop (D106, 22 Dec 2026):** a flow or test that has failed four times in a job is left failing and noted; the owner looks at it before any fix. Its pull request waits for that. None so far.
 - **Merging:** auto mode blocks `gh pr merge` on a code pull request unless the owner has said to merge that one in the session, even with green checks and a passing tap-through (D103 is not enough for it). Ask for each one by number. Records-only pull requests merge without that. B1 and B2 were merged on the owner's word.
 
 **Every job, where it stands**

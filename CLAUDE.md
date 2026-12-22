@@ -341,6 +341,7 @@ Several sessions and people work from this repo over time, so the record has to 
 - **Work cheaply:** batch the reading, group the edits, run type check, lint and only the relevant tests once at the end, take no screenshots unless something is broken, and check CI once about five minutes after the push.
 - **Report** to the PM in under ten lines: what was done, what is left, what blocks you. Details go in the pull request.
 - **Session log:** add an entry at the top of `docs/SESSIONS.md` on the branch with what was done, what is left and where it stopped.
+- **Four failures, then stop (D106):** when one tap-through flow or one test has failed four times, stop working on it. Do not weaken or remove the check. Note the flow and step, what the screen showed and what you tried, finish the rest of the job, and say so in the report. The owner looks at it before anyone fixes it.
 - **Hands off:** do not edit `docs/STATUS.md`, `docs/MILESTONES.md` or `docs/DECISIONS.md`. If a decision is needed or a doc is wrong, say so in the pull request.
 
 ### Anyone
