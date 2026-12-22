@@ -1,0 +1,27 @@
+# Finds a testID on the preview page and brings it to the middle, clear of the edges. Short swipes do not
+# glide past it, and the timeout is a limit for a slow run, not a wait. Maestro does not look again after
+# its last swipe, so a timeout here is only a warning: if a testID is still not on screen, the page goes
+# back to the top and looks once more, and that one must succeed. So it is found above or below.
+# run.mjs prints both when they happen.
+appId: com.caffeapp.staging
+---
+- scrollUntilVisible:
+    element: {id: '${ID}'}
+    centerElement: true
+    speed: 15
+    timeout: 60000
+    optional: true
+- runFlow:
+    label: Looking again from the top for what was not found
+    when:
+      notVisible: {id: '${ID}'}
+    commands:
+      - runFlow: preview-top.yaml
+      - runFlow: preview-top.yaml
+      - scrollUntilVisible:
+          element: {id: '${ID}'}
+          centerElement: true
+          speed: 15
+          timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 5000
