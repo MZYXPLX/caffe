@@ -470,6 +470,8 @@ insert into private.test_database default values;
 
 No migration and no seed runs it. To take the mark off: `delete from private.test_database;`. No app role can call the loader or read its tables; only the database owner can.
 
+`is_test_database()` (migration `20261222240000_test_database_flag.sql`), open to signed-out people too, says whether the row is there and nothing else. The app shows its "Sample data" mark by it.
+
 ### Loading and unloading
 
 ```
