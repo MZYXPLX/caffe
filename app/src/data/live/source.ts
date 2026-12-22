@@ -38,6 +38,7 @@ export const SCAN_POLL_MS = 2000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PLACED_CAFE_COLUMNS = `${CAFE_COLUMNS}, location` as const;
 const BRAND_COLUMNS = 'id, name, card_slots, reward_text';
+const CARD_COLUMNS = 'brand_id, punches, slots, created_at';
 const VISIT_COLUMNS = 'id, cafe_id, created_at, drinks, method, undone_at';
 const HISTORY_LIMIT = 200;
 
@@ -102,7 +103,7 @@ async function cardAt(
 ): Promise<CardRow | null> {
   const card = await db
     .from('cards')
-    .select('brand_id, punches, created_at')
+    .select(CARD_COLUMNS)
     .eq('user_id', userId)
     .eq('brand_id', brandId)
     .maybeSingle();
@@ -135,7 +136,7 @@ async function walletRows(
   allCafes?: Promise<CafeRow[]>,
 ): Promise<WalletRows & { everRewarded: boolean }> {
   const [cards, earned, visits] = await Promise.all([
-    db.from('cards').select('brand_id, punches, created_at').eq('user_id', userId),
+    db.from('cards').select(CARD_COLUMNS).eq('user_id', userId),
     db
       .from('rewards')
       .select('id, brand_id, cafe_id, created_at, expires_at, reward_text, redeemed_at')
@@ -190,7 +191,9 @@ async function checkInVisit(
       .from('punch_ledger')
       .select('visit_id, delta, reason')
       .eq('user_id', userId)
-      .eq('visit_id', visit.id),
+      .eq('visit_id', visit.id)
+      // The first full card is the one the punches landed on.
+      .order('id', { ascending: true }),
     db
       .from('xp_ledger')
       .select('season_id, delta, source')

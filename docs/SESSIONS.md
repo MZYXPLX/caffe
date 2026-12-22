@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (a started card keeps its slots)
+
+- Done: migration `20261223130000`. A punch card holds its own number of slots (`cards.slots`) from its first punch until it is full; the next card takes the brand's number of that moment. One helper, `private.punch_card`, puts every drink on a card: scans, add by phone, attendance and the sample world. Undo gives a card back the number it had, read from the ledger. Test 27 is new.
+- App: the wallet, card, pass, Home and the punch landing show the card's own number, also in "6 punches = 1 free drink". The new card after a full one can have another number. No extra request.
+- Left: on the counter phone, for the one scan that fills a card started before a change, the line before Add and the undo question still count both cards with one number; the result and the card after an undo are right. The server would have to send the other number.
+- Order: the app asks for the new column, so the migration goes on `caffe-dev` before a preview update from this branch.
+- Stopped at: branch `card-keeps-slots`, pull request open, not merged.
+
 ## 22 Dec 2026, helper (a café looks the same everywhere)
 
 - Done: on real data every screen draws a café with the server's own building and colour (D65), as Explore did already: Home, Wallet, the punch card, the check-in and reward codes, the punch landing, Communities, community and event pages. Before, those screens made one up from the café's id. The two columns are part of the café reads they already do, so no screen asks the server more often.

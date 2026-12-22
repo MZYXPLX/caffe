@@ -224,7 +224,7 @@ caffe1:<device_id>:<code>
 |---|---|---|
 | `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (the event it marked attendance at, B2). `method` is `pass` (a scan: code window required) or `phone` (added by number: no code window, no device). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
 | `punch_ledger` | Append-only, in the order written (`id`). `+drinks` (`visit`) per visit, `-slots` (`card_full`) for each card that filled, with its reward, and for an undone visit an `undo` row reversing each of its rows (`reverses`, once each). | own; admins |
-| `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. | own; admins |
+| `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. `slots` is the running card's own number, from the brand at its first punch until it is full; null while the card is empty. | own; admins |
 | `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Redeemed: `redeemed_at`, `redeemed_cafe_id`, `redeemed_staff_id`. Voided by an undo: `voided_at`. Ready while not redeemed, not voided and not expired. | own; admins |
 | `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `event` and `challenge` by event or challenge, person and how often that award was undone, `undo` keyed by the id of the row it reverses. | own; admins |
 | `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
@@ -289,11 +289,11 @@ Every refusal and every repeat writes nothing.
 
 Rules they apply:
 
-- **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards.
+- **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards. A started card keeps its number of slots when the brand's `card_slots` changes; the next card takes the number of that moment. Every punch goes through `private.punch_card`.
 - **Rewards:** redeemed at any café of the brand (D48), once, before they expire. The free drink adds no punch and no XP.
 - **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins with drinks earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
 - **Repeats:** a code window is one visit. The customer's lock (shared by record, redeem and undo) makes parallel retries wait and then return the first result.
-- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back, and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
+- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back (with the slots it had), and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
 - **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
 - **Trust:** a visit of more than 10 drinks adds an open `large_order` flag.
 
