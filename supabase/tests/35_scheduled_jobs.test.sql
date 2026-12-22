@@ -126,24 +126,31 @@ select is(pg_temp.news(1), 'nothing', 'nothing once it has ended');
 insert into public.communities (id, name, slug, kind, tag, area, often) values
   (pg_temp.id('a1', 1), 'Job Readers', 'job-readers-35', 'Book circle', 'Books', 'Job Area', 'Every Thursday');
 insert into public.community_roles (community_id, user_id, role, display_name) values
-  (pg_temp.id('a1', 1), pg_temp.uid(12), 'organiser', 'Organiser');
+  (pg_temp.id('a1', 1), pg_temp.uid(12), 'organiser', 'Organiser'),
+  (pg_temp.id('a1', 1), pg_temp.uid(11), 'co-host', 'Co-host');
 -- 1: soon, 2: later, 3: cancelled, 4: started, 5: asked and not answered, 6: asked just now,
--- 7: soon, and the job is late.
+-- 7: soon, and the job is late, 8: on, with a new time not answered, 9 and 10: one repeating proposal
+-- not answered, 11: lapsed days ago.
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 select pg_temp.id('e1', n), pg_temp.id('a1', 1), pg_temp.id('c1', 1), 'Job event ' || n, now() + s, now() + s + interval '2 hours', 8,
        st::public.event_status
   from (values (1, interval '3 hours', 'confirmed'), (2, interval '3 hours 1 minute', 'confirmed'),
                (3, interval '2 hours', 'cancelled'), (4, interval '0', 'confirmed'),
                (5, interval '5 days', 'requested'), (6, interval '5 days', 'requested'),
-               (7, interval '1 hour', 'confirmed')) t(n, s, st);
+               (7, interval '1 hour', 'confirmed'), (8, interval '5 days', 'confirmed'),
+               (9, interval '6 days', 'requested'), (10, interval '13 days', 'requested'),
+               (11, interval '5 days', 'requested')) t(n, s, st);
+update public.events set title = 'Job series', series_id = pg_temp.id('e1', 9) where id in (pg_temp.id('e1', 9), pg_temp.id('e1', 10));
 insert into public.event_requests (event_id, kind, cafe_id, starts_at, ends_at, requested_at, answer_by)
-select e.id, 'new', e.cafe_id, e.starts_at, e.ends_at, a - interval '48 hours', a
-  from (values (5, now()), (6, now() + interval '1 minute')) t(n, a) join public.events e on e.id = pg_temp.id('e1', n);
+select e.id, k, e.cafe_id, e.starts_at + move, e.ends_at + move, a - interval '48 hours', a
+  from (values (5, 'new', now(), interval '0'), (6, 'new', now() + interval '1 minute', '0'), (8, 'change', now(), '1 day'),
+               (9, 'new', now(), '0'), (10, 'new', now(), '0'), (11, 'new', now() - interval '2 days', '0')) t(n, k, a, move) join public.events e on e.id = pg_temp.id('e1', n);
 insert into public.event_rsvps (event_id, user_id, status, queued_at, updated_at)
 select pg_temp.id('e1', e), pg_temp.uid(p), st::public.rsvp_status, case st when 'waitlist' then now() end, now() - ago
   from (values (1, 1, 'going', interval '1 day'), (2, 2, 'going', interval '1 day'), (3, 3, 'going', interval '1 day'),
                (4, 4, 'going', interval '1 day'), (1, 5, 'waitlist', interval '1 day'), (1, 6, 'cancelled', interval '1 day'),
-               (1, 8, 'going', interval '1 day'), (7, 9, 'going', interval '1 day'), (7, 10, 'going', interval '1 hour')) t(e, p, st, ago);
+               (1, 8, 'going', interval '1 day'), (7, 9, 'going', interval '1 day'), (7, 10, 'going', interval '1 hour'),
+               (8, 2, 'going', interval '1 day')) t(e, p, st, ago);
 delete from public.notifications;
 
 select is(pg_temp.quarter(), 'all well', 'the 15-minute job goes well');
@@ -163,7 +170,13 @@ select is(pg_temp.news(10), 'nothing', 'not for who got a place in the last 3 ho
 select is((select status::text from public.events where id = pg_temp.id('e1', 5)), 'lapsed', 'a request unanswered for 48 hours lapses');
 select is((select status from public.event_requests where event_id = pg_temp.id('e1', 5)), 'lapsed', 'so does its row');
 select is((select status::text from public.events where id = pg_temp.id('e1', 6)), 'requested', 'one still in time does not');
-select is(pg_temp.news(12), 'nothing', 'the organiser is told nothing: 7.9 has no such push');
+select is(pg_temp.news(12), (select string_agg('community | The request for ' || t
+    || ' has lapsed | Job Café did not answer in time. Try another time or another café. | organiser', E'\n' order by t)
+    from unnest(array['Job event 5', 'Job event 8', 'Job series']) t),
+  'the organiser is told once per request, a repeating one once, and not of one that lapsed days ago');
+select is(pg_temp.news(11), pg_temp.news(12), 'so is the co-host');
+select is((select status::text || ' ' || (starts_at = now() + interval '5 days') from public.events where id = pg_temp.id('e1', 8)),
+  'confirmed true', 'an event whose new time lapsed stands as it was');
 
 create temporary table before as select n.id, n.source_key from public.notifications n;
 select is(pg_temp.quarter(), 'all well', 'a second run goes well');
@@ -171,6 +184,31 @@ select results_eq('select n.id, n.source_key from public.notifications n order b
   'and tells nobody anything');
 select is((select count(*) from private.daily_job_log where step in ('lapse_requests', 'events_soon') and ran_at >= now()), 0::bigint,
   'runs that go well leave no rows in the log');
+
+-- A place in the last 3 hours -----------------------------------------------------------------------
+-- 12 is full, with 5 on its waitlist. 13 needs approval, and 6 asks.
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience)
+select pg_temp.id('e1', n), pg_temp.id('a1', 1), pg_temp.id('c1', 1), 'Job event ' || n, now() + interval '2 hours',
+       now() + interval '4 hours', 4, 'confirmed', who
+  from (values (12, 'open'), (13, 'women')) t(n, who);
+insert into public.event_rsvps (event_id, user_id, status, queued_at, updated_at)
+select pg_temp.id('e1', e), pg_temp.uid(p), st::public.rsvp_status, case st when 'waitlist' then now() end, now() - interval '1 day'
+  from (values (12, 1, 'going'), (12, 2, 'going'), (12, 3, 'going'), (12, 4, 'going'), (12, 5, 'waitlist'), (13, 6, 'pending')) t(e, p, st);
+delete from public.notifications;
+create function pg_temp.login(n integer) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(n), 'role', 'authenticated')::text, true)
+$$;
+select pg_temp.login(1);
+select public.rsvp_cancel(pg_temp.id('e1', 12));
+select is(pg_temp.news(5), 'event | You have a place at Job event 12 | A place opened. You are going. | event',
+  'a place from the waitlist 2 hours before is told');
+select pg_temp.login(12);
+select public.answer_join_request(pg_temp.id('e1', 13), pg_temp.uid(6), 'approve');
+select is(pg_temp.news(6), 'event | You are going to Job event 13 | ' || private.when_text(now() + interval '2 hours') || ' at Job Café. | event',
+  'so is the organiser''s yes');
+select set_config('request.jwt.claims', '', true);
+select is(pg_temp.quarter(), 'all well', 'the job runs after both');
+select is((select count(*) from public.notifications where user_id in (pg_temp.uid(5), pg_temp.uid(6))), 2::bigint, 'and adds no reminder');
 
 -- A step fails ---------------------------------------------------------------------------------
 create or replace function public.lapse_event_requests() returns integer language plpgsql as $$

@@ -396,8 +396,8 @@ The daily job, one step after another:
 
 The 15-minute job:
 
-1. `lapse_requests`: `lapse_event_requests()`, the requests a café did not answer in 48 hours. The organiser gets no notification of it: 7.9 has none.
-2. `events_soon`: reminds the people going, 3 hours before an event, once per event. Who got a place in those 3 hours is not reminded.
+1. `lapse_requests`: `lapse_event_requests()`, the requests a café did not answer in 48 hours. The organisers and co-hosts are told, once per request (`20261223220000_lapsed_request_notice.sql`), unless it lapsed more than a day ago. A new time or café that lapses leaves the event as it was.
+2. `events_soon`: reminds the people going, 3 hours before an event, once per event. Who got a place in those 3 hours is not reminded, but is told of the place as always.
 
 Days are days in Lahore. A late run still tells, with the days that are left ("ends in 6 days"). The notices are rows of `notifications`, whatever the person's switches say; the daily ones are written just after midnight, so a sender of pushes should wait for the morning. Rewards need no step to expire: every read compares `expires_at` with the time.
 
