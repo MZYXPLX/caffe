@@ -42,7 +42,6 @@ const ranked = (): BoardJson => {
   return {
     season: '2026-12',
     city: 'Lahore',
-    ends_at: '2026-12-31T19:00:00+00:00',
     people: 60,
     top: all.slice(0, 3),
     you: { name: 'Ayesha', rank: 47, xp: 530, ahead: { rank: 46, xp: 10 } },
@@ -59,13 +58,12 @@ const DECEMBER = '2026-11-30T19:00:00+00:00';
 const pastSeasons = (): PastJson => ({
   best_rank: 12,
   joined_on: '2026-10-03T09:00:00Z',
-  current: { season: '2026-12', ends_at: '2026-12-31T19:00:00+00:00' },
+  current: { season: '2026-12' },
   seasons: [
     {
       season: '2026-11',
       city: 'Lahore',
       starts_at: NOVEMBER,
-      ends_at: DECEMBER,
       rank: 12,
       xp: 640,
       people: 80,
@@ -330,7 +328,7 @@ describe('Home', () => {
   it('has the person’s place from the same board', async () => {
     expect((await dataSource().home())!.season).toEqual({
       city: 'Lahore',
-      endsAt: '2026-12-31T18:59:00.000Z',
+      endsAt: new Date(2026, 11, 31, 23, 59).toISOString(),
       checkedIn: false,
       standing: { rank: 47, xp: 530, ahead: { rank: 46, xp: 10 } },
     });

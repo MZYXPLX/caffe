@@ -23,11 +23,10 @@ type PlaceJson = {
   hidden?: boolean;
 };
 type AheadJson = { rank: number; xp: number } | null;
-/** `season_board`. A season is named by its month, "2026-12"; `ends_at` is the next one's start. */
+/** `season_board`. A season is named by its month, "2026-12". */
 export type BoardJson = {
   season: SeasonId;
   city: string;
-  ends_at: string;
   people: number;
   top: PlaceJson[];
   you: { name: string; rank: number | null; xp: number; ahead: AheadJson };
@@ -38,12 +37,11 @@ export type BoardJson = {
 export type PastJson = {
   best_rank: number | null;
   joined_on: string | null;
-  current: { season: SeasonId; ends_at: string };
+  current: { season: SeasonId };
   seasons: {
     season: SeasonId;
     city: string;
     starts_at: string;
-    ends_at: string;
     rank: number;
     xp: number;
     people: number;
@@ -65,16 +63,25 @@ export type ChallengeXpRow = {
 
 /** Phase 1 is Lahore only. */
 const CITY = 'Lahore';
-const MINUTE_MS = 60_000;
 
-/** "December" for "2026-12"; `after` months on. */
-function monthOf(season: SeasonId, after = 0): string {
+/**
+ * The first moment of a season's month, or of one `after` months on, in the phone's own time, as the
+ * screens write dates. Pakistan's midnight would read "31 to 30 Nov" on a phone further west.
+ */
+function startOf(season: SeasonId, after = 0): Date {
   const [year, month] = season.split('-').map(Number);
-  return monthName(new Date(year!, month! - 1 + after, 1));
+  return new Date(year!, month! - 1 + after, 1);
 }
 
-/** The season's last minute, as the screens have it: "ends 31 Dec". */
-const lastMinute = (endsAt: string) => new Date(Date.parse(endsAt) - MINUTE_MS).toISOString();
+/** "December" for "2026-12"; `after` months on. */
+const monthOf = (season: SeasonId, after = 0) => monthName(startOf(season, after));
+
+/** The season's last minute: "ends 31 Dec". */
+function lastMinute(season: SeasonId): string {
+  const end = startOf(season, 1);
+  end.setMinutes(-1);
+  return end.toISOString();
+}
 
 const placeOf = ({ rank, name, xp, you, hidden }: PlaceJson): BoardPlace => ({
   rank,
@@ -87,7 +94,7 @@ const placeOf = ({ rank, name, xp, you, hidden }: PlaceJson): BoardPlace => ({
 /** 11.1. As the screen is built, it shows the person with the place above and the place below. */
 export function seasonPeopleOf(json: BoardJson, now: Date): SeasonPeople {
   const { rank, xp, name, ahead } = json.you;
-  const endsAt = lastMinute(json.ends_at);
+  const endsAt = lastMinute(json.season);
   const around =
     rank === null || rank <= 3
       ? []
@@ -115,13 +122,14 @@ export function seasonPeopleOf(json: BoardJson, now: Date): SeasonPeople {
 
 /** The server has no season for the city: this month with nobody on it. */
 export function noSeasonYet(now: Date): SeasonPeople {
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59);
+  const id = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const endsAt = lastMinute(id);
   return {
-    id: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
+    id,
     city: CITY,
     month: monthName(now),
-    endsAt: end.toISOString(),
-    daysLeft: daysBetween(now, end),
+    endsAt,
+    daysLeft: daysBetween(now, new Date(endsAt)),
     top: [],
     gap: 0,
     around: [],
@@ -139,7 +147,7 @@ export function homeSeasonOf(
   const { rank, xp, ahead } = json.you;
   return {
     city: json.city,
-    endsAt: lastMinute(json.ends_at),
+    endsAt: lastMinute(json.season),
     checkedIn: visits.some((v) => !v.undone_at),
     standing: rank === null ? null : { rank, xp, ahead },
   };
@@ -159,8 +167,8 @@ export function pastSeasonsOf(json: PastJson, xp: readonly ChallengeXpRow[]): Pa
       id: s.season,
       city: s.city,
       month: monthOf(s.season),
-      startsAt: s.starts_at,
-      endsAt: lastMinute(s.ends_at),
+      startsAt: startOf(s.season).toISOString(),
+      endsAt: lastMinute(s.season),
       rank: s.rank,
       xp: s.xp,
       people: s.people,
@@ -178,7 +186,7 @@ export function pastSeasonsOf(json: PastJson, xp: readonly ChallengeXpRow[]): Pa
     joinedOn: json.joined_on,
     current: {
       month: monthOf(json.current.season),
-      endsAt: lastMinute(json.current.ends_at),
+      endsAt: lastMinute(json.current.season),
     },
   };
 }

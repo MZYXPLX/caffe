@@ -73,7 +73,6 @@ const answers = (): Record<string, unknown> => ({
   'rpc/season_board': {
     season: '2026-12',
     city: 'Lahore',
-    ends_at: '2026-12-31T19:00:00Z',
     people: 0,
     top: [],
     you: { name: 'Ayesha', rank: null, xp: 0, ahead: null },
