@@ -649,3 +649,19 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 - **Ties:** more reviews first, then the name.
 - **Keeping it current:** a trigger recomputes the café's whole city inside every change to a review, and when a café opens, pauses or moves. Weights also fall with age, so run `private.refresh_cafe_scores()` once a day. Nothing schedules it yet.
 - **Burst:** 5 or more new reviews of one café within an hour write one `review_burst` row to `flags`.
+
+## The café owner's area (C7)
+
+Migration `20261223110000_owner_area.sql`, for "Manage café" (14.1, 14.2, 14.8, 14.9) and the event perk of 14.3. Each function answers only a current `owner` of that café, from their own account (`42501` otherwise).
+
+| Function | Returns |
+|---|---|
+| `owner_cafes()` | `id`, `name` of the live cafés they own; none means no "Manage café" |
+| `owner_cafe(cafe)` | first week or the week's numbers, reviews, look, punch card, staff names |
+| `owner_look(cafe)` | the look and `next_change_at`, null when it may change now |
+| `owner_save_look(cafe, building, paint)` | the same; `CF031` within 30 days of the owner's last change, `CF032` for the same look |
+| `owner_event_perk(event)`, `owner_set_event_perk(event, perk)` | `none` or `double_punch`; `CF033` once the event has started or is not waiting or confirmed |
+
+- **Numbers:** the last 7 full days in Lahore against the 7 before, without undone visits. A new card counts at the café that gave its first punch.
+- **Look:** the team changes it directly on `cafes` at any time, which also ends the owner's wait.
+- **Perk:** stored in `private.event_perks` only. The scan does not read it yet.

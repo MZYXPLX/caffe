@@ -1625,7 +1625,17 @@ export type Database = {
       }
       my_challenges: { Args: { p_city: string }; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
+      owner_cafe: { Args: { p_cafe_id: string }; Returns: Json }
+      owner_cafes: {
+        Args: never
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       owner_delete_reply: { Args: { p_review_id: string }; Returns: undefined }
+      owner_event_perk: { Args: { p_event_id: string }; Returns: string }
+      owner_look: { Args: { p_cafe_id: string }; Returns: Json }
       owner_reply_review: {
         Args: { p_review_id: string; p_text: string }
         Returns: Json
@@ -1643,6 +1653,18 @@ export type Database = {
           p_offset?: number
         }
         Returns: Json
+      }
+      owner_save_look: {
+        Args: {
+          p_building: Database["public"]["Enums"]["cafe_building"]
+          p_cafe_id: string
+          p_paint: Database["public"]["Enums"]["cafe_paint"]
+        }
+        Returns: Json
+      }
+      owner_set_event_perk: {
+        Args: { p_event_id: string; p_perk: string }
+        Returns: string
       }
       places_left: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }

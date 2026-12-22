@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C7: the café owner's area, server half)
+
+- Done: migration `20261223110000_owner_area.sql`, test 26 and the generated types: which cafés I own, Manage café (the week's numbers, reviews, look, punch card, staff), icon and colour with its 30 days, and the event perk stored and read. Functions and errors are in `supabase/README.md`, "The café owner's area".
+- Found: board 14.1 says opening hours, photos, staff and the punch card are changed by the Commotion team, so an owner has no function for them. The rule that a started card keeps its number of slots (10.3) is not on the server: the counter functions read the brand's slots at each scan. It needs building before the team changes a brand's slots.
+- Left: the app half (`emptyOwner` in `app/src/data/live/reviews.ts`), the count of waiting event requests on 14.1 (from the event requests job), the scan giving the double punch, and the perk when the counter phone accepts (17.1).
+- Stopped at: branch `c7-owner-server`, pull request open, not merged.
+
 ## 22 Dec 2026, helper (a café looks the same everywhere)
 
 - Done: on real data every screen draws a café with the server's own building and colour (D65), as Explore did already: Home, Wallet, the punch card, the check-in and reward codes, the punch landing, Communities, community and event pages. Before, those screens made one up from the café's id. The two columns are part of the café reads they already do, so no screen asks the server more often.
