@@ -470,6 +470,8 @@ insert into private.test_database default values;
 
 No migration and no seed runs it. To take the mark off: `delete from private.test_database;`. No app role can call the loader or read its tables; only the database owner can.
 
+`is_test_database()` (migration `20261222240000_test_database_flag.sql`), open to signed-out people too, says whether the row is there and nothing else. The app shows its "Sample data" mark by it.
+
 ### Loading and unloading
 
 ```
@@ -488,6 +490,23 @@ select private.sample_unload();
 - **PINs:** each sample staff member gets a random PIN that nobody knows. Set one in the admin site for the café you want to test. It is lost when the café is loaded again, unless the café was kept.
 - **Real accounts:** the seed, the test numbers and real accounts are never changed. If a real account has used something in the sample world (a visit, a membership, an RSVP, a counter phone), unload keeps that café, community or event with what it depends on, says so under `kept`, and the next load takes it up again. While a café is kept and unloaded, its owner shows as a barista without an account.
 - **Record:** `private.sample_rows` lists every brand, café, staff member, community, event, season and account the loader made. Everything else it makes belongs to a sample account and goes with it.
+
+### Giving a test account a history (C1c)
+
+The sample people cannot be signed in to. To see a lived-in wallet, sign in once with a test number, load the sample world, then run:
+
+```
+select private.sample_adopt('+92...', 1);   -- the number, and a seed number
+select private.sample_unadopt('+92...');    -- takes that account's history away again
+```
+
+- **What it writes:** about 15 visits over the last six weeks at six sample cafés of different brands, never one where the person works. The wallet then has a reward ready, a card two punches short, a new card with one punch from today or yesterday, and three in between. The person is a member of two communities, went to a past event of one and is Going to the next event of the other. Every visit goes through `private.sample_visit`, so it earns what a scan earns.
+- **Rank:** the visits are divided over this season and the last so that the person lands near the middle of the city's board. The counts give `rank`, `rank_of` and `rank_in_middle` (30% to 70%). In the first days of a month the middle may be out of reach.
+- **Seed number:** it only picks which cafés, visits, communities and events. Give a second account another number.
+- **The account itself** (name, phone, settings, the date it was made) is not changed, so its visits can be older than the account.
+- **It goes** with `sample_unadopt`, `sample_unload` or a new `sample_load`, so adopt again after loading. What the person did themselves stays; a card that mixed real and sample drinks may start again from 0.
+- **Record:** `private.sample_adoptions` lists the visits, communities and events written for each account.
+- **It refuses** when the sample world is not loaded or its events are too old (load it again), when nobody has signed in with the number, and when the account already has a history.
 
 ### Adding a section (reviews, challenges, announcements)
 

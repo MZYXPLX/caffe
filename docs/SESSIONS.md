@@ -25,6 +25,22 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: Home reads the person's own name, cards, rewards and the nearest live café on real data; parts with no server source are not drawn. One switch, `app/src/lib/firstVersion.ts`: always on in production, "First version" on the preview page elsewhere, remembered. With it on, Home is the only tab (bar hidden), the wallet is the ticket in the top bar with a pink dot, and every other screen is refused by an allowlist (`FirstVersionGate`), links included.
 - The code: Check in on Home within 150 m; with location off, on the person's card (board 8.5).
 - Left (part two): a tap-through flow with the switch on, the emulator run, the pull request. A new person with no card and location off has no way to their code. "Manage café" has no way in today, with or without the switch.
+## 22 Dec 2026, helper (C1c: a sample history for a test account)
+
+- Done: migration `20261222250000_sample_adopt.sql` (`private.sample_adopt` and `private.sample_unadopt`: visits, cards, a reward, XP, two communities and two events for an account that already exists), pgTAP test 22 and the README part.
+- Left: nothing has run on the hosted test database. The PM runs the call for each test account on the owner's word. The choices for the PM are in the pull request.
+- Stopped at: branch `c1c-sample-adopt`, pull request open.
+## 22 Dec 2026, helper (C1b: the Sample data mark)
+
+- Done: `is_test_database()` (migration `20261222240000_test_database_flag.sql`, pgTAP test 21) and a "Sample data" band at the top of every screen while the app reads the test database (D105): `lib/sampleData.ts` for when, `components/SampleDataFrame.tsx` for the band, mounted once in the root layout.
+- Left: the migration is not on caffe-dev; until it is, a test build with real data on shows the band anyway. No emulator run and no phone yet; what to look at is in the pull request.
+- Stopped at: branch `c1b-sample-mark`, pull request open.
+## 22 Dec 2026, helper (tap-through and a linked node_modules)
+
+- Found, with the bundler alone: a linked `app/node_modules` can make one checkout build another's screens. The link by itself was fine with an empty bundler cache (own screens). But two checkouts linked to the same folder, sharing the cache (`%TEMP%\metro-cache`): the second bundle held all 372 `app/src` modules of the first. With a real copy of `node_modules` the bundle held its own screens, also with the cache the linked build had used.
+- Done: `e2e/run.mjs` refuses a linked `node_modules`, stops if the bundle holds another checkout's `app/src`, prints the bundle's hash and module count, keys the kept APK also on the script and the installed packages, and takes `--fresh`.
+- Left: not run on the emulator (another helper had it). Not checked: whether preview updates published from a linked worktree were affected; they use the same bundler, so publish only from a real `node_modules`.
+- Stopped at: pull request open, not merged.
 
 ## 22 Dec 2026, helper (C2: Explore and the café page, server half)
 
