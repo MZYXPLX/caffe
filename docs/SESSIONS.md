@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (everything that waits, in one head)
+
+- Done: branch `d-first-version-all` is `d-first-version-joined` (pull request 180, all eleven flows passed on `9ca3ffd`) with the server side of notifications, settings, export and deleting an account (179), the scheduled jobs (182) and the admin's communities page (181).
+- The first version opens nothing new by it: notifications, Help and Delete account stay closed there and open with First version off.
+- Left: the migrations on the test database, in this order, together with the preview update: `20261223140000`, `150000`, `160000`, `170000`, `180000`, `190000`, `200000`, `210000`, then `20261224100000`. The owner's answer on opening notifications and Delete account in the first version.
+- Stopped at: pull request open from this branch, not merged. If it is not wanted, 180 is the smaller tested head.
+
 ## 23 Dec 2026, helper (the first version, joined: 170, 172, 173, 174, 176, 177 and 178 in one head)
 
 - Done: branch `d-first-version-joined` holds the profile and account screens (174, with 170, 172 and 173 in it), the first version's tabs and tools (177), the two admin pages (176), the daily job and the review terms step (178), and main.
