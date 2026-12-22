@@ -63,9 +63,10 @@ export function trueAdditions(cafe: MapCafe, { now, events, cafes }: AdditionCon
     // The string of lights is lit only while the café is open (4.2, 8.3).
     popular:
       open &&
-      big &&
-      (activity?.checkInsThisMonth ?? 0) > 0 &&
-      byCheckIns.slice(0, TOP_PLACES).some((other) => other.id === cafe.id),
+      (activity?.popular ??
+        (big &&
+          (activity?.checkInsThisMonth ?? 0) > 0 &&
+          byCheckIns.slice(0, TOP_PLACES).some((other) => other.id === cafe.id))),
     new: activity !== undefined && activity.daysSinceJoined < NEW_DAYS,
   };
   return ADDITIONS.filter((kind) => facts[kind]);

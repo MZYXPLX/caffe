@@ -1,5 +1,6 @@
 // Where the invented customer stands, and how invented cafés are placed around them. The
 // coordinates are real places in Lahore with no real café meant.
+import { METRES_A_MINUTE } from '../../lib/cafe';
 import type { CafeLook } from '../../lib/cafeIcon';
 import type { MapCafe, Place } from '../types';
 import { lookOf } from './looks';
@@ -18,8 +19,8 @@ export function spot(east: number, north: number): Place {
   };
 }
 
-/** An invented walking pace, in metres a minute: walk times come from it (D25 is still open). */
-export const METRES_A_MINUTE = 78;
+// Walk times come from the app's one pace.
+export { METRES_A_MINUTE };
 
 /** Minutes after midnight. */
 export const at = (hour: number, minute = 0) => hour * 60 + minute;

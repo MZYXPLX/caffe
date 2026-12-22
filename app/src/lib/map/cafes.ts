@@ -26,7 +26,7 @@ export function isOpen(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): bo
 /** "7:30 am", "6 pm", "midnight". */
 export function timeOfDay(minutes: number): string {
   if (minutes === DAY) return 'midnight';
-  return clock(new Date(2000, 0, 1, Math.floor(minutes / 60) % 24, minutes % 60));
+  return clock(new Date(2000, 0, 1, 0, minutes));
 }
 
 /** "Open until 6 pm" or "Closed · opens 8 am". */
@@ -104,8 +104,13 @@ export function hutTone({ punches, challenge }: Pick<MapCafe, 'punches' | 'chall
   return challenge ? 'cyan' : 'white';
 }
 
-export const rewardReady = ({ punches, slots }: Pick<MapCafe, 'punches' | 'slots'>) =>
-  punches !== null && punches >= slots;
+/** The server's word where there is one; in the simulated world a waiting reward is a full card. */
+export const rewardReady = ({
+  punches,
+  slots,
+  rewardReady: said,
+}: Pick<MapCafe, 'punches' | 'slots' | 'rewardReady'>) =>
+  said ?? (punches !== null && punches >= slots);
 
 /** A café where a challenge counts gets the small cyan diamond on its label (5.12). */
 export const hasDiamond = (cafe: Pick<MapCafe, 'challenge'>) => cafe.challenge;
@@ -168,7 +173,7 @@ export function focusNote(cafe: MapCafe): { text: string; tone: Tone } {
   const tone = hutTone(cafe);
   if (tone === 'pink') {
     const left = cafe.slots - (cafe.punches ?? 0);
-    return { tone, text: left <= 0 ? 'Reward ready' : `${left} more for your reward` };
+    return { tone, text: rewardReady(cafe) ? 'Reward ready' : `${left} more for your reward` };
   }
   if (tone === 'cyan') {
     const title = cafe.challengeTitle;
