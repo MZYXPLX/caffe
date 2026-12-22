@@ -50,6 +50,8 @@ type DraftJson = {
         [K in keyof ReviewParts]: number | null;
       })
     | null;
+  /** Only there when the person has review terms to accept. */
+  terms?: string;
 };
 type ToReportJson = {
   id: string;
@@ -275,7 +277,7 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
         me && me.db.rpc('review_draft', { p_cafe_id: cafeId }).then((r) => read<DraftJson>(r)),
       ]);
       if (!page) return null;
-      if (!me) return { cafe: page.cafe, access: { kind: 'signedOut' }, mine: null };
+      if (!me) return { cafe: page.cafe, access: { kind: 'signedOut' }, mine: null, terms: null };
       if (!draft) return null;
       const { access, mine } = draft;
       return {
@@ -291,12 +293,17 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
           tags: mine.tags,
           text: mine.text,
         },
+        terms: draft.terms ?? null,
       };
     },
 
-    async postReview(cafeId, { stars, parts, tags, text }) {
-      const { ok } = await write(cafeId, ({ db }) =>
-        db.rpc('post_review', {
+    async postReview(cafeId, { stars, parts, tags, text }, accept) {
+      const { ok } = await write(cafeId, async ({ db }) => {
+        if (accept) {
+          const accepted = await db.rpc('accept_review_terms', { p_version: accept });
+          if (accepted.error) return accepted;
+        }
+        return db.rpc('post_review', {
           p_cafe_id: cafeId,
           p_stars: stars,
           p_coffee: parts.coffee,
@@ -304,8 +311,8 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
           p_service: parts.service,
           p_tags: tags,
           p_text: text,
-        }),
-      );
+        });
+      });
       return { ok };
     },
 

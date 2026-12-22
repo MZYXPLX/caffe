@@ -1277,6 +1277,32 @@ export type Database = {
           },
         ]
       }
+      review_terms_acceptances: {
+        Row: {
+          accepted_at: string
+          user_id: string
+          version: string
+        }
+        Insert: {
+          accepted_at?: string
+          user_id: string
+          version: string
+        }
+        Update: {
+          accepted_at?: string
+          user_id?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_terms_acceptances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reviews: {
         Row: {
           atmosphere: number | null
@@ -1756,6 +1782,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_review_terms: { Args: { p_version: string }; Returns: undefined }
       account_losses: { Args: never; Returns: Json }
       announcement_reach: { Args: { p_community_id: string }; Returns: Json }
       answer_join_request: {

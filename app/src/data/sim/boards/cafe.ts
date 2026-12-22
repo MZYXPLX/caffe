@@ -140,7 +140,7 @@ export const CAFE_SECTIONS: BoardSection[] = [
   },
   {
     title: 'Café reviews',
-    note: 'Ayesha last checked in at Grove 52 days ago, so its reviews open locked; the boards that write or edit give her a Grove visit a week ago. Reports and hiding are for her only; the score never changes.',
+    note: 'Ayesha last checked in at Grove 52 days ago, so its reviews open locked; the boards that write or edit give her a Grove visit a week ago. Posting her first review asks her to accept the review terms. Reports and hiding are for her only; the score never changes.',
     boards: [
       board('8.10 All reviews, locked', none, () => reviews()),
       board('8.10 All reviews, after a visit', groveVisit, () => reviews()),
