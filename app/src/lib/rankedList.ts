@@ -78,7 +78,7 @@ export function listMeta(
  * The pink card line: "Your card 3 of 10", "Reward ready" (filled), or for a café where the
  * customer holds no card, the card it gives: "8-punch card".
  */
-export function cardLine(cafe: Pick<MapCafe, 'punches' | 'slots'>): {
+export function cardLine(cafe: Pick<MapCafe, 'punches' | 'slots' | 'rewardReady'>): {
   text: string;
   ready: boolean;
 } {

@@ -31,6 +31,11 @@ export type MapCafe = Cafe &
     slots: number;
     /** Punches on the customer's card here; null if they hold none. */
     punches: number | null;
+    /**
+     * A reward waits here, as the server says. Left out by the simulated world, where a full card
+     * says it (lib/map/cafes `rewardReady`).
+     */
+    rewardReady?: boolean;
     /** A visit here counts toward a challenge the customer has under way. */
     challenge: boolean;
     /** That challenge's short title, for the card on the map (11.3). */
@@ -50,7 +55,10 @@ export type MapCafe = Cafe &
 /** What the map's additions read: check-ins, days since joining, partner cafés around it. */
 export type CafeActivity = {
   checkInsLastHour: number;
-  checkInsThisMonth: number;
+  /** The simulated world's count, which ranks a café among its neighbours. */
+  checkInsThisMonth?: number;
+  /** The server's answer in place of that count: in the top 3 of an area with 10 or more cafés. */
+  popular?: boolean;
   daysSinceJoined: number;
   /** Partner cafés in its neighbourhood: top rated and popular need 10 or more. */
   cafesInArea: number;
