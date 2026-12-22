@@ -68,6 +68,8 @@ beforeEach(() => {
   mockWindow = { width: 390, height: 780, scale: 3, fontScale: 1 };
   mockGetAppEnv.mockReturnValue('dev');
   // With the world on the phone's own location, the phone is asked where it is: here it says.
+  // Not allowed yet, until the phone asks.
+  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(refused);
   jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue(granted);
   jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue(fix);
 });
@@ -421,7 +423,7 @@ describe('3e location off', () => {
     await renderOnThePhonesLocation();
     expect(screen.getByTestId('location-off')).toBeOnTheScreen();
     jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue(granted);
-    jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValueOnce(granted);
+    jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(granted);
     await press('Turn on');
     await waitFor(() => expect(screen.queryByTestId('location-off')).toBeNull());
     expect(focused()).toHaveAccessibleName(GROVE);

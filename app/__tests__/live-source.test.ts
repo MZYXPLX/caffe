@@ -1,7 +1,7 @@
 // A1: the live source against a stand-in for the server, and which source a build reads. The
 // jest.mock calls below run before these imports.
 import { dataSource } from '../src/data/active';
-import { liveSource } from '../src/data/live/source';
+import { forgetPositionForTests, liveSource, POSITION_KEPT_MS } from '../src/data/live/source';
 import { phonePosition, positionIfAllowed } from '../src/data/location';
 import * as realData from '../src/data/realData';
 import { simSource } from '../src/data/sim';
@@ -108,6 +108,8 @@ afterEach(() => {
 describe('Home', () => {
   const place = { lat: 31.51, lon: 74.35 };
   beforeEach(() => {
+    forgetPositionForTests();
+    jest.clearAllMocks();
     tables.cafes = tables.cafes!.map((row) => ({
       ...row,
       status: 'live',
@@ -126,24 +128,45 @@ describe('Home', () => {
       challenge: null,
       season: null,
     });
+    // The position is still good for the next read; a minute later it is taken again.
+    expect(await liveSource.home()).toMatchObject({ nearby: { cafe: { id: CAFE } } });
+    expect(positionIfAllowed).not.toHaveBeenCalled();
+    const now = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + POSITION_KEPT_MS);
     expect(await liveSource.home()).toMatchObject({ nearby: null, cards: [{ punches: 1 }] });
+    now.mockRestore();
     expect(phonePosition).toHaveBeenCalledTimes(1);
     expect(positionIfAllowed).toHaveBeenCalledTimes(1);
     expect(await liveSource.cardCheckIn(CAFE)).toMatchObject({ id: CAFE });
   });
 
-  it('does not wait long for the position, and reads again when it comes', async () => {
+  it('knows a reward earned and used, and shows a café on hold on its card only', async () => {
+    tables.rewards!.push(reward({ redeemed_at: '2026-12-21T10:00:00Z' }));
+    tables.cafes![0]!.status = 'paused';
+    jest.mocked(phonePosition).mockResolvedValueOnce(place);
+    expect(await liveSource.home()).toMatchObject({
+      nearby: null,
+      rewards: [],
+      cards: [{ cafe: { id: CAFE } }],
+      firstReward: null,
+    });
+  });
+
+  it('does not wait long for the position, and reads again once when it comes', async () => {
     let answer: (at: typeof place) => void = () => {};
-    jest
-      .mocked(positionIfAllowed)
-      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    jest.mocked(phonePosition).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     const onChange = jest.fn();
     const stop = liveSource.watch(['cards'], onChange);
+    expect(await Promise.all([liveSource.home(), liveSource.home()])).toMatchObject([
+      { nearby: null },
+      { nearby: null },
+    ]);
     expect(await liveSource.home()).toMatchObject({ nearby: null });
     answer(place);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(await liveSource.home()).toMatchObject({ nearby: { cafe: { id: CAFE } } });
+    expect(phonePosition).toHaveBeenCalledTimes(1);
+    expect(positionIfAllowed).not.toHaveBeenCalled();
     stop();
   });
 });

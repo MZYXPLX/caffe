@@ -1,7 +1,7 @@
 // C2: Explore, the ranked lists, search and the café page on real data, against a stand-in for
 // the server. The jest.mock calls below run before these imports.
 import { hoursNow, weekOf, type ExploreRow } from '../src/data/live/explore';
-import { liveSource } from '../src/data/live/source';
+import { forgetPositionForTests, liveSource } from '../src/data/live/source';
 import { positionIfAllowed, turnOnLocation } from '../src/data/location';
 import { hoursLine, mainAction } from '../src/lib/cafe';
 import { cafeAdditions } from '../src/lib/map/additions';
@@ -108,6 +108,7 @@ beforeEach(() => {
   answer('cafe_reviews', null);
   mockRpc.mockReset().mockImplementation(async (name: string) => answers[name]);
   jest.mocked(positionIfAllowed).mockReset().mockResolvedValue(null);
+  forgetPositionForTests();
 });
 afterEach(() => jest.useRealTimers());
 
