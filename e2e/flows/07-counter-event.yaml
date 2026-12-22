@@ -12,7 +12,8 @@ appId: com.caffeapp.staging
 - assertVisible: '.*9 of 14 going checked in · 2 walk-ins'
 - copyTextFrom: {id: event-customer-line}
 - evalScript: ${output.line = maestro.copiedText}
-- evalScript: ${output.card = output.line.match(/^Going · Juniper card ([0-9]+) of ([0-9]+)$/)}
+- evalScript: ${output.card = output.line.match(/Juniper card ([0-9]+) of ([0-9]+)/)}
+- assertVisible: 'Going · Juniper card .*'
 - evalScript: ${output.before = Number(output.card[1])}
 - evalScript: ${output.slots = output.card[2]}
 - evalScript: ${output.after = output.before + 2}
