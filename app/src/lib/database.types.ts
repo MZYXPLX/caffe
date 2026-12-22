@@ -1500,9 +1500,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      close_ended_seasons: { Args: never; Returns: number }
       cafe_page: { Args: { p_cafe_id: string }; Returns: Json }
-      challenge_detail: { Args: { p_challenge_id: string }; Returns: Json }
       cafe_reviews: {
         Args: {
           p_cafe_id: string
@@ -1512,6 +1510,8 @@ export type Database = {
         }
         Returns: Json
       }
+      challenge_detail: { Args: { p_challenge_id: string }; Returns: Json }
+      close_ended_seasons: { Args: never; Returns: number }
       community_shown_members: {
         Args: { p_community_id: string }
         Returns: {
@@ -1603,11 +1603,11 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
+      is_test_database: { Args: never; Returns: boolean }
       mark_season_result_seen: {
         Args: { p_city: string; p_season: string }
         Returns: boolean
       }
-      is_test_database: { Args: never; Returns: boolean }
       member_count: {
         Args: { "": Database["public"]["Tables"]["communities"]["Row"] }
         Returns: {
@@ -1693,20 +1693,20 @@ export type Database = {
       revoke_device: { Args: { p_device_id: string }; Returns: undefined }
       rsvp_cancel: { Args: { p_event_id: string }; Returns: Json }
       rsvp_going: { Args: { p_event_id: string }; Returns: Json }
+      search_cafes: {
+        Args: { p_city?: string; p_query: string }
+        Returns: Json
+      }
       season_board: {
         Args: { p_city: string; p_season?: string }
         Returns: Json
       }
       season_result_to_open: { Args: { p_city: string }; Returns: string }
-      set_hidden_from_boards: { Args: { p_hidden: boolean }; Returns: boolean }
-      search_cafes: {
-        Args: { p_city?: string; p_query: string }
-        Returns: Json
-      }
       set_challenge_active: {
         Args: { p_active: boolean; p_challenge_id: string }
         Returns: undefined
       }
+      set_hidden_from_boards: { Args: { p_hidden: boolean }; Returns: boolean }
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
