@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026: what organisers write, and the community board (C6, server)
+
+- Done: migration `20261223140000_community_news_board.sql` and test 28. Organisers edit their page (what it is, About, WhatsApp link), post one announcement a day and delete it; everyone signed in reads them on the community's page. The community board by city and month is counted from `event_attendance` while a month runs and frozen when the season closes. Two sample functions, `private.sample_announcements` and `private.sample_community_board`, to call after a load.
+- Left: the app half (`announce`, `deleteAnnouncement`, `editPage`, `board` and `announcements` in the live source), photos on the page (nowhere to upload them yet), following, and the push when an announcement goes out.
+- Stopped at: branch `c6-communities-server`, stacked on pull request 168. The hosted test database has not been touched.
+
 ## 22 Dec 2026, helper (C7: Manage café on real data, app half)
 
 - Done: `app/src/data/live/owner.ts`: on real data an owner opens Manage café from Profile (one row for each live café they own, 7.4), and sees the week or the first week, reviews, punch card and staff names; icon and colour saves with its 30 days. Home asks nothing more; Profile asks one thing more.
