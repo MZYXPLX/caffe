@@ -108,7 +108,7 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 - [ ] C4 Leaderboard and seasons (`c4-leaderboard-live`, Opus, 1 day). People board, past seasons and the season result merged 22 Dec 2026 (server #115, app #156); the community board has no server side yet.
 - [x] C5 Challenges, server and screens (`c5-challenges`, Opus, 1.5 days). Merged 22 Dec 2026 (server #120, app #147); not yet seen on a phone.
 - [ ] C6 The rest of communities: the organiser area, announcements, the waitlist, approvals and the community board (`c6-communities-rest`, Opus, 2.5 days, after Part B).
-- [ ] C7 The café owner area from the server (`c7-owner-live`, Opus, 1 day).
+- [x] C7 The café owner area from the server (`c7-owner-live`, Opus, 1 day). Merged 23 Dec 2026 (server #163, app #168); not yet seen on a phone.
 - [ ] C8 Profile and notifications, screens and server (`c8-profile-notifications`, Opus, 2 days; the screens are not built yet, N6b).
   *Exit: on the test build with real data chosen, every tab is back and every screen the app has reads from the server, with nothing from the simulated world.*
 
