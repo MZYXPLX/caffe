@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C1c: a sample history for a test account)
+
+- Done: migration `20261222250000_sample_adopt.sql` (`private.sample_adopt` and `private.sample_unadopt`: visits, cards, a reward, XP, two communities and two events for an account that already exists), pgTAP test 22 and the README part.
+- Left: nothing has run on the hosted test database. The PM runs the call for each test account on the owner's word. The choices for the PM are in the pull request.
+- Stopped at: branch `c1c-sample-adopt`, pull request open.
 ## 22 Dec 2026, helper (C1b: the Sample data mark)
 
 - Done: `is_test_database()` (migration `20261222240000_test_database_flag.sql`, pgTAP test 21) and a "Sample data" band at the top of every screen while the app reads the test database (D105): `lib/sampleData.ts` for when, `components/SampleDataFrame.tsx` for the band, mounted once in the root layout.
