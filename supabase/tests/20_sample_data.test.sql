@@ -89,7 +89,11 @@ create function pg_temp.earned(p_user uuid) returns jsonb language sql as $$
     'card', (select jsonb_agg(punches) from public.cards where user_id = p_user),
     'season', (select jsonb_agg(jsonb_build_array(season_id, xp)) from public.season_totals where user_id = p_user),
     'rewards', (select jsonb_agg(jsonb_build_array(reward_text, expires_at - created_at)) from public.rewards where user_id = p_user),
-    'flags', (select jsonb_agg(jsonb_build_array(kind, detail)) from public.flags where user_id = p_user))
+    'flags', (select jsonb_agg(jsonb_build_array(kind, detail)) from public.flags where user_id = p_user),
+    -- Without 'early', which depends on the time of day.
+    'challenges', (select jsonb_agg(jsonb_build_array(p.challenge_id, p.done, p.xp_paid) order by p.challenge_id)
+                     from public.challenge_progress p join public.challenges h on h.id = p.challenge_id
+                    where p.user_id = p_user and h.kind <> 'early'))
 $$;
 select is(pg_temp.earned('93000000-0000-4000-8000-000000000002'), pg_temp.earned('93000000-0000-4000-8000-000000000001'),
   'a sample visit earns exactly what the counter gives');
@@ -113,6 +117,8 @@ insert into private.test_database default values;
 select throws_ok($$ select private.sample_load('{}', '[]') $$, '22023', null, 'load refuses what is not a list');
 select throws_ok($$ select private.sample_load('[]', '[]') $$, '22023', null, 'load refuses an empty list of cafés');
 
+-- The scores are a cache with the time they were worked out; now it is the same before and after.
+select private.refresh_cafe_scores();
 create temp table before as select * from pg_temp.snap();
 
 -- Load -------------------------------------------------------------------------
@@ -127,8 +133,8 @@ select ok((made ->> 'event')::integer between 4 and 9, 'one or two events to com
 select ok((made ->> 'visits')::integer between 700 and 1300, 'about a thousand visits') from made;
 select is(made -> 'kept_from_before', '{}', 'nothing was there before') from made;
 
-select is_empty('select * from before except select * from pg_temp.snap()',
-  'every row from before is still there and unchanged: the seed, the test numbers and their history');
+select is_empty($$ select * from before where tbl <> 'public.cafe_scores' except select * from pg_temp.snap() $$,
+  'every row from before is still there and unchanged: the seed, the test numbers and their history (scores depend on every review in the city)');
 
 create temp view my_visits as
   select v.*, c.brand_id, c.city, b.card_slots, (v.created_at at time zone 'Asia/Karachi')::date as day
@@ -150,6 +156,8 @@ select is_empty($$
     or (select count(*) from public.cafe_staff s join private.staff_pins p on p.cafe_staff_id = s.id
          where s.cafe_id = c.id and s.role = 'barista') not between 2 and 3)
 $$, 'each café has one owner and two or three baristas with a PIN');
+select is_empty($$ select s.id from pg_temp.sample('staff') s(id) left join private.staff_pins p on p.cafe_staff_id = s.id
+  where p.pin_hash is distinct from extensions.crypt('0000', p.pin_hash) $$, 'and the PIN is 0000');
 select is_empty($$ select phone from public.users where id in (select pg_temp.sample('user')) and phone !~ '^\+92399[0-9]{7}$' $$,
   'every number is in the unused 399 range');
 select is((select count(distinct display_name) from public.users where id in (select pg_temp.sample('user'))), 155::bigint, 'every person has a different name');

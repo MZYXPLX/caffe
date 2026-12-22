@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (sample world: reviews, finished season, challenges, PINs)
+
+- Done: migration `20261222270000` with `private.sample_pins`, `sample_season`, `sample_challenges` and `sample_reviews`. `sample_load` runs them last; each also works on a world that is already loaded and keeps a test account's history. `sample_visit` now moves challenges as a real visit does. `sample_unload` and `sample_unadopt` take all of it away. Test 24 is new; tests 20, 22 and 23 changed where a fact changed (scores and last season's places now move with the sample world, challenge XP). Read "Reviews, seasons and challenges" in `supabase/README.md`.
+- Left: run the four calls on `caffe-dev` after the merge. Announcements are not in the loader yet.
+- Stopped at: pull request open, not merged.
+
 ## 22 Dec 2026, helper (B2: pull request 126 brought up to date with main)
 
 - Done: merged `main` (Sample data band, A3, B3, stricter `e2e/run.mjs`). The one conflict was the flow count in `e2e/README.md` (now nine). No conflict in app code. `tsc`, lint and `staff-attendance.test.tsx` pass.
