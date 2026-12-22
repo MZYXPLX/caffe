@@ -5,11 +5,11 @@ import { useState } from 'react';
 import { AnnouncementPostedView } from '../../../components/organiser/AnnounceViews';
 import { refusalText } from '../../../components/organiser/copy';
 import { useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useWholeCommunities } from '../../../data';
+import { communitiesData, useCommunityPushes } from '../../../data';
 
 export default function AnnouncementPostedScreen() {
   const { params, back } = useOrganiserRoute<{ id?: string; counts?: string }>();
-  const whole = useWholeCommunities();
+  const pushes = useCommunityPushes();
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +18,7 @@ export default function AnnouncementPostedScreen() {
       deleting={deleting}
       deleted={deleted}
       error={error}
-      pushes={whole}
+      pushes={pushes}
       counts={params.counts !== '0'}
       onClose={() => back('page')}
       onSeePage={() => back('page')}

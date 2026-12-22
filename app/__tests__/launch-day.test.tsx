@@ -174,6 +174,19 @@ const CUSTOMER: [name: string, Screen: Screen, params: Record<string, string>, t
   ['the wallet', WalletScreen, {}, 'wallet'],
 ];
 
+/** The screens whose top bar has the bell. */
+const BELL = new Set([
+  'Home',
+  'the map',
+  'the list',
+  'the city list',
+  'the people board',
+  'the communities board',
+  'the challenges',
+  'past seasons',
+  'communities',
+]);
+
 describe.each(WORLDS)('%s', (_name, options, located) => {
   beforeEach(async () => {
     await startLaunchDay(options);
@@ -181,7 +194,7 @@ describe.each(WORLDS)('%s', (_name, options, located) => {
   });
 
   it.each(CUSTOMER)('%s says nothing odd, at 360 wide and 200% text too', async (...row) => {
-    const [, Screen, params, testID] = row;
+    const [name, Screen, params, testID] = row;
     for (const window of [NORMAL, TIGHT]) {
       mockWindow = window;
       await show(Screen, params);
@@ -193,8 +206,11 @@ describe.each(WORLDS)('%s', (_name, options, located) => {
       expect(said.filter((line) => /#\d+ in|Top cafés|Best ranked|Top rated/.test(line))).toEqual(
         [],
       );
-      // No bell anywhere in the first version, and the ticket in the tabs' bars.
-      expect(screen.queryByRole('button', { name: /^Notifications/ })).toBeNull();
+      // The bell (D111) in the tabs' bars, and nowhere a word about a push.
+      expect(screen.queryAllByRole('button', { name: /^Notifications/ })).toHaveLength(
+        BELL.has(name) ? 1 : 0,
+      );
+      expect(said.filter((line) => /\bpush|alerts?\b/i.test(line))).toEqual([]);
       await screen.unmount();
     }
   });

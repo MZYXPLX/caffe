@@ -430,10 +430,11 @@ describe('profile', () => {
       expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
-      // No notifications, Help, photo or Your data (delete, export) there yet.
+      // Delete account is there (D111). No push switches, Help, photo, export or neighbourhood.
+      expect(screen.getByTestId('profile-delete')).toBeOnTheScreen();
       expect(screen.queryByText('Notifications')).toBeNull();
       expect(screen.queryByText('Change photo')).toBeNull();
-      for (const id of ['profile-help', 'profile-export', 'profile-delete', 'profile-area']) {
+      for (const id of ['profile-help', 'profile-export', 'profile-terms', 'profile-area']) {
         expect(screen.queryByTestId(id)).toBeNull();
       }
     } finally {

@@ -13,6 +13,7 @@ import {
 import { communitiesData } from '../../data/useCommunities';
 import { counterCopy, type Shift } from '../../lib/counter';
 import type { CounterSource } from '../../lib/counterSource';
+import { PUSHES_WORK } from '../../lib/firstVersion';
 import { haptics } from '../../lib/haptics';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { pkMobileError } from '../../lib/phone';
@@ -177,9 +178,9 @@ export function ShiftFlow({
     if (moved(at)) return undefined;
     if (result.ok && !result.already) {
       haptics.success();
-      const { whole } = communitiesData();
+      const pushes = communitiesData().whole && PUSHES_WORK;
       toScanner({
-        text: answeredNotice(given.accept, request.community.name, whole),
+        text: answeredNotice(given.accept, request.community.name, pushes),
         tone: 'text',
       });
       return undefined;

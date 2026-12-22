@@ -13,8 +13,16 @@ import { getAppEnv } from './appEnv';
 export const ASK_LOCATION_ON_HOME = true;
 
 /**
+ * Whether pushes reach a phone (D111). False, in every build: the push switches on Profile and the
+ * alerts of a community are left out, with every sentence that promises a push, and the question about
+ * notifications (18.3) never opens, so the phone is never asked. The list in the app (7.8) fills all
+ * the same. True brings all of it back as it was built. Typed as a boolean, so both ways are checked.
+ */
+export const PUSHES_WORK: boolean = false;
+
+/**
  * The root screens the first version opens. Any other route goes to Home instead: hangouts, the
- * person page, notifications, invite links, reports of a community and Help. The owner's and the
+ * person page, invite links, reports of a community and Help. The owner's and the
  * organiser's screens refuse anyone without the role themselves.
  */
 const ROOT_SCREENS = [
@@ -22,6 +30,11 @@ const ROOT_SCREENS = [
   'check-in',
   'redeem',
   'profile',
+  'profile/delete/index',
+  'profile/delete/code',
+  'profile/delete/done',
+  'notifications',
+  ...(PUSHES_WORK ? ['ask-notifications'] : []),
   'counter',
   'counter-setup',
   'sign-in/index',

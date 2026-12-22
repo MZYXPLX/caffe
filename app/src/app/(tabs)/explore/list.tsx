@@ -33,7 +33,6 @@ import { ViewSwitch } from '../../../components/explore/ViewSwitch';
 import { Body, FilterChip, Icon, Text } from '../../../components/ui';
 import { useCafeSearch, useRankedCafes, type ListScope, type MapCafe } from '../../../data';
 import { WalletTicket } from '../../../components/WalletTicket';
-import { useFirstVersion } from '../../../lib/firstVersion';
 import { haptics } from '../../../lib/haptics';
 import { NO_FILTERS, type Filters } from '../../../lib/map/cafes';
 import { previewOpenNow } from '../../../lib/preview';
@@ -85,7 +84,6 @@ export default function CafeListScreen() {
 
 function CafeList({ params }: { params: Params }) {
   const router = useRouter();
-  const firstVersion = useFirstVersion();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const gutter = screenGutter(window.width);
@@ -285,10 +283,7 @@ function CafeList({ params }: { params: Params }) {
   const fixedTop =
     window.fontScale <= FIXED_TOP_MAX_FONT_SCALE && window.height >= FIXED_TOP_MIN_HEIGHT;
   const bar = (
-    <TopBar
-      gutter={gutter}
-      onNotifications={firstVersion ? undefined : () => router.navigate('/notifications' as Href)}
-    />
+    <TopBar gutter={gutter} onNotifications={() => router.navigate('/notifications' as Href)} />
   );
 
   return (

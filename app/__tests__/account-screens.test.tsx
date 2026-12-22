@@ -25,6 +25,11 @@ import { openBoard } from '../testing/world';
 let mockEnv = 'dev';
 let mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 };
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => mockEnv }));
+// The words and switches about pushes as they are built, for the day pushes work (D111).
+jest.mock('../src/lib/firstVersion', () => ({
+  ...jest.requireActual('../src/lib/firstVersion'),
+  PUSHES_WORK: true,
+}));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,

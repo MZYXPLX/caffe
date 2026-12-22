@@ -30,18 +30,10 @@ appId: com.caffeapp.staging
 - scrollUntilVisible:
     element: 'Going'
 - tapOn: 'Going'
-# The notifications question (18.3) comes here, once.
-- extendedWaitUntil:
-    visible: {id: ask-notifications}
-    timeout: 15000
-# On this small phone Not now is below the fold.
-- scrollUntilVisible:
-    element: {id: ask-not-now}
-- tapOn: {id: ask-not-now}
-- extendedWaitUntil:
-    notVisible: {id: ask-notifications}
-    timeout: 15000
+# The notifications question (18.3) would come here. It stays away while pushes do not work (D111,
+# PUSHES_WORK in app/src/lib/firstVersion.ts); the day they do, this answers it with ask-not-now.
 - runFlow: common/community-is-going.yaml
+- assertNotVisible: {id: ask-notifications}
 - runFlow: common/community-cancel.yaml
 - runFlow: common/community-leave.yaml
 # The first version: Communities is the third of four tabs, and the same path works.

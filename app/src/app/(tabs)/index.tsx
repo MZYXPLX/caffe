@@ -70,7 +70,7 @@ export default function HomeScreen() {
             customer={data?.customer ?? null}
             now={now}
             onProfile={open('/profile')}
-            onNotifications={firstVersion ? undefined : open('/notifications')}
+            onNotifications={open('/notifications')}
             onWallet={firstVersion ? open(HOME_PATHS.wallet) : undefined}
             rewardReady={ready}
           />

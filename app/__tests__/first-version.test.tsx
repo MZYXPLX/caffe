@@ -15,7 +15,8 @@ import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
 import Card from '../src/app/(tabs)/wallet/[cafe]';
 import { gateRootScreen } from '../src/components/FirstVersionGate';
-import { dataSource } from '../src/data';
+import { noticeHref } from '../src/components/account/notices';
+import { dataSource, type NoticeTarget } from '../src/data';
 import { setLocation } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
 import {
@@ -94,6 +95,7 @@ const OPEN = [
   'counter-setup',
   'gallery',
   'leaderboard/result/[id]',
+  'notifications',
   // The organiser's area: every screen of it, each of which refuses anyone without the role.
   ...ROUTES.filter((route) => route.startsWith('organiser/')),
   'owner/[cafeId]/index',
@@ -104,6 +106,9 @@ const OPEN = [
   'owner/[cafeId]/reviews/index',
   'preview',
   'profile',
+  'profile/delete/code',
+  'profile/delete/done',
+  'profile/delete/index',
   'redeem',
   'report-review/[id]',
   'sign-in/code',
@@ -114,6 +119,22 @@ const OPEN = [
   'write-review/[id]',
 ];
 const HIDDEN = ROUTES.filter((route) => !OPEN.includes(route));
+
+/** One of every kind of screen a notification leads to (7.8). */
+const NOTICES: Record<NoticeTarget['screen'], NoticeTarget> = {
+  card: { screen: 'card', cafeId: 'x1' },
+  reward: { screen: 'reward', cafeId: 'x1' },
+  reviews: { screen: 'reviews', cafeId: 'x1' },
+  leaderboard: { screen: 'leaderboard' },
+  challenges: { screen: 'challenges' },
+  season: { screen: 'season', seasonId: 'x1' },
+  event: { screen: 'event', eventId: 'x1' },
+  community: { screen: 'community', communityId: 'x1' },
+  organiser: { screen: 'organiser', communityId: 'x1' },
+  joinRequests: { screen: 'joinRequests', communityId: 'x1', eventId: 'x1' },
+  ownerRequest: { screen: 'ownerRequest', cafeId: 'x1', eventId: 'x1' },
+  ownerReviews: { screen: 'ownerReviews', cafeId: 'x1' },
+};
 
 beforeEach(() => {
   env.mockReturnValue('dev');
@@ -143,7 +164,13 @@ describe('routes', () => {
   it('knows the screens it opens', () => {
     expect(OPEN.filter((route) => !ROUTES.includes(route))).toEqual([]);
     expect(HIDDEN).toEqual(
-      expect.arrayContaining(['notifications', 'not-built', 'c/[code]', 'sign-in/invite']),
+      expect.arrayContaining([
+        'ask-notifications',
+        'profile/help',
+        'not-built',
+        'c/[code]',
+        'sign-in/invite',
+      ]),
     );
   });
 
@@ -161,9 +188,15 @@ describe('routes', () => {
 
   it('opens them as before with the switch off', async () => {
     setFirstVersion(false);
-    const view = await renderRouter(stubApp, { initialUrl: '/notifications' });
-    expect(view.getPathname()).toBe('/notifications');
-    expect(screen.getByText('Screen notifications')).toBeOnTheScreen();
+    const view = await renderRouter(stubApp, { initialUrl: '/profile/help' });
+    expect(view.getPathname()).toBe('/profile/help');
+    expect(screen.getByText('Screen profile/help')).toBeOnTheScreen();
+  });
+
+  it.each(Object.values(NOTICES))('opens what a notification is about: $screen', async (target) => {
+    const href = noticeHref(target);
+    const view = await renderRouter(stubApp, { initialUrl: href });
+    expect(view.getPathname()).toBe(href.split('?')[0]);
   });
 });
 
@@ -188,14 +221,14 @@ describe('tabs', () => {
 });
 
 describe('Home', () => {
-  it('shows its challenge, event and season, with the ticket and its dot and no bell', async () => {
+  it('shows its challenge, event and season, with the ticket, its dot and the bell', async () => {
     await openBoard('7.1 Home, a returning customer');
     const view = await renderRouter(realApp, { initialUrl: '/' });
     const ticket = await screen.findByRole('button', { name: 'Wallet, reward ready' });
     expect(screen.getByTestId('ticket-dot')).toBeOnTheScreen();
     expect(screen.getByTestId('check-in')).toBeOnTheScreen();
     expect(screen.getAllByTestId('home-card').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: /Notifications/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Notifications/ })).toBeOnTheScreen();
     expect(screen.getByTestId('home-season')).toBeOnTheScreen();
     expect(screen.getByTestId('home-challenge')).toBeOnTheScreen();
     await fireEvent.press(ticket);
@@ -210,7 +243,7 @@ describe('Home', () => {
   it('opens the wallet from another tab, and Back goes there again', async () => {
     await openBoard('7.1 Home, a returning customer');
     const view = await renderRouter(realApp, { initialUrl: '/leaderboard' });
-    expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeOnTheScreen();
     await fireEvent.press(await screen.findByTestId('top-ticket'));
     expect(view.getPathname()).toBe('/wallet');
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));

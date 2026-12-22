@@ -1,6 +1,6 @@
 // Profile and settings (7.3), and the café owner's variant (7.4). A switch changes at once; the
-// name has its own Save. The first version (D110) keeps the name, the number, the two privacy switches,
-// Your café and Sign out. The row to your own page (7.22) comes with the person pages.
+// name has its own Save. The first version (D110, D111) keeps the name, the number, the two privacy
+// switches, Your café, Delete account and Sign out. The row to your own page (7.22) comes with the person pages.
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
@@ -44,7 +44,7 @@ import {
 import { useAuth } from '../lib/auth';
 import type { OwnedCafe } from '../lib/counter';
 import { useCounterSource } from '../lib/counterSource';
-import { useFirstVersion } from '../lib/firstVersion';
+import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { formatE164 } from '../lib/phone';
 import {
   cleanDisplayName,
@@ -104,11 +104,11 @@ function ProfileEditor({
   save: (patch: ProfilePatch) => Promise<boolean>;
 }) {
   const { phone } = useAuth();
-  // The first version leaves out the photo, notifications, Help and the account pages.
+  // The first version leaves out the photo, the neighbourhood, Help, Export and the Terms row.
   const firstVersion = useFirstVersion();
   // One read for the photo, the neighbourhood and the notification switches.
-  const account = useAccountSettings(!firstVersion);
-  const settings = account.loaded.status === 'ready' ? account.loaded.data : null;
+  const account = useAccountSettings(!firstVersion || PUSHES_WORK);
+  const settings = !firstVersion && account.loaded.status === 'ready' ? account.loaded.data : null;
   const [draftName, setDraftName] = useState(profile.display_name ?? '');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
@@ -170,12 +170,9 @@ function ProfileEditor({
       </View>
       <YourCafeCard />
       <Privacy profile={profile} save={save} />
-      {firstVersion ? null : (
-        <>
-          <Notifications {...account} />
-          <HelpAndData />
-        </>
-      )}
+      {/* The push switches, once there are pushes to switch (D111). */}
+      {PUSHES_WORK ? <Notifications {...account} /> : null}
+      <HelpAndData />
       <SignOut />
     </View>
   );
@@ -417,6 +414,7 @@ function NoticeSwitches({ settings }: { settings: AccountSettings }) {
 
 function HelpAndData() {
   const router = useRouter();
+  const firstVersion = useFirstVersion();
   const [note, setNote] = useState<string | null>(null);
 
   async function exportData() {
@@ -431,37 +429,43 @@ function HelpAndData() {
   }
   return (
     <>
-      <Group title="Help">
-        <LinkRow
-          icon={MessageCircle}
-          label="Answers, and how to reach us"
-          onPress={() => router.push('/profile/help' as Href)}
-          testID="profile-help"
-        />
-      </Group>
+      {firstVersion ? null : (
+        <Group title="Help">
+          <LinkRow
+            icon={MessageCircle}
+            label="Answers, and how to reach us"
+            onPress={() => router.push('/profile/help' as Href)}
+            testID="profile-help"
+          />
+        </Group>
+      )}
       <View style={styles.field}>
         <Group
           title="Your data"
           note="Deleting removes your punch cards, rewards and XP at every café. It cannot be undone."
         >
-          <LinkRow
-            icon={Download}
-            label="Export my data"
-            opens={false}
-            onPress={() => void exportData()}
-            divider
-            testID="profile-export"
-          />
-          <LinkRow
-            icon={FileText}
-            label="Terms and privacy policy"
-            opens={false}
-            onPress={() =>
-              setNote('Placeholder: the Terms and the Privacy policy are not written yet.')
-            }
-            divider
-            testID="profile-terms"
-          />
+          {firstVersion ? null : (
+            <>
+              <LinkRow
+                icon={Download}
+                label="Export my data"
+                opens={false}
+                onPress={() => void exportData()}
+                divider
+                testID="profile-export"
+              />
+              <LinkRow
+                icon={FileText}
+                label="Terms and privacy policy"
+                opens={false}
+                onPress={() =>
+                  setNote('Placeholder: the Terms and the Privacy policy are not written yet.')
+                }
+                divider
+                testID="profile-terms"
+              />
+            </>
+          )}
           <LinkRow
             icon={Trash2}
             label="Delete my data and account"

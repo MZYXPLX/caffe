@@ -40,14 +40,17 @@ export function CommunityPageView({
   page,
   busy = false,
   whole = true,
+  pushes = whole,
   eventTools = whole,
   error = null,
   ...act
 }: {
   page: CommunityPage;
   busy?: boolean;
-  /** False leaves out Follow, alerts, Report and any words about a push. */
+  /** False leaves out Follow and Report. */
   whole?: boolean;
+  /** False leaves out the event alerts and any words about hearing of an event. */
+  pushes?: boolean;
   /** Whether an organiser has their tools here. */
   eventTools?: boolean;
   /** Why the last Join was refused. */
@@ -103,7 +106,7 @@ export function CommunityPageView({
 
         <Body>{community.about}</Body>
 
-        <Actions page={page} busy={busy} whole={whole} {...act} />
+        <Actions page={page} busy={busy} whole={whole} pushes={pushes} {...act} />
         {error ? <ErrorLine text={error} testID="community-error" /> : null}
 
         {eventTools && me.organiser ? (
@@ -152,7 +155,7 @@ export function CommunityPageView({
           ) : (
             <View style={styles.card} testID="no-event">
               <Body small color="textMuted">
-                {!whole
+                {!pushes
                   ? 'No event planned yet.'
                   : me.kind === 'member'
                     ? 'No event planned yet. You will hear first.'
@@ -269,11 +272,17 @@ function Actions({
   page,
   busy,
   whole,
+  pushes,
   onJoin,
   onFollow,
   onSettings,
   onWhatsApp,
-}: { page: CommunityPage; busy: boolean; whole: boolean } & CommunityPageActions) {
+}: {
+  page: CommunityPage;
+  busy: boolean;
+  whole: boolean;
+  pushes: boolean;
+} & CommunityPageActions) {
   const { me, community } = page;
   const large = useLargeText();
   const pair = large ? styles.stack : styles.pair;
@@ -307,7 +316,7 @@ function Actions({
           />
           {whatsapp}
         </View>
-        {whole ? <AlertsLine on={me.alerts.events} onChange={onSettings} /> : null}
+        {pushes ? <AlertsLine on={me.alerts.events} onChange={onSettings} /> : null}
       </View>
     );
   }
@@ -348,11 +357,11 @@ function Actions({
       </View>
       {whatsapp}
       <Text variant="small" color="textMuted">
-        {whole
+        {pushes
           ? 'Join to count as a member. Follow to hear about events only.'
           : 'Join to count as a member.'}
       </Text>
-      {whole && me.kind === 'follower' ? (
+      {pushes && me.kind === 'follower' ? (
         <AlertsLine on={me.alerts.events} onChange={onSettings} />
       ) : null}
     </View>

@@ -1,6 +1,7 @@
 # Profile and account (7.3 to 7.11), in the whole app: a new name and a switch are kept, a notification
 # opens its screen and is read, Help, Delete account up to the code and back out, the check before
-# signing out. Then a new number signs in and deletes that account for good (7.7).
+# signing out. Then a new number signs in and deletes that account for good (7.7), and once more in the
+# first version (D111).
 appId: com.caffeapp.staging
 ---
 - runFlow: common/start.yaml
@@ -136,84 +137,20 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000
-# A new person, only for deleting. Her own code must be the one on the banner.
-- extendedWaitUntil:
-    notVisible: {id: sim-banner}
-    timeout: 60000
-- tapOn: {id: home-sign-in}
-- extendedWaitUntil:
-    visible: {id: phone-input}
-    timeout: 15000
-- tapOn: {id: phone-input}
-- inputText: '3000000098'
-- hideKeyboard
-- tapOn: {id: send-code}
-- extendedWaitUntil:
-    visible: {id: sim-banner}
-    timeout: 15000
-- copyTextFrom:
-    text: '[0-9]{6} is your verification code.*'
-- evalScript: ${output.code = maestro.copiedText.slice(0, 6)}
-- tapOn: {id: code-input}
-- inputText: ${output.code}
-- extendedWaitUntil:
-    visible: {id: sign-in-name}
-    timeout: 15000
-- tapOn: {id: name-input}
-- inputText: 'Sana'
-- hideKeyboard
-- tapOn: {id: name-continue}
-- extendedWaitUntil:
-    visible: '.*, Sana\.'
-    timeout: 15000
-# The message with the code lies over the top of Home for 20 seconds, Profile included.
-- extendedWaitUntil:
-    notVisible: {id: sim-banner}
-    timeout: 60000
-- tapOn: {id: home-profile}
-- extendedWaitUntil:
-    visible: {id: profile-name}
-    timeout: 15000
-- scrollUntilVisible:
-    element: {id: profile-delete}
-    centerElement: true
-- tapOn: {id: profile-delete}
-- extendedWaitUntil:
-    visible: {id: delete-understood}
-    timeout: 15000
-- assertVisible: 'Your name, photo and mobile number'
-- tapOn: {id: delete-understood}
-- scrollUntilVisible:
-    element: {id: delete-next}
-# The code from signing in is off the banner, so one that shows now is a new one. None comes while the
-# last one still works.
-- extendedWaitUntil:
-    notVisible: {id: sim-banner}
-    timeout: 60000
-- tapOn: {id: delete-next}
-- extendedWaitUntil:
-    visible: {id: delete-account-code}
-    timeout: 15000
+# A throwaway person signs in and deletes that account (7.7), here and in the first version.
 - runFlow:
-    when:
-      visible: '[0-9]{6} is your verification code.*'
-    commands:
-      - copyTextFrom:
-          text: '[0-9]{6} is your verification code.*'
-      - evalScript: ${output.code = maestro.copiedText.slice(0, 6)}
-- tapOn: {id: delete-code}
-- inputText: ${output.code}
-- hideKeyboard
-- scrollUntilVisible:
-    element: {id: delete-confirm}
-- tapOn: {id: delete-confirm}
-- extendedWaitUntil:
-    visible: {id: delete-account-done}
-    timeout: 15000
-- assertVisible: 'Your account is deleted'
-- scrollUntilVisible:
-    element: {id: delete-close}
-- tapOn: {id: delete-close}
+    file: common/delete-throwaway.yaml
+    env: {PHONE: '3000000098'}
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'First version'
+- tapOn: 'First version'
+- back
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000
+- runFlow:
+    file: common/delete-throwaway.yaml
+    env: {PHONE: '3000000097'}

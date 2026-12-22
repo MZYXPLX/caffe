@@ -11,7 +11,7 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useJoinRequests, useWholeCommunities } from '../../../../../data';
+import { communitiesData, useJoinRequests, useCommunityPushes } from '../../../../../data';
 
 export default function ApproveScreen() {
   const { view, loaded, params, back } = useOrganiserRoute<{ eventId: string }>();
@@ -19,7 +19,7 @@ export default function ApproveScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The first version sends no pushes and has no invite links, whatever the source can do.
-  const whole = useWholeCommunities();
+  const pushes = useCommunityPushes();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
   const people = requests.status === 'ready' ? requests.data : null;
 
@@ -40,7 +40,7 @@ export default function ApproveScreen() {
       requests={people}
       busy={busy}
       error={error}
-      pushes={whole}
+      pushes={pushes}
       onBack={() => back()}
       onShare={() =>
         void Share.share({

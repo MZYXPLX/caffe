@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { Check, Clock, Send } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
+import { PUSHES_WORK } from '../../lib/firstVersion';
 import { circle, colors, radii, space, tapTarget, type ColorToken } from '../../theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -157,7 +158,7 @@ export function EventButton({ state, onPress, testID }: EventButtonProps) {
               <>
                 <StatusBox icon={Send}>Request sent</StatusBox>
                 <Note>
-                  {`${state.organisers} will answer before the event. You will get a push either way.`}
+                  {`${state.organisers} will answer before the event.${PUSHES_WORK ? ' You will get a push either way.' : ''}`}
                 </Note>
               </>
             );

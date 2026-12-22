@@ -13,6 +13,7 @@ import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Card, EmptyState, Heading, Icon, Text } from '../../../components/ui';
 import { useAccountLosses, type AccountLosses } from '../../../data';
 import { useAuth } from '../../../lib/auth';
+import { useFirstVersion } from '../../../lib/firstVersion';
 import { colors, space } from '../../../theme';
 
 const some = (n: number, one: string, many: string) =>
@@ -62,6 +63,8 @@ export default function DeleteAccountScreen() {
 function WhatGoes() {
   const router = useRouter();
   const { phone, sendCode, codeSentAt } = useAuth();
+  // Help (7.10) is not open in the first version.
+  const help = !useFirstVersion();
   const { loaded, retry } = useAccountLosses();
   const [understood, setUnderstood] = useState(false);
   const [sending, setSending] = useState(false);
@@ -137,12 +140,14 @@ function WhatGoes() {
               ? `You are the only owner of ${blocked.name}. Message the Commotion team first, so somebody else can look after it.`
               : `You are the only organiser of ${blocked.name}. Message the Commotion team first, so somebody else can run it.`}
           </Body>
-          <Button
-            variant="secondary"
-            label="How to reach us"
-            onPress={() => router.push('/profile/help' as Href)}
-            testID="delete-help"
-          />
+          {help ? (
+            <Button
+              variant="secondary"
+              label="How to reach us"
+              onPress={() => router.push('/profile/help' as Href)}
+              testID="delete-help"
+            />
+          ) : null}
         </View>
       ) : (
         <Pressable

@@ -17,6 +17,11 @@ import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
+// The words and switches about pushes as they are built, for the day pushes work (D111).
+jest.mock('../src/lib/firstVersion', () => ({
+  ...jest.requireActual('../src/lib/firstVersion'),
+  PUSHES_WORK: true,
+}));
 const mockRouter = {
   navigate: jest.fn(),
   push: jest.fn(),

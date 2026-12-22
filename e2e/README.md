@@ -62,7 +62,7 @@ curl -L -o C:/Android/apk/commotion-preview-<first 8 of the id>.apk "<buildUrl>"
 
 ## Adding or changing a flow
 
-A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `counter-shift.yaml` (counter phone, name and PIN) and the four `community-*.yaml` steps of `09-communities.yaml`, which it runs once in the whole app and once in the first version. Each job keeps its own flow current.
+A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
 
 - Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.

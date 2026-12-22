@@ -397,9 +397,9 @@ describe('the writes', () => {
 });
 
 describe('the screens', () => {
-  it('the tab opens a community, with no bell', async () => {
+  it('the tab opens a community, with the bell in its bar', async () => {
     await show(CommunitiesScreen);
-    expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeOnTheScreen();
     expect(screen.queryByText(/map/)).toBeNull();
     await tap('chip-Running');
     expect(screen.queryByTestId(`discover-${ROOM}`)).toBeNull();

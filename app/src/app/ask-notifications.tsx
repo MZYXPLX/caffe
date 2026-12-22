@@ -1,6 +1,7 @@
 // Ask for notifications (18.3): right after the first punch or the first Going, once more after the
-// first full card since, then never. Opened by useAskNotifications, never at launch.
-import { useRouter, type Href } from 'expo-router';
+// first full card since, then never. Opened by useAskNotifications, never at launch. While pushes do
+// not work (D111) nothing opens it, and a link to it goes to Home.
+import { Redirect, useRouter, type Href } from 'expo-router';
 import { Bell, Coffee, Gift, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -8,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { FormScreen } from '../components/FormScreen';
 import { Body, Button, CommunityMark, Heading, Icon, Text } from '../components/ui';
 import { accountData } from '../data';
+import { PUSHES_WORK } from '../lib/firstVersion';
 import { borderWidth, colors, radii, space } from '../theme';
 
 function Example({ mark, title, line }: { mark: ReactNode; title: string; line: string }) {
@@ -27,6 +29,10 @@ function Example({ mark, title, line }: { mark: ReactNode; title: string; line: 
 const pink = (icon: LucideIcon) => <Icon icon={icon} color="pink" />;
 
 export default function AskNotificationsScreen() {
+  return PUSHES_WORK ? <AskNotifications /> : <Redirect href={'/' as Href} />;
+}
+
+function AskNotifications() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 

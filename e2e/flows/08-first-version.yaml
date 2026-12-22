@@ -18,7 +18,7 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
-# Four tabs, and no bell.
+# Four tabs, the ticket and the bell.
 - assertVisible: {id: home-ticket}
 - assertVisible: {id: tab-bar}
 - assertVisible: 'Home'
@@ -27,27 +27,27 @@ appId: com.caffeapp.staging
 - assertVisible: 'Leaderboard'
 - assertNotVisible: 'Wallet'
 - assertNotVisible: 'Hangouts'
-- assertNotVisible: 'Notifications.*'
-# Each tab opens, with the ticket and no bell in its bar.
+- assertVisible: 'Notifications.*'
+# Each tab opens, with the ticket and the bell in its bar.
 - tapOn: 'Explore'
 - extendedWaitUntil:
     visible: {id: map-card}
     timeout: 15000
 - assertVisible: {id: top-ticket}
 - assertVisible: {id: tab-bar}
-- assertNotVisible: 'Notifications.*'
+- assertVisible: 'Notifications'
 - tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
 - assertVisible: {id: top-ticket}
-- assertNotVisible: 'Notifications.*'
+- assertVisible: 'Notifications'
 - tapOn: 'Leaderboard'
 - extendedWaitUntil:
     visible: {id: leaderboard}
     timeout: 15000
 - assertVisible: {id: top-ticket}
-- assertNotVisible: 'Notifications.*'
+- assertVisible: 'Notifications'
 # The ticket opens the wallet, and Back returns to the tab it was on.
 - tapOn: {id: top-ticket}
 - extendedWaitUntil:
@@ -56,6 +56,18 @@ appId: com.caffeapp.staging
 - back
 - extendedWaitUntil:
     visible: {id: leaderboard}
+    timeout: 15000
+# The bell opens the list (D111), and an entry in it opens what it is about.
+- tapOn: 'Notifications'
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- scrollUntilVisible:
+    element: '.*Your reward at Lantern expires soon.*'
+    centerElement: true
+- tapOn: '.*Your reward at Lantern expires soon.*'
+- extendedWaitUntil:
+    visible: {id: reward-ready}
     timeout: 15000
 # Their links open them too.
 - openLink: caffe://explore
@@ -79,20 +91,32 @@ appId: com.caffeapp.staging
     visible: {id: profile}
     timeout: 15000
 - assertNotVisible: 'Manage.*'
-# Profile has her name, the two switches and Sign out, and none of Notifications, Help or Your data.
+# Profile has her name, the two privacy switches, Delete account (D111) and Sign out. No push switches
+# and no Help. Delete account opens; flow 11 goes through it.
 - assertVisible: {id: profile-name}
 - scrollUntilVisible:
     element: {id: toggle-hide-boards}
+- scrollUntilVisible:
+    element: {id: profile-delete}
+    centerElement: true
+- assertNotVisible: {id: toggle-punches}
+- assertNotVisible: {id: phone-settings}
+- assertNotVisible: 'Notifications.*'
+- assertNotVisible: {id: profile-help}
+- tapOn: {id: profile-delete}
+- extendedWaitUntil:
+    visible: {id: delete-account}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: {id: profile}
+    timeout: 15000
 - scrollUntilVisible:
     element: {id: sign-out}
 - assertNotVisible: 'Manage.*'
 - assertNotVisible: 'Notifications.*'
 - assertNotVisible: {id: profile-help}
-- assertNotVisible: {id: profile-delete}
-# A link to a hidden screen lands on Home: notifications, the question about them (18.3) and Help.
-- runFlow:
-    file: common/hidden-link.yaml
-    env: {LINK: caffe://notifications}
+# A link to a hidden screen lands on Home: the question about notifications (18.3) and Help.
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://ask-notifications}

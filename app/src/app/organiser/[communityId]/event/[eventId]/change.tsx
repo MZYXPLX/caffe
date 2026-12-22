@@ -11,7 +11,7 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPage, useWholeCommunities } from '../../../../../data';
+import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../../../data';
 
 export default function ChangeEventScreen() {
   const { view, loaded, now, params, communityId, back } = useOrganiserRoute<{
@@ -23,7 +23,7 @@ export default function ChangeEventScreen() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The first version sends no pushes and has no invite links, whatever the source can do.
-  const whole = useWholeCommunities();
+  const pushes = useCommunityPushes();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
 
   if (!view || !event) {
@@ -51,7 +51,7 @@ export default function ChangeEventScreen() {
       initial={initial}
       sending={sending}
       error={error}
-      pushes={whole}
+      pushes={pushes}
       onClose={() => back()}
       onSave={async (edit, sendsTo) => {
         setSending(true);

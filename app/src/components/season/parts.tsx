@@ -75,8 +75,8 @@ export function SeasonPage({
 }
 
 /**
- * "Leaderboard" and the bell, which opens notifications (7.8). The first version has the wallet's
- * ticket there instead.
+ * "Leaderboard" and the bell, which opens notifications (7.8). The first version has the
+ * wallet's ticket beside it.
  */
 export function SeasonTopBar({ onNotifications }: { onNotifications?: () => void }) {
   return (

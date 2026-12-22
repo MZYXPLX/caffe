@@ -47,7 +47,7 @@ export function WalletList({
   now: Date;
   onOpen: (card: WalletCard) => void;
   onLeaderboard?: () => void;
-  /** Left out in the first version, which has no notifications. */
+  /** The bell. Left out in the first version, where the wallet is a page with Back. */
   onNotifications?: () => void;
   /** No cards yet (board 10.2): to the map, nearest café in focus. */
   onFindCafe?: () => void;

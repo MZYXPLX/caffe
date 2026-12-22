@@ -6,11 +6,9 @@ import { SeasonPage, SeasonTopBar, Waiting } from '../../../components/season/pa
 import { PastSeasonsView, type PastLink } from '../../../components/season/PastSeasonsView';
 import { Body } from '../../../components/ui';
 import { usePastSeasons } from '../../../data';
-import { useFirstVersion } from '../../../lib/firstVersion';
 
 export default function PastSeasonsScreen() {
   const router = useRouter();
-  const firstVersion = useFirstVersion();
   const loaded = usePastSeasons();
   const past = loaded.status === 'ready' ? loaded.data : null;
 
@@ -22,9 +20,7 @@ export default function PastSeasonsScreen() {
 
   return (
     <SeasonPage testID="past-seasons">
-      <SeasonTopBar
-        onNotifications={firstVersion ? undefined : () => router.push('/notifications' as Href)}
-      />
+      <SeasonTopBar onNotifications={() => router.push('/notifications' as Href)} />
       {past ? (
         <PastSeasonsView
           past={past}

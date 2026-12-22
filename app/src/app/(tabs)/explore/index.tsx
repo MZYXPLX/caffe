@@ -20,7 +20,7 @@ import {
   dataNow,
   turnOnLocation,
   useExplore,
-  useWholeCommunities,
+  useCommunityPushes,
   type Explore,
   type MapCafe,
   type MapEvent,
@@ -136,9 +136,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  // The first version has no notifications, and no Follow to be told of an event by.
   const firstVersion = useFirstVersion();
-  const follow = useWholeCommunities();
+  // Following a community tells of its events by a push.
+  const follow = useCommunityPushes();
   const loaded = useExplore();
   const data = loaded.status === 'ready' ? loaded.data : null;
 
@@ -289,7 +289,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         onFilters={changeFilters}
         onList={openList}
         onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
-        onNotifications={firstVersion ? undefined : () => router.navigate('/notifications' as Href)}
+        onNotifications={() => router.navigate('/notifications' as Href)}
       />
       {loaded.status === 'error' ? (
         <View style={{ paddingHorizontal: screenGutter(width) }}>

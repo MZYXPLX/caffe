@@ -1,4 +1,5 @@
 // Boards of pages 6 (Sign in) and 7 (Home, profile and notifications), and 18.3.
+import { PUSHES_WORK } from '../../../lib/firstVersion';
 import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
 import { playAsCustomer, setLocation, simSaveProfile, simSendCode, simSignOut } from '../actions';
 import { changePerson } from '../rules/person';
@@ -132,7 +133,10 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
     title: 'Profile and notifications',
     boards: [
       board('7.3 Profile and settings', none, () => profile()),
-      board('7.3 Profile, notifications off on the phone', phoneOff, () => profile()),
+      // The push switches, and the question about them, once pushes work (D111).
+      ...(PUSHES_WORK
+        ? [board('7.3 Profile, notifications off on the phone', phoneOff, () => profile())]
+        : []),
       board(
         '7.4 Profile, a café owner',
         () => playAsCustomer(HINA.id),
@@ -155,11 +159,15 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       board('7.8 Notifications, nothing yet', nothingSent, () => ({ pathname: '/notifications' })),
       board('7.10 Help', none, () => ({ pathname: '/profile/help' })),
       board('7.11 Sign out, are you sure', none, () => profile({ ask: 'signOut' })),
-      board(
-        '18.3 Ask for notifications',
-        () => playAsCustomer(HIRA.id),
-        () => ({ pathname: '/ask-notifications' }),
-      ),
+      ...(PUSHES_WORK
+        ? [
+            board(
+              '18.3 Ask for notifications',
+              () => playAsCustomer(HIRA.id),
+              () => ({ pathname: '/ask-notifications' }),
+            ),
+          ]
+        : []),
     ],
   },
 ];

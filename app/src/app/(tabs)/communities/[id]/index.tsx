@@ -12,6 +12,7 @@ import {
   communitiesData,
   useCommunityPage,
   useEventLife,
+  useCommunityPushes,
   useWholeCommunities,
   type CommunityResult,
 } from '../../../../data';
@@ -24,6 +25,7 @@ export default function CommunityScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const whole = useWholeCommunities();
+  const pushes = useCommunityPushes();
   const eventTools = useEventLife();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const page = loaded.status === 'ready' ? loaded.data : null;
@@ -76,6 +78,7 @@ export default function CommunityScreen() {
       page={page}
       busy={busy}
       whole={whole}
+      pushes={pushes}
       eventTools={eventTools}
       error={error}
       onBack={back}

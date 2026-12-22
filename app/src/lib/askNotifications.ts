@@ -2,22 +2,21 @@ import { useRouter, type Href } from 'expo-router';
 import { useCallback } from 'react';
 
 import { accountData } from '../data';
-import { useFirstVersion } from './firstVersion';
+import { PUSHES_WORK } from './firstVersion';
 
 /**
  * Opens Ask for notifications (18.3) when it is due. Call it once the moment is over: Done on the
- * punch that landed, or the first Going. The first version (D100) has no notifications to ask for.
+ * punch that landed, or the first Going. Never while pushes do not work (D111).
  */
 export function useAskNotifications(): () => void {
   const router = useRouter();
-  const firstVersion = useFirstVersion();
   return useCallback(() => {
-    if (firstVersion) return;
+    if (!PUSHES_WORK) return;
     void accountData()
       .askDue()
       .catch(() => false)
       .then((due) => {
         if (due) router.push('/ask-notifications' as Href);
       });
-  }, [router, firstVersion]);
+  }, [router]);
 }

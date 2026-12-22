@@ -39,7 +39,7 @@ export type CommunitiesTabViewProps = {
   now: Date;
   onEvent: (id: string) => void;
   onCommunity: (id: string) => void;
-  /** Left out in the first version, which has no notifications. */
+  /** The bell. Left out: no bell. */
   onNotifications?: () => void;
   /** Nobody is signed in and the communities need it: the way to sign in. */
   onSignIn?: () => void;

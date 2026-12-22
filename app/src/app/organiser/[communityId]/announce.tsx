@@ -10,14 +10,14 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useWholeCommunities } from '../../../data';
+import { communitiesData, useCommunityPushes } from '../../../data';
 
 export default function WriteAnnouncementScreen() {
   const { view, loaded, now, params, swap, back } = useOrganiserRoute<{
     eventId?: string;
     draft?: string;
   }>();
-  const whole = useWholeCommunities();
+  const pushes = useCommunityPushes();
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,7 +40,7 @@ export default function WriteAnnouncementScreen() {
       eventId={params.eventId ?? null}
       posting={posting}
       error={error}
-      pushes={whole}
+      pushes={pushes}
       onClose={() => back('page')}
       onPost={async (text, eventId, counts) => {
         setPosting(true);

@@ -5,8 +5,11 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 ## 23 Dec 2026, helper (everything that waits, in one head)
 
 - Done: branch `d-first-version-all` is `d-first-version-joined` (pull request 180, all eleven flows passed on `9ca3ffd`) with the server side of notifications, settings, export and deleting an account (179), the scheduled jobs (182) and the admin's communities page (181).
-- The first version opens nothing new by it: notifications, Help and Delete account stay closed there and open with First version off.
-- Left: the migrations on the test database, in this order, together with the preview update: `20261223140000`, `150000`, `160000`, `170000`, `180000`, `190000`, `200000`, `210000`, then `20261224100000`. The owner's answer on opening notifications and Delete account in the first version.
+- The owner's decision of the day (D111): the bell with its list, and Delete account from Profile, are open in the first version. Help, hangouts, chat and the person page stay closed.
+- Pushes do not work yet. `PUSHES_WORK` in `app/src/lib/firstVersion.ts` is false in every build: no push switches on Profile, no alerts on a community's page and settings, no sentence that promises a push, and 18.3 never opens, so the phone is never asked. The list in the app fills all the same. True brings it all back. `pushes-off.test.tsx` reads every word of those screens, and the tests of the hidden parts run with it on.
+- Not shown on Profile in the first version: photo, home neighbourhood, Export and the Terms row, which is still a placeholder. The only owner of a café or only organiser of a community is told to message the Commotion team, with no button, since Help is closed.
+- Tap-through: flow 08 expects the bell and Delete account; flow 09 no longer meets 18.3; flow 11 deletes a throwaway person in the whole app and in the first version.
+- Left: the migrations on the test database, in this order, together with the preview update: `20261223140000`, `150000`, `160000`, `170000`, `180000`, `190000`, `200000`, `210000`, `220000`, then `20261224100000`.
 - Stopped at: pull request open from this branch, not merged. If it is not wanted, 180 is the smaller tested head.
 
 ## 23 Dec 2026, helper (the first version, joined: 170, 172, 173, 174, 176, 177 and 178 in one head)
