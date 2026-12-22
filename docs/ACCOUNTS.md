@@ -177,7 +177,7 @@ Since 21 Dec 2026 the owner and the brain session do everything outside the app,
 | 12 | Each signed café's details: name, area, location, hours, card slots (6 to 12), reward text, staff names | Typed into the admin, never into the repo | A6 | 29 Dec 2026 |
 | 13 | A WhatsApp number for help. The Help button stays hidden until there is one | Tell the PM | The closed test | 29 Dec 2026 |
 | 14 | Two communities: name, about text, mark, the organisers' numbers; and each one's first event: host café, day, time, capacity | Entered by hand by the team, never into the repo | B5 | 4 Jan 2027 |
-| 15 | The account deletion page, published on the domain, with an email address on the domain. Its text is in `ACCOUNT-DELETION-PAGE.md` | Give its address in the Play listing (Data safety) and tell the PM | A5 | 28 Dec 2026 |
+| 15 | The account deletion page, published on the domain. Its text is in `ACCOUNT-DELETION-PAGE.md` | Give its address in the Play listing (Data safety) and tell the PM | A5 | 28 Dec 2026 |
 
 Nothing is needed from Apple for the first version: it is Android first.
 

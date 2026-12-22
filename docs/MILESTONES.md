@@ -100,7 +100,7 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 
 **Left out of the first version:** hangouts and their chat, and the person page. Explore, café pages, reviews and ranking, the leaderboard, challenges, Manage café and the organiser tools (with the waitlist, approvals and announcements) are in it since 23 Dec 2026 (D110). The SMS fallback is written only if Meta has not approved by 28 Dec 2026 (D101): half a day more.
 
-**Part D, the wider first version (D110; about 5 working days of helper jobs, the PM's estimate of 23 Dec 2026):** the screens and most of the server exist from Part C. Before the first real customer, beside A4 to A6.
+**Part D, the wider first version (D110; about 4.5 working days of helper jobs, the PM's estimate of 23 Dec 2026):** the screens and most of the server exist from Part C. Before the first real customer, beside A4 to A6.
 - [ ] D1 The tabs and screens on, and every one checked with 3 to 5 cafés, no ranks and few people; Manage café and the organiser tools open for the people who have the role (`d1-first-version-tabs`, Opus, 1.5 days).
 - [ ] D2 The daily job that closes ended seasons (`d2-daily-job`, 0.5 day). `public.close_ended_seasons()` exists; nothing calls it yet.
 - [ ] D3 Admin page for review reports, remove and dismiss (`d3-admin-pages`, 0.5 day). `public.team_close_report` exists.
@@ -108,7 +108,6 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 - [ ] D5 The terms step before a first review, kept on the server (`d5-review-terms`, 0.5 day). It needs the real terms page (`ACCOUNTS.md`, section 5, item 10) before real customers.
 - [ ] D6 Scheduled jobs beside the daily one: reminders, lapsing event requests with a notice to the organisers, clearing notifications after 30 days (`d6-scheduled-jobs`, 0.5 day).
 - [ ] D7 Notifications and Delete account open in the first version; push switches and the permission question hidden until pushes work (D111; in the joined branch, 0.5 day).
-- [ ] D8 Admin page to delete an account on a request from the web page, keeping the café's totals (`d8-admin-delete-account`, 0.5 day).
   *Exit: with 3 to 5 cafés and few people, a customer opens every tab, reviews a café after accepting the terms, and the team answers a report and creates a challenge without touching the database.*
 
 **Part C, the full app on the server (D105; about 12 working days of helper jobs, the PM's rough estimate of 22 Dec 2026, to be measured again after C2):** the owner wants the test build to read every screen from the server, with sample data in the test database, "as close to a real app as possible". It runs beside Parts A and B from 22 Dec 2026. Test database and test builds only; production keeps the first-version shape until each part is ready for real customers.
