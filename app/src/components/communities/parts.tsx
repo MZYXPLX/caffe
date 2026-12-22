@@ -16,7 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { Body, Heading, Icon, PressableScale, Text } from '../ui';
+import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
+import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
 
 /** Back or Close on the left, a title, and Share on the right. */
 export function ScreenTop({
@@ -107,12 +108,15 @@ export function PageMessage({
   missing,
   failed,
   onBack,
+  onSignIn,
   testID,
 }: {
   status: 'loading' | 'error' | 'ready';
   missing: string;
   failed: string;
   onBack: () => void;
+  /** Nobody is signed in and the page needs it: a way to sign in, in place of `missing`. */
+  onSignIn?: () => void;
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
@@ -124,6 +128,11 @@ export function PageMessage({
           <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
         ) : status === 'error' ? (
           <ErrorLine text={failed} />
+        ) : onSignIn ? (
+          <View style={styles.signIn}>
+            <Body color="textMuted">Sign in to see this page.</Body>
+            <Button label="Sign in" onPress={onSignIn} />
+          </View>
         ) : (
           <Body color="textMuted">{missing}</Body>
         )}
@@ -173,6 +182,7 @@ export function AskSheet({
 }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const spaceAbove = useSpaceAbove();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.dim}>
@@ -185,7 +195,10 @@ export function AskSheet({
         <View
           style={[
             styles.sheet,
-            { marginBottom: insets.bottom + space[4], maxHeight: height - insets.top - space[8] },
+            {
+              marginBottom: insets.bottom + space[4],
+              maxHeight: height - spaceAbove - insets.top - space[8],
+            },
           ]}
           accessibilityViewIsModal
           testID={testID}
@@ -199,6 +212,7 @@ export function AskSheet({
             {children}
           </ScrollView>
         </View>
+        <SampleDataBandInModal />
       </View>
     </Modal>
   );
@@ -207,6 +221,9 @@ export function AskSheet({
 const PHOTO = 150;
 
 const styles = StyleSheet.create({
+  signIn: {
+    gap: space[4],
+  },
   top: {
     minHeight: tapTarget.regular,
     paddingHorizontal: space[2],

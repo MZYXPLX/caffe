@@ -457,6 +457,27 @@ values ('<community id>', '<cafe id>', 'Title', 'What happens', '2027-01-07 19:0
 
 `tag` is one of Books, Running, Games, Writing, Poetry. `status` is `requested` unless you say `confirmed`.
 
+## Explore and the café page (C2)
+
+Migration `20261222200000_explore.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live. Give `live_at` yourself to add a café that joined earlier.
+
+Three functions, open to signed-out people too, who get no card, no reward and no events:
+
+| Function | Returns |
+|---|---|
+| `explore_cafes(p_city, p_area)` | One row per live café. `p_city` is Lahore unless given; without `p_area`, the whole city. |
+| `search_cafes(p_query, p_city)` | `query`, `city`, `neighbourhoods`, `in_area`, `named`. The cafés inside are rows of `explore_cafes`. |
+| `cafe_page(p_cafe_id)` | `cafe` (its row of `explore_cafes`) and `details` (`description`, `address`, `phone`, `photos`, `reward_text`); null when the café is not live. |
+
+They count over everyone's visits and return numbers, never who. Undone visits do not count.
+
+- **Card:** `punches` is null without a card. A full card empties into a reward, so "reward ready" is `reward_ready`, never `punches` against `slots`.
+- **Busy:** `check_ins_last_hour`; the app decides from 10.
+- **Popular:** `popular_place` is the place in the area by check-ins this calendar month, and `is_popular` applies the rule: top 3, in an area with 10 or more live cafés.
+- **New:** `is_new` for the first 30 days from `live_at`.
+- **Events:** confirmed, not over, starting within 7 Lahore days counting today. `day` 0 is today, also for one that began last night and is still on.
+- **Rating and rank:** `rating`, `rank_in_area` and `rank_in_city` are null and `reviews` is 0 until C3 fills them.
+
 ## Sample data (C1, D105)
 
 `private.sample_load` fills a test database with a lived-in world: cafés and communities from two lists, and invented people with about two months of visits, punches, rewards and XP. **Test databases only, never production.** The lists hold real names, so they and the generated call stay outside this repository, which is public.
@@ -470,6 +491,8 @@ insert into private.test_database default values;
 ```
 
 No migration and no seed runs it. To take the mark off: `delete from private.test_database;`. No app role can call the loader or read its tables; only the database owner can.
+
+`is_test_database()` (migration `20261222240000_test_database_flag.sql`), open to signed-out people too, says whether the row is there and nothing else. The app shows its "Sample data" mark by it.
 
 ### Loading and unloading
 
@@ -490,6 +513,23 @@ select private.sample_unload();
 - **Real accounts:** the seed, the test numbers and real accounts are never changed. If a real account has used something in the sample world (a visit, a membership, an RSVP, a counter phone), unload keeps that café, community or event with what it depends on, says so under `kept`, and the next load takes it up again. While a café is kept and unloaded, its owner shows as a barista without an account.
 - **Record:** `private.sample_rows` lists every brand, café, staff member, community, event, season and account the loader made. Everything else it makes belongs to a sample account and goes with it.
 
+### Giving a test account a history (C1c)
+
+The sample people cannot be signed in to. To see a lived-in wallet, sign in once with a test number, load the sample world, then run:
+
+```
+select private.sample_adopt('+92...', 1);   -- the number, and a seed number
+select private.sample_unadopt('+92...');    -- takes that account's history away again
+```
+
+- **What it writes:** about 15 visits over the last six weeks at six sample cafés of different brands, never one where the person works. The wallet then has a reward ready, a card two punches short, a new card with one punch from today or yesterday, and three in between. The person is a member of two communities, went to a past event of one and is Going to the next event of the other. Every visit goes through `private.sample_visit`, so it earns what a scan earns.
+- **Rank:** the visits are divided over this season and the last so that the person lands near the middle of the city's board. The counts give `rank`, `rank_of` and `rank_in_middle` (30% to 70%). In the first days of a month the middle may be out of reach.
+- **Seed number:** it only picks which cafés, visits, communities and events. Give a second account another number.
+- **The account itself** (name, phone, settings, the date it was made) is not changed, so its visits can be older than the account.
+- **It goes** with `sample_unadopt`, `sample_unload` or a new `sample_load`, so adopt again after loading. What the person did themselves stays; a card that mixed real and sample drinks may start again from 0.
+- **Record:** `private.sample_adoptions` lists the visits, communities and events written for each account.
+- **It refuses** when the sample world is not loaded or its events are too old (load it again), when nobody has signed in with the number, and when the account already has a history.
+
 ### Adding a section (reviews, challenges, announcements)
 
 1. In a new migration, write `private.sample_<name>(p_seed integer)`. Take rows from `private.sample_rows` and every choice from `private.sample_rand(p_seed, '<key>')`, never `random()`; make ids with `private.sample_uuid`.
@@ -497,3 +537,46 @@ select private.sample_unload();
 3. Rows that go with a person's account need nothing for unload. For others, add the kind to the check on `private.sample_rows` and to `private.sample_unload`. If a table's rows are deleted together with a café, community or event and a real person can own one, add it to the `v_used` checks there.
 4. If the visit rules in `private.record_visit_core` change, change `private.sample_visit` the same way. Test 20 compares the two and fails when they differ.
 5. Revoke execute from `public, anon, authenticated`, and add the rules as queries in `tests/20_sample_data.test.sql`.
+
+## Reviews and ranking (C3)
+
+Migration `20261222210000_reviews_ranking.sql`. Every write goes through a function; no client writes these tables.
+
+| Table | Who reads it directly | What it holds |
+|---|---|---|
+| `reviews` | your own, admins | one per person per café, resting on a visit; `removed_at` when the team removed it |
+| `review_replies` | admins | the café's one reply to a review |
+| `review_reports` | admins | the team's queue: `answer_by` is 3 days after `created_at`; `status` is `open`, `dismissed` or `removed` |
+| `hidden_people` | nobody | who hid whom, for themselves only |
+| `cafe_scores` | anyone | the cache: count, score, averages, ranks |
+
+| Function | Who | Returns |
+|---|---|---|
+| `cafe_reviews(cafe_id, sort, limit, offset)` | signed in | `count`, `rating`, `rank`, `parts`, `spread`, `tags`, `access`, `total`, `reviews` (own first); null if the café is not live. `sort` is `recent`, `highest`, `lowest` or `replies` |
+| `review_draft(cafe_id)` | signed in | `access` and `mine`. `access.kind` is `open`, `noVisit`, `staff`, `signedOut` or `removed` |
+| `post_review(cafe_id, stars, coffee, atmosphere, service, tags, text)` | signed in | `id`, `edited`, `visited_at`, `created_at`, `edited_at`. Writes or edits |
+| `delete_my_review(cafe_id)` | signed in | nothing |
+| `review_to_report(review_id)` | signed in | the review a report is about, or null |
+| `report_review(review_id, reason, note)` | signed in | `id`, `status`, `answer_by`. The caller no longer sees the review |
+| `hide_review_author(review_id)` | signed in | nothing |
+| `owner_reviews(cafe_id, filter, limit, offset)` | the café's owner | `count`, `rating`, `rank`, `counts`, `reviews`. `filter` is `no_reply`, `all` or `reported` |
+| `owner_review(review_id)` | the café's owner | one review with `cafe_id` and `cafe_name` |
+| `owner_reply_review(review_id, text)`, `owner_delete_reply(review_id)` | the café's owner | the reply; nothing |
+| `owner_report_review(review_id, reason, note)` | the café's owner | `id`, `status`, `answer_by`. The review stays up |
+| `team_remove_review(review_id)`, `team_close_report(report_id)` | admins | what changed |
+| `ranked_cafes(city, area)` | anyone | `area`, `city`, `cafes`: ranked first, then new; null when no live café is there |
+
+| Error | Meaning |
+|---|---|
+| `42501` | Not signed in, not this café's owner, or not the team |
+| `P0002` | No such live café, review or report |
+| `22023` | A value breaks a limit |
+| `CF021` | No verified visit here in the last 30 days |
+| `CF022` | Works or worked at this café, or works at another of its brand |
+| `CF023` | The team removed this person's review here |
+| `CF024` | Reporting or hiding your own review |
+
+- **Score:** the rule in `CLAUDE.md`, with the city average weighted by age as the app's `lib/ranking` does. It ranks; screens show `rating`, the plain average. Both are null under 5 reviews.
+- **Ties:** more reviews first, then the name.
+- **Keeping it current:** a trigger recomputes the café's whole city inside every change to a review, and when a café opens, pauses or moves. Weights also fall with age, so run `private.refresh_cafe_scores()` once a day. Nothing schedules it yet.
+- **Burst:** 5 or more new reviews of one café within an hour write one `review_burst` row to `flags`.

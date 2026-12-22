@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fadeTo, springTo } from '../../lib/motion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { useSpaceAbove } from '../SampleDataFrame';
 import { Icon, StaffBand, Text } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
 
@@ -89,6 +90,7 @@ export function StaffPage({
   testID,
 }: StaffPageProps) {
   const insets = useSafeAreaInsets();
+  const spaceAbove = useSpaceAbove();
   const { width, height } = useWindowDimensions();
   // 1 is away, 0 is in place. Only the first drawing moves: a later change of the setting cannot
   // send a screen that is already being read away again.
@@ -120,6 +122,7 @@ export function StaffPage({
       <KeyboardAvoidingView
         style={[styles.under, arrive === 'rise' ? styles.camera : null]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={spaceAbove}
       >
         <Animated.View style={[styles.screen, look]}>
           <ScrollView

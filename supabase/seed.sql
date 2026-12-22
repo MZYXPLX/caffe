@@ -11,7 +11,8 @@ insert into public.brands (id, name, card_slots, reward_text, max_drinks_per_sca
   ('a0000000-0000-4000-8000-000000000002', 'Juniper', 6, '6 punches = 1 free drink', 20),
   ('a0000000-0000-4000-8000-000000000003', 'Oakline', 10, '10 punches = 1 free drink and a pastry', 12);
 
-insert into public.cafes (id, brand_id, name, location, area, city, address, hours, status) values
+insert into public.cafes (id, brand_id, name, location, area, city, address, hours, status,
+    building, paint, short_name, description) values
   (
     'c0000000-0000-4000-8000-000000000001',
     'a0000000-0000-4000-8000-000000000001',
@@ -21,7 +22,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{"mon": [["08:00", "23:00"]], "tue": [["08:00", "23:00"]], "wed": [["08:00", "23:00"]],
       "thu": [["08:00", "23:00"]], "fri": [["08:00", "00:00"]], "sat": [["09:00", "00:00"]],
       "sun": [["09:00", "23:00"]]}',
-    'live'
+    'live', 'cottage', 'bottle', 'Grove', 'Slow mornings, single-origin coffee and a quiet upstairs room.'
   ),
   (
     'c0000000-0000-4000-8000-000000000002',
@@ -32,7 +33,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{"mon": [["10:00", "23:00"]], "tue": [["10:00", "23:00"]], "wed": [["10:00", "23:00"]],
       "thu": [["10:00", "23:30"]], "fri": [["10:00", "00:00"]], "sat": [["10:00", "00:00"]],
       "sun": [["12:00", "23:00"]]}',
-    'live'
+    'live', 'gardenCafe', 'olive', null, 'Small and bright, with a long table for groups.'
   ),
   (
     'c0000000-0000-4000-8000-000000000003',
@@ -43,7 +44,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{"mon": [["07:00", "22:00"]], "tue": [["07:00", "22:00"]], "wed": [["07:00", "22:00"]],
       "thu": [["07:00", "22:00"]], "fri": [["07:00", "23:00"]], "sat": [["08:00", "23:00"]],
       "sun": [["08:00", "22:00"]]}',
-    'live'
+    'live', 'cornerShop', 'denim', null, 'Early coffee and fresh pastries.'
   ),
   (
     -- A second Oakline location that is not open yet, to show a draft café and a shared card.
@@ -53,7 +54,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     extensions.st_point(74.3256, 31.4834, 4326)::extensions.geography,
     'Model Town', 'Lahore', 'Example address, Model Town',
     '{}',
-    'draft'
+    'draft', 'roundCafe', 'cream', 'Oakline', null
   );
 
 -- The owner's account. A minimal auth.users row; the sign-up trigger creates public.users.
@@ -143,6 +144,48 @@ select 'd1000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000
 insert into public.event_rsvps (event_id, user_id, status) values
   ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000013', 'going'),
   ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000014', 'going');
+
+-- Reviews (C3), each resting on its own visit. Grove has five, so it is ranked; Juniper has three
+-- and shows "New"; Oakline has none. Juniper gets a barista, so its visits have someone who gave
+-- them; they have no PIN and cannot sign in at the counter.
+insert into public.cafe_staff (id, cafe_id, user_id, display_name, role) values
+  ('f0000000-0000-4000-8000-000000000004', 'c0000000-0000-4000-8000-000000000002',
+   null, 'Kamran Ali', 'barista');
+
+with seeded (n, cafe, person, days, stars, coffee, atmosphere, service, tags, body) as (values
+  (1, 1, 11, 5, 5, 5, 5, 4, array['Good for work', 'Quiet'],
+   'The upstairs room stays quiet until about 9. Come early if you need to work.'),
+  (2, 1, 12, 10, 4, 4, 4, 4, array['Good value'], 'Good pour-over and fair prices.'),
+  (3, 1, 13, 18, 3, 4, 3, 2, array['Busy at night'],
+   'Coffee was good but we waited 20 minutes for two cappuccinos on a Saturday.'),
+  (4, 1, 14, 22, 5, 5, 4, 5, array['Friendly staff'], ''),
+  (5, 1, 15, 27, 4, 4, 5, 4, array['Plug sockets', 'Good for work'], 'A socket at every window seat.'),
+  (6, 2, 11, 3, 4, 4, 4, 5, array['Friendly staff'], 'They remember what you had last time.'),
+  (7, 2, 13, 9, 5, 5, null, null, array[]::text[], ''),
+  (8, 2, 14, 14, 3, 3, 4, 3, array['Quiet'], 'Calm in the afternoon. The menu is short.')
+), visited as (
+  insert into public.visits (id, user_id, cafe_id, staff_id, drinks, code_window, created_at)
+  select ('b1000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+         ('e0000000-0000-4000-8000-0000000000' || person)::uuid,
+         ('c0000000-0000-4000-8000-00000000000' || cafe)::uuid,
+         case cafe when 1 then 'f0000000-0000-4000-8000-000000000002'::uuid
+                   else 'f0000000-0000-4000-8000-000000000004'::uuid end,
+         1, private.code_window(now() - make_interval(days => days)), now() - make_interval(days => days)
+    from seeded
+  returning id, user_id, cafe_id, created_at
+)
+insert into public.reviews (id, cafe_id, user_id, visit_id, visited_at, stars, coffee, atmosphere,
+                            service, tags, body, created_at, edited_at)
+select ('b2000000-0000-4000-8000-' || lpad(s.n::text, 12, '0'))::uuid, v.cafe_id, v.user_id, v.id,
+       v.created_at, s.stars, s.coffee, s.atmosphere, s.service, s.tags, s.body,
+       v.created_at, v.created_at
+  from seeded s
+  join visited v on v.id = ('b1000000-0000-4000-8000-' || lpad(s.n::text, 12, '0'))::uuid;
+
+insert into public.review_replies (review_id, body, replied_by) values
+  ('b2000000-0000-4000-8000-000000000003',
+   'Sorry for the wait. There are two of us behind the counter on Saturdays now.',
+   'e0000000-0000-4000-8000-000000000001');
 
 -- This month's Lahore leaderboard (C4): eight invented people with XP. Omar and Nida tie, Omar
 -- first. Hamza is hidden from boards. Hina has no XP. The XP has no visits behind it: local only.

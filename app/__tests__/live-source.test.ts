@@ -2,6 +2,7 @@
 // jest.mock calls below run before these imports.
 import { dataSource } from '../src/data/active';
 import { liveSource } from '../src/data/live/source';
+import { phonePosition, positionIfAllowed } from '../src/data/location';
 import * as realData from '../src/data/realData';
 import { simSource } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -62,6 +63,10 @@ function mockClient() {
   };
 }
 
+jest.mock('../src/data/location', () => ({
+  phonePosition: jest.fn(async () => null),
+  positionIfAllowed: jest.fn(async () => null),
+}));
 jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockClient() }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
 
@@ -98,6 +103,49 @@ beforeEach(async () => {
 
 afterEach(() => {
   jest.useRealTimers();
+});
+
+describe('Home', () => {
+  const place = { lat: 31.51, lon: 74.35 };
+  beforeEach(() => {
+    tables.cafes = tables.cafes!.map((row) => ({
+      ...row,
+      status: 'live',
+      location: { type: 'Point', coordinates: [place.lon, place.lat] },
+    }));
+  });
+
+  it('reads the person, their card and the café they are at; it asks for location once', async () => {
+    jest.mocked(phonePosition).mockResolvedValueOnce(place);
+    expect(await liveSource.home()).toMatchObject({
+      customer: { firstName: 'Ayesha', initials: 'A' },
+      nearby: { cafe: { id: CAFE }, distanceMetres: 0, card: { punches: 1 } },
+      cards: [{ cafe: { id: CAFE }, punches: 1, slots: 6 }],
+      firstReward: { cafeName: 'Grove Coffee', punchesAway: 5 },
+      nextEvent: null,
+      challenge: null,
+      season: null,
+    });
+    expect(await liveSource.home()).toMatchObject({ nearby: null, cards: [{ punches: 1 }] });
+    expect(phonePosition).toHaveBeenCalledTimes(1);
+    expect(positionIfAllowed).toHaveBeenCalledTimes(1);
+    expect(await liveSource.cardCheckIn(CAFE)).toMatchObject({ id: CAFE });
+  });
+
+  it('does not wait long for the position, and reads again when it comes', async () => {
+    let answer: (at: typeof place) => void = () => {};
+    jest
+      .mocked(positionIfAllowed)
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const onChange = jest.fn();
+    const stop = liveSource.watch(['cards'], onChange);
+    expect(await liveSource.home()).toMatchObject({ nearby: null });
+    answer(place);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(await liveSource.home()).toMatchObject({ nearby: { cafe: { id: CAFE } } });
+    stop();
+  });
 });
 
 it('gives the real pass from this phone secret', async () => {
@@ -173,6 +221,35 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
   tables.visits!.push({ ...tables.visits![1]!, id: 'v-3' });
   await jest.advanceTimersByTimeAsync(4000);
   expect(onScan).toHaveBeenCalledTimes(1);
+});
+
+it('lands a scan at another branch of the chain, under that branch (D48)', async () => {
+  const branch = '66666666-6666-4666-8666-666666666666';
+  const other = '77777777-7777-4777-8777-777777777777';
+  tables.cafes!.push(
+    { ...tables.cafes![0]!, id: branch, name: 'Grove Coffee Model Town' },
+    { ...tables.cafes![0]!, id: other, name: 'Juniper', brand_id: 'another-brand' },
+  );
+  jest.useFakeTimers();
+  const onScan = jest.fn();
+  const stop = liveSource.watchCheckIns(CAFE, onScan);
+  await jest.advanceTimersByTimeAsync(0);
+
+  const scan = { ...tables.visits![0]!, device_id: DEVICE, method: 'pass' };
+  tables.visits!.push(
+    { ...scan, id: 'v-2', cafe_id: branch, created_at: '2026-12-21T10:00:00Z' },
+    { ...scan, id: 'v-3', cafe_id: other, created_at: '2026-12-21T10:01:00Z' },
+  );
+  tables.punch_ledger!.push({ user_id: USER, visit_id: 'v-2', delta: 1, reason: 'visit' });
+  tables.cards![0]!.punches = 2;
+  await jest.advanceTimersByTimeAsync(4000);
+  stop();
+  expect(onScan).toHaveBeenCalledTimes(1);
+  expect(onScan.mock.calls[0][0]).toMatchObject({
+    visitId: 'v-2',
+    cafe: { id: branch },
+    card: { slots: 6, punchesBefore: 1 },
+  });
 });
 
 const REWARD = '55555555-5555-4555-8555-555555555555';

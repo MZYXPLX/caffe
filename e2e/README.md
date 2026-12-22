@@ -1,25 +1,33 @@
 # The tap-through (D102)
 
-Six flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
+Eight flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
 
 ## Run it
 
-From the repo root, with `npm ci` already done in `app/`:
+From the repo root, with a real `app/node_modules` (`npm ci` in `app/`):
 
 ```sh
 node e2e/run.mjs              # all flows
 node e2e/run.mjs 04 redeem    # the flows whose file names contain these
 node e2e/run.mjs --keep       # leave the emulator running afterwards
 node e2e/run.mjs --watch      # also open a view-only window on the emulator (scrcpy)
+node e2e/run.mjs --fresh      # build the APK again and install it again, though nothing changed
 ```
 
-It prints which commit it is testing, one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 9 minutes, so run it in the background.
+A linked `app/node_modules` (a junction or a symbolic link) is refused: linked checkouts share the bundler's cache (`%TEMP%\metro-cache`), and one can then be built with another's screens. In a worktree, copy the folder instead:
+
+```sh
+cmd /c rmdir "<this checkout>\app\node_modules"   # only if it is a link: removes the link, not the folder behind it
+robocopy "<other checkout>\app\node_modules" "<this checkout>\app\node_modules" /E /MT:16 /NFL /NDL /NJH /NJS /NP   # PowerShell or cmd; exit codes below 8 are success
+```
+
+It prints which commit it is testing, a hash of the bundle and how many of its modules are this checkout's `app/src` (it stops if any is another's), one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 15 minutes, so run it in the background.
 
 ## What the app under test is
 
 The **preview build's APK with this checkout's JavaScript put inside it**, on an emulator with **no network** (airplane mode). So:
 
-- **To test a branch that is not merged:** check it out, `npm ci` in `app/`, run. Nothing is published, and the owner's phone is not touched.
+- **To test a branch that is not merged:** check it out, `npm ci` in `app/` (or copy `node_modules` as above), run. Nothing is published, and the owner's phone is not touched.
 - Uncommitted changes in `app/` are included, and the first line says so.
 - It never takes a preview update and never reaches a server: the Supabase address in the test bundle is one that nothing answers. The app runs on the invented world with simulated services.
 - Every flow starts by clearing the app's data, so it begins from the same world (Ayesha signed in, at Grove Coffee, 5 pm) and depends on no other flow.
@@ -46,11 +54,11 @@ curl -L -o C:/Android/apk/commotion-preview-<first 8 of the id>.apk "<buildUrl>"
 | `screen.png` | The picture. |
 | `logcat.txt` | JavaScript errors and native crashes. |
 
-`e2e/.out/emulator.log` is the emulator's own. If the app is wrong, leave the flow failing and report the bug: do not weaken the check.
+`e2e/.out/emulator.log` is the emulator's own. If the app is wrong, leave the flow failing and report the bug: do not weaken the check. A flow that has failed four times is left failing and noted for the owner (D106).
 
 ## Adding or changing a flow
 
-A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) and `counter-shift.yaml` (counter phone, name and PIN). Each job keeps its own flow current.
+A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `counter-shift.yaml` (counter phone, name and PIN) and the four `community-*.yaml` steps of `09-communities.yaml`, which it runs once in the whole app and once in the first version. Each job keeps its own flow current.
 
 - Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.

@@ -11,6 +11,7 @@ import { clock } from '../../lib/dates';
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { EventButton } from '../ui/EventButton';
 import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Sparkle, Text } from '../ui';
+import { ErrorLine } from '../ErrorLine';
 import { useLargeText } from '../ui/textScale';
 import { EventScene } from './EventScene';
 import { buttonLook, placesLine, whenLine } from './format';
@@ -37,8 +38,17 @@ export type EventPageActions = {
 export function EventPageView({
   page,
   busy = false,
+  whole = true,
+  error = null,
   ...act
-}: { page: EventPage; busy?: boolean } & EventPageActions) {
+}: {
+  page: EventPage;
+  busy?: boolean;
+  /** False leaves out Report, the café's page, the waitlist and checking in (not built yet). */
+  whole?: boolean;
+  /** Why the last tap on the button was refused. */
+  error?: string | null;
+} & EventPageActions) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
@@ -47,6 +57,8 @@ export function EventPageView({
   const cancelled = page.phase === 'cancelled' || page.cancelled !== null;
   const where =
     page.walkMinutes === null ? cafe.area : `${cafe.area} · ${page.walkMinutes} min walk`;
+  const places = placesLine(page, whole);
+  const cafeRow = <InfoRow icon={MapPin} text={`${cafe.name}, ${where}`} divider />;
 
   return (
     <ScrollView
@@ -86,15 +98,19 @@ export function EventPageView({
           />
           <View style={styles.rows}>
             <InfoRow icon={Calendar} text={whenLine(page, true)} />
-            <PressableScale
-              accessibilityRole="link"
-              accessibilityLabel={`${cafe.name}, ${where}`}
-              onPress={act.onCafe}
-              testID="event-cafe"
-            >
-              <InfoRow icon={MapPin} text={`${cafe.name}, ${where}`} divider />
-            </PressableScale>
-            <InfoRow icon={Users} text={placesLine(page)} divider />
+            {whole ? (
+              <PressableScale
+                accessibilityRole="link"
+                accessibilityLabel={`${cafe.name}, ${where}`}
+                onPress={act.onCafe}
+                testID="event-cafe"
+              >
+                {cafeRow}
+              </PressableScale>
+            ) : (
+              cafeRow
+            )}
+            {places ? <InfoRow icon={Users} text={places} divider /> : null}
           </View>
         </View>
 
@@ -114,9 +130,17 @@ export function EventPageView({
 
         {live && !cancelled ? <WhoIsGoing page={page} onShowName={act.onShowName} /> : null}
 
-        <Action page={page} busy={busy} {...act} />
+        <Action page={page} busy={busy} whole={whole} {...act} />
+        {error ? <ErrorLine text={error} testID="event-error" /> : null}
 
-        <LinkLine label="Report this event" onPress={act.onReport} centred testID="report-event" />
+        {whole ? (
+          <LinkLine
+            label="Report this event"
+            onPress={act.onReport}
+            centred
+            testID="report-event"
+          />
+        ) : null}
       </View>
     </ScrollView>
   );
@@ -199,13 +223,14 @@ function WhoIsGoing({ page, onShowName }: { page: EventPage; onShowName: () => v
 function Action({
   page,
   busy,
+  whole,
   onButton,
   onCheckIn,
   onRoute,
   onNext,
   onHelp,
-}: { page: EventPage; busy: boolean } & EventPageActions) {
-  const look = buttonLook(page);
+}: { page: EventPage; busy: boolean; whole: boolean } & EventPageActions) {
+  const look = buttonLook(page, whole);
   const until = clock(new Date(page.endsAt));
 
   if (page.phase === 'now' && !look) {
@@ -232,7 +257,7 @@ function Action({
             {`On now, until ${until}`}
           </Text>
         </View>
-        {page.walkIn ? (
+        {!whole ? null : page.walkIn ? (
           <>
             <Button
               label={page.near ? 'Walk in' : 'Route'}
@@ -276,7 +301,7 @@ function Action({
 
   const press =
     look.kind === 'now' ? onCheckIn : look.kind === 'over' ? onNext : busy ? undefined : onButton;
-  const codeNote = look.kind === 'open' || look.kind === 'going';
+  const codeNote = whole && (look.kind === 'open' || look.kind === 'going');
 
   return (
     <View style={styles.action}>

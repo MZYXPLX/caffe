@@ -7,7 +7,9 @@ import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { WithPreviewBar } from '../components/PreviewBar';
+import { gateRootScreen } from '../components/FirstVersionGate';
 import { NameGate, StartOnMap } from '../components/NameGate';
+import { SampleDataFrame } from '../components/SampleDataFrame';
 import { SeasonResultOpener } from '../components/season/SeasonResultOpener';
 import { SimBanner } from '../components/SimBanner';
 import { TextScalePreviewContext } from '../components/ui/textScale';
@@ -63,27 +65,31 @@ export default function RootLayout() {
           <StatusBar style="light" />
           {/* Gestures run on the UI thread (D56): every screen sits inside the gesture root. */}
           <GestureHandlerRootView style={styles.app}>
-            {/* Dev and staging: the way back from the counter phone to the preview page. */}
-            <WithPreviewBar>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.bg },
-                }}
-              />
-            </WithPreviewBar>
-            <UpdateNotice />
-            {/* Dev and staging: the simulated world's messages and pushes, over the screen. */}
-            <SimBanner />
-            <TrackRoute />
-            <SeasonResultOpener />
+            {/* On the test database: the "Sample data" band, above everything the app draws. */}
+            <SampleDataFrame>
+              {/* Dev and staging: the way back from the counter phone to the preview page. */}
+              <WithPreviewBar>
+                <Stack
+                  screenLayout={gateRootScreen}
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.bg },
+                  }}
+                />
+              </WithPreviewBar>
+              <UpdateNotice />
+              {/* Dev and staging: the simulated world's messages and pushes, over the screen. */}
+              <SimBanner />
+              <TrackRoute />
+              <SeasonResultOpener />
+              {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}
+              <CounterGate />
+              {/* After the navigator: a name left unanswered is asked again at the start (6.10). */}
+              <NameGate />
+              {/* Opened on its own with nobody signed in, the app starts on the map (6.1). */}
+              <StartOnMap />
+            </SampleDataFrame>
           </GestureHandlerRootView>
-          {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}
-          <CounterGate />
-          {/* After the navigator: a name left unanswered is asked again at the start (6.10). */}
-          <NameGate />
-          {/* Opened on its own with nobody signed in, the app starts on the map (6.1). */}
-          <StartOnMap />
         </CounterProvider>
       </AuthProvider>
     </TextScalePreviewContext.Provider>

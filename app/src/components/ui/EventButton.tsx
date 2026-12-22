@@ -12,7 +12,7 @@ import { Text } from './Text';
  * states, plus `now` (it is on, check in) and `over`:
  * - open: you can say you are going. Button "Going".
  * - going: "You are going", with Cancel.
- * - full: no places left. Button "Join waitlist".
+ * - full: no places left. Button "Join waitlist", or none where there is no waitlist.
  * - waitlisted: "You are 3rd on the waitlist", with Leave waitlist.
  * - approval: the organisers approve each request. Button "Request to join".
  * - requested: "Request sent".
@@ -21,7 +21,7 @@ import { Text } from './Text';
 export type EventButtonState =
   | { kind: 'open' }
   | { kind: 'going' }
-  | { kind: 'full'; capacity: number }
+  | { kind: 'full'; capacity: number; waitlist?: boolean }
   | { kind: 'waitlisted'; position: number }
   | {
       kind: 'approval';
@@ -33,7 +33,7 @@ export type EventButtonState =
       /** Who answers, for example "Zara or Omar". */
       organisers: string;
     }
-  | { kind: 'cancelled'; by: string; date: string }
+  | { kind: 'cancelled'; by?: string; date?: string }
   | { kind: 'now'; until: string }
   | { kind: 'over'; attended: boolean; xp?: number };
 
@@ -116,6 +116,13 @@ export function EventButton({ state, onPress, testID }: EventButtonProps) {
               </>
             );
           case 'full':
+            if (state.waitlist === false) {
+              return (
+                <Note>
+                  {`All ${state.capacity} places are taken. If someone cancels, you can say you are going here.`}
+                </Note>
+              );
+            }
             return (
               <>
                 <Note>
@@ -161,7 +168,9 @@ export function EventButton({ state, onPress, testID }: EventButtonProps) {
                   Event cancelled
                 </Text>
                 <Note>
-                  {`${state.by} cancelled this event on ${state.date}. Nothing else is needed from you.`}
+                  {state.by && state.date
+                    ? `${state.by} cancelled this event on ${state.date}. Nothing else is needed from you.`
+                    : 'Nothing else is needed from you.'}
                 </Note>
               </View>
             );

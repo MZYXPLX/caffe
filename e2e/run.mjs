@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 const E2E = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.dirname(E2E);
 const APP = path.join(REPO, 'app');
+const MODULES = path.join(APP, 'node_modules');
 const OUT = path.join(E2E, '.out');
 
 const HOME = process.env.E2E_ANDROID ?? 'C:\\Android';
@@ -72,6 +73,47 @@ function fail(message) {
   process.exit(2);
 }
 
+/**
+ * A linked node_modules is refused. Linked checkouts share cache entries in the bundler, and one of
+ * them can then be built with another's screens without a word.
+ */
+function checkModules() {
+  if (!fs.existsSync(MODULES)) fail('Run `npm ci` in app/ first.');
+  const real = fs.realpathSync.native(MODULES);
+  const plain = path.join(fs.realpathSync.native(APP), 'node_modules');
+  if (!fs.lstatSync(MODULES).isSymbolicLink() && path.relative(real, plain) === '') return;
+  fail(
+    `app/node_modules is a link to ${real}. The tap-through could then test another checkout's screens.\n` +
+      'Make a real copy (the first line removes the link only):\n' +
+      `  cmd /c rmdir "${MODULES}"\n` +
+      `  robocopy "${real}" "${MODULES}" /E /MT:16 /NFL /NDL /NJH /NJS /NP`,
+  );
+}
+
+/** Stops unless every screen and component in the bundle comes from this checkout's app/src. */
+function checkBundle(bundle, sourceMap) {
+  const map = JSON.parse(fs.readFileSync(sourceMap, 'utf8'));
+  const sources = map.sections ? map.sections.flatMap((section) => section.map.sources) : map.sources;
+  const own = path.join(APP, 'src') + path.sep;
+  let ours = 0;
+  const others = [];
+  for (const source of sources) {
+    // The map writes paths from app/, with or without a leading slash.
+    const file = path.resolve(APP, source.replace(/^\//, ''));
+    if (file.startsWith(own)) ours += 1;
+    else if (/[\\/]app[\\/]src[\\/]/.test(file) && !/[\\/]node_modules[\\/]/.test(file)) others.push(file);
+  }
+  if (others.length) {
+    fail(
+      `The bundle holds ${others.length} modules from another checkout, for example ${others[0]}. ` +
+        "Delete the bundler's cache (%TEMP%\\metro-cache) and run again.",
+    );
+  }
+  if (!ours) fail('No module of app/src is in the bundle source map, so what is tested cannot be proven.');
+  const hash = createHash('sha1').update(fs.readFileSync(bundle)).digest('hex').slice(0, 10);
+  console.log(`Bundle ${hash}: ${sources.length} modules, ${ours} from app/src, all from this checkout.`);
+}
+
 /** What the app under test is made of, and a key that changes when any of it does. */
 function appVersion() {
   const commit = git('rev-parse', '--short', 'HEAD');
@@ -84,6 +126,10 @@ function appVersion() {
     if (file) hash.update(file).update(fs.readFileSync(path.join(REPO, file)));
   }
   hash.update(BUILD_ID).update(fs.readFileSync(PRELUDE));
+  // How and from what it is built: this script, and where the packages are and which they are.
+  hash.update(fs.readFileSync(fileURLToPath(import.meta.url))).update(fs.realpathSync.native(MODULES));
+  const installed = path.join(MODULES, '.package-lock.json');
+  if (fs.existsSync(installed)) hash.update(fs.readFileSync(installed));
   return {
     key: hash.digest('hex').slice(0, 12),
     line: `commit ${commit} (${branch})${dirty ? ' plus uncommitted changes in app/' : ''}`,
@@ -97,7 +143,6 @@ function buildApk(key) {
   if (!fs.existsSync(BASE_APK)) {
     fail(`Missing ${BASE_APK}. Download the APK of EAS build ${BUILD_ID} there (e2e/README.md).`);
   }
-  if (!fs.existsSync(path.join(APP, 'node_modules'))) fail('Run `npm ci` in app/ first.');
 
   const stage = path.join(OUT, 'stage');
   fs.rmSync(stage, { recursive: true, force: true });
@@ -139,7 +184,9 @@ function buildApk(key) {
     '--entry-file', path.join('node_modules', 'expo-router', 'entry.js'),
     '--bundle-output', path.join(stage, 'bundle.js'),
     '--assets-dest', path.join(stage, 'res'),
+    '--sourcemap-output', path.join(stage, 'bundle.map'),
   ]);
+  checkBundle(path.join(stage, 'bundle.js'), path.join(stage, 'bundle.map'));
 
   // The prelude goes in front, then the whole is compiled as a release build would be.
   const source = path.join(stage, 'test-bundle.js');
@@ -223,10 +270,10 @@ function watch() {
   }
 }
 
-/** Puts the APK on the emulator unless it is there already, and saves the snapshot. */
-async function install(apk, key) {
+/** Puts the APK on the emulator unless it is there already (or `fresh`), and saves the snapshot. */
+async function install(apk, key, fresh) {
   const marker = '/data/local/tmp/e2e-app';
-  if (tryAdb('shell', 'cat', marker) === key && tryAdb('shell', 'pm', 'path', PACKAGE)) return;
+  if (!fresh && tryAdb('shell', 'cat', marker) === key && tryAdb('shell', 'pm', 'path', PACKAGE)) return;
   console.log('Installing the app on the emulator.');
   // No network: the app can then neither fetch a preview update nor reach a server.
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
@@ -318,6 +365,7 @@ async function main() {
   }
   const args = process.argv.slice(2);
   const keep = args.includes('--keep');
+  const fresh = args.includes('--fresh');
   const wanted = args.filter((arg) => !arg.startsWith('--'));
   const flows = fs
     .readdirSync(path.join(E2E, 'flows'))
@@ -328,8 +376,11 @@ async function main() {
   if (!flows.length) fail(`No flow matches ${wanted.join(', ')}.`);
 
   const started = Date.now();
+  checkModules();
   const version = appVersion();
   console.log(`App: ${version.line}, in preview build ${BUILD_ID.slice(0, 8)}, offline.`);
+  // --fresh: the APK kept for this key is built again and installed again.
+  if (fresh) fs.rmSync(path.join(OUT, 'apk', `${version.key}.apk`), { force: true });
   const apk = buildApk(version.key);
 
   const startedHere = !running();
@@ -337,7 +388,7 @@ async function main() {
   let failed = 0;
   try {
     if (args.includes('--watch')) watch();
-    await install(apk, version.key);
+    await install(apk, version.key, fresh);
     for (const flow of flows) {
       let result = await runFlow(flow);
       // Maestro now and then loses the device between flows. That alone is tried once more.
