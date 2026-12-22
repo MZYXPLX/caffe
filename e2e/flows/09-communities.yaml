@@ -41,7 +41,7 @@ appId: com.caffeapp.staging
 - runFlow: common/community-is-going.yaml
 - runFlow: common/community-cancel.yaml
 - runFlow: common/community-leave.yaml
-# The first version: Communities is the second of two tabs, and the same path works.
+# The first version: Communities is the third of four tabs, and the same path works.
 - runFlow: common/preview.yaml
 - runFlow:
     file: common/preview-find.yaml
@@ -53,8 +53,9 @@ appId: com.caffeapp.staging
     visible: {id: communities}
     timeout: 15000
 - assertVisible: {id: tab-bar}
-- assertNotVisible: 'Explore'
-- assertNotVisible: 'Leaderboard'
+- assertVisible: 'Explore'
+- assertVisible: 'Leaderboard'
+- assertNotVisible: 'Hangouts'
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: home-ticket}

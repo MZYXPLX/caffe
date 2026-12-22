@@ -117,6 +117,7 @@ There are two ways in.
 
 ### Reviews
 - One per customer per café, editable.
+- Before a first review a person accepts the review terms: the server refuses a first review without it, and a new version of the terms asks everyone again (D110).
 - Overall 1 to 5 stars, plus coffee, atmosphere and service, up to 3 tags and up to 600 characters.
 - Cafés can reply (up to 300 characters) and report; a report is answered within 3 days. Only the Commotion team removes reviews.
 - A customer can report a review, and hide one person's reviews and name for themselves only.

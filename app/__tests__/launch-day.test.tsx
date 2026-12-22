@@ -18,6 +18,9 @@ import SeasonsScreen from '../src/app/(tabs)/leaderboard/seasons';
 import WalletScreen from '../src/app/(tabs)/wallet';
 import ResultScreen from '../src/app/leaderboard/result/[id]';
 import OrganiserScreen from '../src/app/organiser/[communityId]';
+import AnnounceScreen from '../src/app/organiser/[communityId]/announce';
+import EditPageScreen from '../src/app/organiser/[communityId]/edit';
+import PostedScreen from '../src/app/organiser/[communityId]/posted';
 import ProposeScreen from '../src/app/organiser/[communityId]/propose';
 import ManageCafeScreen from '../src/app/owner/[cafeId]';
 import OwnerReviewsScreen from '../src/app/owner/[cafeId]/reviews';
@@ -339,17 +342,29 @@ describe('the owner and the organiser on launch day', () => {
     expect(screen.queryByTestId('filter-noReply')).toBeNull();
   });
 
-  it('has the organiser with no events and 1 member, and an event to propose', async () => {
+  it('has the organiser with no events and 1 member, an event to propose and a page to write on', async () => {
     await playAsCustomer('hira');
+    const screens: Screen[] = [
+      OrganiserScreen,
+      ProposeScreen,
+      CommunityScreen,
+      AnnounceScreen,
+      PostedScreen,
+      EditPageScreen,
+    ];
     for (const window of [NORMAL, TIGHT]) {
       mockWindow = window;
-      for (const Screen of [OrganiserScreen, ProposeScreen, CommunityScreen] as Screen[]) {
+      for (const Screen of screens) {
         await show(Screen, { communityId: 'margin-notes', id: 'margin-notes' });
         expect(words().length).toBeGreaterThan(3);
         expect(words().filter((line) => ODD.test(line) || /push/i.test(line))).toEqual([]);
         await screen.unmount();
       }
     }
+    // No picture can be sent yet: Edit page has no mark and no photos to change.
+    await show(EditPageScreen, { communityId: 'margin-notes' });
+    expect(screen.getByTestId('edit-page')).toBeOnTheScreen();
+    expect(screen.queryByText(/photo/i)).toBeNull();
   });
 
   it('refuses anyone else in words, not with a blank page', async () => {

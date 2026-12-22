@@ -1,6 +1,6 @@
 # The tap-through (D102)
 
-Nine flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
+Ten flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
 
 ## Run it
 
@@ -21,7 +21,7 @@ cmd /c rmdir "<this checkout>\app\node_modules"   # only if it is a link: remove
 robocopy "<other checkout>\app\node_modules" "<this checkout>\app\node_modules" /E /MT:16 /NFL /NDL /NJH /NJS /NP   # PowerShell or cmd; exit codes below 8 are success
 ```
 
-It prints which commit it is testing, a hash of the bundle and how many of its modules are this checkout's `app/src` (it stops if any is another's), one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 15 minutes, so run it in the background.
+It prints which commit it is testing, a hash of the bundle and how many of its modules are this checkout's `app/src` (it stops if any is another's), one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 25 to 30 minutes, so run it in the background.
 
 If the emulator does not come up within 90 seconds of starting from the snapshot, the run stops it (with its qemu process), renames the snapshot's folder to `e2e-aside-<date-time>` (never deletes it), says so, and starts once more cold, with a five-minute limit; the app is then installed again, which saves a new snapshot. A run that gives up stops the emulator it started, and no other.
 

@@ -430,6 +430,12 @@ describe('profile', () => {
       expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
+      // No notifications, Help, photo or Your data (delete, export) there yet.
+      expect(screen.queryByText('Notifications')).toBeNull();
+      expect(screen.queryByText('Change photo')).toBeNull();
+      for (const id of ['profile-help', 'profile-export', 'profile-delete', 'profile-area']) {
+        expect(screen.queryByTestId(id)).toBeNull();
+      }
     } finally {
       mockFirstVersion = false;
     }

@@ -2,6 +2,15 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (the first version, joined: 170, 172, 173, 174, 176, 177 and 178 in one head)
+
+- Done: branch `d-first-version-joined` holds the profile and account screens (174, with 170, 172 and 173 in it), the first version's tabs and tools (177), the two admin pages (176), the daily job and the review terms step (178), and main.
+- Where they met: in the first version Profile has the name, the number, the two switches, Your café and Sign out, and nothing of notifications, Help, photo, home neighbourhood or Your data. The question about notifications (18.3) does not open there. Announce, Announcement posted and Edit page promise no push and offer no picture there, on the invented world too.
+- The terms step is in `CLAUDE.md` (Reviews) and in the build spec.
+- Tap-through: flow 10 is new (a first review, the terms step, Not now, Accept and post, an edit). Flow 09 expected two tabs in the first version and now expects four. Flow 08 also checks Profile and the closed links.
+- Left: put the migrations `20261223140000`, `150000`, `160000`, `170000` and `180000` on the test database in that order, together with the preview update.
+- Stopped at: pull request open from this branch, not merged.
+
 ## 23 Dec 2026, helper (C8: profile, account and notifications, app half)
 
 - Done, on the simulated world: Profile with photo, home neighbourhood, notification switches, Help and Your data (7.3, 7.4); Delete account in three steps with the code (7.5 to 7.7); Notifications with their kinds, unread dots and what each opens, kept for 30 days (7.8); Help (7.10); the check before signing out (7.11); Ask for notifications after the first punch or Going, once more after a full card (18.3). All are on `/preview`.
