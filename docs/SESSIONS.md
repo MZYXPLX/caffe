@@ -6,6 +6,11 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - **Did:** migration `20261222220000_leaderboard_seasons.sql`: the people board in one call, hiding from boards, closing a season with frozen results, past seasons, and the result that opens once. Tests 17 and 18, seed people with XP, `supabase/README.md`. No app code but the generated types.
 - **Left:** the app half; something to call `close_ended_seasons()` once a day; the community board and challenges are other jobs. The choices for the PM are in the pull request, first among them that hidden people take no place, where board 11.1 shows them as "A Commotion member".
+## 22 Dec 2026, helper (C3 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main`.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
 ## 22 Dec 2026, helper (C3 sync with main)
 
 `main` (with C2, Explore) was merged into C3; the README keeps both sides' sections.
