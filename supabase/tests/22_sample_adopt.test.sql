@@ -143,7 +143,6 @@ select is(jsonb_build_array(made -> 'rank', made -> 'rank_of'), (
     from public.season_totals me
     join public.seasons s on s.id = me.season_id and s.city = 'Lahore' and now() >= s.starts_at and now() < s.ends_at
     join public.season_totals t on t.season_id = s.id and t.user_id <> me.user_id and t.xp > 0
-    join public.users u on u.id = t.user_id and not u.hidden_from_boards
    where me.user_id = '94000000-0000-4000-8000-000000000001'), 'the rank is the place on this season''s board') from made;
 select is((made ->> 'rank_in_middle')::boolean,
   (made ->> 'rank')::numeric / (made ->> 'rank_of')::numeric between 0.3 and 0.7, 'and the counts say whether that is the middle') from made;

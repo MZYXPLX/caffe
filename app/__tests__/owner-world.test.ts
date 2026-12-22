@@ -135,7 +135,7 @@ describe('the numbers (14.1)', () => {
     const manage = manageCafeOf(view(hina), GROVE)!;
     expect(manage.firstWeek).toBe(false);
     expect(manage.staffId).toBe('hina');
-    expect(manage.requests.count).toBe(0);
+    expect(manage.requests!.count).toBe(0);
     expect(manage.reviews.noReply).toBe(2);
     expect(manage.staff).toEqual(['Bilal Ahmed', 'Sana Javed']);
     expect(manage.punchCard).toMatch(/^6 punches = /);

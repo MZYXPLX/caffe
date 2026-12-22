@@ -89,13 +89,16 @@ export function momentOf({ world, now, position }: View): Moment {
       for (const cafeId of brand.cafeIds) punches.set(cafeId, face);
     }
   }
-  return {
+  const moment: Moment = {
     position,
     clock: minutesOfDay(now),
     punches,
-    challenges: challengeCafesOf(world, userId, now),
+    challenges: new Map(),
     newCafes: world.catalogue.newCafes,
   };
+  // The nearest or best ranked of the whole city, so the cafés come first and the marks after.
+  const city = withReviews(cityAt(moment), world.reviews);
+  return { ...moment, challenges: challengeCafesOf(world, userId, now, city) };
 }
 
 export const cityOf = (view: View): InventedCity =>

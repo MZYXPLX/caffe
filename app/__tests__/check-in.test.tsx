@@ -549,4 +549,16 @@ describe('landPunches', () => {
   it('never starts from a full card: a full card has already become a reward', () => {
     expect(landPunches(8, 8, 1)).toMatchObject({ before: 7, after: 8, rewards: 1, rest: 0 });
   });
+
+  it('fills the started card at its own slots and the next ones at the new number', () => {
+    expect(landPunches(5, 6, 3, 8)).toMatchObject({
+      slots: 6,
+      landed: 1,
+      rewards: 1,
+      rest: 2,
+      restSlots: 8,
+    });
+    expect(landPunches(9, 10, 14, 6)).toMatchObject({ rewards: 3, rest: 1, restSlots: 6 });
+    expect(landPunches(4, 6, 1, 8)).toMatchObject({ after: 5, rewards: 0, rest: 0 });
+  });
 });

@@ -37,6 +37,7 @@ function mockClient() {
     };
     const query = {
       select: () => query,
+      gt: () => query,
       eq: (column: string, value: unknown) => (tests.push((r) => r[column] === value), query),
       is: (column: string, value: unknown) => (tests.push((r) => r[column] === value), query),
       in: (column: string, values: unknown[]) => (
@@ -73,6 +74,7 @@ jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
 
 beforeEach(async () => {
   tables = {
+    event_rsvps: [],
     brands: [
       { id: BRAND, name: 'Grove Coffee', card_slots: 6, reward_text: '6 punches = 1 free drink' },
     ],

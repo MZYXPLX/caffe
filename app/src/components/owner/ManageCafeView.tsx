@@ -203,7 +203,7 @@ export function ManageCafeView({
 }: ManageCafeViewProps) {
   const { cafe, requests, reviews } = manage;
   const eventsLine =
-    requests.count === 0
+    !requests || requests.count === 0
       ? 'No requests waiting'
       : `${requests.count} ${requests.count === 1 ? 'request' : 'requests'} waiting` +
         (requests.answerBy ? `, answer by ${dayLine(new Date(requests.answerBy))}` : '');
@@ -311,14 +311,16 @@ export function ManageCafeView({
       <View style={styles.section}>
         <Heading level="section">Your café</Heading>
         <Card bordered padding="compact" style={styles.list}>
-          <Row
-            icon={Calendar}
-            title="Events"
-            line={eventsLine}
-            count={requests.count}
-            onPress={requests.firstId ? onEvents : undefined}
-            testID="owner-events"
-          />
+          {requests ? (
+            <Row
+              icon={Calendar}
+              title="Events"
+              line={eventsLine}
+              count={requests.count}
+              onPress={requests.firstId ? onEvents : undefined}
+              testID="owner-events"
+            />
+          ) : null}
           <Row
             icon={Star}
             title="Reviews"

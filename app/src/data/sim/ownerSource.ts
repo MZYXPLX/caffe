@@ -70,6 +70,9 @@ export const simOwner: OwnerSource = {
             result: { ok: true as const, nextChangeAt: done.nextChangeAt },
           };
     }),
+
+  // In this world the answer to the request carries the perk (communitiesData().answerEvent).
+  setEventPerk: async () => ({ ok: true }),
 };
 
 /**

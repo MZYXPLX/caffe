@@ -102,8 +102,29 @@ function mockFrom(table: string) {
   return query;
 }
 
+/** event_button for the open events here (supabase/tests has the server's own). */
+function buttonAnswer(eventId: string) {
+  const row = tables.events!.find((e) => e.id === eventId);
+  if (!row) return null;
+  const { places_left } = withCounts('events', row);
+  const going = rsvps(eventId).some((r) => r.user_id === ME);
+  const started = Date.parse(row.starts_at as string) <= Date.now();
+  const kind = going ? 'youAreGoing' : (places_left as number) > 0 ? 'going' : 'joinWaitlist';
+  return {
+    audience: 'open',
+    mine: { status: going ? 'going' : 'none' },
+    button: row.status === 'cancelled' ? { kind: 'cancelled' } : started ? null : { kind },
+    cancelled: null,
+  };
+}
+
 async function mockRpc(name: string, args: { p_event_id: string }) {
   if (offline) return { data: null, error: { message: 'Network request failed' } };
+  if (name === 'event_button') return { data: buttonAnswer(args.p_event_id), error: null };
+  if (name === 'my_rsvps') {
+    const mine = tables.event_rsvps!.filter((r) => r.user_id === ME && r.status !== 'cancelled');
+    return { data: mine.map((r) => ({ ...r, queue_position: null })), error: null };
+  }
   if (name === 'event_shown_going') {
     const shown = rsvps(args.p_event_id).flatMap((r) => {
       const user = tables.users!.find((u) => u.id === r.user_id);
@@ -164,6 +185,7 @@ const event = (over: Row): Row => ({
   ends_at: hours(50),
   capacity: 4,
   status: 'confirmed',
+  audience: 'open',
   ...over,
 });
 const community = (over: Row): Row => ({
@@ -442,16 +464,11 @@ describe('the screens', () => {
     expect(screen.queryByTestId('name-ask')).toBeNull();
   });
 
-  it('a full event says so, with no waitlist', async () => {
+  it('a full event offers the waitlist', async () => {
     tables.events![0]!.capacity = 1;
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText('1 of 1 going · full')).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        'All 1 places are taken. If someone cancels, you can say you are going here.',
-      ),
-    ).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /waitlist|Going/ })).toBeNull();
+    expect(screen.getByText('1 of 1 going · waitlist open')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Join waitlist' })).toBeOnTheScreen();
   });
 
   it('says why Going was refused, and with no network keeps the page', async () => {

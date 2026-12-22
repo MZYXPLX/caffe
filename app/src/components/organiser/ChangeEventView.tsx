@@ -35,6 +35,7 @@ export function ChangeEventView({
   initial,
   sending,
   error,
+  pushes = true,
   onClose,
   onSave,
 }: {
@@ -46,6 +47,8 @@ export function ChangeEventView({
   initial?: { start: number; end: number } | null;
   sending: boolean;
   error: string | null;
+  /** Whether the people going are told of a new time by a push. */
+  pushes?: boolean;
   onClose: () => void;
   onSave: (edit: ChangeInput, sendsTo: string | null) => void;
 }) {
@@ -185,8 +188,9 @@ export function ChangeEventView({
 
       <View style={styles.group}>
         <Text variant="label" color="textMuted">
-          Places and description change at once. Everyone going gets a push when the time or café
-          changes.
+          {pushes
+            ? 'Places and description change at once. Everyone going gets a push when the time or café changes.'
+            : 'Places and description change at once.'}
         </Text>
         {error ? (
           <Text variant="small" color="danger" accessibilityRole="alert">

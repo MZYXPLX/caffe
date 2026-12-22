@@ -56,7 +56,7 @@ export function EventSuccessView({
   const { event } = check;
   const community = event.community.name;
   const added = visit.punches + check.bonusPunches;
-  const land = landPunches(visit.card.punchesBefore, visit.card.slots, added);
+  const land = landPunches(visit.card.punchesBefore, visit.card.slots, added, visit.card.nextSlots);
   const motion = useSuccessMotion(land.landed, land.rewards);
   const headline = eventHeadline(community, visit.cafe.name);
   const punchLine = eventPunchLine(visit.punches, check.bonusPunches);

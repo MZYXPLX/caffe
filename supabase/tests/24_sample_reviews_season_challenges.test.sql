@@ -113,7 +113,7 @@ select is_empty($$
    where r.user_id is null or t.user_id is null
 $$, 'the results are the totals of the closed seasons');
 select is_empty('select user_id from wrong_totals', 'and every total still equals its ledger and dates from its last XP');
-select is_empty($$ select r.season_id from public.season_results r where r.on_board group by r.season_id having max(r.rank) <> count(*) or min(r.rank) <> 1 $$, 'places run from 1 without a gap');
+select is_empty($$ select r.season_id from public.season_results r group by r.season_id having max(r.rank) <> count(*) or min(r.rank) <> 1 $$, 'places run from 1 without a gap');
 select is_empty('select * from history except all select * from pg_temp.snap()', 'the test account keeps its history');
 select is_empty($$ select * from old where tbl not in ('auth.users', 'public.users', 'public.seasons', 'public.season_totals', 'public.challenge_progress')
   except all select * from after_season $$, 'nothing that was there has changed, but totals and when an account began');
@@ -244,7 +244,7 @@ select is((select count(*) from public.season_results r join public.seasons s on
             where r.user_id = '96000000-0000-4000-8000-000000000002' and s.closed_at is not null),
   (select count(*) from public.season_totals t join public.seasons s on s.id = t.season_id
     where t.user_id = '96000000-0000-4000-8000-000000000002' and s.closed_at is not null and t.xp > 0), 'and the account has its place in the closed seasons');
-select is_empty($$ select r.season_id from public.season_results r where r.on_board group by r.season_id having max(r.rank) <> count(*)
+select is_empty($$ select r.season_id from public.season_results r group by r.season_id having max(r.rank) <> count(*)
   or count(*) <> (select s.people from public.seasons s where s.id = r.season_id) $$, 'with nobody else''s place lost');
 select private.sample_unadopt('+923000000602');
 select is_empty($$ select * from pg_temp.changed('whole') $$, 'taking it away leaves every table as it was');

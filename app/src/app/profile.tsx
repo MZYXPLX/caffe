@@ -1,7 +1,7 @@
 // Profile basics (M2b): name, the two privacy switches and sign out. Photo, home area,
 // notifications and account deletion come in M11.
 import { useRouter, type Href } from 'expo-router';
-import { ChevronRight, Smartphone } from 'lucide-react-native';
+import { ChevronRight, Smartphone, Store, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -20,6 +20,7 @@ import {
   ToggleRow,
 } from '../components/ui';
 import { focusRingStyle, useFocusRing } from '../components/ui/focus';
+import { useOwnedCafes } from '../data';
 import { useAuth } from '../lib/auth';
 import type { OwnedCafe } from '../lib/counter';
 import { useCounterSource } from '../lib/counterSource';
@@ -32,7 +33,7 @@ import {
   type Profile,
   type ProfilePatch,
 } from '../lib/profile';
-import { colors, press, radii, space } from '../theme';
+import { borderWidth, colors, press, radii, space } from '../theme';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -187,7 +188,7 @@ function ProfileEditor({
         onPress={onSave}
         disabled={!dirty || saving}
       />
-      <CounterSetupCard />
+      <YourCafeCard />
       <Button
         testID="sign-out"
         variant="secondary"
@@ -200,12 +201,52 @@ function ProfileEditor({
   );
 }
 
-/** Owners only: make this phone the café's shared counter phone (D44, canvas 11b). */
-function CounterSetupCard() {
+function CafeRow({
+  icon,
+  label,
+  onPress,
+  divider,
+  testID,
+}: {
+  icon: LucideIcon;
+  label: string;
+  onPress: () => void;
+  divider?: boolean;
+  testID: string;
+}) {
+  const { focused, focusHandlers } = useFocusRing();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      onPress={onPress}
+      {...focusHandlers}
+      style={({ pressed }) => [
+        styles.cafeRow,
+        divider ? styles.cafeRowDivider : null,
+        pressed ? { opacity: press.opacity } : null,
+        focused ? focusRingStyle() : null,
+      ]}
+    >
+      <Icon icon={icon} size="inline" />
+      <Text style={styles.cafeRowText}>{label}</Text>
+      <Icon icon={ChevronRight} size="inline" color="textMuted" />
+    </Pressable>
+  );
+}
+
+/**
+ * Owners only (7.4): Manage café, one row for each live café they own, and making this phone the
+ * café's shared counter phone (D44). Both ask when Profile opens, so Home asks nothing for them.
+ */
+function YourCafeCard() {
   const router = useRouter();
   const { userId } = useAuth();
   const source = useCounterSource();
-  const { focused, focusHandlers } = useFocusRing();
+  const owned = useOwnedCafes();
+  // The first version (D100) does not open Manage café, so it shows no way to it.
+  const firstVersion = useFirstVersion();
+  const managed = !firstVersion && owned.status === 'ready' ? (owned.data ?? []) : [];
   const [cafes, setCafes] = useState<OwnedCafe[]>([]);
 
   useEffect(() => {
@@ -221,31 +262,41 @@ function CounterSetupCard() {
     };
   }, [source, userId]);
 
-  if (cafes.length === 0) return null;
+  if (cafes.length === 0 && managed.length === 0) return null;
   const names = cafes.map((cafe) => cafe.cafeName).join(', ');
   return (
     <View style={styles.cafe} testID="profile-counter">
       <Heading level="section">Your café</Heading>
       <Card bordered style={styles.cafeCard}>
-        <Pressable
-          testID="profile-counter-setup"
-          accessibilityRole="button"
-          onPress={() => router.push('/counter-setup' as Href)}
-          {...focusHandlers}
-          style={({ pressed }) => [
-            styles.cafeRow,
-            pressed ? { opacity: press.opacity } : null,
-            focused ? focusRingStyle() : null,
-          ]}
-        >
-          <Icon icon={Smartphone} size="inline" />
-          <Text style={styles.cafeRowText}>Set up this phone as the counter</Text>
-          <Icon icon={ChevronRight} size="inline" color="textMuted" />
-        </Pressable>
+        {managed.map((cafe, i) => (
+          <CafeRow
+            key={cafe.id}
+            testID={`profile-manage-${cafe.id}`}
+            icon={Store}
+            label={`Manage ${cafe.name}`}
+            onPress={() =>
+              router.push({
+                pathname: '/owner/[cafeId]',
+                params: { cafeId: cafe.id },
+              } as unknown as Href)
+            }
+            divider={i < managed.length - 1 || cafes.length > 0}
+          />
+        ))}
+        {cafes.length > 0 ? (
+          <CafeRow
+            testID="profile-counter-setup"
+            icon={Smartphone}
+            label="Set up this phone as the counter"
+            onPress={() => router.push('/counter-setup' as Href)}
+          />
+        ) : null}
       </Card>
-      <Label color="textMuted">
-        {`You own ${names}. Make this phone the café's shared counter phone: baristas unlock it with their name and PIN.`}
-      </Label>
+      {cafes.length > 0 ? (
+        <Label color="textMuted">
+          {`You own ${names}. Make this phone the café's shared counter phone: baristas unlock it with their name and PIN.`}
+        </Label>
+      ) : null}
     </View>
   );
 }
@@ -277,6 +328,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[3],
     borderRadius: radii.button,
+  },
+  cafeRowDivider: {
+    borderBottomWidth: borderWidth.hairline,
+    borderBottomColor: colors.line,
   },
   cafeRowText: {
     flex: 1,

@@ -224,7 +224,7 @@ caffe1:<device_id>:<code>
 |---|---|---|
 | `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (the event it marked attendance at, B2). `method` is `pass` (a scan: code window required) or `phone` (added by number: no code window, no device). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
 | `punch_ledger` | Append-only, in the order written (`id`). `+drinks` (`visit`) per visit, `-slots` (`card_full`) for each card that filled, with its reward, and for an undone visit an `undo` row reversing each of its rows (`reverses`, once each). | own; admins |
-| `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. | own; admins |
+| `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. `slots` is the running card's own number, from the brand at its first punch until it is full; null while the card is empty. | own; admins |
 | `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Redeemed: `redeemed_at`, `redeemed_cafe_id`, `redeemed_staff_id`. Voided by an undo: `voided_at`. Ready while not redeemed, not voided and not expired. | own; admins |
 | `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `event` and `challenge` by event or challenge, person and how often that award was undone, `undo` keyed by the id of the row it reverses. | own; admins |
 | `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
@@ -289,11 +289,11 @@ Every refusal and every repeat writes nothing.
 
 Rules they apply:
 
-- **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards.
+- **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards. A started card keeps its number of slots when the brand's `card_slots` changes; the next card takes the number of that moment. Every punch goes through `private.punch_card`.
 - **Rewards:** redeemed at any café of the brand (D48), once, before they expire. The free drink adds no punch and no XP.
 - **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins with drinks earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
 - **Repeats:** a code window is one visit. The customer's lock (shared by record, redeem and undo) makes parallel retries wait and then return the first result.
-- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back, and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
+- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back (with the slots it had), and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
 - **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
 - **Trust:** a visit of more than 10 drinks adds an open `large_order` flag.
 
@@ -356,15 +356,15 @@ After merge:
 
 ## Leaderboard and seasons (C4)
 
-Boards 11.1, 11.5 and 11.6. Migration `20261222220000_leaderboard_seasons.sql`. Nothing here changes XP. A season is named by its city and its month, "2026-12".
+Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` and `20261223120000_hidden_on_board.sql` (D108). Nothing here changes XP. A season is named by its city and its month, "2026-12".
 
 | Table | Holds | Clients read |
 |---|---|---|
-| `season_results` | Each person's final place, frozen when the season closes: `rank`, `xp`, `on_board` (false if they were hidden then), `cafes`, `events`, and `seen_at`, the only column that changes later. | own; admins |
+| `season_results` | Each person's final place, frozen when the season closes: `rank`, `xp`, `cafes`, `events`, and `seen_at`, the only column that changes later. | own; admins |
 
 | Function | Who | Answers |
 |---|---|---|
-| `season_board(p_city, p_season default null)` | signed in | `season`, `city`, `starts_at`, `ends_at`, `closed`, `people`, `top` (places 1 to 3), `you` (`name`, `hidden`, `rank` or null with no XP, `xp`, `ahead`), `above`, `below`, `list` (up to 49 places above you, you, and 50 below, without the top three). A place is `rank`, `name`, `xp`, `you`. Null season means this month; null answer means no such season. |
+| `season_board(p_city, p_season default null)` | signed in | `season`, `city`, `starts_at`, `ends_at`, `closed`, `people`, `top` (places 1 to 3), `you` (`name`, `hidden`, `rank` or null with no XP, `xp`, `ahead`), `above`, `below`, `list` (up to 49 places above you, you, and 50 below, without the top three). A place is `rank`, `name`, `xp`, `you`, `hidden`; a hidden person's has no `name`. Null season means this month; null answer means no such season. |
 | `my_past_seasons(p_city)` | signed in | `best_rank`, `joined_on`, `current`, and `seasons`, newest first: `season`, `city`, `starts_at`, `ends_at`, `rank`, `xp`, `people`, `top_xp`, `top`, `cafes`, `events`, `before` (the month directly before, or null), `best`, `seen`. |
 | `season_result_to_open(p_city)` | signed in | The month that ended last, if you have a result for it and have not seen it; otherwise null. |
 | `mark_season_result_seen(p_city, p_season)` | signed in | True the first time, then false. |
@@ -372,7 +372,7 @@ Boards 11.1, 11.5 and 11.6. Migration `20261222220000_leaderboard_seasons.sql`. 
 | `close_ended_seasons()` | service role | How many it closed. Freezes the results of every ended season and opens this month in every city with a live café or an earlier season. Safe to call twice, and late. |
 
 - **Order:** most XP first; ties to the earlier `season_totals.reached_at`.
-- **Hidden people** are on nobody else's board and take no place. They see themselves at the place they would hold. `private.season_ranking` decides who is on a board, and for whom.
+- **Hidden people** keep their place and are counted, in closed seasons too (D108). To everyone else their row is `rank`, `xp` and `hidden: true`, with no name or id; they see their own row as themselves. The setting as it is now decides. `private.season_ranking` says who is where, `private.board_place` what a row gives away.
 - **Closing** waits 10 minutes after the month ends, because a visit can be undone for 10 minutes. Nothing calls `close_ended_seasons()` yet: until something does, no season has a result. Once a day at 00:15 in Lahore (19:15 UTC) is enough.
 - `ends_at` is the first moment of the next month, not the season's last minute.
 
@@ -384,8 +384,8 @@ Tables: `communities`, `community_roles`, `community_members`, `events`, `event_
 |---|---|---|
 | `communities`, `community_roles` | anyone signed in | admins |
 | `community_members` | your own row | you, for yourself: join (insert) and leave (delete). An organiser or co-host cannot leave: the delete changes no row. |
-| `events` | anyone signed in, once confirmed (also cancelled and done) | admins |
-| `event_rsvps` | your own row | nobody directly, only the two functions below |
+| `events` | anyone signed in, once confirmed (also cancelled and done) | admins, and the event functions below |
+| `event_rsvps` | your own row | nobody directly, only the functions below |
 
 A community has at most three rows in `community_roles`. Counts are computed fields, selected beside the row: `communities?select=*,member_count` and `events?select=*,going_count,places_left`.
 
@@ -401,7 +401,7 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 
 `event_shown_going(event_id)` and `community_shown_members(community_id)` return `user_id` and `name` for the people who show their name, in the order they joined. Everyone else is only in the counts.
 
-`rsvp_going(event_id)` and `rsvp_cancel(event_id)` lock the event, then return `{"status": "going" | "cancelled", "going": n, "places_left": n}`. Calling either twice gives the same result.
+`rsvp_going(event_id)` and `rsvp_cancel(event_id)` lock the event, then return `{"status", "going": n, "places_left": n}`. `status` is `going`, `cancelled`, `pending` (an event that needs approval) or `waitlist` (a full event), which also has `position`. Calling either twice gives the same result.
 
 | Error | Meaning |
 |---|---|
@@ -409,8 +409,25 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 | `P0002` | No such event |
 | `CF011` | Going only: the event is not confirmed |
 | `CF012` | The event has started |
-| `CF013` | Going only: the event is full |
-| `CF014` | Cancel only: this person never said Going |
+| `CF014` | Cancel only: there is nothing to give up |
+| `CF015` | Going only: the organiser declined this person |
+
+### The life of an event (C6)
+
+Migration `20261223100000_event_life.sql`. Its comments give each function's rules and result.
+
+| Who | Functions |
+|---|---|
+| Anyone signed in | `rsvp_going`, `rsvp_cancel`, `event_button(event_id)`, `my_rsvps()` |
+| Organisers and co-hosts | `organiser_events(community_id)`, `propose_event(...)`, `change_event(event_id, ...)`, `cancel_event(event_id, reason, scope)`, `event_join_requests(event_id)`, `answer_join_request(event_id, user_id, answer)` |
+| The café's owner, own phone | `owner_event_requests(cafe_id)`, `owner_event_request(event_id)`, `owner_answer_event(event_id, accept, reason)` |
+| An owner's shift on the counter phone | `counter_event_requests(shift_token)`, `counter_event_request(shift_token, event_id)`, `counter_answer_event(shift_token, event_id, accept, reason)` |
+| Service role | `lapse_event_requests()` |
+
+- **Refusals** raise with the app's own word for the reason in `DETAIL` (`error.details` in supabase-js), for example `locked` or `not_owner`. The migration lists them by SQLSTATE.
+- **Requests to a café** are rows of `event_requests`, which only admins read. A new time or café for a confirmed event is a request too, and the event stands as it was until the café says yes.
+- **Lapsing** needs no scheduler: a request past `answer_by` reads as lapsed and cannot be answered. `lapse_event_requests()` only writes it down, once a day at most. An event with status `requested` and no open request counts as lapsed.
+- **Every write holds the event's row**, so two taps are counted one after another. The waitlist order is `queued_at`.
 
 ### Attendance at the scan (B2)
 
@@ -649,3 +666,19 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 - **Ties:** more reviews first, then the name.
 - **Keeping it current:** a trigger recomputes the café's whole city inside every change to a review, and when a café opens, pauses or moves. Weights also fall with age, so run `private.refresh_cafe_scores()` once a day. Nothing schedules it yet.
 - **Burst:** 5 or more new reviews of one café within an hour write one `review_burst` row to `flags`.
+
+## The café owner's area (C7)
+
+Migration `20261223110000_owner_area.sql`, for "Manage café" (14.1, 14.2, 14.8, 14.9) and the event perk of 14.3. Each function answers only a current `owner` of that café, from their own account (`42501` otherwise).
+
+| Function | Returns |
+|---|---|
+| `owner_cafes()` | `id`, `name` of the live cafés they own; none means no "Manage café" |
+| `owner_cafe(cafe)` | first week or the week's numbers, reviews, look, punch card, staff names |
+| `owner_look(cafe)` | the look and `next_change_at`, null when it may change now |
+| `owner_save_look(cafe, building, paint)` | the same; `CF031` within 30 days of the owner's last change, `CF032` for the same look |
+| `owner_event_perk(event)`, `owner_set_event_perk(event, perk)` | `none` or `double_punch`; `CF033` once the event has started or is not waiting or confirmed |
+
+- **Numbers:** the last 7 full days in Lahore against the 7 before, without undone visits. A new card counts at the café that gave its first punch.
+- **Look:** the team changes it directly on `cafes` at any time, which also ends the owner's wait.
+- **Perk:** stored in `private.event_perks` only. The scan does not read it yet.

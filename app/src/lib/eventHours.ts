@@ -5,7 +5,15 @@
 const MINUTE_MS = 60_000;
 
 /** Opening hours in minutes after midnight; `closes` past 24 hours runs into the next day. */
-export type CafeHours = { opens: number; closes: number };
+export type CafeHours = {
+  opens: number;
+  closes: number;
+  /**
+   * The hours of each day, Sunday first, where the café has different ones (the server's). It wins
+   * over the pair above. No hours on any day: nobody filled them in, and any time will do.
+   */
+  week?: { opens: number; closes: number }[][];
+};
 
 /** Midnight at the start of the day `ms` falls in, in the phone's time zone. */
 function dayStart(ms: number): number {
@@ -13,13 +21,30 @@ function dayStart(ms: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
+/** The hours on the day `ms` falls in: empty on a closed day, null where any time will do. */
+export function hoursOn(cafe: CafeHours, ms: number): { opens: number; closes: number }[] | null {
+  if (!cafe.week) return [cafe];
+  if (cafe.week.every((day) => day.length === 0)) return null;
+  return cafe.week[new Date(ms).getDay()]!;
+}
+
 /**
  * Whether an event from `startsAt` to `endsAt` (milliseconds) sits inside the café's hours on the
- * day it starts: it starts at or after opening and ends by closing.
+ * day it starts: it starts at or after opening and ends by closing. With the hours of each day, one
+ * after midnight may also sit inside the hours of the day before.
  */
 export function insideHours(cafe: CafeHours, startsAt: number, endsAt: number): boolean {
+  if (endsAt <= startsAt) return false;
   const day = dayStart(startsAt);
-  const opens = day + cafe.opens * MINUTE_MS;
-  const closes = day + cafe.closes * MINUTE_MS;
-  return endsAt > startsAt && startsAt >= opens && endsAt <= closes;
+  const days = cafe.week ? [day, dayStart(day - 1)] : [day];
+  return days.some((from) => {
+    const hours = hoursOn(cafe, from);
+    return (
+      !hours ||
+      hours.some(
+        ({ opens, closes }) =>
+          startsAt >= from + opens * MINUTE_MS && endsAt <= from + closes * MINUTE_MS,
+      )
+    );
+  });
 }
