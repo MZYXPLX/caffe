@@ -69,6 +69,15 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000
+# Back goes to the list, and from the list to the tab it was opened on.
+- back
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: {id: leaderboard}
+    timeout: 15000
 # Their links open them too.
 - openLink: caffe://explore
 - extendedWaitUntil:
