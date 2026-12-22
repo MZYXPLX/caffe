@@ -8,6 +8,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Found: `explore_cafes` (migration `20261222200000`) still returns null ratings and ranks and 0 reviews for every café, from before `cafe_scores` existed. The map, lists, search and café page read it, so they go on showing "New" until it reads `cafe_scores`. Not in this job, so not changed; test 14 checks the nulls.
 - Left: run the four calls on `caffe-dev` after the merge. Announcements are not in the loader yet.
 - Stopped at: pull request open, not merged.
+## 22 Dec 2026, helper: slow loading on real data (branch `fix-slow-loading`, on top of C2's `c2-explore-live`)
+
+- Cause, reproduced in a test with the real Supabase client and a stand-in phone and network: every Home read asked Android for location again, also where it was allowed; Android opens and closes a prompt for that, and the return to the app read Home again. With a position that takes 5 seconds, Home alone made 504 requests and showed nothing for over 10 seconds; now 14, and Home shows within a second.
+- Done: location is requested only when it is not allowed yet; one reading of the position is shared and used again for a minute; a late one sets off one re-read; a return reads again only after 2 seconds away; the session found at launch no longer counts as a sign-in; `useData` shows the first answer while a newer read runs. Home asks the server 7 times in two waves (was 9 in three).
+- Choice: Home still waits for the position, 0.8 seconds at most (was 1.5), because the nearest café goes in at the top and would push the rest down.
+- Left: not tried on a real phone against the real server. Round trips that could go on the Communities pages are listed in the pull request.
 
 ## 22 Dec 2026, helper (B2: pull request 126 brought up to date with main)
 

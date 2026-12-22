@@ -38,6 +38,12 @@ const BRAND_COLUMNS = 'id, name, card_slots, reward_text';
 const VISIT_COLUMNS = 'id, cafe_id, created_at, drinks, method, undone_at';
 const HISTORY_LIMIT = 200;
 
+/**
+ * How long the app must have been away for a return to read again. The phone's own questions
+ * (location, for one) put the app away for a moment too, and must not set off a load.
+ */
+export const AWAY_MS = 2000;
+
 /** The pass's QR text for one 30-second window: `caffe1:<device_id>:<code>` (verify_pass). */
 export function passPayload(deviceId: string, secretBase32: string, window: number): string {
   return `caffe1:${deviceId}:${passCode(secretBase32, window)}`;
@@ -62,7 +68,7 @@ function rows<T>(result: { data: T[] | null; error: unknown }): T[] {
   return result.data ?? [];
 }
 
-// Wallet and card re-read after a visit lands, and when the app comes back to the front.
+// Wallet and card re-read after a visit lands, and when the app comes back after a while away.
 const listeners = new Set<() => void>();
 const changed = () => [...listeners].forEach((listener) => listener());
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -114,23 +120,22 @@ async function thisDevice(
   return stored && stored.userId === userId && secret ? { id: stored.id, secret } : null;
 }
 
-async function walletRows(db: TypedSupabaseClient, userId: string): Promise<WalletRows> {
-  const [cards, rewards] = await Promise.all([
+/**
+ * The person's cards and all that is on them, in two waves. `allCafes`, where the caller reads the
+ * cafés anyway, saves reading the brands' own.
+ */
+async function walletRows(
+  db: TypedSupabaseClient,
+  userId: string,
+  allCafes?: Promise<CafeRow[]>,
+): Promise<WalletRows & { everRewarded: boolean }> {
+  const [cards, earned, visits] = await Promise.all([
     db.from('cards').select('brand_id, punches, created_at').eq('user_id', userId),
     db
       .from('rewards')
-      .select('id, brand_id, cafe_id, created_at, expires_at, reward_text')
+      .select('id, brand_id, cafe_id, created_at, expires_at, reward_text, redeemed_at')
       .eq('user_id', userId)
-      .is('redeemed_at', null)
       .is('voided_at', null),
-  ]);
-  const base = { cards: rows(cards), rewards: rows(rewards) };
-  const brandIds = brandIdsOf(base);
-  if (brandIds.length === 0) return { ...base, brands: [], cafes: [], visits: [], ledger: [] };
-
-  const [brands, cafes, visits] = await Promise.all([
-    db.from('brands').select(BRAND_COLUMNS).in('id', brandIds),
-    db.from('cafes').select(CAFE_COLUMNS).in('brand_id', brandIds),
     db
       .from('visits')
       .select(VISIT_COLUMNS)
@@ -138,22 +143,33 @@ async function walletRows(db: TypedSupabaseClient, userId: string): Promise<Wall
       .order('created_at', { ascending: false })
       .limit(HISTORY_LIMIT),
   ]);
+  const rewards = rows(earned);
+  const base = {
+    cards: rows(cards),
+    rewards: rewards.filter((reward) => !reward.redeemed_at),
+    everRewarded: rewards.length > 0,
+  };
   const visitRows = rows(visits);
-  const ledger =
+  const brandIds = brandIdsOf(base);
+  if (brandIds.length === 0) return { ...base, brands: [], cafes: [], visits: [], ledger: [] };
+
+  const [brands, cafes, ledger] = await Promise.all([
+    db.from('brands').select(BRAND_COLUMNS).in('id', brandIds),
+    allCafes ?? db.from('cafes').select(CAFE_COLUMNS).in('brand_id', brandIds).then(rows),
     visitRows.length === 0
       ? []
-      : rows(
-          await db
-            .from('punch_ledger')
-            .select('visit_id, delta, reason')
-            .eq('user_id', userId)
-            .eq('reason', 'visit')
-            .in(
-              'visit_id',
-              visitRows.map((v) => v.id),
-            ),
-        );
-  return { ...base, brands: rows(brands), cafes: rows(cafes), visits: visitRows, ledger };
+      : db
+          .from('punch_ledger')
+          .select('visit_id, delta, reason')
+          .eq('user_id', userId)
+          .eq('reason', 'visit')
+          .in(
+            'visit_id',
+            visitRows.map((v) => v.id),
+          )
+          .then(rows),
+  ]);
+  return { ...base, brands: rows(brands), cafes, visits: visitRows, ledger };
 }
 
 /** Everything the punch landing shows about one new visit. */
@@ -222,36 +238,58 @@ function every(poll: (stopped: () => boolean) => Promise<void>): () => void {
   };
 }
 
-/** How long a read waits for the phone's position before it goes on without it. */
-export const POSITION_WAIT_MS = 1500;
-/** A position that came after the wait answers the reads it sets off. */
-const LATE_FIX_MS = 10_000;
+/**
+ * How long a read waits for the phone's position before it goes on without it: about what Home's
+ * own reads take, so the wait adds little. Home does wait, because the nearest café goes in at the
+ * top and reorders the cards: shown after, it would push everything down.
+ */
+export const POSITION_WAIT_MS = 800;
+/**
+ * How long a known position is used again. A person walks about 80 m in a minute, well inside the
+ * 150 m of "Check in", so a screen opened or a return within it needs no new reading.
+ */
+export const POSITION_KEPT_MS = 60_000;
 
 let askedThisLaunch = false;
-let lateFix: { place: Place; at: number } | null = null;
+let known: { place: Place; at: number } | null = null;
+/** The position being taken now; every read that needs one meanwhile shares it. */
+let reading: Promise<Place | null> | null = null;
+
+/** Tests only: as on a new launch. */
+export function forgetPositionForTests(): void {
+  askedThisLaunch = false;
+  known = null;
+  reading = null;
+}
 
 /**
  * Where the phone is, or null: location off, or not known yet. The phone's own question shows once
- * a launch. A slow answer never holds Home up: the reads run again when it comes.
+ * a launch. A slow answer never holds Home up: the reads run again, once, when it comes.
  */
-async function position(): Promise<Place | null> {
-  if (lateFix && Date.now() - lateFix.at < LATE_FIX_MS) return lateFix.place;
+function position(): Promise<Place | null> {
+  if (known && Date.now() - known.at < POSITION_KEPT_MS) return Promise.resolve(known.place);
+  reading ??= takePosition();
+  return reading;
+}
+
+/** One reading of the position: null once POSITION_WAIT_MS is over, for everyone who waits. */
+function takePosition(): Promise<Place | null> {
   const ask = ASK_LOCATION_ON_HOME && !askedThisLaunch;
   askedThisLaunch = true;
-  const reading = ask ? phonePosition() : positionIfAllowed();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<'late'>((resolve) => {
-    timer = setTimeout(() => resolve('late'), POSITION_WAIT_MS);
+  let late = false;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      late = true;
+      resolve(null);
+    }, POSITION_WAIT_MS);
+    void (ask ? phonePosition() : positionIfAllowed()).then((place) => {
+      clearTimeout(timer);
+      reading = null;
+      if (place) known = { place, at: Date.now() };
+      resolve(place);
+      if (place && late) changed();
+    });
   });
-  const first = await Promise.race([reading, late]);
-  clearTimeout(timer);
-  if (first !== 'late') return first;
-  void reading.then((place) => {
-    if (!place) return;
-    lateFix = { place, at: Date.now() };
-    changed();
-  });
-  return null;
 }
 
 /** Live cafés on the server, for the preview page's way to a real check-in code. */
@@ -382,19 +420,22 @@ export const liveSource: DataSource = {
     const db = client();
     const userId = db && (await signedInUser(db));
     if (!db || !userId) return null;
-    const [user, cards, cafes, earned, place] = await Promise.all([
+    // Every café the person may read: the live ones for the nearest, and any for their cards.
+    const allCafes = Promise.resolve(
+      db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).then(rows),
+    );
+    const [user, cards, cafes, place] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),
-      walletRows(db, userId),
-      db.from('cafes').select(PLACED_CAFE_COLUMNS).eq('status', 'live'),
-      db.from('rewards').select('id').eq('user_id', userId).is('voided_at', null).limit(1),
+      walletRows(db, userId, allCafes),
+      allCafes,
       position(),
     ]);
     if (user.error) throw user.error;
     return homeOf({
       displayName: user.data?.display_name ?? null,
       rows: cards,
-      cafes: rows(cafes),
-      everRewarded: rows(earned).length > 0,
+      cafes: cafes.filter((cafe) => cafe.status === 'live'),
+      everRewarded: cards.everRewarded,
       position: place,
       now: new Date(),
     });
@@ -429,12 +470,27 @@ export const liveSource: DataSource = {
   watch(topics, onChange) {
     if (!topics.some((topic) => PERSONAL_TOPICS.includes(topic))) return () => {};
     listeners.add(onChange);
+    // Back at the front: read again, unless the app was away for less than AWAY_MS.
+    let leftAt = AppState.currentState === 'background' ? Date.now() : null;
     const front = AppState.addEventListener('change', (state) => {
-      if (state === 'active') onChange();
+      if (state !== 'active') {
+        leftAt ??= Date.now();
+        return;
+      }
+      const away = leftAt === null ? 0 : Date.now() - leftAt;
+      leftAt = null;
+      if (away >= AWAY_MS) onChange();
     });
-    // Read again after the callback returns: the auth client holds a lock while it runs.
-    const auth = client()?.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setTimeout(onChange, 0);
+    // As the app starts, the auth client says SIGNED_IN for the session it finds on the phone, and
+    // INITIAL_SESSION after it. The first read waits for that session, so it needs no second one.
+    let who: string | null | undefined;
+    const auth = client()?.auth.onAuthStateChange((event, session) => {
+      const before = who;
+      const now = session?.user.id ?? null;
+      if (event === 'INITIAL_SESSION' || before !== undefined) who = now;
+      const signedIn = event === 'SIGNED_IN' && before !== undefined && before !== now;
+      // Read again after the callback returns: the auth client holds a lock while it runs.
+      if (signedIn || event === 'SIGNED_OUT') setTimeout(onChange, 0);
     });
     return () => {
       listeners.delete(onChange);
