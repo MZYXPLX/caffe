@@ -373,8 +373,37 @@ Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` 
 
 - **Order:** most XP first; ties to the earlier `season_totals.reached_at`.
 - **Hidden people** keep their place and are counted, in closed seasons too (D108). To everyone else their row is `rank`, `xp` and `hidden: true`, with no name or id; they see their own row as themselves. The setting as it is now decides. `private.season_ranking` says who is where, `private.board_place` what a row gives away.
-- **Closing** waits 10 minutes after the month ends, because a visit can be undone for 10 minutes. Nothing calls `close_ended_seasons()` yet: until something does, no season has a result. Once a day at 00:15 in Lahore (19:15 UTC) is enough.
+- **Closing** waits 10 minutes after the month ends, because a visit can be undone for 10 minutes. The daily job calls `close_ended_seasons()` (see "The daily job").
 - `ends_at` is the first moment of the next month, not the season's last minute.
+
+### The daily job (D110)
+
+Migration `20261223170000_daily_job.sql`. `pg_cron` runs `private.daily_job()` every day at 19:15 UTC, which is 00:15 in Lahore, under the name `commotion-daily`. Three steps, one after another:
+
+1. `close_seasons`: `close_ended_seasons()`.
+2. `open_month`: this month's season in every city with a live café. Step 1 does it too; this covers a day when step 1 failed.
+3. `cafe_scores`: `private.refresh_cafe_scores()`, because a review weighs less as it ages.
+
+A step that fails is undone on its own and the others still run. Running twice, or after days without a run, ends in the same state. In the SQL Editor (as `postgres`):
+
+```
+-- The last runs: one row per step, error empty when it went well.
+select * from private.daily_job_log order by id desc limit 15;
+
+-- Only what failed.
+select * from private.daily_job_log where error is not null order by id desc;
+
+-- Whether it started at all. A run cut off as a whole says why here and has no rows above.
+select start_time, status, return_message from cron.job_run_details
+ where jobid = (select jobid from cron.job where jobname = 'commotion-daily')
+ order by start_time desc limit 10;
+
+-- Run it now.
+select * from private.daily_job();
+
+-- Stop it. To start it again, run the last statement of the migration.
+select cron.unschedule('commotion-daily');
+```
 
 ## Communities and events (B1)
 
@@ -644,11 +673,13 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 | `review_reports` | admins | the team's queue: `answer_by` is 3 days after `created_at`; `status` is `open`, `dismissed` or `removed` |
 | `hidden_people` | nobody | who hid whom, for themselves only |
 | `cafe_scores` | anyone | the cache: count, score, averages, ranks |
+| `review_terms_acceptances` | your own | who accepted which version of the review terms, and when |
 
 | Function | Who | Returns |
 |---|---|---|
 | `cafe_reviews(cafe_id, sort, limit, offset)` | signed in | `count`, `rating`, `rank`, `parts`, `spread`, `tags`, `access`, `total`, `reviews` (own first); null if the café is not live. `sort` is `recent`, `highest`, `lowest` or `replies` |
-| `review_draft(cafe_id)` | signed in | `access` and `mine`. `access.kind` is `open`, `noVisit`, `staff`, `signedOut` or `removed` |
+| `review_draft(cafe_id)` | signed in | `access` and `mine`, and `terms` (a version) when the caller has to accept that first. `access.kind` is `open`, `noVisit`, `staff`, `signedOut` or `removed` |
+| `accept_review_terms(version)` | signed in | nothing. Refused unless it is the current version |
 | `post_review(cafe_id, stars, coffee, atmosphere, service, tags, text)` | signed in | `id`, `edited`, `visited_at`, `created_at`, `edited_at`. Writes or edits |
 | `delete_my_review(cafe_id)` | signed in | nothing |
 | `review_to_report(review_id)` | signed in | the review a report is about, or null |
@@ -672,10 +703,12 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 | `CF022` | Works or worked at this café, or works at another of its brand |
 | `CF023` | The team removed this person's review here |
 | `CF024` | Reporting or hiding your own review |
+| `CF025` | The current review terms are not accepted yet |
 
 - **Score:** the rule in `CLAUDE.md`, with the city average weighted by age as the app's `lib/ranking` does. It ranks; screens show `rating`, the plain average. Both are null under 5 reviews.
 - **Ties:** more reviews first, then the name.
-- **Keeping it current:** a trigger recomputes the café's whole city inside every change to a review, and when a café opens, pauses or moves. Weights also fall with age, so run `private.refresh_cafe_scores()` once a day. Nothing schedules it yet.
+- **Keeping it current:** a trigger recomputes the café's whole city inside every change to a review, and when a café opens, pauses or moves. Weights also fall with age, so the daily job runs `private.refresh_cafe_scores()` as well.
+- **Terms (D110):** migration `20261223180000_review_terms.sql`. A first review needs an acceptance. Someone whose review was up before there were any terms is not asked. `private.review_terms` is the one place for the version: `insert into private.review_terms (version) values ('2027-03-01');` asks everyone again at their next review or edit. The rules shown in the app are in `app/src/components/cafe/ReviewTermsSheet.tsx`.
 - **Burst:** 5 or more new reviews of one café within an hour write one `review_burst` row to `flags`.
 
 ## The café owner's area (C7)

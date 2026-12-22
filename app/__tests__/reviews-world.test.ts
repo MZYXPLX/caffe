@@ -3,12 +3,15 @@
 // café, the limits, reporting and hiding only for the customer, and the rank by the ranking rule.
 import { cafePageOf, cityOf, type View } from '../src/data/sim/read';
 import {
+  acceptTerms,
   cafeReviewsFrom,
   hideAuthor,
   pageWithReviews,
   reportReview,
   reviewAccess,
+  SIM_TERMS,
   spreadFor,
+  termsToAccept,
   validReview,
   visibleReviews,
   withReviews,
@@ -46,7 +49,9 @@ function withVisits(world: World, visits: SimVisit[]): World {
   return { ...world, loyalty: { ...world.loyalty, visits: [...world.loyalty.visits, ...visits] } };
 }
 
-const base = boardView().world;
+// Ayesha has accepted the review terms, except in the tests about them.
+const asked = boardView().world;
+const base: World = { ...asked, reviews: acceptTerms(asked.reviews, 'ayesha', SIM_TERMS) };
 const good: ReviewInput = { stars: 5, parts: {}, tags: [], text: 'Lovely.' };
 
 describe('who may review', () => {
@@ -97,6 +102,25 @@ describe('the limits', () => {
   test('part scores are 1 to 5 when given', () => {
     expect(validReview({ ...good, parts: { coffee: 5, service: 1 } })).toBe(true);
     expect(validReview({ ...good, parts: { coffee: 0 } })).toBe(false);
+  });
+});
+
+describe('the review terms', () => {
+  const world = withVisits(asked, [visit('ayesha', GROVE, 3)]);
+
+  test('a first review is refused until the current version is accepted', () => {
+    expect(termsToAccept(world.reviews, 'ayesha')).toBe(SIM_TERMS);
+    expect(writeReview(world, 'ayesha', GROVE, good, NOW)).toBeNull();
+    const older = acceptTerms(world.reviews, 'ayesha', 'older');
+    expect(writeReview({ ...world, reviews: older }, 'ayesha', GROVE, good, NOW)).toBeNull();
+    const accepted = acceptTerms(world.reviews, 'ayesha', SIM_TERMS);
+    expect(termsToAccept(accepted, 'ayesha')).toBeNull();
+    expect(writeReview({ ...world, reviews: accepted }, 'ayesha', GROVE, good, NOW)).not.toBeNull();
+  });
+
+  test('someone who already has a review is not asked', () => {
+    const mine = { ...world.reviews.reviews[0]!, authorId: 'ayesha' };
+    expect(termsToAccept({ ...world.reviews, reviews: [mine] }, 'ayesha')).toBeNull();
   });
 });
 

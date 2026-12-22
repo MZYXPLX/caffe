@@ -39,6 +39,8 @@ let offline: boolean;
 let refuse: string | null;
 let access: { kind: string; visited_at?: string };
 let owns: boolean;
+/** The version of the review terms the person has to accept; null when there is nothing to ask. */
+let terms: string | null;
 let list: Review[];
 let gone: Set<string>;
 let hidden: Set<string>;
@@ -142,7 +144,7 @@ function answer(name: string, args: Args) {
     }
     case 'review_draft': {
       const mine = list.find((r) => r.author === mockUser);
-      return ok(at ? { access, mine: mine ?? null } : null);
+      return ok(at ? { access, mine: mine ?? null, ...(terms ? { terms } : {}) } : null);
     }
     case 'review_to_report':
       return ok(
@@ -191,7 +193,12 @@ function answer(name: string, args: Args) {
   // The writes.
   if (refuse) return fail(refuse);
   switch (name) {
+    case 'accept_review_terms':
+      if (args.p_version !== terms) return fail('22023');
+      terms = null;
+      return ok(null);
     case 'post_review': {
+      if (terms) return fail('CF025');
       const mine = list.find((r) => r.author === mockUser);
       const { p_stars, p_coffee, p_atmosphere, p_service, p_tags, p_text } = args;
       const next = made(90, {
@@ -333,6 +340,7 @@ beforeEach(() => {
   refuse = null;
   access = OPEN;
   owns = true;
+  terms = null;
   list = [1, 2, 3, 4, 5].map((n) => made(n));
   gone = new Set();
   hidden = new Set();
@@ -469,6 +477,68 @@ describe('writing a review', () => {
     await tap('review-post');
     expect(last('post_review')).toMatchObject({ p_stars: 4, p_tags: [], p_text: '' });
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the terms before a first review', () => {
+    const writes = () =>
+      calls.map((c) => c.name).filter((n) => ['accept_review_terms', 'post_review'].includes(n));
+    const FAILED = 'Your review did not post. Check your connection and try again.';
+
+    async function write() {
+      await show(WriteReviewScreen, { id: CAFE });
+      await tap('overall-star-4');
+      await fireEvent.changeText(screen.getByTestId('review-text'), 'Calm.');
+      await tap('review-post');
+    }
+
+    it('come before anything is sent, and Not now keeps the draft', async () => {
+      terms = 'v1';
+      await write();
+      expect(screen.getByText('Before you post')).toBeTruthy();
+      expect(screen.getByText('By posting you agree to the')).toBeTruthy();
+      expect(writes()).toEqual([]);
+      await tap('review-terms-not-now');
+      expect(screen.queryByTestId('review-terms')).toBeNull();
+      expect(screen.getByTestId('review-text').props.value).toBe('Calm.');
+      expect(writes()).toEqual([]);
+      expect(mockRouter.back).not.toHaveBeenCalled();
+    });
+
+    it('are accepted and the review posted in one tap', async () => {
+      terms = 'v1';
+      await write();
+      await tap('review-terms-accept');
+      expect(writes()).toEqual(['accept_review_terms', 'post_review']);
+      expect(last('accept_review_terms')).toEqual({ p_version: 'v1' });
+      expect(last('post_review')).toMatchObject({ p_stars: 4, p_text: 'Calm.' });
+      expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    });
+
+    it('keep the text when there is no connection, and ask again', async () => {
+      terms = 'v1';
+      await write();
+      offline = true;
+      await tap('review-terms-accept');
+      expect(screen.getByText(FAILED)).toBeTruthy();
+      expect(screen.getByTestId('review-text').props.value).toBe('Calm.');
+      offline = false;
+      await tap('review-post');
+      await tap('review-terms-accept');
+      expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    });
+
+    it('that changed while writing are refused, then asked with the new version', async () => {
+      await show(WriteReviewScreen, { id: CAFE });
+      await tap('overall-star-4');
+      terms = 'v2';
+      await tap('review-post');
+      expect(screen.getByText(FAILED)).toBeTruthy();
+      expect(mockRouter.back).not.toHaveBeenCalled();
+      await tap('review-post');
+      await tap('review-terms-accept');
+      expect(last('accept_review_terms')).toEqual({ p_version: 'v2' });
+      expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    });
   });
 
   it.each(['CF021', 'CF022', 'CF023', '22023', 'P0002', '42501', '57014'])(
