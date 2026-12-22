@@ -30,6 +30,12 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 let mockParams: Record<string, string> = {};
+// The whole app: with no environment set the build counts as production, the first version.
+let mockFirstVersion = false;
+jest.mock('../src/lib/firstVersion', () => ({
+  ...jest.requireActual('../src/lib/firstVersion'),
+  useFirstVersion: () => mockFirstVersion,
+}));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   usePathname: () => '/somewhere',
@@ -411,6 +417,24 @@ describe('code screen', () => {
 
 // ---------------------------------------------------------------------------
 describe('profile', () => {
+  it('keeps the name and Sign out in the first version, without the two switches', async () => {
+    mockFirstVersion = true;
+    try {
+      const fake = fakeSupabase({ session: fakeSession() });
+      await render(
+        <AuthProvider client={fake.client}>
+          <ProfileScreen />
+        </AuthProvider>,
+      );
+      expect(await screen.findByTestId('sign-out')).toBeOnTheScreen();
+      expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
+      expect(screen.queryByTestId('toggle-show-name')).toBeNull();
+      expect(screen.queryByText(/communities|leaderboard/)).toBeNull();
+    } finally {
+      mockFirstVersion = false;
+    }
+  });
+
   it('saves the name and both switches to users', async () => {
     const fake = fakeSupabase({ session: fakeSession() });
     await render(

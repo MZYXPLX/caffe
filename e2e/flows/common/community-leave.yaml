@@ -1,0 +1,31 @@
+# From the event page, back to Second Draft, leave it, and back to the tab. The count is 26 again.
+appId: com.caffeapp.staging
+---
+- back
+- extendedWaitUntil:
+    visible: {id: community-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: joined}
+    direction: UP
+- tapOn: {id: joined}
+- extendedWaitUntil:
+    visible: {id: community-settings}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: leave}
+- tapOn: {id: leave}
+- extendedWaitUntil:
+    visible: {id: leave-confirm}
+    timeout: 15000
+- tapOn: {id: leave-confirm}
+- extendedWaitUntil:
+    visible: {id: join}
+    timeout: 15000
+- assertNotVisible: {id: joined}
+- scrollUntilVisible:
+    element: 'Hosted by .* · 26 members'
+- back
+- extendedWaitUntil:
+    visible: {id: communities-none}
+    timeout: 15000

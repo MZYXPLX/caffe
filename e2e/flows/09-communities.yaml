@@ -1,0 +1,56 @@
+# Communities: join one, say you are going to its next event, cancel, leave. Every count is checked
+# before and after. Hira is in no community and was never asked about showing her name, so the
+# question (12.14) comes at her first Going and never again. Then the same in the first version.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/preview.yaml
+- scrollUntilVisible:
+    element: 'Hira Javed'
+    centerElement: true
+- tapOn: 'Hira Javed'
+- back
+- extendedWaitUntil:
+    visible: '.*, Hira\.'
+    timeout: 15000
+- runFlow: common/community-going.yaml
+# Her first Going: the question, once.
+- extendedWaitUntil:
+    visible: {id: name-ask}
+    timeout: 15000
+- assertVisible: 'Show your name?'
+- tapOn: {id: name-hide}
+- extendedWaitUntil:
+    notVisible: {id: name-ask}
+    timeout: 15000
+- runFlow: common/community-is-going.yaml
+- runFlow: common/community-cancel.yaml
+# Going a second time does not ask again.
+- scrollUntilVisible:
+    element: 'Going'
+- tapOn: 'Going'
+- runFlow: common/community-is-going.yaml
+- runFlow: common/community-cancel.yaml
+- runFlow: common/community-leave.yaml
+# The first version: Communities is the second of two tabs, and the same path works.
+- runFlow: common/preview.yaml
+- scrollUntilVisible:
+    element: 'First version'
+    centerElement: true
+- tapOn: 'First version'
+- back
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000
+- assertVisible: {id: tab-bar}
+- assertNotVisible: 'Explore'
+- assertNotVisible: 'Leaderboard'
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: {id: home-ticket}
+    timeout: 15000
+- runFlow: common/community-going.yaml
+- runFlow: common/community-is-going.yaml
+- runFlow: common/community-cancel.yaml
+- runFlow: common/community-leave.yaml
+- assertVisible: {id: tab-bar}

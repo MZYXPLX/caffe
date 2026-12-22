@@ -1,0 +1,10 @@
+# The event page says the person is going, one place is taken, and no question is in the way.
+appId: com.caffeapp.staging
+---
+- extendedWaitUntil:
+    visible: 'You are going'
+    timeout: 15000
+- scrollUntilVisible:
+    element: '6 of 12 going · open to all'
+    direction: UP
+- assertNotVisible: {id: name-ask}

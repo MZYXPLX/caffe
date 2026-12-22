@@ -171,6 +171,27 @@ describe('what happens in the world', () => {
     }
   });
 
+  it('lands a scan at another branch of the chain, under that branch (D48)', async () => {
+    jest.useFakeTimers();
+    try {
+      await loadWorld();
+      await setCounter({ scanDrinks: 0 });
+      const onScan = jest.fn();
+      const stop = dataSource().watchCheckIns('lantern', onScan);
+      await jest.advanceTimersByTimeAsync(0);
+      expect(await counterScanPass('lantern-model-town', 1)).not.toBeNull();
+      await jest.advanceTimersByTimeAsync(0);
+      stop();
+      expect(onScan).toHaveBeenCalledTimes(1);
+      expect(onScan.mock.calls[0][0]).toMatchObject({
+        cafe: { id: 'lantern-model-town' },
+        punches: 1,
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   describe('a second check-in while the code that was scanned still shows', () => {
     /** A code window's start, so the phone's clock is the window's. */
     const T0 = 1_800_000_000_000;

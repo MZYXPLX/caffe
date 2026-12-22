@@ -7,13 +7,23 @@ import { Linking, Share } from 'react-native';
 import { CommunityPageView } from '../../../../components/communities/CommunityPageView';
 import { PageMessage } from '../../../../components/communities/parts';
 import { signInHref } from '../../../../components/SignInGate';
-import { communitiesData, useCommunityPage } from '../../../../data';
+import { refusedText } from '../../../../components/communities/format';
+import {
+  communitiesData,
+  useCommunityPage,
+  useWholeCommunities,
+  type CommunityResult,
+} from '../../../../data';
+import { useAuthIfAny } from '../../../../lib/auth';
 
 export default function CommunityScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const loaded = useCommunityPage(id);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const whole = useWholeCommunities();
+  const signedOut = useAuthIfAny()?.status === 'signedOut';
   const page = loaded.status === 'ready' ? loaded.data : null;
   const welcome = page?.welcome ?? false;
 
@@ -34,17 +44,24 @@ export default function CommunityScreen() {
         missing="This community is not on Commotion."
         failed="Could not load this community. Check your connection and try again."
         onBack={back}
+        onSignIn={
+          !whole && signedOut && id
+            ? () => router.push(signInHref(`/communities/${id}`))
+            : undefined
+        }
       />
     );
   }
 
   // Signed out, Join and Follow ask to sign in, then come back here (6.9).
   const signIn = () => router.push(signInHref(`/communities/${id}`, 'join'));
-  const run = async (write: () => Promise<unknown>) => {
+  const run = async (write: () => Promise<CommunityResult>) => {
     if (!page.signedIn) return signIn();
     setBusy(true);
+    setError(null);
     try {
-      await write();
+      const done = await write();
+      if (!done.ok && !whole) setError(refusedText(done.reason));
     } finally {
       setBusy(false);
     }
@@ -56,6 +73,8 @@ export default function CommunityScreen() {
     <CommunityPageView
       page={page}
       busy={busy}
+      whole={whole}
+      error={error}
       onBack={back}
       onShare={() =>
         void Share.share({

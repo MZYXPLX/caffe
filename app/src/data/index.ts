@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { dataSource } from './active';
 import type { Topic } from './source';
 import type {
+  Cafe,
   CafePage,
   CafeSearch,
   CheckInPass,
@@ -222,6 +223,16 @@ export function useWalletCard(cafeId: string | undefined): Loaded<WalletCard | n
     [cafeId],
   );
   return useData(load, PERSONAL);
+}
+
+/** The café whose code this card offers (8.5, odd cases), or null; see `cardCheckIn`. */
+export function useCardCheckIn(cafeId: string | undefined): Cafe | null {
+  const load = useCallback(
+    () => (cafeId ? dataSource().cardCheckIn(cafeId) : Promise.resolve(null)),
+    [cafeId],
+  );
+  const loaded = useData(load, ['account', 'cards', 'location']);
+  return loaded.status === 'ready' ? loaded.data : null;
 }
 
 /** The code to show for redeeming a reward; null where it is not ready. */

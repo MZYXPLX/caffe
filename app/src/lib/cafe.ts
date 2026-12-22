@@ -92,6 +92,23 @@ export function distanceMetres(a: Place, b: Place): number {
   return Math.hypot(east, north);
 }
 
+/**
+ * The café a punch card's Check in is for (8.5): the nearest of the brand's within 150 m; with
+ * location off, the first of them. Null when all are further away.
+ */
+export function cardCheckInAt<T extends { place: Place | null }>(
+  cafes: readonly T[],
+  position: Place | null,
+): T | null {
+  if (!position) return cafes[0] ?? null;
+  const near = cafes.flatMap((cafe) =>
+    cafe.place && isHere(position, cafe.place)
+      ? [{ cafe, metres: distanceMetres(position, cafe.place) }]
+      : [],
+  );
+  return near.sort((a, b) => a.metres - b.metres)[0]?.cafe ?? null;
+}
+
 /** Within 150 m of the café, where "Check in" becomes the main action. */
 export function isHere(position: Place | null, cafe: Place): boolean {
   return position !== null && distanceMetres(position, cafe) <= CHECK_IN_RADIUS_METRES;

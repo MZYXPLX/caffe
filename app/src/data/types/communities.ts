@@ -1,5 +1,5 @@
 // Communities and their events (pages 12, 13 and 17, 9.4 and 11.2): what the screens read.
-import type { Cafe, MapCafe } from './cafes';
+import type { Cafe, MapCafe, Place } from './cafes';
 
 /** The next event the customer is going to. */
 export type NextEvent = {
@@ -87,7 +87,7 @@ export type ShownPerson = { id: string; name: string; initials: string };
 /** One event's page (12.6, 12.7, 12.12, 12.13). */
 export type EventPage = EventCard & {
   description: string;
-  cafeDetails: MapCafe;
+  cafeDetails: Cafe & Place & Pick<MapCafe, 'punches'>;
   walkMinutes: number | null;
   /** Within 150 m of the café: Check in; elsewhere Route. */
   near: boolean;
@@ -105,8 +105,8 @@ export type EventPage = EventCard & {
   checkedIn: boolean;
   /** On now and not going: they may walk in while there is room. */
   walkIn: boolean;
-  /** Over: how many came, never who. */
-  attended: number;
+  /** Over: how many came, never who; null where it is not counted. */
+  attended: number | null;
   /** Over: the event XP the customer got, if scanned; with why it was none. */
   myAttendance: { xp: number; noXp: 'organiser' | 'staff' | 'daily_limit' | null } | null;
   /** Over: they said they were going but were not scanned. */
@@ -116,7 +116,7 @@ export type EventPage = EventCard & {
   organiser: boolean;
   /** First names of who answers a request: "Zara or Omar". */
   organisers: string[];
-  /** Who cancelled it, and when. */
+  /** Who cancelled it, and when; null where that is not kept. */
   cancelled: { by: string; at: string } | null;
   signedIn: boolean;
 };

@@ -3,6 +3,7 @@ import { emptyCommunities, type CommunitiesSource } from './communityTypes';
 import { emptyOwner, type OwnerSource } from './ownerTypes';
 import { emptyReviews, type ReviewsSource } from './reviewTypes';
 import type {
+  Cafe,
   CafePage,
   CafeSearch,
   CheckInPass,
@@ -49,7 +50,7 @@ export type DataSource = {
   /** The check-in pass at a café, or null when there is no such café or nobody signed in. */
   checkInPass(cafeId: string): Promise<CheckInPass | null>;
   /**
-   * Follows scans of this phone's pass at a café and calls `onScan` with each visit a barista
+   * Follows scans of this phone's pass at a café, or at another branch of its chain, and calls `onScan` with each visit a barista
    * records. Returns a function that stops following.
    */
   watchCheckIns(cafeId: string, onScan: (visit: CheckInVisit) => void): () => void;
@@ -57,6 +58,11 @@ export type DataSource = {
   wallet(): Promise<Wallet | null>;
   /** The customer's card at the brand a café belongs to, or null if they hold none there. */
   walletCard(cafeId: string): Promise<WalletCard | null>;
+  /**
+   * The café a card's Check in is for: the brand's café within 150 m, or with location off its
+   * first one (the code is the same at each). Null when they are all further away.
+   */
+  cardCheckIn(cafeId: string): Promise<Cafe | null>;
   /** The code to show for redeeming one of that card's rewards, or null if it is not ready. */
   redeemPass(cafeId: string, rewardId: string): Promise<RedeemPass | null>;
   /**
@@ -92,6 +98,7 @@ export const emptySource: DataSource = {
   watchCheckIns: () => () => {},
   wallet: async () => null,
   walletCard: async () => null,
+  cardCheckIn: async () => null,
   redeemPass: async () => null,
   watchRedeem: () => () => {},
   watch: () => () => {},
