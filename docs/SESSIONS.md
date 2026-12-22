@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C3 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main`.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
 ## 22 Dec 2026, helper (C3 sync with main)
 
 `main` (with C2, Explore) was merged into C3; the README keeps both sides' sections.
