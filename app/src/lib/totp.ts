@@ -1,6 +1,7 @@
 // The check-in pass code: TOTP (RFC 6238) with SHA-1, 30-second steps and 6 digits, as the server
 // checks it (private.totp_code in the M3 migration). Pure JavaScript, so it runs on any build and
-// in tests. The simulated world uses it for its passes; M5 can use it for the real one.
+// in tests. The simulated world uses it for its passes, and the live source (data/live) for the
+// real one: one implementation for both.
 
 /** SHA-1 of some bytes (FIPS 180-4). */
 export function sha1(message: Uint8Array): Uint8Array {

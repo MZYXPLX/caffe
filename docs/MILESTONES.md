@@ -81,7 +81,7 @@ The estimate is the PM's, of 21 Dec 2026, in working days of helper jobs at the 
 It covers the app only. Meta, Google Play, the domain and an SMS provider are with the owner and the brain session (D101); what the app needs from them, and by when, is in `ACCOUNTS.md`, section 5. Briefs are in `BUILD-BRIEFS.md`.
 
 **Part A, cafés (about 5 working days):**
-- [ ] A1 The customer's real code, wallet and card (`a1-live-card`, Opus, 1 day). The app's first real data source: the code from the device secret, the wallet and one card read from the server, the punch landing after a scan. Briefed 21 Dec 2026.
+- [x] A1 The customer's real code, wallet and card (`a1-live-card`, Opus, 1 day). The app's first real data source: the code from the device secret, the wallet and one card read from the server, the punch landing after a scan. Briefed 21 Dec 2026. Merged 22 Dec 2026 ([PR #93](https://github.com/MZYXPLX/caffe/pull/93)).
 - [ ] A2 Redeem by scanning (`a2-redeem-scan`, Sonnet, 0.5 day). The redeem screen shows the customer's code, with no typed digits (D101); the reward goes when the barista redeems it.
 - [ ] A3 The first-version shell (`a3-first-shell`, Opus, 1 day). Home on real data, the Home tab only, the wallet as the ticket icon in the top bar, and nothing unfinished within reach.
 - [ ] A4 Joining at the counter with a real number (`a4-real-join`, Sonnet, 0.5 day). Sign-in codes and the invite message send for real; the invite link opens the app on the card. Needs the approved templates, the token and the domain.

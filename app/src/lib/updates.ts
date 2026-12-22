@@ -1,13 +1,26 @@
 // Preview updates (D52): new JavaScript sent to the installed test build. See docs/PREVIEWS.md.
 import * as Updates from 'expo-updates';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, DevSettings, Platform } from 'react-native';
 
 import type { AppEnv } from './appEnv';
 
 /** Dev and staging builds with updates switched on. Never production. */
 export function previewUpdatesOn(appEnv: AppEnv): boolean {
   return appEnv !== 'prod' && Updates.isEnabled;
+}
+
+/** Starts the app's JavaScript again: the running update, the dev server's bundle, or the page. */
+export async function reloadApp(): Promise<void> {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined') window.location.reload();
+    return;
+  }
+  if (Updates.isEnabled) {
+    await Updates.reloadAsync();
+    return;
+  }
+  DevSettings.reload();
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

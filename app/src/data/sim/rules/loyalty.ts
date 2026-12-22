@@ -15,7 +15,7 @@ import {
   type BrandTerms,
 } from '../../invented';
 import { DAY_MS, MINUTE_MS, dayKey, dayStart, seasonKey, windowOf } from '../time';
-import { passCode } from '../totp';
+import { passCode } from '../../../lib/totp';
 import { payChallenges } from './challenges';
 import type {
   Json,
