@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/communities', label: 'Communities' },
   { href: '/reports', label: 'Review reports' },
   { href: '/challenges', label: 'Challenges' },
+  { href: '/accounts/delete', label: 'Delete an account' },
 ];
 
 export function Nav() {

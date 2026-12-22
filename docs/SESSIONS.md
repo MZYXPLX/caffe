@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (D8: deleting an account in the admin)
+
+- Done: a page in `admin/`, "Delete an account", for people who ask without the app. Find by +92 number, see what goes, say how they asked, confirm, done. The last 50 team deletions are listed under it, without saying whose they were.
+- Server: one migration, `20261224110000_team_delete_account.sql`, adds `team_find_account`, `team_delete_account` and `team_account_deletions`. `account_losses` and `delete_my_account` now call shared private functions, with the same behaviour. pgTAP file `41_team_delete_account` compares both ways row by row.
+- Found: since the record does not say whose account it was, a number that was deleted and a number that never signed up look the same.
+- Left: the web page for deletion requests itself. The migration is not on the test database yet.
+- Stopped at: branch `d8-admin-delete-account`, stacked on `b5-admin-communities` and `c8-profile-server`, waiting for the PM.
+
 ## 23 Dec 2026, helper (B5: communities in the admin)
 
 - Done: a Communities page in `admin/`, in the nav. The list shows kind, area, members as a number and who runs each. Create and edit cover every field the table has except photos and the mark. Organisers are added by +92 number, switched between organiser and co-host, and removed; the last one only after a clear warning.

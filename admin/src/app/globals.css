@@ -505,3 +505,18 @@ textarea[aria-invalid='true'] {
   white-space: nowrap;
   border: 0;
 }
+
+/* A tick box with its words beside it. */
+.field label.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.field .check input {
+  flex: none;
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+}

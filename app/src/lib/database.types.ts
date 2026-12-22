@@ -2161,6 +2161,7 @@ export type Database = {
         Args: { p_shift_token: string; p_visit_id: string }
         Returns: Json
       }
+      team_account_deletions: { Args: never; Returns: Json }
       team_add_organiser: {
         Args: {
           p_community_id: string
@@ -2172,10 +2173,15 @@ export type Database = {
       }
       team_challenges: { Args: never; Returns: Json }
       team_close_report: { Args: { p_report_id: string }; Returns: Json }
+      team_delete_account: {
+        Args: { p_note: string; p_source: string; p_user_id: string }
+        Returns: undefined
+      }
       team_dismiss_reports: {
         Args: { p_report_ids: string[] }
         Returns: number
       }
+      team_find_account: { Args: { p_phone: string }; Returns: Json }
       team_remove_organiser: {
         Args: { p_community_id: string; p_last_ok: boolean; p_user_id: string }
         Returns: undefined

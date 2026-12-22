@@ -20,6 +20,10 @@ const REFUSAL_COPY: Record<string, string> = {
   three_already: 'This community has three organisers and co-hosts, the most it can have.',
   last_one:
     'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
+  only_owner:
+    'This account cannot be deleted yet. They are now the only owner of a café. Add another owner on the café’s page first.',
+  only_organiser:
+    'This account cannot be deleted yet. They are now the only person running a community. Add another organiser on the community’s page first.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {
