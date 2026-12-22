@@ -1,6 +1,6 @@
 # The tap-through (D102)
 
-Six flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
+Seven flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
 
 ## Run it
 
@@ -13,7 +13,7 @@ node e2e/run.mjs --keep       # leave the emulator running afterwards
 node e2e/run.mjs --watch      # also open a view-only window on the emulator (scrcpy)
 ```
 
-It prints which commit it is testing, one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 9 minutes, so run it in the background.
+It prints which commit it is testing, one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 10 minutes, so run it in the background.
 
 ## What the app under test is
 

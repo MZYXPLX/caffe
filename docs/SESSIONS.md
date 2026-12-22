@@ -7,6 +7,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: Home reads the person's own name, cards, rewards and the nearest live café on real data; parts with no server source are not drawn. One switch, `app/src/lib/firstVersion.ts`: always on in production, "First version" on the preview page elsewhere, remembered. With it on, Home is the only tab (bar hidden), the wallet is the ticket in the top bar with a pink dot, and every other screen is refused by an allowlist (`FirstVersionGate`), links included.
 - The code: Check in on Home within 150 m; with location off, on the person's card (board 8.5).
 - Left (part two): a tap-through flow with the switch on, the emulator run, the pull request. A new person with no card and location off has no way to their code. "Manage café" has no way in today, with or without the switch.
+
 ## 22 Dec 2026, helper (C2: Explore and the café page, server half)
 
 - Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
