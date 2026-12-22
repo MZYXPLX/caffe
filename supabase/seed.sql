@@ -143,3 +143,18 @@ select 'd1000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000
 insert into public.event_rsvps (event_id, user_id, status) values
   ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000013', 'going'),
   ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000014', 'going');
+
+-- This month's challenges in Lahore (C5), all invented. There are three live cafés here, so the
+-- second one also needs Oakline Model Town set live to finish.
+insert into public.challenges (id, season_id, kind, params, title, short_title, xp, starts_at, ends_at)
+select v.id::uuid, s.id, v.kind, v.params::jsonb, v.title, v.short_title, v.xp, s.starts_at, s.ends_at
+  from public.seasons s
+  cross join (values
+    ('ca000000-0000-4000-8000-000000000001', 'neighbourhoods', '{"goal": 5}',
+     'Visit cafés in 5 neighbourhoods this month', 'Visit cafés in 5 neighbourhoods', 150),
+    ('ca000000-0000-4000-8000-000000000002', 'new_cafes', '{"goal": 4}',
+     'Try 4 partner cafés you have not visited', 'Try 4 partner cafés you have not visited', 100),
+    ('ca000000-0000-4000-8000-000000000003', 'early', '{"goal": 4, "before_minutes": 540}',
+     'Check in before 9 am 4 times', 'Check in before 9 am 4 times', 80)
+  ) v(id, kind, params, title, short_title, xp)
+ where s.id = private.season_for('Lahore', now());

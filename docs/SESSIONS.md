@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C5: challenges, server half)
+
+- **Done:** migration `20261222230000_challenges.sql`: `challenges` and `challenge_progress`, the three kinds the app has (neighbourhoods, new cafés, early check-ins), progress and the single XP payment in the visit's transaction, taken back by undo, the team's two functions and the three reads for 11.3, 11.4 and the map. Three invented challenges in the seed, pgTAP test 19, the README section "Challenges".
+- **Left:** the app half, the sample loader's challenges and "challenges done" on past seasons; all three are described in the pull request.
+- **Stopped at:** pull request open, not merged. Nothing was pushed to a hosted database.
+
 ## 22 Dec 2026, helper (A1 tap-through, pull request 93)
 
 - Done: `main` merged into the branch; `05-redeem` and `03-check-in` scroll the longer Preview screen through one shared step with a longer limit (`e2e/flows/common/preview-barista.yaml`); no check changed. Two full runs after the fix, both six of six.
