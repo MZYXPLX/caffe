@@ -175,6 +175,71 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
   expect(onScan).toHaveBeenCalledTimes(1);
 });
 
+const REWARD = '55555555-5555-4555-8555-555555555555';
+
+function reward(over: Record<string, unknown> = {}) {
+  return {
+    id: REWARD,
+    user_id: USER,
+    brand_id: BRAND,
+    cafe_id: CAFE,
+    created_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString(),
+    reward_text: '6 punches = 1 free drink',
+    redeemed_at: null,
+    voided_at: null,
+    ...over,
+  };
+}
+
+it('gives a ready reward the same code as the check-in pass', async () => {
+  tables.rewards!.push(reward());
+  const pass = await liveSource.redeemPass(CAFE, REWARD);
+  expect(pass!.reward.id).toBe(REWARD);
+  expect(pass!.card.rewards).toHaveLength(1);
+  expect(pass!.codeFor(1)).toBe(`caffe1:${DEVICE}:287082`);
+});
+
+it.each([
+  ['redeemed', { redeemed_at: '2026-12-21T10:00:00Z' }],
+  ['voided', { voided_at: '2026-12-21T10:00:00Z' }],
+  ['expired', { expires_at: '2026-01-01T00:00:00Z' }],
+  ["someone else's", { user_id: 'another' }],
+])('gives no code for a reward that is %s', async (_name, over) => {
+  tables.rewards!.push(reward(over));
+  expect(await liveSource.redeemPass(CAFE, REWARD)).toBeNull();
+});
+
+it('asks every 2 seconds whether the reward is redeemed, and says so once', async () => {
+  jest.useFakeTimers();
+  tables.rewards!.push(reward());
+  const changed = jest.fn();
+  const stopWatch = liveSource.watch(['cards'], changed);
+  const stop = liveSource.watchRedeem(CAFE, REWARD);
+  await jest.advanceTimersByTimeAsync(4000);
+  expect(changed).not.toHaveBeenCalled();
+
+  tables.rewards![0]!.redeemed_at = '2026-12-21T10:00:00Z';
+  await jest.advanceTimersByTimeAsync(2000);
+  expect(changed).toHaveBeenCalledTimes(1);
+  await jest.advanceTimersByTimeAsync(4000);
+  expect(changed).toHaveBeenCalledTimes(1);
+  stop();
+  stopWatch();
+});
+
+it('stops asking about a reward when the code leaves the screen', async () => {
+  jest.useFakeTimers();
+  tables.rewards!.push(reward());
+  const changed = jest.fn();
+  const stopWatch = liveSource.watch(['cards'], changed);
+  liveSource.watchRedeem(CAFE, REWARD)();
+  tables.rewards![0]!.redeemed_at = '2026-12-21T10:00:00Z';
+  await jest.advanceTimersByTimeAsync(4000);
+  expect(changed).not.toHaveBeenCalled();
+  stopWatch();
+});
+
 describe('which source a build reads', () => {
   const env = getAppEnv as jest.Mock;
 
