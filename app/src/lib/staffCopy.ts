@@ -27,6 +27,8 @@ export type LastVisit = {
   customerName: string;
   brandName: string;
   slots: number;
+  /** Slots of the card the visit filled, when the new card has others. */
+  slotsBefore?: number;
   /** Punches on the card after the visit. */
   punchesAfter: number;
   punchesAdded: number;
@@ -59,6 +61,7 @@ export function lastVisitFrom(
     customerName: record.customerName,
     brandName: record.card.brandName,
     slots: record.card.slots,
+    ...(record.slotsBefore ? { slotsBefore: record.slotsBefore } : null),
     punchesAfter: record.card.punches,
     punchesAdded: record.punchesAdded,
     rewardsCreated: record.rewardsCreated,
@@ -91,10 +94,15 @@ export function xpPreview(drinks: number, xpDrinksLeft: number, firstVisit: bool
   return { total: drinksXp + firstVisitXp, firstVisitXp, capped: drinks > xpDrinksLeft };
 }
 
-/** The card after `drinks` more punches: each full card becomes a reward and a new card starts. */
-export function cardPreview(punches: number, slots: number, drinks: number) {
-  const total = punches + drinks;
-  return { rewards: Math.floor(total / slots), after: total % slots };
+/**
+ * The card after `added` more punches: each full card becomes a reward and a new card starts. The
+ * card fills at its own slots; every card after it has `newSlots`.
+ */
+export function cardPreview(punches: number, slots: number, added: number, newSlots = slots) {
+  const total = punches + added;
+  if (total < slots) return { rewards: 0, after: total };
+  const rest = total - slots;
+  return { rewards: 1 + Math.floor(rest / newSlots), after: rest % newSlots };
 }
 
 /**
@@ -112,9 +120,14 @@ export function cardCups(card: CardState, drinks = 0): { have: number; pending: 
 
 /** The punches on the card before a visit, from the card after it. */
 export function punchesBefore(
-  visit: Pick<LastVisit, 'punchesAfter' | 'punchesAdded' | 'rewardsCreated' | 'slots'>,
+  visit: Pick<
+    LastVisit,
+    'punchesAfter' | 'punchesAdded' | 'rewardsCreated' | 'slots' | 'slotsBefore'
+  >,
 ): number {
-  return visit.punchesAfter + visit.rewardsCreated * visit.slots - visit.punchesAdded;
+  const { rewardsCreated: rewards, slots, slotsBefore = slots } = visit;
+  const filled = rewards > 0 ? slotsBefore + (rewards - 1) * slots : 0;
+  return visit.punchesAfter + filled - visit.punchesAdded;
 }
 
 export const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
@@ -170,8 +183,8 @@ export function cardLine(card: CardState): string {
 
 /** What Add will do. After a full card whose reward still waits, the punches start a new one. */
 export function previewLine(card: CardState, drinks: number): string {
-  const { punches, slots } = card;
-  const { rewards, after } = cardPreview(punches, slots, drinks);
+  const { punches, slots, newSlots = slots } = card;
+  const { rewards, after } = cardPreview(punches, slots, drinks, newSlots);
   if (showsFull(card) && rewards === 0) return 'Punches go on a new card after the reward.';
   const adds = `Adds ${punchCount(drinks)}.`;
   if (rewards === 0) return `${adds} Card goes to ${after} of ${slots}.`;
@@ -179,7 +192,7 @@ export function previewLine(card: CardState, drinks: number): string {
     return `${adds} Card goes to ${slots} of ${slots}, a reward will be ready.`;
   }
   const ready = rewards === 1 ? 'A reward' : `${rewards} rewards`;
-  return `${adds} ${ready} will be ready and the card goes to ${after} of ${slots}.`;
+  return `${adds} ${ready} will be ready and the card goes to ${after} of ${newSlots}.`;
 }
 
 export function xpLine(customerName: string, xp: ReturnType<typeof xpPreview>): string {
@@ -267,7 +280,9 @@ export function undoBody(visit: LastVisit): string {
   const community = undoesCheckIn(visit);
   const parts = checkInOnly(visit)
     ? [`${owner} check-in to ${community} is removed`]
-    : [`${owner} ${visit.brandName} card goes back to ${punchesBefore(visit)} of ${visit.slots}`];
+    : [
+        `${owner} ${visit.brandName} card goes back to ${punchesBefore(visit)} of ${visit.slotsBefore ?? visit.slots}`,
+      ];
   if (community && !checkInOnly(visit)) parts.push(`the check-in to ${community} is removed`);
   if (visit.rewardsCreated === 1) parts.push('the reward is removed');
   if (visit.rewardsCreated > 1) parts.push(`the ${visit.rewardsCreated} rewards are removed`);

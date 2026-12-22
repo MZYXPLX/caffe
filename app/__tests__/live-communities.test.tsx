@@ -121,6 +121,7 @@ function buttonAnswer(eventId: string) {
 async function mockRpc(name: string, args: { p_event_id: string }) {
   if (offline) return { data: null, error: { message: 'Network request failed' } };
   if (name === 'event_button') return { data: buttonAnswer(args.p_event_id), error: null };
+  if (name === 'community_announcements') return { data: [], error: null };
   if (name === 'my_rsvps') {
     const mine = tables.event_rsvps!.filter((r) => r.user_id === ME && r.status !== 'cancelled');
     return { data: mine.map((r) => ({ ...r, queue_position: null })), error: null };

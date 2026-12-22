@@ -16,6 +16,7 @@ import type {
   JoinRequest,
   OrganiserView,
   ReportTarget,
+  SeasonId,
 } from './types';
 
 export type CommunityResult<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
@@ -64,8 +65,8 @@ export type PageInput = {
 export type CommunitiesSource = {
   /**
    * Whether the whole of pages 12, 13 and 17 answers. False on the server for now: following,
-   * alerts, reports, announcements, perks, invite links, pushes and event check-in are not there,
-   * and the screens hide what leads to them.
+   * alerts, reports, perks, invite links, pushes, photos and event check-in are not there, and the
+   * screens hide what leads to them.
    */
   whole: boolean;
   /** Whether events have a waitlist, approval, their organiser's tools and the café's answer. */
@@ -78,7 +79,8 @@ export type CommunitiesSource = {
   reportTarget(kind: 'community' | 'event', id: string): Promise<ReportTarget | null>;
   /** The community an invite link opens (6.8, 12.5); null for an unknown code. */
   invite(code: string): Promise<CommunityMark | null>;
-  board(): Promise<CommunityBoard | null>;
+  /** The community board (11.2) of a season, "2026-11", or of the running one. */
+  board(season?: SeasonId): Promise<CommunityBoard | null>;
   /** What a visit's scan at an event gave (9.4); null when it did not check in. */
   eventCheckIn(visitId: string): Promise<EventCheckIn | null>;
   join(communityId: string): Promise<CommunityResult>;

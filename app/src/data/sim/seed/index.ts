@@ -8,4 +8,4 @@ export * from './world';
 export * from './communities';
 // Reviews have their own part in ../reviews.ts (N3): its shape, rules, reads and seed.
 export * from './season';
-// notifications.ts has nothing yet: add `export * from './notifications';` with the first.
+export * from './notifications';

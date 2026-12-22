@@ -1,5 +1,13 @@
 // What reaches the phone: the banner over the screen. Notifications (7.8) read from here too.
-import type { Side, World } from '../types';
+import {
+  NOTICE_DAYS,
+  type Notice,
+  type NoticeKind,
+  type NoticeTarget,
+} from '../../types/notifications';
+import { lets } from '../rules/person';
+import { DAY_MS } from '../time';
+import type { PushKind, Side, World } from '../types';
 
 /** What the in-app banner shows next: a message to any number, or a push or note for the phone. */
 export type BannerItem = {
@@ -16,7 +24,7 @@ export type BannerItem = {
  * The oldest item not yet on the banner of the phone that is showing. The counter phone shows only
  * a sign-in code it asked for (D44): everything for a customer waits until their side is back. The
  * customer's side shows every other simulated message, since the owner holds every customer's
- * phone, and pushes only to the person signed in, as a phone shows its own.
+ * phone, and pushes only to the person signed in, as a phone shows its own, where they let it (7.3).
  */
 export function nextBanner(world: World, side: Side = world.settings.side): BannerItem | null {
   const userId = world.auth.session?.userId ?? null;
@@ -34,7 +42,10 @@ export function nextBanner(world: World, side: Side = world.settings.side): Bann
         at: m.at,
       })),
     ...world.inbox.pushes
-      .filter((p) => customers && !p.bannered && p.userId === userId)
+      .filter(
+        (p) =>
+          customers && !p.bannered && p.userId === userId && lets(world.person, p.userId, p.kind),
+      )
       .map((p) => ({
         kind: 'push' as const,
         id: p.id,
@@ -68,4 +79,54 @@ export function nextBanner(world: World, side: Side = world.settings.side): Bann
         link: first.link,
       }
     : null;
+}
+
+const KIND: Record<PushKind, NoticeKind> = {
+  punch: 'punches',
+  reward: 'reward_ready',
+  expiring: 'reward_ending',
+  redeemed: 'reward_used',
+  undone: 'visit_undone',
+  challenge: 'challenge',
+  season: 'season',
+  event: 'event',
+  community: 'community',
+  review: 'review_reply',
+};
+
+/** What a push's link is about, as the server would name it. */
+export function targetOf(link: string | null): NoticeTarget | null {
+  const [path = '', query] = (link ?? '').split('?');
+  const [area, first, second] = path.split('/').filter(Boolean).map(decodeURIComponent);
+  if (area === 'wallet' && first) return { screen: second ? 'reward' : 'card', cafeId: first };
+  if (area === 'communities' && first === 'event' && second) {
+    return { screen: 'event', eventId: second };
+  }
+  if (area === 'communities' && first) return { screen: 'community', communityId: first };
+  if (area === 'explore' && first === 'reviews' && second) {
+    return { screen: 'reviews', cafeId: second };
+  }
+  if (area === 'leaderboard' && first === 'result' && second) {
+    return { screen: 'season', seasonId: second };
+  }
+  if (area === 'leaderboard') return { screen: query ? 'challenges' : 'leaderboard' };
+  return null;
+}
+
+/** 7.8: what a person was sent in the last 30 days, newest first. */
+export function noticesOf(world: World, userId: string, now: number): Notice[] {
+  const since = now - NOTICE_DAYS * DAY_MS;
+  return world.inbox.pushes
+    .filter((p) => p.userId === userId && Date.parse(p.at) > since && Date.parse(p.at) <= now)
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => Date.parse(b.p.at) - Date.parse(a.p.at) || b.i - a.i)
+    .map(({ p }) => ({
+      id: p.id,
+      kind: KIND[p.kind],
+      title: p.title,
+      body: p.body,
+      at: p.at,
+      read: p.readAt !== null,
+      target: targetOf(p.link),
+    }));
 }

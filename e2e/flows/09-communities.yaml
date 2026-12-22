@@ -26,10 +26,18 @@ appId: com.caffeapp.staging
     timeout: 15000
 - runFlow: common/community-is-going.yaml
 - runFlow: common/community-cancel.yaml
-# Going a second time does not ask again.
+# Going a second time does not ask for her name again.
 - scrollUntilVisible:
     element: 'Going'
 - tapOn: 'Going'
+# The notifications question (18.3) comes here, once.
+- extendedWaitUntil:
+    visible: {id: ask-notifications}
+    timeout: 15000
+- tapOn: {id: ask-not-now}
+- extendedWaitUntil:
+    notVisible: {id: ask-notifications}
+    timeout: 15000
 - runFlow: common/community-is-going.yaml
 - runFlow: common/community-cancel.yaml
 - runFlow: common/community-leave.yaml

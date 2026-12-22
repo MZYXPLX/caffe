@@ -1,8 +1,9 @@
-// Boards of pages 6 (Sign in) and 7 (Home, profile and notifications).
-import { HIRA, MARGIN_NOTES } from '../../invented';
+// Boards of pages 6 (Sign in) and 7 (Home, profile and notifications), and 18.3.
+import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
 import { playAsCustomer, setLocation, simSaveProfile, simSendCode, simSignOut } from '../actions';
+import { changePerson } from '../rules/person';
 import { currentWorld, updateWorld } from '../store';
-import { board, none, type BoardRoute, type BoardSection } from './kit';
+import { board, fresh, none, type BoardRoute, type BoardSection } from './kit';
 
 /** Hira's counter invite, as the WhatsApp link opens it. */
 function hiraInvite(): string {
@@ -29,6 +30,23 @@ async function codeSent(secondsAgo: number) {
       ),
     },
   }));
+}
+
+const profile = (params: Record<string, string> = {}): BoardRoute => ({
+  pathname: '/profile',
+  params: { at: fresh(), ...params },
+});
+
+/** The phone's own switch for Commotion's notifications is off. */
+async function phoneOff() {
+  updateWorld((world) => ({
+    person: changePerson(world.person, AYESHA.id, { permission: 'off' }),
+  }));
+}
+
+/** Nothing was sent to Ayesha in the last 30 days. */
+async function nothingSent() {
+  updateWorld((world) => ({ inbox: { ...world.inbox, pushes: [] } }));
 }
 
 export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
@@ -108,6 +126,40 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
       // The map's start place: Grove 4 min, Lantern 9 min, as on the board.
       board('7.1 Home, not near a café', () => setLocation({ kind: 'spot' }), home),
       board('7.1 Home, nobody signed in', signedOut, home),
+    ],
+  },
+  {
+    title: 'Profile and notifications',
+    boards: [
+      board('7.3 Profile and settings', none, () => profile()),
+      board('7.3 Profile, notifications off on the phone', phoneOff, () => profile()),
+      board(
+        '7.4 Profile, a café owner',
+        () => playAsCustomer(HINA.id),
+        () => profile(),
+      ),
+      board('7.5 Delete account, what goes', none, () => ({ pathname: '/profile/delete' })),
+      board(
+        '7.5 Delete account, the only owner of a café',
+        () => playAsCustomer(HINA.id),
+        () => ({ pathname: '/profile/delete' }),
+      ),
+      board(
+        '7.6 Delete account, confirm with a code',
+        () =>
+          simSendCode(currentWorld()?.auth.accounts.find((a) => a.id === AYESHA.id)?.phone ?? ''),
+        () => ({ pathname: '/profile/delete/code', params: { sentAt: String(Date.now()) } }),
+      ),
+      board('7.7 Delete account, done', signedOut, () => ({ pathname: '/profile/delete/done' })),
+      board('7.8 Notifications', none, () => ({ pathname: '/notifications' })),
+      board('7.8 Notifications, nothing yet', nothingSent, () => ({ pathname: '/notifications' })),
+      board('7.10 Help', none, () => ({ pathname: '/profile/help' })),
+      board('7.11 Sign out, are you sure', none, () => profile({ ask: 'signOut' })),
+      board(
+        '18.3 Ask for notifications',
+        () => playAsCustomer(HIRA.id),
+        () => ({ pathname: '/ask-notifications' }),
+      ),
     ],
   },
 ];

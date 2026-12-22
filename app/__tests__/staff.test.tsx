@@ -208,6 +208,19 @@ describe('card preview', () => {
     expect(cardPreview(0, 6, 20)).toEqual({ rewards: 3, after: 2 });
   });
 
+  it('fills a started card at its own slots, and the next at the café’s new number', () => {
+    expect(cardPreview(4, 6, 1, 8)).toEqual({ rewards: 0, after: 5 });
+    expect(cardPreview(4, 6, 9, 8)).toEqual({ rewards: 1, after: 7 });
+    expect(cardPreview(9, 10, 14, 6)).toEqual({ rewards: 3, after: 1 });
+    const scan = parseScan({ ...SCAN, new_card_slots: 8 });
+    if (scan.status !== 'ok') throw new Error('not ok');
+    expect(previewLine(scan.card, 1)).toBe('Adds 1 punch. Card goes to 5 of 6.');
+    expect(previewLine(scan.card, 9)).toBe(
+      'Adds 9 punches. A reward will be ready and the card goes to 7 of 8.',
+    );
+    expect(parseScan({ ...SCAN, new_card_slots: 6 })).toEqual(parseScan(SCAN));
+  });
+
   it('marks the cups punched and about to be', () => {
     expect(cardCups(held(4), 1)).toEqual({ have: 4, pending: 1 });
     expect(cardCups(held(4), 9)).toEqual({ have: 4, pending: 2 });
@@ -261,6 +274,21 @@ describe('undo preview', () => {
     expect(punchesBefore({ punchesAfter: 2, punchesAdded: 14, rewardsCreated: 2, slots: 6 })).toBe(
       0,
     );
+  });
+
+  it('goes back to the slots of the card the visit filled', () => {
+    // A card of 10 at 9 and 14 drinks, the café now at 6: cards of 10, 6 and 6, and one punch.
+    const record = parseRecord({
+      ...RECORDED,
+      punches_added: 14,
+      rewards_created: [10, 6, 6].map((slots, i) => ({ id: `r${i}`, expires_at: '2027', slots })),
+      card: card(1),
+    });
+    if (record.status !== 'recorded') throw new Error('not recorded');
+    const visit = lastVisitFrom(record, 'Sana', null, 500);
+    expect(punchesBefore(visit)).toBe(9);
+    expect(undoBody(visit)).toContain('card goes back to 9 of 10');
+    expect(addedLine(visit)).toBe('14 punches, 3 rewards ready, new card at 1 of 6');
   });
 
   it('uses the customer name and says everything the undo takes back', () => {

@@ -18,6 +18,7 @@ import type {
   JoinRequest,
   OrganiserView,
   ReportTarget,
+  SeasonId,
 } from './types';
 import { useData, type Loaded } from './useData';
 
@@ -76,8 +77,9 @@ export const useReportTarget = (
 export const useInvite = (code: string | undefined): Loaded<CommunityMark | null> =>
   useRead(() => (code ? communitiesData().invite(code) : none()), [code]);
 
-export const useCommunityBoard = (): Loaded<CommunityBoard | null> =>
-  useRead(() => communitiesData().board(), []);
+/** The running season's board, or that of a past month, "2026-11". */
+export const useCommunityBoard = (season?: SeasonId): Loaded<CommunityBoard | null> =>
+  useRead(() => communitiesData().board(season), [season]);
 
 export const useEventCheckIn = (visitId: string | undefined): Loaded<EventCheckIn | null> =>
   useRead(() => (visitId ? communitiesData().eventCheckIn(visitId) : none()), [visitId]);

@@ -23,6 +23,7 @@ import type { AuthPart, CataloguePart, InboxPart, LoyaltyPart, Services, World }
 import { seedOwner } from '../owner';
 import { seedReviews } from '../reviews';
 import { seedCommunities } from './communities';
+import { seedNotifications, seedPeople } from './notifications';
 import { seedSeason } from './season';
 
 /** The offset that starts the world at 5 pm on the phone's today. */
@@ -166,6 +167,7 @@ export function seedWorld(
     );
   }
   inbox = dueNotices(inbox, loyalty, start, true);
+  inbox = seedNotifications(inbox, loyalty, seeded.season);
 
   // Ayesha is on the customer's phone.
   auth = signInAs(auth, AYESHA.id, start);
@@ -193,5 +195,6 @@ export function seedWorld(
     communities: seedCommunities(start),
     season: seeded.season,
     owner: seedOwner(start),
+    person: seedPeople(),
   };
 }

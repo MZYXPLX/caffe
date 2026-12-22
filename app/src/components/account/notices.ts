@@ -1,0 +1,89 @@
+// How a notification draws and what it opens (7.8): its icon and colour by kind, the screen it is
+// about, and the groups by day.
+import type { LucideIcon } from 'lucide-react-native';
+import {
+  Calendar,
+  CircleDot,
+  Clock,
+  MessageSquare,
+  Sparkle,
+  Store,
+  Target,
+  Undo2,
+  Users,
+} from 'lucide-react-native';
+
+import type { Notice, NoticeKind, NoticeTarget } from '../../data';
+import { clock, dayMonth, daysBetween } from '../../lib/dates';
+import { cardHref, rewardHref } from '../../lib/wallet';
+
+type Look = { icon: LucideIcon; tone: 'pink' | 'cyan' | 'white' };
+
+/** Pink for cards, cyan for XP, white for the rest. */
+export const NOTICE_LOOK: Record<NoticeKind, Look> = {
+  punches: { icon: CircleDot, tone: 'pink' },
+  reward_ready: { icon: Sparkle, tone: 'pink' },
+  reward_ending: { icon: Clock, tone: 'pink' },
+  reward_used: { icon: Sparkle, tone: 'pink' },
+  visit_undone: { icon: Undo2, tone: 'pink' },
+  challenge: { icon: Target, tone: 'cyan' },
+  season: { icon: Clock, tone: 'cyan' },
+  review_reply: { icon: MessageSquare, tone: 'white' },
+  event: { icon: Calendar, tone: 'white' },
+  community: { icon: Users, tone: 'white' },
+  organiser: { icon: Users, tone: 'white' },
+  owner: { icon: Store, tone: 'white' },
+};
+
+const id = encodeURIComponent;
+
+export function noticeHref(target: NoticeTarget): string {
+  switch (target.screen) {
+    case 'card':
+      return cardHref(target.cafeId);
+    case 'reward':
+      return rewardHref(target.cafeId);
+    case 'reviews':
+      return `/explore/reviews/${id(target.cafeId)}`;
+    case 'leaderboard':
+      return '/leaderboard';
+    case 'challenges':
+      return '/leaderboard?show=challenges';
+    case 'season':
+      return `/leaderboard/result/${id(target.seasonId)}`;
+    case 'event':
+      return `/communities/event/${id(target.eventId)}`;
+    case 'community':
+      return `/communities/${id(target.communityId)}`;
+    case 'organiser':
+      return `/organiser/${id(target.communityId)}`;
+    case 'joinRequests':
+      return `/organiser/${id(target.communityId)}/event/${id(target.eventId)}/requests`;
+    case 'ownerRequest':
+      return `/owner/${id(target.cafeId)}/request/${id(target.eventId)}`;
+    case 'ownerReviews':
+      return `/owner/${id(target.cafeId)}/reviews`;
+  }
+}
+
+export type NoticeGroup = { label: 'Today' | 'This week' | 'Earlier'; items: Notice[] };
+
+/** Today, This week, then the rest of the 30 days. Empty groups are left out. */
+export function groupNotices(notices: Notice[], now: Date): NoticeGroup[] {
+  const groups: NoticeGroup[] = [
+    { label: 'Today', items: [] },
+    { label: 'This week', items: [] },
+    { label: 'Earlier', items: [] },
+  ];
+  for (const notice of notices) {
+    const days = daysBetween(new Date(notice.at), now);
+    groups[days <= 0 ? 0 : days < 7 ? 1 : 2]!.items.push(notice);
+  }
+  return groups.filter((group) => group.items.length > 0);
+}
+
+/** "5:14 pm" today, "24 Oct" before. */
+export function noticeTime(at: string, now: Date): string {
+  const date = new Date(at);
+  return daysBetween(date, now) <= 0 ? clock(date) : dayMonth(date);
+}
