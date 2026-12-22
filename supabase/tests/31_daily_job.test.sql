@@ -73,7 +73,7 @@ select is((select count(*) from cron.job where command like '%daily_job%'), 1::b
 
 -- A run ---------------------------------------------------------------------------
 select pg_temp.stale();
-select is(pg_temp.run(), 'close_seasons, open_month, cafe_scores', 'every step goes well');
+select is(pg_temp.run(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending', 'every step goes well');
 select is((select count(*) from public.seasons where city = 'Dailytown' and closed_at is null and ends_at <= now() - interval '10 minutes'),
   0::bigint, 'after months of not running, every ended season is closed');
 select results_eq($$ select user_id, rank, xp from public.season_results where season_id = pg_temp.sid('Dailytown', 1) order by rank $$,
@@ -92,7 +92,7 @@ select set_config('request.jwt.claims', '', true);
 
 -- Again ---------------------------------------------------------------------------
 create temporary table before as select pg_temp.state() as state;
-select is(pg_temp.run(), 'close_seasons, open_month, cafe_scores', 'a second run goes well');
+select is(pg_temp.run(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending', 'a second run goes well');
 select is(pg_temp.state(), (select state from before), 'and changes nothing');
 
 -- One step fails -------------------------------------------------------------------
@@ -102,7 +102,7 @@ begin
 end $$;
 update public.cafes set status = 'live' where id = pg_temp.cafe(3);
 select pg_temp.stale();
-select is(pg_temp.run(), 'close_seasons P0001 broken for the test, open_month, cafe_scores', 'closing fails, the others go on');
+select is(pg_temp.run(), 'close_seasons P0001 broken for the test, open_month, cafe_scores, old_notifications, rewards_ending, season_ending', 'closing fails, the others go on');
 select isnt(pg_temp.sid('Dailyford', 0), null, 'the month still opens in a new city');
 select is(pg_temp.score(), 5.0000, 'and the scores are still brought up to date');
 select is((select count(*) from private.daily_job_log where error = 'P0001 broken for the test'), 1::bigint, 'the failure is in the log');

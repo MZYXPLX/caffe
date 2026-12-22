@@ -373,36 +373,55 @@ Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` 
 
 - **Order:** most XP first; ties to the earlier `season_totals.reached_at`.
 - **Hidden people** keep their place and are counted, in closed seasons too (D108). To everyone else their row is `rank`, `xp` and `hidden: true`, with no name or id; they see their own row as themselves. The setting as it is now decides. `private.season_ranking` says who is where, `private.board_place` what a row gives away.
-- **Closing** waits 10 minutes after the month ends, because a visit can be undone for 10 minutes. The daily job calls `close_ended_seasons()` (see "The daily job").
+- **Closing** waits 10 minutes after the month ends, because a visit can be undone for 10 minutes. The daily job calls `close_ended_seasons()` (see "The scheduled jobs").
 - `ends_at` is the first moment of the next month, not the season's last minute.
 
-### The daily job (D110)
+### The scheduled jobs (D110)
 
-Migration `20261223170000_daily_job.sql`. `pg_cron` runs `private.daily_job()` every day at 19:15 UTC, which is 00:15 in Lahore, under the name `commotion-daily`. Three steps, one after another:
+Migrations `20261223170000_daily_job.sql` and `20261223210000_scheduled_jobs.sql`, tests 31 and 35. `pg_cron` runs two jobs:
+
+| Name | When | Function |
+|---|---|---|
+| `commotion-daily` | 19:15 UTC, which is 00:15 in Lahore | `private.daily_job()` |
+| `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
+
+The daily job, one step after another:
 
 1. `close_seasons`: `close_ended_seasons()`.
 2. `open_month`: this month's season in every city with a live café. Step 1 does it too; this covers a day when step 1 failed.
 3. `cafe_scores`: `private.refresh_cafe_scores()`, because a review weighs less as it ages.
+4. `old_notifications`: `delete_old_notifications()`, what is older than 30 days.
+5. `rewards_ending`: tells each person whose unused reward ends in 7 days, once per reward.
+6. `season_ending`: tells each person with XP that the season ends in 2 days, once per season.
+
+The 15-minute job:
+
+1. `lapse_requests`: `lapse_event_requests()`, the requests a café did not answer in 48 hours. The organiser gets no notification of it: 7.9 has none.
+2. `events_soon`: reminds the people going, 3 hours before an event, once per event. Who got a place in those 3 hours is not reminded.
+
+Days are days in Lahore. A late run still tells, with the days that are left ("ends in 6 days"). The notices are rows of `notifications`, whatever the person's switches say; the daily ones are written just after midnight, so a sender of pushes should wait for the morning. Rewards need no step to expire: every read compares `expires_at` with the time.
 
 A step that fails is undone on its own and the others still run. Running twice, or after days without a run, ends in the same state. In the SQL Editor (as `postgres`):
 
 ```
--- The last runs: one row per step, error empty when it went well.
+-- The last daily runs: one row per step, error empty when it went well.
 select * from private.daily_job_log order by id desc limit 15;
 
--- Only what failed.
+-- Only what failed. The 15-minute job writes nothing else here.
 select * from private.daily_job_log where error is not null order by id desc;
 
 -- Whether it started at all. A run cut off as a whole says why here and has no rows above.
 select start_time, status, return_message from cron.job_run_details
- where jobid = (select jobid from cron.job where jobname = 'commotion-daily')
+ where jobid = (select jobid from cron.job where jobname = 'commotion-quarter-hour')  -- or 'commotion-daily'
  order by start_time desc limit 10;
 
--- Run it now.
+-- Run one now. The 15-minute job returns only the steps that failed, so no rows is good.
 select * from private.daily_job();
+select * from private.quarter_hour_job();
 
--- Stop it. To start it again, run the last statement of the migration.
+-- Stop one. To start it again, run the last statement of its migration.
 select cron.unschedule('commotion-daily');
+select cron.unschedule('commotion-quarter-hour');
 ```
 
 ## Communities and events (B1)
@@ -455,7 +474,7 @@ Migration `20261223100000_event_life.sql`. Its comments give each function's rul
 
 - **Refusals** raise with the app's own word for the reason in `DETAIL` (`error.details` in supabase-js), for example `locked` or `not_owner`. The migration lists them by SQLSTATE.
 - **Requests to a café** are rows of `event_requests`, which only admins read. A new time or café for a confirmed event is a request too, and the event stands as it was until the café says yes.
-- **Lapsing** needs no scheduler: a request past `answer_by` reads as lapsed and cannot be answered. `lapse_event_requests()` only writes it down, once a day at most. An event with status `requested` and no open request counts as lapsed.
+- **Lapsing** does not wait for a job: a request past `answer_by` reads as lapsed and cannot be answered. `lapse_event_requests()` only writes it down, every 15 minutes. An event with status `requested` and no open request counts as lapsed.
 - **Every write holds the event's row**, so two taps are counted one after another. The waitlist order is `queued_at`.
 
 ### Attendance at the scan (B2)
@@ -729,8 +748,7 @@ Migration `20261223110000_owner_area.sql`, for "Manage café" (14.1, 14.2, 14.8,
 Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account.sql`, tests 33 and 34.
 
 - **`notifications`** has one row for each thing told to one person, written by triggers in the same transaction as the thing itself. `source_key` names the happening, so nothing is told twice. A person reads their own of the last 30 days. What happened more than a day ago is not told, and the sample data functions tell nobody anything (`private.sample_guard`).
-- **Not written yet:** a reward that ends in 7 days, a season that ends in 2 days, an event that starts in 3 hours. Each needs a scheduled job.
-- **Daily job:** `delete_old_notifications()`, service role only, deletes what is older than 30 days. Nothing calls it yet.
+- **By the scheduled jobs:** a reward that ends in 7 days, a season that ends in 2 days and an event that starts in 3 hours are written there, and what is older than 30 days is deleted (see "The scheduled jobs").
 - **Pushes:** none are sent. `set_push_token(device_id, token)` stores a phone's token, and null removes it. A sender must follow the person's switches (`private.person_settings`) and `devices.revoked_at`.
 
 | Who | Functions |

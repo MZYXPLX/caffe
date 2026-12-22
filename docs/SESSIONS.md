@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (D6: the scheduled jobs the server still lacked)
+
+- Done: migration `20261223210000_scheduled_jobs.sql`, test 35. The daily job also deletes notifications older than 30 days and tells people about a reward that ends in 7 days and a season that ends in 2. A second job, every 15 minutes, writes down lapsed event requests and reminds the people going 3 hours before an event. `supabase/README.md`, "The scheduled jobs", says how to see, run and stop both.
+- How: the notices are written whatever the switches say, as all the others are; the switches are for the pushes. Rewards need no step to expire. A lapsed request tells the organiser nothing, because board 7.9 has no such push.
+- Left: sending pushes. The daily notices are written at 00:15, so a sender should hold them until the morning.
+- Stopped at: branch `d6-scheduled-jobs`, stacked on pull requests 178 and 179, not merged.
+
 ## 23 Dec 2026, helper (C8: notifications, settings and deleting an account, server half)
 
 - Done: migrations `20261223190000_notifications.sql` and `20261223200000_delete_account.sql`, tests 33 and 34. The server writes notifications as things happen, keeps the switches and the home neighbourhood, says when 18.3 is due, exports a person's data, and deletes an account after a fresh code. The app reads all of it on real data (`app/src/data/live/account.ts`); Home and Explore ask nothing more.
