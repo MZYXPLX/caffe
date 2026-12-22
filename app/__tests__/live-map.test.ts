@@ -1,11 +1,13 @@
 // A1: the live source's pure parts. The pass code must equal the server's private.totp_code, and
 // the server's rows must map to the screens' wallet and check-in types.
+import { successHeadline } from '../src/components/checkIn/SuccessView';
 import { passPayload } from '../src/data/live/source';
 import {
   checkInVisitOf,
   punchCardOf,
   rewardItemOf,
   shortNameOf,
+  visitPunches,
   walletOf,
   type WalletRows,
 } from '../src/data/live/map';
@@ -327,6 +329,35 @@ describe('a visit for the punch landing', () => {
       seasonTotal: 0,
     });
     expect(landed.card).toEqual({ slots: 6, punchesBefore: 5, nextSlots: 8 });
+  });
+
+  it('lands the punches of an event’s perk too, and keeps them apart from the drinks', () => {
+    const ledger = [
+      { visit_id: 'v-9', delta: 3, reason: 'visit' },
+      { visit_id: 'v-9', delta: 3, reason: 'event_perk' },
+      { visit_id: 'v-9', delta: -6, reason: 'card_full' },
+    ];
+    const landed = checkInVisitOf({
+      visit,
+      cafe: cafeRow,
+      brand: brandRow,
+      card: { brand_id: BRAND, punches: 4, slots: 6, created_at: '2026-12-01T09:00:00Z' },
+      ledger,
+      xp: [
+        { season_id: 's-1', delta: 30, source: 'visit' },
+        { season_id: 's-1', delta: 30, source: 'event' },
+        { season_id: 's-1', delta: 50, source: 'challenge' },
+      ],
+      seasonTotal: 110,
+    });
+    expect(landed).toMatchObject({
+      punches: 3,
+      perkPunches: 3,
+      card: { slots: 6, punchesBefore: 4 },
+      xp: { added: 110, fromDrinks: 30, fromChallenges: 50 },
+    });
+    expect(successHeadline(landed)).toBe('6 punches added at Grove Coffee');
+    expect(visitPunches('v-9', ledger)).toBe(6);
   });
 
   it('says when the daily XP limit held drinks back', () => {

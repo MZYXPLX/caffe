@@ -110,6 +110,8 @@ export type EventXpSplit = {
   drinks: number;
   drinkCount: number;
   firstVisit: number;
+  /** A challenge the visit completed. */
+  challenges?: number;
 };
 
 /** "30 for the event, 10 for your drink"; null when the visit added no XP. */
@@ -118,11 +120,13 @@ export function eventXpLine({
   drinks,
   drinkCount,
   firstVisit,
+  challenges = 0,
 }: EventXpSplit): string | null {
   const parts = [
     event > 0 ? `${event} for the event` : null,
     drinks > 0 ? `${drinks} for your ${drinkCount === 1 ? 'drink' : `${drinkCount} drinks`}` : null,
     firstVisit > 0 ? `${firstVisit} for your first visit here` : null,
+    challenges > 0 ? `${challenges} for a challenge` : null,
   ].filter(Boolean);
   return parts.length ? parts.join(', ') : null;
 }

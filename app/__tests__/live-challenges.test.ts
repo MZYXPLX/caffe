@@ -355,7 +355,13 @@ it('lands a challenge the visit finished in its XP, apart from the drinks', () =
     ],
     seasonTotal: 140,
   });
-  expect(xp).toEqual({ added: 90, fromDrinks: 10, seasonTotal: 140, ahead: null });
+  expect(xp).toEqual({
+    added: 90,
+    fromDrinks: 10,
+    fromChallenges: 80,
+    seasonTotal: 140,
+    ahead: null,
+  });
 });
 
 describe('the cyan (D107)', () => {

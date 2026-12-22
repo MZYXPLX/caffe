@@ -110,7 +110,7 @@ export function ManageEventView({
   now: number;
   inviteLink: string | null;
   community: string;
-  /** False leaves out perks, pushes and the door QR (not on the server yet). */
+  /** False leaves out pushes and the door QR (not on the server yet). */
   whole?: boolean;
   showCancel: boolean;
   cancelling: boolean;

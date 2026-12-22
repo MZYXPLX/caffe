@@ -1,8 +1,7 @@
 // The life of an event on the server (C6, 20261223100000_event_life.sql): where the person stands
 // with an event, the organiser's tools for their events, and the host café's requests. The rules
 // are the server's; this only calls it and puts its answers in the screens' types. Invite links are
-// not on the server: null. Nor can anyone but the café read an event's perk:
-// `none`; the owner sets it through ./owner.
+// not on the server: null. The owner sets an event's perk through ./owner.
 import type { CafeHours } from '../../lib/eventHours';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
@@ -13,6 +12,7 @@ import type {
   CommunityMark,
   EventAudience,
   EventButtonState,
+  EventPerk,
   EventRequest,
   JoinRequest,
   MyRsvp,
@@ -73,6 +73,10 @@ export function buttonOf(button: ButtonJson['button']): EventButtonState | null 
   return { kind: button.kind };
 }
 
+/** What the host café gives at an event. A perk this app does not know is none. */
+export const perkOf = (perk: string | null | undefined): EventPerk =>
+  perk === 'double_punch' ? perk : 'none';
+
 /** The person's own places, waitlist spots and requests, by event. */
 export const myRsvps = (db: TypedSupabaseClient): Promise<Map<string, MyRsvp>> =>
   Promise.resolve(
@@ -132,6 +136,7 @@ type EventItem = {
   going: number;
   places_left: number;
   audience: EventAudience;
+  perk?: string;
   repeat: 'none' | 'weekly' | 'monthly';
   state: OrganiserEvent['state'];
   pending: number;
@@ -191,7 +196,7 @@ function organiserEventOf(
     capacity: item.capacity,
     placesLeft: item.places_left,
     audience: item.audience,
-    perk: 'none',
+    perk: perkOf(item.perk),
     phase,
     mine: { status: 'none' },
     state: item.state,
