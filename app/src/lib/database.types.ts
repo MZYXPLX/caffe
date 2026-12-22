@@ -271,6 +271,101 @@ export type Database = {
           },
         ]
       }
+      challenge_progress: {
+        Row: {
+          challenge_id: string
+          completed_at: string | null
+          done: number
+          updated_at: string
+          user_id: string
+          xp_paid: number
+        }
+        Insert: {
+          challenge_id: string
+          completed_at?: string | null
+          done: number
+          updated_at?: string
+          user_id: string
+          xp_paid?: number
+        }
+        Update: {
+          challenge_id?: string
+          completed_at?: string | null
+          done?: number
+          updated_at?: string
+          user_id?: string
+          xp_paid?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_progress_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenges: {
+        Row: {
+          active: boolean
+          created_at: string
+          ends_at: string
+          goal: number
+          id: string
+          kind: string
+          params: Json
+          season_id: string
+          short_title: string
+          starts_at: string
+          title: string
+          xp: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          ends_at: string
+          goal?: number
+          id?: string
+          kind: string
+          params: Json
+          season_id: string
+          short_title: string
+          starts_at: string
+          title: string
+          xp: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          ends_at?: string
+          goal?: number
+          id?: string
+          kind?: string
+          params?: Json
+          season_id?: string
+          short_title?: string
+          starts_at?: string
+          title?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenges_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       communities: {
         Row: {
           about: string
@@ -1094,6 +1189,57 @@ export type Database = {
           },
         ]
       }
+      season_results: {
+        Row: {
+          cafes: number
+          created_at: string
+          events: number
+          on_board: boolean
+          rank: number
+          season_id: string
+          seen_at: string | null
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          cafes?: number
+          created_at?: string
+          events?: number
+          on_board: boolean
+          rank: number
+          season_id: string
+          seen_at?: string | null
+          user_id: string
+          xp: number
+        }
+        Update: {
+          cafes?: number
+          created_at?: string
+          events?: number
+          on_board?: boolean
+          rank?: number
+          season_id?: string
+          seen_at?: string | null
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_results_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_results_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       season_totals: {
         Row: {
           reached_at: string
@@ -1133,24 +1279,33 @@ export type Database = {
       seasons: {
         Row: {
           city: string
+          closed_at: string | null
           created_at: string
           ends_at: string
           id: string
+          people: number | null
           starts_at: string
+          top_xp: number | null
         }
         Insert: {
           city: string
+          closed_at?: string | null
           created_at?: string
           ends_at: string
           id?: string
+          people?: number | null
           starts_at: string
+          top_xp?: number | null
         }
         Update: {
           city?: string
+          closed_at?: string | null
           created_at?: string
           ends_at?: string
           id?: string
+          people?: number | null
           starts_at?: string
+          top_xp?: number | null
         }
         Relationships: []
       }
@@ -1355,6 +1510,8 @@ export type Database = {
         }
         Returns: Json
       }
+      challenge_detail: { Args: { p_challenge_id: string }; Returns: Json }
+      close_ended_seasons: { Args: never; Returns: number }
       community_shown_members: {
         Args: { p_community_id: string }
         Returns: {
@@ -1383,6 +1540,19 @@ export type Database = {
           shift_token: string
           status: string
         }[]
+      }
+      create_challenge: {
+        Args: {
+          p_city: string
+          p_ends_at?: string
+          p_kind: string
+          p_params: Json
+          p_short_title: string
+          p_starts_at?: string
+          p_title: string
+          p_xp: number
+        }
+        Returns: string
       }
       delete_my_review: { Args: { p_cafe_id: string }; Returns: undefined }
       event_shown_going: {
@@ -1434,12 +1604,27 @@ export type Database = {
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_test_database: { Args: never; Returns: boolean }
+      mark_season_result_seen: {
+        Args: { p_city: string; p_season: string }
+        Returns: boolean
+      }
       member_count: {
         Args: { "": Database["public"]["Tables"]["communities"]["Row"] }
         Returns: {
           error: true
         } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      my_challenge_cafes: {
+        Args: { p_city: string }
+        Returns: {
+          cafe_id: string
+          challenge_id: string
+          short_title: string
+          steps_left: number
+        }[]
+      }
+      my_challenges: { Args: { p_city: string }; Returns: Json }
+      my_past_seasons: { Args: { p_city: string }; Returns: Json }
       owner_delete_reply: { Args: { p_review_id: string }; Returns: undefined }
       owner_reply_review: {
         Args: { p_review_id: string; p_text: string }
@@ -1512,6 +1697,16 @@ export type Database = {
         Args: { p_city?: string; p_query: string }
         Returns: Json
       }
+      season_board: {
+        Args: { p_city: string; p_season?: string }
+        Returns: Json
+      }
+      season_result_to_open: { Args: { p_city: string }; Returns: string }
+      set_challenge_active: {
+        Args: { p_active: boolean; p_challenge_id: string }
+        Returns: undefined
+      }
+      set_hidden_from_boards: { Args: { p_hidden: boolean }; Returns: boolean }
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined

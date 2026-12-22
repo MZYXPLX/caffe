@@ -8,6 +8,25 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Left: the line that joins it after 144, and what the server does not give yet; both are in the pull request. Not tried against a real server or on a phone.
 - Stopped at: branch `c3-reviews-live` on top of `c3-reviews-server` (114), pull request open.
 
+## 22 Dec 2026, helper (C5 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main`, C3 and C4.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
+## 22 Dec 2026, helper (C5: challenges, server half)
+
+- **Done:** migration `20261222230000_challenges.sql`: `challenges` and `challenge_progress`, the three kinds the app has (neighbourhoods, new cafés, early check-ins), progress and the single XP payment in the visit's transaction, taken back by undo, the team's two functions and the three reads for 11.3, 11.4 and the map. Three invented challenges in the seed, pgTAP test 19, the README section "Challenges".
+- **Left:** the app half, the sample loader's challenges and "challenges done" on past seasons; all three are described in the pull request.
+- **Stopped at:** pull request open, not merged. Nothing was pushed to a hosted database.
+## 22 Dec 2026, helper (C4 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main` and C3.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
+## 22 Dec 2026, helper: C4, leaderboard and seasons, server half
+
+- **Did:** migration `20261222220000_leaderboard_seasons.sql`: the people board in one call, hiding from boards, closing a season with frozen results, past seasons, and the result that opens once. Tests 17 and 18, seed people with XP, `supabase/README.md`. No app code but the generated types.
+- **Left:** the app half; something to call `close_ended_seasons()` once a day; the community board and challenges are other jobs. The choices for the PM are in the pull request, first among them that hidden people take no place, where board 11.1 shows them as "A Commotion member".
 ## 22 Dec 2026, helper (C3 brought up to date as a chain)
 
 Brought up to date as a chain (114, 115, 120): merged `main`.
