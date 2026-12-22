@@ -36,6 +36,8 @@ export const TABS: readonly { key: TabKey; label: string; icon: LucideIcon }[] =
 export type TabBarProps = {
   active: TabKey;
   onSelect?: (tab: TabKey) => void;
+  /** Draw only these tabs; every tab when left out. */
+  only?: readonly TabKey[];
   /** Gallery only: leave out the bottom safe area, so the bar sits inside a card. */
   inline?: boolean;
   testID?: string;
@@ -46,7 +48,7 @@ export type TabBarProps = {
  * filled: its icon and label are text white, the label at 600. Inactive tabs are
  * text-muted. Staff mode has no tab bar; it shows `StaffBand` instead.
  */
-export function TabBar({ active, onSelect, inline = false, testID }: TabBarProps) {
+export function TabBar({ active, onSelect, only, inline = false, testID }: TabBarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -54,7 +56,7 @@ export function TabBar({ active, onSelect, inline = false, testID }: TabBarProps
       accessibilityRole="tablist"
       style={[styles.bar, { paddingBottom: inline ? space[2] : Math.max(insets.bottom, space[2]) }]}
     >
-      {TABS.map((tab) => (
+      {TABS.filter((tab) => !only || only.includes(tab.key)).map((tab) => (
         <Tab
           key={tab.key}
           label={tab.label}

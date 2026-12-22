@@ -23,6 +23,7 @@ import { focusRingStyle, useFocusRing } from '../components/ui/focus';
 import { useAuth } from '../lib/auth';
 import type { OwnedCafe } from '../lib/counter';
 import { useCounterSource } from '../lib/counterSource';
+import { useFirstVersion } from '../lib/firstVersion';
 import { formatE164 } from '../lib/phone';
 import {
   cleanDisplayName,
@@ -78,6 +79,8 @@ function ProfileEditor({
 }) {
   const router = useRouter();
   const { phone, signOut } = useAuth();
+  // The two switches are about communities and the leaderboard, which the first version leaves out.
+  const firstVersion = useFirstVersion();
   const [draft, setDraft] = useState({
     name: profile.display_name ?? '',
     show_name: profile.show_name,
@@ -130,7 +133,7 @@ function ProfileEditor({
         textContentType="name"
         autoCapitalize="words"
         maxLength={DISPLAY_NAME_MAX}
-        helper="Shown in communities only if you turn on Show my name."
+        helper={firstVersion ? undefined : 'Shown in communities only if you turn on Show my name.'}
       />
 
       <View style={styles.field}>
@@ -142,29 +145,31 @@ function ProfileEditor({
         </Text>
       </View>
 
-      <Card bordered padding="compact" style={styles.toggles}>
-        <ToggleRow
-          testID="toggle-show-name"
-          label="Show my name"
-          help="Other members of your communities see your name. Off: you are counted, not named."
-          value={draft.show_name}
-          onValueChange={(v) => {
-            setDraft((d) => ({ ...d, show_name: v }));
-            setMessage(null);
-          }}
-          divider
-        />
-        <ToggleRow
-          testID="toggle-hide-boards"
-          label="Hide me from the leaderboard"
-          help={'You keep earning XP. Others see "A Commotion member".'}
-          value={draft.hidden_from_boards}
-          onValueChange={(v) => {
-            setDraft((d) => ({ ...d, hidden_from_boards: v }));
-            setMessage(null);
-          }}
-        />
-      </Card>
+      {firstVersion ? null : (
+        <Card bordered padding="compact" style={styles.toggles}>
+          <ToggleRow
+            testID="toggle-show-name"
+            label="Show my name"
+            help="Other members of your communities see your name. Off: you are counted, not named."
+            value={draft.show_name}
+            onValueChange={(v) => {
+              setDraft((d) => ({ ...d, show_name: v }));
+              setMessage(null);
+            }}
+            divider
+          />
+          <ToggleRow
+            testID="toggle-hide-boards"
+            label="Hide me from the leaderboard"
+            help={'You keep earning XP. Others see "A Commotion member".'}
+            value={draft.hidden_from_boards}
+            onValueChange={(v) => {
+              setDraft((d) => ({ ...d, hidden_from_boards: v }));
+              setMessage(null);
+            }}
+          />
+        </Card>
+      )}
 
       {message ? (
         message.kind === 'error' ? (

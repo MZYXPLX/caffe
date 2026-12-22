@@ -48,6 +48,7 @@ import {
 import { getAppEnv } from '../lib/appEnv';
 import { COUNTER_PATH, startAt, useCounterMode } from '../lib/counterMode';
 import { clock, longDay } from '../lib/dates';
+import { setFirstVersion, useFirstVersion } from '../lib/firstVersion';
 import { formatE164, normalisePkMobile, pkMobileError } from '../lib/phone';
 import { reloadApp } from '../lib/updates';
 import { space } from '../theme';
@@ -193,6 +194,7 @@ export default function PreviewScreen() {
           router.push({ pathname: '/check-in', params: { cafe: cafeId } } as unknown as Href)
         }
       />
+      <FirstVersionControls />
       <WorldControls onCounter={() => startAt(router, COUNTER_PATH as Href)} />
       <View style={{ gap: space[2] }}>
         <Heading level="section">Boards</Heading>
@@ -294,7 +296,7 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
       </Row>
       <Body small color="textMuted">
         {on
-          ? 'Wallet, cards and the check-in code read the caffe-dev test server, and sign-in uses it too. Other tabs show nothing yet.'
+          ? 'Home, Wallet, cards and the check-in code read the caffe-dev test server, and sign-in uses it too. Other tabs show nothing yet.'
           : 'The screens read the simulated world. Real data reads the caffe-dev test server instead; the app restarts.'}
       </Body>
       {cafes.map((cafe) => (
@@ -306,6 +308,23 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
           onPress={() => onCheckIn(cafe.id)}
         />
       ))}
+    </Part>
+  );
+}
+
+/** The first version real cafés use, seen in this build: Home alone, with the wallet as a ticket. */
+function FirstVersionControls() {
+  const on = useFirstVersion();
+  return (
+    <Part title="Version">
+      <Row>
+        <FilterChip label="Whole app" selected={!on} onPress={() => setFirstVersion(false)} />
+        <FilterChip label="First version" selected={on} onPress={() => setFirstVersion(true)} />
+      </Row>
+      <Body small color="textMuted">
+        The first version is what a production build shows: Home, cards and the check-in code only.
+        It works on real data and on the simulated world.
+      </Body>
     </Part>
   );
 }

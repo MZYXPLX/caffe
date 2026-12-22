@@ -7,6 +7,70 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Done:** migration `20261222230000_challenges.sql`: `challenges` and `challenge_progress`, the three kinds the app has (neighbourhoods, new cafés, early check-ins), progress and the single XP payment in the visit's transaction, taken back by undo, the team's two functions and the three reads for 11.3, 11.4 and the map. Three invented challenges in the seed, pgTAP test 19, the README section "Challenges".
 - **Left:** the app half, the sample loader's challenges and "challenges done" on past seasons; all three are described in the pull request.
 - **Stopped at:** pull request open, not merged. Nothing was pushed to a hosted database.
+## 22 Dec 2026, helper (C4 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main` and C3.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
+## 22 Dec 2026, helper: C4, leaderboard and seasons, server half
+
+- **Did:** migration `20261222220000_leaderboard_seasons.sql`: the people board in one call, hiding from boards, closing a season with frozen results, past seasons, and the result that opens once. Tests 17 and 18, seed people with XP, `supabase/README.md`. No app code but the generated types.
+- **Left:** the app half; something to call `close_ended_seasons()` once a day; the community board and challenges are other jobs. The choices for the PM are in the pull request, first among them that hidden people take no place, where board 11.1 shows them as "A Commotion member".
+## 22 Dec 2026, helper (C3 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main`.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
+## 22 Dec 2026, helper (C3 sync with main)
+
+`main` (with C2, Explore) was merged into C3; the README keeps both sides' sections.
+The database types were regenerated from CI's output. Nothing in what C3 does changed.
+
+## 22 Dec 2026, helper (C3: reviews and ranking, server)
+
+- Done: migration `20261222210000_reviews_ranking.sql` (`reviews`, `review_replies`, `review_reports`, `hidden_people`, `cafe_scores` and their functions), pgTAP tests 15 and 16, eight invented reviews in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Left: the migration is not on caffe-dev, the daily recompute is not scheduled, C2's functions do not read the scores yet and no screen is connected. The choices for the PM are in the pull request.
+- Stopped at: branch `c3-reviews-server`, pull request open.
+## 22 Dec 2026, helper: B3 part two, communities on the emulator (branch `b3-communities-live`, on top of A3)
+
+- Done: `a3-first-shell` and `main` merged in (no conflicts). New flow `e2e/flows/09-communities.yaml`: join, Going, the name question once, Cancel, leave, with the counts checked before and after, in the whole app and in the first version. Flow 08 follows the two tabs. No fault found in part one's code; no app code changed.
+- Tap-through: 8 of 8 passed on `b4e9176` in 891 s: 01 63 s, 02 31 s, 03 125 s, 04 99 s, 05 124 s, 06 130 s, 08 152 s, 09 150 s. The run before was 6 of 8 on the same commit: Maestro could not reach `adb` on the laptop at the start of 04 and 09 (connection timed out), before the app was tapped. A fresh emulator cleared it.
+- Left: waitlist, Follow, announcements, past events, approval and perks have no live source yet, so they are hidden or empty. Not tried against the real test server. Pull request 132 (A3) goes in first.
+
+## 22 Dec 2026, helper: B3 part one, communities and events on real data (branch `b3-communities-live`, on top of A3 and B1)
+
+- Done: `app/src/data/live/communities.ts` answers the Communities tab, a community, an event, join and leave, Going and Cancel, and the one answer about showing your name. Communities is the second tab of the first version (`COMMUNITIES_TAB` in `app/src/lib/firstVersion.ts`), with a community, its settings and an event; the tab bar shows on both tabs.
+- What the server does not have is hidden through one flag, `whole` on `CommunitiesSource`: Follow, alerts, reports, organiser tools, the waitlist, event check-in and links to café pages. The same parts are hidden on invented data while the first version is on. With it off, the invented world is unchanged.
+- Left (part two): a tap-through flow, the emulator run, the pull request. The migration of B1 has to be on the test server first.
+
+## 22 Dec 2026, helper: A3 part two, the first-version shell (branch `a3-first-shell`)
+
+- Done: `main` merged in (no conflicts). A scan at another branch of a chain now shows the success screen, under the branch that scanned, on real data and in the simulated world, with a unit test for each. New flow `e2e/flows/08-first-version.yaml`: "First version" on, Home with no tabs, four hidden links land on Home, ticket, card, code, back, then off and the five tabs return.
+- Tap-through on `87c454e`, 7 of 7 passed in 765 s: 01 80 s, 02 31 s, 03 129 s, 04 97 s, 05 123 s, 06 135 s, 08 150 s. Flows 01 to 06 needed no change.
+- Left: a new person with no card and location off has no way to their code; "Manage café" has no way in. The branch fix has not been tried against the real server.
+
+## 22 Dec 2026, helper: A3 part one, the first-version shell (branch `a3-first-shell`, on top of A2)
+
+- Done: Home reads the person's own name, cards, rewards and the nearest live café on real data; parts with no server source are not drawn. One switch, `app/src/lib/firstVersion.ts`: always on in production, "First version" on the preview page elsewhere, remembered. With it on, Home is the only tab (bar hidden), the wallet is the ticket in the top bar with a pink dot, and every other screen is refused by an allowlist (`FirstVersionGate`), links included.
+- The code: Check in on Home within 150 m; with location off, on the person's card (board 8.5).
+- Left (part two): a tap-through flow with the switch on, the emulator run, the pull request. A new person with no card and location off has no way to their code. "Manage café" has no way in today, with or without the switch.
+## 22 Dec 2026, helper (C1c: a sample history for a test account)
+
+- Done: migration `20261222250000_sample_adopt.sql` (`private.sample_adopt` and `private.sample_unadopt`: visits, cards, a reward, XP, two communities and two events for an account that already exists), pgTAP test 22 and the README part.
+- Left: nothing has run on the hosted test database. The PM runs the call for each test account on the owner's word. The choices for the PM are in the pull request.
+- Stopped at: branch `c1c-sample-adopt`, pull request open.
+## 22 Dec 2026, helper (C1b: the Sample data mark)
+
+- Done: `is_test_database()` (migration `20261222240000_test_database_flag.sql`, pgTAP test 21) and a "Sample data" band at the top of every screen while the app reads the test database (D105): `lib/sampleData.ts` for when, `components/SampleDataFrame.tsx` for the band, mounted once in the root layout.
+- Left: the migration is not on caffe-dev; until it is, a test build with real data on shows the band anyway. No emulator run and no phone yet; what to look at is in the pull request.
+- Stopped at: branch `c1b-sample-mark`, pull request open.
+## 22 Dec 2026, helper (tap-through and a linked node_modules)
+
+- Found, with the bundler alone: a linked `app/node_modules` can make one checkout build another's screens. The link by itself was fine with an empty bundler cache (own screens). But two checkouts linked to the same folder, sharing the cache (`%TEMP%\metro-cache`): the second bundle held all 372 `app/src` modules of the first. With a real copy of `node_modules` the bundle held its own screens, also with the cache the linked build had used.
+- Done: `e2e/run.mjs` refuses a linked `node_modules`, stops if the bundle holds another checkout's `app/src`, prints the bundle's hash and module count, keys the kept APK also on the script and the installed packages, and takes `--fresh`.
+- Left: not run on the emulator (another helper had it). Not checked: whether preview updates published from a linked worktree were affected; they use the same bundler, so publish only from a real `node_modules`.
+- Stopped at: pull request open, not merged.
+
 ## 22 Dec 2026, helper (C2: Explore and the café page, server half)
 
 - Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
