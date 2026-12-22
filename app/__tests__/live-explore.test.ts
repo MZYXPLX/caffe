@@ -37,6 +37,8 @@ jest.mock('../src/lib/firstVersion', () => ({ ASK_LOCATION_ON_HOME: false }));
 jest.mock('../src/lib/supabase', () => ({
   getSupabase: () => ({
     rpc: mockRpc,
+    // No café has a review here; live-reviews.test.tsx has the ratings and ranks.
+    from: () => ({ select: async () => ({ data: [], error: null }) }),
     auth: {
       getSession: async () => ({
         data: { session: mockSignedIn ? { user: { id: 'someone' } } : null },
@@ -103,6 +105,7 @@ beforeEach(() => {
   mockSignedIn = true;
   answers = {};
   answer('explore_cafes', [far(), row()]);
+  answer('cafe_reviews', null);
   mockRpc.mockReset().mockImplementation(async (name: string) => answers[name]);
   jest.mocked(positionIfAllowed).mockReset().mockResolvedValue(null);
   forgetPositionForTests();
@@ -267,7 +270,7 @@ describe('the ranked lists', () => {
       area: 'Model Town',
       cafes: [{ id: FAR }],
     });
-    expect(mockRpc).toHaveBeenLastCalledWith('explore_cafes', { p_area: 'Model Town' });
+    expect(mockRpc).toHaveBeenCalledWith('explore_cafes', { p_area: 'Model Town' });
   });
 
   it('lists the city with location off, and nothing for an area with no cafés', async () => {

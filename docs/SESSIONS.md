@@ -8,6 +8,17 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Found: `explore_cafes` (migration `20261222200000`) still returns null ratings and ranks and 0 reviews for every café, from before `cafe_scores` existed. The map, lists, search and café page read it, so they go on showing "New" until it reads `cafe_scores`. Not in this job, so not changed; test 14 checks the nulls.
 - Left: run the four calls on `caffe-dev` after the merge. Announcements are not in the loader yet.
 - Stopped at: pull request open, not merged.
+## 22 Dec 2026, helper (C5: challenges on real data, app half)
+
+- **Who:** a helper for PM 11, on branch `c5-challenges-live`, stacked on `c5-challenges-server` (pull request 120).
+- **Done:** with real data on, the Challenges view, one challenge and Home's challenge read the server, in `app/src/data/live/challenges.ts`. Progress, done and the XP paid are the server's own. A function gives the cafés that count, ready for the map.
+- **Then:** brought up to date on the loading fix and the reviews (pull request 148). The cafés that count toward an active challenge are cyan on the map.
+- **Left:** nothing in the app. Not tried against a real server or on a phone.
+## 22 Dec 2026, helper (C3: reviews and ranking, app half)
+
+- Done: `app/src/data/live/reviews.ts`: on real data, all reviews of a café, writing and editing one, reporting one, hiding a person, and the owner's reviews, reply and report read and write the server. `withReviews` puts ratings, ranks, scores, tags and the latest reviews on Explore, the lists, search and the café page; it was joined here once 144 merged. No screen changed.
+- Left: what the server does not give yet, listed in the pull request. Not tried against a real server or on a phone.
+- Stopped at: branch `c3-reviews-live` pull request 148 open.
 ## 22 Dec 2026, helper: slow loading on real data (branch `fix-slow-loading`, on top of C2's `c2-explore-live`)
 
 - Cause, reproduced in a test with the real Supabase client and a stand-in phone and network: every Home read asked Android for location again, also where it was allowed; Android opens and closes a prompt for that, and the return to the app read Home again. With a position that takes 5 seconds, Home alone made 504 requests and showed nothing for over 10 seconds; now 14, and Home shows within a second.
