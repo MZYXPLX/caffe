@@ -52,10 +52,15 @@ export function weekStatus(event: EventCard): { text: string; caution: boolean }
   }
 }
 
-/** "14 of 20 going · open to all", and the other lines of 12.6, 12.7, 12.12 and 12.13. */
-export function placesLine(page: EventPage): string {
+/**
+ * "14 of 20 going · open to all", and the other lines of 12.6, 12.7, 12.12 and 12.13. Null when it is
+ * over and nobody counted who came. Without `whole` there is no waitlist and no walking in.
+ */
+export function placesLine(page: EventPage, whole = true): string | null {
+  if (page.phase === 'over' && page.attended === null) return null;
   if (page.phase === 'over')
     return `${page.attended} ${page.attended === 1 ? 'person' : 'people'} came`;
+  if (page.phase === 'now' && !whole) return `${page.going} going`;
   if (page.phase === 'now') {
     return `${page.going} going · ${page.placesLeft > 0 ? 'walk-ins welcome' : 'full'}`;
   }
@@ -66,7 +71,9 @@ export function placesLine(page: EventPage): string {
         ? '18+, approval needed'
         : page.placesLeft > 0
           ? 'open to all'
-          : 'waitlist open';
+          : whole
+            ? 'waitlist open'
+            : 'full';
   return `${page.going} of ${page.capacity} going · ${who}`;
 }
 
@@ -76,8 +83,30 @@ export function orList(names: string[]): string {
   return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
 }
 
-/** The shared button's look for an event page, or null when the page draws its own line. */
-export function buttonLook(page: EventPage): ButtonLook | null {
+/** What a refused Going, Cancel, Join or Leave says, by the server's reason. */
+export function refusedText(reason: string): string {
+  switch (reason) {
+    case 'full':
+      return 'This event is full.';
+    case 'started':
+      return 'This event has started.';
+    case 'not_open':
+      return 'This event is not open any more.';
+    case 'not_found':
+      return 'This event is not on Commotion.';
+    case 'signed_out':
+      return 'You are signed out. Sign in and try again.';
+    default:
+      return 'Could not save. Check your connection and try again.';
+  }
+}
+
+/**
+ * The shared button's look for an event page, or null when the page draws its own line. Without
+ * `whole` a full event has no waitlist, and one that is on has no Check in.
+ */
+export function buttonLook(page: EventPage, whole = true): ButtonLook | null {
+  if (!whole && page.phase === 'cancelled' && !page.cancelled) return { kind: 'cancelled' };
   if (page.cancelled || page.phase === 'cancelled') {
     return {
       kind: 'cancelled',
@@ -93,7 +122,7 @@ export function buttonLook(page: EventPage): ButtonLook | null {
     };
   }
   if (page.phase === 'now') {
-    if (page.checkedIn) return null;
+    if (page.checkedIn || !whole) return null;
     if (page.mine.status === 'going') return { kind: 'now', until: clock(new Date(page.endsAt)) };
     return null;
   }
@@ -105,7 +134,7 @@ export function buttonLook(page: EventPage): ButtonLook | null {
     case 'youAreGoing':
       return { kind: 'going' };
     case 'joinWaitlist':
-      return { kind: 'full', capacity: page.capacity };
+      return { kind: 'full', capacity: page.capacity, waitlist: whole };
     case 'onWaitlist':
       return { kind: 'waitlisted', position: b.position };
     case 'request':

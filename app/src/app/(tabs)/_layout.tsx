@@ -1,5 +1,5 @@
 // The five customer tabs. Home is the first screen of the app, and opens without sign-in (D45).
-// The first version has Home alone, with the wallet's pages still in this group.
+// The first version has Home and Communities, with the wallet's pages still in this group.
 import { Tabs } from 'expo-router/js-tabs';
 
 import { AppTabBar } from '../../components/AppTabBar';

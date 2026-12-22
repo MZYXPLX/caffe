@@ -1,5 +1,5 @@
-# The first version (D100, D101): Home alone, the wallet as the ticket in its top bar, and nothing
-# unfinished within reach. Then the switch goes off and the five tabs are back.
+# The first version (D100, D101): Home and Communities, the wallet as the ticket in Home's top bar,
+# and nothing unfinished within reach. Then the switch goes off and the five tabs are back.
 appId: com.caffeapp.staging
 ---
 - runFlow: common/start.yaml
@@ -16,20 +16,26 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
-# Home is the only tab, so there is no bar, and no bell.
+# Two tabs, Home and Communities, and no bell.
 - assertVisible: {id: home-ticket}
-- assertNotVisible: {id: tab-bar}
+- assertVisible: {id: tab-bar}
+- assertVisible: 'Home'
+- assertVisible: 'Communities'
 - assertNotVisible: 'Explore'
-- assertNotVisible: 'Communities'
+- assertNotVisible: 'Wallet'
 - assertNotVisible: 'Leaderboard'
 - assertNotVisible: 'Notifications.*'
 # A link to a hidden screen lands on Home.
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://explore}
-- runFlow:
-    file: common/hidden-link.yaml
-    env: {LINK: caffe://communities}
+# Communities is not hidden: its link opens it.
+- openLink: caffe://communities
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000
+- assertVisible: {id: tab-bar}
+- assertNotVisible: {id: home-ticket}
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://leaderboard}
@@ -70,7 +76,7 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
-- assertNotVisible: {id: tab-bar}
+- assertVisible: {id: tab-bar}
 # Switched off, the whole app is back.
 - runFlow: common/preview.yaml
 - scrollUntilVisible:
@@ -79,8 +85,9 @@ appId: com.caffeapp.staging
 - tapOn: 'Whole app'
 - back
 - extendedWaitUntil:
-    visible: {id: tab-bar}
+    visible: 'Explore'
     timeout: 15000
+- assertVisible: {id: tab-bar}
 - assertNotVisible: {id: home-ticket}
 - assertVisible: 'Home'
 - assertVisible: 'Explore'

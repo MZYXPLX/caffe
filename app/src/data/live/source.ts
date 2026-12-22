@@ -11,6 +11,7 @@ import { passCode } from '../../lib/totp';
 import { emptySource, type DataSource, type Topic } from '../source';
 import { phonePosition, positionIfAllowed } from '../location';
 import type { CheckInVisit, Place } from '../types';
+import { liveCommunities } from './communities';
 import {
   brandIdsOf,
   cardCheckInOf,
@@ -261,6 +262,7 @@ export async function liveCafes(): Promise<{ id: string; name: string }[]> {
 
 export const liveSource: DataSource = {
   ...emptySource,
+  communities: liveCommunities({ client, signedInUser, rows, changed }),
 
   async checkInPass(cafeId) {
     const db = client();

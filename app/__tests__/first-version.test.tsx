@@ -1,7 +1,7 @@
-// A3: the first version's shell. Home is the only tab, the wallet is the ticket in its top bar, and
+// A3 and B3: the first version's shell. Home and Communities are the tabs, the wallet is the ticket in its top bar, and
 // no link, typed route or tap opens a screen the first version leaves out.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
 import { readdirSync } from 'fs';
@@ -71,11 +71,15 @@ const realApp = {
 };
 
 const OPEN = [
+  '(tabs)/communities/[id]/index',
+  '(tabs)/communities/index',
   '(tabs)/index',
   '(tabs)/wallet/index',
   '(tabs)/wallet/[cafe]/index',
   '(tabs)/wallet/[cafe]/reward',
   'check-in',
+  'communities/[id]/settings',
+  'communities/event/[id]',
   'counter',
   'counter-setup',
   'gallery',
@@ -141,17 +145,18 @@ describe('routes', () => {
 });
 
 describe('tabs', () => {
-  it('has no tab bar with Home as the only tab, and all five with the switch off', async () => {
-    await renderRouter(stubApp, { initialUrl: '/' });
+  const tabs = () => screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
+
+  it('has Home and Communities, no bar on the wallet, and all five with the switch off', async () => {
+    const view = await renderRouter(stubApp, { initialUrl: '/' });
+    expect(tabs()).toEqual(['Home', 'Communities']);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communities' }));
+    expect(view.getPathname()).toBe('/communities');
+    expect(tabs()).toEqual(['Home', 'Communities']);
+    await act(async () => router.navigate('/wallet'));
     expect(screen.queryByTestId('tab-bar')).toBeNull();
     await act(async () => setFirstVersion(false));
-    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual([
-      'Home',
-      'Explore',
-      'Communities',
-      'Wallet',
-      'Leaderboard',
-    ]);
+    expect(tabs()).toEqual(['Home', 'Explore', 'Communities', 'Wallet', 'Leaderboard']);
   });
 });
 

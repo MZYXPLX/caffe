@@ -1,0 +1,43 @@
+# From Home, someone who is not in Second Draft joins it, opens its next event and taps Going.
+# Checks the member count goes from 26 to 27. Ends on the event page, just after the tap.
+appId: com.caffeapp.staging
+---
+- tapOn: 'Communities'
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000
+- assertVisible: {id: communities-none}
+- scrollUntilVisible:
+    element: {id: discover-second-draft}
+    centerElement: true
+- tapOn: {id: discover-second-draft}
+- extendedWaitUntil:
+    visible: {id: community-page}
+    timeout: 15000
+- assertVisible: 'Second Draft'
+- scrollUntilVisible:
+    element: 'Hosted by .* · 26 members'
+- scrollUntilVisible:
+    element: {id: join}
+    direction: UP
+- assertNotVisible: {id: joined}
+- tapOn: {id: join}
+- extendedWaitUntil:
+    visible: {id: joined}
+    timeout: 15000
+- assertNotVisible: {id: join}
+- scrollUntilVisible:
+    element: 'Hosted by .* · 27 members'
+# Going is offered on the next event to members only.
+- scrollUntilVisible:
+    element: {id: welcome-going}
+- assertVisible: '5 of 12 going'
+- tapOn: {id: welcome-going}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: '5 of 12 going · open to all'
+- scrollUntilVisible:
+    element: 'Going'
+- tapOn: 'Going'

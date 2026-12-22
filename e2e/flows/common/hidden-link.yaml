@@ -6,4 +6,5 @@ appId: com.caffeapp.staging
     visible: {id: home-ticket}
     timeout: 15000
 - assertVisible: {id: home-check-in}
-- assertNotVisible: {id: tab-bar}
+- assertVisible: {id: tab-bar}
+- assertNotVisible: {id: communities}
