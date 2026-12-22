@@ -38,6 +38,7 @@ export default function ApproveScreen() {
       requests={people}
       busy={busy}
       error={error}
+      pushes={communitiesData().whole}
       onBack={() => back()}
       onShare={() =>
         void Share.share({

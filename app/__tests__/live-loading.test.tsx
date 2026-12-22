@@ -30,6 +30,8 @@ const HOME_LOAD = [
   'brands',
   'cafes',
   'cards',
+  // The next event they are going to, sent at the same moment as the cards (C6).
+  'event_rsvps',
   'punch_ledger',
   'rewards',
   // The person's challenges and place on the leaderboard, sent at the same moment as the cards.
@@ -69,6 +71,7 @@ const answers = (): Record<string, unknown> => ({
   visits: [
     { id: 'v-1', cafe_id: CAFE, created_at: WHEN, drinks: 1, method: 'phone', undone_at: null },
   ],
+  event_rsvps: [],
   punch_ledger: [{ visit_id: 'v-1', delta: 1, reason: 'visit' }],
   cafe_scores: [],
   'rpc/explore_cafes': [],
@@ -178,7 +181,7 @@ it('starts with two loads: one at once, one when the slow position comes', async
   await wait(1000);
   const early = nearby();
   await wait(29_000);
-  expect(asked).toHaveLength(24);
+  expect(asked).toHaveLength(26);
   const load = [...HOME_LOAD, ...EXPLORE_LOAD];
   expect([...asked].sort()).toEqual([...load, ...load].sort());
   expect([early, nearby()]).toEqual(['none', 'Grove Coffee']);
@@ -191,7 +194,7 @@ it('starts with one load when the position is quick', async () => {
   await render(<Screens />);
   await wait(30_000);
   expect(nearby()).toBe('Grove Coffee');
-  expect(asked).toHaveLength(12);
+  expect(asked).toHaveLength(13);
 });
 
 it('asks for the challenges and the leaderboard beside the first reads, not after them', async () => {
@@ -199,7 +202,12 @@ it('asks for the challenges and the leaderboard beside the first reads, not afte
   // Before the first answer: only a card's brand and punches wait for one.
   await wait(SERVER_MS - 10);
   expect(asked).toEqual(
-    expect.arrayContaining(['rpc/my_challenges', 'rpc/my_challenge_cafes', 'rpc/season_board']),
+    expect.arrayContaining([
+      'event_rsvps',
+      'rpc/my_challenges',
+      'rpc/my_challenge_cafes',
+      'rpc/season_board',
+    ]),
   );
   expect(asked).not.toContain('punch_ledger');
   await wait(30_000);

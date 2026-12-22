@@ -11,10 +11,12 @@ import { refusedText } from '../../../../components/communities/format';
 import {
   communitiesData,
   useCommunityPage,
+  useEventLife,
   useWholeCommunities,
   type CommunityResult,
 } from '../../../../data';
 import { useAuthIfAny } from '../../../../lib/auth';
+import { useFirstVersion } from '../../../../lib/firstVersion';
 
 export default function CommunityScreen() {
   const router = useRouter();
@@ -23,6 +25,9 @@ export default function CommunityScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const whole = useWholeCommunities();
+  const eventLife = useEventLife();
+  // The first version does not open the organiser's area (lib/firstVersion).
+  const eventTools = !useFirstVersion() && eventLife;
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const page = loaded.status === 'ready' ? loaded.data : null;
   const welcome = page?.welcome ?? false;
@@ -74,6 +79,7 @@ export default function CommunityScreen() {
       page={page}
       busy={busy}
       whole={whole}
+      eventTools={eventTools}
       error={error}
       onBack={back}
       onShare={() =>

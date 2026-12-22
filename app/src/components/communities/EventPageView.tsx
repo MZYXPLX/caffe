@@ -39,13 +39,16 @@ export function EventPageView({
   page,
   busy = false,
   whole = true,
+  waitlist = whole,
   error = null,
   ...act
 }: {
   page: EventPage;
   busy?: boolean;
-  /** False leaves out Report, the café's page, the waitlist and checking in (not built yet). */
+  /** False leaves out Report, the café's page and checking in (not built yet). */
   whole?: boolean;
+  /** False where a full event has no waitlist. */
+  waitlist?: boolean;
   /** Why the last tap on the button was refused. */
   error?: string | null;
 } & EventPageActions) {
@@ -57,7 +60,7 @@ export function EventPageView({
   const cancelled = page.phase === 'cancelled' || page.cancelled !== null;
   const where =
     page.walkMinutes === null ? cafe.area : `${cafe.area} · ${page.walkMinutes} min walk`;
-  const places = placesLine(page, whole);
+  const places = placesLine(page, whole, waitlist);
   const cafeRow = <InfoRow icon={MapPin} text={`${cafe.name}, ${where}`} divider />;
 
   return (
@@ -130,7 +133,12 @@ export function EventPageView({
 
         {live && !cancelled ? <WhoIsGoing page={page} onShowName={act.onShowName} /> : null}
 
-        <Action page={page} busy={busy} whole={whole} {...act} />
+        <Action page={page} busy={busy} whole={whole} waitlist={waitlist} {...act} />
+        {page.cancelled?.reason ? (
+          <Text variant="small" color="textMuted" testID="cancel-reason">
+            {page.cancelled.reason}
+          </Text>
+        ) : null}
         {error ? <ErrorLine text={error} testID="event-error" /> : null}
 
         {whole ? (
@@ -224,13 +232,14 @@ function Action({
   page,
   busy,
   whole,
+  waitlist,
   onButton,
   onCheckIn,
   onRoute,
   onNext,
   onHelp,
-}: { page: EventPage; busy: boolean; whole: boolean } & EventPageActions) {
-  const look = buttonLook(page, whole);
+}: { page: EventPage; busy: boolean; whole: boolean; waitlist: boolean } & EventPageActions) {
+  const look = buttonLook(page, whole, waitlist);
   const until = clock(new Date(page.endsAt));
 
   if (page.phase === 'now' && !look) {

@@ -90,6 +90,7 @@ const tables: Record<string, Record<string, unknown>[]> = {
       status: 'confirmed',
       going_count: 3,
       places_left: 17,
+      audience: 'open',
     },
   ],
   event_rsvps: [],
@@ -122,6 +123,8 @@ const functions: Record<string, unknown> = {
   my_challenges: { season: '2026-12', xp_earned: 0, challenges: [] },
   season_board: null,
   event_shown_going: [],
+  my_rsvps: [],
+  event_button: { mine: { status: 'none' }, button: { kind: 'going', places_left: 17 } },
 };
 
 /** As PostgREST answers: the rows of a table, each with only the columns in `select`. */

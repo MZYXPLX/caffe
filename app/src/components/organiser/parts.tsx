@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { MapCafe } from '../../data';
-import type { CafeHours } from '../../lib/eventHours';
+import { hoursOn, type CafeHours } from '../../lib/eventHours';
 import {
   borderWidth,
   buttonHeight,
@@ -319,6 +319,18 @@ function PickBox({
   );
 }
 
+/** The café's hours on the day picked, over the list of times. */
+function openLine(cafe: CafeHours & { name: string }, start: number): string {
+  const hours = hoursOn(cafe, start);
+  if (!hours) return `${cafe.name} has not given its hours. You can pick any time.`;
+  if (hours.length === 0) return `${cafe.name} is closed that day. Pick another date.`;
+  const day = midnight(start);
+  const spans = hours.map(
+    (h) => `${timeLabel(day + h.opens * 60_000)} to ${timeLabel(day + h.closes * 60_000)}`,
+  );
+  return `${cafe.name} is open ${spans.join(' and ')}. Times it is closed cannot be picked.`;
+}
+
 type Picking = 'day' | 'start' | 'end' | null;
 
 /**
@@ -398,7 +410,7 @@ export function WhenFields({
       >
         {picking !== 'day' ? (
           <Text variant="small" color="textMuted">
-            {`${cafe.name} is open ${timeLabel(midnight(start) + cafe.opens * 60_000)} to ${timeLabel(midnight(start) + cafe.closes * 60_000)}. Times it is closed cannot be picked.`}
+            {openLine(cafe, start)}
           </Text>
         ) : null}
         <View style={styles.list}>

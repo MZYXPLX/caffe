@@ -29,7 +29,8 @@ jest.mock('../src/lib/supabase', () => {
       then: (resolve: (value: unknown) => unknown) =>
         Promise.resolve({ data: data(), error: null }).then(resolve),
     };
-    for (const step of ['select', 'eq', 'is', 'in', 'order', 'limit']) query[step] = () => query;
+    for (const step of ['select', 'eq', 'gt', 'is', 'in', 'order', 'limit'])
+      query[step] = () => query;
     return query;
   };
   return {

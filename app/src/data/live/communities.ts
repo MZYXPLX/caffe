@@ -1,7 +1,8 @@
 // Communities and events from the server (B3, on B1's tables and functions): the tab, a community,
-// an event, joining and leaving, Going and Cancel, and the one answer about showing your name.
-// Everything else in CommunitiesSource stays empty, and the screens hide what leads to it
-// (`whole` is false). What the server does not know is null or left out, never made up.
+// an event, joining and leaving, and the one answer about showing your name. Places at events, the
+// organiser's events and the café's requests are in ./eventLife (C6). Everything else in
+// CommunitiesSource stays empty, and the screens hide what leads to it (`whole` is false). What the
+// server does not know is null or left out, never made up.
 import { daysBetween } from '../../lib/dates';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
@@ -10,12 +11,15 @@ import { emptyCommunities, type CommunitiesSource, type CommunityResult } from '
 import type {
   CommunityMark,
   CommunityRow,
-  EventButtonState,
+  EventAudience,
   EventCard,
   EventPage,
   EventPhase,
   MyMembership,
+  MyRsvp,
+  Place,
 } from '../types';
+import { buttonOf, liveEventLife, myRsvpOf, myRsvps, refusal, type ButtonJson } from './eventLife';
 import { CAFE_COLUMNS, cafeOf, placeOf, type CafeRow } from './map';
 
 type Tables = Database['public']['Tables'];
@@ -33,11 +37,12 @@ export type EventRecord = Pick<
   | 'status'
   | 'going_count'
   | 'places_left'
+  | 'audience'
 >;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EVENT_COLUMNS =
-  'id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, going_count, places_left';
+  'id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, going_count, places_left, audience';
 
 const markOf = (c: CommunityRecord): CommunityMark => ({
   id: c.id,
@@ -60,7 +65,7 @@ export function eventCardOf(
   event: EventRecord,
   community: CommunityRecord,
   cafe: CafeRow,
-  going: boolean,
+  mine: MyRsvp,
   now: Date,
 ): EventCard {
   const count = event.going_count ?? 0;
@@ -74,42 +79,23 @@ export function eventCardOf(
     going: count,
     capacity: event.capacity,
     placesLeft: event.places_left ?? Math.max(0, event.capacity - count),
-    // The server has no approval and no perks yet: every event is open to all.
-    audience: 'open',
+    audience: event.audience as EventAudience,
+    // The server has no perks yet.
     perk: 'none',
     phase: phaseOf(event, now),
-    mine: { status: going ? 'going' : 'none' },
+    mine,
   };
 }
 
-/** The button before the start. A full event is `joinWaitlist`, which the page draws as full. */
-export function buttonOf(card: EventCard): EventButtonState | null {
-  if (card.phase === 'cancelled') return { kind: 'cancelled' };
-  if (card.phase !== 'upcoming') return null;
-  if (card.mine.status === 'going') return { kind: 'youAreGoing' };
-  return card.placesLeft > 0
-    ? { kind: 'going', placesLeft: card.placesLeft }
-    : { kind: 'joinWaitlist' };
-}
-
-/** The server's refusals (rsvp_going, rsvp_cancel) by SQLSTATE. */
-const REFUSALS: Record<string, string> = {
-  '42501': 'signed_out',
-  P0002: 'not_found',
-  CF011: 'not_open',
-  CF012: 'started',
-  CF013: 'full',
-  CF014: 'not_going',
-};
-
-const refusal = (error: { code?: string }) =>
-  ({ ok: false, reason: REFUSALS[error.code ?? ''] ?? 'not_saved' }) as const;
+/** A place, a spot on the waitlist or a request: what a person can still give up. */
+const HOLDS: string[] = ['going', 'waitlist', 'pending'] satisfies MyRsvp['status'][];
 
 /** What the live source already has, handed over so the two files do not import each other. */
 export type LiveTools = {
   client: () => TypedSupabaseClient | null;
   signedInUser: (db: TypedSupabaseClient) => Promise<string | null>;
   rows: <T>(result: { data: T[] | null; error: unknown }) => T[];
+  position: () => Promise<Place | null>;
   /** Every screen that shows the person's own data reads again. */
   changed: () => void;
 };
@@ -120,6 +106,7 @@ export function liveCommunities({
   client,
   signedInUser,
   rows,
+  position,
   changed,
 }: LiveTools): CommunitiesSource {
   async function signedIn(): Promise<Me | null> {
@@ -145,9 +132,14 @@ export function liveCommunities({
   }
 
   /** The events as cards, in their order. One at a café that is not live is left out. */
-  async function cards({ db, userId }: Me, events: EventRecord[], now: Date): Promise<EventCard[]> {
+  async function cards(
+    { db }: Me,
+    events: EventRecord[],
+    mine: Map<string, MyRsvp>,
+    now: Date,
+  ): Promise<EventCard[]> {
     if (events.length === 0) return [];
-    const [communities, cafes, mine] = await Promise.all([
+    const [communities, cafes] = await Promise.all([
       db
         .from('communities')
         .select('id, name, kind')
@@ -156,15 +148,14 @@ export function liveCommunities({
         .from('cafes')
         .select(CAFE_COLUMNS)
         .in('id', [...new Set(events.map((e) => e.cafe_id))]),
-      db.from('event_rsvps').select('event_id').eq('user_id', userId).eq('status', 'going'),
     ]);
     const communityById = new Map(rows(communities).map((c) => [c.id, c]));
     const cafeById = new Map(rows(cafes).map((c) => [c.id, c]));
-    const going = new Set(rows(mine).map((r) => r.event_id));
     return events.flatMap((e) => {
       const community = communityById.get(e.community_id);
       const cafe = cafeById.get(e.cafe_id);
-      return community && cafe ? [eventCardOf(e, community, cafe, going.has(e.id), now)] : [];
+      const place = mine.get(e.id) ?? { status: 'none' };
+      return community && cafe ? [eventCardOf(e, community, cafe, place, now)] : [];
     });
   }
 
@@ -176,7 +167,11 @@ export function liveCommunities({
       .eq('status', 'confirmed')
       .gt('ends_at', now.toISOString());
     if (communityId) query = query.eq('community_id', communityId);
-    return cards(me, rows(await query.order('starts_at', { ascending: true })), now);
+    const [events, mine] = await Promise.all([
+      query.order('starts_at', { ascending: true }),
+      myRsvps(me.db),
+    ]);
+    return cards(me, rows(events), mine, now);
   }
 
   async function showsName({ db, userId }: Me): Promise<{ show: boolean; asked: boolean }> {
@@ -234,7 +229,9 @@ export function liveCommunities({
 
   return {
     ...emptyCommunities,
+    ...liveEventLife({ client, position, signedIn, write, changed }),
     whole: false,
+    eventLife: true,
 
     async tab() {
       const me = await signedIn();
@@ -263,7 +260,7 @@ export function liveCommunities({
         week: events.filter(
           (e) =>
             daysBetween(now, new Date(e.startsAt)) < 7 &&
-            (joined.has(e.community.id) || e.mine.status === 'going'),
+            (joined.has(e.community.id) || HOLDS.includes(e.mine.status)),
         ),
         mine,
         discover: all.filter((r) => r.me === 'none'),
@@ -314,19 +311,24 @@ export function liveCommunities({
       const me = await signedIn();
       if (!me || !UUID.test(id)) return null;
       const now = new Date();
-      const found = await me.db.from('events').select(EVENT_COLUMNS).eq('id', id).maybeSingle();
+      const [found, answer, shownGoing, name] = await Promise.all([
+        me.db.from('events').select(EVENT_COLUMNS).eq('id', id).maybeSingle(),
+        me.db.rpc('event_button', { p_event_id: id }),
+        me.db.rpc('event_shown_going', { p_event_id: id }),
+        showsName(me),
+      ]);
       if (found.error) throw found.error;
-      if (!found.data) return null;
+      if (answer.error) throw answer.error;
       const event = found.data;
-      const [[card], cafe, shownGoing, name, { me: mine, roles }] = await Promise.all([
-        cards(me, [event], now),
+      const state = answer.data as ButtonJson | null;
+      if (!event || !state) return null;
+      const [[card], cafe, { me: mine, roles }] = await Promise.all([
+        cards(me, [event], new Map([[id, myRsvpOf(state.mine)]]), now),
         me.db
           .from('cafes')
           .select(`${CAFE_COLUMNS}, location`)
           .eq('id', event.cafe_id)
           .maybeSingle(),
-        me.db.rpc('event_shown_going', { p_event_id: id }),
-        showsName(me),
         membership(me, event.community_id, false),
       ]);
       if (cafe.error) throw cafe.error;
@@ -350,7 +352,7 @@ export function liveCommunities({
         cafeDetails: { ...card.cafe, ...place, punches: punchCard.data?.punches ?? null },
         walkMinutes: null,
         near: false,
-        button: buttonOf(card),
+        button: buttonOf(state.button),
         shown,
         hiddenGoing: Math.max(0, card.going - shown.length),
         myNameShown: name.show,
@@ -363,7 +365,11 @@ export function liveCommunities({
         next: null,
         organiser: mine.organiser,
         organisers: roles.map((r) => r.name.split(' ')[0]!),
-        cancelled: null,
+        cancelled: state.cancelled && {
+          by: state.cancelled.by ?? 'The organisers',
+          at: state.cancelled.at,
+          reason: state.cancelled.reason,
+        },
         signedIn: true,
       };
     },
@@ -382,7 +388,7 @@ export function liveCommunities({
       return {
         community: markOf(community.data),
         me: mine,
-        stillGoing: events.filter((e) => e.phase === 'upcoming' && e.mine.status === 'going'),
+        stillGoing: events.filter((e) => e.phase === 'upcoming' && HOLDS.includes(e.mine.status)),
       };
     },
 
@@ -413,17 +419,5 @@ export function liveCommunities({
     // One answer for every community, whichever settings it is changed from.
     setShowName: (_communityId, show) => answerName(show),
     answerNameAsk: answerName,
-
-    rsvp: (eventId) =>
-      write(async ({ db }) => {
-        const { error } = await db.rpc('rsvp_going', { p_event_id: eventId });
-        return error ? refusal(error) : { ok: true, status: 'going', position: null };
-      }),
-
-    cancelRsvp: (eventId) =>
-      write(async ({ db }) => {
-        const { error } = await db.rpc('rsvp_cancel', { p_event_id: eventId });
-        return error ? refusal(error) : { ok: true };
-      }),
   };
 }

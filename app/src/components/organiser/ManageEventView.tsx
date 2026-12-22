@@ -73,7 +73,10 @@ function whenSpoken(startsAt: string, now: number): string {
 }
 
 /** What 13.9 says will happen. */
-export function cancelText(event: OrganiserEvent, now: number): string {
+export function cancelText(event: OrganiserEvent, now: number, whole = true): string {
+  if (!whole) {
+    return `${event.title}, ${whenSpoken(event.startsAt, now)}. The event page will say it is cancelled. You cannot bring it back.`;
+  }
   const going = event.going;
   const who =
     going === 0
@@ -89,6 +92,7 @@ export function ManageEventView({
   now,
   inviteLink,
   community,
+  whole = true,
   showCancel,
   cancelling,
   error,
@@ -106,6 +110,8 @@ export function ManageEventView({
   now: number;
   inviteLink: string | null;
   community: string;
+  /** False leaves out perks, pushes, Announce and the door QR (not on the server yet). */
+  whole?: boolean;
   showCancel: boolean;
   cancelling: boolean;
   error: string | null;
@@ -171,7 +177,9 @@ export function ManageEventView({
         {event.perk === 'double_punch' ? (
           <Text variant="small" color="pink">{`${cafe} gives a double punch at this event.`}</Text>
         ) : accepted ? (
-          <Text variant="small" color="textMuted">{`${cafe} has not set an event perk.`}</Text>
+          whole ? (
+            <Text variant="small" color="textMuted">{`${cafe} has not set an event perk.`}</Text>
+          ) : null
         ) : (
           <Text variant="small" color="textMuted">
             {`${cafe} answers by ${shortDay(event.answerBy)}, ${clock(new Date(event.answerBy))}. No answer means no.`}
@@ -212,30 +220,37 @@ export function ManageEventView({
             testID="manage-requests"
           />
         ) : null}
-        <ToolRow
-          first={false}
-          icon={Megaphone}
-          title="Announce it"
-          line="A push to members and followers"
-          onPress={onAnnounce}
-          testID="manage-announce"
-        />
-        <ToolRow
-          first={false}
-          icon={QrIcon}
-          title="Door QR"
-          line="Opens your community page, ready to join"
-          onPress={() => setQr(true)}
-          testID="manage-qr"
-        />
-        <ToolRow
-          first={false}
-          icon={CalendarDays}
-          title="See the event page"
-          line="What everyone else sees"
-          onPress={onEventPage}
-          testID="manage-page"
-        />
+        {whole ? (
+          <>
+            <ToolRow
+              first={false}
+              icon={Megaphone}
+              title="Announce it"
+              line="A push to members and followers"
+              onPress={onAnnounce}
+              testID="manage-announce"
+            />
+            <ToolRow
+              first={false}
+              icon={QrIcon}
+              title="Door QR"
+              line="Opens your community page, ready to join"
+              onPress={() => setQr(true)}
+              testID="manage-qr"
+            />
+          </>
+        ) : null}
+        {/* On the server an event has no page until the café says yes. */}
+        {whole || accepted ? (
+          <ToolRow
+            first={false}
+            icon={CalendarDays}
+            title="See the event page"
+            line="What everyone else sees"
+            onPress={onEventPage}
+            testID="manage-page"
+          />
+        ) : null}
       </View>
 
       <AskSheet
@@ -244,7 +259,7 @@ export function ManageEventView({
         onClose={onCancelClose}
         testID="cancel-sheet"
       >
-        <Text variant="small">{cancelText(event, now)}</Text>
+        <Text variant="small">{cancelText(event, now, whole)}</Text>
         {event.repeat && event.repeat !== 'none' ? (
           <Segments
             label="Which events"
@@ -265,7 +280,7 @@ export function ManageEventView({
             value={reason}
             onChange={setReason}
             label="Reason, optional"
-            placeholder="Goes in the push"
+            placeholder={whole ? 'Goes in the push' : 'Shows on the event page'}
             max={200}
             lines={2}
             testID="cancel-reason"

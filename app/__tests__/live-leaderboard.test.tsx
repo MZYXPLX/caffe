@@ -113,7 +113,8 @@ function mockFrom(table: string) {
     then: (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) =>
       Promise.resolve(run()).then(resolve, reject),
   };
-  for (const step of ['select', 'eq', 'is', 'in', 'order', 'limit']) query[step] = () => query;
+  for (const step of ['select', 'eq', 'gt', 'is', 'in', 'order', 'limit'])
+    query[step] = () => query;
   return query;
 }
 const mockDb = {

@@ -1,0 +1,499 @@
+// C6: the life of an event on the server's functions, through the live source and the real screens.
+// The stand-in answers each function with what the server would; its rules are tested in
+// supabase/tests. A staging build on real data, so the organiser's area is open.
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import CommunityScreen from '../src/app/(tabs)/communities/[id]';
+import EventScreen from '../src/app/communities/event/[id]';
+import OrganiserEventsScreen from '../src/app/organiser/[communityId]';
+import ManageEventScreen from '../src/app/organiser/[communityId]/event/[eventId]';
+import ApproveScreen from '../src/app/organiser/[communityId]/event/[eventId]/requests';
+import ProposeEventScreen from '../src/app/organiser/[communityId]/propose';
+import { EventRequest } from '../src/components/staff/EventRequest';
+import { communitiesData, dataSource } from '../src/data';
+import { weekHoursOf } from '../src/data/live/eventLife';
+import { liveSource } from '../src/data/live/source';
+import { insideHours } from '../src/lib/eventHours';
+
+const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
+const mockMe = '11111111-1111-4111-8111-111111111111';
+const ME = mockMe;
+const OTHER = id(2);
+const CAFE = id(3);
+const BRAND = id(4);
+const ROOM = id(5);
+const EVENT = id(7);
+const WAITING = id(8);
+
+type Row = Record<string, unknown>;
+type Answer = { data: unknown; error: unknown };
+const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+const ok = (data: unknown): Answer => ({ data, error: null });
+const no = (code: string, details: string | null = null): Answer => ({
+  data: null,
+  error: { code, details, message: 'refused' },
+});
+
+let tables: Record<string, Row[]>;
+/** What each function answers, and every call made to one. */
+let answers: Record<string, (args: Row) => Answer>;
+let calls: [string, Row][];
+const called = (name: string) => calls.filter(([n]) => n === name).map(([, args]) => args);
+
+function mockFrom(table: string) {
+  const tests: ((row: Row) => boolean)[] = [];
+  const run = () => ok((tables[table] ?? []).filter((row) => tests.every((t) => t(row))));
+  const query: Row = {
+    // A filter on an embedded table ("events.status") is the server's to apply.
+    eq: (c: string, v: unknown) => (tests.push((r) => c.includes('.') || r[c] === v), query),
+    in: (c: string, v: unknown[]) => (tests.push((r) => v.includes(r[c])), query),
+    maybeSingle: async () => ok((run().data as Row[])[0] ?? null),
+    then: (resolve: (value: unknown) => unknown) => Promise.resolve(run()).then(resolve),
+  };
+  for (const same of ['select', 'gt', 'is', 'order', 'limit']) query[same] = () => query;
+  return query;
+}
+
+async function mockRpc(name: string, args: Row = {}): Promise<Answer> {
+  calls.push([name, args]);
+  return answers[name]?.(args) ?? ok([]);
+}
+
+jest.mock('../src/lib/supabase', () => ({
+  getSupabase: () => ({
+    from: (table: string) => mockFrom(table),
+    rpc: (name: string, args?: Record<string, unknown>) => mockRpc(name, args),
+    auth: {
+      getSession: async () => ({ data: { session: { user: { id: mockMe } } } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+    },
+  }),
+}));
+jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'staging' }));
+jest.mock('../src/data/realData', () => ({ realDataOn: () => true }));
+jest.mock('../src/lib/auth', () => ({ useAuthIfAny: () => ({ status: 'signedIn' }) }));
+const mockRouter = {
+  push: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  canGoBack: () => true,
+};
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+  usePathname: () => '/counter',
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+/** event_button's answer. */
+let button: Row;
+const item = (over: Row = {}): Row => ({
+  id: EVENT,
+  title: 'First chapters',
+  description: 'Bring a book.',
+  cafe_id: CAFE,
+  starts_at: hours(48),
+  ends_at: hours(50),
+  capacity: 20,
+  going: 3,
+  places_left: 17,
+  audience: 'women',
+  repeat: 'weekly',
+  state: 'confirmed',
+  pending: 1,
+  waitlist: 0,
+  attended: 0,
+  locked: false,
+  answer_by: hours(24),
+  decline_reason: null,
+  change: null,
+  ...over,
+});
+const request: Row = {
+  event_id: EVENT,
+  community: { id: ROOM, name: 'Reading Room', kind: 'Book circle', past_events: 2 },
+  organiser: 'Zara Iqbal',
+  title: 'First chapters',
+  starts_at: hours(48),
+  ends_at: hours(50),
+  capacity: 20,
+  audience: 'open',
+  repeat: 'none',
+  note: 'We are quiet.',
+  answer_by: hours(24),
+  is_change: false,
+  open: true,
+  answered: null,
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  calls = [];
+  button = {
+    audience: 'open',
+    mine: { status: 'none' },
+    button: { kind: 'going', places_left: 3 },
+  };
+  const cafe = { id: CAFE, name: 'Grove Coffee', area: 'Gulberg III', city: 'Lahore' };
+  tables = {
+    communities: [
+      {
+        id: ROOM,
+        name: 'Reading Room',
+        kind: 'Book circle',
+        area: 'Gulberg III',
+        often: 'Every Thursday',
+        about: 'We read together.',
+        whatsapp: null,
+        photos: [],
+        member_count: 12,
+      },
+    ],
+    community_roles: [
+      { community_id: ROOM, user_id: ME, role: 'co-host', display_name: 'Ayesha Khan' },
+    ],
+    community_members: [{ community_id: ROOM, user_id: ME }],
+    events: [
+      {
+        id: EVENT,
+        community_id: ROOM,
+        cafe_id: CAFE,
+        title: 'First chapters',
+        description: 'Bring a book.',
+        starts_at: hours(48),
+        ends_at: hours(50),
+        capacity: 4,
+        status: 'confirmed',
+        audience: 'open',
+        going_count: 1,
+        places_left: 3,
+      },
+    ],
+    users: [{ id: ME, display_name: 'Ayesha Khan', show_name: false, show_name_asked: true }],
+    cafes: [
+      {
+        ...cafe,
+        brand_id: BRAND,
+        status: 'live',
+        building: 'kiosk',
+        paint: 'olive',
+        location: { type: 'Point', coordinates: [74.35, 31.51] },
+      },
+    ],
+  };
+  answers = {
+    event_button: () => ok({ cancelled: null, ...button }),
+    organiser_events: () => ok([item(), item({ id: WAITING, state: 'requested', pending: 0 })]),
+    explore_cafes: () =>
+      ok([
+        {
+          ...cafe,
+          short_name: 'Grove',
+          building: 'kiosk',
+          paint: 'olive',
+          lat: 31.51,
+          lon: 74.35,
+          hours: { mon: [['09:00', '23:00']] },
+          slots: 6,
+          punches: null,
+          reward_ready: false,
+          events: [],
+        },
+      ]),
+    event_join_requests: () => ok([{ user_id: OTHER, name: 'Sana Malik', came_to: 2 }]),
+    rsvp_going: () => ok({ status: 'going', going: 2, places_left: 2 }),
+    rsvp_cancel: () => ok({ status: 'cancelled' }),
+  };
+});
+
+const data = () => communitiesData();
+const settle = () => act(async () => new Promise((done) => setTimeout(done, 30)));
+async function show(Screen: () => React.ReactElement | null, params: Record<string, string>) {
+  mockParams = params;
+  await render(<Screen />);
+  await settle();
+}
+async function tap(testID: string) {
+  await fireEvent.press(screen.getByTestId(testID));
+  await settle();
+}
+
+describe('the button', () => {
+  it.each([
+    ['going', { kind: 'going', places_left: 3 }, 'none', 'Going'],
+    ['youAreGoing', { kind: 'youAreGoing' }, 'going', 'You are going'],
+    ['joinWaitlist', { kind: 'joinWaitlist' }, 'none', 'Join waitlist'],
+    ['onWaitlist', { kind: 'onWaitlist', position: 3 }, 'waitlist', /3rd on the waitlist/],
+    ['request', { kind: 'request' }, 'none', 'Request to join'],
+    ['requestSent', { kind: 'requestSent' }, 'pending', 'Request sent'],
+    ['cancelled', { kind: 'cancelled' }, 'none', 'Event cancelled'],
+  ])('shows %s as the server says', async (kind, from, status, words) => {
+    button = { audience: 'open', mine: { status, position: 3 }, button: from };
+    if (kind === 'cancelled') {
+      tables.events![0]!.status = 'cancelled';
+      button.cancelled = { by: null, at: hours(-1), reason: 'The café has no power.' };
+    }
+    expect((await data().event(EVENT))!.button!.kind).toBe(kind);
+    await show(EventScreen, { id: EVENT });
+    expect(screen.getAllByText(words).length).toBeGreaterThan(0);
+    if (kind === 'cancelled') expect(screen.getByText('The café has no power.')).toBeOnTheScreen();
+  });
+
+  it('says who an event is for', async () => {
+    Object.assign(tables.events![0]!, { audience: 'women' });
+    button = { audience: 'women', mine: { status: 'none' }, button: { kind: 'request' } };
+    await show(EventScreen, { id: EVENT });
+    expect(screen.getByText('1 of 4 going · women-only, approval needed')).toBeOnTheScreen();
+  });
+
+  it('puts someone who taps Going on a full event on the waitlist, and says so', async () => {
+    tables.users![0]!.show_name_asked = false;
+    answers.rsvp_going = () => {
+      button = {
+        mine: { status: 'waitlist', position: 2 },
+        button: { kind: 'onWaitlist', position: 2 },
+      };
+      return ok({ status: 'waitlist', position: 2, going: 4, places_left: 0 });
+    };
+    await show(EventScreen, { id: EVENT });
+    await tap('event-button');
+    expect(screen.getByText(/2nd on the waitlist/)).toBeOnTheScreen();
+    expect(screen.queryByText(/full/)).toBeNull();
+    // They are not going, so nothing says they are.
+    expect(screen.queryByText(/You are going to/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Leave waitlist' }));
+    await settle();
+    expect(called('rsvp_cancel')).toEqual([{ p_event_id: EVENT }]);
+  });
+
+  it('gives the server’s own word for a refusal, and says it', async () => {
+    answers.rsvp_going = () => no('CF015', 'declined');
+    expect(await data().rsvp(EVENT)).toEqual({ ok: false, reason: 'declined' });
+    await show(EventScreen, { id: EVENT });
+    await tap('event-button');
+    expect(screen.getByText('The organisers could not give you a place.')).toBeOnTheScreen();
+    answers.rsvp_going = () => no('XX000', 'declined');
+    expect(await data().rsvp(EVENT)).toEqual({ ok: false, reason: 'not_saved' });
+  });
+});
+
+describe('my places', () => {
+  it('are on the cards, and a place on a waitlist counts for This week', async () => {
+    tables.community_members = [];
+    answers.my_rsvps = () => ok([{ event_id: EVENT, status: 'waitlist', queue_position: 2 }]);
+    expect((await data().tab())!.week).toMatchObject([
+      { id: EVENT, mine: { status: 'waitlist', position: 2 } },
+    ]);
+    expect((await data().settings(ROOM))!.stillGoing).toHaveLength(1);
+    answers.my_rsvps = () => ok([{ event_id: EVENT, status: 'declined', queue_position: null }]);
+    expect((await data().tab())!.week).toEqual([]);
+    expect(called('my_rsvps')).toHaveLength(3);
+  });
+
+  it('put the next event on Home', async () => {
+    const at = (n: number, title: string) => ({
+      user_id: ME,
+      status: 'going',
+      events: {
+        id: EVENT,
+        title,
+        starts_at: hours(n),
+        cafe_id: CAFE,
+        communities: { name: 'Reading Room' },
+      },
+    });
+    tables.event_rsvps = [at(90, 'Later'), at(48, 'First chapters')];
+    answers.season_board = () => no('XX000');
+    answers.my_challenges = () => no('XX000');
+    const home = await liveSource.home().catch((error: unknown) => error);
+    expect(home).toMatchObject({
+      nextEvent: { title: 'First chapters', community: 'Reading Room', cafe: { id: CAFE } },
+    });
+  });
+});
+
+describe('the organiser', () => {
+  it('reads their events, and null when they do not run the community', async () => {
+    const view = (await data().organiser(ROOM))!;
+    expect(view).toMatchObject({
+      you: 'Ayesha Khan',
+      reach: { members: 12 },
+      events: [
+        { id: EVENT, state: 'confirmed', pending: 1, cafe: { name: 'Grove Coffee' } },
+        { id: WAITING, state: 'requested' },
+      ],
+    });
+    answers.organiser_events = () => no('42501', 'not_organiser');
+    expect(await data().organiser(ROOM)).toBeNull();
+  });
+
+  it('has the event tools on the community page, without what is not built', async () => {
+    await show(CommunityScreen, { id: ROOM });
+    expect(screen.getByRole('button', { name: 'Propose an event' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Announce' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit page' })).toBeNull();
+  });
+
+  it('sees why a café said no', async () => {
+    answers.organiser_events = () =>
+      ok([item({ state: 'declined', decline_reason: 'We are closed then' })]);
+    await show(OrganiserEventsScreen, { communityId: ROOM });
+    expect(screen.getByText('Declined by Grove Coffee. We are closed then')).toBeOnTheScreen();
+  });
+
+  it('sends a proposal, and says a refusal in the screen’s words', async () => {
+    const input = {
+      communityId: ROOM,
+      cafeId: CAFE,
+      title: 'Poems',
+      description: '',
+      startsAt: Date.parse('2027-01-04T14:00:00Z'),
+      endsAt: Date.parse('2027-01-04T16:00:00Z'),
+      capacity: 12,
+      audience: 'open' as const,
+      repeat: 'weekly' as const,
+      note: '',
+    };
+    answers.propose_event = () => ok({ event_ids: [EVENT, WAITING], answer_by: hours(48) });
+    expect(await data().propose(input)).toEqual({ ok: true, eventIds: [EVENT, WAITING] });
+    expect(called('propose_event')[0]).toMatchObject({
+      p_starts_at: '2027-01-04T14:00:00.000Z',
+      p_capacity: 12,
+      p_repeat: 'weekly',
+    });
+    answers.propose_event = () => no('22023', 'cafe_closed');
+    await show(ProposeEventScreen, { communityId: ROOM, title: 'Poems' });
+    expect(screen.queryByText(/push/)).toBeNull();
+    await tap('propose-send');
+    expect(
+      screen.getByText('Grove Coffee is closed then. Pick a time inside its hours.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('changes only what was touched, and cancels this one or the rest', async () => {
+    answers.change_event = () => ok({ requested: false, answer_by: null });
+    expect(await data().change(EVENT, { capacity: 30 })).toEqual({ ok: true, requested: false });
+    expect(JSON.parse(JSON.stringify(called('change_event')[0]))).toEqual({
+      p_event_id: EVENT,
+      p_capacity: 30,
+    });
+    answers.change_event = () => no('CF016', 'locked');
+    expect(await data().change(EVENT, { startsAt: 1 })).toEqual({ ok: false, reason: 'locked' });
+
+    await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT, cancel: '1' });
+    for (const gone of ['manage-announce', 'manage-qr']) {
+      expect(screen.queryByTestId(gone)).toBeNull();
+    }
+    expect(screen.queryByText(/push|event perk/)).toBeNull();
+    await fireEvent.press(screen.getByText('All that are left'));
+    await tap('cancel-confirm');
+    expect(called('cancel_event')).toEqual([{ p_event_id: EVENT, p_reason: '', p_scope: 'rest' }]);
+  });
+
+  it('answers who asks to join', async () => {
+    await show(ApproveScreen, { communityId: ROOM, eventId: EVENT });
+    expect(screen.getByText('Came to 2 of your events')).toBeOnTheScreen();
+    answers.answer_join_request = () => no('CF018', 'no_request');
+    await tap(`approve-${OTHER}`);
+    expect(called('answer_join_request')).toEqual([
+      { p_event_id: EVENT, p_user_id: OTHER, p_answer: 'approve' },
+    ]);
+    expect(screen.getByText('Someone already answered this request.')).toBeOnTheScreen();
+  });
+});
+
+describe('the café', () => {
+  it('reads and answers on the owner’s own phone, or with the shift on the counter phone', async () => {
+    answers.owner_event_requests = () => ok([request]);
+    answers.counter_event_requests = () => ok([request]);
+    answers.owner_answer_event = () => ok({ already: null, state: 'confirmed' });
+    answers.counter_answer_event = () =>
+      ok({ already: { by: null, at: hours(-1), accepted: true }, state: 'confirmed' });
+    expect(await data().requests(CAFE)).toMatchObject([
+      { eventId: EVENT, community: { initials: 'RR', pastEvents: 2 }, answered: null },
+    ]);
+    expect(await data().requests(CAFE, 'token')).toHaveLength(1);
+    expect(called('counter_event_requests')).toEqual([{ p_shift_token: 'token' }]);
+
+    const yes = { accept: true, perk: 'none' } as const;
+    expect(await data().answerEvent(EVENT, yes, 'staff')).toEqual({ ok: true, already: null });
+    expect(await data().answerEvent(EVENT, yes, 'staff', 'token')).toMatchObject({
+      ok: true,
+      already: { by: 'The café', accepted: true },
+    });
+    expect(called('counter_answer_event')[0]).toMatchObject({
+      p_shift_token: 'token',
+      p_accept: true,
+    });
+  });
+
+  it('knows a lapsed request, one taken back, a barista and a shift that is over', async () => {
+    const reasons: unknown[] = [];
+    for (const [code, word] of [
+      ['CF017', 'lapsed'],
+      ['CF011', 'not_open'],
+      ['42501', 'not_owner'],
+      ['CF003', null],
+    ] as const) {
+      answers.counter_answer_event = () => no(code, word);
+      const answer = { accept: false, reason: 'We are closed then' } as const;
+      const done = await data().answerEvent(EVENT, answer, 'staff', 'token');
+      reasons.push(!done.ok && done.reason);
+    }
+    expect(reasons).toEqual(['lapsed', 'taken_back', 'not_owner', 'shift_ended']);
+    answers.owner_event_requests = () => no('42501', 'not_owner');
+    expect(await data().requests(CAFE)).toBeNull();
+  });
+
+  it('does not offer a perk the server cannot keep', async () => {
+    answers.owner_event_request = () => ok(request);
+    const onAnswer = jest.fn(async () => undefined);
+    await render(
+      <EventRequest
+        cafeName="Grove Coffee"
+        onActivity={() => {}}
+        moves={false}
+        request={(await data().request(EVENT))!}
+        brandName="Grove"
+        perks={false}
+        onAnswer={onAnswer}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByText(/perk/)).toBeNull();
+    await tap('request-accept');
+    expect(onAnswer).toHaveBeenCalledWith({ accept: true, perk: 'none' });
+  });
+});
+
+it('tells every screen after a write, and not when nothing was saved', async () => {
+  const changed = jest.fn();
+  const stop = dataSource().watch(['account'], changed);
+  await data().rsvp(EVENT);
+  answers.cancel_event = () => no('CF011', 'not_open');
+  await data().cancelEvent(EVENT, '', 'one');
+  answers.owner_answer_event = () => ok({ already: null });
+  await data().answerEvent(EVENT, { accept: false, reason: '' }, 'staff');
+  expect(changed).toHaveBeenCalledTimes(3);
+  answers.rsvp_cancel = () => no('');
+  await data().cancelRsvp(EVENT);
+  expect(changed).toHaveBeenCalledTimes(3);
+  stop();
+});
+
+it('keeps an event inside the hours of its own day', () => {
+  const at = (day: number, hour: number) => new Date(2027, 0, day, hour).getTime();
+  // Monday 4 January 2027, with Friday night running past midnight.
+  const week = weekHoursOf({ mon: [['09:00', '17:00']], fri: [['18:00', '02:00']] });
+  const cafe = { opens: 0, closes: 0, week };
+  expect(insideHours(cafe, at(4, 9), at(4, 17))).toBe(true);
+  expect(insideHours(cafe, at(4, 16), at(4, 18))).toBe(false);
+  expect(insideHours(cafe, at(5, 10), at(5, 11))).toBe(false);
+  expect(insideHours(cafe, at(8, 23), at(9, 1))).toBe(true);
+  expect(insideHours(cafe, at(9, 0), at(9, 1))).toBe(true);
+  expect(insideHours({ ...cafe, week: weekHoursOf({}) }, at(5, 3), at(5, 4))).toBe(true);
+});

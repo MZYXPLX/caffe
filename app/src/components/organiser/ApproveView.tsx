@@ -19,6 +19,7 @@ export function ApproveView({
   requests,
   busy,
   error,
+  pushes = true,
   onBack,
   onAnswer,
   onShare,
@@ -27,6 +28,8 @@ export function ApproveView({
   requests: JoinRequest[];
   busy: string | null;
   error: string | null;
+  /** Whether pushes go out: to the organisers for a request, and to the person for an answer. */
+  pushes?: boolean;
   onBack: () => void;
   onAnswer: (person: JoinRequest, answer: 'approve' | 'waitlist' | 'decline') => void;
   onShare: () => void;
@@ -69,7 +72,9 @@ export function ApproveView({
         <View style={styles.card} testID="approve-none">
           <Heading level="section">Nobody is waiting</Heading>
           <Text variant="small" color="textMuted">
-            New requests show up here, and you get a push for each one.
+            {pushes
+              ? 'New requests show up here, and you get a push for each one.'
+              : 'New requests show up here.'}
           </Text>
         </View>
       ) : (
@@ -134,7 +139,7 @@ export function ApproveView({
       {none ? null : (
         // After the card, in the scroll, so the whole list stays reachable at the largest text.
         <Text variant="small" color="textMuted" testID="approve-note">
-          They get a push either way. You see names and past events only, never phone numbers.
+          {`${pushes ? 'They get a push either way. ' : ''}You see names and past events only, never phone numbers.`}
         </Text>
       )}
       {error ? (

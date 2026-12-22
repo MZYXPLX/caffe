@@ -19,6 +19,7 @@ import { useAuth } from '../../../../lib/auth';
 const REFUSED: Record<string, string> = {
   lapsed: 'This request lapsed: nobody answered within 48 hours.',
   not_open: 'This request was already answered.',
+  taken_back: 'The organisers took this request back.',
   not_owner: 'Only the owner of this café can answer it.',
 };
 
@@ -115,6 +116,7 @@ export default function OwnerEventRequestScreen() {
       request={req}
       cafeName={cafe.cafe.name}
       cardName={cafe.cafe.shortName}
+      perks={communitiesData().whole}
       closed={closed}
       busy={busy}
       error={error}

@@ -100,6 +100,7 @@ export function ProposeEventView({
   draft,
   sending,
   error,
+  pushes = true,
   onBack,
   onSend,
 }: {
@@ -110,6 +111,8 @@ export function ProposeEventView({
   draft: ProposeDraft;
   sending: boolean;
   error: string | null;
+  /** Whether the café's answer comes as a push. */
+  pushes?: boolean;
   onBack: () => void;
   onSend: (input: ProposeInput, cafeName: string) => void;
 }) {
@@ -301,7 +304,7 @@ export function ProposeEventView({
           testID="propose-send"
         />
         <Text variant="label" color="textMuted">
-          {`${cafe.name} has 48 hours to accept. You will get a push either way.`}
+          {`${cafe.name} has 48 hours to accept. ${pushes ? 'You will get a push either way.' : 'The answer shows in Your events.'}`}
         </Text>
       </View>
 

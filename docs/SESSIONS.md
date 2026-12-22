@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C6: the life of an event, in the app)
+
+- Done: events on real data follow the server's functions of pull request 164. The event button shows its seven states, and Going on a full event says which place on the waitlist it gave. Organisers see their events and propose, change, cancel and answer people who ask to join. The café's requests are read and answered with the owner's own sign-in or with their PIN shift on the counter phone. Home shows the next event the person is going to.
+- How: `app/src/data/live/eventLife.ts` holds the calls. Screens leave out what the server does not have (perks, pushes, Announce, Edit page, the door QR) when `whole` is false; `eventLife` says the rest is there. The time picker knows the café's hours for each day of the week on real data.
+- Changed: a Home load asks the server one more thing (the next event), sent with the first reads.
+- Left: the organiser's area is not in the first version's list of screens (`lib/firstVersion`), so production does not open it; the way into Manage café is pull request 163's; a declined change of time is not told to the organiser until there are pushes; the tap-through.
+- Stopped at: branch `c6-events-live`, stacked on `c6-events-server`; pull request open, not merged.
+
 ## 22 Dec 2026, helper (C6: the life of an event, on the server)
 
 - Done: migration `20261223100000_event_life.sql`. Organisers propose, change and cancel events and answer people who ask to join; the host café's owner accepts or declines on their own phone or with their PIN shift on the counter phone; a request lapses after 48 hours without any job; a full event has a waitlist that moves up by itself. Tests in `25_event_life.test.sql`, and the function list in `supabase/README.md`.
