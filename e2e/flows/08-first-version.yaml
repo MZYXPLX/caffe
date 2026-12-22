@@ -69,7 +69,12 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000
-# Back goes to the list, and from the list to the tab it was opened on.
+# Back from there shows Home first, then the list, then the tab it was opened on. The stop at Home is the
+# tabs' own rule as it is today, not one from the design sheet: change this step if the app changes.
+- back
+- extendedWaitUntil:
+    visible: {id: home-check-in}
+    timeout: 15000
 - back
 - extendedWaitUntil:
     visible: {id: notifications}
