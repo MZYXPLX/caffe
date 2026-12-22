@@ -92,6 +92,14 @@ export function distanceMetres(a: Place, b: Place): number {
   return Math.hypot(east, north);
 }
 
+/** A working walking pace, in metres a minute in a straight line (D25 is still open). */
+export const METRES_A_MINUTE = 78;
+
+/** How far a place is on foot: at least a minute. */
+export function walkMinutesTo(position: Place, cafe: Place): number {
+  return Math.max(1, Math.round(distanceMetres(position, cafe) / METRES_A_MINUTE));
+}
+
 /**
  * The café a punch card's Check in is for (8.5): the nearest of the brand's within 150 m; with
  * location off, the first of them. Null when all are further away.

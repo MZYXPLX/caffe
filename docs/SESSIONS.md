@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper: C2, Explore and the café page on real data (branch `c2-explore-live`)
+
+- Done: `app/src/data/live/explore.ts` answers the Explore map, the ranked lists, search, the café page and "Turn on" location from `explore_cafes`, `search_cafes` and `cafe_page`. A waiting reward comes from the server's `reward_ready`, popular from its `is_popular`; both are optional fields on the app's café, and the simulated world works them out as before. Opening hours, the clock and event times are Lahore's.
+- Choices: the map holds every live café in the city, nearest first. With location off the order is by name, as there are no ranks yet, and the bar names Lahore, as the server knows no home neighbourhood. Walk times are a straight line at the simulated world's pace until D25's routing service.
+- Left: reviews, ranks, challenges and photos (listed in the pull request). Home, Wallet and Communities still draw a café's look from its id, not the server's building. Not tried against a real server.
+
 ## 22 Dec 2026, helper: looks and opening dates for the sample cafés (branch `c2-sample-looks`)
 
 - Done: `private.sample_dress_cafes(seed)` gives every sample café a building, a paint, a `live_at` before its first visit (about one in eight is new) and, where the list has one, a short name. `sample_load` calls it last. Test 23 covers it.
