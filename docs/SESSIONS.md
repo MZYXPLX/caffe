@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper: slow loading on real data (branch `fix-slow-loading`, on top of C2's `c2-explore-live`)
+
+- Cause, reproduced in a test with the real Supabase client and a stand-in phone and network: every Home read asked Android for location again, also where it was allowed; Android opens and closes a prompt for that, and the return to the app read Home again. With a position that takes 5 seconds, Home alone made 504 requests and showed nothing for over 10 seconds; now 14, and Home shows within a second.
+- Done: location is requested only when it is not allowed yet; one reading of the position is shared and used again for a minute; a late one sets off one re-read; a return reads again only after 2 seconds away; the session found at launch no longer counts as a sign-in; `useData` shows the first answer while a newer read runs. Home asks the server 7 times in two waves (was 9 in three).
+- Choice: Home still waits for the position, 0.8 seconds at most (was 1.5), because the nearest café goes in at the top and would push the rest down.
+- Left: not tried on a real phone against the real server. Round trips that could go on the Communities pages are listed in the pull request.
+
 ## 22 Dec 2026, helper: C2, Explore and the café page on real data (branch `c2-explore-live`)
 
 - Done: `app/src/data/live/explore.ts` answers the Explore map, the ranked lists, search, the café page and "Turn on" location from `explore_cafes`, `search_cafes` and `cafe_page`. A waiting reward comes from the server's `reward_ready`, popular from its `is_popular`; both are optional fields on the app's café, and the simulated world works them out as before. Opening hours, the clock and event times are Lahore's.
