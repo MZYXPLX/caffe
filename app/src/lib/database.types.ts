@@ -69,6 +69,53 @@ export type Database = {
         }
         Relationships: []
       }
+      cafe_scores: {
+        Row: {
+          atmosphere: number | null
+          cafe_id: string
+          coffee: number | null
+          computed_at: string
+          rank_in_area: number | null
+          rank_in_city: number | null
+          rating: number | null
+          reviews: number
+          score: number | null
+          service: number | null
+        }
+        Insert: {
+          atmosphere?: number | null
+          cafe_id: string
+          coffee?: number | null
+          computed_at: string
+          rank_in_area?: number | null
+          rank_in_city?: number | null
+          rating?: number | null
+          reviews: number
+          score?: number | null
+          service?: number | null
+        }
+        Update: {
+          atmosphere?: number | null
+          cafe_id?: string
+          coffee?: number | null
+          computed_at?: string
+          rank_in_area?: number | null
+          rank_in_city?: number | null
+          rating?: number | null
+          reviews?: number
+          score?: number | null
+          service?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cafe_scores_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: true
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cafe_staff: {
         Row: {
           cafe_id: string
@@ -648,6 +695,39 @@ export type Database = {
           },
         ]
       }
+      hidden_people: {
+        Row: {
+          created_at: string
+          hidden_user_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          hidden_user_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          hidden_user_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hidden_people_hidden_user_id_fkey"
+            columns: ["hidden_user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hidden_people_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       punch_ledger: {
         Row: {
           brand_id: string
@@ -733,6 +813,192 @@ export type Database = {
           },
           {
             foreignKeyName: "punch_ledger_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      review_replies: {
+        Row: {
+          body: string
+          created_at: string
+          edited_at: string
+          replied_by: string | null
+          review_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          edited_at?: string
+          replied_by?: string | null
+          review_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          edited_at?: string
+          replied_by?: string | null
+          review_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_replies_replied_by_fkey"
+            columns: ["replied_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "review_replies_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: true
+            referencedRelation: "reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      review_reports: {
+        Row: {
+          answer_by: string
+          created_at: string
+          id: string
+          note: string
+          reason: string
+          reporter_id: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          review_id: string
+          source: string
+          status: string
+        }
+        Insert: {
+          answer_by?: string
+          created_at?: string
+          id?: string
+          note?: string
+          reason: string
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_id: string
+          source: string
+          status?: string
+        }
+        Update: {
+          answer_by?: string
+          created_at?: string
+          id?: string
+          note?: string
+          reason?: string
+          reporter_id?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_id?: string
+          source?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "review_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "review_reports_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reviews: {
+        Row: {
+          atmosphere: number | null
+          body: string
+          cafe_id: string
+          coffee: number | null
+          created_at: string
+          edited_at: string
+          id: string
+          removed_at: string | null
+          removed_by: string | null
+          service: number | null
+          stars: number
+          tags: string[]
+          user_id: string
+          visit_id: string
+          visited_at: string
+        }
+        Insert: {
+          atmosphere?: number | null
+          body?: string
+          cafe_id: string
+          coffee?: number | null
+          created_at?: string
+          edited_at?: string
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          service?: number | null
+          stars: number
+          tags?: string[]
+          user_id: string
+          visit_id: string
+          visited_at: string
+        }
+        Update: {
+          atmosphere?: number | null
+          body?: string
+          cafe_id?: string
+          coffee?: number | null
+          created_at?: string
+          edited_at?: string
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          service?: number | null
+          stars?: number
+          tags?: string[]
+          user_id?: string
+          visit_id?: string
+          visited_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_visit_id_fkey"
             columns: ["visit_id"]
             isOneToOne: false
             referencedRelation: "visits"
@@ -1080,6 +1346,15 @@ export type Database = {
     }
     Functions: {
       cafe_page: { Args: { p_cafe_id: string }; Returns: Json }
+      cafe_reviews: {
+        Args: {
+          p_cafe_id: string
+          p_limit?: number
+          p_offset?: number
+          p_sort?: string
+        }
+        Returns: Json
+      }
       community_shown_members: {
         Args: { p_community_id: string }
         Returns: {
@@ -1109,6 +1384,7 @@ export type Database = {
           status: string
         }[]
       }
+      delete_my_review: { Args: { p_cafe_id: string }; Returns: undefined }
       event_shown_going: {
         Args: { p_event_id: string }
         Returns: {
@@ -1153,6 +1429,7 @@ export type Database = {
           error: true
         } & "the function public.going_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      hide_review_author: { Args: { p_review_id: string }; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
@@ -1163,11 +1440,46 @@ export type Database = {
           error: true
         } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      owner_delete_reply: { Args: { p_review_id: string }; Returns: undefined }
+      owner_reply_review: {
+        Args: { p_review_id: string; p_text: string }
+        Returns: Json
+      }
+      owner_report_review: {
+        Args: { p_note?: string; p_reason: string; p_review_id: string }
+        Returns: Json
+      }
+      owner_review: { Args: { p_review_id: string }; Returns: Json }
+      owner_reviews: {
+        Args: {
+          p_cafe_id: string
+          p_filter?: string
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: Json
+      }
       places_left: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
           error: true
         } & "the function public.places_left with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
+      post_review: {
+        Args: {
+          p_atmosphere?: number
+          p_cafe_id: string
+          p_coffee?: number
+          p_service?: number
+          p_stars: number
+          p_tags?: string[]
+          p_text?: string
+        }
+        Returns: Json
+      }
+      ranked_cafes: {
+        Args: { p_area?: string; p_city?: string }
+        Returns: Json
       }
       register_counter_device: {
         Args: { p_cafe_id: string }
@@ -1183,6 +1495,12 @@ export type Database = {
           totp_secret: string
         }[]
       }
+      report_review: {
+        Args: { p_note?: string; p_reason: string; p_review_id: string }
+        Returns: Json
+      }
+      review_draft: { Args: { p_cafe_id: string }; Returns: Json }
+      review_to_report: { Args: { p_review_id: string }; Returns: Json }
       revoke_counter_device: {
         Args: { p_counter_device_id: string }
         Returns: undefined
@@ -1254,6 +1572,8 @@ export type Database = {
         Args: { p_shift_token: string; p_visit_id: string }
         Returns: Json
       }
+      team_close_report: { Args: { p_report_id: string }; Returns: Json }
+      team_remove_review: { Args: { p_review_id: string }; Returns: Json }
     }
     Enums: {
       cafe_building:

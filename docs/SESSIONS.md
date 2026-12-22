@@ -2,6 +2,21 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C3 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main`.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
+## 22 Dec 2026, helper (C3 sync with main)
+
+`main` (with C2, Explore) was merged into C3; the README keeps both sides' sections.
+The database types were regenerated from CI's output. Nothing in what C3 does changed.
+
+## 22 Dec 2026, helper (C3: reviews and ranking, server)
+
+- Done: migration `20261222210000_reviews_ranking.sql` (`reviews`, `review_replies`, `review_reports`, `hidden_people`, `cafe_scores` and their functions), pgTAP tests 15 and 16, eight invented reviews in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Left: the migration is not on caffe-dev, the daily recompute is not scheduled, C2's functions do not read the scores yet and no screen is connected. The choices for the PM are in the pull request.
+- Stopped at: branch `c3-reviews-server`, pull request open.
 ## 22 Dec 2026, helper: B3 part two, communities on the emulator (branch `b3-communities-live`, on top of A3)
 
 - Done: `a3-first-shell` and `main` merged in (no conflicts). New flow `e2e/flows/09-communities.yaml`: join, Going, the name question once, Cancel, leave, with the counts checked before and after, in the whole app and in the first version. Flow 08 follows the two tabs. No fault found in part one's code; no app code changed.

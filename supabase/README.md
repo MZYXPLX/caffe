@@ -515,3 +515,46 @@ select private.sample_unadopt('+92...');    -- takes that account's history away
 3. Rows that go with a person's account need nothing for unload. For others, add the kind to the check on `private.sample_rows` and to `private.sample_unload`. If a table's rows are deleted together with a café, community or event and a real person can own one, add it to the `v_used` checks there.
 4. If the visit rules in `private.record_visit_core` change, change `private.sample_visit` the same way. Test 20 compares the two and fails when they differ.
 5. Revoke execute from `public, anon, authenticated`, and add the rules as queries in `tests/20_sample_data.test.sql`.
+
+## Reviews and ranking (C3)
+
+Migration `20261222210000_reviews_ranking.sql`. Every write goes through a function; no client writes these tables.
+
+| Table | Who reads it directly | What it holds |
+|---|---|---|
+| `reviews` | your own, admins | one per person per café, resting on a visit; `removed_at` when the team removed it |
+| `review_replies` | admins | the café's one reply to a review |
+| `review_reports` | admins | the team's queue: `answer_by` is 3 days after `created_at`; `status` is `open`, `dismissed` or `removed` |
+| `hidden_people` | nobody | who hid whom, for themselves only |
+| `cafe_scores` | anyone | the cache: count, score, averages, ranks |
+
+| Function | Who | Returns |
+|---|---|---|
+| `cafe_reviews(cafe_id, sort, limit, offset)` | signed in | `count`, `rating`, `rank`, `parts`, `spread`, `tags`, `access`, `total`, `reviews` (own first); null if the café is not live. `sort` is `recent`, `highest`, `lowest` or `replies` |
+| `review_draft(cafe_id)` | signed in | `access` and `mine`. `access.kind` is `open`, `noVisit`, `staff`, `signedOut` or `removed` |
+| `post_review(cafe_id, stars, coffee, atmosphere, service, tags, text)` | signed in | `id`, `edited`, `visited_at`, `created_at`, `edited_at`. Writes or edits |
+| `delete_my_review(cafe_id)` | signed in | nothing |
+| `review_to_report(review_id)` | signed in | the review a report is about, or null |
+| `report_review(review_id, reason, note)` | signed in | `id`, `status`, `answer_by`. The caller no longer sees the review |
+| `hide_review_author(review_id)` | signed in | nothing |
+| `owner_reviews(cafe_id, filter, limit, offset)` | the café's owner | `count`, `rating`, `rank`, `counts`, `reviews`. `filter` is `no_reply`, `all` or `reported` |
+| `owner_review(review_id)` | the café's owner | one review with `cafe_id` and `cafe_name` |
+| `owner_reply_review(review_id, text)`, `owner_delete_reply(review_id)` | the café's owner | the reply; nothing |
+| `owner_report_review(review_id, reason, note)` | the café's owner | `id`, `status`, `answer_by`. The review stays up |
+| `team_remove_review(review_id)`, `team_close_report(report_id)` | admins | what changed |
+| `ranked_cafes(city, area)` | anyone | `area`, `city`, `cafes`: ranked first, then new; null when no live café is there |
+
+| Error | Meaning |
+|---|---|
+| `42501` | Not signed in, not this café's owner, or not the team |
+| `P0002` | No such live café, review or report |
+| `22023` | A value breaks a limit |
+| `CF021` | No verified visit here in the last 30 days |
+| `CF022` | Works or worked at this café, or works at another of its brand |
+| `CF023` | The team removed this person's review here |
+| `CF024` | Reporting or hiding your own review |
+
+- **Score:** the rule in `CLAUDE.md`, with the city average weighted by age as the app's `lib/ranking` does. It ranks; screens show `rating`, the plain average. Both are null under 5 reviews.
+- **Ties:** more reviews first, then the name.
+- **Keeping it current:** a trigger recomputes the café's whole city inside every change to a review, and when a café opens, pauses or moves. Weights also fall with age, so run `private.refresh_cafe_scores()` once a day. Nothing schedules it yet.
+- **Burst:** 5 or more new reviews of one café within an hour write one `review_burst` row to `flags`.
