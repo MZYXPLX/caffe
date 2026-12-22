@@ -125,8 +125,7 @@ select pg_temp.uid(n), h.id, 1, case when n < 3 then now() end, case when n < 3 
   from public.challenges h join public.seasons s on s.id = h.season_id, generate_series(1, 3) n
  where s.city = 'Teampur' and h.title = 'Now';
 -- A month that is over stays out.
-insert into public.seasons (city, starts_at, ends_at)
-values ('Teampur', now() - interval '80 days', now() - interval '50 days');
+select private.season_for('Teampur', now() - interval '2 months');
 insert into public.challenges (season_id, kind, params, title, short_title, xp, starts_at, ends_at)
 select id, 'new_cafes', '{"goal": 1}', 'Over', 'Over', 10, starts_at, ends_at
   from public.seasons where city = 'Teampur' and ends_at < now();
