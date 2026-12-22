@@ -5,6 +5,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 ## 22 Dec 2026, helper (sample world: reviews, finished season, challenges, PINs)
 
 - Done: migration `20261222270000` with `private.sample_pins`, `sample_season`, `sample_challenges` and `sample_reviews`. `sample_load` runs them last; each also works on a world that is already loaded and keeps a test account's history. `sample_visit` now moves challenges as a real visit does. `sample_unload` and `sample_unadopt` take all of it away. Test 24 is new; tests 20, 22 and 23 changed where a fact changed (scores and last season's places now move with the sample world, challenge XP). Read "Reviews, seasons and challenges" in `supabase/README.md`.
+- Found: `explore_cafes` (migration `20261222200000`) still returns null ratings and ranks and 0 reviews for every café, from before `cafe_scores` existed. The map, lists, search and café page read it, so they go on showing "New" until it reads `cafe_scores`. Not in this job, so not changed; test 14 checks the nulls.
 - Left: run the four calls on `caffe-dev` after the merge. Announcements are not in the loader yet.
 - Stopped at: pull request open, not merged.
 

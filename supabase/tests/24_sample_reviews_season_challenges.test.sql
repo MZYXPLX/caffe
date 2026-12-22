@@ -199,7 +199,8 @@ select results_eq($$ select c.reviews >= 5, count(*) from public.cafe_scores c w
   $$ select n >= 5, count(*) from (select count(*) as n from written group by cafe_id) t group by 1 order by 1 $$, 'and the scores follow: ranked from 5');
 select ok(count(distinct score) = count(*) and max(rating) - min(rating) >= 0.7, 'cafés differ in score') from public.cafe_scores
  where cafe_id in (select pg_temp.sample('cafe')) and score is not null;
-select ok((select count(*) from public.explore_cafes('Lahore') where id in (select pg_temp.sample('cafe')) and rank_in_city is not null) > 13, 'Explore shows the ranks');
+select is_empty($$ select c.cafe_id from public.cafe_scores c where c.cafe_id in (select pg_temp.sample('cafe')) and c.reviews >= 5
+  and (public.cafe_reviews(c.cafe_id) #>> '{rank,in_city}')::integer is distinct from c.rank_in_city $$, 'the reviews page shows each one''s rank');
 select ok(count(*) filter (where body = '') > 0 and count(*) filter (where body <> '') > count(*) / 3 and count(*) filter (where cardinality(tags) > 0) > count(*) / 3
     and count(*) filter (where coffee is null) > 0 and count(coffee) > count(*) / 2 and count(distinct stars) >= 4, 'some with text, some without; tags, parts and stars vary') from written;
 select is_empty($$ select id, body from written where body ~ '[!–—]' or body ~ '[^\x01-\x7F]' or char_length(body) > 200 or body ~* 'club|points'
