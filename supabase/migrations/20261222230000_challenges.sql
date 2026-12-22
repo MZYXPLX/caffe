@@ -731,6 +731,7 @@ set search_path = ''
 as $$
 declare
   v_starts timestamptz := coalesce(p_starts_at, now());
+  v_season_id uuid;
   v_season public.seasons;
   v_id uuid;
 begin
@@ -755,7 +756,9 @@ begin
     raise exception 'a challenge cannot start in the past' using errcode = '22023';
   end if;
 
-  select s.* into v_season from public.seasons s where s.id = private.season_for(p_city, v_starts);
+  -- Two statements: one that also created the season would not see it.
+  v_season_id := private.season_for(p_city, v_starts);
+  select s.* into v_season from public.seasons s where s.id = v_season_id;
   if coalesce(p_ends_at, v_season.ends_at) <= v_starts or p_ends_at > v_season.ends_at then
     raise exception 'a challenge ends after it starts and within its season' using errcode = '22023';
   end if;

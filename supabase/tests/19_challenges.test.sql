@@ -73,7 +73,7 @@ create function pg_temp.total(n integer) returns integer language sql as $$
          (select coalesce(sum(delta), 0)::integer as xp from public.xp_ledger where user_id = pg_temp.uid(n)) l
 $$;
 -- Only these challenges run.
-create function pg_temp.only(variadic n integer[]) returns void language sql as $$
+create function pg_temp.only(variadic n integer[] default '{}') returns void language sql as $$
   update public.challenges set active = id in (select pg_temp.ch(x) from unnest(n) x)
    where id::text like 'ca190000%'
 $$;
