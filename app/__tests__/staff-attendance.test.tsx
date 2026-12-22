@@ -211,8 +211,7 @@ describe('a scan on the server during an event', () => {
     expect(await screen.findByText(note, { exact: false })).toBeOnTheScreen();
     expect(screen.queryByTestId('event-check-in-only')).toBeNull();
     // Never says they are not checked in when they are.
-    const lead =
-      over.has_room === false ? 'is not checked in' : 'is checked in to the event already';
+    const lead = 'has_room' in over ? 'is not checked in' : 'is checked in to the event already';
     expect(screen.getByText(lead, { exact: false })).toBeOnTheScreen();
     await press('event-add');
     expect(await screen.findByText('1 punch added for Ayesha Rana')).toBeOnTheScreen();
