@@ -8,7 +8,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - New for both worlds: Profile had no "Manage" row at all, so the simulated world has it now too. The first version (D100) does not open the owner's area, so it shows no row there.
 - Then joined with the event flow (164, 167) and the hidden people (166) on this branch: the Events row on 14.1 counts the requests waiting and opens the one to answer first, and 14.3 is answered on the owner's own phone. The perk is saved after the event is accepted, for every event of a repeating one; if it fails, the event stays accepted and the screen says so.
 - Left: nobody but the owner can read an event's perk on the server, and the scan does not give it, so customers do not see it yet. The counter phone cannot set one (`owner_set_event_perk` needs the owner signed in). No second try for a perk that did not save. Not tried against a real server or on a phone.
-- Stopped at: branch `c7-owner-live`, pull request 168, which holds 163, 164, 166 and 167.
+- Stopped at: branch `c7-owner-live`, pull request 168, the combined head: it holds 163, 164, 165, 166, 167 and 169.
 
 ## 22 Dec 2026, helper (C7: the café owner's area, server half)
 
