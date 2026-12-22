@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (hidden people keep their place on the leaderboard)
+
+- Done (D108): migration `20261223120000_hidden_on_board.sql`. A person hidden from boards is ranked and counted like anyone else, this month and in closed months. Others get their place, XP and `hidden: true`, with no name and no id; they see themselves as before. The app shows "A Commotion member" with the plain ring, and the row opens nothing.
+- Closed months: hidden people take their place, everyone behind them moves down one for each, and the number of people and the top XP count them. `season_results.on_board` is gone: the setting as it is now decides whether a name shows, in old months too.
+- Rule text changed in `CLAUDE.md` and `spec/index.html`.
+- Left: the tap-through, which the PM arranges, and the migration on the hosted database.
+- Stopped at: branch `hidden-on-board`.
+
 ## 22 Dec 2026, helper (a café looks the same everywhere)
 
 - Done: on real data every screen draws a café with the server's own building and colour (D65), as Explore did already: Home, Wallet, the punch card, the check-in and reward codes, the punch landing, Communities, community and event pages. Before, those screens made one up from the café's id. The two columns are part of the café reads they already do, so no screen asks the server more often.

@@ -1,6 +1,6 @@
 // C4: the leaderboard on the server's answers, through the live source and the real screens, against
 // a stand-in for the server. A production build, so the source is the live one.
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import LeaderboardScreen from '../src/app/(tabs)/leaderboard/index';
 import PastSeasonsScreen from '../src/app/(tabs)/leaderboard/seasons';
@@ -33,6 +33,13 @@ const place = (rank: number, over: object = {}) => ({
   xp: 1000 - rank * 10,
   you: false,
   ...over,
+});
+/** Someone who hides from boards, as the server sends them (D108): no name, nothing to open. */
+const hiddenPlace = (rank: number) => ({
+  rank,
+  xp: 1000 - rank * 10,
+  you: false,
+  hidden: true,
 });
 /** A board of 60 with Ayesha 47th: the server gives everyone from the 4th place on. */
 const ranked = (): BoardJson => {
@@ -68,7 +75,7 @@ const pastSeasons = (): PastJson => ({
       xp: 640,
       people: 80,
       top_xp: 2610,
-      top: [place(1, { name: 'Bilal', xp: 2610 }), place(2), place(3, { hidden: true })],
+      top: [place(1, { name: 'Bilal', xp: 2610 }), place(2), hiddenPlace(3)],
       cafes: 6,
       events: 1,
       before: { season: '2026-10', rank: 20 },
@@ -198,14 +205,32 @@ describe('People (11.1)', () => {
     expect(screen.queryByTestId('season-place-49')).toBeNull();
   });
 
-  it('names people as the server does, and can show one who is hidden', async () => {
-    board!.top[1] = place(2, { hidden: true });
-    board!.list[42] = place(46, { name: 'Real Name', hidden: true });
+  it('shows someone who hides from boards in their place, without a name or anything to open', async () => {
+    board!.top[1] = hiddenPlace(2);
+    board!.list[42] = hiddenPlace(46);
     await show(<LeaderboardScreen />);
-    expect(screen.getByLabelText('Number 2, A Commotion member, 980 XP')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Number 46, A Commotion member, 540 XP')).toBeOnTheScreen();
-    expect(screen.queryByText('Real Name')).toBeNull();
+    for (const label of [
+      'Number 2, A Commotion member, 980 XP',
+      'Number 46, A Commotion member, 540 XP',
+    ]) {
+      const row = screen.getByLabelText(label);
+      expect(row).not.toHaveProp('accessibilityRole');
+      // No initials: the row's only text is the place, the words and the XP.
+      expect(within(row).queryByText(/^[A-Z]{1,2}$/)).toBeNull();
+      await fireEvent.press(row);
+    }
+    expect(mockRouter.push).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Number 48, Person 48, 520 XP')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Number 47, Ayesha (you), 530 XP, 10 XP behind #46'),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows a hidden person their own row as themselves', async () => {
+    board!.list[43] = { ...board!.list[43]!, hidden: true };
+    await show(<LeaderboardScreen />);
+    expect(screen.getByTestId('season-you')).toHaveTextContent(/Ayesha \(you\)/);
+    expect(screen.queryByText('A Commotion member')).toBeNull();
   });
 
   it('asks a person with no XP to check in, under everyone else', async () => {

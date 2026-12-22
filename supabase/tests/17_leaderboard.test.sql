@@ -1,7 +1,7 @@
 -- The people board (11.1): order, ties, the window around you, hidden people, no XP, row rules.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(63);
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('17000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -26,9 +26,9 @@ create function pg_temp.span(b jsonb) returns text language sql as $$
   select concat_ws(',', min((p ->> 'rank')::int) || '-' || max((p ->> 'rank')::int), count(*))
     from jsonb_array_elements(b -> 'list') p
 $$;
--- "rank name" of each place, in the order given.
+-- "rank name" of each place, in the order given; "2 hidden" for a hidden person.
 create function pg_temp.names(l jsonb) returns text language sql as $$
-  select string_agg((p.v ->> 'rank') || ' ' || (p.v ->> 'name'), ', ' order by p.o)
+  select string_agg((p.v ->> 'rank') || ' ' || coalesce(p.v ->> 'name', case when (p.v ->> 'hidden')::boolean then 'hidden' end), ', ' order by p.o)
     from jsonb_array_elements(l) with ordinality p(v, o)
 $$;
 create function pg_temp.sides(b jsonb) returns text language sql as $$
@@ -87,8 +87,22 @@ select is(pg_temp.board(121) -> 'you',
 select is((select array_agg(distinct k order by k)
              from (select pg_temp.board(60) b) x,
                   jsonb_array_elements(x.b -> 'list' || (x.b -> 'top')) p, jsonb_object_keys(p) k),
-  array['name', 'rank', 'xp', 'you'], 'a place holds a name, a rank and XP, and nothing else');
+  array['hidden', 'name', 'rank', 'xp', 'you'], 'a place holds a name, a rank and XP, and nothing else');
 select ok(pg_temp.board(60)::text !~ '9230017|17000000-', 'no phone number and no id anywhere');
+
+-- Hidden people in the list and the top three (D108): 2 and 62 hide, and nobody moves.
+update public.users set hidden_from_boards = true where id in (pg_temp.uid(2), pg_temp.uid(62));
+select is((select jsonb_agg(p) from jsonb_array_elements(pg_temp.board(60) -> 'list') p where (p ->> 'hidden')::boolean),
+  '[{"rank": 62, "xp": 590, "you": false, "hidden": true}]'::jsonb, 'a hidden person in the list: a place and XP, nothing else');
+select is(pg_temp.board(60) -> 'top' -> 1, '{"rank": 2, "xp": 1190, "you": false, "hidden": true}'::jsonb,
+  'and the same in the top three');
+select is(pg_temp.sides(pg_temp.board(60)) || ' ' || pg_temp.span(pg_temp.board(60)), '120,60,59,60 11-110,100', 'the counts and the list stay as they were');
+select ok(pg_temp.board(60)::text !~ '9230017|17000000-|"Person 2"|"Person 62"', 'no name, phone number or id of theirs anywhere');
+select is((select p from jsonb_array_elements(pg_temp.board(62) -> 'list') p where (p ->> 'you')::boolean),
+  '{"rank": 62, "name": "Person 62", "xp": 590, "you": true, "hidden": false}'::jsonb, 'they see their own row as themselves');
+select is(pg_temp.names(pg_temp.board(62) -> 'top'), '1 Person 1, 2 hidden, 3 Person 3', 'and another hidden person as everyone does');
+select is(pg_temp.board(63) -> 'you' -> 'ahead', '{"rank": 62, "xp": 10}'::jsonb, 'the place ahead can be a hidden person''s');
+update public.users set hidden_from_boards = false where id in (pg_temp.uid(2), pg_temp.uid(62));
 
 -- The season itself.
 select is(pg_temp.board(60) ->> 'season', to_char(now() at time zone 'Asia/Karachi', 'YYYY-MM'), 'the season is this month');
@@ -112,14 +126,14 @@ reset role;
 select ok((select hidden_from_boards from public.users where id = pg_temp.uid(134)), 'and the setting is kept');
 select is((select count(*) from public.users where id <> pg_temp.uid(134) and hidden_from_boards
              and id in (select pg_temp.uid(n) from generate_series(1, 140) n)), 0::bigint, 'and nobody else is hidden');
-select is(pg_temp.names(pg_temp.board(132, 'Tieton') -> 'top'), '1 Person 131, 2 Person 133, 3 Person 132',
-  'a tie goes to whoever reached it first, and a hidden person takes no place');
-select is(pg_temp.sides(pg_temp.board(132, 'Tieton')), '3,3,2,0', 'a hidden person is not counted');
-select is(pg_temp.board(132, 'Tieton') -> 'you' -> 'ahead', '{"rank": 1, "xp": 20}'::jsonb,
-  'the place ahead has more XP: a tie is skipped, and so is a hidden person');
+select is(pg_temp.names(pg_temp.board(132, 'Tieton') -> 'top'), '1 Person 131, 2 hidden, 3 Person 133',
+  'a tie goes to whoever reached it first, and a hidden person keeps their place');
+select is(pg_temp.sides(pg_temp.board(132, 'Tieton')), '4,4,3,0', 'a hidden person is counted');
+select is(pg_temp.board(132, 'Tieton') -> 'you' -> 'ahead', '{"rank": 2, "xp": 10}'::jsonb,
+  'the place ahead has more XP: a tie is skipped, a hidden person is not');
 select ok(pg_temp.board(132, 'Tieton')::text !~ 'Person 134', 'a hidden name is nowhere on the board');
 select is(pg_temp.names(pg_temp.board(134, 'Tieton') -> 'top'), '1 Person 131, 2 Person 134, 3 Person 133',
-  'hidden: they see themselves where they would be');
+  'hidden: they see themselves in their place');
 select is(pg_temp.sides(pg_temp.board(134, 'Tieton')), '4,2,1,2', 'hidden: they count themselves');
 select is(pg_temp.board(134, 'Tieton') -> 'you',
   '{"name": "Person 134", "hidden": true, "rank": 2, "xp": 60, "ahead": {"rank": 1, "xp": 10}}'::jsonb,
@@ -128,7 +142,8 @@ select pg_temp.login(134);
 select is(public.set_hidden_from_boards(false), false, 'a person can show again');
 select throws_ok('select public.set_hidden_from_boards(null)', '22023', null, 'hidden is true or false');
 reset role;
-select is(pg_temp.sides(pg_temp.board(132, 'Tieton')), '4,4,3,0', 'shown again: back in their place');
+select is(pg_temp.sides(pg_temp.board(132, 'Tieton')), '4,4,3,0', 'shown again: nobody moves');
+select is(pg_temp.names(pg_temp.board(132, 'Tieton') -> 'top'), '1 Person 131, 2 Person 134, 3 Person 133', 'and their name is back');
 
 -- A real visit: the board shows what the ledger says, and staff have no place from their own café.
 insert into public.brands (id, name, card_slots, reward_text) values
