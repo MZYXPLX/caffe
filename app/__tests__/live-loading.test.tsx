@@ -27,7 +27,8 @@ const DIALOG_MS = 200;
 
 /** What one Home load asks the server, and one Explore load. */
 const HOME_LOAD = ['brands', 'cafes', 'cards', 'punch_ledger', 'rewards', 'users', 'visits'];
-const EXPLORE_LOAD = ['rpc/explore_cafes'];
+// The ratings and ranks are a read of their own, sent at the same moment as the cafés.
+const EXPLORE_LOAD = ['cafe_scores', 'rpc/explore_cafes'];
 
 const session = () => ({
   access_token: 'access',
@@ -57,6 +58,7 @@ const answers = (): Record<string, unknown> => ({
     { id: 'v-1', cafe_id: CAFE, created_at: WHEN, drinks: 1, method: 'phone', undone_at: null },
   ],
   punch_ledger: [{ visit_id: 'v-1', delta: 1, reason: 'visit' }],
+  cafe_scores: [],
   'rpc/explore_cafes': [],
   verify: session(),
 });
@@ -154,7 +156,7 @@ it('starts with two loads: one at once, one when the slow position comes', async
   await wait(1000);
   const early = nearby();
   await wait(29_000);
-  expect(asked).toHaveLength(16);
+  expect(asked).toHaveLength(18);
   const load = [...HOME_LOAD, ...EXPLORE_LOAD];
   expect([...asked].sort()).toEqual([...load, ...load].sort());
   expect([early, nearby()]).toEqual(['none', 'Grove Coffee']);
@@ -167,7 +169,7 @@ it('starts with one load when the position is quick', async () => {
   await render(<Screens />);
   await wait(30_000);
   expect(nearby()).toBe('Grove Coffee');
-  expect(asked).toHaveLength(8);
+  expect(asked).toHaveLength(9);
 });
 
 it('reads once for a real return, and not for a dialog or for returns close together', async () => {

@@ -27,6 +27,7 @@ import {
   type VisitRow,
   type WalletRows,
 } from './map';
+import { liveReviews, withReviews } from './reviews';
 
 /** How often a code screen asks the server whether the barista has scanned. */
 export const SCAN_POLL_MS = 2000;
@@ -299,10 +300,15 @@ export async function liveCafes(): Promise<{ id: string; name: string }[]> {
   return rows(await db.from('cafes').select('id, name').order('name'));
 }
 
+/** The cafés themselves; `withReviews` puts their ratings and ranks on. */
+const cafeReads = liveExplore({ client, rows, position, changed });
+
 export const liveSource: DataSource = {
   ...emptySource,
-  ...liveExplore({ client, rows, position, changed }),
+  ...withReviews(cafeReads, { client, signedInUser }),
   communities: liveCommunities({ client, signedInUser, rows, changed }),
+
+  ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),
 
   async checkInPass(cafeId) {
     const db = client();
