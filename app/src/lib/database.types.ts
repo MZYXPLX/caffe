@@ -807,6 +807,57 @@ export type Database = {
           },
         ]
       }
+      season_results: {
+        Row: {
+          cafes: number
+          created_at: string
+          events: number
+          on_board: boolean
+          rank: number
+          season_id: string
+          seen_at: string | null
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          cafes?: number
+          created_at?: string
+          events?: number
+          on_board: boolean
+          rank: number
+          season_id: string
+          seen_at?: string | null
+          user_id: string
+          xp: number
+        }
+        Update: {
+          cafes?: number
+          created_at?: string
+          events?: number
+          on_board?: boolean
+          rank?: number
+          season_id?: string
+          seen_at?: string | null
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_results_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_results_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       season_totals: {
         Row: {
           reached_at: string
@@ -846,24 +897,33 @@ export type Database = {
       seasons: {
         Row: {
           city: string
+          closed_at: string | null
           created_at: string
           ends_at: string
           id: string
+          people: number | null
           starts_at: string
+          top_xp: number | null
         }
         Insert: {
           city: string
+          closed_at?: string | null
           created_at?: string
           ends_at: string
           id?: string
+          people?: number | null
           starts_at: string
+          top_xp?: number | null
         }
         Update: {
           city?: string
+          closed_at?: string | null
           created_at?: string
           ends_at?: string
           id?: string
+          people?: number | null
           starts_at?: string
+          top_xp?: number | null
         }
         Relationships: []
       }
@@ -1058,6 +1118,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      close_ended_seasons: { Args: never; Returns: number }
       community_shown_members: {
         Args: { p_community_id: string }
         Returns: {
@@ -1103,12 +1164,17 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
+      mark_season_result_seen: {
+        Args: { p_city: string; p_season: string }
+        Returns: boolean
+      }
       member_count: {
         Args: { "": Database["public"]["Tables"]["communities"]["Row"] }
         Returns: {
           error: true
         } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      my_past_seasons: { Args: { p_city: string }; Returns: Json }
       places_left: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
@@ -1136,6 +1202,12 @@ export type Database = {
       revoke_device: { Args: { p_device_id: string }; Returns: undefined }
       rsvp_cancel: { Args: { p_event_id: string }; Returns: Json }
       rsvp_going: { Args: { p_event_id: string }; Returns: Json }
+      season_board: {
+        Args: { p_city: string; p_season?: string }
+        Returns: Json
+      }
+      season_result_to_open: { Args: { p_city: string }; Returns: string }
+      set_hidden_from_boards: { Args: { p_hidden: boolean }; Returns: boolean }
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
