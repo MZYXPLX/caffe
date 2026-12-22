@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C1b: the Sample data mark)
+
+- Done: `is_test_database()` (migration `20261222240000_test_database_flag.sql`, pgTAP test 21) and a "Sample data" band at the top of every screen while the app reads the test database (D105): `lib/sampleData.ts` for when, `components/SampleDataFrame.tsx` for the band, mounted once in the root layout.
+- Left: the migration is not on caffe-dev; until it is, a test build with real data on shows the band anyway. No emulator run and no phone yet; what to look at is in the pull request.
+- Stopped at: branch `c1b-sample-mark`, pull request open.
 ## 22 Dec 2026, helper (tap-through and a linked node_modules)
 
 - Found, with the bundler alone: a linked `app/node_modules` can make one checkout build another's screens. The link by itself was fine with an empty bundler cache (own screens). But two checkouts linked to the same folder, sharing the cache (`%TEMP%\metro-cache`): the second bundle held all 372 `app/src` modules of the first. With a real copy of `node_modules` the bundle held its own screens, also with the cache the linked build had used.
