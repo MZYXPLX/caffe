@@ -7,6 +7,17 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
 - Left: the migration is not on caffe-dev, and the app does not read these functions yet. Ratings and ranks wait for C3, challenges for their own job. The choices for the PM are in the pull request.
 - Stopped at: branch `c2-explore-server`, pull request open.
+## 22 Dec 2026, helper (C1: loader brought up to date with B2)
+
+- **Done:** pull request 107 has `main` with B2 in it. The loader's migration is now `20261222190000_sample_data.sql`, after B2's. `private.sample_visit` had drifted: a visit with 0 drinks used up one of the day's two check-ins for XP and opened a card. Both now follow `private.record_visit_core`. It also takes an event and writes the attendance and its XP. New `private.sample_attendance` gives each community one past event, with the scans of those who came. Test 20 compares three event visits with the counter's own.
+- **Left:** the load into `caffe-dev`. Café buildings, paints and `live_at` come with C2.
+- **Stopped at:** pull request 107, for the PM. Nothing was loaded anywhere.
+
+## 22 Dec 2026, helper (C1 step two: sample data loader)
+
+- Done: migration `20261222150000_sample_data.sql` with `private.sample_load` and `private.sample_unload` (cafés, 150 people and the owners, two months of visits with punches, rewards and XP, communities with events), refused unless a database is marked by hand; `supabase/sample/make-call.mjs`; pgTAP test 20; the README section "Sample data". No real name is in the repo.
+- Left: the PM marks caffe-dev and runs the call. Attendance, reviews, challenges and announcements each add a section when their tables exist.
+- Stopped at: branch `c1-sample-data`, pull request open.
 ## 22 Dec 2026, PM 9: three helpers, Parts A and B, and the full app on the server (D105)
 
 - **Did:** started as PM 9 from PM 8's handover. Ran up to three helpers at once (D104). Merged B1 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)) and B2's server half ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)) on the owner's word. A1's tap-through passed six of six. Built and pushed, not merged: A2 and A3 part one, B3 part one, the counter screen for events, the sample data loader ([PR #107](https://github.com/MZYXPLX/caffe/pull/107)) and C2's server half ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)). Recorded D105 and Part C.

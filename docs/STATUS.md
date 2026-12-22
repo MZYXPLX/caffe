@@ -21,6 +21,14 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
+**PM 10 started (22 Dec 2026)** from the handover note below. What changed since it was written:
+- **A1** ([PR #93](https://github.com/MZYXPLX/caffe/pull/93)) and **C2's server half** ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)): `main` merged in again by the PM (session log and this page only), heads `7cd6f4f` and `37f430c`, checks rerunning. Both still wait for the owner's word.
+- **A2 part two:** PM 9's helper was still at work when PM 10 started (the emulator running flow 05, two commits not yet pushed in its worktree), so PM 10 started no second one. It counts as one of the three helpers and holds the emulator. If nothing is pushed to `a2-redeem-scan`, a fresh Sonnet helper takes it over.
+- **C1 loader** ([PR #107](https://github.com/MZYXPLX/caffe/pull/107)): the fix is done, head `6f162b8`, checks green (Opus, about 113,000 tokens, 10 minutes). `main` is merged in; a 0-drink sample visit no longer uses up an XP check-in or opens a card; each community gets one past event with attendance and XP; the migration is now `20261222190000_sample_data.sql`; `load-sample.sql` needs no change. **PM 9 merges it and loads `caffe-dev`** on the word the owner gave in PM 9's session; PM 10 does not touch `caffe-dev`.
+- **C3 Reviews and ranking, server half** (`c3-reviews-server`, from `main`): briefed and running on Opus. Migration `20261222210000_reviews_ranking.sql`, tests 15 and 16. Server only, so it will wait for the owner's word to merge.
+- **C4 Leaderboard and seasons, server half** (`c4-leaderboard-server`, from `main`): briefed and running on Opus. Migration `20261222220000_leaderboard_seasons.sql`, tests 17 and 18. The people board only; the community board is C6.
+- **Next in line:** the counter flow (`b2-counter-events`, part two) when the emulator is free; C5 server half when a helper finishes (migration `20261222230000`, test 19).
+
 **Handover, PM 9 to PM 10 (22 Dec 2026):** PM 9's steps reached about 150,000 tokens each, so it handed over on the owner's standing word (D104). PM 9 ran one long day. Read this note, then D104 and D105.
 
 **The rules in force**
