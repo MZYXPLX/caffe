@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (tap-through: steadier finds and boot)
+
+- Done: in `e2e/` only. Flows now wait for the preview page and its glide to end, then find things there with `common/preview-find.yaml` (slow swipes, 60 s limit, centred, then upwards if not found; both shown in the output). Flow 01 did not wait for the page at all before scrolling. An emulator that stays offline 90 s from the snapshot is stopped with its qemu process, the snapshot is renamed aside and it starts cold; giving up stops it too.
+- Tested: the boot change with a copy of the snapshot and short limits (cold start, and giving up); no qemu process left either time.
+- Stopped at: branch `e2e-steady`, stacked on pull request 156.
+
 ## 22 Dec 2026, helper (C4: leaderboard and seasons, app half)
 
 - Done: `app/src/data/live/leaderboard.ts`: on real data the people board, past seasons, the season result (opening by itself once, then marked seen), Home's leaderboard part and "XP behind" on the punch landing read the server. The three boards now tell loading, a failed read (with Try again) and nothing yet apart. After saving the profile the screens read again, so hiding from the leaderboard shows at once.

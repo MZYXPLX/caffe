@@ -9,7 +9,6 @@ appId: com.caffeapp.staging
     file: common/preview-find.yaml
     env:
       TEXT: 'Hira Javed'
-    centerElement: true
 - tapOn: 'Hira Javed'
 - back
 - extendedWaitUntil:
@@ -40,7 +39,6 @@ appId: com.caffeapp.staging
     file: common/preview-find.yaml
     env:
       TEXT: 'First version'
-    centerElement: true
 - tapOn: 'First version'
 - back
 - extendedWaitUntil:

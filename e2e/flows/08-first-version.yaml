@@ -12,7 +12,6 @@ appId: com.caffeapp.staging
     file: common/preview-find.yaml
     env:
       TEXT: 'First version'
-    centerElement: true
 - tapOn: 'First version'
 - back
 - extendedWaitUntil:
@@ -85,7 +84,6 @@ appId: com.caffeapp.staging
     file: common/preview-find.yaml
     env:
       TEXT: 'Whole app'
-    centerElement: true
 - tapOn: 'Whole app'
 - back
 - extendedWaitUntil:
