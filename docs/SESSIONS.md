@@ -2,6 +2,15 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (C8: profile, account and notifications, app half)
+
+- Done, on the simulated world: Profile with photo, home neighbourhood, notification switches, Help and Your data (7.3, 7.4); Delete account in three steps with the code (7.5 to 7.7); Notifications with their kinds, unread dots and what each opens, kept for 30 days (7.8); Help (7.10); the check before signing out (7.11); Ask for notifications after the first punch or Going, once more after a full card (18.3). All are on `/preview`.
+- Real data: name, hide from the leaderboard, show my name, Your café and Sign out work as before, and the two switches now save at once. The rest says it is not connected yet and shows no invented rows. The first version (D100) reaches nothing new.
+- The seam for the server is `AccountSource` in `app/src/data/types/account.ts` and `Notice` in `app/src/data/types/notifications.ts`.
+- From the saved branch `n6b-profile`: the switches, when 18.3 asks, the losses and the 30 days, rewritten for today's structure. Left behind: season and event reminders sent by the simulated clock, which belong to the server.
+- Left: the server half; the row to your own page (7.22) with the person pages; hangout notifications with hangouts; the Terms and Privacy pages; a real WhatsApp number. No tap-through yet.
+- Stopped at: branch `c8-profile-screens`, pull request open, not merged.
+
 ## 22 Dec 2026, helper (C7: Manage café on real data, app half)
 
 - Done: `app/src/data/live/owner.ts`: on real data an owner opens Manage café from Profile (one row for each live café they own, 7.4), and sees the week or the first week, reviews, punch card and staff names; icon and colour saves with its 30 days. Home asks nothing more; Profile asks one thing more.

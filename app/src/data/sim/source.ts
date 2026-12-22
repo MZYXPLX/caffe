@@ -30,6 +30,7 @@ import {
   walletOf,
   type View,
 } from './read';
+import { simAccount } from './accountSource';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
 import { simReviews } from './reviewSource';
@@ -42,7 +43,7 @@ import { cafeById } from './read/view';
 
 /** The parts of the world each topic reads. */
 const PARTS: Record<Topic, PartName[]> = {
-  account: ['auth'],
+  account: ['auth', 'person'],
   cards: ['loyalty'],
   location: ['place'],
   clock: ['clock'],
@@ -206,6 +207,7 @@ export const simSource: DataSource = withSavedLooks({
   communities: simCommunities,
   season: simSeason,
   owner: simOwner,
+  account: simAccount,
 
   now: () => {
     const world = currentWorld();

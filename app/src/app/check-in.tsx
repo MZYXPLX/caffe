@@ -10,6 +10,7 @@ import { EventSuccessView } from '../components/checkIn/EventSuccessView';
 import { PassView } from '../components/checkIn/PassView';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import { useCheckInPass, useCheckInScans, useEventCheckIn, type CheckInVisit } from '../data';
+import { useAskNotifications } from '../lib/askNotifications';
 import { useFirstVersion } from '../lib/firstVersion';
 import { haptics } from '../lib/haptics';
 import { previewExpired } from '../lib/preview';
@@ -40,6 +41,7 @@ export default function CheckInScreen() {
     );
   }, [clock.expired, visit]);
 
+  const askNotifications = useAskNotifications();
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
 
   if (pass.status === 'loading') {
@@ -71,7 +73,11 @@ export default function CheckInScreen() {
     return (
       <SuccessView
         visit={visit}
-        onDone={leave}
+        onDone={() => {
+          leave();
+          // The first punch, or a full card since: 18.3 asks now, never at launch.
+          askNotifications();
+        }}
         // The reward in Wallet (8c), the pass closed behind it.
         onSeeReward={() => router.dismissTo(rewardHref(visit.cafe.id) as Href)}
       />

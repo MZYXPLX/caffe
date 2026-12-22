@@ -444,15 +444,20 @@ describe('profile', () => {
     );
     const name = await screen.findByTestId('profile-name');
     expect(screen.getByTestId('profile-phone')).toHaveTextContent('+92 300 0000001');
-    expect(screen.getByTestId('profile-save')).toBeDisabled();
+    expect(screen.queryByTestId('profile-save')).toBeNull();
     await fireEvent.changeText(name, '  Ayesha   Rana ');
-    await fireEvent.press(screen.getByTestId('toggle-show-name'));
-    await fireEvent.press(screen.getByTestId('toggle-hide-boards'));
     await fireEvent.press(screen.getByTestId('profile-save'));
     expect(await screen.findByTestId('profile-saved')).toBeOnTheScreen();
-    expect(fake.updates).toEqual([
-      { display_name: 'Ayesha Rana', show_name: true, hidden_from_boards: true },
-    ]);
+    // A switch changes at once (7.3), with no Save.
+    await fireEvent.press(screen.getByTestId('toggle-show-name'));
+    await fireEvent.press(screen.getByTestId('toggle-hide-boards'));
+    await waitFor(() =>
+      expect(fake.updates).toEqual([
+        { display_name: 'Ayesha Rana' },
+        { show_name: true },
+        { hidden_from_boards: true },
+      ]),
+    );
   });
 
   it('signs out, revoking the device, and goes home', async () => {
@@ -464,6 +469,10 @@ describe('profile', () => {
     );
     await waitFor(async () => expect(await getStoredDevice()).not.toBeNull());
     await fireEvent.press(await screen.findByTestId('sign-out'));
+    // The check of 7.11 comes first: nothing has happened yet.
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+    expect(screen.getByText(/kept under \+92\s300\s0000001/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('sign-out-confirm'));
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
     expect(fake.rpc).toHaveBeenCalledWith('revoke_device', expect.anything());
     expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });

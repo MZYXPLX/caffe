@@ -6,6 +6,7 @@ import type { CounterPart } from './counter';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
 import type { OwnerPart } from '../owner';
+import type { PersonPart } from './person';
 import type { ReviewsPart } from '../reviews';
 import type { SeasonPart } from './season';
 
@@ -67,6 +68,7 @@ export type World = {
   communities: CommunitiesPart;
   season: SeasonPart;
   owner: OwnerPart;
+  person: PersonPart;
 };
 
 export type PartName = keyof World;
@@ -84,6 +86,7 @@ export const PART_NAMES: readonly PartName[] = [
   'communities',
   'season',
   'owner',
+  'person',
 ];
 
 /**
@@ -105,6 +108,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   communities: 1,
   season: 1,
   owner: 1,
+  person: 1,
 };
 
 /** JSON, as the server's functions answer. */

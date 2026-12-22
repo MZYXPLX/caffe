@@ -18,6 +18,7 @@ import type {
   Wallet,
   WalletCard,
 } from './types';
+import { emptyAccount, type AccountSource } from './types/account';
 import { emptySeason } from './types/season';
 
 /**
@@ -84,6 +85,8 @@ export type DataSource = {
   season: SeasonSource;
   /** The café owner's own area: page 14. */
   owner: OwnerSource;
+  /** Profile, notifications and deleting the account: 7.3 to 7.8 and 18.3. */
+  account: AccountSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -110,4 +113,5 @@ export const emptySource: DataSource = {
   communities: emptyCommunities,
   season: emptySeason,
   owner: emptyOwner,
+  account: emptyAccount,
 };
