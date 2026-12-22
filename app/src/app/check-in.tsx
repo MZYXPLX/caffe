@@ -10,7 +10,6 @@ import { EventSuccessView } from '../components/checkIn/EventSuccessView';
 import { PassView } from '../components/checkIn/PassView';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import { useCheckInPass, useCheckInScans, useEventCheckIn, type CheckInVisit } from '../data';
-import { useFirstVersion } from '../lib/firstVersion';
 import { haptics } from '../lib/haptics';
 import { previewExpired } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
@@ -26,7 +25,6 @@ export default function CheckInScreen() {
   const [visit, setVisit] = useState<CheckInVisit | null>(null);
   const clock = usePassWindow({ startExpired, showing: visit === null });
   // What being there at an event added to the visit (9.4); null for an ordinary visit.
-  const firstVersion = useFirstVersion();
   const atEvent = useEventCheckIn(visit?.visitId);
 
   useCheckInScans(cafe, pass.status === 'ready' && visit === null, setVisit);
@@ -52,8 +50,7 @@ export default function CheckInScreen() {
   if (pass.status === 'error' || !pass.data) return <Redirect href={'/' as Href} />;
 
   if (visit && atEvent.status === 'loading') return <View style={styles.loading} />;
-  // The first version has no events: an ordinary success, with no way to an event page.
-  const check = atEvent.status === 'ready' && !firstVersion ? atEvent.data : null;
+  const check = atEvent.status === 'ready' ? atEvent.data : null;
   if (visit && check) {
     const eventId = check.event.id;
     return (

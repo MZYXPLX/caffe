@@ -34,15 +34,8 @@ export const useWholeCommunities = (): boolean => {
   return communitiesData().whole && !firstVersion;
 };
 
-/**
- * Whether an event has its waitlist, approval and organiser's tools: always on real data. The
- * invented world keeps them out of the first version, as before.
- */
-export const useEventLife = (): boolean => {
-  const whole = useWholeCommunities();
-  const { whole: invented, eventLife } = communitiesData();
-  return whole || (!invented && eventLife);
-};
+/** Whether an event has its waitlist, approval and organiser's tools, in the first version too. */
+export const useEventLife = (): boolean => communitiesData().eventLife;
 
 /** A read that runs again when its key (the ids it reads) changes. */
 function useRead<T>(read: () => Promise<T | null>, deps: unknown[]): Loaded<T | null> {

@@ -15,7 +15,7 @@ const STEPS = [
 export function WalletEmpty({
   onFindCafe,
 }: {
-  /** To the map. Left out in the first version, which has none: its step goes too. */
+  /** To the map. Left out, its step goes too. */
   onFindCafe?: () => void;
 }) {
   const steps = onFindCafe ? STEPS : STEPS.slice(1);

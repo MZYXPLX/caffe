@@ -87,9 +87,16 @@ export function cardLine(cafe: Pick<MapCafe, 'punches' | 'slots' | 'rewardReady'
   return { text: `Your card ${cafe.punches} of ${cafe.slots}`, ready: false };
 }
 
-/** "Top cafés in Gulberg III", or "Top cafés in Lahore" for the whole city. */
-export const listTitle = (list: Pick<RankedCafes, 'area' | 'city'>) =>
-  `Top cafés in ${list.area ?? list.city}`;
+/** Whether a list has a café with a place in it yet. */
+export const anyRanked = (list: Pick<RankedCafes, 'area' | 'cafes'>) =>
+  list.cafes.some((cafe) => placeIn(cafe, scaleOf(list)) !== null);
+
+/**
+ * "Top cafés in Gulberg III", or "Top cafés in Lahore" for the whole city. With none ranked there
+ * is no top: "Cafés in Gulberg III".
+ */
+export const listTitle = (list: Pick<RankedCafes, 'area' | 'city' | 'cafes'>) =>
+  `${anyRanked(list) ? 'Top cafés' : 'Cafés'} in ${list.area ?? list.city}`;
 
 /** "Number 1 in Gulberg III", or "New, not ranked yet". */
 function spokenRank(cafe: MapCafe, scale: RankScale): string {

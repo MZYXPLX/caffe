@@ -43,8 +43,8 @@ export function useSeasonResult(id: SeasonId | undefined): Loaded<SeasonResult |
   return useData(load, SEASON_TOPICS);
 }
 
-/** The result to open by itself, once; null when there is none, or while `on` is false. */
-export function useResultToOpen(on = true): Loaded<SeasonId | null> {
-  const load = useCallback(() => (on ? seasonData().resultToOpen() : Promise.resolve(null)), [on]);
+/** The result to open by itself, once; null when there is none. */
+export function useResultToOpen(): Loaded<SeasonId | null> {
+  const load = useCallback(() => seasonData().resultToOpen(), []);
   return useData(load, SEASON_TOPICS);
 }

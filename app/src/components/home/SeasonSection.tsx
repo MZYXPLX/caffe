@@ -35,7 +35,12 @@ export function SeasonSection({
   }
 
   const { rank, xp, ahead } = standing;
-  const chase = ahead ? `${ahead.xp} XP behind #${ahead.rank}` : `Top of ${city}`;
+  // Nobody has more, yet you are not first: you have the same as the person above.
+  const chase = ahead
+    ? `${ahead.xp} XP behind #${ahead.rank}`
+    : rank === 1
+      ? `Top of ${city}`
+      : `Level with #${rank - 1}`;
   const left = daysLeftText(end, now);
   return (
     <HomeSection title={title}>

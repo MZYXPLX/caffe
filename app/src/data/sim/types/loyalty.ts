@@ -106,5 +106,7 @@ export type LoyaltyPart = {
   field: { season: string; entries: FieldEntry[] };
   /** Visits before the world began that count toward challenges (N8). */
   seasonVisits?: SeasonVisit[];
+  /** The challenges running, by id (launch day); absent for every one. */
+  challenges?: string[];
   seq: number;
 };

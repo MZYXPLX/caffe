@@ -46,7 +46,7 @@ function inventedDevice(n: number, name: string) {
 
 const AT_GROVE = { kind: 'cafe', cafeId: 'grove-coffee' } as const;
 
-const EMPTY_LOYALTY: LoyaltyPart = {
+export const EMPTY_LOYALTY: LoyaltyPart = {
   visits: [],
   cards: [],
   rewards: [],
@@ -59,7 +59,7 @@ const EMPTY_LOYALTY: LoyaltyPart = {
   seq: 0,
 };
 
-const EMPTY_INBOX: InboxPart = { messages: [], pushes: [], counter: [], seq: 0 };
+export const EMPTY_INBOX: InboxPart = { messages: [], pushes: [], counter: [], seq: 0 };
 
 /** The link a counter invite opens: the card, through sign-in (canvas 1a). */
 export const inviteLink = (inviteId: string) =>

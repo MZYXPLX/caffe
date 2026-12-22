@@ -19,6 +19,7 @@ import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
 import { Button, Icon, PressableScale, Text } from '../ui';
 import { communityInitials } from '../ui/CommunityMark';
+import { WalletTicket } from '../WalletTicket';
 
 /** Initials keep inside their circle at any text size. */
 const INITIALS_MAX_SCALE = 1.2;
@@ -73,22 +74,28 @@ export function SeasonPage({
   );
 }
 
-/** "Leaderboard" and the bell, which opens notifications (7.8). */
-export function SeasonTopBar({ onNotifications }: { onNotifications: () => void }) {
+/**
+ * "Leaderboard" and the bell, which opens notifications (7.8). The first version has the wallet's
+ * ticket there instead.
+ */
+export function SeasonTopBar({ onNotifications }: { onNotifications?: () => void }) {
   return (
     <View style={styles.topBar}>
       <Text variant="topBar" accessibilityRole="header">
         Leaderboard
       </Text>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel="Notifications"
-        onPress={onNotifications}
-        style={styles.iconButton}
-        testID="season-bell"
-      >
-        <Icon icon={Bell} />
-      </PressableScale>
+      <WalletTicket />
+      {onNotifications ? (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          onPress={onNotifications}
+          style={styles.iconButton}
+          testID="season-bell"
+        >
+          <Icon icon={Bell} />
+        </PressableScale>
+      ) : null}
     </View>
   );
 }

@@ -14,6 +14,7 @@ import { PeopleBoard } from '../../../components/season/PeopleBoard';
 import { Body, Button, LeaderboardSwitch, type LeaderboardView } from '../../../components/ui';
 import { dataNow, useCommunityBoard, useSeasonChallenges, useSeasonPeople } from '../../../data';
 import { monthName } from '../../../lib/dates';
+import { useFirstVersion } from '../../../lib/firstVersion';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { duration, space } from '../../../theme';
 
@@ -23,6 +24,7 @@ const viewOf = (param: string | undefined): LeaderboardView =>
 
 export default function LeaderboardScreen() {
   const router = useRouter();
+  const firstVersion = useFirstVersion();
   const params = useLocalSearchParams<{ show?: string; at?: string }>();
   const [view, setView] = useState<LeaderboardView>(() => viewOf(params.show));
   // A link with a view (Past seasons' switch, a board on the preview page) shows that part.
@@ -39,7 +41,9 @@ export default function LeaderboardScreen() {
 
   return (
     <SeasonPage testID="leaderboard">
-      <SeasonTopBar onNotifications={() => router.push('/notifications' as Href)} />
+      <SeasonTopBar
+        onNotifications={firstVersion ? undefined : () => router.push('/notifications' as Href)}
+      />
       <LeaderboardSwitch value={view} onChange={setView} testID="leaderboard-switch" />
       <Animated.View
         key={`${view} ${tries}`}

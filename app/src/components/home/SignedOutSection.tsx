@@ -10,29 +10,25 @@ export function SignedOutSection({
   onExplore,
 }: {
   onSignIn: () => void;
-  /** Left out in the first version, which has no map, events or leaderboard to name. */
-  onExplore?: () => void;
+  onExplore: () => void;
 }) {
   return (
     <View style={styles.card} testID="home-signed-out">
       <View style={styles.words}>
         <Heading level="section">Your punch cards live here</Heading>
         <Body color="textMuted">
-          {onExplore
-            ? 'Sign in with your mobile number to see your cards, rewards, events and your place on the leaderboard.'
-            : 'Sign in with your mobile number to see your cards and rewards.'}
+          Sign in with your mobile number to see your cards, rewards, events and your place on the
+          leaderboard.
         </Body>
       </View>
       <View style={styles.actions}>
         <Button label="Sign in" onPress={onSignIn} testID="home-sign-in" />
-        {onExplore ? (
-          <Button
-            variant="secondary"
-            label="Explore cafés nearby"
-            onPress={onExplore}
-            testID="home-explore"
-          />
-        ) : null}
+        <Button
+          variant="secondary"
+          label="Explore cafés nearby"
+          onPress={onExplore}
+          testID="home-explore"
+        />
       </View>
     </View>
   );

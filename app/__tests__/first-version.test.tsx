@@ -1,5 +1,6 @@
-// A3 and B3: the first version's shell. Home and Communities are the tabs, the wallet is the ticket in its top bar, and
-// no link, typed route or tap opens a screen the first version leaves out.
+// A3, B3 and D1: the first version's shell. Home, Explore, Communities and Leaderboard are the tabs, the
+// wallet is the ticket in their top bars, and no link, typed route or tap opens a screen the first
+// version leaves out.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -10,6 +11,7 @@ import { Text } from 'react-native';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
 import Home from '../src/app/(tabs)/index';
+import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
 import Card from '../src/app/(tabs)/wallet/[cafe]';
 import { gateRootScreen } from '../src/components/FirstVersionGate';
@@ -66,6 +68,7 @@ const stubApp = { ...stubs, ...layouts };
 const realApp = {
   ...stubApp,
   '(tabs)/index': Home,
+  '(tabs)/leaderboard/index': Leaderboard,
   '(tabs)/wallet/index': Wallet,
   '(tabs)/wallet/[cafe]/index': Card,
 };
@@ -73,7 +76,14 @@ const realApp = {
 const OPEN = [
   '(tabs)/communities/[id]/index',
   '(tabs)/communities/index',
+  '(tabs)/explore/cafe/[id]',
+  '(tabs)/explore/index',
+  '(tabs)/explore/list',
+  '(tabs)/explore/reviews/[id]',
   '(tabs)/index',
+  '(tabs)/leaderboard/challenge/[id]',
+  '(tabs)/leaderboard/index',
+  '(tabs)/leaderboard/seasons',
   '(tabs)/wallet/index',
   '(tabs)/wallet/[cafe]/index',
   '(tabs)/wallet/[cafe]/reward',
@@ -83,14 +93,25 @@ const OPEN = [
   'counter',
   'counter-setup',
   'gallery',
+  'leaderboard/result/[id]',
+  // The organiser's area: every screen of it, each of which refuses anyone without the role.
+  ...ROUTES.filter((route) => route.startsWith('organiser/')),
+  'owner/[cafeId]/index',
+  'owner/[cafeId]/look',
+  'owner/[cafeId]/request/[eventId]',
+  'owner/[cafeId]/reviews/[reviewId]/reply',
+  'owner/[cafeId]/reviews/[reviewId]/report',
+  'owner/[cafeId]/reviews/index',
   'preview',
   'profile',
   'redeem',
+  'report-review/[id]',
   'sign-in/code',
   'sign-in/index',
   'sign-in/landing',
   'sign-in/name',
   'sign-in/welcome',
+  'write-review/[id]',
 ];
 const HIDDEN = ROUTES.filter((route) => !OPEN.includes(route));
 
@@ -121,7 +142,9 @@ describe('the switch', () => {
 describe('routes', () => {
   it('knows the screens it opens', () => {
     expect(OPEN.filter((route) => !ROUTES.includes(route))).toEqual([]);
-    expect(HIDDEN.length).toBeGreaterThan(20);
+    expect(HIDDEN).toEqual(
+      expect.arrayContaining(['notifications', 'not-built', 'c/[code]', 'sign-in/invite']),
+    );
   });
 
   it.each(OPEN)('opens %s', async (route) => {
@@ -147,12 +170,16 @@ describe('routes', () => {
 describe('tabs', () => {
   const tabs = () => screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
 
-  it('has Home and Communities, no bar on the wallet, and all five with the switch off', async () => {
+  const FOUR = ['Home', 'Explore', 'Communities', 'Leaderboard'];
+
+  it('has four, no bar on the wallet, and all five with the switch off', async () => {
     const view = await renderRouter(stubApp, { initialUrl: '/' });
-    expect(tabs()).toEqual(['Home', 'Communities']);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Communities' }));
-    expect(view.getPathname()).toBe('/communities');
-    expect(tabs()).toEqual(['Home', 'Communities']);
+    expect(tabs()).toEqual(FOUR);
+    for (const name of ['Explore', 'Communities', 'Leaderboard']) {
+      await fireEvent.press(screen.getByRole('tab', { name }));
+      expect(view.getPathname()).toBe(`/${name.toLowerCase()}`);
+      expect(tabs()).toEqual(FOUR);
+    }
     await act(async () => router.navigate('/wallet'));
     expect(screen.queryByTestId('tab-bar')).toBeNull();
     await act(async () => setFirstVersion(false));
@@ -161,7 +188,7 @@ describe('tabs', () => {
 });
 
 describe('Home', () => {
-  it('shows only what the first version has, with the ticket and its dot', async () => {
+  it('shows its challenge, event and season, with the ticket and its dot and no bell', async () => {
     await openBoard('7.1 Home, a returning customer');
     const view = await renderRouter(realApp, { initialUrl: '/' });
     const ticket = await screen.findByRole('button', { name: 'Wallet, reward ready' });
@@ -169,14 +196,27 @@ describe('Home', () => {
     expect(screen.getByTestId('check-in')).toBeOnTheScreen();
     expect(screen.getAllByTestId('home-card').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /Notifications/ })).toBeNull();
-    expect(screen.queryByText(/leaderboard|challenge|season|next event/i)).toBeNull();
+    expect(screen.getByTestId('home-season')).toBeOnTheScreen();
+    expect(screen.getByTestId('home-challenge')).toBeOnTheScreen();
     await fireEvent.press(ticket);
     expect(view.getPathname()).toBe('/wallet');
     expect(await screen.findAllByTestId('wallet-card')).not.toHaveLength(0);
-    expect(screen.queryByTestId('wallet-leaderboard')).toBeNull();
+    expect(screen.getByTestId('wallet-leaderboard')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(view.getPathname()).toBe('/');
+  });
+
+  it('opens the wallet from another tab, and Back goes there again', async () => {
+    await openBoard('7.1 Home, a returning customer');
+    const view = await renderRouter(realApp, { initialUrl: '/leaderboard' });
+    expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
+    await fireEvent.press(await screen.findByTestId('top-ticket'));
+    expect(view.getPathname()).toBe('/wallet');
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(view.getPathname()).toBe('/leaderboard');
+    // The wallet has read the reward by now.
+    expect(await screen.findByTestId('top-ticket-dot')).toBeOnTheScreen();
   });
 
   it('has no dot with no reward ready, and says what a card is when there is nothing', async () => {
@@ -188,12 +228,17 @@ describe('Home', () => {
       rewards: [],
       cards: [],
       firstReward: null,
+      nextEvent: null,
+      challenge: null,
+      challengeCount: 0,
+      suggestion: null,
+      season: null,
     });
     await renderRouter(realApp, { initialUrl: '/' });
     expect(await screen.findByRole('button', { name: 'Wallet' })).toBeOnTheScreen();
     expect(screen.queryByTestId('ticket-dot')).toBeNull();
     expect(screen.getByTestId('wallet-empty')).toBeOnTheScreen();
-    expect(screen.queryByText(/map/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /café/i }));
     jest.restoreAllMocks();
   });
 });

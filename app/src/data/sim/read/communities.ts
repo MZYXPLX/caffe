@@ -3,7 +3,7 @@
 import { isHere } from '../../../lib/cafe';
 import { initials } from '../../../lib/staffCopy';
 import { monthName } from '../../../lib/dates';
-import { CITY, CITY_CAFES, PAST_ATTENDANCE } from '../../invented';
+import { CITY, PAST_ATTENDANCE } from '../../invented';
 import { walkMinutesTo } from '../../invented/explore';
 import type {
   Announcement,
@@ -597,7 +597,7 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
     inviteCode: code,
     inviteLink: code ? inviteLink(code) : null,
     you: personName(world, userId),
-    cafes: CITY_CAFES.map((c) => liveCafe(view, c.id) ?? c),
+    cafes: cityOf(view).cafes,
   };
 }
 

@@ -33,7 +33,8 @@ import { CafeChips, DetailLine, HereLine, MainActionButton } from './parts';
 export type CafePageActions = {
   onBack: () => void;
   onShare: () => void;
-  onCall: () => void;
+  /** Left out for a café with no phone number. */
+  onCall?: () => void;
   onCard: () => void;
   onReviews: () => void;
   onWriteReview: () => void;
@@ -86,13 +87,15 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
               testID="cafe-today"
             />
           </View>
-          <Button
-            variant="secondary"
-            size="compact"
-            icon={Phone}
-            label={`Call ${cafe.shortName}`}
-            onPress={actions.onCall}
-          />
+          {actions.onCall ? (
+            <Button
+              variant="secondary"
+              size="compact"
+              icon={Phone}
+              label={`Call ${cafe.shortName}`}
+              onPress={actions.onCall}
+            />
+          ) : null}
         </View>
 
         {details.photos.length ? (
@@ -164,7 +167,7 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
             <Button
               variant="secondary"
               size="compact"
-              label={`See all ${cafe.reviews} ${cafe.reviews === 1 ? 'review' : 'reviews'}`}
+              label={cafe.reviews === 1 ? 'See the review' : `See all ${cafe.reviews} reviews`}
               onPress={actions.onReviews}
             />
           ) : null}

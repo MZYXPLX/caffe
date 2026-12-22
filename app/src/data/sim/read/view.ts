@@ -95,6 +95,7 @@ export function momentOf({ world, now, position }: View): Moment {
     punches,
     challenges: new Map(),
     newCafes: world.catalogue.newCafes,
+    only: world.catalogue.only,
   };
   // The nearest or best ranked of the whole city, so the cafés come first and the marks after.
   const city = withReviews(cityAt(moment), world.reviews);

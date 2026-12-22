@@ -11,7 +11,7 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPage } from '../../../data';
+import { communitiesData, useCommunityPage, useWholeCommunities } from '../../../data';
 
 export default function ProposeEventScreen() {
   const { view, loaded, now, params, communityId, swap, back } = useOrganiserRoute<{
@@ -23,6 +23,8 @@ export default function ProposeEventScreen() {
   const page = useCommunityPage(communityId);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The first version sends no pushes and has no invite links, whatever the source can do.
+  const whole = useWholeCommunities();
 
   if (!view || page.status !== 'ready') {
     return (
@@ -49,7 +51,7 @@ export default function ProposeEventScreen() {
       }}
       sending={sending}
       error={error}
-      pushes={communitiesData().whole}
+      pushes={whole}
       onBack={() => back()}
       onSend={async (input, cafeName) => {
         setSending(true);

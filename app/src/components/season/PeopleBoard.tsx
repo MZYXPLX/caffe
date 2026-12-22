@@ -31,6 +31,12 @@ export function PeopleBoard({
 }) {
   const large = useLargeText();
   const { you } = people;
+  // With you in the top three no rows follow, so a line says how many more there are.
+  const gap =
+    people.gap ||
+    (you?.kind === 'ranked' && !people.around.length
+      ? Math.max(0, people.people - people.top.length)
+      : 0);
   return (
     <>
       <PageTitle
@@ -53,7 +59,7 @@ export function PeopleBoard({
 
       {people.top.length ? (
         large ? (
-          <View style={styles.rows} accessibilityLabel="Top three" testID="season-top">
+          <View style={styles.rows} accessibilityLabel={topLabel(people.top)} testID="season-top">
             {people.top.map((p) => (
               <PlaceRow key={p.rank} place={p} top />
             ))}
@@ -67,9 +73,9 @@ export function PeopleBoard({
         </Text>
       )}
 
-      {people.gap > 0 || people.around.length || you?.kind === 'notYet' ? (
+      {gap > 0 || people.around.length || you?.kind === 'notYet' ? (
         <View style={styles.rows}>
-          {people.gap > 0 ? <GapLine count={people.gap} /> : null}
+          {gap > 0 ? <GapLine count={gap} /> : null}
           {people.around.map((p) => (
             <PlaceRow key={p.rank} place={p} behind={you} />
           ))}
@@ -143,12 +149,17 @@ function GapLine({ count }: { count: number }) {
   );
 }
 
-/** The top three side by side: second, first, third, the first raised and edged in cyan. */
+const topLabel = (top: BoardPlace[]) => (top.length < 3 ? 'Top of the board' : 'Top three');
+
+/**
+ * The top three side by side: second, first, third, the first raised and edged in cyan. With one
+ * or two people on the board they share the width, and no step stands empty.
+ */
 function Podium({ top }: { top: BoardPlace[] }) {
   const order = [top[1], top[0], top[2]];
   return (
-    <View style={styles.podium} accessibilityLabel="Top three" testID="season-top">
-      {order.map((p, i) =>
+    <View style={styles.podium} accessibilityLabel={topLabel(top)} testID="season-top">
+      {order.map((p) =>
         p ? (
           <View
             key={p.rank}
@@ -179,9 +190,7 @@ function Podium({ top }: { top: BoardPlace[] }) {
               {xpText(p.xp)}
             </Text>
           </View>
-        ) : (
-          <View key={`empty-${i}`} style={styles.emptyStep} />
-        ),
+        ) : null,
       )}
     </View>
   );
@@ -217,9 +226,6 @@ const styles = StyleSheet.create({
   first: {
     paddingTop: space[5],
     borderColor: colors.cyan,
-  },
-  emptyStep: {
-    flex: 1,
   },
   center: {
     textAlign: 'center',

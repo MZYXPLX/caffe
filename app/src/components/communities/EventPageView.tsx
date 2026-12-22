@@ -45,7 +45,7 @@ export function EventPageView({
 }: {
   page: EventPage;
   busy?: boolean;
-  /** False leaves out Report, the café's page and checking in (not built yet). */
+  /** False leaves out Report, Help and checking in (not built yet). */
   whole?: boolean;
   /** False where a full event has no waitlist. */
   waitlist?: boolean;
@@ -101,18 +101,14 @@ export function EventPageView({
           />
           <View style={styles.rows}>
             <InfoRow icon={Calendar} text={whenLine(page, true)} />
-            {whole ? (
-              <PressableScale
-                accessibilityRole="link"
-                accessibilityLabel={`${cafe.name}, ${where}`}
-                onPress={act.onCafe}
-                testID="event-cafe"
-              >
-                {cafeRow}
-              </PressableScale>
-            ) : (
-              cafeRow
-            )}
+            <PressableScale
+              accessibilityRole="link"
+              accessibilityLabel={`${cafe.name}, ${where}`}
+              onPress={act.onCafe}
+              testID="event-cafe"
+            >
+              {cafeRow}
+            </PressableScale>
             {places ? <InfoRow icon={Users} text={places} divider /> : null}
           </View>
         </View>
@@ -318,17 +314,18 @@ function Action({
         <View style={styles.missed} testID="missed">
           <Text weight="semibold">We did not see you at the counter</Text>
           <Text variant="small" color="textMuted">
-            {
-              "Being there counts from the barista's scan. Nobody loses XP for not coming. If you were there, tell us."
-            }
+            {"Being there counts from the barista's scan. Nobody loses XP for not coming."}
+            {whole ? ' If you were there, tell us.' : null}
           </Text>
-          <Button
-            variant="quiet"
-            size="compact"
-            label="Get help"
-            onPress={onHelp}
-            testID="missed-help"
-          />
+          {whole ? (
+            <Button
+              variant="quiet"
+              size="compact"
+              label="Get help"
+              onPress={onHelp}
+              testID="missed-help"
+            />
+          ) : null}
         </View>
       ) : null}
       <EventButton state={look} onPress={press} testID="event-button" />

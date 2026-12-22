@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPage, EventCard } from '../../data';
+import { isRanked, walkText } from '../../lib/cafe';
 import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
@@ -45,7 +46,7 @@ export function CommunityPageView({
 }: {
   page: CommunityPage;
   busy?: boolean;
-  /** False leaves out Follow, alerts, Report, café pages, Edit page and Announce (not built yet). */
+  /** False leaves out Follow, alerts, Report, Edit page and Announce (not built yet). */
   whole?: boolean;
   /** Whether an organiser can propose and manage events here. */
   eventTools?: boolean;
@@ -59,7 +60,10 @@ export function CommunityPageView({
   const large = useLargeText();
   const pair = large ? styles.stack : styles.pair;
   const { community, me } = page;
-  const hosted = `Hosted by ${andList(page.organisers.map((o) => o.name))} · ${page.members} members`;
+  const members = `${page.members} ${page.members === 1 ? 'member' : 'members'}`;
+  const hosted = page.organisers.length
+    ? `Hosted by ${andList(page.organisers.map((o) => o.name))} · ${members}`
+    : members;
 
   return (
     <ScrollView
@@ -160,18 +164,19 @@ export function CommunityPageView({
           )}
         </View>
 
-        {whole && page.meetsAt.length ? (
+        {page.meetsAt.length ? (
           <View>
             <SectionTitle>Meets at</SectionTitle>
             <View style={styles.list}>
               {page.meetsAt.map(({ cafe, walkMinutes }, i) => {
-                const where =
-                  walkMinutes === null ? cafe.area : `${cafe.area} · ${walkMinutes} min walk`;
+                const where = [cafe.area, walkText(walkMinutes)].filter(Boolean).join(' · ');
+                // No stars before the café is ranked (Ranking: "New" under 5 reviews).
+                const rating = isRanked(cafe) ? cafe.rating : null;
                 return (
                   <PressableScale
                     key={cafe.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`${cafe.name}, ${where}${cafe.rating ? `, rated ${cafe.rating.toFixed(1)}` : ''}`}
+                    accessibilityLabel={`${cafe.name}, ${where}${rating ? `, rated ${rating.toFixed(1)}` : ''}`}
                     onPress={() => act.onCafe(cafe.id)}
                     style={[styles.row, i > 0 ? styles.divider : null]}
                     testID={`meets-${cafe.id}`}
@@ -187,9 +192,9 @@ export function CommunityPageView({
                         {where}
                       </Text>
                     </View>
-                    {cafe.rating ? (
+                    {rating ? (
                       <Text weight="semibold" color="white" tabular>
-                        {cafe.rating.toFixed(1)}
+                        {rating.toFixed(1)}
                       </Text>
                     ) : null}
                   </PressableScale>

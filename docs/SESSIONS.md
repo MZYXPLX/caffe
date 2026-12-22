@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (D1: the first version opens its tabs)
+
+- Done (D110): the first version's tabs are Home, Explore, Communities and Leaderboard, with every screen they reach, Manage café for an owner and the organiser's area for its organisers. The ticket for the wallet is in each tab's top bar, and Back from the wallet goes to the tab it was opened from. Still closed: hangouts, chat, the person page, notifications, invite links, reports of a community and Help.
+- New: "Launch day" on the preview page starts the simulated world with 4 cafés, none ranked, 5 people with XP, one challenge and one community (`app/src/data/sim/seed/launch.ts`). `launch-day.test.tsx` opens every customer screen in 7 nearly empty worlds, at 390 wide and at 360 wide with 200% text.
+- Changed for few cafés and people, in the screens so both sources have it: no "Top cafés" or "Best ranked" with nothing ranked, New cafés under a line, no "1 of 1", no hint toward cafés that are not there, no empty podium steps, how many others are under the top three, a line when a challenge needs more cafés than there are, and words for no challenges and no communities.
+- Left: the flow 08 tap-through has not been run. Announce, Edit page and the community board on real data come with pull request 172, which needs no change here. The long people list of D99 is not built.
+- Stopped at: branch `d1-first-version-tabs`, pull request open, not merged.
+
 ## 22 Dec 2026, helper (C7: Manage café on real data, app half)
 
 - Done: `app/src/data/live/owner.ts`: on real data an owner opens Manage café from Profile (one row for each live café they own, 7.4), and sees the week or the first week, reviews, punch card and staff names; icon and colour saves with its 30 days. Home asks nothing more; Profile asks one thing more.

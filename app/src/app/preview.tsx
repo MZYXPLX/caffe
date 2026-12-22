@@ -35,6 +35,7 @@ import {
   setTimeOfDay,
   skipAhead,
   skipToNextMonth,
+  startLaunchDay,
   turnOffCounterAsCommotion,
   watchWorld,
   worldAllowed,
@@ -312,7 +313,7 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
   );
 }
 
-/** The first version real cafés use, seen in this build: Home alone, with the wallet as a ticket. */
+/** The first version real cafés use, seen in this build: four tabs, with the wallet as a ticket. */
 function FirstVersionControls() {
   const on = useFirstVersion();
   return (
@@ -322,8 +323,9 @@ function FirstVersionControls() {
         <FilterChip label="First version" selected={on} onPress={() => setFirstVersion(true)} />
       </Row>
       <Body small color="textMuted">
-        The first version is what a production build shows: Home, cards and the check-in code only.
-        It works on real data and on the simulated world.
+        The first version is what a production build shows: Home, Explore, Communities and
+        Leaderboard, with Manage café and the organiser&apos;s tools for those who have them. It
+        works on real data and on the simulated world.
       </Body>
     </Part>
   );
@@ -362,6 +364,31 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
   return (
     <View style={{ gap: space[5] }}>
       <Heading level="section">The world</Heading>
+
+      <Part title="How full">
+        <Row>
+          <FilterChip
+            label="Every café"
+            selected={!world.catalogue.only}
+            onPress={() => {
+              setLine(null);
+              void resetWorld();
+            }}
+          />
+          <FilterChip
+            label="Launch day"
+            selected={Boolean(world.catalogue.only)}
+            onPress={() => {
+              setLine(null);
+              void startLaunchDay();
+            }}
+          />
+        </Row>
+        <Body small color="textMuted">
+          Launch day starts the world again with 4 cafés, none ranked, 5 people with XP, one
+          challenge and one community. Hina owns Grove Coffee and Hira runs Margin Notes.
+        </Body>
+      </Part>
 
       <Part title="Services">
         <Row>

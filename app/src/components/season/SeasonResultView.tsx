@@ -33,6 +33,8 @@ export function compareLine(r: SeasonResult): string {
     : `${places(moved)} up on ${r.before.month}.`;
 }
 
+const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
 /** "2,480 XP", on the UI thread while it counts. */
 function xpWorklet(value: number): string {
   'worklet';
@@ -57,7 +59,7 @@ export function SeasonResultView({ result: r }: { result: SeasonResult }) {
       <View
         style={styles.card}
         accessible
-        accessibilityLabel={`You finished number ${r.rank} with ${xpText(r.xp)}. ${line} ${r.cafes} cafés, ${r.challenges} challenges, ${r.events} events.`}
+        accessibilityLabel={`You finished number ${r.rank} with ${xpText(r.xp)}. ${line} ${counted(r.cafes, 'café')}, ${counted(r.challenges, 'challenge')}, ${counted(r.events, 'event')}.`}
         testID="result-card"
       >
         <View style={[styles.placeRow, large ? styles.placeStacked : null]}>
@@ -88,7 +90,7 @@ export function SeasonResultView({ result: r }: { result: SeasonResult }) {
       </View>
 
       <View style={styles.top}>
-        <Heading level="section">Top three</Heading>
+        <Heading level="section">{r.top.length < 3 ? 'Top of the season' : 'Top three'}</Heading>
         <View style={styles.topList}>
           {r.top.map((p, i) => (
             <View
