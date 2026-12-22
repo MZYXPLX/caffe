@@ -92,6 +92,7 @@ export function eventSummary(
   firstVisit: boolean,
 ): EventSummary {
   const who = shortName(customerName);
+  const Who = `${who[0]!.toUpperCase()}${who.slice(1)}`;
   const punches = eventPunches(event, drinks);
   const drinkXp = xpPreview(drinks, xpDrinksLeft, firstVisit).total;
   const xp = drinkXp + (event.checksIn ? (event.xp ?? 0) : 0);
@@ -101,7 +102,9 @@ export function eventSummary(
   return {
     lead: event.checksIn
       ? `Checks ${who} in to ${event.community.name}.`
-      : `A normal visit. ${who[0]!.toUpperCase()}${who.slice(1)} is not checked in to the event.`,
+      : event.kind === 'already'
+        ? `A normal visit. ${Who} is checked in to the event already.`
+        : `A normal visit. ${Who} is not checked in to the event.`,
     punches:
       punches === 0
         ? 'No punches'

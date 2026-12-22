@@ -79,8 +79,9 @@ appId: com.caffeapp.staging
       NAME: 'Hira.*'
 - assertVisible: '.*9 of 14 going checked in · 3 walk-ins'
 - assertVisible: 'Checked in · Juniper card 0 of [0-9]+'
-- assertVisible: {id: event-add, text: 'Add 1 punch'}
-# The bottom of the screen: Cancel stands where the check-in without a drink was.
+# The bottom of the screen: a normal visit, with Cancel where the check-in without a drink was.
 - scrollUntilVisible:
     element: {id: scan-cancel}
+- assertVisible: {id: event-add, text: 'Add 1 punch'}
 - assertNotVisible: {id: event-check-in-only}
+- assertVisible: 'A normal visit\. Hira is checked in to the event already\.'
