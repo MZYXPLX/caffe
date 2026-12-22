@@ -186,7 +186,7 @@ Authentication templates cannot have custom body text; Meta fills it in. The fun
 ### Devices (M2b)
 
 - `register_device(platform)`: for the signed-in caller only. Creates a `devices` row and a 20-byte random check-in secret in `private.device_secrets`, and returns `(device_id, totp_secret)` with the secret in base32. This is the only time the secret leaves the database. The app keeps it in `expo-secure-store`.
-- `revoke_device(device_id)`: own devices only. Sets `revoked_at` and deletes the secret. Called at sign-out. Several devices per user are allowed.
+- `revoke_device(device_id)`: own devices only. Sets `revoked_at`, deletes the secret and removes the push token. Called at sign-out. Several devices per user are allowed.
 
 ## Counter phone (M2c, D44)
 
@@ -234,7 +234,7 @@ caffe1:<device_id>:<code>
 | `private.add_customer_requests` | The counter phone's request id for each add by phone, per café, so a retry returns the first result. | nobody |
 | `private.card_invites` | One row per number per brand per Asia/Karachi day: `sending`, `sent` (with the channel) or `failed`. | nobody |
 
-Ledger rows cannot be changed or deleted, even by the service role; corrections are new rows. Deleting an account removes its rows with it.
+Ledger rows cannot be changed or deleted, even by the service role; corrections are new rows. Deleting the auth user by hand removes its rows with it; `delete_my_account` moves the punches to an empty account instead (see Notifications and the account).
 
 ### Counter functions
 
@@ -690,3 +690,19 @@ Migration `20261223110000_owner_area.sql`, for "Manage café" (14.1, 14.2, 14.8,
 - **Numbers:** the last 7 full days in Lahore against the 7 before, without undone visits. A new card counts at the café that gave its first punch.
 - **Look:** the team changes it directly on `cafes` at any time, which also ends the owner's wait.
 - **Perk:** stored in `private.event_perks`, given at the scan (see Attendance at the scan). It belongs to the café that set it: an event that moves starts again with none. The week's punches include the perk's.
+
+## Notifications and the account (C8)
+
+Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account.sql`, tests 33 and 34.
+
+- **`notifications`** has one row for each thing told to one person, written by triggers in the same transaction as the thing itself. `source_key` names the happening, so nothing is told twice. A person reads their own of the last 30 days. What happened more than a day ago is not told, so loading sample data tells nobody anything old.
+- **Not written yet:** a reward that ends in 7 days, a season that ends in 2 days, an event that starts in 3 hours. Each needs a scheduled job.
+- **Daily job:** `delete_old_notifications()`, service role only, deletes what is older than 30 days. Nothing calls it yet.
+- **Pushes:** none are sent. `set_push_token(device_id, token)` stores a phone's token, and null removes it. A sender must follow the person's switches (`private.person_settings`) and `devices.revoked_at`.
+
+| Who | Functions |
+|---|---|
+| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `account_losses`, `my_data`, `delete_my_account` |
+| Service role | `delete_old_notifications` |
+
+**Deleting an account.** `delete_my_account()` works only on a session opened with a code in the last 5 minutes (the `amr` claim of the token), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".

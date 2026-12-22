@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (C8: notifications, settings and deleting an account, server half)
+
+- Done: migrations `20261223190000_notifications.sql` and `20261223200000_delete_account.sql`, tests 33 and 34. The server writes notifications as things happen, keeps the switches and the home neighbourhood, says when 18.3 is due, exports a person's data, and deletes an account after a fresh code. The app reads all of it on real data (`app/src/data/live/account.ts`); Home and Explore ask nothing more.
+- Deleting: everything of the person goes. Visits, punches, rewards and attendance stay as figures on an empty account with no name or number, because a café's week and the community board count them. A staff row of theirs stays as "Former staff".
+- Not told yet, since they need a scheduled job: a reward that ends in 7 days, a season that ends in 2 days, an event that starts in 3 hours. The daily job should also call `delete_old_notifications()`.
+- Left: sending pushes (the app stores no token yet), a photo (nowhere to upload it), the unread count on Home (no board draws one). Not tried against a real server or on a phone.
+- Stopped at: branch `c8-profile-server`, stacked on pull requests 174 and 172, not merged. Its two migrations go on the database before an app that reads it.
+
 ## 23 Dec 2026, helper (C8: profile, account and notifications, app half)
 
 - Done, on the simulated world: Profile with photo, home neighbourhood, notification switches, Help and Your data (7.3, 7.4); Delete account in three steps with the code (7.5 to 7.7); Notifications with their kinds, unread dots and what each opens, kept for 30 days (7.8); Help (7.10); the check before signing out (7.11); Ask for notifications after the first punch or Going, once more after a full card (18.3). All are on `/preview`.

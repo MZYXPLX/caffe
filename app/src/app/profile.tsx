@@ -223,7 +223,7 @@ function PhotoAndName({
           <Heading level="cafeName" accessibilityRole="header">
             {name ?? 'Your name'}
           </Heading>
-          {settings ? (
+          {settings?.canChangePhoto ? (
             <Pressable
               accessibilityRole="button"
               onPress={() => void change()}

@@ -31,7 +31,8 @@ export function getDeviceSecret(): Promise<string | null> {
   return getSecureItem(SECRET_KEY);
 }
 
-async function clearStoredDevice(): Promise<void> {
+/** Forgets this phone's id and secret, without telling the server. */
+export async function clearStoredDevice(): Promise<void> {
   await removeSecureItem(SECRET_KEY);
   await removeSecureItem(DEVICE_KEY);
 }

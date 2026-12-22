@@ -34,7 +34,7 @@ export const useNotices = (): Retryable<Notice[] | null> =>
  * `on` is false, which reads nothing.
  */
 export const useAccountSettings = (on = true): Retryable<AccountSettings | null> =>
-  useRetryable(on ? readSettings : noSettings, ['account']);
+  useRetryable(on ? readSettings : noSettings, ['account', 'inbox']);
 
 /** What deleting the account takes; null where it cannot be deleted from the app yet. */
 export const useAccountLosses = (): Retryable<AccountLosses | null> =>

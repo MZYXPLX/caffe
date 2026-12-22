@@ -67,7 +67,14 @@ export const simAccount: AccountSource = {
       const account = world.auth.accounts.find((a) => a.id === me);
       const { photo, switches, permission } = personOf(world.person, me);
       return account
-        ? { photo, area: account.area, areas: AREAS, switches, phoneAllows: permission === 'on' }
+        ? {
+            photo,
+            canChangePhoto: true,
+            area: account.area,
+            areas: AREAS,
+            switches,
+            phoneAllows: permission === 'on',
+          }
         : null;
     }, null),
   setPhoto: (photo) => change(() => ({ photo })),

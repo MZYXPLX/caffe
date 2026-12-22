@@ -1,0 +1,285 @@
+// Profile's settings, notifications, exporting and deleting the account from the server (C8,
+// 20261223190000_notifications.sql and 20261223200000_delete_account.sql). The server writes the
+// notifications, decides when 18.3 is due and what deleting takes. Whether the phone shows
+// notifications is the phone's own answer. No push is sent yet, so no push token is stored, and a
+// photo has nowhere to go.
+import { Linking, Platform } from 'react-native';
+
+import { clearStoredDevice } from '../../lib/device';
+import { dayMonth } from '../../lib/dates';
+import type { TypedSupabaseClient } from '../../lib/supabase';
+import {
+  emptyAccount,
+  type AccountLosses,
+  type AccountSource,
+  type NoticeSwitches,
+} from '../types/account';
+import type { Notice, NoticeKind, NoticeTarget } from '../types/notifications';
+
+type Tools = {
+  client: () => TypedSupabaseClient | null;
+  signedInUser: (db: TypedSupabaseClient) => Promise<string | null>;
+  /** The list or the settings changed: only the screens that show them read again. */
+  inboxChanged: () => void;
+};
+
+type SettingsJson = { area: string | null; areas: string[]; switches: NoticeSwitches };
+type LossesJson = Omit<AccountLosses, 'blockedBy'> & { blocked_by: AccountLosses['blockedBy'] };
+type DataJson = {
+  name: string | null;
+  phone: string | null;
+  joined_at: string;
+  show_name: boolean;
+  hidden_from_boards: boolean;
+  home_area: string | null;
+  cards: { brand: string; punches: number; since: string }[];
+  visits: { at: string; cafe: string; drinks: number; undone: boolean }[];
+  rewards: {
+    at: string;
+    cafe: string;
+    reward: string;
+    expires_at: string;
+    used_at: string | null;
+  }[];
+  seasons: { season: string; city: string; xp: number; rank: number | null }[];
+  challenges: { title: string; done: number; goal: number }[];
+  reviews: { at: string; cafe: string; stars: number; tags: string[]; text: string }[];
+  communities: { name: string; since: string }[];
+  events: { title: string; starts_at: string; answer: string; attended: boolean }[];
+  notifications: { at: string; title: string; body: string }[];
+};
+
+/** More than anyone gets in the 30 days the server keeps. */
+const NOTICE_LIMIT = 300;
+/** Shown in the neighbourhood's box until they pick one. */
+export const NO_AREA = 'Not chosen yet';
+/** How long a code that was right is good for another try. The server takes 5 minutes. */
+const CODE_KEPT_MS = 4 * 60_000;
+
+/** The phone's side of notifications. A build from before the package was added has none. */
+async function phoneNotices() {
+  try {
+    return await import('expo-notifications');
+  } catch {
+    return null;
+  }
+}
+
+async function phoneAllows(): Promise<boolean> {
+  try {
+    return (await (await phoneNotices())?.getPermissionsAsync())?.granted ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/** The person's data as text, a heading for each part they have something in. */
+export function exportTextOf(data: DataJson): string {
+  const day = (at: string) => `${dayMonth(new Date(at))} ${new Date(at).getFullYear()}`;
+  const yes = (on: boolean) => (on ? 'yes' : 'no');
+  const part = (title: string, lines: string[]) => (lines.length ? ['', title, ...lines] : []);
+  return [
+    'Your Commotion data',
+    `Name: ${data.name ?? 'none'}`,
+    `Mobile number: ${data.phone ?? 'none'}`,
+    `Home neighbourhood: ${data.home_area ?? 'none'}`,
+    `On Commotion since: ${day(data.joined_at)}`,
+    `Name shown in communities: ${yes(data.show_name)}`,
+    `Hidden from the leaderboard: ${yes(data.hidden_from_boards)}`,
+    ...part(
+      'Punch cards',
+      data.cards.map((c) => `${c.brand}: ${c.punches}, since ${day(c.since)}`),
+    ),
+    ...part(
+      'Rewards',
+      data.rewards.map((r) =>
+        [
+          `${day(r.at)}, ${r.cafe}, ${r.reward}`,
+          r.used_at ? `used ${day(r.used_at)}` : `ends ${day(r.expires_at)}`,
+        ].join(', '),
+      ),
+    ),
+    ...part(
+      'Visits',
+      data.visits.map(
+        (v) => `${day(v.at)}, ${v.cafe}, drinks: ${v.drinks}${v.undone ? ', undone' : ''}`,
+      ),
+    ),
+    ...part(
+      'XP by season',
+      data.seasons.map(
+        (s) => `${s.season}, ${s.city}: ${s.xp}${s.rank === null ? '' : `, finished #${s.rank}`}`,
+      ),
+    ),
+    ...part(
+      'Challenges',
+      data.challenges.map((c) => `${c.title}: ${c.done} of ${c.goal}`),
+    ),
+    ...part(
+      'Reviews',
+      data.reviews.map((r) =>
+        [`${day(r.at)}, ${r.cafe}, stars: ${r.stars}`, ...r.tags, r.text].filter(Boolean).join(', '),
+      ),
+    ),
+    ...part(
+      'Communities',
+      data.communities.map((c) => `${c.name}, since ${day(c.since)}`),
+    ),
+    ...part(
+      'Events',
+      data.events.map(
+        (e) => `${day(e.starts_at)}, ${e.title}: ${e.attended ? 'attended' : e.answer}`,
+      ),
+    ),
+    ...part(
+      'Notifications',
+      data.notifications.map((n) => `${day(n.at)}, ${n.title}. ${n.body}`),
+    ),
+  ].join('\n');
+}
+
+export function liveAccount({ client, signedInUser, inboxChanged }: Tools): AccountSource {
+  /** Runs `call` for the signed-in person and throws its error; `none` when nobody is. */
+  async function asMe<T>(
+    call: (db: TypedSupabaseClient) => PromiseLike<{ data: T; error: unknown }>,
+  ): Promise<T | null> {
+    const db = client();
+    if (!db || !(await signedInUser(db))) return null;
+    const { data, error } = await call(db);
+    if (error) throw error;
+    return data;
+  }
+  const write = async (call: Parameters<typeof asMe>[0]) => {
+    await asMe(call);
+    inboxChanged();
+  };
+  /** The last code that was right: a second try, after a lost answer, does not need a new one. */
+  let checked: { code: string; userId: string; at: number } | null = null;
+
+  return {
+    ...emptyAccount,
+
+    async notices() {
+      const found = await asMe((db) =>
+        db
+          .from('notifications')
+          .select('id, kind, title, body, target, created_at, read_at')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(NOTICE_LIMIT),
+      );
+      return (
+        found?.map((row): Notice => ({
+          id: String(row.id),
+          kind: row.kind as NoticeKind,
+          title: row.title,
+          body: row.body,
+          at: row.created_at,
+          read: row.read_at !== null,
+          target: row.target as NoticeTarget | null,
+        })) ?? null
+      );
+    },
+    markNoticeRead: (id) => write((db) => db.rpc('mark_notification_read', { p_id: Number(id) })),
+    markAllNoticesRead: () => write((db) => db.rpc('mark_all_notifications_read')),
+
+    async settings() {
+      const [kept, allows] = await Promise.all([
+        asMe((db) => db.rpc('my_settings')),
+        phoneAllows(),
+      ]);
+      if (!kept) return null;
+      const { area, areas, switches } = kept as unknown as SettingsJson;
+      return {
+        photo: null,
+        canChangePhoto: false,
+        area: area ?? NO_AREA,
+        areas,
+        switches,
+        phoneAllows: allows,
+      };
+    },
+    setArea: (area) => write((db) => db.rpc('set_home_area', { p_area: area })),
+    setSwitch: (which, on) =>
+      write((db) => db.rpc('set_notice_switch', { p_switch: which, p_on: on })),
+
+    async turnOnNotifications() {
+      const phone = await phoneNotices();
+      const now = await phone?.getPermissionsAsync();
+      if (!phone || (!now?.granted && !now?.canAskAgain)) {
+        // Refused before: only the phone's settings can turn them on.
+        await Linking.openSettings();
+        return;
+      }
+      if (!now.granted) {
+        // Android 13 asks only once the app has a channel.
+        if (Platform.OS === 'android') {
+          await phone.setNotificationChannelAsync('default', {
+            name: 'Commotion',
+            importance: phone.AndroidImportance.DEFAULT,
+          });
+        }
+        await phone.requestPermissionsAsync();
+      }
+      inboxChanged();
+    },
+    async askDue() {
+      if (!(await phoneNotices()) || (await phoneAllows())) return false;
+      return (await asMe((db) => db.rpc('notice_ask_due'))) ?? false;
+    },
+    async markAsked() {
+      await asMe((db) => db.rpc('mark_notice_asked'));
+    },
+
+    async losses() {
+      const found = await asMe((db) => db.rpc('account_losses'));
+      if (!found) return null;
+      const { blocked_by: blockedBy, ...losses } = found as unknown as LossesJson;
+      return { ...losses, blockedBy };
+    },
+
+    async deleteAccount(code) {
+      const db = client();
+      const user = (await db?.auth.getSession())?.data.session?.user;
+      if (!db || !user?.phone) return { ok: false, reason: 'unavailable' };
+
+      const again =
+        checked?.code === code &&
+        checked.userId === user.id &&
+        Date.now() - checked.at < CODE_KEPT_MS;
+      if (!again) {
+        // The right code opens a new session, and that is what the server asks for.
+        const { error } = await db.auth.verifyOtp({
+          phone: `+${user.phone.replace(/^\+/, '')}`,
+          token: code,
+          type: 'sms',
+        });
+        if (error) {
+          if (error.status === 429) return { ok: false, reason: 'tooMany' };
+          if (error.code === 'otp_expired' || error.status === 403 || error.status === 400) {
+            return { ok: false, reason: 'wrong' };
+          }
+          throw error;
+        }
+        checked = { code, userId: user.id, at: Date.now() };
+      }
+
+      const { error } = await db.rpc('delete_my_account');
+      if (error?.code === 'CF050') return { ok: false, reason: 'wrong' };
+      if (error?.code === 'CF051') return { ok: false, reason: 'blocked' };
+      // 42501: there is no such account any more. An earlier try worked and its answer was lost.
+      if (error && error.code !== '42501') throw error;
+
+      checked = null;
+      // The account is gone whatever happens here: this phone forgets its code and its session.
+      await clearStoredDevice().catch(() => {});
+      await db.auth.signOut({ scope: 'local' }).catch(() => {});
+      return { ok: true };
+    },
+
+    async exportData() {
+      const found = await asMe((db) => db.rpc('my_data'));
+      return found ? exportTextOf(found as unknown as DataJson) : null;
+    },
+  };
+}
