@@ -2,11 +2,18 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper: B3 part two, communities on the emulator (branch `b3-communities-live`, on top of A3)
+
+- Done: `a3-first-shell` and `main` merged in (no conflicts). New flow `e2e/flows/09-communities.yaml`: join, Going, the name question once, Cancel, leave, with the counts checked before and after, in the whole app and in the first version. Flow 08 follows the two tabs. No fault found in part one's code; no app code changed.
+- Tap-through: 8 of 8 passed on `b4e9176` in 891 s: 01 63 s, 02 31 s, 03 125 s, 04 99 s, 05 124 s, 06 130 s, 08 152 s, 09 150 s. The run before was 6 of 8 on the same commit: Maestro could not reach `adb` on the laptop at the start of 04 and 09 (connection timed out), before the app was tapped. A fresh emulator cleared it.
+- Left: waitlist, Follow, announcements, past events, approval and perks have no live source yet, so they are hidden or empty. Not tried against the real test server. Pull request 132 (A3) goes in first.
+
 ## 22 Dec 2026, helper: B3 part one, communities and events on real data (branch `b3-communities-live`, on top of A3 and B1)
 
 - Done: `app/src/data/live/communities.ts` answers the Communities tab, a community, an event, join and leave, Going and Cancel, and the one answer about showing your name. Communities is the second tab of the first version (`COMMUNITIES_TAB` in `app/src/lib/firstVersion.ts`), with a community, its settings and an event; the tab bar shows on both tabs.
 - What the server does not have is hidden through one flag, `whole` on `CommunitiesSource`: Follow, alerts, reports, organiser tools, the waitlist, event check-in and links to café pages. The same parts are hidden on invented data while the first version is on. With it off, the invented world is unchanged.
 - Left (part two): a tap-through flow, the emulator run, the pull request. The migration of B1 has to be on the test server first.
+
 ## 22 Dec 2026, helper: A3 part two, the first-version shell (branch `a3-first-shell`)
 
 - Done: `main` merged in (no conflicts). A scan at another branch of a chain now shows the success screen, under the branch that scanned, on real data and in the simulated world, with a unit test for each. New flow `e2e/flows/08-first-version.yaml`: "First version" on, Home with no tabs, four hidden links land on Home, ticket, card, code, back, then off and the five tabs return.
