@@ -7,6 +7,18 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
 - Left: the migration is not on caffe-dev, and the app does not read these functions yet. Ratings and ranks wait for C3, challenges for their own job. The choices for the PM are in the pull request.
 - Stopped at: branch `c2-explore-server`, pull request open.
+## 22 Dec 2026, helper (A1 tap-through, pull request 93)
+
+- Done: `main` merged into the branch; `05-redeem` and `03-check-in` scroll the longer Preview screen through one shared step with a longer limit (`e2e/flows/common/preview-barista.yaml`); no check changed. Two full runs after the fix, both six of six.
+- Found: the fault was the flow's time limit, not the app: the first full run failed in `03-check-in` with "Simulated barista" just come into view.
+- Left: nothing from the brief.
+- Stopped at: pull request open, not merged.
+
+## 21 Dec 2026, helper (A1 the customer's real code, wallet and card)
+
+- Done: the app's first real data source, `app/src/data/live/` (pure mapping in `map.ts`, server reads in `source.ts`): the check-in code from this phone's secret (`caffe1:<device_id>:<code>`, the TOTP moved to `app/src/lib/totp.ts` and shared with the simulated world, server vectors in a test), Wallet and a card from the person's own rows, and the punch landing by asking the server every 2 seconds. Production always reads it; dev and staging get a "Real data" choice on the preview page, remembered, which also moves sign-in to the test server and restarts the app. Everything else is `emptySource`.
+- Left: redeem (A2), Home and the tabs (A3). Known limits in the pull request: no barista names, no walk time or Route on the real card, no "places ahead" on the punch landing. Owner checks it on two phones.
+- Stopped at: pull request open, preview update published, waiting for the owner.
 ## 22 Dec 2026, helper (C1: loader brought up to date with B2)
 
 - **Done:** pull request 107 has `main` with B2 in it. The loader's migration is now `20261222190000_sample_data.sql`, after B2's. `private.sample_visit` had drifted: a visit with 0 drinks used up one of the day's two check-ins for XP and opened a card. Both now follow `private.record_visit_core`. It also takes an event and writes the attendance and its XP. New `private.sample_attendance` gives each community one past event, with the scans of those who came. Test 20 compares three event visits with the counter's own.

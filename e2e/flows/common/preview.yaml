@@ -5,3 +5,4 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: preview}
     timeout: 15000
+- runFlow: preview-top.yaml
