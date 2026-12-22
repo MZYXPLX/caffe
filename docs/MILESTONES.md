@@ -82,7 +82,7 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 
 **Part A, cafés (about 5 working days):**
 - [x] A1 The customer's real code, wallet and card (`a1-live-card`, Opus, 1 day). The app's first real data source: the code from the device secret, the wallet and one card read from the server, the punch landing after a scan. Briefed 21 Dec 2026. Merged 22 Dec 2026 ([PR #93](https://github.com/MZYXPLX/caffe/pull/93)).
-- [ ] A2 Redeem by scanning (`a2-redeem-scan`, Sonnet, 0.5 day). The redeem screen shows the customer's code, with no typed digits (D101); the reward goes when the barista redeems it.
+- [x] A2 Redeem by scanning (`a2-redeem-scan`, Sonnet, 0.5 day). The redeem screen shows the customer's code, with no typed digits (D101); the reward goes when the barista redeems it. Merged 22 Dec 2026 ([PR #113](https://github.com/MZYXPLX/caffe/pull/113)).
 - [ ] A3 The first-version shell (`a3-first-shell`, Opus, 1 day). Home on real data, the Home tab only, the wallet as the ticket icon in the top bar, and nothing unfinished within reach.
 - [ ] A4 Joining at the counter with a real number (`a4-real-join`, Sonnet, 0.5 day). Sign-in codes and the invite message send for real; the invite link opens the app on the card. Needs the approved templates, the token and the domain.
 - [ ] A5 Production set-up (`a5-production`, Opus, 1 day). The production database, the production app id (D42) and a new build for the Play closed test. Needs the app id, the Play app and the owner's word for a build.
