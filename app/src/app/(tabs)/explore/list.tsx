@@ -5,7 +5,7 @@
 // Check in and Route are. Rank is never paid for: it comes from verified visitors' reviews.
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Bell, Coffee, Search } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -21,7 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { rowEntering } from '../../../components/explore/listMotion';
 import { MiniMap } from '../../../components/explore/MiniMap';
-import { ListHeading, NoneShown, RankedRow } from '../../../components/explore/RankedRows';
+import { ListHeading, NewLine, NoneShown, RankedRow } from '../../../components/explore/RankedRows';
 import {
   SEARCH_LABEL,
   SearchField,
@@ -32,6 +32,8 @@ import { useExploreState } from '../../../components/explore/selection';
 import { ViewSwitch } from '../../../components/explore/ViewSwitch';
 import { Body, FilterChip, Icon, Text } from '../../../components/ui';
 import { useCafeSearch, useRankedCafes, type ListScope, type MapCafe } from '../../../data';
+import { WalletTicket } from '../../../components/WalletTicket';
+import { useFirstVersion } from '../../../lib/firstVersion';
 import { haptics } from '../../../lib/haptics';
 import { NO_FILTERS, type Filters } from '../../../lib/map/cafes';
 import { previewOpenNow } from '../../../lib/preview';
@@ -83,6 +85,7 @@ export default function CafeListScreen() {
 
 function CafeList({ params }: { params: Params }) {
   const router = useRouter();
+  const firstVersion = useFirstVersion();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const gutter = screenGutter(window.width);
@@ -109,6 +112,8 @@ function CafeList({ params }: { params: Params }) {
   const list = loaded.status === 'ready' ? loaded.data : null;
   const shown = useMemo(() => (list ? shownInList(list, filters) : []), [list, filters]);
   const scale = list ? scaleOf(list) : 'area';
+  // 8.7, odd case: with some cafés ranked, the new ones go on under a line.
+  const firstNew = shown.findIndex((cafe) => placeIn(cafe, scale) === null);
 
   const changeFilters = useCallback(
     (next: Filters) => {
@@ -259,15 +264,17 @@ function CafeList({ params }: { params: Params }) {
       // A new list arrives as it is; only a filter moves rows.
       <LayoutAnimationConfig skipEntering key={`${list.area ?? ''} ${list.city}`}>
         <View testID="ranked-list" accessibilityRole="list" style={styles.rows}>
-          {shown.map((cafe) => (
-            <RankedRow
-              key={cafe.id}
-              cafe={cafe}
-              now={list.clock}
-              scale={scale}
-              reduceMotion={reduceMotion}
-              onOpen={openCafe}
-            />
+          {shown.map((cafe, i) => (
+            <Fragment key={cafe.id}>
+              {i > 0 && i === firstNew ? <NewLine /> : null}
+              <RankedRow
+                cafe={cafe}
+                now={list.clock}
+                scale={scale}
+                reduceMotion={reduceMotion}
+                onOpen={openCafe}
+              />
+            </Fragment>
           ))}
         </View>
       </LayoutAnimationConfig>
@@ -278,7 +285,10 @@ function CafeList({ params }: { params: Params }) {
   const fixedTop =
     window.fontScale <= FIXED_TOP_MAX_FONT_SCALE && window.height >= FIXED_TOP_MIN_HEIGHT;
   const bar = (
-    <TopBar gutter={gutter} onNotifications={() => router.navigate('/notifications' as Href)} />
+    <TopBar
+      gutter={gutter}
+      onNotifications={firstVersion ? undefined : () => router.navigate('/notifications' as Href)}
+    />
   );
 
   return (
@@ -346,8 +356,8 @@ function SearchBody({
   );
 }
 
-/** The bar at the top, as on the map: "Explore cafés" and notifications. */
-function TopBar({ gutter, onNotifications }: { gutter: number; onNotifications: () => void }) {
+/** The bar at the top, as on the map: "Explore cafés", the first version's ticket, notifications. */
+function TopBar({ gutter, onNotifications }: { gutter: number; onNotifications?: () => void }) {
   return (
     <View style={[styles.bar, { paddingLeft: gutter }]}>
       <View style={styles.title}>
@@ -356,14 +366,17 @@ function TopBar({ gutter, onNotifications }: { gutter: number; onNotifications: 
           Explore cafés
         </Text>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Notifications"
-        onPress={onNotifications}
-        style={({ pressed }) => [styles.icon, pressed ? styles.iconPressed : null]}
-      >
-        <Icon icon={Bell} />
-      </Pressable>
+      <WalletTicket />
+      {onNotifications ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          onPress={onNotifications}
+          style={({ pressed }) => [styles.icon, pressed ? styles.iconPressed : null]}
+        >
+          <Icon icon={Bell} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

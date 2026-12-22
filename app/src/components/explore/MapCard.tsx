@@ -52,7 +52,8 @@ export type CardContent =
   | { kind: 'noCards' }
   | { kind: 'event'; cafe: MapCafe; event: MapEvent; today: Date }
   | { kind: 'events'; cafe: MapCafe; events: MapEvent[]; today: Date }
-  | { kind: 'noEvents' };
+  /** `follow`: whether a community can be followed, to hear of its events. */
+  | { kind: 'noEvents'; follow: boolean };
 
 export type MapCardProps = {
   content: CardContent;
@@ -145,7 +146,11 @@ function Body({
         <Notice
           icon={CalendarDays}
           title="No events this week"
-          body="Nothing is planned at a café near you. Follow a community and you hear when it plans one."
+          body={`Nothing is planned at a café near you. ${
+            content.follow
+              ? 'Follow a community and you hear when it plans one.'
+              : 'New events show here once a café has said yes.'
+          }`}
           action="See communities"
           onPress={onCommunities}
         />

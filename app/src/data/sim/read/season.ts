@@ -1,13 +1,7 @@
 // Leaderboard and challenges (page 11): the season boards, challenges, past seasons and results
 // as the screens read them. Pure: each takes the view of the world.
 import { clock, dayMonth, daysBetween, longDay, monthName } from '../../../lib/dates';
-import {
-  CITY,
-  CITY_CAFES,
-  challengeTemplate,
-  ON_MAP,
-  type ChallengeTemplate,
-} from '../../invented';
+import { CITY, CITY_CAFES, ON_MAP, type ChallengeTemplate } from '../../invented';
 import type {
   BoardPlace,
   ChallengeDetail,
@@ -18,7 +12,7 @@ import type {
   SeasonPeople,
   SeasonResult,
 } from '../../types';
-import { stepsOf } from '../rules/challenges';
+import { runningChallenges, stepsOf } from '../rules/challenges';
 import { cafesNeeded, challengeOf, challengesFor, lastMinute } from './challenges';
 import {
   boardAt,
@@ -151,7 +145,7 @@ function stepsFor(
 export function challengeDetailOf(view: View, id: string): ChallengeDetail | null {
   const { world, now } = view;
   const userId = userOf(world);
-  const template = challengeTemplate(id);
+  const template = runningChallenges(world.loyalty).find((c) => c.id === id);
   if (!userId || !template) return null;
   const season = seasonKey(CITY, now);
   const challenge = challengeOf(world.loyalty, userId, season, template);
@@ -162,7 +156,7 @@ export function challengeDetailOf(view: View, id: string): ChallengeDetail | nul
   const cafes: CountingCafe[] = needed.map((cafe) => ({
     cafe,
     walkMinutes: cafe.walkMinutes,
-    onMap: ON_MAP.has(cafe.id),
+    onMap: world.catalogue.only !== undefined || ON_MAP.has(cafe.id),
   }));
   return {
     challenge,

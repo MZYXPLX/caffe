@@ -1,9 +1,15 @@
 // Challenges as screens read them (page 11), apart from the rest of the season so that the map's
 // view can read them without reading the season's screens.
-import { CHALLENGES, CITY, challengeTemplate, type ChallengeTemplate } from '../../invented';
+import { CITY, challengeTemplate, type ChallengeTemplate } from '../../invented';
 import { neededCafes, neededFor, type City, type OpenChallenge } from '../../../lib/challengeCafes';
 import type { Challenge, MapCafe, SeasonChallenge } from '../../types';
-import { countedVisits, countingCafeIds, paidRow, stepsOf } from '../rules/challenges';
+import {
+  countedVisits,
+  countingCafeIds,
+  paidRow,
+  runningChallenges,
+  stepsOf,
+} from '../rules/challenges';
 import { seasonEnd } from '../rules/season';
 import { dayKey, seasonKey } from '../time';
 import type { LoyaltyPart, World } from '../types';
@@ -44,7 +50,9 @@ function challengeOrder(a: SeasonChallenge, b: SeasonChallenge): number {
 /** A person's challenges this season, in 11.3's order. */
 export function challengesFor(world: World, userId: string, now: number): SeasonChallenge[] {
   const season = seasonKey(CITY, now);
-  return CHALLENGES.map((t) => challengeOf(world.loyalty, userId, season, t)).sort(challengeOrder);
+  return runningChallenges(world.loyalty)
+    .map((t) => challengeOf(world.loyalty, userId, season, t))
+    .sort(challengeOrder);
 }
 
 /**
@@ -75,7 +83,7 @@ export function homeChallengeOf(world: World, userId: string, now: number): Chal
 
 /** Home's "All 3": every challenge of the season, once one is under way; 0 before. */
 export function challengesUnderWay(world: World, userId: string, now: number): number {
-  return underWay(world, userId, now).length ? CHALLENGES.length : 0;
+  return underWay(world, userId, now).length ? runningChallenges(world.loyalty).length : 0;
 }
 
 /**

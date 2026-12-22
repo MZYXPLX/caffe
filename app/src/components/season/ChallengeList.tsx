@@ -10,6 +10,7 @@ import { useLargeText } from '../ui/textScale';
 import { PageTitle, ProgressBar, XpChip } from './parts';
 
 export const DIAMOND_NOTE = 'Cafés that count toward a challenge have a small diamond on the map.';
+export const NO_CHALLENGES = 'There are no challenges this season yet.';
 
 /** "December season · 1 of 3 complete · 80 XP earned". */
 export function challengesLine(list: SeasonChallenges): string {
@@ -39,6 +40,16 @@ export function ChallengeList({
   list: SeasonChallenges;
   onOpen: (id: string) => void;
 }) {
+  if (list.challenges.length === 0) {
+    return (
+      <>
+        <PageTitle title="Challenges" line={`${list.month} season`} />
+        <Text variant="small" color="textMuted" testID="challenges-empty">
+          {NO_CHALLENGES}
+        </Text>
+      </>
+    );
+  }
   return (
     <>
       <PageTitle title="Challenges" line={challengesLine(list)} />

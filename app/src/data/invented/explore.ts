@@ -140,24 +140,36 @@ export type Moment = {
   challenges: ReadonlyMap<string, string>;
   /** Cafés shown as new (board 4d). */
   newCafes: readonly string[];
+  /** The only cafés there are, with their reviews so far; absent for every one. */
+  only?: readonly { id: string; reviews: number; rating: number | null }[];
 };
+
+/** The cafés there are at a moment. On launch day only a few, all of them on the map. */
+const cafesAt = ({ only }: Pick<Moment, 'only'>): readonly MapCafe[] =>
+  only
+    ? only.flatMap(({ id, reviews, rating }) => {
+        const cafe = CITY_CAFES.find((c) => c.id === id);
+        return cafe ? [{ ...cafe, reviews, rating }] : [];
+      })
+    : CITY_CAFES;
 
 /** Every invented café in the city at a moment, ranked, and where the customer is. */
 export type InventedCity = Omit<Explore, 'events'>;
 
 export function cityAt(moment: Moment): InventedCity {
-  const { position } = moment;
+  const { position, only } = moment;
+  const all = cafesAt(moment);
   const cafes = withRanks(
-    CITY_CAFES.map((cafe) => {
+    all.map((cafe) => {
       const title = moment.challenges.get(cafe.id);
       return {
         ...cafe,
-        ...(moment.newCafes.includes(cafe.id) ? NEW_CAFE : null),
+        ...(!only && moment.newCafes.includes(cafe.id) ? NEW_CAFE : null),
         punches: moment.punches.get(cafe.id) ?? null,
         challenge: title !== undefined,
         ...(title !== undefined ? { challengeTitle: title } : null),
         walkMinutes: position ? walkMinutesTo(position, cafe) : null,
-        activity: activityOf(cafe, CITY_CAFES, moment),
+        activity: activityOf(cafe, all, moment),
       };
     }),
   );
@@ -166,7 +178,8 @@ export function cityAt(moment: Moment): InventedCity {
 
 export function exploreAt(moment: Moment, events: MapEvent[]): Explore {
   const city = cityAt(moment);
-  return { ...city, cafes: city.cafes.filter((cafe) => ON_MAP.has(cafe.id)), events };
+  const cafes = moment.only ? city.cafes : city.cafes.filter((cafe) => ON_MAP.has(cafe.id));
+  return { ...city, cafes, events };
 }
 
 const METRES_PER_DEGREE_LAT = 111_320;

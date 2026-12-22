@@ -7,9 +7,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import type { MapCafe, RankedCafes } from '../../data';
-import { hoursStatus } from '../../lib/cafe';
+import { hoursStatus, RANKED_FROM_REVIEWS } from '../../lib/cafe';
 import { hutTone } from '../../lib/map/cafes';
 import {
+  anyRanked,
   cardLine,
   listMeta,
   listTitle,
@@ -29,7 +30,7 @@ export function ListHeading({
   list,
   onChange,
 }: {
-  list: Pick<RankedCafes, 'area' | 'city'>;
+  list: Pick<RankedCafes, 'area' | 'city' | 'cafes'>;
   onChange: () => void;
 }) {
   const where = list.area ?? `all of ${list.city}`;
@@ -39,7 +40,11 @@ export function ListHeading({
         <Heading level="section" accessibilityRole="header">
           {listTitle(list)}
         </Heading>
-        <Label color="textMuted">Ranked from verified visitors&apos; reviews</Label>
+        <Label color="textMuted">
+          {anyRanked(list)
+            ? "Ranked from verified visitors' reviews"
+            : `Cafés are ranked from ${RANKED_FROM_REVIEWS} reviews.`}
+        </Label>
       </View>
       <Pressable
         accessibilityRole="button"
@@ -121,6 +126,22 @@ export const RankedRow = memo(function RankedRow({
   );
 });
 
+/** Between the ranked cafés and the new ones. */
+export function NewLine() {
+  return (
+    <View
+      style={styles.newLine}
+      accessible
+      accessibilityLabel="New, not ranked yet"
+      testID="list-new"
+    >
+      <View style={styles.newRule} />
+      <Label color="textMuted">New, not ranked yet</Label>
+      <View style={styles.newRule} />
+    </View>
+  );
+}
+
 /** When the filters leave nothing in this list. */
 export function NoneShown({ onShowAll }: { onShowAll: () => void }) {
   return (
@@ -139,6 +160,17 @@ export function NoneShown({ onShowAll }: { onShowAll: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  newLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    paddingVertical: space[1],
+  },
+  newRule: {
+    flex: 1,
+    height: borderWidth.hairline,
+    backgroundColor: colors.line,
+  },
   heading: {
     flexDirection: 'row',
     alignItems: 'flex-end',

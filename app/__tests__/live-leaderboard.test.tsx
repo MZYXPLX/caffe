@@ -414,19 +414,13 @@ describe('Past seasons and the result (11.5, 11.6)', () => {
     expect(screen.getByText('There is no result for this season.')).toBeOnTheScreen();
   });
 
-  it('opens by itself and is marked seen; not when there is none, nor in the first version', async () => {
+  it('opens by itself and is marked seen, in the first version too; not when there is none', async () => {
     await show(<SeasonResultOpener />);
     expect(mockRouter.push).not.toHaveBeenCalled();
     await screen.unmount();
 
     toOpen = '2026-11';
     mockFirstVersion = true;
-    calls = [];
-    await show(<SeasonResultOpener />);
-    expect(calls).toEqual([]);
-    await screen.unmount();
-
-    mockFirstVersion = false;
     await show(<SeasonResultOpener />);
     expect(mockRouter.push).toHaveBeenCalledTimes(1);
     expect(mockRouter.push).toHaveBeenCalledWith('/leaderboard/result/2026-11');

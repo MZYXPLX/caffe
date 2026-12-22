@@ -417,7 +417,7 @@ describe('code screen', () => {
 
 // ---------------------------------------------------------------------------
 describe('profile', () => {
-  it('keeps the name and Sign out in the first version, without the two switches', async () => {
+  it('has the name, the two switches and Sign out in the first version', async () => {
     mockFirstVersion = true;
     try {
       const fake = fakeSupabase({ session: fakeSession() });
@@ -428,8 +428,8 @@ describe('profile', () => {
       );
       expect(await screen.findByTestId('sign-out')).toBeOnTheScreen();
       expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
-      expect(screen.queryByTestId('toggle-show-name')).toBeNull();
-      expect(screen.queryByText(/communities|leaderboard/)).toBeNull();
+      expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
+      expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
     } finally {
       mockFirstVersion = false;
     }

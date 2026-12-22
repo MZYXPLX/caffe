@@ -334,8 +334,9 @@ export const ScrollMap = memo(
             }
             const push = last.value === 0 ? dy : d.from <= 0 ? Math.min(0, dy) : Math.max(0, dy);
             pos.set(dragTo(d.start, push, last.value, reduced.value));
-            // Swiping up at the nearest café: the map also says which way to go.
-            if (hintOn.value === 0 && isWrongWay(d.start, dy)) {
+            // Swiping up at the nearest café: the map also says which way to go, if there is
+            // a café that way.
+            if (hintOn.value === 0 && last.value > 0 && isWrongWay(d.start, dy)) {
               hintOn.set(1);
               scheduleOnRN(setHint, true);
             }

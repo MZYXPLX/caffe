@@ -1,6 +1,6 @@
 // Profile and settings (7.3), and the café owner's variant (7.4). A switch changes at once; the
-// name has its own Save. The first version (D100) keeps the name, the number, the counter phone and
-// Sign out. The row to your own page (7.22) comes with the person pages.
+// name has its own Save. The first version (D110) keeps the name, the number, the two privacy switches,
+// Your café and Sign out. The row to your own page (7.22) comes with the person pages.
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
@@ -104,7 +104,7 @@ function ProfileEditor({
   save: (patch: ProfilePatch) => Promise<boolean>;
 }) {
   const { phone } = useAuth();
-  // The first version leaves out communities, the leaderboard, notifications and the account pages.
+  // The first version leaves out the photo, notifications, Help and the account pages.
   const firstVersion = useFirstVersion();
   // One read for the photo, the neighbourhood and the notification switches.
   const account = useAccountSettings(!firstVersion);
@@ -141,9 +141,7 @@ function ProfileEditor({
           textContentType="name"
           autoCapitalize="words"
           maxLength={DISPLAY_NAME_MAX}
-          helper={
-            firstVersion ? undefined : 'Shown in communities only if you turn on Show my name.'
-          }
+          helper="Shown in communities only if you turn on Show my name."
         />
         {message?.kind === 'error' ? <ErrorLine text={message.text} /> : null}
         {message?.kind === 'saved' ? (
@@ -171,9 +169,9 @@ function ProfileEditor({
         {settings ? <HomeArea settings={settings} /> : null}
       </View>
       <YourCafeCard />
+      <Privacy profile={profile} save={save} />
       {firstVersion ? null : (
         <>
-          <Privacy profile={profile} save={save} />
           <Notifications {...account} />
           <HelpAndData />
         </>
@@ -549,9 +547,7 @@ function YourCafeCard() {
   const { userId } = useAuth();
   const source = useCounterSource();
   const owned = useOwnedCafes();
-  // The first version (D100) does not open Manage café, so it shows no way to it.
-  const firstVersion = useFirstVersion();
-  const managed = !firstVersion && owned.status === 'ready' ? (owned.data ?? []) : [];
+  const managed = owned.status === 'ready' ? (owned.data ?? []) : [];
   const [cafes, setCafes] = useState<OwnedCafe[]>([]);
 
   useEffect(() => {

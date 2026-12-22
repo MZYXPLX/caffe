@@ -595,7 +595,7 @@ describe('5b and 5c search', () => {
     expect(screen.getByRole('header', { name: 'No cafés match "bluebird"' })).toBeOnTheScreen();
     expect(
       screen.getByText(
-        'Check the spelling, or search by neighbourhood, like Model Town or DHA Phase 5. Commotion adds partner cafés one at a time, so yours may not be here yet.',
+        'Check the spelling, or search by neighbourhood. Commotion adds partner cafés one at a time, so yours may not be here yet.',
       ),
     ).toBeOnTheScreen();
     const clears = screen.getAllByRole('button', { name: 'Clear search' });

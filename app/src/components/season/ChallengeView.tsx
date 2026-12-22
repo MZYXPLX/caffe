@@ -34,6 +34,19 @@ export function countingLine({ cafe, walkMinutes }: CountingCafe, now: Date): st
     .join(' · ');
 }
 
+export const TOO_FEW_CAFES =
+  'There are not enough partner cafés for this challenge yet. New ones count as soon as they join.';
+
+/**
+ * Whether the challenge asks for more cafés, or neighbourhoods, than there are left to visit. The
+ * same café counts again toward mornings, so there one is enough.
+ */
+export function tooFewCafes({ challenge: c, cafes }: ChallengeDetail): boolean {
+  if (c.completedAt) return false;
+  const eachOnce = c.unitOne === 'café' || c.unitOne === 'neighbourhood';
+  return cafes.length < (eachOnce ? c.goal - c.done : 1);
+}
+
 export function ChallengeView({
   detail,
   now,
@@ -96,6 +109,12 @@ export function ChallengeView({
           ))}
         </View>
       </View>
+
+      {tooFewCafes(detail) ? (
+        <Text variant="small" color="textMuted" testID="challenge-too-few">
+          {TOO_FEW_CAFES}
+        </Text>
+      ) : null}
 
       {cafes.length ? (
         <View style={styles.cafes}>

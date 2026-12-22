@@ -1,5 +1,6 @@
-# The first version (D100, D101): Home and Communities, the wallet as the ticket in Home's top bar,
-# and nothing unfinished within reach. Then the switch goes off and the five tabs are back.
+# The first version (D100, D101, D110): Home, Explore, Communities and Leaderboard, the wallet as the
+# ticket in the top bar, and nothing unfinished within reach. A customer who is no owner and no
+# organiser sees neither area. Then the switch goes off and the five tabs are back.
 appId: com.caffeapp.staging
 ---
 - runFlow: common/start.yaml
@@ -17,29 +18,63 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
-# Two tabs, Home and Communities, and no bell.
+# Four tabs, and no bell.
 - assertVisible: {id: home-ticket}
 - assertVisible: {id: tab-bar}
 - assertVisible: 'Home'
+- assertVisible: 'Explore'
 - assertVisible: 'Communities'
-- assertNotVisible: 'Explore'
+- assertVisible: 'Leaderboard'
 - assertNotVisible: 'Wallet'
-- assertNotVisible: 'Leaderboard'
+- assertNotVisible: 'Hangouts'
 - assertNotVisible: 'Notifications.*'
-# A link to a hidden screen lands on Home.
-- runFlow:
-    file: common/hidden-link.yaml
-    env: {LINK: caffe://explore}
-# Communities is not hidden: its link opens it.
-- openLink: caffe://communities
+# Each tab opens, with the ticket and no bell in its bar.
+- tapOn: 'Explore'
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+- assertVisible: {id: top-ticket}
+- assertVisible: {id: tab-bar}
+- assertNotVisible: 'Notifications.*'
+- tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
-- assertVisible: {id: tab-bar}
-- assertNotVisible: {id: home-ticket}
-- runFlow:
-    file: common/hidden-link.yaml
-    env: {LINK: caffe://leaderboard}
+- assertVisible: {id: top-ticket}
+- assertNotVisible: 'Notifications.*'
+- tapOn: 'Leaderboard'
+- extendedWaitUntil:
+    visible: {id: leaderboard}
+    timeout: 15000
+- assertVisible: {id: top-ticket}
+- assertNotVisible: 'Notifications.*'
+# The ticket opens the wallet, and Back returns to the tab it was on.
+- tapOn: {id: top-ticket}
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: {id: leaderboard}
+    timeout: 15000
+# Their links open them too.
+- openLink: caffe://explore
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+# Ayesha runs no community and owns no café: she sees no way to either area.
+- openLink: caffe://communities/margin-notes
+- extendedWaitUntil:
+    visible: {id: community-page}
+    timeout: 15000
+- assertNotVisible: {id: organiser-tools}
+- assertNotVisible: {id: organiser-chip}
+- openLink: caffe://profile
+- extendedWaitUntil:
+    visible: {id: profile}
+    timeout: 15000
+- assertNotVisible: 'Manage.*'
+# A link to a hidden screen lands on Home: hangouts, the person page and notifications are closed.
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://notifications}

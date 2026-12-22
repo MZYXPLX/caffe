@@ -6,7 +6,6 @@ import { useEffect, useRef } from 'react';
 
 import { seasonData, useResultToOpen } from '../../data';
 import { useCounterMode } from '../../lib/counterMode';
-import { useFirstVersion } from '../../lib/firstVersion';
 
 /** Screens the result never opens over. */
 const WAIT_ON = ['/preview', '/counter', '/sign-in', '/gallery', '/leaderboard/result'];
@@ -20,25 +19,16 @@ export function SeasonResultOpener() {
   const router = useRouter();
   const pathname = usePathname();
   const mode = useCounterMode();
-  // The first version has no leaderboard: the result stays unshown for later.
-  const firstVersion = useFirstVersion();
-  const loaded = useResultToOpen(!firstVersion);
+  const loaded = useResultToOpen();
   const id = loaded.status === 'ready' ? loaded.data : null;
   const opened = useRef<string | null>(null);
 
   useEffect(() => {
-    if (
-      firstVersion ||
-      !id ||
-      opened.current === id ||
-      mode !== 'off' ||
-      !resultMayOpenOver(pathname)
-    )
-      return;
+    if (!id || opened.current === id || mode !== 'off' || !resultMayOpenOver(pathname)) return;
     opened.current = id;
     void seasonData().markResultShown(id);
     router.push(`/leaderboard/result/${id}` as Href);
-  }, [firstVersion, id, mode, pathname, router]);
+  }, [id, mode, pathname, router]);
 
   return null;
 }

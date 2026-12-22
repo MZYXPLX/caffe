@@ -157,12 +157,12 @@ const rankWords = (cafe: MapCafe) =>
 
 /**
  * The card's line under the name: "4 min walk · Open until 6 pm · 1 of 10", or with location
- * off the rank in place of the walk.
+ * off the rank in place of the walk. A café on its own has no place in an order.
  */
 export function focusMeta(cafe: MapCafe, now: number, place: number, count: number): string {
   const where = cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`;
   const parts = where ? [where, statusText(cafe, now)] : [statusText(cafe, now), rankWords(cafe)];
-  return [...parts, `${place} of ${count}`].join(' · ');
+  return (count > 1 ? [...parts, `${place} of ${count}`] : parts).join(' · ');
 }
 
 /**

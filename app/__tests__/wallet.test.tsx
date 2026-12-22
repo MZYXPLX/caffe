@@ -65,6 +65,8 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
+  // The phone's Back is the first version's here, which this file leaves off.
+  useFocusEffect: () => {},
   Redirect: ({ href }: { href: string }) => {
     mockRouter.replace(href);
     return null;

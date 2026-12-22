@@ -5,6 +5,7 @@
 // One file per part. A later part (the season) gets its own seed file here, called by
 // seedWorld in world.ts, so the part's worker owns its starting data.
 export * from './world';
+export * from './launch';
 export * from './communities';
 // Reviews have their own part in ../reviews.ts (N3): its shape, rules, reads and seed.
 export * from './season';

@@ -170,6 +170,7 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
+  usePathname: () => '/communities',
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -433,11 +434,11 @@ describe('the screens', () => {
     expect(screen.getByText(/2 members/)).toBeOnTheScreen();
   });
 
-  it('an organiser sees the chip without the tools', async () => {
+  it('an organiser sees the chip and the tools, in the first version too', async () => {
     mockUser = OTHER;
     await show(CommunityScreen, { id: ROOM });
     expect(screen.getByTestId('organiser-chip')).toBeOnTheScreen();
-    expect(screen.queryByTestId('organiser-tools')).toBeNull();
+    expect(screen.getByTestId('organiser-tools')).toBeOnTheScreen();
   });
 
   it('settings have the name and Leave, with no alerts', async () => {
@@ -455,7 +456,7 @@ describe('the screens', () => {
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText('1 of 4 going · open to all')).toBeOnTheScreen();
     expect(screen.queryByTestId('report-event')).toBeNull();
-    expect(screen.queryByTestId('event-cafe')).toBeNull();
+    expect(screen.getByTestId('event-cafe')).toBeOnTheScreen();
     await tapButton('Going');
     expect(screen.getByTestId('name-ask')).toBeOnTheScreen();
     await tap('name-hide');

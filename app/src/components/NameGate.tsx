@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../lib/auth';
 import { useCounterMode } from '../lib/counterMode';
-import { firstVersionOn } from '../lib/firstVersion';
 import { useProfile } from '../lib/profile';
 import { asksNameAtStart, startsOnMap } from '../lib/signIn';
 
@@ -46,7 +45,7 @@ export function NameGate() {
 /**
  * 6.1, odd case: opened on its own with nobody signed in, the app starts on the map. Signing in is
  * asked for at the first thing that needs it. Only at launch, and only from Home: a link that
- * opened another screen stays there. The first version has no map and stays on Home. Draw it after the navigator.
+ * opened another screen stays there. Draw it after the navigator.
  */
 export function StartOnMap() {
   const { status } = useAuth();
@@ -60,7 +59,6 @@ export function StartOnMap() {
   useEffect(() => {
     if (decided.current || status === 'loading' || counter === 'loading') return;
     decided.current = true;
-    if (firstVersionOn()) return;
     const opened = { signedOut: status === 'signedOut', counter: counter !== 'off' };
     if (startsOnMap({ ...opened, pathname: openedAt }) && pathname === openedAt) {
       router.navigate('/explore' as Href);

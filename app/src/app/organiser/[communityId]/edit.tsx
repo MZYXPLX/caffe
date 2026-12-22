@@ -10,7 +10,7 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPage } from '../../../data';
+import { communitiesData, useCommunityPage, useWholeCommunities } from '../../../data';
 
 /** The phone's own photo picker: no storage permission is needed for it. */
 async function pickImage(square: boolean): Promise<string | null> {
@@ -26,6 +26,7 @@ async function pickImage(square: boolean): Promise<string | null> {
 export default function EditPageScreen() {
   const { view, loaded, communityId, back } = useOrganiserRoute();
   const page = useCommunityPage(communityId);
+  const whole = useWholeCommunities();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +47,7 @@ export default function EditPageScreen() {
       organisers={page.data.organisers}
       saving={saving}
       error={error}
-      uploads={communitiesData().whole}
+      uploads={whole}
       pickImage={pickImage}
       onClose={() => back('page')}
       onSave={async (input) => {

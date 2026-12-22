@@ -46,8 +46,8 @@ export function WalletList({
   cards: WalletCard[];
   now: Date;
   onOpen: (card: WalletCard) => void;
-  /** The first version leaves these three out, and what they open with them. */
   onLeaderboard?: () => void;
+  /** Left out in the first version, which has no notifications. */
   onNotifications?: () => void;
   /** No cards yet (board 10.2): to the map, nearest café in focus. */
   onFindCafe?: () => void;
