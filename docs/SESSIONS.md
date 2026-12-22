@@ -2,7 +2,7 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
-## 22 Dec 2026: challenges on real data, app half (C5)
+## 22 Dec 2026, helper (C5: challenges on real data, app half)
 
 - **Who:** a helper for PM 11, on branch `c5-challenges-live`, stacked on `c5-challenges-server` (pull request 120).
 - **Done:** with real data on, the Challenges view, one challenge and Home's challenge read the server, in `app/src/data/live/challenges.ts`. Progress, done and the XP paid are the server's own. A function gives the cafés that count, ready for the map.
