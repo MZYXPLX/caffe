@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper: looks and opening dates for the sample cafés (branch `c2-sample-looks`)
+
+- Done: `private.sample_dress_cafes(seed)` gives every sample café a building, a paint, a `live_at` before its first visit (about one in eight is new) and, where the list has one, a short name. `sample_load` calls it last. Test 23 covers it.
+- Left: the PM runs `select private.sample_dress_cafes(1);` once on the test server after the merge, on the owner's word. Not run there yet.
+
 ## 22 Dec 2026, helper: B3 part two, communities on the emulator (branch `b3-communities-live`, on top of A3)
 
 - Done: `a3-first-shell` and `main` merged in (no conflicts). New flow `e2e/flows/09-communities.yaml`: join, Going, the name question once, Cancel, leave, with the counts checked before and after, in the whole app and in the first version. Flow 08 follows the two tabs. No fault found in part one's code; no app code changed.

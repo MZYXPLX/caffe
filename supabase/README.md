@@ -508,6 +508,19 @@ select private.sample_unadopt('+92...');    -- takes that account's history away
 - **Record:** `private.sample_adoptions` lists the visits, communities and events written for each account.
 - **It refuses** when the sample world is not loaded or its events are too old (load it again), when nobody has signed in with the number, and when the account already has a history.
 
+### Looks and opening dates (C2)
+
+`sample_load` ends by giving every sample café a look and an opening date, so a fresh load needs nothing more. A world loaded before migration `20261222260000_sample_cafe_looks.sql` needs this once; it keeps a test account's history, which loading again would remove:
+
+```
+select private.sample_dress_cafes(1);   -- the seed number
+```
+
+- **Look:** buildings and paints are given in turn, area by area, so all are used about equally often and up to six cafés of an area all differ in both. Cafés of one brand do not share a look. `look_changed_at` stays null.
+- **Opening date:** `live_at` is 2 to 14 months before the load, and 2 to 28 days for about one in eight, which show as new. It is always before the café's first visit; no visit is moved.
+- **Short name:** the list's brand, where the café's name is the brand and something more and the brand has one café in that area. Descriptions and phone numbers stay empty: nothing is made up about a real café.
+- **It returns** `cafes`, `changed`, `new` and `short_names`. The same seed number a second time gives `changed` 0. It refuses when the world is not loaded, and never touches other cafés.
+
 ### Adding a section (reviews, challenges, announcements)
 
 1. In a new migration, write `private.sample_<name>(p_seed integer)`. Take rows from `private.sample_rows` and every choice from `private.sample_rand(p_seed, '<key>')`, never `random()`; make ids with `private.sample_uuid`.
