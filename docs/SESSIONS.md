@@ -9,6 +9,11 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Left: not run on the emulator (another helper had it). Not checked: whether preview updates published from a linked worktree were affected; they use the same bundler, so publish only from a real `node_modules`.
 - Stopped at: pull request open, not merged.
 
+## 22 Dec 2026, helper (C2: Explore and the café page, server half)
+
+- Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
+- Left: the migration is not on caffe-dev, and the app does not read these functions yet. Ratings and ranks wait for C3, challenges for their own job. The choices for the PM are in the pull request.
+- Stopped at: branch `c2-explore-server`, pull request open.
 ## 22 Dec 2026, helper (A2 part two: redeem tap-through)
 
 - Done: `main` merged in; `05-redeem` now also checks that no read-out digits show (D101). Full run 6 of 6 (672 s).
