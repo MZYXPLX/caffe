@@ -7,8 +7,9 @@ Database schema, row-level security, seed and tests for Commotion. Hosted dev pr
 | Path | What it is |
 |---|---|
 | `migrations/` | Schema changes, applied in order. Never edit one that has been pushed; add a new one. |
-| `seed.sql` | Invented brands and cafés for local work. Applied by `supabase db reset`, not pushed to hosted projects. |
+| `seed.sql` | Invented brands, cafés and one community with an event, for local work. Applied by `supabase db reset`, not pushed to hosted projects. |
 | `tests/` | pgTAP tests, run with `supabase test db`. |
+| `sample/` | The script that writes the call for the sample data loader (see "Sample data"). |
 | `config.toml` | Local stack settings. |
 
 ## Local stack
@@ -221,11 +222,11 @@ caffe1:<device_id>:<code>
 
 | Table | Holds | Clients read |
 |---|---|---|
-| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (for M9). `method` is `pass` (a scan: code window required) or `phone` (added by number: no code window, no device). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
+| `visits` | One per scan that counted: customer, café, staff member (from the shift), device, drinks, accepted code window, `event_id` (the event it marked attendance at, B2). `method` is `pass` (a scan: code window required) or `phone` (added by number: no code window, no device). Unique on `(user_id, code_window)`. An undone visit keeps its row with `undone_at` and `undone_staff_id`. | own; staff and owners with an account read their café's; admins all |
 | `punch_ledger` | Append-only, in the order written (`id`). `+drinks` (`visit`) per visit, `-slots` (`card_full`) for each card that filled, with its reward, and for an undone visit an `undo` row reversing each of its rows (`reverses`, once each). | own; admins |
 | `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. | own; admins |
 | `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Redeemed: `redeemed_at`, `redeemed_cafe_id`, `redeemed_staff_id`. Voided by an undo: `voided_at`. Ready while not redeemed, not voided and not expired. | own; admins |
-| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `undo` keyed by the id of the row it reverses. | own; admins |
+| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `event` by event, person and how often that award was undone, `undo` keyed by the id of the row it reverses. | own; admins |
 | `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
 | `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there. | anyone |
 | `flags` | For the Commotion team: `large_order` (more than 10 drinks). | admins |
@@ -243,12 +244,12 @@ All four are called by the counter phone as `anon` with the shift token from `co
 
 | status | Also returns |
 |---|---|
-| `ok` | `customer.display_name` (or "Commotion member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet) |
+| `ok` | `customer.display_name` (or "Commotion member"), `card` (`brand_id`, `brand_name`, `slots`, `reward_text`, `punches`, `rewards_ready`, `rewards` [`id`, `reward_text`, `expires_at`]), `is_staff_here`, `already_recorded`, `max_drinks`, and for the result screen (migration `20261213170000_staff_scan_preview.sql`): `phone_masked` ("+92 300 ••• 4567", or null), `member_since` (when the card was made, or null), `xp_drinks_left` (drinks that still earn XP today at this café), `first_visit` (no live visit at this café yet), `events` (see Attendance below) |
 | `invalid_pass` | `reason`: `format` (not a Commotion pass), `device` (unknown or revoked phone: ask them to sign in again), `code` (old code or screenshot: ask for a fresh one) |
 | `code_used` | This code was already recorded at another café. |
 | `undone` | This code was a visit here that was undone: ask for the next code. |
 
-`staff_record_visit(shift_token, payload, drinks)` records one visit in one transaction.
+`staff_record_visit(shift_token, payload, drinks)` records one visit in one transaction. A second form takes an event as well: see Attendance below.
 
 | status | Meaning |
 |---|---|
@@ -290,7 +291,7 @@ Rules they apply:
 
 - **Punches:** one per drink on the brand's card. A full card becomes a reward that expires in 90 days, and the extra drinks start the next card, so one order can make several rewards.
 - **Rewards:** redeemed at any café of the brand (D48), once, before they expire. The free drink adds no punch and no XP.
-- **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
+- **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins with drinks earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
 - **Repeats:** a code window is one visit. The customer's lock (shared by record, redeem and undo) makes parallel retries wait and then return the first result.
 - **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back, and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
 - **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
@@ -352,3 +353,146 @@ After merge:
 2. **Deploy the function:** `npx supabase functions deploy staff-add-customer --no-verify-jwt` (the counter phone has no user session; the shift token authorises it). Redeploy `send-sms` too, since its code now imports `_shared/messaging.ts`: `npx supabase functions deploy send-sms --no-verify-jwt`. Its behaviour is unchanged.
 3. **Set the invite link:** `npx supabase secrets set INVITE_LINK_URL=https://...` (the store listing or a landing page until deep links in M9). The WhatsApp secrets set for `send-sms` are reused. Until the template is approved, invites fail and `invite_sent` is false; customers are still added.
 4. **Template:** submit `caffe_card_invite` as above.
+
+## Communities and events (B1)
+
+Tables: `communities`, `community_roles`, `community_members`, `events`, `event_rsvps`. Nobody signed out reads any of them.
+
+| Table | Who reads | Who writes |
+|---|---|---|
+| `communities`, `community_roles` | anyone signed in | admins |
+| `community_members` | your own row | you, for yourself: join (insert) and leave (delete). An organiser or co-host cannot leave: the delete changes no row. |
+| `events` | anyone signed in, once confirmed (also cancelled and done) | admins |
+| `event_rsvps` | your own row | nobody directly, only the two functions below |
+
+A community has at most three rows in `community_roles`. Counts are computed fields, selected beside the row: `communities?select=*,member_count` and `events?select=*,going_count,places_left`.
+
+**Showing your name** is one answer per person, on their own `users` row, and counts for every community and event.
+
+| State | `show_name_asked` | `show_name` |
+|---|---|---|
+| Not asked yet, counts as hidden | false | false |
+| Hidden | true | false |
+| Shown | true | true |
+
+To answer, update both columns. Changing `show_name` alone also counts as an answer; saving the value it already has does not. Once asked, a person stays asked.
+
+`event_shown_going(event_id)` and `community_shown_members(community_id)` return `user_id` and `name` for the people who show their name, in the order they joined. Everyone else is only in the counts.
+
+`rsvp_going(event_id)` and `rsvp_cancel(event_id)` lock the event, then return `{"status": "going" | "cancelled", "going": n, "places_left": n}`. Calling either twice gives the same result.
+
+| Error | Meaning |
+|---|---|
+| `42501` | Not signed in |
+| `P0002` | No such event |
+| `CF011` | Going only: the event is not confirmed |
+| `CF012` | The event has started |
+| `CF013` | Going only: the event is full |
+| `CF014` | Cancel only: this person never said Going |
+
+### Attendance at the scan (B2)
+
+Migration `20261222180000_event_attendance.sql`. `event_attendance` has one row per person per event, with the visit that marked it. People read their own rows; only the counter functions write.
+
+`staff_scan` returns `events`: confirmed events at this café whose scans count now (30 minutes before the start to the end, both included), or `[]`. Each has `id`, `title`, `community_name`, `starts_at`, `ends_at`, `going`, `attended` (already marked) and `has_room` (a walk-in would fit).
+
+`staff_record_visit(shift_token, payload, drinks, event_id)` records the visit and the attendance together. `drinks` may be 0. It returns what the three-argument form does, plus `xp.event` and `event` (`id`, `title`, `community_name`, `attendance`, `xp`, `no_xp_reason`). `no_xp_reason` is null, `organiser`, `daily_limit` or `already_attended`; with the last, `attendance` is false because an earlier scan marked it. The three-argument form is unchanged. Both exist as separate functions, and the event argument has no default, so the API can always tell them apart.
+
+| Extra status | Meaning. Nothing written. |
+|---|---|
+| `event_not_here` | No such event at this café. |
+| `event_not_confirmed` | Requested, declined, lapsed, cancelled or done. |
+| `event_outside_window` | `opens_at` and `ends_at` say when scans count. |
+| `event_full` | Not Going, and no place left. |
+| `already_attended` | 0 drinks and already marked, so there is nothing to record. |
+
+0 drinks without an event stays error `22023`. A code window is still one visit: a repeat returns the first result even if it names an event the first scan did not, so ask for the next code.
+
+- **Room:** capacity, less everyone Going, less walk-ins already scanned. `places_left` counts the same way.
+- **XP:** +30, once per event, at most 2 events per Asia/Karachi day. None for the community's organisers and co-hosts. The host café's staff are refused as `staff_here`.
+- **Undo:** `staff_undo_visit` also deletes the attendance and reverses its XP, and returns `event` (`id`, `title`). The next code can mark the person again.
+
+### Adding a community and an event by hand
+
+Until the admin site has pages for it, use the SQL Editor (it runs as `postgres`). Organisers need an account first. A role does not make someone a member, so add both.
+
+```
+with c as (
+  insert into public.communities (name, slug, kind, tag, area, often, about)
+  values ('Name', 'name-in-the-link', 'Book circle', 'Books', 'Gulberg III', 'Every Thursday', 'About text')
+  returning id
+), u as (
+  select id from public.users where phone = '+923000000001'
+), r as (
+  insert into public.community_roles (community_id, user_id, role, display_name)
+  select c.id, u.id, 'organiser', 'Name on the page' from c, u
+)
+insert into public.community_members (community_id, user_id) select c.id, u.id from c, u;
+
+insert into public.events (community_id, cafe_id, title, description, starts_at, ends_at, capacity, status)
+values ('<community id>', '<cafe id>', 'Title', 'What happens', '2027-01-07 19:00+05', '2027-01-07 21:00+05', 12, 'confirmed');
+```
+
+`tag` is one of Books, Running, Games, Writing, Poetry. `status` is `requested` unless you say `confirmed`.
+
+## Explore and the café page (C2)
+
+Migration `20261222200000_explore.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live. Give `live_at` yourself to add a café that joined earlier.
+
+Three functions, open to signed-out people too, who get no card, no reward and no events:
+
+| Function | Returns |
+|---|---|
+| `explore_cafes(p_city, p_area)` | One row per live café. `p_city` is Lahore unless given; without `p_area`, the whole city. |
+| `search_cafes(p_query, p_city)` | `query`, `city`, `neighbourhoods`, `in_area`, `named`. The cafés inside are rows of `explore_cafes`. |
+| `cafe_page(p_cafe_id)` | `cafe` (its row of `explore_cafes`) and `details` (`description`, `address`, `phone`, `photos`, `reward_text`); null when the café is not live. |
+
+They count over everyone's visits and return numbers, never who. Undone visits do not count.
+
+- **Card:** `punches` is null without a card. A full card empties into a reward, so "reward ready" is `reward_ready`, never `punches` against `slots`.
+- **Busy:** `check_ins_last_hour`; the app decides from 10.
+- **Popular:** `popular_place` is the place in the area by check-ins this calendar month, and `is_popular` applies the rule: top 3, in an area with 10 or more live cafés.
+- **New:** `is_new` for the first 30 days from `live_at`.
+- **Events:** confirmed, not over, starting within 7 Lahore days counting today. `day` 0 is today, also for one that began last night and is still on.
+- **Rating and rank:** `rating`, `rank_in_area` and `rank_in_city` are null and `reviews` is 0 until C3 fills them.
+
+## Sample data (C1, D105)
+
+`private.sample_load` fills a test database with a lived-in world: cafés and communities from two lists, and invented people with about two months of visits, punches, rewards and XP. **Test databases only, never production.** The lists hold real names, so they and the generated call stay outside this repository, which is public.
+
+### Marking a database as a test database
+
+Load and unload refuse to run until this has been run by hand, once, as `postgres`:
+
+```
+insert into private.test_database default values;
+```
+
+No migration and no seed runs it. To take the mark off: `delete from private.test_database;`. No app role can call the loader or read its tables; only the database owner can.
+
+### Loading and unloading
+
+```
+node supabase/sample/make-call.mjs "<folder with cafes.json and communities.json>" [seed number]
+```
+
+This writes `load-sample.sql` in that folder: one `select private.sample_load(...)` call, to run in the SQL editor. It takes a few seconds and returns counts of what it made. Loading again takes the old world away first, so the result is the same as loading once; do it whenever the events have passed. The same lists and seed number give the same world, measured back from the moment of loading. To remove it:
+
+```
+select private.sample_unload();
+```
+
+- **The lists:** cafés are `{osm_type, osm_id, name, lat, lon, area, brand, opening_hours}`, 1 to 100 of them; communities are `{name, kind, about}`, at most 30. Leave a row out of the file to leave it out of the world. Hours are read when they look like `Mo-Fr 08:00-23:00; Sa-Su 10:00-23:00`; otherwise the café gets a plain invented week.
+- **People:** 150 customers and one owner per brand. Their numbers are `+92 399` and seven digits. Pakistani mobile operators use 30x to 34x, with 355 for SCO and 364 once used by Instaphone; no operator is known to have been given 39x, so no message can reach a real person. They have no phone registered, so staff can add drinks for them by number but cannot scan them.
+- **Events:** each community has one or two confirmed events to come and, if it is at least four days old and the host café was open, one in the last two weeks. Most of the people going to the past one were scanned there, with the attendance and its XP.
+- **PINs:** each sample staff member gets a random PIN that nobody knows. Set one in the admin site for the café you want to test. It is lost when the café is loaded again, unless the café was kept.
+- **Real accounts:** the seed, the test numbers and real accounts are never changed. If a real account has used something in the sample world (a visit, a membership, an RSVP, a counter phone), unload keeps that café, community or event with what it depends on, says so under `kept`, and the next load takes it up again. While a café is kept and unloaded, its owner shows as a barista without an account.
+- **Record:** `private.sample_rows` lists every brand, café, staff member, community, event, season and account the loader made. Everything else it makes belongs to a sample account and goes with it.
+
+### Adding a section (reviews, challenges, announcements)
+
+1. In a new migration, write `private.sample_<name>(p_seed integer)`. Take rows from `private.sample_rows` and every choice from `private.sample_rand(p_seed, '<key>')`, never `random()`; make ids with `private.sample_uuid`.
+2. Replace `private.sample_load` with a copy that also calls it, and add its counts.
+3. Rows that go with a person's account need nothing for unload. For others, add the kind to the check on `private.sample_rows` and to `private.sample_unload`. If a table's rows are deleted together with a café, community or event and a real person can own one, add it to the `v_used` checks there.
+4. If the visit rules in `private.record_visit_core` change, change `private.sample_visit` the same way. Test 20 compares the two and fails when they differ.
+5. Revoke execute from `public, anon, authenticated`, and add the rules as queries in `tests/20_sample_data.test.sql`.

@@ -11,7 +11,8 @@ insert into public.brands (id, name, card_slots, reward_text, max_drinks_per_sca
   ('a0000000-0000-4000-8000-000000000002', 'Juniper', 6, '6 punches = 1 free drink', 20),
   ('a0000000-0000-4000-8000-000000000003', 'Oakline', 10, '10 punches = 1 free drink and a pastry', 12);
 
-insert into public.cafes (id, brand_id, name, location, area, city, address, hours, status) values
+insert into public.cafes (id, brand_id, name, location, area, city, address, hours, status,
+    building, paint, short_name, description) values
   (
     'c0000000-0000-4000-8000-000000000001',
     'a0000000-0000-4000-8000-000000000001',
@@ -21,7 +22,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{"mon": [["08:00", "23:00"]], "tue": [["08:00", "23:00"]], "wed": [["08:00", "23:00"]],
       "thu": [["08:00", "23:00"]], "fri": [["08:00", "00:00"]], "sat": [["09:00", "00:00"]],
       "sun": [["09:00", "23:00"]]}',
-    'live'
+    'live', 'cottage', 'bottle', 'Grove', 'Slow mornings, single-origin coffee and a quiet upstairs room.'
   ),
   (
     'c0000000-0000-4000-8000-000000000002',
@@ -32,7 +33,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{"mon": [["10:00", "23:00"]], "tue": [["10:00", "23:00"]], "wed": [["10:00", "23:00"]],
       "thu": [["10:00", "23:30"]], "fri": [["10:00", "00:00"]], "sat": [["10:00", "00:00"]],
       "sun": [["12:00", "23:00"]]}',
-    'live'
+    'live', 'gardenCafe', 'olive', null, 'Small and bright, with a long table for groups.'
   ),
   (
     'c0000000-0000-4000-8000-000000000003',
@@ -43,7 +44,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     '{"mon": [["07:00", "22:00"]], "tue": [["07:00", "22:00"]], "wed": [["07:00", "22:00"]],
       "thu": [["07:00", "22:00"]], "fri": [["07:00", "23:00"]], "sat": [["08:00", "23:00"]],
       "sun": [["08:00", "22:00"]]}',
-    'live'
+    'live', 'cornerShop', 'denim', null, 'Early coffee and fresh pastries.'
   ),
   (
     -- A second Oakline location that is not open yet, to show a draft café and a shared card.
@@ -53,7 +54,7 @@ insert into public.cafes (id, brand_id, name, location, area, city, address, hou
     extensions.st_point(74.3256, 31.4834, 4326)::extensions.geography,
     'Model Town', 'Lahore', 'Example address, Model Town',
     '{}',
-    'draft'
+    'draft', 'roundCafe', 'cream', 'Oakline', null
   );
 
 -- The owner's account. A minimal auth.users row; the sign-up trigger creates public.users.
@@ -85,3 +86,61 @@ insert into private.staff_pins (cafe_staff_id, pin_hash) values
   ('f0000000-0000-4000-8000-000000000001', extensions.crypt('1111', extensions.gen_salt('bf'))),
   ('f0000000-0000-4000-8000-000000000002', extensions.crypt('2222', extensions.gen_salt('bf'))),
   ('f0000000-0000-4000-8000-000000000003', extensions.crypt('3333', extensions.gen_salt('bf')));
+
+-- One invented community (B1): an organiser, a co-host, three more members, and one confirmed
+-- event at Juniper at 7 pm four days after the seed runs. Two people are going.
+insert into auth.users (
+  instance_id, id, aud, role, phone, phone_confirmed_at, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  phone_change, phone_change_token, email_change_token_current, reauthentication_token
+)
+select '00000000-0000-0000-0000-000000000000', ('e0000000-0000-4000-8000-00000000001' || n)::uuid,
+       'authenticated', 'authenticated', '92300000011' || n, now(), now(), now(),
+       '{"provider": "phone", "providers": ["phone"]}', '{}',
+       '', '', '', '', '', '', '', ''
+  from generate_series(1, 5) n;
+
+update public.users u set display_name = v.name
+  from (values
+    ('e0000000-0000-4000-8000-000000000011'::uuid, 'Zara Malik'),
+    ('e0000000-0000-4000-8000-000000000012'::uuid, 'Omar Sheikh'),
+    ('e0000000-0000-4000-8000-000000000013'::uuid, 'Nida Rafiq'),
+    ('e0000000-0000-4000-8000-000000000014'::uuid, 'Hamza Tariq'),
+    ('e0000000-0000-4000-8000-000000000015'::uuid, 'Maryam Aslam')
+  ) v(id, name)
+ where u.id = v.id;
+
+insert into public.communities (id, name, slug, kind, tag, area, often, about) values
+  ('d0000000-0000-4000-8000-000000000001', 'Dog Ear Readers', 'dog-ear-readers', 'Book circle',
+   'Books', 'Gulberg III', 'Every second week',
+   'We read one short book at a time and talk about it over coffee. Come even if you have not finished it.');
+
+insert into public.community_roles (community_id, user_id, role, display_name) values
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000011', 'organiser', 'Zara Malik'),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000012', 'co-host', 'Omar Sheikh');
+
+-- Zara, Omar and Nida show their names, Hamza hides his, Maryam has not been asked.
+update public.users set show_name = true, show_name_asked = true
+ where id in ('e0000000-0000-4000-8000-000000000011', 'e0000000-0000-4000-8000-000000000012',
+              'e0000000-0000-4000-8000-000000000013');
+update public.users set show_name_asked = true where id = 'e0000000-0000-4000-8000-000000000014';
+
+insert into public.community_members (community_id, user_id) values
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000011'),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000012'),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000013'),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000014'),
+  ('d0000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000015');
+
+insert into public.events (id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status)
+select 'd1000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001',
+       'c0000000-0000-4000-8000-000000000002', 'Short stories evening',
+       'Bring one short story you like. We read a few aloud and talk about them.',
+       t.starts_at, t.starts_at + interval '2 hours', 12, 'confirmed'
+  from (select (date_trunc('day', now() at time zone 'Asia/Karachi') + interval '4 days 19 hours')
+          at time zone 'Asia/Karachi' as starts_at) t;
+
+insert into public.event_rsvps (event_id, user_id, status) values
+  ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000013', 'going'),
+  ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000014', 'going');
