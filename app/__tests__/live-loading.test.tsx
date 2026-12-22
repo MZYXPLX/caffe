@@ -44,6 +44,18 @@ const HOME_LOAD = [
 // at the same moment as the cafés.
 const EXPLORE_LOAD = ['cafe_scores', 'rpc/explore_cafes', 'rpc/my_challenge_cafes'];
 
+const CHALLENGE = {
+  id: '44444444-4444-4444-8444-444444444444',
+  kind: 'neighbourhoods',
+  title: 'Visit cafés in 5 neighbourhoods',
+  short_title: 'Areas',
+  xp: 150,
+  done: 1,
+  goal: 5,
+  completed_at: null,
+  ends_at: '2099-12-31T19:00:00Z',
+};
+
 const session = () => ({
   access_token: 'access',
   refresh_token: 'refresh',
@@ -74,7 +86,18 @@ const answers = (): Record<string, unknown> => ({
   event_rsvps: [],
   punch_ledger: [{ visit_id: 'v-1', delta: 1, reason: 'visit' }],
   cafe_scores: [],
-  'rpc/explore_cafes': [],
+  'rpc/explore_cafes': [
+    {
+      id: CAFE,
+      name: 'Grove Coffee',
+      area: 'Gulberg III',
+      lat: 31.51,
+      lon: 74.35,
+      hours: {},
+      slots: 6,
+      events: [],
+    },
+  ],
   'rpc/season_board': {
     season: '2026-12',
     city: 'Lahore',
@@ -83,8 +106,11 @@ const answers = (): Record<string, unknown> => ({
     you: { name: 'Ayesha', rank: null, xp: 0, ahead: null },
     list: [],
   },
-  'rpc/my_challenges': { season: '2026-12', xp_earned: 0, challenges: [] },
-  'rpc/my_challenge_cafes': [],
+  'rpc/my_challenges': { season: '2026-12', xp_earned: 0, challenges: [CHALLENGE] },
+  // Its kind is not here: Explore takes it from Home's read, with no request of its own (D107).
+  'rpc/my_challenge_cafes': [
+    { cafe_id: CAFE, challenge_id: CHALLENGE.id, short_title: 'Areas', steps_left: 4 },
+  ],
   verify: session(),
 });
 

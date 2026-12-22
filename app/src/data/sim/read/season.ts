@@ -9,7 +9,6 @@ import {
   type ChallengeTemplate,
 } from '../../invented';
 import type {
-  MapCafe,
   BoardPlace,
   ChallengeDetail,
   ChallengeStep,
@@ -20,13 +19,7 @@ import type {
   SeasonResult,
 } from '../../types';
 import { stepsOf } from '../rules/challenges';
-import {
-  cafesThatCount,
-  challengeOf,
-  challengesFor,
-  lastMinute,
-  nextNeighbourhoods,
-} from './challenges';
+import { cafesNeeded, challengeOf, challengesFor, lastMinute } from './challenges';
 import {
   boardAt,
   challengesDoneIn,
@@ -129,16 +122,15 @@ function stepsFor(
   userId: string,
   season: string,
   template: ChallengeTemplate,
+  /** The neighbourhoods of the cafés still needed. */
+  nextAreas: readonly string[],
 ): ChallengeStep[] {
   const steps = stepsOf(loyalty, userId, season, template);
   const where = (cafeId: string, at: number, time = false) =>
     `${cafeName(cafeId)?.shortName ?? 'A café'} · ${time ? clock(new Date(at)) : dayMonth(new Date(at))}`;
   if (template.kind === 'neighbourhoods') {
     const done = steps.map((s) => ({ label: s.key, earned: where(s.cafeId, s.at) }));
-    const left = nextNeighbourhoods(loyalty, userId, season, template).map((label) => ({
-      label,
-      earned: null,
-    }));
+    const left = nextAreas.map((label) => ({ label, earned: null }));
     return [...done, ...left];
   }
   const done = steps.map((s) =>
@@ -163,17 +155,15 @@ export function challengeDetailOf(view: View, id: string): ChallengeDetail | nul
   if (!userId || !template) return null;
   const season = seasonKey(CITY, now);
   const challenge = challengeOf(world.loyalty, userId, season, template);
-  // The same list the map colours cyan (`challengeCafesOf`).
-  const ids = cafesThatCount(world.loyalty, userId, season, template);
-  const steps = stepsFor(world.loyalty, userId, season, template);
-  // Nearest first: the walk from where the customer is, or from the board's spot without one.
-  const walkOf = (c: MapCafe) =>
-    c.walkMinutes ?? cafeName(c.id)?.walkMinutes ?? Number.MAX_SAFE_INTEGER;
-  const cafes: CountingCafe[] = cityOf(view)
-    .cafes.filter((c) => ids.has(c.id))
-    .sort((a, b) => walkOf(a) - walkOf(b) || (a.rank?.inCity ?? 999) - (b.rank?.inCity ?? 999))
-    .slice(0, 3)
-    .map((cafe) => ({ cafe, walkMinutes: cafe.walkMinutes, onMap: ON_MAP.has(cafe.id) }));
+  // The same cafés the map colours cyan (`challengeCafesOf`).
+  const needed = cafesNeeded(world.loyalty, userId, season, template, cityOf(view));
+  const areas = needed.map((cafe) => cafe.area);
+  const steps = stepsFor(world.loyalty, userId, season, template, areas);
+  const cafes: CountingCafe[] = needed.map((cafe) => ({
+    cafe,
+    walkMinutes: cafe.walkMinutes,
+    onMap: ON_MAP.has(cafe.id),
+  }));
   return {
     challenge,
     steps,

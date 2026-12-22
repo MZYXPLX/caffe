@@ -225,7 +225,7 @@ Lime is gone (D66). Building paints, used only on a café's building and never f
 
 ### Café icons (D65)
 - Eight buildings: corner shop, kiosk, cottage, pavement café, garden café, roof terrace, round café, coffee van. Each comes in the six paints. Every café has a building and a colour from the day it is added; the Commotion team picks them, and the owner can change both later, once every 30 days (14.8).
-- **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, cyan where the café counts toward an active challenge, white for every other café.
+- **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, cyan for the nearest cafés you still need for a challenge, as many as are left to do (D107), white for every other café.
 - Closed dims the whole café and turns its lights off. What is going on (a reward waiting, for example) is drawn into the scene, never stuck on as a badge. At most two additions on one café, the first two that are true in this order: reward ready, event tonight, closing soon (30 minutes), busy (10 or more check-ins in the last hour), top rated (top 3 in the neighbourhood by score, 5 or more reviews), popular (top 3 in the neighbourhood by check-ins this month), new (first 30 days). Top rated and popular show only in neighbourhoods with 10 or more partner cafés.
 - The same icon is used on the map, in lists, on cards and in headers, at any size.
 

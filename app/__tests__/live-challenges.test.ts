@@ -5,13 +5,15 @@ import { forgetPositionForTests, liveSource } from '../src/data/live/source';
 import { phonePosition, positionIfAllowed } from '../src/data/location';
 import { emptySource, type DataSource } from '../src/data/source';
 import { clock } from '../src/lib/dates';
-import { hutTone } from '../src/lib/map/cafes';
+import type { MapCafe } from '../src/data/types';
+import { hutTone, mapOrder } from '../src/lib/map/cafes';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const NOW = new Date('2026-12-22T07:00:00Z'); // Tuesday noon in Lahore.
 
 let mockUser: string | null;
 let mockAnswers: Record<string, { data: unknown; error: unknown }>;
+let mockScores: unknown[];
 let mockVisits: { id: string; cafe_id: string; created_at: string; undone_at: string | null }[];
 const mockRpc = jest.fn(async (name: string, _args: unknown) => mockAnswers[name]);
 
@@ -23,7 +25,9 @@ jest.mock('../src/lib/supabase', () => {
         ? mockVisits
         : table === 'cards'
           ? [{ brand_id: 'b-1', punches: 1, created_at: '2026-12-01T05:00:00Z' }]
-          : [];
+          : table === 'cafe_scores'
+            ? mockScores
+            : [];
     const query: Record<string, unknown> = {
       maybeSingle: async () => ({ data: null, error: null }),
       then: (resolve: (value: unknown) => unknown) =>
@@ -114,6 +118,11 @@ const cafe = (id: string, area: string, lat: number, hours: unknown = {}) => ({
   reviews: 0,
   rank_in_area: null,
   rank_in_city: null,
+  events: [],
+});
+const unmarked = ({ challengeTitle: _, ...rest }: MapCafe): MapCafe => ({
+  ...rest,
+  challenge: false,
 });
 const counts = (id: string, yes = true) => ({
   cafe_id: id,
@@ -133,7 +142,7 @@ const visit = (id: string, created_at: string, undone_at: string | null = null) 
   undone_at,
 });
 
-const cafesThatCount = () =>
+const counting = () =>
   liveChallenges({
     client: () => ({ rpc: mockRpc }) as never,
     signedInUser: async () => mockUser,
@@ -141,14 +150,15 @@ const cafesThatCount = () =>
       if (result.error) throw result.error;
       return result.data ?? [];
     },
-    position: async () => null,
-  }).cafes();
+    city: async () => null,
+  }).counting();
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate'] });
   mockRpc.mockClear();
   forgetPositionForTests();
   mockUser = 'me';
+  mockScores = [];
   mockVisits = [visit('v-1', '2026-12-10T05:00:00Z'), visit('v-2', '2026-12-14T03:12:00Z')];
   mockAnswers = {
     my_challenges: ok(list([card(), fresh, paid], 80)),
@@ -164,7 +174,7 @@ it('knows nothing signed out, and asks the server nothing', async () => {
   expect(await liveSource.season.challenges()).toBeNull();
   expect(await liveSource.season.challenge(ID)).toBeNull();
   expect(await liveSource.home()).toBeNull();
-  expect((await cafesThatCount()).size).toBe(0);
+  expect((await counting()).rows).toEqual([]);
   expect(mockRpc).not.toHaveBeenCalled();
 });
 
@@ -177,7 +187,7 @@ it('gives an error to the screen, so it shows its error state', async () => {
   };
   await expect(liveSource.season.challenges()).rejects.toEqual(down.error);
   await expect(liveSource.season.challenge(ID)).rejects.toEqual(down.error);
-  await expect(cafesThatCount()).rejects.toEqual(down.error);
+  await expect(counting()).rejects.toEqual(down.error);
   mockAnswers.challenge_detail = ok({ ...card(), steps: [], cafes: [] });
   await expect(liveSource.season.challenge(ID)).rejects.toEqual(down.error);
 });
@@ -250,26 +260,25 @@ describe('one challenge (11.4)', () => {
       { label: 'DHA', earned: null },
       { label: 'Cantt', earned: null },
     ]);
-    // Far is nearer than nothing, but its neighbourhood is not one of the two listed.
-    expect(detail!.cafes.map((c) => c.cafe.id)).toEqual(['Near', 'Next', 'Mid']);
+    // One in each of the two neighbourhoods listed: not Next, the second in DHA.
+    expect(detail!.cafes.map((c) => c.cafe.id)).toEqual(['Near', 'Mid']);
     expect(detail!.cafes[0]).toMatchObject({
       cafe: { opens: 480, closes: 1410, challenge: true, look: { building: 'kiosk' } },
       walkMinutes: expect.any(Number),
       onMap: true,
     });
     expect(detail!.cafes[0]!.cafe.walkMinutes).toBe(detail!.cafes[0]!.walkMinutes);
-    // Closed today: closed by the app's rule, with the next opening.
-    expect(detail!.cafes[1]!.cafe).toMatchObject({ opens: 540, closes: 540 });
-    expect(detail!.cafes[2]!.cafe).toMatchObject({ opens: 1080, closes: 1560 });
+    // Closed until 6 pm: it still counts.
+    expect(detail!.cafes[1]!.cafe).toMatchObject({ opens: 1080, closes: 1560 });
   });
 
-  it('lists by name with location off', async () => {
+  it('lists by name with location off and no ranks, as many as are left', async () => {
     jest.mocked(positionIfAllowed).mockResolvedValue(null);
     jest.mocked(phonePosition).mockResolvedValue(null);
     mockAnswers.challenge_detail = ok({ ...underWay, kind: 'new_cafes', goal: 3 });
     mockAnswers.explore_cafes = ok(city);
     const detail = await liveSource.season.challenge(ID);
-    expect(detail!.cafes.map((c) => c.cafe.id)).toEqual(['Far', 'Mid', 'Near']);
+    expect(detail!.cafes.map((c) => c.cafe.id)).toEqual(['Far', 'Mid']);
     expect(detail!.cafes[0]!.walkMinutes).toBeNull();
     expect(detail!.steps).toEqual([
       { label: 'The Grove Coffee', earned: 'Gulberg III · 10 Dec' },
@@ -349,43 +358,158 @@ it('lands a challenge the visit finished in its XP, apart from the drinks', () =
   expect(xp).toEqual({ added: 90, fromDrinks: 10, seasonTotal: 140, ahead: null });
 });
 
-it('gives the cafés that count, each with its first challenge', async () => {
-  mockAnswers.my_challenge_cafes = ok([
-    { cafe_id: 'a', challenge_id: '1', short_title: 'First', steps_left: 1 },
-    { cafe_id: 'b', challenge_id: '1', short_title: 'First', steps_left: 1 },
-    { cafe_id: 'a', challenge_id: '2', short_title: 'Second', steps_left: 3 },
-  ]);
-  expect([...(await cafesThatCount())]).toEqual([
-    ['a', 'First'],
-    ['b', 'First'],
-  ]);
-});
-
-it('marks the cafés that count on every café read; a card stays pink', async () => {
-  const at = (id: string, punches: number | null) =>
-    ({ id, name: id, punches, challenge: false }) as never;
-  const cafes = [at(ID, null), at('b', 2), at('c', null)];
-  const source: DataSource = {
-    ...emptySource,
-    explore: async () => ({ cafes }) as never,
-    rankedCafes: async () => ({ cafes }) as never,
-    searchCafes: async () => ({ inArea: { area: 'DHA', cafes }, named: cafes }) as never,
-    cafePage: async () => ({ cafe: cafes[0] }) as never,
+describe('the cyan (D107)', () => {
+  const HERE = { lat: 31.5, lon: 74.35 };
+  // Ten cafés in five neighbourhoods, two in each, c0 the nearest. The best ranked is the furthest.
+  const city = Array.from({ length: 10 }, (_, i) => ({
+    ...cafe(`c${i}`, `Area ${Math.floor(i / 2)}`, 31.5 + i / 100),
+    punches: i === 1 ? 2 : null,
+  }));
+  const scores = city.map((c, i) => ({
+    cafe_id: c.id,
+    reviews: 9,
+    rating: 4,
+    rank_in_area: 1,
+    rank_in_city: 10 - i,
+  }));
+  const ids = city.map((c) => c.id);
+  const row = (challenge_id: string, short_title: string, steps_left: number, of = ids) =>
+    of.map((cafe_id) => ({ cafe_id, challenge_id, short_title, steps_left }));
+  const marked = (cafes: readonly MapCafe[]) => cafes.filter((c) => c.challenge).map((c) => c.id);
+  const at = (place: typeof HERE | null) => {
+    jest.mocked(phonePosition).mockResolvedValue(place);
+    jest.mocked(positionIfAllowed).mockResolvedValue(place);
   };
-  const counting = async () =>
-    new Map([
-      [ID, 'First'],
-      ['b', 'First'],
-    ]);
-  const reads = withChallenges(source, counting);
-  const found = (await reads.explore())!.cafes;
-  expect(found.map(hutTone)).toEqual(['cyan', 'pink', 'white']);
-  expect(found.map((c) => c.challengeTitle)).toEqual(['First', 'First', undefined]);
-  expect((await reads.rankedCafes({ kind: 'city' }))!.cafes).toEqual(found);
-  expect(await reads.searchCafes('')).toMatchObject({ inArea: { cafes: found }, named: found });
-  expect((await reads.cafePage(ID))!.cafe).toEqual(found[0]);
 
-  const failing = withChallenges(source, () => Promise.reject(new Error('down')));
-  expect((await failing.explore())!.cafes).toEqual(cafes);
-  expect(await withChallenges(emptySource, counting).explore()).toBeNull();
+  beforeEach(() => {
+    at(HERE);
+    mockScores = scores;
+    mockAnswers.explore_cafes = ok(city);
+  });
+
+  it('marks only the nearest still needed where many count; a card stays pink', async () => {
+    mockAnswers.my_challenge_cafes = ok(row('fresh', 'New', 3));
+    const { cafes } = (await liveSource.explore())!;
+    expect(cafes.map(hutTone).slice(0, 5)).toEqual(['cyan', 'pink', 'cyan', 'white', 'white']);
+    expect(marked(cafes)).toEqual(['c0', 'c1', 'c2']);
+  });
+
+  it('marks one café, the nearest, in each of the nearest neighbourhoods still needed', async () => {
+    // Been to Area 0 already: its cafés do not count.
+    mockAnswers.my_challenge_cafes = ok(row(ID, 'Areas', 2, ids.slice(2)));
+    expect(marked((await liveSource.explore())!.cafes)).toEqual(['c2', 'c4']);
+    // Best ranked with location off, neighbourhoods in the same order.
+    at(null);
+    forgetPositionForTests();
+    expect(marked(mapOrder((await liveSource.explore())!))).toEqual(['c9', 'c7']);
+  });
+
+  it('takes two challenges apart, each café with the first that needs it', async () => {
+    mockAnswers.my_challenge_cafes = ok([
+      ...row(ID, 'Areas', 1, ids.slice(2)),
+      ...row('fresh', 'New', 3),
+    ]);
+    const { cafes } = (await liveSource.explore())!;
+    expect(cafes.slice(0, 5).map((c) => c.challengeTitle)).toEqual([
+      'New',
+      'New',
+      'Areas',
+      undefined,
+      undefined,
+    ]);
+    expect(marked(cafes)).toHaveLength(3);
+  });
+
+  it('marks nothing for a finished one, or when the challenges cannot be read', async () => {
+    // The server leaves a finished one out; none left to do marks none either.
+    mockAnswers.my_challenge_cafes = ok(row('paid', 'Early', 0));
+    expect(marked((await liveSource.explore())!.cafes)).toEqual([]);
+    mockAnswers.my_challenge_cafes = down;
+    const { cafes } = (await liveSource.explore())!;
+    expect(cafes).toHaveLength(10);
+    expect(marked(cafes)).toEqual([]);
+  });
+
+  it('takes the best ranked first with location off, as the map does', async () => {
+    at(null);
+    mockAnswers.my_challenge_cafes = ok(row('fresh', 'New', 3));
+    const explore = (await liveSource.explore())!;
+    expect(marked(mapOrder(explore))).toEqual(['c9', 'c8', 'c7']);
+    expect(
+      mapOrder(explore)
+        .slice(0, 3)
+        .every((c) => c.challenge),
+    ).toBe(true);
+    mockAnswers.challenge_detail = ok({
+      ...fresh,
+      goal: 3,
+      steps: [],
+      cafes: ids.map((id) => counts(id)),
+    });
+    const detail = (await liveSource.season.challenge(ID))!;
+    expect(detail.cafes.map((c) => c.cafe.id)).toEqual(['c9', 'c8', 'c7']);
+  });
+
+  it('agrees on the map, the lists, search, the café page and the challenge', async () => {
+    const pageId = ID;
+    const placed = city.map((c) => (c.id === 'c2' ? { ...c, id: pageId } : c));
+    const all = placed.map((c) => c.id);
+    mockAnswers.explore_cafes = ok(placed);
+    mockAnswers.my_challenge_cafes = ok(row('fresh', 'New', 3, all));
+    const base = await liveSource.explore();
+    const source: DataSource = {
+      ...emptySource,
+      explore: async () => base && { ...base, cafes: base.cafes.map(unmarked) },
+      rankedCafes: async () =>
+        ({ area: 'Area 1', position: HERE, cafes: base!.cafes.slice(2, 4).map(unmarked) }) as never,
+      searchCafes: async () =>
+        ({
+          inArea: { area: 'Area 1', cafes: base!.cafes.slice(2, 4).map(unmarked) },
+          named: base!.cafes.slice(1, 5).map(unmarked),
+        }) as never,
+      cafePage: async () => ({ position: HERE, cafe: unmarked(base!.cafes[2]!) }) as never,
+    };
+    const counting = async () => ({ rows: row('fresh', 'New', 3, all), byArea: new Set<string>() });
+    // Each on its own, so none leans on the map having been read first.
+    const reads = () => withChallenges(source, counting);
+    expect(marked(base!.cafes)).toEqual(['c0', 'c1', pageId]);
+    expect(marked((await reads().explore())!.cafes)).toEqual(['c0', 'c1', pageId]);
+    // The nearest of the whole city, not of the list.
+    expect(marked((await reads().rankedCafes({ kind: 'nearby' }))!.cafes)).toEqual([pageId]);
+    const search = (await reads().searchCafes('x'))!;
+    expect(marked(search.inArea!.cafes)).toEqual([pageId]);
+    expect(marked(search.named)).toEqual(['c1', pageId]);
+    expect((await reads().cafePage(pageId))!.cafe.challengeTitle).toBe('New');
+
+    mockAnswers.challenge_detail = ok({
+      ...fresh,
+      goal: 3,
+      steps: [],
+      cafes: all.map((id) => counts(id)),
+    });
+    const detail = (await liveSource.season.challenge(ID))!;
+    expect(detail.cafes.map((c) => c.cafe.id)).toEqual(['c0', 'c1', pageId]);
+
+    const failing = withChallenges(source, () => Promise.reject(new Error('down')));
+    expect(marked((await failing.explore())!.cafes)).toEqual([]);
+    expect(await withChallenges(emptySource, counting).explore()).toBeNull();
+  });
+
+  it('lists on the challenge page every café it marks, also when more than three are left', async () => {
+    mockAnswers.my_challenge_cafes = ok(row('fresh', 'New', 4));
+    mockAnswers.challenge_detail = ok({ ...fresh, steps: [], cafes: ids.map((id) => counts(id)) });
+    const detail = (await liveSource.season.challenge(ID))!;
+    expect(detail.cafes.map((c) => c.cafe.id)).toEqual(['c0', 'c1', 'c2', 'c3']);
+    expect(marked((await liveSource.explore())!.cafes)).toEqual(['c0', 'c1', 'c2', 'c3']);
+  });
+
+  it('asks for the kinds itself only when Home has not read them', async () => {
+    const kindsAsked = () => mockRpc.mock.calls.filter(([name]) => name === 'my_challenges').length;
+    mockAnswers.my_challenge_cafes = ok(row('new-kind', 'Areas', 2));
+    mockAnswers.my_challenges = ok(list([card({ id: 'new-kind' })]));
+    expect(marked((await liveSource.explore())!.cafes)).toEqual(['c0', 'c2']);
+    expect(kindsAsked()).toBe(1);
+    await liveSource.explore();
+    expect(kindsAsked()).toBe(1);
+  });
 });
