@@ -205,8 +205,7 @@ export function brandIdsOf(rows: Pick<WalletRows, 'cards' | 'rewards'>): string[
 /**
  * A visit the barista recorded from this phone's pass, for the punch landing (canvas 7b). The
  * card before it is the card now less everything the visit moved (its punches, less a full card
- * for each reward it made). The place above on the board cannot be read by a customer, so
- * `ahead` is null.
+ * for each reward it made).
  */
 export function checkInVisitOf(input: {
   visit: VisitRow;
@@ -219,6 +218,8 @@ export function checkInVisitOf(input: {
   xp: readonly XpRow[];
   /** The season total the visit's XP went to; 0 when none. */
   seasonTotal: number;
+  /** The nearest place above on the season's board; null when there is none or it is not known. */
+  ahead?: CheckInVisit['xp']['ahead'];
 }): CheckInVisit {
   const { visit, brand } = input;
   const mine = input.ledger.filter((l) => l.visit_id === visit.id && l.reason !== 'undo');
@@ -245,7 +246,7 @@ export function checkInVisitOf(input: {
       ...(limited ? { drinksCounted: counted } : {}),
       fromDrinks,
       seasonTotal: input.seasonTotal,
-      ahead: null,
+      ahead: input.ahead ?? null,
     },
   };
 }

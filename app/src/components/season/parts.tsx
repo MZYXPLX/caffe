@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
-import { Icon, PressableScale, Text } from '../ui';
+import { Button, Icon, PressableScale, Text } from '../ui';
 import { communityInitials } from '../ui/CommunityMark';
 
 /** Initials keep inside their circle at any text size. */
@@ -228,10 +228,21 @@ export function StepMark({ done }: { done: boolean }) {
   );
 }
 
-/** Loading, or a line when the read failed. */
-export function Waiting({ failed, what }: { failed: boolean; what: string }) {
+/** Loading, or a line when the read failed, with a button when it can be read again from here. */
+export function Waiting({
+  failed,
+  what,
+  onRetry,
+}: {
+  failed: boolean;
+  what: string;
+  onRetry?: () => void;
+}) {
   return failed ? (
-    <ErrorLine text={`Could not load ${what}. Check your connection and try again.`} />
+    <>
+      <ErrorLine text={`Could not load ${what}. Check your connection and try again.`} />
+      {onRetry ? <Button variant="secondary" label="Try again" onPress={onRetry} /> : null}
+    </>
   ) : (
     <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
   );

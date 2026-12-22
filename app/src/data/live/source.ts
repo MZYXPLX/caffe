@@ -13,6 +13,7 @@ import { phonePosition, positionIfAllowed } from '../location';
 import type { CheckInVisit, Place } from '../types';
 import { liveCommunities } from './communities';
 import { liveExplore } from './explore';
+import { homeSeasonOf, liveLeaderboard } from './leaderboard';
 import {
   brandIdsOf,
   cardCheckInOf,
@@ -72,6 +73,8 @@ function rows<T>(result: { data: T[] | null; error: unknown }): T[] {
 // Wallet and card re-read after a visit lands, and when the app comes back after a while away.
 const listeners = new Set<() => void>();
 const changed = () => [...listeners].forEach((listener) => listener());
+/** The person changed their own row outside this source: their name, or hiding from the boards. */
+export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
 
 async function cafeAndBrand(
@@ -180,7 +183,7 @@ async function checkInVisit(
   visit: VisitRow,
   place: { cafe: CafeRow; brand: BrandRow },
 ): Promise<CheckInVisit> {
-  const [card, ledger, xp] = await Promise.all([
+  const [card, ledger, xp, board] = await Promise.all([
     cardAt(db, userId, place.brand.id),
     db
       .from('punch_ledger')
@@ -192,6 +195,7 @@ async function checkInVisit(
       .select('season_id, delta, source')
       .eq('user_id', userId)
       .eq('visit_id', visit.id),
+    leaderboard.forOthers(db),
   ]);
   const xpRows = rows(xp);
   const seasonId = xpRows[0]?.season_id;
@@ -213,6 +217,7 @@ async function checkInVisit(
     ledger: rows(ledger),
     xp: xpRows,
     seasonTotal,
+    ahead: seasonId ? board?.you.ahead : null,
   });
 }
 
@@ -302,11 +307,13 @@ export async function liveCafes(): Promise<{ id: string; name: string }[]> {
 
 /** The cafés themselves; `withReviews` puts their ratings and ranks on. */
 const cafeReads = liveExplore({ client, rows, position, changed });
+const leaderboard = liveLeaderboard({ client, signedInUser });
 
 export const liveSource: DataSource = {
   ...emptySource,
   ...withReviews(cafeReads, { client, signedInUser }),
   communities: liveCommunities({ client, signedInUser, rows, changed }),
+  season: { ...emptySource.season, ...leaderboard.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),
 
@@ -430,14 +437,15 @@ export const liveSource: DataSource = {
     const allCafes = Promise.resolve(
       db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).then(rows),
     );
-    const [user, cards, cafes, place] = await Promise.all([
+    const [user, cards, cafes, place, board] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),
       walletRows(db, userId, allCafes),
       allCafes,
       position(),
+      leaderboard.forOthers(db),
     ]);
     if (user.error) throw user.error;
-    return homeOf({
+    const home = homeOf({
       displayName: user.data?.display_name ?? null,
       rows: cards,
       cafes: cafes.filter((cafe) => cafe.status === 'live'),
@@ -445,6 +453,7 @@ export const liveSource: DataSource = {
       position: place,
       now: new Date(),
     });
+    return { ...home, season: homeSeasonOf(board, cards.visits) };
   },
 
   async cardCheckIn(cafeId) {

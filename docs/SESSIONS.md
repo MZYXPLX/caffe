@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C4: leaderboard and seasons, app half)
+
+- Done: `app/src/data/live/leaderboard.ts`: on real data the people board, past seasons, the season result (opening by itself once, then marked seen), Home's leaderboard part and "XP behind" on the punch landing read the server. The three boards now tell loading, a failed read (with Try again) and nothing yet apart. After saving the profile the screens read again, so hiding from the leaderboard shows at once.
+- Home asks the server one more thing, at the same moment as its other reads; the loading guard counts it.
+- Left: the server has no community board (11.2), so that view says it has not started. The scrolling list of 11.1 (D99, J2) is not built: the screen still shows the person between two neighbours. Not tried against a real server or on a phone.
+- Stopped at: branch `c4-leaderboard-live`, stacked on pull request 148.
+
 ## 22 Dec 2026, helper (C3: reviews and ranking, app half)
 
 - Done: `app/src/data/live/reviews.ts`: on real data, all reviews of a café, writing and editing one, reporting one, hiding a person, and the owner's reviews, reply and report read and write the server. `withReviews` puts ratings, ranks, scores, tags and the latest reviews on Explore, the lists, search and the café page; it was joined here once 144 merged. No screen changed.
