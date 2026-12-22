@@ -219,3 +219,19 @@ with given as (
 )
 insert into public.season_totals (user_id, season_id, xp, reached_at)
 select user_id, season_id, delta, created_at from given;
+
+-- This month's challenges in Lahore (C5), all invented. There are three live cafés here, so the
+-- second one also needs Oakline Model Town set live to finish.
+select private.season_for('Lahore', now());
+insert into public.challenges (id, season_id, kind, params, title, short_title, xp, starts_at, ends_at)
+select v.id::uuid, s.id, v.kind, v.params::jsonb, v.title, v.short_title, v.xp, s.starts_at, s.ends_at
+  from public.seasons s
+  cross join (values
+    ('ca000000-0000-4000-8000-000000000001', 'neighbourhoods', '{"goal": 5}',
+     'Visit cafés in 5 neighbourhoods this month', 'Visit cafés in 5 neighbourhoods', 150),
+    ('ca000000-0000-4000-8000-000000000002', 'new_cafes', '{"goal": 4}',
+     'Try 4 partner cafés you have not visited', 'Try 4 partner cafés you have not visited', 100),
+    ('ca000000-0000-4000-8000-000000000003', 'early', '{"goal": 4, "before_minutes": 540}',
+     'Check in before 9 am 4 times', 'Check in before 9 am 4 times', 80)
+  ) v(id, kind, params, title, short_title, xp)
+ where s.city = 'Lahore' and s.starts_at <= now() and s.ends_at > now();

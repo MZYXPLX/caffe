@@ -7,7 +7,7 @@ Database schema, row-level security, seed and tests for Commotion. Hosted dev pr
 | Path | What it is |
 |---|---|
 | `migrations/` | Schema changes, applied in order. Never edit one that has been pushed; add a new one. |
-| `seed.sql` | Invented brands, cafés and one community with an event, for local work. Applied by `supabase db reset`, not pushed to hosted projects. |
+| `seed.sql` | Invented brands, cafés, one community with an event and three challenges, for local work. Applied by `supabase db reset`, not pushed to hosted projects. |
 | `tests/` | pgTAP tests, run with `supabase test db`. |
 | `sample/` | The script that writes the call for the sample data loader (see "Sample data"). |
 | `config.toml` | Local stack settings. |
@@ -226,7 +226,7 @@ caffe1:<device_id>:<code>
 | `punch_ledger` | Append-only, in the order written (`id`). `+drinks` (`visit`) per visit, `-slots` (`card_full`) for each card that filled, with its reward, and for an undone visit an `undo` row reversing each of its rows (`reverses`, once each). | own; admins |
 | `cards` | One per customer per brand (a chain shares it). `punches` is the cached ledger sum. | own; admins |
 | `rewards` | One per full card: brand, issuing café, visit, reward text at the time, `expires_at` 90 days on. Redeemed: `redeemed_at`, `redeemed_cafe_id`, `redeemed_staff_id`. Voided by an undo: `voided_at`. Ready while not redeemed, not voided and not expired. | own; admins |
-| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `event` by event, person and how often that award was undone, `undo` keyed by the id of the row it reverses. | own; admins |
+| `xp_ledger` | Append-only, unique on `(source, source_id)`: `visit` and `first_visit` keyed by the visit id, `event` and `challenge` by event or challenge, person and how often that award was undone, `undo` keyed by the id of the row it reverses. | own; admins |
 | `season_totals` | Cached XP per customer per season, and `reached_at` for ties. | own; admins |
 | `seasons` | One calendar month (Asia/Karachi) per city, created by the first XP of the month there or by the scheduler. Set when it closes: `closed_at`, `people`, `top_xp`. | anyone |
 | `flags` | For the Commotion team: `large_order` (more than 10 drinks). | admins |
@@ -456,6 +456,45 @@ values ('<community id>', '<cafe id>', 'Title', 'What happens', '2027-01-07 19:0
 ```
 
 `tag` is one of Books, Running, Games, Writing, Poetry. `status` is `requested` unless you say `confirmed`.
+
+## Challenges (C5)
+
+Migration `20261222230000_challenges.sql`. A challenge belongs to one season (one city, one month) and is a kind plus params. It pays its XP once per person.
+
+| Kind | Params | One step is |
+|---|---|---|
+| `neighbourhoods` | `goal` | a café in a neighbourhood (`cafes.area`) not visited yet during the challenge |
+| `new_cafes` | `goal` | a café this person had never visited |
+| `early` | `goal`, `before_minutes` | a day with a check-in before that many minutes after midnight, Asia/Karachi |
+
+`goal` is 1 to 31 and `before_minutes` 1 to 1440.
+
+| Table | Who reads | Who writes |
+|---|---|---|
+| `challenges` | anyone signed in | the team, through the two functions below |
+| `challenge_progress` (`done`, `completed_at`, `xp_paid`) | your own rows | nobody directly, only a visit or its undo |
+
+- **A visit** moves the person's running challenges in the café's city, in the same transaction (`private.update_challenges`). Progress is counted from live visits, so a refused visit, staff at their own café included, moves nothing. Visits with 0 drinks at an event count. The daily XP caps do not limit challenges and challenge XP does not use them up.
+- **Paying:** one `xp_ledger` row, source `challenge`, `source_id` challenge, person and how often the award was undone, on the visit that completed it. `staff_record_visit` then also returns `challenges` [`id`, `title`, `xp`] and `xp.challenges`, included in `xp_added`. Without a completed challenge the result is unchanged.
+- **Undo** counts again without the visit. If the goal is no longer reached the XP goes back too, also when a later visit had completed it, and `xp_removed` includes it.
+
+| Function | Who | Returns |
+|---|---|---|
+| `create_challenge(city, kind, params, title, short_title, xp, starts_at, ends_at)` | admins, service role | The id. The dates may be left out: from now to the end of the season. Not in the past, and within one season. |
+| `set_challenge_active(challenge_id, active)` | admins, service role | Nothing. Off: nobody moves in it, and only people who completed it still see it. |
+| `my_challenges(city)` | signed in | This month's list for board 11.3: `season` ("2026-12"), `city`, `starts_at`, `ends_at`, `xp_earned`, `challenges` in the board's order. |
+| `challenge_detail(challenge_id)` | signed in | One of those with `steps` (`n`, `key`, `cafe_id`, `cafe_name`, `area`, `at`) and `cafes` (`cafe_id`, `name`, `area`, `done`, `counts`), or null. |
+| `my_challenge_cafes(city)` | signed in | For the map: `cafe_id`, `challenge_id`, `short_title`, `steps_left`, one row per café and unfinished challenge. |
+
+Errors: `42501` not signed in or not on the team, `22023` something not allowed in a new challenge, `P0002` no such challenge.
+
+The admin site has no page for this yet. In the SQL Editor, run both lines together:
+
+```
+select set_config('request.jwt.claims', '{"role": "service_role"}', true);
+select public.create_challenge('Lahore', 'early', '{"goal": 4, "before_minutes": 540}',
+  'Check in before 9 am 4 times', 'Check in before 9 am 4 times', 80);
+```
 
 ## Explore and the café page (C2)
 
