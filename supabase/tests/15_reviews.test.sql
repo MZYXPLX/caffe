@@ -65,7 +65,7 @@ select pg_temp.cafe(n), pg_temp.brand(b), 'Review Café ' || n,
        st::public.cafe_status
   from (values (1, 1, 'live'), (2, 1, 'live'), (3, 2, 'live'), (4, 2, 'paused'), (5, 2, 'live')) t(n, b, st);
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id, created_at, removed_at)
-select pg_temp.staff(n), pg_temp.cafe(n), 'Barista', 'barista', null::uuid, now(), null::timestamptz from generate_series(1, 5) n
+select pg_temp.staff(n), pg_temp.cafe(n), 'Barista', 'barista'::public.staff_role, null::uuid, now(), null::timestamptz from generate_series(1, 5) n
 union all
 select pg_temp.staff(20), pg_temp.cafe(1), 'Owner', 'owner', pg_temp.uid(20), now(), null
 union all
