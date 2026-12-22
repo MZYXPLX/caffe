@@ -9,6 +9,7 @@ Database schema, row-level security, seed and tests for Commotion. Hosted dev pr
 | `migrations/` | Schema changes, applied in order. Never edit one that has been pushed; add a new one. |
 | `seed.sql` | Invented brands, cafés and one community with an event, for local work. Applied by `supabase db reset`, not pushed to hosted projects. |
 | `tests/` | pgTAP tests, run with `supabase test db`. |
+| `sample/` | The script that writes the call for the sample data loader (see "Sample data"). |
 | `config.toml` | Local stack settings. |
 
 ## Local stack
@@ -433,3 +434,44 @@ values ('<community id>', '<cafe id>', 'Title', 'What happens', '2027-01-07 19:0
 ```
 
 `tag` is one of Books, Running, Games, Writing, Poetry. `status` is `requested` unless you say `confirmed`.
+
+## Sample data (C1, D105)
+
+`private.sample_load` fills a test database with a lived-in world: cafés and communities from two lists, and invented people with about two months of visits, punches, rewards and XP. **Test databases only, never production.** The lists hold real names, so they and the generated call stay outside this repository, which is public.
+
+### Marking a database as a test database
+
+Load and unload refuse to run until this has been run by hand, once, as `postgres`:
+
+```
+insert into private.test_database default values;
+```
+
+No migration and no seed runs it. To take the mark off: `delete from private.test_database;`. No app role can call the loader or read its tables; only the database owner can.
+
+### Loading and unloading
+
+```
+node supabase/sample/make-call.mjs "<folder with cafes.json and communities.json>" [seed number]
+```
+
+This writes `load-sample.sql` in that folder: one `select private.sample_load(...)` call, to run in the SQL editor. It takes a few seconds and returns counts of what it made. Loading again takes the old world away first, so the result is the same as loading once; do it whenever the events have passed. The same lists and seed number give the same world, measured back from the moment of loading. To remove it:
+
+```
+select private.sample_unload();
+```
+
+- **The lists:** cafés are `{osm_type, osm_id, name, lat, lon, area, brand, opening_hours}`, 1 to 100 of them; communities are `{name, kind, about}`, at most 30. Leave a row out of the file to leave it out of the world. Hours are read when they look like `Mo-Fr 08:00-23:00; Sa-Su 10:00-23:00`; otherwise the café gets a plain invented week.
+- **People:** 150 customers and one owner per brand. Their numbers are `+92 399` and seven digits. Pakistani mobile operators use 30x to 34x, with 355 for SCO and 364 once used by Instaphone; no operator is known to have been given 39x, so no message can reach a real person. They have no phone registered, so staff can add drinks for them by number but cannot scan them.
+- **Events:** each community has one or two confirmed events to come and, if it is at least four days old and the host café was open, one in the last two weeks. Most of the people going to the past one were scanned there, with the attendance and its XP.
+- **PINs:** each sample staff member gets a random PIN that nobody knows. Set one in the admin site for the café you want to test. It is lost when the café is loaded again, unless the café was kept.
+- **Real accounts:** the seed, the test numbers and real accounts are never changed. If a real account has used something in the sample world (a visit, a membership, an RSVP, a counter phone), unload keeps that café, community or event with what it depends on, says so under `kept`, and the next load takes it up again. While a café is kept and unloaded, its owner shows as a barista without an account.
+- **Record:** `private.sample_rows` lists every brand, café, staff member, community, event, season and account the loader made. Everything else it makes belongs to a sample account and goes with it.
+
+### Adding a section (reviews, challenges, announcements)
+
+1. In a new migration, write `private.sample_<name>(p_seed integer)`. Take rows from `private.sample_rows` and every choice from `private.sample_rand(p_seed, '<key>')`, never `random()`; make ids with `private.sample_uuid`.
+2. Replace `private.sample_load` with a copy that also calls it, and add its counts.
+3. Rows that go with a person's account need nothing for unload. For others, add the kind to the check on `private.sample_rows` and to `private.sample_unload`. If a table's rows are deleted together with a café, community or event and a real person can own one, add it to the `v_used` checks there.
+4. If the visit rules in `private.record_visit_core` change, change `private.sample_visit` the same way. Test 20 compares the two and fails when they differ.
+5. Revoke execute from `public, anon, authenticated`, and add the rules as queries in `tests/20_sample_data.test.sql`.
