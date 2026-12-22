@@ -119,39 +119,60 @@ export type Database = {
           address: string | null
           area: string
           brand_id: string
+          building: Database["public"]["Enums"]["cafe_building"]
           city: string
           created_at: string
+          description: string | null
           hours: Json
           id: string
+          live_at: string | null
           location: unknown
+          look_changed_at: string | null
           name: string
+          paint: Database["public"]["Enums"]["cafe_paint"]
+          phone: string | null
           photos: string[]
+          short_name: string | null
           status: Database["public"]["Enums"]["cafe_status"]
         }
         Insert: {
           address?: string | null
           area: string
           brand_id: string
+          building?: Database["public"]["Enums"]["cafe_building"]
           city?: string
           created_at?: string
+          description?: string | null
           hours?: Json
           id?: string
+          live_at?: string | null
           location: unknown
+          look_changed_at?: string | null
           name: string
+          paint?: Database["public"]["Enums"]["cafe_paint"]
+          phone?: string | null
           photos?: string[]
+          short_name?: string | null
           status?: Database["public"]["Enums"]["cafe_status"]
         }
         Update: {
           address?: string | null
           area?: string
           brand_id?: string
+          building?: Database["public"]["Enums"]["cafe_building"]
           city?: string
           created_at?: string
+          description?: string | null
           hours?: Json
           id?: string
+          live_at?: string | null
           location?: unknown
+          look_changed_at?: string | null
           name?: string
+          paint?: Database["public"]["Enums"]["cafe_paint"]
+          phone?: string | null
           photos?: string[]
+          short_name?: string | null
           status?: Database["public"]["Enums"]["cafe_status"]
         }
         Relationships: [
@@ -1058,6 +1079,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cafe_page: { Args: { p_cafe_id: string }; Returns: Json }
       community_shown_members: {
         Args: { p_community_id: string }
         Returns: {
@@ -1092,6 +1114,37 @@ export type Database = {
         Returns: {
           name: string
           user_id: string
+        }[]
+      }
+      explore_cafes: {
+        Args: { p_area?: string; p_city?: string }
+        Returns: {
+          area: string
+          brand_id: string
+          brand_name: string
+          building: Database["public"]["Enums"]["cafe_building"]
+          cafes_in_area: number
+          check_ins_last_hour: number
+          city: string
+          days_since_joined: number
+          events: Json
+          hours: Json
+          id: string
+          is_new: boolean
+          is_popular: boolean
+          lat: number
+          lon: number
+          name: string
+          paint: Database["public"]["Enums"]["cafe_paint"]
+          popular_place: number
+          punches: number
+          rank_in_area: number
+          rank_in_city: number
+          rating: number
+          reviews: number
+          reward_ready: boolean
+          short_name: string
+          slots: number
         }[]
       }
       going_count: {
@@ -1136,6 +1189,10 @@ export type Database = {
       revoke_device: { Args: { p_device_id: string }; Returns: undefined }
       rsvp_cancel: { Args: { p_event_id: string }; Returns: Json }
       rsvp_going: { Args: { p_event_id: string }; Returns: Json }
+      search_cafes: {
+        Args: { p_city?: string; p_query: string }
+        Returns: Json
+      }
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
@@ -1198,6 +1255,16 @@ export type Database = {
       }
     }
     Enums: {
+      cafe_building:
+        | "cornerShop"
+        | "kiosk"
+        | "cottage"
+        | "pavementCafe"
+        | "gardenCafe"
+        | "roofTerrace"
+        | "roundCafe"
+        | "coffeeVan"
+      cafe_paint: "brick" | "mustard" | "olive" | "bottle" | "denim" | "cream"
       cafe_status: "draft" | "live" | "paused"
       community_role: "organiser" | "co-host"
       device_platform: "android" | "ios"
@@ -1337,6 +1404,17 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      cafe_building: [
+        "cornerShop",
+        "kiosk",
+        "cottage",
+        "pavementCafe",
+        "gardenCafe",
+        "roofTerrace",
+        "roundCafe",
+        "coffeeVan",
+      ],
+      cafe_paint: ["brick", "mustard", "olive", "bottle", "denim", "cream"],
       cafe_status: ["draft", "live", "paused"],
       community_role: ["organiser", "co-host"],
       device_platform: ["android", "ios"],

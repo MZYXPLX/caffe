@@ -435,6 +435,27 @@ values ('<community id>', '<cafe id>', 'Title', 'What happens', '2027-01-07 19:0
 
 `tag` is one of Books, Running, Games, Writing, Poetry. `status` is `requested` unless you say `confirmed`.
 
+## Explore and the café page (C2)
+
+Migration `20261222200000_explore.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live. Give `live_at` yourself to add a café that joined earlier.
+
+Three functions, open to signed-out people too, who get no card, no reward and no events:
+
+| Function | Returns |
+|---|---|
+| `explore_cafes(p_city, p_area)` | One row per live café. `p_city` is Lahore unless given; without `p_area`, the whole city. |
+| `search_cafes(p_query, p_city)` | `query`, `city`, `neighbourhoods`, `in_area`, `named`. The cafés inside are rows of `explore_cafes`. |
+| `cafe_page(p_cafe_id)` | `cafe` (its row of `explore_cafes`) and `details` (`description`, `address`, `phone`, `photos`, `reward_text`); null when the café is not live. |
+
+They count over everyone's visits and return numbers, never who. Undone visits do not count.
+
+- **Card:** `punches` is null without a card. A full card empties into a reward, so "reward ready" is `reward_ready`, never `punches` against `slots`.
+- **Busy:** `check_ins_last_hour`; the app decides from 10.
+- **Popular:** `popular_place` is the place in the area by check-ins this calendar month, and `is_popular` applies the rule: top 3, in an area with 10 or more live cafés.
+- **New:** `is_new` for the first 30 days from `live_at`.
+- **Events:** confirmed, not over, starting within 7 Lahore days counting today. `day` 0 is today, also for one that began last night and is still on.
+- **Rating and rank:** `rating`, `rank_in_area` and `rank_in_city` are null and `reviews` is 0 until C3 fills them.
+
 ## Sample data (C1, D105)
 
 `private.sample_load` fills a test database with a lived-in world: cafés and communities from two lists, and invented people with about two months of visits, punches, rewards and XP. **Test databases only, never production.** The lists hold real names, so they and the generated call stay outside this repository, which is public.

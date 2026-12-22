@@ -1,6 +1,6 @@
 // Redeem a reward (canvas 8d): the code a barista scans to give it, renewed every 30 seconds like
-// the check-in pass, with four digits to read out if the scan fails. Showing the code redeems
-// nothing: only the barista's scan does (M5). "Not now" keeps the reward for later.
+// the check-in pass. Scanning is the only way for now: no digits to read out (D101). Showing the
+// code redeems nothing: only the barista's scan does. "Not now" keeps the reward for later.
 import { X } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
@@ -107,38 +107,17 @@ export function RedeemView({
             <ChangingCode codeFor={pass.codeFor} window={window} name="redeem" />
           )}
           {expired ? null : (
-            <View style={styles.under}>
-              <View
-                style={styles.readOut}
-                accessible
-                // Read digit by digit, as the barista hears it.
-                accessibilityLabel={`Or read out this code: ${pass.readOutFor(window).split('').join(' ')}`}
-              >
-                <Text variant="label" color="textMuted">
-                  Or read out this code
-                </Text>
-                <Text
-                  variant="body"
-                  weight="semibold"
-                  tabular
-                  style={styles.digits}
-                  testID="redeem-read-out"
-                >
-                  {pass.readOutFor(window)}
-                </Text>
-              </View>
-              <View
-                style={styles.changes}
-                accessible
-                accessibilityLabel={`Changes in ${clock.secondsLeft} seconds`}
-              >
-                <Text variant="label" color="textMuted">
-                  Changes in
-                </Text>
-                <Text weight="semibold" tabular testID="redeem-countdown">
-                  {formatSeconds(clock.secondsLeft)}
-                </Text>
-              </View>
+            <View
+              style={styles.changes}
+              accessible
+              accessibilityLabel={`Changes in ${clock.secondsLeft} seconds`}
+            >
+              <Text variant="label" color="textMuted">
+                Changes in
+              </Text>
+              <Text weight="semibold" tabular testID="redeem-countdown">
+                {formatSeconds(clock.secondsLeft)}
+              </Text>
             </View>
           )}
         </View>
@@ -194,25 +173,8 @@ const styles = StyleSheet.create({
     borderColor: colors.pink,
     borderRadius: radii.card,
   },
-  under: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: space[3],
-  },
-  readOut: {
-    flexShrink: 1,
-  },
-  digits: {
-    // Atkinson 600 at 24/30 (board 10.5), not Lora.
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: 4,
-  },
   changes: {
+    alignSelf: 'flex-end',
     alignItems: 'flex-end',
-    marginLeft: 'auto',
   },
 });
