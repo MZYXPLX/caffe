@@ -10,6 +10,27 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - From the saved branch `n6b-profile`: the switches, when 18.3 asks, the losses and the 30 days, rewritten for today's structure. Left behind: season and event reminders sent by the simulated clock, which belong to the server.
 - Left: the server half; the row to your own page (7.22) with the person pages; hangout notifications with hangouts; the Terms and Privacy pages; a real WhatsApp number. No tap-through yet.
 - Stopped at: branch `c8-profile-screens`, pull request open, not merged.
+## 23 Dec 2026, helper (C6: announcements, Edit page and the community board, in the app)
+
+- Done: on real data a community's page shows its announcements; an organiser posts one a day, deletes it, and edits what the community is, About and the WhatsApp link. The Leaderboard's Communities view reads the server's board. The calls are in `app/src/data/live/communityNews.ts`.
+- How: what real data cannot do stays hidden: the push promises, the door QR, and in Edit page the mark and the photos. "Announce it" on an event shows only once the café has accepted it. A community's page asks the server one more thing, beside its first reads, and so do the organiser's screens; Home and Explore ask nothing more.
+- Then: `announcement_reach` also says which events have a message due (cancelled, or a new time or café accepted). Linking one opens the button when the day's announcement is used, from Announce it on the event or the link on 13.3; everything else stays closed until tomorrow.
+- Left: no board draws a way to a past month's community board, so it opens only from `/leaderboard?show=communities&season=2026-11`. The tap-through.
+- Stopped at: branch `c6-communities-rest-live`, pull request 172, not merged. It is the combined head of 170, 172 and the event perk (173). It needs migrations `20261223140000` and `20261223150000`, in that order, on the database it reads.
+
+## 23 Dec 2026: what organisers write, and the community board (C6, server)
+
+- Done: migration `20261223140000_community_news_board.sql` and test 28. Organisers edit their page (what it is, About, WhatsApp link), post one announcement a day and delete it; everyone signed in reads them on the community's page. The community board by city and month is counted from `event_attendance` while a month runs and frozen when the season closes. Two sample functions, `private.sample_announcements` and `private.sample_community_board`, to call after a load.
+- Left: the app half (`announce`, `deleteAnnouncement`, `editPage`, `board` and `announcements` in the live source), photos on the page (nowhere to upload them yet), following, and the push when an announcement goes out.
+- Stopped at: branch `c6-communities-server`, stacked on pull request 168. The hosted test database has not been touched.
+## 23 Dec 2026, helper (the event perk works)
+
+- Done: migration `20261223150000_event_perk.sql`. An event's double punch is a field of the event that customers, organisers and the counter read, and the scan gives it: every drink of the scan that checks someone in is punched twice, on a ledger row of its own (`event_perk`). Later scans at the event are a normal visit. XP, the drinks allowed per scan and the flag for large orders count drinks. Undo, repeats and a card that fills in the middle come out right. Test 29 is new.
+- App, on real data: the perk shows on the event page, the community page and the organiser's event; the counter counts the double punch before Add and after; board 9.4 (checked in at an event) opens on real data for the first time, with one request once a visit lands.
+- Also: the counter's line before Add and its undo question are right when a scan fills a card started before a change of slots. The server sends the slots of the next card and of each card that filled.
+- Left: the counter phone still cannot set a perk (17.1). Not tried against a real server or on a phone.
+- Order: the app asks for the new field, so the migration goes on `caffe-dev` before a preview update from this branch.
+- Stopped at: branch `event-perk`, stacked on pull request 168; pull request open, not merged.
 
 ## 22 Dec 2026, helper (C7: Manage café on real data, app half)
 

@@ -108,6 +108,8 @@ describe('9.4: the words', () => {
     expect(eventXpLine({ event: 30, drinks: 0, drinkCount: 0, firstVisit: 0 })).toBe(
       '30 for the event',
     );
+    const challenge = { event: 30, drinks: 10, drinkCount: 1, firstVisit: 0, challenges: 50 };
+    expect(eventXpLine(challenge)).toBe('30 for the event, 10 for your drink, 50 for a challenge');
     expect(eventXpLine({ event: 0, drinks: 0, drinkCount: 0, firstVisit: 0 })).toBeNull();
   });
 

@@ -32,11 +32,13 @@ export function splitEventXp(visit: CheckInVisit, check: EventCheckIn): EventXpS
   const drinkCount = visit.xp.drinksCounted ?? visit.punches;
   const drinks = visit.xp.fromDrinks ?? 0;
   const event = check.xp;
+  const challenges = visit.xp.fromChallenges ?? 0;
   return {
     event,
     drinks,
     drinkCount,
-    firstVisit: Math.max(0, visit.xp.added - event - drinks),
+    firstVisit: Math.max(0, visit.xp.added - event - drinks - challenges),
+    ...(challenges > 0 ? { challenges } : null),
   };
 }
 

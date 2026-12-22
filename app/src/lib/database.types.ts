@@ -42,6 +42,61 @@ export type Database = {
           },
         ]
       }
+      announcements: {
+        Row: {
+          author_id: string
+          community_id: string
+          counts: boolean
+          created_at: string
+          deleted_at: string | null
+          event_id: string | null
+          id: string
+          text: string
+        }
+        Insert: {
+          author_id: string
+          community_id: string
+          counts?: boolean
+          created_at?: string
+          deleted_at?: string | null
+          event_id?: string | null
+          id?: string
+          text: string
+        }
+        Update: {
+          author_id?: string
+          community_id?: string
+          counts?: boolean
+          created_at?: string
+          deleted_at?: string | null
+          event_id?: string | null
+          id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcements_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcements_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "announcements_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brands: {
         Row: {
           card_slots: number
@@ -487,6 +542,51 @@ export type Database = {
           },
         ]
       }
+      community_season_results: {
+        Row: {
+          attended: number
+          cafe_ids: string[]
+          community_id: string
+          created_at: string
+          events: number
+          rank: number
+          season_id: string
+        }
+        Insert: {
+          attended: number
+          cafe_ids: string[]
+          community_id: string
+          created_at?: string
+          events: number
+          rank: number
+          season_id: string
+        }
+        Update: {
+          attended?: number
+          cafe_ids?: string[]
+          community_id?: string
+          created_at?: string
+          events?: number
+          rank?: number
+          season_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_season_results_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_season_results_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       counter_devices: {
         Row: {
           cafe_id: string
@@ -762,6 +862,7 @@ export type Database = {
           title: string
           withdrawn: boolean
           going_count: number | null
+          perk: string | null
           places_left: number | null
         }
         Insert: {
@@ -1611,6 +1712,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      announcement_reach: { Args: { p_community_id: string }; Returns: Json }
       answer_join_request: {
         Args: { p_answer: string; p_event_id: string; p_user_id: string }
         Returns: Json
@@ -1642,6 +1744,14 @@ export type Database = {
         Returns: Json
       }
       close_ended_seasons: { Args: never; Returns: number }
+      community_announcements: {
+        Args: { p_community_id: string }
+        Returns: Json
+      }
+      community_board: {
+        Args: { p_city: string; p_season?: string }
+        Returns: Json
+      }
       community_shown_members: {
         Args: { p_community_id: string }
         Returns: {
@@ -1698,7 +1808,20 @@ export type Database = {
         }
         Returns: string
       }
+      delete_announcement: {
+        Args: { p_announcement_id: string }
+        Returns: boolean
+      }
       delete_my_review: { Args: { p_cafe_id: string }; Returns: undefined }
+      edit_community_page: {
+        Args: {
+          p_about?: string
+          p_community_id: string
+          p_kind?: string
+          p_whatsapp?: string
+        }
+        Returns: Json
+      }
       event_button: { Args: { p_event_id: string }; Returns: Json }
       event_join_requests: { Args: { p_event_id: string }; Returns: Json }
       event_shown_going: {
@@ -1828,11 +1951,21 @@ export type Database = {
         Args: { p_event_id: string; p_perk: string }
         Returns: string
       }
+      perk: {
+        Args: { "": Database["public"]["Tables"]["events"]["Row"] }
+        Returns: {
+          error: true
+        } & "the function public.perk with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
       places_left: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
           error: true
         } & "the function public.places_left with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
+      post_announcement: {
+        Args: { p_community_id: string; p_event_id?: string; p_text: string }
+        Returns: Json
       }
       post_review: {
         Args: {

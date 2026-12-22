@@ -2,6 +2,7 @@
 // Communities (11.2) and Challenges (11.3). The switch swaps the content in place, with no page
 // movement: the new content fades in over 120 ms, and cuts with less motion (board 19.1).
 // `?show=challenges` opens on a part, as Home's "All 3" and Past seasons' own switch do.
+// `?show=communities&season=2026-11` is the communities' board of a past month.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -13,7 +14,6 @@ import { SeasonPage, SeasonTopBar, Waiting } from '../../../components/season/pa
 import { PeopleBoard } from '../../../components/season/PeopleBoard';
 import { Body, Button, LeaderboardSwitch, type LeaderboardView } from '../../../components/ui';
 import { dataNow, useCommunityBoard, useSeasonChallenges, useSeasonPeople } from '../../../data';
-import { monthName } from '../../../lib/dates';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { duration, space } from '../../../theme';
 
@@ -23,24 +23,31 @@ const viewOf = (param: string | undefined): LeaderboardView =>
 
 export default function LeaderboardScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ show?: string; at?: string }>();
+  const params = useLocalSearchParams<{ show?: string; at?: string; season?: string }>();
   const [view, setView] = useState<LeaderboardView>(() => viewOf(params.show));
   // A link with a view (Past seasons' switch, a board on the preview page) shows that part.
-  const asked = `${params.show ?? ''} ${params.at ?? ''}`;
+  const asked = `${params.show ?? ''} ${params.at ?? ''} ${params.season ?? ''}`;
   const [seen, setSeen] = useState(asked);
+  const [season, setSeason] = useState(params.season);
   if (seen !== asked) {
     setSeen(asked);
+    setSeason(params.season);
     if (params.show) setView(viewOf(params.show));
   }
   const reduceMotion = useReduceMotion();
   // Try again: the part starts over, loading first.
   const [tries, setTries] = useState(0);
   const retry = () => setTries((n) => n + 1);
+  // The switch is about this season: it leaves a past month behind.
+  const change = (next: LeaderboardView) => {
+    setView(next);
+    setSeason(undefined);
+  };
 
   return (
     <SeasonPage testID="leaderboard">
       <SeasonTopBar onNotifications={() => router.push('/notifications' as Href)} />
-      <LeaderboardSwitch value={view} onChange={setView} testID="leaderboard-switch" />
+      <LeaderboardSwitch value={view} onChange={change} testID="leaderboard-switch" />
       <Animated.View
         key={`${view} ${tries}`}
         entering={reduceMotion === false ? FadeIn.duration(duration.fast) : undefined}
@@ -64,6 +71,7 @@ export default function LeaderboardScreen() {
           />
         ) : (
           <Communities
+            season={season}
             onRetry={retry}
             onOpen={(id) =>
               router.push({ pathname: '/communities/[id]', params: { id } } as unknown as Href)
@@ -88,14 +96,15 @@ function People({ onPastSeasons, onRetry }: { onPastSeasons: () => void; onRetry
 
 type PartProps = { onOpen: (id: string) => void; onRetry: () => void };
 
-function Communities({ onOpen, onRetry }: PartProps) {
-  const loaded = useCommunityBoard();
+function Communities({ season, onOpen, onRetry }: PartProps & { season?: string }) {
+  const loaded = useCommunityBoard(season);
   if (loaded.status !== 'ready') {
     return (
       <Waiting failed={loaded.status === 'error'} what="the community board" onRetry={onRetry} />
     );
   }
-  if (!loaded.data) return <NoCommunityBoard month={monthName(dataNow())} />;
+  if (!loaded.data) return <SignInFirst text="Sign in to see the community board." />;
+  if (loaded.data.rows.length === 0) return <NoCommunityBoard month={loaded.data.season} />;
   return <CommunitiesBoard board={loaded.data} onOpen={onOpen} />;
 }
 

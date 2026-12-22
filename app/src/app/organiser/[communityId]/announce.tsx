@@ -39,14 +39,18 @@ export default function WriteAnnouncementScreen() {
       eventId={params.eventId ?? null}
       posting={posting}
       error={error}
+      pushes={communitiesData().whole}
       onClose={() => back('page')}
-      onPost={async (text, eventId) => {
+      onPost={async (text, eventId, counts) => {
         setPosting(true);
         setError(null);
         try {
           const result = await communitiesData().announce(view.community.id, text, eventId);
           if (!result.ok) return setError(refusalText(result.reason));
-          swap('/organiser/[communityId]/posted', { id: result.id });
+          swap('/organiser/[communityId]/posted', {
+            id: result.id,
+            ...(counts ? {} : { counts: '0' }),
+          });
         } finally {
           setPosting(false);
         }

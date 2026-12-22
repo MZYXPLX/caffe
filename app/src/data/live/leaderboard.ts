@@ -1,11 +1,13 @@
 // The people leaderboard, past seasons and the season result from the server (C4; boards 11.1, 11.5
 // and 11.6), and the person's own place for Home and the punch landing. The server decides who is on
-// a board and at which place; people are shown exactly as it returns them. It has no community board
-// (11.2) yet.
+// a board and at which place; people are shown exactly as it returns them. The community board (11.2)
+// is read in ./communityNews and put in the screen's words here.
 import { daysBetween, monthName } from '../../lib/dates';
+import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type {
   BoardPlace,
+  CommunityBoard,
   PastSeasons,
   Season,
   SeasonId,
@@ -62,8 +64,22 @@ export type ChallengeXpRow = {
   seasons: { city: string; starts_at: string } | null;
 };
 
+/** `community_board`: only communities somebody was scanned at an event of. */
+export type CommunityBoardJson = {
+  season: SeasonId;
+  rows: {
+    rank: number;
+    community: { id: string; name: string; kind: string };
+    events: number;
+    /** Null when none of its cafés is left. */
+    cafes: string[] | null;
+    attended: number;
+    yours: boolean;
+  }[];
+};
+
 /** Phase 1 is Lahore only. */
-const CITY = 'Lahore';
+export const CITY = 'Lahore';
 
 /**
  * The first moment of a season's month, or of one `after` months on, in the phone's own time, as the
@@ -121,9 +137,28 @@ export function seasonPeopleOf(json: BoardJson, now: Date): SeasonPeople {
   };
 }
 
+const seasonAt = (now: Date): SeasonId =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+/** 11.2. A city with no such season is that month with nobody on it. */
+export function communityBoardOf(
+  json: CommunityBoardJson | null,
+  season: SeasonId | undefined,
+  now: Date,
+): CommunityBoard {
+  return {
+    season: monthOf(json?.season ?? season ?? seasonAt(now)),
+    rows: (json?.rows ?? []).map((row) => ({
+      ...row,
+      community: { ...row.community, initials: initials(row.community.name) },
+      cafes: row.cafes ?? [],
+    })),
+  };
+}
+
 /** The server has no season for the city: this month with nobody on it. */
 export function noSeasonYet(now: Date): SeasonPeople {
-  const id = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const id = seasonAt(now);
   const endsAt = lastMinute(id);
   return {
     id,
