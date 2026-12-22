@@ -26,6 +26,7 @@ import {
   type VisitRow,
   type WalletRows,
 } from './map';
+import { liveReviews } from './reviews';
 
 /** How often a code screen asks the server whether the barista has scanned. */
 export const SCAN_POLL_MS = 2000;
@@ -263,6 +264,14 @@ export async function liveCafes(): Promise<{ id: string; name: string }[]> {
 export const liveSource: DataSource = {
   ...emptySource,
   communities: liveCommunities({ client, signedInUser, rows, changed }),
+
+  // Reviews and the owner's reviews. The café they are of is this source's own café page.
+  ...liveReviews({
+    client,
+    signedInUser,
+    changed,
+    cafePage: (id) => liveSource.cafePage(id),
+  }),
 
   async checkInPass(cafeId) {
     const db = client();
