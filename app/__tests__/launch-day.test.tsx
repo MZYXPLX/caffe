@@ -275,9 +275,7 @@ describe('launch day, screen by screen', () => {
   it('ranks no community before an attendance, and has the one challenge or a line for none', async () => {
     await show(LeaderboardScreen, { show: 'communities' });
     expect(screen.queryByTestId('community-row-margin-notes')).toBeNull();
-    expect(
-      screen.getByText('Ranks start when the first member is checked in at an event.'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('The community board has not started yet.')).toBeOnTheScreen();
     await screen.unmount();
     await show(LeaderboardScreen, { show: 'challenges' });
     expect(screen.getAllByTestId(/^challenge-/)).toHaveLength(1);
