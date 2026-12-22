@@ -3,6 +3,7 @@ import type { ReviewsSource } from '../reviewTypes';
 import { worldNow } from './counter';
 import { cafePageOf, placeOf, type View } from './read';
 import {
+  acceptTerms,
   cafeReviewsFrom,
   hideAuthor,
   reportReview,
@@ -32,10 +33,18 @@ export const simReviews: ReviewsSource = {
     return page && reviewDraftFrom(page, v.world, userOf(v), v.now);
   },
 
-  postReview: (cafeId, input) =>
+  postReview: (cafeId, input, accept) =>
     actOnWorld((world) => {
       const userId = world.auth.session?.userId;
-      const reviews = userId ? writeReview(world, userId, cafeId, input, worldNow(world)) : null;
+      if (!userId) return { patch: null, result: { ok: false } };
+      const accepted = accept ? acceptTerms(world.reviews, userId, accept) : world.reviews;
+      const reviews = writeReview(
+        { ...world, reviews: accepted },
+        userId,
+        cafeId,
+        input,
+        worldNow(world),
+      );
       return { patch: reviews && { reviews }, result: { ok: reviews !== null } };
     }),
 

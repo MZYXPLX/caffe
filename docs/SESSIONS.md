@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (D2 and D5: the daily job and the review terms)
+
+- Done: `pg_cron` runs `private.daily_job()` at 00:15 in Lahore. It closes ended seasons, opens the month in every city with a live café, and brings café scores up to date, since a review weighs less as it ages. A step that fails does not stop the others and is written to `private.daily_job_log`; `supabase/README.md` says how to see the runs, run it by hand and stop it.
+- Done: before a first review, Post opens a sheet with four rules and "Accept and post". The server keeps who accepted which version, and `post_review` refuses without it (`CF025`). A new version, one row in `private.review_terms`, asks everyone again. The same in the simulated world.
+- Left: the owner's word on the wording (in the pull request); the Terms and Privacy pages; `CLAUDE.md` and the build spec do not mention the step yet. No tap-through: no flow in `e2e/flows` posts a review.
+- Stopped at: branch `d5-review-terms`. The migrations and the preview update go out together: an app without the step cannot post a first review once the server asks for it.
+
 ## 22 Dec 2026, helper (C7: Manage café on real data, app half)
 
 - Done: `app/src/data/live/owner.ts`: on real data an owner opens Manage café from Profile (one row for each live café they own, 7.4), and sees the week or the first week, reviews, punch card and staff names; icon and colour saves with its 30 days. Home asks nothing more; Profile asks one thing more.

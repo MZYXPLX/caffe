@@ -1,6 +1,6 @@
 // "By continuing you agree to the Terms and Privacy policy." (canvas 1a). The pages are not
 // written yet, so both links are marked placeholders that say so. Before launch they open the
-// real pages (MILESTONES "Before launch").
+// real pages (MILESTONES "Before launch"). The review terms step says "By posting" instead (D110).
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -20,7 +20,7 @@ const PAGES = {
 
 type Page = keyof typeof PAGES;
 
-export function LegalLine() {
+export function LegalLine({ doing = 'continuing' }: { doing?: 'continuing' | 'posting' }) {
   const [open, setOpen] = useState<Page | null>(null);
 
   const link = (page: Page, tail?: string) => (
@@ -47,7 +47,7 @@ export function LegalLine() {
     <View>
       <View style={styles.row}>
         <Text variant="label" color="textMuted" style={styles.words}>
-          By continuing you agree to the
+          {`By ${doing} you agree to the`}
         </Text>
         {link('terms')}
         <Text variant="label" color="textMuted">

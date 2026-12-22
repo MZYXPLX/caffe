@@ -101,7 +101,8 @@ export const PART_VERSIONS: Record<PartName, number> = {
   loyalty: 3,
   inbox: 2,
   catalogue: 3,
-  reviews: 1,
+  // 2: who accepted the review terms.
+  reviews: 2,
   communities: 1,
   season: 1,
   owner: 1,
