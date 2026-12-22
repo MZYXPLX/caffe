@@ -494,7 +494,14 @@ describe('the café', () => {
     expect(called('counter_answer_event')[0]).toMatchObject({
       p_shift_token: 'token',
       p_accept: true,
+      p_perk: 'none',
     });
+    // On the owner's own phone the perk is a write of its own, and declining sets none.
+    expect(called('owner_answer_event')[0]).not.toHaveProperty('p_perk');
+    await data().answerEvent(EVENT, { accept: true, perk: 'double_punch' }, 'staff', 'token');
+    await data().answerEvent(EVENT, { accept: false, reason: 'We are full' }, 'staff', 'token');
+    expect(called('counter_answer_event')[1]).toMatchObject({ p_perk: 'double_punch' });
+    expect(called('counter_answer_event')[2]).not.toHaveProperty('p_perk');
   });
 
   it('knows a lapsed request, one taken back, a barista and a shift that is over', async () => {
@@ -515,7 +522,7 @@ describe('the café', () => {
     expect(await data().requests(CAFE)).toBeNull();
   });
 
-  it('does not offer a perk the server cannot keep', async () => {
+  it('offers the perk on the counter phone, as on the owner’s own (17.1)', async () => {
     answers.owner_event_request = () => ok(request);
     const onAnswer = jest.fn(async () => undefined);
     await render(
@@ -525,14 +532,17 @@ describe('the café', () => {
         moves={false}
         request={(await data().request(EVENT))!}
         brandName="Grove"
-        perks={false}
         onAnswer={onAnswer}
         onClose={() => {}}
       />,
     );
-    expect(screen.queryByText(/perk/)).toBeNull();
+    expect(screen.getByText('Event perk for attendees (optional)')).toBeOnTheScreen();
+    expect(screen.getByTestId('request-perk-double_punch')).toBeChecked();
     await tap('request-accept');
-    expect(onAnswer).toHaveBeenCalledWith({ accept: true, perk: 'none' });
+    expect(onAnswer).toHaveBeenLastCalledWith({ accept: true, perk: 'double_punch' });
+    await tap('request-perk-none');
+    await tap('request-accept');
+    expect(onAnswer).toHaveBeenLastCalledWith({ accept: true, perk: 'none' });
   });
 });
 

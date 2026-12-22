@@ -2,6 +2,15 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (J2: the people list, and the perk at the counter)
+
+- Done: branch `j2-people-list`, stacked on `d-first-version-all` (pull request 183).
+- People (11.1, D99): under the top three the list scrolls, up to 49 above and 50 below, and opens at your row with two rows above it. Only the rows near the screen exist, at heights known beforehand. The line over it counts the people in the list, as drawn: "43 above you, 50 below". `season_board` already fitted D99 and is unchanged; the app asks nothing more.
+- With large text or a short phone there is no room for a list under the top three, so they scroll with it. The top bar and the switch now stay put on all three views, except Communities and Challenges with large text.
+- A past month of people opens with `/leaderboard?show=people&season=2026-11`. No screen links to it, because no board draws a way in.
+- The perk at the counter (17.1): `counter_answer_event` takes a perk and saves it with the acceptance, one transaction, on the whole run of a repeating event. An older app that sends none still works. Migration `20261224120000`, tests `42_counter_event_perk`. Flow 07 accepts a request with a perk at the end.
+- Left: the migration on the test database before the preview update, or the counter cannot answer requests; the tap-through of flows 07 and 08; how the scrolling feels, on a phone.
+
 ## 23 Dec 2026, helper (everything that waits, in one head)
 
 - Done: branch `d-first-version-all` is `d-first-version-joined` (pull request 180, all eleven flows passed on `9ca3ffd`) with the server side of notifications, settings, export and deleting an account (179), the scheduled jobs (182) and the admin's communities page (181).

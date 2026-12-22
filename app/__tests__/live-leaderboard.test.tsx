@@ -61,8 +61,10 @@ const ranked = (): BoardJson => {
     list: all.slice(3),
   };
 };
+/** With no XP the list is the last 49 places, and nobody in it is you. */
 const notYet = (): BoardJson => ({
   ...ranked(),
+  list: Array.from({ length: 49 }, (_, i) => place(i + 12)),
   you: { name: 'Ayesha', rank: null, xp: 0, ahead: null },
 });
 
@@ -201,18 +203,36 @@ beforeEach(() => {
 });
 
 describe('People (11.1)', () => {
-  it('shows the top three, the person between their neighbours, and how far the next is', async () => {
+  it('shows the top three, the list opened at the person, and how far the next is', async () => {
     await show(<LeaderboardScreen />);
     expect(asked('season_board')).toEqual([{ name: 'season_board', args: { p_city: 'Lahore' } }]);
     expect(screen.getByText('December season')).toBeOnTheScreen();
     expect(screen.getByLabelText('Number 1, Person 1, 990 XP')).toBeOnTheScreen();
-    expect(screen.getByText('42 others')).toBeOnTheScreen();
+    expect(screen.getByText('43 above you, 13 below')).toBeOnTheScreen();
     expect(screen.getByTestId('season-place-46')).toBeOnTheScreen();
     expect(
       screen.getByLabelText('Number 47, Ayesha (you), 530 XP, 10 XP behind #46'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('season-place-48')).toBeOnTheScreen();
-    expect(screen.queryByTestId('season-place-49')).toBeNull();
+    expect(screen.getByTestId('season-place-49')).toBeOnTheScreen();
+    // The rest of the list is there to scroll to, not drawn yet.
+    expect(screen.queryByTestId('season-place-4')).toBeNull();
+  });
+
+  it('reads a past month when a link asks for one, and goes back to this month with the switch', async () => {
+    mockParams = { show: 'people', season: '2026-11' };
+    board = { ...ranked(), season: '2026-11' };
+    await show(<LeaderboardScreen />);
+    expect(asked('season_board').map((c) => c.args)).toEqual([
+      { p_city: 'Lahore', p_season: '2026-11' },
+    ]);
+    expect(screen.getByText('November season')).toBeOnTheScreen();
+    expect(screen.getByTestId('season-you')).toBeOnTheScreen();
+    expect(noSeasonYet(new Date(2026, 11, 22, 10), '2026-11')).toMatchObject({
+      id: '2026-11',
+      month: 'November',
+      daysLeft: 0,
+    });
   });
 
   it('shows someone who hides from boards in their place, without a name or anything to open', async () => {
@@ -246,7 +266,7 @@ describe('People (11.1)', () => {
   it('asks a person with no XP to check in, under everyone else', async () => {
     board = notYet();
     await show(<LeaderboardScreen />);
-    expect(screen.getByText('57 others')).toBeOnTheScreen();
+    expect(screen.getByText('49 above you')).toBeOnTheScreen();
     expect(screen.getByText('Check in once to join')).toBeOnTheScreen();
   });
 

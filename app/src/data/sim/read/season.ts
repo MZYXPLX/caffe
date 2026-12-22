@@ -41,8 +41,13 @@ const userOf = (world: World) => world.auth.session?.userId ?? null;
 // 11.1 People.
 // ---------------------------------------------------------------------------
 
-export function seasonPeopleOf({ world, now }: View): SeasonPeople {
-  const season = seasonKey(CITY, now);
+/** D99: how far the list under the top three reaches above you and below you. */
+const LIST_ABOVE = 49;
+const LIST_BELOW = 50;
+
+export function seasonPeopleOf({ world, now }: View, id?: string): SeasonPeople {
+  const running = seasonKey(CITY, now);
+  const season = id && isSeasonId(id) ? seasonFromId(CITY, id) : running;
   const viewer = userOf(world);
   const board = boardAt(world.loyalty, season, now);
   const placeAt = (i: number): BoardPlace => {
@@ -53,12 +58,8 @@ export function seasonPeopleOf({ world, now }: View): SeasonPeople {
   const top = board.slice(0, 3).map((_, i) => placeAt(i));
   const mine = viewer ? board.findIndex((t) => t.userId === viewer) : -1;
 
-  let around: BoardPlace[] = [];
   let you: SeasonPeople['you'] = null;
-  if (viewer && mine >= 0) {
-    for (let i = Math.max(3, mine - 1); i <= mine + 1 && i < board.length; i++) {
-      around.push(placeAt(i));
-    }
+  if (mine >= 0) {
     let ahead: { rank: number; xp: number } | null = null;
     for (let i = mine - 1; i >= 0; i--) {
       if (board[i]!.xp > board[mine]!.xp) {
@@ -67,15 +68,15 @@ export function seasonPeopleOf({ world, now }: View): SeasonPeople {
       }
     }
     you = { kind: 'ranked', place: placeAt(mine), ahead };
-  } else if (viewer) {
+  } else if (viewer && season === running) {
     you = { kind: 'notYet', name: sessionAccount(world)?.name ?? 'You' };
   }
-  if (mine >= 0 && mine < 3) around = [];
-  const gap = around.length
-    ? around[0]!.rank - 4
-    : you?.kind === 'notYet'
-      ? Math.max(0, board.length - 3)
-      : 0;
+  // Without XP you are below everyone, as on the server.
+  const at = mine >= 0 ? mine : board.length;
+  const list: BoardPlace[] = [];
+  for (let i = Math.max(3, at - LIST_ABOVE); i <= at + LIST_BELOW && i < board.length; i++) {
+    list.push(placeAt(i));
+  }
 
   const end = lastMinute(season);
   return {
@@ -85,8 +86,7 @@ export function seasonPeopleOf({ world, now }: View): SeasonPeople {
     endsAt: iso(end),
     daysLeft: Math.max(0, daysBetween(new Date(now), new Date(end))),
     top,
-    gap,
-    around,
+    list,
     you,
     people: board.length,
   };

@@ -1,7 +1,8 @@
 // The life of an event on the server (C6, 20261223100000_event_life.sql): where the person stands
 // with an event, the organiser's tools for their events, and the host café's requests. The rules
 // are the server's; this only calls it and puts its answers in the screens' types. Invite links are
-// not on the server: null. The owner sets an event's perk through ./owner.
+// not on the server: null. The perk goes with the counter's answer; the
+// owner's own phone sets it through ./owner.
 import type { CafeHours } from '../../lib/eventHours';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
@@ -494,7 +495,12 @@ export function liveEventLife({
         p_reason: answer.accept ? '' : answer.reason,
       };
       const { data, error } = shiftToken
-        ? await db.rpc('counter_answer_event', { p_shift_token: shiftToken, ...args })
+        ? await db.rpc('counter_answer_event', {
+            p_shift_token: shiftToken,
+            ...args,
+            // Saved with the answer. The owner's own phone sets it after, through ./owner.
+            ...(answer.accept ? { p_perk: answer.perk } : {}),
+          })
         : await db.rpc('owner_answer_event', args);
       if (error) {
         const { reason } = refusal(error);

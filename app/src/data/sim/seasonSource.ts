@@ -21,7 +21,7 @@ async function view(): Promise<View> {
 }
 
 export const simSeason: SeasonSource = {
-  people: async () => seasonPeopleOf(await view()),
+  people: async (season) => seasonPeopleOf(await view(), season),
   challenges: async () => seasonChallengesOf(await view()),
   challenge: async (id) => challengeDetailOf(await view(), id),
   pastSeasons: async () => pastSeasonsOf(await view()),

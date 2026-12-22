@@ -1835,6 +1835,7 @@ export type Database = {
         Args: {
           p_accept: boolean
           p_event_id: string
+          p_perk?: string
           p_reason?: string
           p_shift_token: string
         }

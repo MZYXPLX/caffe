@@ -1,6 +1,7 @@
 # Juniper's counter with Margin Notes on tonight (boards 17.2 to 17.4): check in with a drink, undo,
 # check in without a drink. The preview board opens Juniper's counter at 9.40 pm with its barista on
-# shift and Ayesha's code scanned: 9 of the 14 going are in, with 2 walk-ins.
+# shift and Ayesha's code scanned: 9 of the 14 going are in, with 2 walk-ins. Then its owner on shift
+# accepts an event with a perk (board 17.1).
 appId: com.caffeapp.staging
 ---
 - runFlow: common/start.yaml
@@ -85,3 +86,20 @@ appId: com.caffeapp.staging
 - assertVisible: {id: event-add, text: 'Add 1 punch'}
 - assertNotVisible: {id: event-check-in-only}
 - assertVisible: 'A normal visit\. Hira is checked in to the event already\.'
+# (d) The owner on shift: a community's request, the perk picked, and accepted.
+- openLink: caffe://preview?board=17.1
+- extendedWaitUntil:
+    visible: {id: event-request}
+    timeout: 30000
+- assertVisible: 'Book swap evening'
+- scrollUntilVisible:
+    element: {id: request-perk-none}
+- tapOn: {id: request-perk-none}
+- assertVisible: 'Drinks at the event add punches as usual\.'
+- tapOn: {id: request-perk-double_punch}
+- assertVisible: 'Each drink ordered at the event adds 2 punches to the Juniper card\.'
+- tapOn: {id: request-accept}
+- extendedWaitUntil:
+    visible: {id: scanner-notice}
+    timeout: 15000
+- assertVisible: 'Event accepted\..*'

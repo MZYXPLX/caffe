@@ -18,8 +18,9 @@ const SEASON_TOPICS: Topic[] = ['account', 'cards', 'clock', 'season'];
 
 export const seasonData = () => dataSource().season;
 
-export function useSeasonPeople(): Loaded<SeasonPeople | null> {
-  const load = useCallback(() => seasonData().people(), []);
+/** 11.1. This season's, or a past month's. */
+export function useSeasonPeople(season?: SeasonId): Loaded<SeasonPeople | null> {
+  const load = useCallback(() => seasonData().people(season), [season]);
   return useData(load, SEASON_TOPICS);
 }
 

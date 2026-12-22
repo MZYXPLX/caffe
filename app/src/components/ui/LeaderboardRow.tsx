@@ -18,6 +18,8 @@ export type LeaderboardRowProps = {
   kind?: LeaderboardRowKind;
   /** Your row only: how far you are from the next place, for example "30 XP behind #46". */
   behind?: string;
+  /** A row of a fixed height, for a long list: the name and the line under it stop at `lines`. */
+  fixed?: { height: number; lines: number };
   testID?: string;
 };
 
@@ -39,6 +41,7 @@ export function LeaderboardRow({
   xp,
   kind = 'default',
   behind,
+  fixed,
   testID,
 }: LeaderboardRowProps) {
   const large = useLargeText();
@@ -56,7 +59,12 @@ export function LeaderboardRow({
       testID={testID}
       accessible
       accessibilityLabel={spoken}
-      style={[styles.row, you ? styles.you : null, { borderColor: colors[lit ? 'cyan' : 'line'] }]}
+      style={[
+        styles.row,
+        you ? styles.you : null,
+        { borderColor: colors[lit ? 'cyan' : 'line'] },
+        fixed ? { height: fixed.height } : null,
+      ]}
     >
       <Text
         variant="small"
@@ -87,11 +95,12 @@ export function LeaderboardRow({
           variant="small"
           weight={you ? 'semibold' : 'regular'}
           color={kind === 'hidden' ? 'textMuted' : 'text'}
+          numberOfLines={fixed?.lines}
         >
           {shownName}
         </Text>
         {you && behind ? (
-          <Text variant="label" color="cyan">
+          <Text variant="label" color="cyan" numberOfLines={fixed?.lines}>
             {behind}
           </Text>
         ) : null}

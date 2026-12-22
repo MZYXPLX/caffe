@@ -67,11 +67,12 @@ export type SeasonPeople = {
   daysLeft: number;
   /** Places 1 to 3, best first. */
   top: BoardPlace[];
-  /** Between the top three and the rows around you. */
-  gap: number;
-  /** The places around you that are not in the top three, best first, you among them. */
-  around: BoardPlace[];
-  /** Null when nobody is signed in. */
+  /**
+   * Under the top three, best first: up to 49 places above you and 50 below, you among them. With
+   * no XP yet it is the last 49 places. Nobody in the top three is in it (D99).
+   */
+  list: BoardPlace[];
+  /** Null when nobody is signed in, and in a past month you earned no XP in. */
   you: BoardYou | null;
   /** How many people are on the board. */
   people: number;
@@ -172,8 +173,8 @@ export type PastSeasons = {
 
 /** What the season screens read and send (page 11). Each read is null where there is no data. */
 export type SeasonSource = {
-  /** 11.1: this season's board; a board with nobody on it where there is no season yet. */
-  people(): Promise<SeasonPeople | null>;
+  /** 11.1: this season's board, or a past month's; with nobody on it where there is no season yet. */
+  people(season?: SeasonId): Promise<SeasonPeople | null>;
   /** 11.3: the customer's challenges this season; null when nobody is signed in. */
   challenges(): Promise<SeasonChallenges | null>;
   /** 11.4: one challenge; null when there is no such challenge. */

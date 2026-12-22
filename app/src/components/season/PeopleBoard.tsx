@@ -1,23 +1,76 @@
-// 11.1 Leaderboard, people: the top three, a gap line, then the people around you with your own
-// row edged in cyan, and the days left. You always see yourself, wherever you are; someone who
-// hides from boards is "A Commotion member" to everyone else.
-import { StyleSheet, View } from 'react-native';
+// 11.1 Leaderboard, people (D99): the top three, a line saying how many are above and below you, then
+// a list that scrolls, up to 49 people above you and 50 below, opening with your own row in view.
+// The top three stay above the list and are not repeated in it. Someone who hides from boards is "A
+// Commotion member" to everyone else. With large text, or on a short phone, the list would have no
+// room under the top three, so they scroll away with it; it still opens at your row.
+import { memo, useRef, useState } from 'react';
+import {
+  FlatList,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type ListRenderItemInfo,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { BoardPlace, SeasonPeople } from '../../data';
 import { daysLeftText, dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, space } from '../../theme';
 import { LeaderboardRow, PressableScale, Text } from '../ui';
 import { HIDDEN_MEMBER } from '../ui/LeaderboardRow';
-import { useLargeText } from '../ui/textScale';
+import { LARGE_TEXT, useTextScale } from '../ui/textScale';
 import { Initials, PageTitle, xpText } from './parts';
 
 export const XP_FOOTNOTE =
   'XP comes from coffees at partner cafés and from challenges. It shows your standing only and is never spent.';
 
-/** "Lahore · ends 31 Dec · 14 days left". */
+/** "Lahore · ends 31 Dec · 14 days left"; a past month is "Lahore · ended 30 Nov". */
 export function seasonLine(people: Pick<SeasonPeople, 'city' | 'endsAt'>, now: Date): string {
   const end = new Date(people.endsAt);
+  if (end < now) return `${people.city} · ended ${dayMonth(end)}`;
   return `${people.city} · ends ${dayMonth(end)} · ${daysLeftText(end, now)}`;
+}
+
+/** "43 above you, 50 below": the people in the list, the top three apart. Null when it needs no line. */
+export function listLine({ list, you }: Pick<SeasonPeople, 'list' | 'you'>): string | null {
+  if (!list.length) return null;
+  const mine = list.findIndex((p) => p.you);
+  if (mine < 0 && you?.kind !== 'notYet') {
+    // You are in the top three, or not in this month.
+    return `${list.length} ${list.length === 1 ? 'other' : 'others'}`;
+  }
+  const above = mine < 0 ? list.length : mine;
+  const below = list.length - 1 - mine;
+  if (mine < 0 || !below) return above ? `${above} above you` : null;
+  return above ? `${above} above you, ${below} below` : `${below} below you`;
+}
+
+/** One row of the list: a place, or your own row before your first XP. */
+type Item = BoardPlace | { notYet: string };
+
+const ROW_GAP = 6;
+/** Rows of the list above your own when it opens, as the board draws it. */
+const ABOVE_ON_OPEN = 2;
+/** The height the list needs inside the safe area to be worth keeping under the top three. */
+const ROOM = 700;
+const ROOM_FOR_TEXT = 240;
+
+/**
+ * Each row's height, known before it is drawn, so the list opens exactly at yours and only the rows
+ * near the screen exist. 52 and 60 as drawn; larger text gets two lines for a name, and large
+ * text the XP under it.
+ */
+function rowHeights(scale: number) {
+  const lines = scale > 1.1 ? 2 : 1;
+  const name = 20 * lines * scale;
+  const behind = 18 * lines * scale;
+  const xp = scale >= LARGE_TEXT ? 20 * scale : 0;
+  return {
+    lines,
+    other: Math.max(52, Math.ceil(name + xp) + 18),
+    you: Math.max(60, Math.ceil(name + behind + xp) + 20),
+  };
 }
 
 export function PeopleBoard({
@@ -29,16 +82,58 @@ export function PeopleBoard({
   now: Date;
   onPastSeasons: () => void;
 }) {
-  const large = useLargeText();
+  const scale = useTextScale();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const { you } = people;
-  // With you in the top three no rows follow, so a line says how many more there are.
-  const gap =
-    people.gap ||
-    (you?.kind === 'ranked' && !people.around.length
-      ? Math.max(0, people.people - people.top.length)
-      : 0);
-  return (
-    <>
+  const items: Item[] =
+    you?.kind === 'notYet' ? [...people.list, { notYet: you.name }] : people.list;
+  const mine = items.findIndex((item) => 'notYet' in item || item.you);
+  const rows = rowHeights(scale);
+  const together =
+    scale >= LARGE_TEXT ||
+    height - insets.top - insets.bottom < ROOM + ROOM_FOR_TEXT * Math.max(0, scale - 1);
+
+  const list = useRef<FlatList<Item>>(null);
+  /** The top three's height while they scroll with the list. */
+  const [headHeight, setHeadHeight] = useState(0);
+  const offsetOf = (index: number) =>
+    index * (rows.other + ROW_GAP) + (mine >= 0 && index > mine ? rows.you - rows.other : 0);
+  // Where it opens. Later reads move the rows, not the person's place in the list.
+  const [opensAt] = useState(() => Math.max(0, mine - ABOVE_ON_OPEN));
+  const opened = useRef(false);
+
+  const onHeadLayout = (event: LayoutChangeEvent) => {
+    const measured = event.nativeEvent.layout.height;
+    setHeadHeight(measured);
+    if (opened.current) return;
+    opened.current = true;
+    if (opensAt > 0) {
+      list.current?.scrollToOffset({ offset: measured + offsetOf(opensAt), animated: false });
+    }
+  };
+
+  const ahead = you?.kind === 'ranked' ? you.ahead : null;
+  const behind = ahead ? `${xpText(ahead.xp)} behind #${ahead.rank}` : undefined;
+  const renderItem = ({ item }: ListRenderItemInfo<Item>) =>
+    'notYet' in item ? (
+      <NotYetRow name={item.notYet} height={rows.you} lines={rows.lines} />
+    ) : (
+      <PlaceRow
+        rank={item.rank}
+        name={item.name}
+        xp={item.xp}
+        you={item.you}
+        hidden={item.hidden}
+        behind={item.you ? behind : undefined}
+        height={item.you ? rows.you : rows.other}
+        lines={rows.lines}
+      />
+    );
+
+  const line = listLine(people);
+  const head = (
+    <View style={styles.head} onLayout={together ? onHeadLayout : undefined}>
       <PageTitle
         title={`${people.month} season`}
         line={seasonLine(people, now)}
@@ -56,12 +151,20 @@ export function PeopleBoard({
           </PressableScale>
         }
       />
-
       {people.top.length ? (
-        large ? (
+        scale >= LARGE_TEXT ? (
           <View style={styles.rows} accessibilityLabel={topLabel(people.top)} testID="season-top">
             {people.top.map((p) => (
-              <PlaceRow key={p.rank} place={p} top />
+              <PlaceRow
+                key={p.rank}
+                rank={p.rank}
+                name={p.name}
+                xp={p.xp}
+                you={p.you}
+                hidden={p.hidden}
+                behind={p.you ? behind : undefined}
+                top
+              />
             ))}
           </View>
         ) : (
@@ -69,66 +172,98 @@ export function PeopleBoard({
         )
       ) : (
         <Text variant="small" color="textMuted" testID="season-empty">
-          Nobody has XP yet this season. The first check-in tops the board.
+          {new Date(people.endsAt) < now
+            ? 'Nobody earned XP that month.'
+            : 'Nobody has XP yet this season. The first check-in tops the board.'}
         </Text>
       )}
+      {line ? <ListLine text={line} /> : null}
+    </View>
+  );
 
-      {gap > 0 || people.around.length || you?.kind === 'notYet' ? (
-        <View style={styles.rows}>
-          {gap > 0 ? <GapLine count={gap} /> : null}
-          {people.around.map((p) => (
-            <PlaceRow key={p.rank} place={p} behind={you} />
-          ))}
-          {you?.kind === 'notYet' ? <NotYetRow name={you.name} /> : null}
-        </View>
-      ) : null}
-
-      <Text variant="label" color="textMuted">
-        {XP_FOOTNOTE}
-      </Text>
-    </>
+  return (
+    <View style={styles.board}>
+      {together ? null : head}
+      <FlatList
+        ref={list}
+        style={styles.list}
+        contentContainerStyle={styles.listEnd}
+        data={items}
+        renderItem={renderItem}
+        keyExtractor={(item) => ('notYet' in item ? 'you' : String(item.rank))}
+        getItemLayout={(_, index) => ({
+          index,
+          length: (index === mine ? rows.you : rows.other) + ROW_GAP,
+          offset: (together ? headHeight : 0) + offsetOf(index),
+        })}
+        initialScrollIndex={opensAt || undefined}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        ListHeaderComponent={together ? head : undefined}
+        ListFooterComponent={
+          <Text variant="label" color="textMuted" style={styles.footnote}>
+            {XP_FOOTNOTE}
+          </Text>
+        }
+        accessibilityLabel="People around you"
+        testID="season-list"
+      />
+    </View>
   );
 }
 
-/** One place under the top three, by the shared row (board 3.1). */
-function PlaceRow({
-  place,
+/**
+ * One place, by the shared row (board 3.1). It takes plain values, so a fresh read of the board
+ * draws again only the rows that changed.
+ */
+const PlaceRow = memo(function PlaceRow({
+  rank,
+  name,
+  xp,
+  you,
+  hidden,
   behind,
   top = false,
-}: {
-  place: BoardPlace;
-  behind?: SeasonPeople['you'];
+  height,
+  lines = 1,
+}: Omit<BoardPlace, 'hidden'> & {
+  hidden: boolean;
+  behind?: string;
   top?: boolean;
+  /** Set in the list; the top three grow with their words. */
+  height?: number;
+  lines?: number;
 }) {
-  const ahead = place.you && behind?.kind === 'ranked' ? behind.ahead : null;
   return (
     <LeaderboardRow
-      place={place.rank}
-      name={place.name}
-      xp={place.xp}
-      kind={place.you ? 'you' : place.hidden ? 'hidden' : top ? 'top' : 'default'}
-      behind={ahead ? `${xpText(ahead.xp)} behind #${ahead.rank}` : undefined}
-      testID={place.you ? 'season-you' : `season-place-${place.rank}`}
+      place={rank}
+      name={name}
+      xp={xp}
+      kind={you ? 'you' : hidden ? 'hidden' : top ? 'top' : 'default'}
+      behind={behind}
+      fixed={height ? { height, lines } : undefined}
+      testID={you ? 'season-you' : `season-place-${rank}`}
     />
   );
-}
+});
 
 /** No XP yet: your row asks for the first check-in (Proposed, built as written). */
-function NotYetRow({ name }: { name: string }) {
+function NotYetRow({ name, height, lines }: { name: string; height: number; lines: number }) {
   return (
     <View
       accessible
       accessibilityLabel={`${name}, you, not on the board yet. Check in once to join.`}
-      style={styles.notYet}
+      style={[styles.notYet, { height }]}
       testID="season-you"
     >
       <View style={styles.notYetPlace} />
       <Initials name={name} size={32} lit />
       <View style={styles.who}>
-        <Text variant="small" weight="semibold">
+        <Text variant="small" weight="semibold" numberOfLines={lines}>
           {`${name} (you)`}
         </Text>
-        <Text variant="label" color="cyan">
+        <Text variant="label" color="cyan" numberOfLines={lines}>
           Check in once to join
         </Text>
       </View>
@@ -136,13 +271,13 @@ function NotYetRow({ name }: { name: string }) {
   );
 }
 
-/** "42 others", between two lines. */
-function GapLine({ count }: { count: number }) {
+/** "43 above you, 50 below", between two rules. */
+function ListLine({ text }: { text: string }) {
   return (
-    <View style={styles.gap} accessibilityLabel={`${count} others`} testID="season-gap">
+    <View style={styles.gap} accessible accessibilityLabel={text} testID="season-line">
       <View style={styles.gapRule} />
-      <Text variant="label" color="textMuted">
-        {`${count} ${count === 1 ? 'other' : 'others'}`}
+      <Text variant="label" color="textMuted" style={styles.lineText}>
+        {text}
       </Text>
       <View style={styles.gapRule} />
     </View>
@@ -200,6 +335,26 @@ const shownName = (p: BoardPlace) =>
   p.hidden ? HIDDEN_MEMBER : p.you ? `${p.name} (you)` : p.name;
 
 const styles = StyleSheet.create({
+  board: {
+    flex: 1,
+  },
+  head: {
+    gap: space[4],
+    paddingBottom: space[2],
+  },
+  list: {
+    flex: 1,
+  },
+  listEnd: {
+    paddingBottom: space[8],
+  },
+  footnote: {
+    paddingTop: space[2],
+  },
+  lineText: {
+    flexShrink: 1,
+    textAlign: 'center',
+  },
   // A 48 tap area that takes no more room than its line.
   past: {
     minHeight: 48,
@@ -231,7 +386,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   rows: {
-    gap: 6,
+    gap: ROW_GAP,
   },
   gap: {
     flexDirection: 'row',

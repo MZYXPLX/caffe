@@ -469,7 +469,7 @@ Migration `20261223100000_event_life.sql`. Its comments give each function's rul
 | Anyone signed in | `rsvp_going`, `rsvp_cancel`, `event_button(event_id)`, `my_rsvps()` |
 | Organisers and co-hosts | `organiser_events(community_id)`, `propose_event(...)`, `change_event(event_id, ...)`, `cancel_event(event_id, reason, scope)`, `event_join_requests(event_id)`, `answer_join_request(event_id, user_id, answer)` |
 | The café's owner, own phone | `owner_event_requests(cafe_id)`, `owner_event_request(event_id)`, `owner_answer_event(event_id, accept, reason)` |
-| An owner's shift on the counter phone | `counter_event_requests(shift_token)`, `counter_event_request(shift_token, event_id)`, `counter_answer_event(shift_token, event_id, accept, reason)` |
+| An owner's shift on the counter phone | `counter_event_requests(shift_token)`, `counter_event_request(shift_token, event_id)`, `counter_answer_event(shift_token, event_id, accept, reason, perk)`: `perk` is `none` or `double_punch`, saved with an acceptance on every event it accepts; left out, the perk stays as it is |
 | Service role | `lapse_event_requests()` |
 
 - **Refusals** raise with the app's own word for the reason in `DETAIL` (`error.details` in supabase-js), for example `locked` or `not_owner`. The migration lists them by SQLSTATE.

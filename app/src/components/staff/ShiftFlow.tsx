@@ -548,7 +548,6 @@ export function ShiftFlow({
           request={view.request}
           startDeclining={view.declining}
           brandName={cardName ?? cafeName}
-          perks={communitiesData().whole}
           onAnswer={(given) => answer(view.request, given)}
           onClose={() => toScanner()}
         />

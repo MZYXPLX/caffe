@@ -2,15 +2,17 @@
 // Communities (11.2) and Challenges (11.3). The switch swaps the content in place, with no page
 // movement: the new content fades in over 120 ms, and cuts with less motion (board 19.1).
 // `?show=challenges` opens on a part, as Home's "All 3" and Past seasons' own switch do.
-// `?show=communities&season=2026-11` is the communities' board of a past month.
+// `?show=communities&season=2026-11` is the communities' board of a past month; with
+// `show=people` it is that month's people.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { BoardPage } from '../../../components/season/BoardPage';
 import { ChallengeList } from '../../../components/season/ChallengeList';
 import { CommunitiesBoard, NoCommunityBoard } from '../../../components/season/CommunitiesBoard';
-import { SeasonPage, SeasonTopBar, Waiting } from '../../../components/season/parts';
+import { SeasonTopBar, Waiting } from '../../../components/season/parts';
 import { PeopleBoard } from '../../../components/season/PeopleBoard';
 import { Body, Button, LeaderboardSwitch, type LeaderboardView } from '../../../components/ui';
 import { dataNow, useCommunityBoard, useSeasonChallenges, useSeasonPeople } from '../../../data';
@@ -45,17 +47,25 @@ export default function LeaderboardScreen() {
   };
 
   return (
-    <SeasonPage testID="leaderboard">
-      <SeasonTopBar onNotifications={() => router.push('/notifications' as Href)} />
-      <LeaderboardSwitch value={view} onChange={change} testID="leaderboard-switch" />
+    <BoardPage
+      testID="leaderboard"
+      ownScroll={view === 'people'}
+      top={
+        <>
+          <SeasonTopBar onNotifications={() => router.push('/notifications' as Href)} />
+          <LeaderboardSwitch value={view} onChange={change} testID="leaderboard-switch" />
+        </>
+      }
+    >
       <Animated.View
         key={`${view} ${tries}`}
         entering={reduceMotion === false ? FadeIn.duration(duration.fast) : undefined}
-        style={styles.part}
+        style={view === 'people' ? styles.fill : styles.part}
         testID={`leaderboard-${view}`}
       >
         {view === 'people' ? (
           <People
+            season={season}
             onPastSeasons={() => router.push('/leaderboard/seasons' as Href)}
             onRetry={retry}
           />
@@ -79,19 +89,41 @@ export default function LeaderboardScreen() {
           />
         )}
       </Animated.View>
-    </SeasonPage>
+    </BoardPage>
   );
 }
 
 // Each part tells loading, a read that failed and nothing to show yet apart.
 
-function People({ onPastSeasons, onRetry }: { onPastSeasons: () => void; onRetry: () => void }) {
-  const loaded = useSeasonPeople();
-  if (loaded.status !== 'ready') {
-    return <Waiting failed={loaded.status === 'error'} what="the leaderboard" onRetry={onRetry} />;
+function People({
+  season,
+  onPastSeasons,
+  onRetry,
+}: {
+  season?: string;
+  onPastSeasons: () => void;
+  onRetry: () => void;
+}) {
+  const loaded = useSeasonPeople(season);
+  if (loaded.status === 'ready' && loaded.data) {
+    return (
+      <PeopleBoard
+        key={loaded.data.id}
+        people={loaded.data}
+        now={dataNow()}
+        onPastSeasons={onPastSeasons}
+      />
+    );
   }
-  if (!loaded.data) return <SignInFirst text="Sign in to see the leaderboard." />;
-  return <PeopleBoard people={loaded.data} now={dataNow()} onPastSeasons={onPastSeasons} />;
+  return (
+    <ScrollView contentContainerStyle={styles.message}>
+      {loaded.status === 'ready' ? (
+        <SignInFirst text="Sign in to see the leaderboard." />
+      ) : (
+        <Waiting failed={loaded.status === 'error'} what="the leaderboard" onRetry={onRetry} />
+      )}
+    </ScrollView>
+  );
 }
 
 type PartProps = { onOpen: (id: string) => void; onRetry: () => void };
@@ -132,5 +164,13 @@ function SignInFirst({ text }: { text: string }) {
 const styles = StyleSheet.create({
   part: {
     gap: space[4],
+  },
+  fill: {
+    flex: 1,
+  },
+  message: {
+    flexGrow: 1,
+    gap: space[4],
+    paddingBottom: space[8],
   },
 });
