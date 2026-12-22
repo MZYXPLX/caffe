@@ -124,6 +124,7 @@ const functions: Record<string, unknown> = {
   season_board: null,
   event_shown_going: [],
   my_rsvps: [],
+  community_announcements: [],
   event_button: { mine: { status: 'none' }, button: { kind: 'going', places_left: 17 } },
 };
 
