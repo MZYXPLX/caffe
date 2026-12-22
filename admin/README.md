@@ -1,6 +1,6 @@
 # Commotion admin
 
-The internal website for the Commotion team (M2c): sign in with a +92 number, then add and edit brands, cafés and café staff, and set staff PINs. Next.js (App Router, TypeScript). It runs locally for now; hosting comes later.
+The internal website for the Commotion team (M2c): sign in with a +92 number, then add and edit brands, cafés and café staff, set staff PINs, answer review reports and create challenges. Next.js (App Router, TypeScript). It runs locally for now; hosting comes later.
 
 ## Run it
 
@@ -25,6 +25,8 @@ To sign in you need an account that is on the Commotion team (a row in `public.a
 - **Forms** post to server actions. The rules live in `src/lib/validation/` as plain functions with unit tests, and match the database checks.
 - **Locations** are written as EWKT and read back from the hex EWKB that PostgREST returns (`src/lib/location.ts`).
 - **PIN status** comes from `staff_pin_status(cafe_id)` (migration `20261213130000`), which tells admins who has a PIN and when it was set, never the hash.
+- **Review reports** (`/reports`) come from `team_review_reports()`: open ones grouped by review, the one due soonest first, then the last 50 answered. Dismiss calls `team_dismiss_reports`, with the reports that were on screen; Remove calls `team_remove_review`, which cannot be undone.
+- **Challenges** (`/challenges`) come from `team_challenges()`, this month and later. The form's hints (a goal the city cannot meet yet, a title or XP already used) never stop a save. A saved challenge can only be turned on or off, and the tables do not record who did it.
 - **Shared with the app:** the database types (`@db/types` points at `app/src/lib/database.types.ts`), and copies of `app/src/lib/phone.ts` and `authErrors.ts`, which a test keeps identical.
 
 ## Checks

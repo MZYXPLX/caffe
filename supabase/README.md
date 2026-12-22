@@ -498,6 +498,7 @@ Migration `20261222230000_challenges.sql`. A challenge belongs to one season (on
 | Function | Who | Returns |
 |---|---|---|
 | `create_challenge(city, kind, params, title, short_title, xp, starts_at, ends_at)` | admins, service role | The id. The dates may be left out: from now to the end of the season. Not in the past, and within one season. |
+| `team_challenges()` | admins, service role | This month's and later challenges, on or off, with how many people finished each. |
 | `set_challenge_active(challenge_id, active)` | admins, service role | Nothing. Off: nobody moves in it, and only people who completed it still see it. |
 | `my_challenges(city)` | signed in | This month's list for board 11.3: `season` ("2026-12"), `city`, `starts_at`, `ends_at`, `xp_earned`, `challenges` in the board's order. |
 | `challenge_detail(challenge_id)` | signed in | One of those with `steps` (`n`, `key`, `cafe_id`, `cafe_name`, `area`, `at`) and `cafes` (`cafe_id`, `name`, `area`, `done`, `counts`), or null. |
@@ -650,6 +651,8 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 | `owner_reply_review(review_id, text)`, `owner_delete_reply(review_id)` | the café's owner | the reply; nothing |
 | `owner_report_review(review_id, reason, note)` | the café's owner | `id`, `status`, `answer_by`. The review stays up |
 | `team_remove_review(review_id)`, `team_close_report(report_id)` | admins | what changed |
+| `team_review_reports()` | admins | `{open, answered}`: open reports grouped by review, the one due soonest first, and the last 50 answered |
+| `team_dismiss_reports(report_ids)` | admins | how many it answered, all in one transaction |
 | `ranked_cafes(city, area)` | anyone | `area`, `city`, `cafes`: ranked first, then new; null when no live café is there |
 
 | Error | Meaning |

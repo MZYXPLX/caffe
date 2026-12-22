@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (D3 and D4: review reports and challenges in the admin)
+
+- Done: two pages in `admin/`, both in the nav. Review reports: open reports grouped by review with the time left of the 3 days, Dismiss and Remove (with a confirm step), and the last 50 answered with who and when. Challenges: this month's and later ones with how many people finished, a form to create one, and a switch to turn one on or off.
+- Server: one migration, `20261223160000_team_pages.sql`, adds `team_review_reports`, `team_dismiss_reports` and `team_challenges`. Removing still uses `team_remove_review`. pgTAP file `30_team_pages`.
+- Found: a person whose review the team removed can never review that café again (`CF023`), and there is no way to undo a removal. `challenges` has no column for who made or switched one.
+- Left: the admin site is not hosted, so the team runs it on a computer. The migration is not on the test database yet.
+- Stopped at: branch `d3-admin-pages`, waiting for the PM.
+
 ## 22 Dec 2026, helper (C7: Manage café on real data, app half)
 
 - Done: `app/src/data/live/owner.ts`: on real data an owner opens Manage café from Profile (one row for each live café they own, 7.4), and sees the week or the first week, reviews, punch card and staff names; icon and colour saves with its 30 days. Home asks nothing more; Profile asks one thing more.

@@ -1966,8 +1966,14 @@ export type Database = {
         Args: { p_shift_token: string; p_visit_id: string }
         Returns: Json
       }
+      team_challenges: { Args: never; Returns: Json }
       team_close_report: { Args: { p_report_id: string }; Returns: Json }
+      team_dismiss_reports: {
+        Args: { p_report_ids: string[] }
+        Returns: number
+      }
       team_remove_review: { Args: { p_review_id: string }; Returns: Json }
+      team_review_reports: { Args: never; Returns: Json }
     }
     Enums: {
       cafe_building:
