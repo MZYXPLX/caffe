@@ -306,14 +306,15 @@ export async function liveCafes(): Promise<{ id: string; name: string }[]> {
   return rows(await db.from('cafes').select('id, name').order('name'));
 }
 
-const challenges = liveChallenges({ client, signedInUser, rows, position });
 /** The cafés themselves; `withReviews` puts their ratings and ranks on, `withChallenges` the challenges. */
 const cafeReads = liveExplore({ client, rows, position, changed });
+const rankedReads = withReviews(cafeReads, { client, signedInUser });
+const challenges = liveChallenges({ client, signedInUser, rows, city: rankedReads.explore });
 const leaderboard = liveLeaderboard({ client, signedInUser });
 
 export const liveSource: DataSource = {
   ...emptySource,
-  ...withChallenges(withReviews(cafeReads, { client, signedInUser }), challenges.cafes),
+  ...withChallenges(rankedReads, challenges.counting),
   communities: liveCommunities({ client, signedInUser, rows, changed }),
   season: { ...leaderboard.season, ...challenges.season },
 

@@ -7,6 +7,7 @@ import {
   challengeTemplate,
   type ChallengeTemplate,
 } from '../../invented';
+import { nearestAreas } from '../../../lib/challengeCafes';
 import type { Challenge, SeasonChallenge } from '../../types';
 import { countedVisits, countingCafeIds, paidRow, stepsOf } from '../rules/challenges';
 import { seasonEnd } from '../rules/season';
@@ -95,16 +96,11 @@ export function nextNeighbourhoods(
 ): string[] {
   const steps = stepsOf(loyalty, userId, season, template);
   const city = season.slice(0, season.indexOf(':'));
-  const nearest = new Map<string, number>();
-  for (const c of CITY_CAFES) {
-    if (c.city !== city) continue;
-    const walk = c.walkMinutes ?? Number.MAX_SAFE_INTEGER;
-    nearest.set(c.area, Math.min(nearest.get(c.area) ?? walk, walk));
-  }
-  return [...nearest.keys()]
-    .filter((a) => !steps.some((s) => s.key === a))
-    .sort((a, b) => nearest.get(a)! - nearest.get(b)! || a.localeCompare(b))
-    .slice(0, Math.max(0, template.goal - steps.length));
+  const walk = (c: (typeof CITY_CAFES)[number]) => c.walkMinutes ?? Number.MAX_SAFE_INTEGER;
+  const cafes = CITY_CAFES.filter(
+    (c) => c.city === city && !steps.some((s) => s.key === c.area),
+  ).sort((a, b) => walk(a) - walk(b) || a.area.localeCompare(b.area));
+  return nearestAreas(cafes, template.goal - steps.length);
 }
 
 /**

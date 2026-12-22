@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (only the nearest needed cafés are cyan)
+
+- Done: on real data a challenge turns cyan only the nearest cafés still needed, as many as are left to do (D107), not every café that could count. A neighbourhoods challenge takes every café of the nearest neighbourhoods left, as in the invented world. With location off the order is the map's own, best ranked first. The map, lists, search, café page and challenge page (11.4) agree. The rule's wording is in `CLAUDE.md` and `spec/index.html`.
+- How: `app/src/lib/challengeCafes.ts` is shared by both worlds; the server already sends the steps left. Home and Explore ask the server no more often. The kind of a challenge comes from Home's read. The challenge page also reads the ranks; a list, search or café page opened before Explore also reads the city, beside its own read.
+- Left: the invented world still marks every unvisited café for "try new cafés" and every early café for the mornings, as it did before; only its neighbourhoods were ever limited.
+- Stopped at: branch `cyan-nearest`.
+
 ## 22 Dec 2026, helper (a café looks the same everywhere)
 
 - Done: on real data every screen draws a café with the server's own building and colour (D65), as Explore did already: Home, Wallet, the punch card, the check-in and reward codes, the punch landing, Communities, community and event pages. Before, those screens made one up from the café's id. The two columns are part of the café reads they already do, so no screen asks the server more often.
