@@ -262,7 +262,8 @@ select is(pg_temp.act(5, $$insert into public.notifications (user_id, kind, titl
 select is(pg_temp.act(5, 'update public.notifications set read_at = null'), '42501', 'nor changes one');
 select is(pg_temp.act(0, 'select public.mark_all_notifications_read()'), '42501', 'signed out: nothing');
 select is(pg_temp.act(5, 'select public.delete_old_notifications()'), '42501', 'the daily job is not for people');
-select is(public.delete_old_notifications() || ' ' || (select count(*) from public.notifications x where x.user_id = pg_temp.uid(5)), '1 2', 'it deletes what is past 30 days');
+select is(public.delete_old_notifications(), 1, 'it deletes what is past 30 days');
+select is((select count(*) from public.notifications x where x.user_id = pg_temp.uid(5)), 2::bigint, 'and nothing else');
 select ok(not has_table_privilege('anon', 'public.notifications', 'select'), 'nobody signed out reads any');
 
 -- Settings ----------------------------------------------------------------------------------------

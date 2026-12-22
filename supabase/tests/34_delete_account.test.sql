@@ -47,9 +47,10 @@ begin
     return query execute format('select %L::text, x::text from %I.%I x', t.s || '.' || t.r, t.s, t.r);
   end loop;
 end $$;
--- Whether a row says anything of person 1: id, number (with or without the +), name, or staff name.
+-- Whether a row says anything of person 1: id, phone's id, number (with or without the +), name, or
+-- staff name.
 create function pg_temp.of_them(line text) returns boolean language sql immutable as $$
-  select line ~ '(00340000-0000-4000-8000-000000000001|923003400001|Zarmina|Zari)'
+  select line ~ '((00|d1)340000-0000-4000-8000-000000000001|923003400001|Zarmina|Zari)'
 $$;
 
 -- Fixtures. 1 leaves. 2 is another customer, 3 waits for a place, 4 owns café 1 with 1, 5 organises
@@ -127,9 +128,10 @@ select is(pg_temp.act(9, 'select public.account_losses()')::jsonb,
 create temp table exported as select pg_temp.act(1, 'select public.my_data()')::jsonb as d;
 select is(d ->> 'name' || ' ' || (d ->> 'phone') || ' ' || (d ->> 'home_area'), 'Zarmina Q +923003400001 Leaving Area', 'export: the person') from exported;
 select is((select string_agg(k || ' ' || jsonb_array_length(d -> k), ', ' order by k)
-             from unnest(array['cards', 'visits', 'rewards', 'seasons', 'challenges', 'reviews', 'communities', 'events']) k),
-  'cards 1, challenges 1, communities 2, events 1, reviews 1, rewards 2, seasons 1, visits 2', 'export: everything they have') from exported;
-select ok(d::text !~ '00340000|Person|Boss|Barista', 'export: no ids and nobody else') from exported;
+             from unnest(array['cards', 'visits', 'rewards', 'seasons', 'reviews', 'communities', 'events']) k),
+  'cards 1, communities 2, events 1, reviews 1, rewards 2, seasons 1, visits 2', 'export: everything they have') from exported;
+select ok(d -> 'challenges' @> '[{"title": "Visit one new café", "done": 1, "goal": 1}]', 'export: their challenges') from exported;
+select ok(d::text !~ '-4000-8000-|Person|Boss|Barista', 'export: no ids and nobody else') from exported;
 
 -- Who is refused -----------------------------------------------------------------------------------
 create function pg_temp.leave(n integer, ago interval default '1 minute') returns text language sql as $$

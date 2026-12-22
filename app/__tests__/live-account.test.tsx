@@ -106,7 +106,8 @@ beforeEach(() => {
     },
   ];
   answers = {
-    my_settings: () => ok({ area: null, areas: ['DHA Phase 5', 'Gulberg III'], switches: SWITCHES }),
+    my_settings: () =>
+      ok({ area: null, areas: ['DHA Phase 5', 'Gulberg III'], switches: SWITCHES }),
     mark_notification_read: ({ p_id }) => {
       notices = notices.map((n) => (n.id === p_id ? { ...n, read_at: n.created_at } : n));
       return ok();
@@ -227,7 +228,11 @@ describe('Delete account (7.5 to 7.7)', () => {
 
   it('checks the code on the person’s own number, deletes, and signs this phone out', async () => {
     expect(await account.deleteAccount('123456')).toEqual({ ok: true });
-    expect(mockVerify).toHaveBeenCalledWith({ phone: '+923001234567', token: '123456', type: 'sms' });
+    expect(mockVerify).toHaveBeenCalledWith({
+      phone: '+923001234567',
+      token: '123456',
+      type: 'sms',
+    });
     expect(requests).toEqual(['delete_my_account']);
     expect(forget).toHaveBeenCalledTimes(1);
     expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });

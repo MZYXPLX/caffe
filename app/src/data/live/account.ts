@@ -118,7 +118,9 @@ export function exportTextOf(data: DataJson): string {
     ...part(
       'Reviews',
       data.reviews.map((r) =>
-        [`${day(r.at)}, ${r.cafe}, stars: ${r.stars}`, ...r.tags, r.text].filter(Boolean).join(', '),
+        [`${day(r.at)}, ${r.cafe}, stars: ${r.stars}`, ...r.tags, r.text]
+          .filter(Boolean)
+          .join(', '),
       ),
     ),
     ...part(

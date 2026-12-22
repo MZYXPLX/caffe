@@ -30,7 +30,8 @@
 -- For a daily job, service role only: delete_old_notifications.
 --
 -- Errors: 42501 not signed in; P0002 not your device; 22023 no such switch or neighbourhood.
--- Replaced, otherwise as it was: public.revoke_device, which now also removes the push token.
+-- Replaced, otherwise as they were: public.revoke_device, which now also removes the push token, and
+-- private.sample_guard, which every sample data function calls first: they tell nobody anything.
 
 create table public.notifications (
   id bigint generated always as identity primary key,
@@ -82,8 +83,21 @@ revoke all on table private.person_settings from public, anon, authenticated;
 -- Helpers. No client can call them.
 -- ---------------------------------------------------------------------------
 
--- Tells one person one thing. What happened more than a day ago is not news: this is history being
--- written, as the sample data does.
+-- As in 20261222190000_sample_data.sql. The setting lasts until the end of the transaction.
+create or replace function private.sample_guard()
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not exists (select 1 from private.test_database) then
+    raise exception 'this database is not marked as a test database' using errcode = '42501';
+  end if;
+  perform set_config('commotion.tell_nobody', 'on', true);
+end;
+$$;
+
+-- Tells one person one thing. What happened more than a day ago is not news.
 create function private.tell(
   p_user_id uuid, p_kind text, p_title text, p_body text, p_target jsonb, p_key text,
   p_at timestamptz default now()
@@ -97,6 +111,7 @@ as $$
   select u.id, p_kind, p_title, p_body, p_target, p_key, p_at
     from public.users u
    where u.id = p_user_id and p_at > now() - interval '1 day'
+     and current_setting('commotion.tell_nobody', true) is distinct from 'on'
   on conflict (user_id, source_key) do nothing
 $$;
 

@@ -695,7 +695,7 @@ Migration `20261223110000_owner_area.sql`, for "Manage café" (14.1, 14.2, 14.8,
 
 Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account.sql`, tests 33 and 34.
 
-- **`notifications`** has one row for each thing told to one person, written by triggers in the same transaction as the thing itself. `source_key` names the happening, so nothing is told twice. A person reads their own of the last 30 days. What happened more than a day ago is not told, so loading sample data tells nobody anything old.
+- **`notifications`** has one row for each thing told to one person, written by triggers in the same transaction as the thing itself. `source_key` names the happening, so nothing is told twice. A person reads their own of the last 30 days. What happened more than a day ago is not told, and the sample data functions tell nobody anything (`private.sample_guard`).
 - **Not written yet:** a reward that ends in 7 days, a season that ends in 2 days, an event that starts in 3 hours. Each needs a scheduled job.
 - **Daily job:** `delete_old_notifications()`, service role only, deletes what is older than 30 days. Nothing calls it yet.
 - **Pushes:** none are sent. `set_push_token(device_id, token)` stores a phone's token, and null removes it. A sender must follow the person's switches (`private.person_settings`) and `devices.revoked_at`.
