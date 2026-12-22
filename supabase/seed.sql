@@ -144,3 +144,94 @@ select 'd1000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-00000000
 insert into public.event_rsvps (event_id, user_id, status) values
   ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000013', 'going'),
   ('d1000000-0000-4000-8000-000000000001', 'e0000000-0000-4000-8000-000000000014', 'going');
+
+-- Reviews (C3), each resting on its own visit. Grove has five, so it is ranked; Juniper has three
+-- and shows "New"; Oakline has none. Juniper gets a barista, so its visits have someone who gave
+-- them; they have no PIN and cannot sign in at the counter.
+insert into public.cafe_staff (id, cafe_id, user_id, display_name, role) values
+  ('f0000000-0000-4000-8000-000000000004', 'c0000000-0000-4000-8000-000000000002',
+   null, 'Kamran Ali', 'barista');
+
+with seeded (n, cafe, person, days, stars, coffee, atmosphere, service, tags, body) as (values
+  (1, 1, 11, 5, 5, 5, 5, 4, array['Good for work', 'Quiet'],
+   'The upstairs room stays quiet until about 9. Come early if you need to work.'),
+  (2, 1, 12, 10, 4, 4, 4, 4, array['Good value'], 'Good pour-over and fair prices.'),
+  (3, 1, 13, 18, 3, 4, 3, 2, array['Busy at night'],
+   'Coffee was good but we waited 20 minutes for two cappuccinos on a Saturday.'),
+  (4, 1, 14, 22, 5, 5, 4, 5, array['Friendly staff'], ''),
+  (5, 1, 15, 27, 4, 4, 5, 4, array['Plug sockets', 'Good for work'], 'A socket at every window seat.'),
+  (6, 2, 11, 3, 4, 4, 4, 5, array['Friendly staff'], 'They remember what you had last time.'),
+  (7, 2, 13, 9, 5, 5, null, null, array[]::text[], ''),
+  (8, 2, 14, 14, 3, 3, 4, 3, array['Quiet'], 'Calm in the afternoon. The menu is short.')
+), visited as (
+  insert into public.visits (id, user_id, cafe_id, staff_id, drinks, code_window, created_at)
+  select ('b1000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+         ('e0000000-0000-4000-8000-0000000000' || person)::uuid,
+         ('c0000000-0000-4000-8000-00000000000' || cafe)::uuid,
+         case cafe when 1 then 'f0000000-0000-4000-8000-000000000002'::uuid
+                   else 'f0000000-0000-4000-8000-000000000004'::uuid end,
+         1, private.code_window(now() - make_interval(days => days)), now() - make_interval(days => days)
+    from seeded
+  returning id, user_id, cafe_id, created_at
+)
+insert into public.reviews (id, cafe_id, user_id, visit_id, visited_at, stars, coffee, atmosphere,
+                            service, tags, body, created_at, edited_at)
+select ('b2000000-0000-4000-8000-' || lpad(s.n::text, 12, '0'))::uuid, v.cafe_id, v.user_id, v.id,
+       v.created_at, s.stars, s.coffee, s.atmosphere, s.service, s.tags, s.body,
+       v.created_at, v.created_at
+  from seeded s
+  join visited v on v.id = ('b1000000-0000-4000-8000-' || lpad(s.n::text, 12, '0'))::uuid;
+
+insert into public.review_replies (review_id, body, replied_by) values
+  ('b2000000-0000-4000-8000-000000000003',
+   'Sorry for the wait. There are two of us behind the counter on Saturdays now.',
+   'e0000000-0000-4000-8000-000000000001');
+
+-- This month's Lahore leaderboard (C4): eight invented people with XP. Omar and Nida tie, Omar
+-- first. Hamza is hidden from boards. Hina has no XP. The XP has no visits behind it: local only.
+insert into auth.users (
+  instance_id, id, aud, role, phone, phone_confirmed_at, created_at, updated_at,
+  raw_app_meta_data, raw_user_meta_data,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  phone_change, phone_change_token, email_change_token_current, reauthentication_token
+)
+select '00000000-0000-0000-0000-000000000000', ('e0000000-0000-4000-8000-00000000001' || n)::uuid,
+       'authenticated', 'authenticated', '92300000011' || n, now(), now(), now(),
+       '{"provider": "phone", "providers": ["phone"]}', '{}',
+       '', '', '', '', '', '', '', ''
+  from generate_series(6, 8) n;
+
+update public.users u set display_name = v.name
+  from (values
+    ('e0000000-0000-4000-8000-000000000016'::uuid, 'Saad Mirza'),
+    ('e0000000-0000-4000-8000-000000000017'::uuid, 'Laiba Anwar'),
+    ('e0000000-0000-4000-8000-000000000018'::uuid, 'Danish Rizvi')
+  ) v(id, name)
+ where u.id = v.id;
+update public.users set hidden_from_boards = true where id = 'e0000000-0000-4000-8000-000000000014';
+
+with given as (
+  insert into public.xp_ledger (user_id, season_id, city, delta, source, source_id, created_at)
+  select ('e0000000-0000-4000-8000-00000000001' || n)::uuid, private.season_for('Lahore', now()), 'Lahore',
+         xp, 'visit', 'seed-' || n, now() - make_interval(secs => 10 - n)
+    from (values (1, 240), (2, 180), (3, 180), (4, 150), (5, 120), (6, 90), (7, 60), (8, 10)) t(n, xp)
+  returning user_id, season_id, delta, created_at
+)
+insert into public.season_totals (user_id, season_id, xp, reached_at)
+select user_id, season_id, delta, created_at from given;
+
+-- This month's challenges in Lahore (C5), all invented. There are three live cafés here, so the
+-- second one also needs Oakline Model Town set live to finish.
+select private.season_for('Lahore', now());
+insert into public.challenges (id, season_id, kind, params, title, short_title, xp, starts_at, ends_at)
+select v.id::uuid, s.id, v.kind, v.params::jsonb, v.title, v.short_title, v.xp, s.starts_at, s.ends_at
+  from public.seasons s
+  cross join (values
+    ('ca000000-0000-4000-8000-000000000001', 'neighbourhoods', '{"goal": 5}',
+     'Visit cafés in 5 neighbourhoods this month', 'Visit cafés in 5 neighbourhoods', 150),
+    ('ca000000-0000-4000-8000-000000000002', 'new_cafes', '{"goal": 4}',
+     'Try 4 partner cafés you have not visited', 'Try 4 partner cafés you have not visited', 100),
+    ('ca000000-0000-4000-8000-000000000003', 'early', '{"goal": 4, "before_minutes": 540}',
+     'Check in before 9 am 4 times', 'Check in before 9 am 4 times', 80)
+  ) v(id, kind, params, title, short_title, xp)
+ where s.city = 'Lahore' and s.starts_at <= now() and s.ends_at > now();

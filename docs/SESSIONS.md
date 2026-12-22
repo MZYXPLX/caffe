@@ -8,6 +8,45 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Choices: the map holds every live café in the city, nearest first. With location off the order is by name, as there are no ranks yet, and the bar names Lahore, as the server knows no home neighbourhood. Walk times are a straight line at the simulated world's pace until D25's routing service.
 - Left: reviews, ranks, challenges and photos (listed in the pull request). Home, Wallet and Communities still draw a café's look from its id, not the server's building. Not tried against a real server.
 
+## 22 Dec 2026, helper: looks and opening dates for the sample cafés (branch `c2-sample-looks`)
+
+- Done: `private.sample_dress_cafes(seed)` gives every sample café a building, a paint, a `live_at` before its first visit (about one in eight is new) and, where the list has one, a short name. `sample_load` calls it last. Test 23 covers it.
+- Left: the PM runs `select private.sample_dress_cafes(1);` once on the test server after the merge, on the owner's word. Not run there yet.
+
+## 22 Dec 2026, helper (C5 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main`, C3 and C4.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
+## 22 Dec 2026, helper (C5: challenges, server half)
+
+- **Done:** migration `20261222230000_challenges.sql`: `challenges` and `challenge_progress`, the three kinds the app has (neighbourhoods, new cafés, early check-ins), progress and the single XP payment in the visit's transaction, taken back by undo, the team's two functions and the three reads for 11.3, 11.4 and the map. Three invented challenges in the seed, pgTAP test 19, the README section "Challenges".
+- **Left:** the app half, the sample loader's challenges and "challenges done" on past seasons; all three are described in the pull request.
+- **Stopped at:** pull request open, not merged. Nothing was pushed to a hosted database.
+## 22 Dec 2026, helper (C4 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main` and C3.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
+## 22 Dec 2026, helper: C4, leaderboard and seasons, server half
+
+- **Did:** migration `20261222220000_leaderboard_seasons.sql`: the people board in one call, hiding from boards, closing a season with frozen results, past seasons, and the result that opens once. Tests 17 and 18, seed people with XP, `supabase/README.md`. No app code but the generated types.
+- **Left:** the app half; something to call `close_ended_seasons()` once a day; the community board and challenges are other jobs. The choices for the PM are in the pull request, first among them that hidden people take no place, where board 11.1 shows them as "A Commotion member".
+## 22 Dec 2026, helper (C3 brought up to date as a chain)
+
+Brought up to date as a chain (114, 115, 120): merged `main`.
+Both sides of each conflict were kept; nothing in what the job does changed.
+
+## 22 Dec 2026, helper (C3 sync with main)
+
+`main` (with C2, Explore) was merged into C3; the README keeps both sides' sections.
+The database types were regenerated from CI's output. Nothing in what C3 does changed.
+
+## 22 Dec 2026, helper (C3: reviews and ranking, server)
+
+- Done: migration `20261222210000_reviews_ranking.sql` (`reviews`, `review_replies`, `review_reports`, `hidden_people`, `cafe_scores` and their functions), pgTAP tests 15 and 16, eight invented reviews in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Left: the migration is not on caffe-dev, the daily recompute is not scheduled, C2's functions do not read the scores yet and no screen is connected. The choices for the PM are in the pull request.
+- Stopped at: branch `c3-reviews-server`, pull request open.
 ## 22 Dec 2026, helper: B3 part two, communities on the emulator (branch `b3-communities-live`, on top of A3)
 
 - Done: `a3-first-shell` and `main` merged in (no conflicts). New flow `e2e/flows/09-communities.yaml`: join, Going, the name question once, Cancel, leave, with the counts checked before and after, in the whole app and in the first version. Flow 08 follows the two tabs. No fault found in part one's code; no app code changed.
