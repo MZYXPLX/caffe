@@ -59,8 +59,11 @@ export type CheckInVisit = {
   at: string;
   /** Punches the visit added. Past a full card they go on a new card. */
   punches: number;
-  /** The card before the visit. */
-  card: { slots: number; punchesBefore: number };
+  /**
+   * The card before the visit. `nextSlots`: the slots of the new card after a full one, when the
+   * café has changed them since this card was started.
+   */
+  card: { slots: number; punchesBefore: number; nextSlots?: number };
   /** What a full card gives, in the café's words: "1 standard drink". */
   rewardItem: string;
   xp: {

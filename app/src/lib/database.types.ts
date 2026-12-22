@@ -237,6 +237,7 @@ export type Database = {
           brand_id: string
           created_at: string
           punches: number
+          slots: number | null
           updated_at: string
           user_id: string
         }
@@ -244,6 +245,7 @@ export type Database = {
           brand_id: string
           created_at?: string
           punches?: number
+          slots?: number | null
           updated_at?: string
           user_id: string
         }
@@ -251,6 +253,7 @@ export type Database = {
           brand_id?: string
           created_at?: string
           punches?: number
+          slots?: number | null
           updated_at?: string
           user_id?: string
         }

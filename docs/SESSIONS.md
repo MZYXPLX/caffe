@@ -43,6 +43,13 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - How: `app/src/lib/challengeCafes.ts` is the one rule for both worlds and every kind of challenge; the challenge page lists every café it marks, no longer three at most. The server already sends the steps left. Home and Explore ask the server no more often. The kind of a challenge comes from Home's read. The challenge page also reads the ranks; a list, search or café page opened before Explore also reads the city, beside its own read.
 - Left: the tap-through on the combined head, which the PM runs. No flow looks for a challenge mark.
 - Stopped at: branch `cyan-nearest`.
+## 22 Dec 2026, helper (a started card keeps its slots)
+
+- Done: migration `20261223130000`. A punch card holds its own number of slots (`cards.slots`) from its first punch until it is full; the next card takes the brand's number of that moment. One helper, `private.punch_card`, puts every drink on a card: scans, add by phone, attendance and the sample world. Undo gives a card back the number it had, read from the ledger. Test 27 is new.
+- App: the wallet, card, pass, Home and the punch landing show the card's own number, also in "6 punches = 1 free drink". The new card after a full one can have another number. No extra request.
+- Left: on the counter phone, for the one scan that fills a card started before a change, the line before Add and the undo question still count both cards with one number; the result and the card after an undo are right. The server would have to send the other number.
+- Order: the app asks for the new column, so the migration goes on `caffe-dev` before a preview update from this branch.
+- Stopped at: branch `card-keeps-slots`, pull request open, not merged.
 
 ## 22 Dec 2026, helper (a café looks the same everywhere)
 

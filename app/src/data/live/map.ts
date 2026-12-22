@@ -28,7 +28,7 @@ export type CafeRow = Pick<
 >;
 /** What every read of the cafés table asks for: a `CafeRow`, its look included (D65). */
 export const CAFE_COLUMNS = 'id, name, area, city, brand_id, building, paint';
-export type CardRow = Pick<Row<'cards'>, 'brand_id' | 'punches' | 'created_at'>;
+export type CardRow = Pick<Row<'cards'>, 'brand_id' | 'punches' | 'slots' | 'created_at'>;
 export type RewardRow = Pick<
   Row<'rewards'>,
   'id' | 'brand_id' | 'cafe_id' | 'created_at' | 'expires_at' | 'reward_text'
@@ -83,17 +83,32 @@ export function brandOf(row: BrandRow, cafes: readonly CafeRow[]): Brand {
   return { id: row.id, name: row.name, shortName: shortNameOf(row.name), cafes: own };
 }
 
+/**
+ * The slots on the person's card: a started card keeps its own number when the café changes them.
+ * An empty card has none and takes the brand's.
+ */
+function cardSlotsOf(card: CardRow | null | undefined, brand: BrandRow): number {
+  return card?.slots ?? brand.card_slots;
+}
+
+/** The brand's reward text, with the card's own number where that differs from the brand's. */
+function rewardTextOf(slots: number, brand: BrandRow): string {
+  if (slots === brand.card_slots) return brand.reward_text;
+  return brand.reward_text.replace(/^\s*\d+(?=\s+punch(?:es)?\s*=)/i, String(slots));
+}
+
 export function punchCardOf(
   cafe: CafeRow,
   brand: BrandRow,
   card: CardRow | null,
 ): PunchCard | null {
   if (!card) return null;
+  const slots = cardSlotsOf(card, brand);
   return {
     cafe: cafeOf(cafe),
-    slots: brand.card_slots,
+    slots,
     punches: card.punches,
-    rewardText: brand.reward_text,
+    rewardText: rewardTextOf(slots, brand),
     joinedAt: card.created_at,
   };
 }
@@ -177,6 +192,7 @@ export function walletCardOf(brandId: string, rows: WalletRows, now: Date): Wall
   const brand = brandOf(brandRow, rows.cafes);
   if (brand.cafes.length === 0) return null;
   const card = rows.cards.find((c) => c.brand_id === brandId);
+  const slots = cardSlotsOf(card, brandRow);
   const cafes = new Map(brand.cafes.map((c) => [c.id, c]));
   const rewards = readyRewards(
     rows.rewards.filter((r) => r.brand_id === brandId).flatMap((r) => rewardOf(r, cafes) ?? []),
@@ -188,9 +204,9 @@ export function walletCardOf(brandId: string, rows: WalletRows, now: Date): Wall
     .sort()[0];
   return {
     brand,
-    slots: brandRow.card_slots,
+    slots,
     punches: card?.punches ?? 0,
-    rewardText: brandRow.reward_text,
+    rewardText: rewardTextOf(slots, brandRow),
     rewardItem: rewardItemOf(brandRow.reward_text),
     rewardNote: null,
     joinedAt: card?.created_at ?? earliest ?? now.toISOString(),
@@ -214,14 +230,15 @@ export function brandIdsOf(rows: Pick<WalletRows, 'cards' | 'rewards'>): string[
 /**
  * A visit the barista recorded from this phone's pass, for the punch landing (canvas 7b). The
  * card before it is the card now less everything the visit moved (its punches, less a full card
- * for each reward it made).
+ * for each reward it made). A full card's row has that card's own slots; the new card after it can
+ * have another number.
  */
 export function checkInVisitOf(input: {
   visit: VisitRow;
   cafe: CafeRow;
   brand: BrandRow;
   card: CardRow | null;
-  /** Every ledger row of this visit. */
+  /** Every ledger row of this visit, in the order written. */
   ledger: readonly LedgerRow[];
   /** Every XP row of this visit. */
   xp: readonly XpRow[];
@@ -235,6 +252,9 @@ export function checkInVisitOf(input: {
   const punches = visitPunches(visit.id, mine);
   const moved = mine.reduce((sum, l) => sum + l.delta, 0);
   const after = input.card?.punches ?? 0;
+  const filled = mine.find((l) => l.reason === 'card_full');
+  const slotsNow = cardSlotsOf(input.card, brand);
+  const slots = filled ? -filled.delta : slotsNow;
   const fromDrinks = input.xp
     .filter((x) => x.source === 'visit')
     .reduce((sum, x) => sum + x.delta, 0);
@@ -248,7 +268,11 @@ export function checkInVisitOf(input: {
     confirmedBy: UNNAMED_BARISTA,
     at: visit.created_at,
     punches,
-    card: { slots: brand.card_slots, punchesBefore: Math.max(0, after - moved) },
+    card: {
+      slots,
+      punchesBefore: Math.max(0, after - moved),
+      ...(slotsNow === slots ? {} : { nextSlots: slotsNow }),
+    },
     rewardItem: rewardItemOf(brand.reward_text),
     xp: {
       added: input.xp.reduce((sum, x) => sum + x.delta, 0),

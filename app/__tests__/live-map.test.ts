@@ -3,6 +3,7 @@
 import { passPayload } from '../src/data/live/source';
 import {
   checkInVisitOf,
+  punchCardOf,
   rewardItemOf,
   shortNameOf,
   walletOf,
@@ -111,7 +112,7 @@ function rows(): WalletRows {
         paint: 'denim',
       },
     ],
-    cards: [{ brand_id: BRAND, punches: 2, created_at: '2026-12-01T09:00:00Z' }],
+    cards: [{ brand_id: BRAND, punches: 2, slots: 6, created_at: '2026-12-01T09:00:00Z' }],
     rewards: [
       {
         id: 'r-1',
@@ -261,7 +262,7 @@ describe('a visit for the punch landing', () => {
       visit,
       cafe: cafeRow,
       brand: brandRow,
-      card: { brand_id: BRAND, punches: 2, created_at: '2026-12-01T09:00:00Z' },
+      card: { brand_id: BRAND, punches: 2, slots: 6, created_at: '2026-12-01T09:00:00Z' },
       ledger: [
         { visit_id: 'v-9', delta: 3, reason: 'visit' },
         { visit_id: 'v-9', delta: -6, reason: 'card_full' },
@@ -291,12 +292,49 @@ describe('a visit for the punch landing', () => {
     });
   });
 
+  it('keeps a started card at its own slots when the café changes them', () => {
+    // The brand went from 6 to 8 after the card's first punch.
+    const brand = { ...brandRow, card_slots: 8, reward_text: '8 punches = 1 free drink' };
+    const card = { brand_id: BRAND, punches: 5, slots: 6, created_at: '2026-12-01T09:00:00Z' };
+    expect(punchCardOf(cafeRow, brand, card)).toMatchObject({
+      slots: 6,
+      rewardText: '6 punches = 1 free drink',
+    });
+    const held = { ...rows(), brands: [brand], cards: [card] };
+    expect(walletOf(held, NOW).cards[0]).toMatchObject({
+      slots: 6,
+      punches: 5,
+      rewardText: '6 punches = 1 free drink',
+    });
+    const empty = { ...held, cards: [{ ...card, punches: 0, slots: null }] };
+    expect(walletOf(empty, NOW).cards[0]).toMatchObject({
+      slots: 8,
+      rewardText: '8 punches = 1 free drink',
+    });
+  });
+
+  it('lands a visit on the card it filled, and the rest on a new card with other slots', () => {
+    const landed = checkInVisitOf({
+      visit,
+      cafe: cafeRow,
+      brand: { ...brandRow, card_slots: 8 },
+      card: { brand_id: BRAND, punches: 2, slots: 8, created_at: '2026-12-01T09:00:00Z' },
+      ledger: [
+        { visit_id: 'v-9', delta: 3, reason: 'visit' },
+        { visit_id: 'v-9', delta: -6, reason: 'card_full' },
+      ],
+      xp: [],
+      seasonTotal: 0,
+    });
+    expect(landed.card).toEqual({ slots: 6, punchesBefore: 5, nextSlots: 8 });
+  });
+
   it('says when the daily XP limit held drinks back', () => {
     const landed = checkInVisitOf({
       visit,
       cafe: cafeRow,
       brand: brandRow,
-      card: { brand_id: BRAND, punches: 3, created_at: '2026-12-01T09:00:00Z' },
+      card: { brand_id: BRAND, punches: 3, slots: 6, created_at: '2026-12-01T09:00:00Z' },
       ledger: [{ visit_id: 'v-9', delta: 3, reason: 'visit' }],
       xp: [{ season_id: 's-1', delta: 10, source: 'visit' }],
       seasonTotal: 40,
