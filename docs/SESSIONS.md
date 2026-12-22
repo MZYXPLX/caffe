@@ -2,6 +2,15 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (the event perk works)
+
+- Done: migration `20261223150000_event_perk.sql`. An event's double punch is a field of the event that customers, organisers and the counter read, and the scan gives it: every drink of the scan that checks someone in is punched twice, on a ledger row of its own (`event_perk`). Later scans at the event are a normal visit. XP, the drinks allowed per scan and the flag for large orders count drinks. Undo, repeats and a card that fills in the middle come out right. Test 29 is new.
+- App, on real data: the perk shows on the event page, the community page and the organiser's event; the counter counts the double punch before Add and after; board 9.4 (checked in at an event) opens on real data for the first time, with one request once a visit lands.
+- Also: the counter's line before Add and its undo question are right when a scan fills a card started before a change of slots. The server sends the slots of the next card and of each card that filled.
+- Left: the counter phone still cannot set a perk (17.1). Not tried against a real server or on a phone.
+- Order: the app asks for the new field, so the migration goes on `caffe-dev` before a preview update from this branch.
+- Stopped at: branch `event-perk`, stacked on pull request 168; pull request open, not merged.
+
 ## 22 Dec 2026, helper (C7: Manage café on real data, app half)
 
 - Done: `app/src/data/live/owner.ts`: on real data an owner opens Manage café from Profile (one row for each live café they own, 7.4), and sees the week or the first week, reviews, punch card and staff names; icon and colour saves with its 30 days. Home asks nothing more; Profile asks one thing more.

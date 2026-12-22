@@ -762,6 +762,7 @@ export type Database = {
           title: string
           withdrawn: boolean
           going_count: number | null
+          perk: string | null
           places_left: number | null
         }
         Insert: {
@@ -1827,6 +1828,12 @@ export type Database = {
       owner_set_event_perk: {
         Args: { p_event_id: string; p_perk: string }
         Returns: string
+      }
+      perk: {
+        Args: { "": Database["public"]["Tables"]["events"]["Row"] }
+        Returns: {
+          error: true
+        } & "the function public.perk with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
       places_left: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }

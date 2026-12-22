@@ -19,6 +19,8 @@ export type CardState = {
   /** The café's short name, as the counter says it: "Grove card 4 of 6". */
   brandName: string;
   slots: number;
+  /** Slots of the card after this one, when the café has changed them since this one was started. */
+  newSlots?: number;
   punches: number;
   /** The rewards waiting on the card, the one that expires first at the front. */
   rewards: CardReward[];
@@ -74,6 +76,8 @@ export type Recorded = {
   customerName: string;
   punchesAdded: number;
   rewardsCreated: number;
+  /** Slots of the card the visit began on, when it filled that card and the new one has others. */
+  slotsBefore?: number;
   card: CardState;
   xpAdded: number;
   /** The event this visit checked them in to, when it did (17.2, 17.3). */
@@ -224,14 +228,16 @@ function scanEvents(value: unknown): ScanEvent[] | null {
           : event.has_room === true
             ? 'walkIn'
             : 'full';
+    const checksIn = kind === 'listed' || kind === 'walkIn';
     return [
       {
         eventId,
         title: text(event.title) ?? '',
         community: { name: community },
         kind,
-        checksIn: kind === 'listed' || kind === 'walkIn',
-        perk: 'none',
+        checksIn,
+        // The perk is only for someone this scan checks in.
+        perk: checksIn && event.perk === 'double_punch' ? 'double_punch' : 'none',
         xp: null,
         noXp: null,
         going: null,
@@ -252,12 +258,13 @@ export function parseScan(data: unknown): ScanResult {
   const maxDrinks = whole(data.max_drinks);
   const xpDrinksLeft = whole(data.xp_drinks_left);
   if (data.status !== 'ok' || !card || !maxDrinks || xpDrinksLeft === null) return OTHER;
+  const newSlots = whole(data.new_card_slots);
   return {
     status: 'ok',
     customerName: customerName(data.customer),
     customerId: isObject(data.customer) ? text(data.customer.id) : null,
     events: scanEvents(data.events),
-    card,
+    card: newSlots && newSlots !== card.slots ? { ...card, newSlots } : card,
     isStaffHere: data.is_staff_here === true,
     alreadyRecorded: data.already_recorded === true,
     maxDrinks,
@@ -299,13 +306,16 @@ function recordedVisit(data: Json, name: string): Recorded | null {
   const event = checkedIn(data.event);
   if (!card || !visitId || punchesAdded === null || xpAdded === null) return null;
   if (punchesAdded === 0 && !event) return null;
+  const rewards: unknown[] = Array.isArray(data.rewards_created) ? data.rewards_created : [];
+  const slotsBefore = isObject(rewards[0]) ? whole(rewards[0].slots) : null;
   return {
     status: 'recorded',
     repeat: data.repeat === true,
     visitId,
     customerName: name,
     punchesAdded,
-    rewardsCreated: Array.isArray(data.rewards_created) ? data.rewards_created.length : 0,
+    rewardsCreated: rewards.length,
+    ...(slotsBefore && slotsBefore !== card.slots ? { slotsBefore } : null),
     card,
     xpAdded,
     checkedIn: event,

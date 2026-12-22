@@ -281,6 +281,73 @@ describe('the button', () => {
   });
 });
 
+describe('the café’s perk', () => {
+  const LINE = /Each drink you order at this event adds 2 punches to your Grove Coffee card/;
+
+  it('shows on the event, the community’s page and the organiser’s event', async () => {
+    await show(EventScreen, { id: EVENT });
+    expect(screen.queryByTestId('event-perk')).toBeNull();
+    await screen.unmount();
+
+    tables.events![0]!.perk = 'double_punch';
+    await show(EventScreen, { id: EVENT });
+    expect(screen.getByText(LINE)).toBeOnTheScreen();
+    await screen.unmount();
+    await show(CommunityScreen, { id: ROOM });
+    expect(screen.getAllByText('Double punch').length).toBeGreaterThan(0);
+    await screen.unmount();
+
+    answers.organiser_events = () => ok([item({ perk: 'double_punch' })]);
+    await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT });
+    expect(screen.getByText(/gives a double punch at this event/)).toBeOnTheScreen();
+  });
+
+  it('is in what a scan at the event gave', async () => {
+    const [event] = tables.events!;
+    const visit = {
+      punch_ledger: [
+        { delta: 2, reason: 'visit' },
+        { delta: 2, reason: 'event_perk' },
+      ],
+      xp_ledger: [
+        { delta: 20, source: 'visit' },
+        { delta: 30, source: 'event' },
+      ],
+    };
+    const row = {
+      visit_id: 'v-1',
+      events: {
+        ...event,
+        perk: 'double_punch',
+        event_rsvps: [{ user_id: ME, status: 'going' }],
+        communities: { ...tables.communities![0], community_roles: [{ user_id: ME }] },
+        cafes: tables.cafes![0],
+      },
+      visits: visit,
+    };
+    tables.event_attendance = [row];
+    expect(await data().eventCheckIn('v-1')).toMatchObject({
+      event: { id: EVENT, community: { name: 'Reading Room' }, cafe: { id: CAFE } },
+      xp: 30,
+      noXp: null,
+      walkIn: false,
+      bonusPunches: 2,
+      perk: 'double_punch',
+    });
+    row.visits = { punch_ledger: [], xp_ledger: [] };
+    expect(await data().eventCheckIn('v-1')).toMatchObject({
+      xp: 0,
+      noXp: 'organiser',
+      bonusPunches: 0,
+    });
+    row.events.communities.community_roles = [];
+    row.events.event_rsvps = [];
+    expect(await data().eventCheckIn('v-1')).toMatchObject({ noXp: 'daily_limit', walkIn: true });
+    // An ordinary visit has no attendance.
+    expect(await data().eventCheckIn('v-2')).toBeNull();
+  });
+});
+
 describe('my places', () => {
   it('are on the cards, and a place on a waitlist counts for This week', async () => {
     tables.community_members = [];

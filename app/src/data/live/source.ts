@@ -30,6 +30,7 @@ import {
   type CardRow,
   type VisitRow,
   type WalletRows,
+  PUNCH_REASONS,
 } from './map';
 import { liveReviews, withReviews } from './reviews';
 
@@ -169,7 +170,7 @@ async function walletRows(
           .from('punch_ledger')
           .select('visit_id, delta, reason')
           .eq('user_id', userId)
-          .eq('reason', 'visit')
+          .in('reason', PUNCH_REASONS)
           .in(
             'visit_id',
             visitRows.map((v) => v.id),
