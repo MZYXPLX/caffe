@@ -1,6 +1,6 @@
 # The tap-through (D102)
 
-Six flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
+Seven flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
 
 ## Run it
 
@@ -21,7 +21,7 @@ cmd /c rmdir "<this checkout>\app\node_modules"   # only if it is a link: remove
 robocopy "<other checkout>\app\node_modules" "<this checkout>\app\node_modules" /E /MT:16 /NFL /NDL /NJH /NJS /NP   # PowerShell or cmd; exit codes below 8 are success
 ```
 
-It prints which commit it is testing, a hash of the bundle and how many of its modules are this checkout's `app/src` (it stops if any is another's), one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 9 minutes, so run it in the background.
+It prints which commit it is testing, a hash of the bundle and how many of its modules are this checkout's `app/src` (it stops if any is another's), one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 10 minutes, so run it in the background.
 
 ## What the app under test is
 

@@ -12,7 +12,13 @@ const STEPS = [
   'Watch your card fill up here.',
 ];
 
-export function WalletEmpty({ onFindCafe }: { onFindCafe: () => void }) {
+export function WalletEmpty({
+  onFindCafe,
+}: {
+  /** To the map. Left out in the first version, which has none: its step goes too. */
+  onFindCafe?: () => void;
+}) {
+  const steps = onFindCafe ? STEPS : STEPS.slice(1);
   return (
     <View style={styles.page} testID="wallet-empty">
       <View style={styles.card}>
@@ -32,7 +38,7 @@ export function WalletEmpty({ onFindCafe }: { onFindCafe: () => void }) {
         </Body>
       </View>
       <View style={styles.steps} accessibilityRole="list">
-        {STEPS.map((step, i) => (
+        {steps.map((step, i) => (
           <View key={step} style={styles.step} accessibilityLabel={`Step ${i + 1}. ${step}`}>
             <View style={styles.number}>
               <Text variant="small" weight="semibold" tabular>
@@ -43,9 +49,11 @@ export function WalletEmpty({ onFindCafe }: { onFindCafe: () => void }) {
           </View>
         ))}
       </View>
-      <View style={styles.footer}>
-        <Button label="Find a café" onPress={onFindCafe} testID="wallet-find-cafe" />
-      </View>
+      {onFindCafe ? (
+        <View style={styles.footer}>
+          <Button label="Find a café" onPress={onFindCafe} testID="wallet-find-cafe" />
+        </View>
+      ) : null}
     </View>
   );
 }

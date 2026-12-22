@@ -1,14 +1,16 @@
 // Wallet (canvas 8a): every punch card the customer holds. A card opens its page (8b); a card with
 // a reward ready opens the reward (8c). The cards come through src/data (D51): the simulated
-// world's until M5 (D63).
+// world's until M5 (D63). In the first version it opens as a page from Home's ticket (10.1).
 import { useRouter, type Href } from 'expo-router';
 
 import { WalletList } from '../../../components/wallet/WalletList';
 import { dataNow, useWallet, type WalletCard } from '../../../data';
+import { useFirstVersion } from '../../../lib/firstVersion';
 import { cardHref, rewardHref, sortCards, withReadyRewards } from '../../../lib/wallet';
 
 export default function WalletScreen() {
   const router = useRouter();
+  const firstVersion = useFirstVersion();
   const loaded = useWallet();
   const now = dataNow();
   const cards =
@@ -32,9 +34,13 @@ export default function WalletScreen() {
       cards={cards}
       now={now}
       onOpen={open}
-      onLeaderboard={() => router.navigate('/leaderboard' as Href)}
-      onNotifications={() => router.navigate('/notifications' as Href)}
-      onFindCafe={() => router.navigate('/explore' as Href)}
+      {...(firstVersion
+        ? { onBack: () => router.navigate('/' as Href) }
+        : {
+            onLeaderboard: () => router.navigate('/leaderboard' as Href),
+            onNotifications: () => router.navigate('/notifications' as Href),
+            onFindCafe: () => router.navigate('/explore' as Href),
+          })}
     />
   );
 }

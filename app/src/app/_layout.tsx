@@ -7,6 +7,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { WithPreviewBar } from '../components/PreviewBar';
+import { gateRootScreen } from '../components/FirstVersionGate';
 import { NameGate, StartOnMap } from '../components/NameGate';
 import { SampleDataFrame } from '../components/SampleDataFrame';
 import { SeasonResultOpener } from '../components/season/SeasonResultOpener';
@@ -69,6 +70,7 @@ export default function RootLayout() {
               {/* Dev and staging: the way back from the counter phone to the preview page. */}
               <WithPreviewBar>
                 <Stack
+                  screenLayout={gateRootScreen}
                   screenOptions={{
                     headerShown: false,
                     contentStyle: { backgroundColor: colors.bg },

@@ -20,6 +20,7 @@ import {
   PressableScale,
   spokenCount,
   Text,
+  TopBar,
 } from '../ui';
 import { ExpiryLine } from './parts';
 import { WalletEmpty } from './WalletEmpty';
@@ -38,16 +39,20 @@ export function WalletList({
   onLeaderboard,
   onNotifications,
   onFindCafe,
+  onBack,
 }: {
   loaded: Loaded<Wallet | null>;
   /** The cards in Wallet's order, with only their ready rewards. */
   cards: WalletCard[];
   now: Date;
   onOpen: (card: WalletCard) => void;
-  onLeaderboard: () => void;
-  onNotifications: () => void;
+  /** The first version leaves these three out, and what they open with them. */
+  onLeaderboard?: () => void;
+  onNotifications?: () => void;
   /** No cards yet (board 10.2): to the map, nearest café in focus. */
-  onFindCafe: () => void;
+  onFindCafe?: () => void;
+  /** Opened as a page from the ticket (10.1): a back arrow, not a tab's own bar. */
+  onBack?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -62,19 +67,25 @@ export function WalletList({
       ]}
     >
       <BlockTop />
-      <View style={styles.topBar}>
-        <Text variant="topBar" weight="semibold" accessibilityRole="header">
-          Wallet
-        </Text>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Notifications"
-          onPress={onNotifications}
-          style={styles.bell}
-        >
-          <Icon icon={Bell} />
-        </PressableScale>
-      </View>
+      {onBack ? (
+        <TopBar title="Wallet" kind="pushed" onBack={onBack} />
+      ) : (
+        <View style={styles.topBar}>
+          <Text variant="topBar" weight="semibold" accessibilityRole="header">
+            Wallet
+          </Text>
+          {onNotifications ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Notifications"
+              onPress={onNotifications}
+              style={styles.bell}
+            >
+              <Icon icon={Bell} />
+            </PressableScale>
+          ) : null}
+        </View>
+      )}
 
       <View style={styles.intro}>
         <Heading>Your punch cards</Heading>
@@ -103,7 +114,7 @@ export function WalletList({
         </View>
       )}
 
-      {cards.length ? <XpLine onPress={onLeaderboard} /> : null}
+      {cards.length && onLeaderboard ? <XpLine onPress={onLeaderboard} /> : null}
     </ScrollView>
   );
 }

@@ -2,6 +2,17 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper: A3 part two, the first-version shell (branch `a3-first-shell`)
+
+- Done: `main` merged in (no conflicts). A scan at another branch of a chain now shows the success screen, under the branch that scanned, on real data and in the simulated world, with a unit test for each. New flow `e2e/flows/08-first-version.yaml`: "First version" on, Home with no tabs, four hidden links land on Home, ticket, card, code, back, then off and the five tabs return.
+- Tap-through on `87c454e`, 7 of 7 passed in 765 s: 01 80 s, 02 31 s, 03 129 s, 04 97 s, 05 123 s, 06 135 s, 08 150 s. Flows 01 to 06 needed no change.
+- Left: a new person with no card and location off has no way to their code; "Manage café" has no way in. The branch fix has not been tried against the real server.
+
+## 22 Dec 2026, helper: A3 part one, the first-version shell (branch `a3-first-shell`, on top of A2)
+
+- Done: Home reads the person's own name, cards, rewards and the nearest live café on real data; parts with no server source are not drawn. One switch, `app/src/lib/firstVersion.ts`: always on in production, "First version" on the preview page elsewhere, remembered. With it on, Home is the only tab (bar hidden), the wallet is the ticket in the top bar with a pink dot, and every other screen is refused by an allowlist (`FirstVersionGate`), links included.
+- The code: Check in on Home within 150 m; with location off, on the person's card (board 8.5).
+- Left (part two): a tap-through flow with the switch on, the emulator run, the pull request. A new person with no card and location off has no way to their code. "Manage café" has no way in today, with or without the switch.
 ## 22 Dec 2026, helper (C1c: a sample history for a test account)
 
 - Done: migration `20261222250000_sample_adopt.sql` (`private.sample_adopt` and `private.sample_unadopt`: visits, cards, a reward, XP, two communities and two events for an account that already exists), pgTAP test 22 and the README part.
