@@ -9,6 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptics } from '../../lib/haptics';
 import {
   addedLine,
+  checkInOnly,
+  eventLine,
   formatTime,
   punchCount,
   punchWord,
@@ -51,6 +53,7 @@ export function PunchesAdded({
   ...screen
 }: PunchesAddedProps) {
   const minutesLeft = useUndoMinutes(visit.recordedAt);
+  const noDrink = checkInOnly(visit);
   const [confirming, setConfirming] = useState(startConfirm);
   const [undoing, setUndoing] = useState(false);
   const [outcome, setOutcome] = useState(startOutcome ?? null);
@@ -106,7 +109,7 @@ export function PunchesAdded({
               variant="destructive"
               size="staff"
               icon={Undo2}
-              label="Undo last punch"
+              label={noDrink ? 'Undo check-in' : 'Undo last punch'}
               onPress={() => {
                 setOutcome(null);
                 setConfirming(true);
@@ -121,7 +124,11 @@ export function PunchesAdded({
         <NoteBox
           icon={Check}
           tone="pink"
-          text={`${punchCount(visit.punchesAdded)} added for ${visit.customerName}`}
+          text={
+            noDrink
+              ? `${visit.customerName} is checked in`
+              : `${punchCount(visit.punchesAdded)} added for ${visit.customerName}`
+          }
         />
       </View>
       {repeat ? (
@@ -131,10 +138,11 @@ export function PunchesAdded({
       ) : null}
 
       <Card bordered padding="compact" style={styles.card}>
-        <Heading level="section">Last punch</Heading>
+        <Heading level="section">{noDrink ? 'Last check-in' : 'Last punch'}</Heading>
         <View style={styles.rows}>
           <Row label="Customer" value={visit.customerName} />
-          <Row label="Added" value={addedLine(visit)} pink />
+          <Row label="Added" value={addedLine(visit)} pink={!noDrink} />
+          {visit.event ? <Row label="Event" value={eventLine(visit.event)} /> : null}
           <Row label="When" value={`${formatTime(visit.recordedAt)} by ${firstName(visit.by)}`} />
         </View>
         {why ? null : (
@@ -197,6 +205,7 @@ function ConfirmUndo({
   onKeep: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const what = checkInOnly(visit) ? 'check-in' : null;
   return (
     <FadeIn
       moves={moves}
@@ -219,7 +228,7 @@ function ConfirmUndo({
             variant="destructive"
             size="staff"
             icon={Undo2}
-            label={undoing ? 'Undoing' : `Undo ${punchCount(visit.punchesAdded)}`}
+            label={undoing ? 'Undoing' : `Undo ${what ?? punchCount(visit.punchesAdded)}`}
             disabled={undoing}
             onPress={onConfirm}
           />
@@ -227,7 +236,7 @@ function ConfirmUndo({
             testID="undo-keep"
             variant="secondary"
             size="regular"
-            label={`Keep the ${punchWord(visit.punchesAdded)}`}
+            label={`Keep the ${what ?? punchWord(visit.punchesAdded)}`}
             disabled={undoing}
             onPress={onKeep}
           />
