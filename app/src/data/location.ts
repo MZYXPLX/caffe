@@ -10,18 +10,34 @@ import type { Place } from './types';
 export const RECENT_FIX_MS = 5 * 60 * 1000;
 
 /**
- * Asks for location "while in use" (the phone shows its own prompt the first time) and returns
- * where the phone is, or null when location is refused, off or cannot be read.
+ * Where the phone is, once location is allowed. With `mayAsk` off, Android does not offer to turn
+ * its better accuracy on either: that is a prompt too.
+ */
+async function readPosition(mayAsk: boolean): Promise<Place | null> {
+  if (!(await Location.hasServicesEnabledAsync())) return null;
+  const fix =
+    (await Location.getLastKnownPositionAsync({ maxAge: RECENT_FIX_MS })) ??
+    (await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+      mayShowUserSettingsDialog: mayAsk,
+    }));
+  return { lat: fix.coords.latitude, lon: fix.coords.longitude };
+}
+
+/**
+ * Asks for location "while in use" if it is not allowed yet and the phone may still ask (it shows
+ * its own prompt), and returns where the phone is, or null when location is refused, off or cannot
+ * be read. Requesting what is already allowed is not free: Android opens and closes a prompt
+ * nobody sees, and the app goes away and comes back with it.
  */
 export async function phonePosition(): Promise<Place | null> {
   try {
-    const permission = await Location.requestForegroundPermissionsAsync();
-    if (!permission.granted) return null;
-    if (!(await Location.hasServicesEnabledAsync())) return null;
-    const fix =
-      (await Location.getLastKnownPositionAsync({ maxAge: RECENT_FIX_MS })) ??
-      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-    return { lat: fix.coords.latitude, lon: fix.coords.longitude };
+    let permission = await Location.getForegroundPermissionsAsync();
+    if (!permission.granted) {
+      if (permission.canAskAgain === false) return null;
+      permission = await Location.requestForegroundPermissionsAsync();
+    }
+    return permission.granted ? await readPosition(true) : null;
   } catch {
     return null;
   }
@@ -33,7 +49,10 @@ export async function phonePosition(): Promise<Place | null> {
  */
 export async function turnOnLocation(): Promise<Place | null> {
   try {
-    const permission = await Location.requestForegroundPermissionsAsync();
+    const allowed = await Location.getForegroundPermissionsAsync();
+    const permission = allowed.granted
+      ? allowed
+      : await Location.requestForegroundPermissionsAsync();
     if (!permission.granted) {
       if (!permission.canAskAgain) await Linking.openSettings();
       return null;
@@ -48,7 +67,7 @@ export async function turnOnLocation(): Promise<Place | null> {
 export async function positionIfAllowed(): Promise<Place | null> {
   try {
     const permission = await Location.getForegroundPermissionsAsync();
-    return permission.granted ? phonePosition() : null;
+    return permission.granted ? await readPosition(false) : null;
   } catch {
     return null;
   }
