@@ -59,6 +59,8 @@ appId: com.caffeapp.staging
     visible: {id: event-scan}
     timeout: 15000
 - assertVisible: 'Walk-in · [0-9]+ places? left'
+- scrollUntilVisible:
+    element: {id: event-check-in-only}
 - tapOn: {id: event-check-in-only, text: 'Check in without a drink'}
 - extendedWaitUntil:
     visible: {id: scanner-notice}
@@ -88,5 +90,8 @@ appId: com.caffeapp.staging
     timeout: 15000
 - assertVisible: '.*9 of 14 going checked in · 3 walk-ins'
 - assertVisible: 'Checked in · Juniper card 0 of [0-9]+'
-- assertNotVisible: {id: event-check-in-only}
 - assertVisible: {id: event-add, text: 'Add 1 punch'}
+# The bottom of the screen: Cancel stands where the check-in without a drink was.
+- scrollUntilVisible:
+    element: {id: scan-cancel}
+- assertNotVisible: {id: event-check-in-only}
