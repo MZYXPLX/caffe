@@ -1,9 +1,11 @@
 // C5: challenges from the server, against a stand-in for its three functions.
-import { liveChallenges } from '../src/data/live/challenges';
+import { liveChallenges, withChallenges } from '../src/data/live/challenges';
 import { checkInVisitOf } from '../src/data/live/map';
-import { liveSource } from '../src/data/live/source';
+import { forgetPositionForTests, liveSource } from '../src/data/live/source';
 import { phonePosition, positionIfAllowed } from '../src/data/location';
+import { emptySource, type DataSource } from '../src/data/source';
 import { clock } from '../src/lib/dates';
+import { hutTone } from '../src/lib/map/cafes';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const NOW = new Date('2026-12-22T07:00:00Z'); // Tuesday noon in Lahore.
@@ -144,6 +146,7 @@ const cafesThatCount = () =>
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate'] });
   mockRpc.mockClear();
+  forgetPositionForTests();
   mockUser = 'me';
   mockVisits = [visit('v-1', '2026-12-10T05:00:00Z'), visit('v-2', '2026-12-14T03:12:00Z')];
   mockAnswers = {
@@ -261,6 +264,7 @@ describe('one challenge (11.4)', () => {
 
   it('lists by name with location off', async () => {
     jest.mocked(positionIfAllowed).mockResolvedValue(null);
+    jest.mocked(phonePosition).mockResolvedValue(null);
     mockAnswers.challenge_detail = ok({ ...underWay, kind: 'new_cafes', goal: 3 });
     mockAnswers.explore_cafes = ok(city);
     const detail = await liveSource.season.challenge(ID);
@@ -346,4 +350,33 @@ it('gives the cafés that count, each with its first challenge', async () => {
     ['a', 'First'],
     ['b', 'First'],
   ]);
+});
+
+it('marks the cafés that count on every café read; a card stays pink', async () => {
+  const at = (id: string, punches: number | null) =>
+    ({ id, name: id, punches, challenge: false }) as never;
+  const cafes = [at(ID, null), at('b', 2), at('c', null)];
+  const source: DataSource = {
+    ...emptySource,
+    explore: async () => ({ cafes }) as never,
+    rankedCafes: async () => ({ cafes }) as never,
+    searchCafes: async () => ({ inArea: { area: 'DHA', cafes }, named: cafes }) as never,
+    cafePage: async () => ({ cafe: cafes[0] }) as never,
+  };
+  const counting = async () =>
+    new Map([
+      [ID, 'First'],
+      ['b', 'First'],
+    ]);
+  const reads = withChallenges(source, counting);
+  const found = (await reads.explore())!.cafes;
+  expect(found.map(hutTone)).toEqual(['cyan', 'pink', 'white']);
+  expect(found.map((c) => c.challengeTitle)).toEqual(['First', 'First', undefined]);
+  expect((await reads.rankedCafes({ kind: 'city' }))!.cafes).toEqual(found);
+  expect(await reads.searchCafes('')).toMatchObject({ inArea: { cafes: found }, named: found });
+  expect((await reads.cafePage(ID))!.cafe).toEqual(found[0]);
+
+  const failing = withChallenges(source, () => Promise.reject(new Error('down')));
+  expect((await failing.explore())!.cafes).toEqual(cafes);
+  expect(await withChallenges(emptySource, counting).explore()).toBeNull();
 });

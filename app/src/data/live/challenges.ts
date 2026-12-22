@@ -5,10 +5,12 @@ import { distanceMetres } from '../../lib/cafe';
 import type { Database } from '../../lib/database.types';
 import { clock, dayMonth, longDay, monthName } from '../../lib/dates';
 import type { TypedSupabaseClient } from '../../lib/supabase';
+import type { DataSource } from '../source';
 import type {
   ChallengeDetail,
   ChallengeStep,
   Home,
+  MapCafe,
   Place,
   SeasonChallenge,
   SeasonChallenges,
@@ -204,6 +206,53 @@ export function challengeDetailOf(
       };
     }),
   };
+}
+
+type CafeReads = Pick<DataSource, 'explore' | 'rankedCafes' | 'searchCafes' | 'cafePage'>;
+
+/**
+ * The café reads with the cafés that count marked, for the cyan cup sign, ring and diamond (4.2,
+ * 5.12). The challenges are asked for beside the cafés. A failed read leaves the cyan out, and the
+ * cafés still show. Where the person holds a card pink wins, by the map's own rule (`hutTone`).
+ */
+export function withChallenges<T extends CafeReads>(
+  source: T,
+  counting: () => Promise<ReadonlyMap<string, string>>,
+): T {
+  async function marker(): Promise<(cafe: MapCafe) => MapCafe> {
+    const titles = await counting().catch(() => new Map<string, string>());
+    return (cafe) => {
+      const title = titles.get(cafe.id);
+      return title === undefined ? cafe : { ...cafe, challenge: true, challengeTitle: title };
+    };
+  }
+
+  const reads: CafeReads = {
+    async explore() {
+      const [found, mark] = await Promise.all([source.explore(), marker()]);
+      return found && { ...found, cafes: found.cafes.map(mark) };
+    },
+    async rankedCafes(scope) {
+      const [found, mark] = await Promise.all([source.rankedCafes(scope), marker()]);
+      return found && { ...found, cafes: found.cafes.map(mark) };
+    },
+    async searchCafes(query) {
+      const [found, mark] = await Promise.all([source.searchCafes(query), marker()]);
+      return (
+        found && {
+          ...found,
+          inArea: found.inArea && { ...found.inArea, cafes: found.inArea.cafes.map(mark) },
+          named: found.named.map(mark),
+        }
+      );
+    },
+    async cafePage(id) {
+      if (!UUID.test(id)) return source.cafePage(id);
+      const [page, mark] = await Promise.all([source.cafePage(id), marker()]);
+      return page && { ...page, cafe: mark(page.cafe) };
+    },
+  };
+  return { ...source, ...reads };
 }
 
 /** What the live source already has, handed over so the two files do not import each other. */

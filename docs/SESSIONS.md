@@ -6,7 +6,20 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - **Who:** a helper for PM 11, on branch `c5-challenges-live`, stacked on `c5-challenges-server` (pull request 120).
 - **Done:** with real data on, the Challenges view, one challenge and Home's challenge read the server, in `app/src/data/live/challenges.ts`. Progress, done and the XP paid are the server's own. A function gives the cafés that count, ready for the map.
-- **Left:** the cyan cafés on the Explore map; the pull request names the lines. Not tried against a real server or on a phone.
+- **Then:** brought up to date on the loading fix and the reviews (pull request 148). The cafés that count toward an active challenge are cyan on the map.
+- **Left:** nothing in the app. Not tried against a real server or on a phone.
+## 22 Dec 2026, helper (C3: reviews and ranking, app half)
+
+- Done: `app/src/data/live/reviews.ts`: on real data, all reviews of a café, writing and editing one, reporting one, hiding a person, and the owner's reviews, reply and report read and write the server. `withReviews` puts ratings, ranks, scores, tags and the latest reviews on Explore, the lists, search and the café page; it was joined here once 144 merged. No screen changed.
+- Left: what the server does not give yet, listed in the pull request. Not tried against a real server or on a phone.
+- Stopped at: branch `c3-reviews-live` pull request 148 open.
+## 22 Dec 2026, helper: slow loading on real data (branch `fix-slow-loading`, on top of C2's `c2-explore-live`)
+
+- Cause, reproduced in a test with the real Supabase client and a stand-in phone and network: every Home read asked Android for location again, also where it was allowed; Android opens and closes a prompt for that, and the return to the app read Home again. With a position that takes 5 seconds, Home alone made 504 requests and showed nothing for over 10 seconds; now 14, and Home shows within a second.
+- Done: location is requested only when it is not allowed yet; one reading of the position is shared and used again for a minute; a late one sets off one re-read; a return reads again only after 2 seconds away; the session found at launch no longer counts as a sign-in; `useData` shows the first answer while a newer read runs. Home asks the server 7 times in two waves (was 9 in three).
+- Choice: Home still waits for the position, 0.8 seconds at most (was 1.5), because the nearest café goes in at the top and would push the rest down.
+- Left: not tried on a real phone against the real server. Round trips that could go on the Communities pages are listed in the pull request.
+
 ## 22 Dec 2026, helper (B2: pull request 126 brought up to date with main)
 
 - Done: merged `main` (Sample data band, A3, B3, stricter `e2e/run.mjs`). The one conflict was the flow count in `e2e/README.md` (now nine). No conflict in app code. `tsc`, lint and `staff-attendance.test.tsx` pass.
