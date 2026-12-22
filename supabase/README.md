@@ -453,7 +453,9 @@ Migration `20261222180000_event_attendance.sql`. `event_attendance` has one row 
 
 ### Adding a community and an event by hand
 
-Until the admin site has pages for it, use the SQL Editor (it runs as `postgres`). Organisers need an account first. A role does not make someone a member, so add both.
+The admin site creates communities and sets their organisers, and organisers propose events in the app. By hand, use the SQL Editor (it runs as `postgres`). Organisers need an account first. A role does not make someone a member, so add both.
+
+The admin site uses two functions from `20261224100000_team_communities.sql`, for admins and the service role: `team_add_organiser(community_id, phone, role, display_name)` finds the person by their +92 number and also makes them a member; `team_remove_organiser(community_id, user_id, last_ok)` leaves them a member and refuses the last one unless `last_ok` is true. `DETAIL` says why they refuse: `not_found`, `no_account`, `already_runs`, `three_already`, `last_one`.
 
 ```
 with c as (

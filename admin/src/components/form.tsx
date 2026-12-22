@@ -62,6 +62,49 @@ export function Field({ label, name, defaultValue, error, hint, prefix, ...input
   );
 }
 
+type TextAreaFieldProps = Pick<
+  FieldProps,
+  'label' | 'name' | 'defaultValue' | 'error' | 'hint' | 'maxLength'
+> & { rows?: number };
+
+export function TextAreaField({
+  label,
+  name,
+  defaultValue,
+  error,
+  hint,
+  rows = 5,
+  maxLength,
+}: TextAreaFieldProps) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <textarea
+        id={id}
+        name={name}
+        rows={rows}
+        maxLength={maxLength}
+        defaultValue={defaultValue}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
+      />
+      {hint ? (
+        <p className="hint" id={hintId}>
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="error" id={errorId}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 type SelectFieldProps = {
   label: string;
   name: string;

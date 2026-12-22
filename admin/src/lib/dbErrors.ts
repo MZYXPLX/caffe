@@ -9,6 +9,17 @@ const CONSTRAINT_COPY: Record<string, string> = {
   cafe_staff_cafe_user_key:
     'This person is already on the staff list at this café, perhaps as removed staff. Add them back from the removed list instead.',
   cafe_staff_owner_has_account: 'An owner needs their own Commotion account.',
+  communities_slug_key: 'Another community already uses this link name. Choose a different one.',
+};
+
+/** The word a server function puts in DETAIL when it refuses, for refusals with their own copy. */
+const REFUSAL_COPY: Record<string, string> = {
+  no_account:
+    'No Commotion account uses this number. Ask them to sign in to the Commotion app once, then try again.',
+  already_runs: 'This person is already an organiser or co-host of this community.',
+  three_already: 'This community has three organisers and co-hosts, the most it can have.',
+  last_one:
+    'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {
@@ -20,6 +31,8 @@ export function dbErrorMessage(error: DbErrorLike): string {
   if (!error) return 'Something went wrong. Try again.';
   const constraint = constraintOf(error);
   if (constraint) return CONSTRAINT_COPY[constraint] ?? 'That clashes with an existing record.';
+  const refusal = error.details ? REFUSAL_COPY[error.details] : undefined;
+  if (refusal) return refusal;
   switch (error.code) {
     case '23505':
       return 'That clashes with an existing record.';

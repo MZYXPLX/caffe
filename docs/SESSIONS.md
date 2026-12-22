@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (B5: communities in the admin)
+
+- Done: a Communities page in `admin/`, in the nav. The list shows kind, area, members as a number and who runs each. Create and edit cover every field the table has except photos and the mark. Organisers are added by +92 number, switched between organiser and co-host, and removed; the last one only after a clear warning.
+- Server: one migration, `20261224100000_team_communities.sql`, adds `team_add_organiser` (also makes the person a member) and `team_remove_organiser`. pgTAP file `40_team_communities`.
+- Found: `communities` has no way to hide one, no usual café and no city, so none of these are on the page. A new community shows in the app as soon as it is created, before it has an organiser.
+- Left: photos and the mark still need an upload. The migration is not on the test database yet.
+- Stopped at: branch `b5-admin-communities`, stacked on `d3-admin-pages`, waiting for the PM.
+
 ## 23 Dec 2026, helper (D3 and D4: review reports and challenges in the admin)
 
 - Done: two pages in `admin/`, both in the nav. Review reports: open reports grouped by review with the time left of the 3 days, Dismiss and Remove (with a confirm step), and the last 50 answered with who and when. Challenges: this month's and later ones with how many people finished, a form to create one, and a switch to turn one on or off.
