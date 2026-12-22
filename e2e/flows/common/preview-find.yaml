@@ -1,0 +1,25 @@
+# Finds a text on the preview page and brings it to the middle, clear of the edges. Short swipes do not
+# glide past it, and the timeout is a limit for a slow run, not a wait. Maestro does not look again after
+# its last swipe, so a timeout here is only a warning: if a text is still not on screen, it is looked for
+# upwards, and that one must succeed. run.mjs prints both when they happen.
+appId: com.caffeapp.staging
+---
+- scrollUntilVisible:
+    element: {text: '${TEXT}'}
+    centerElement: true
+    speed: 15
+    timeout: 60000
+    optional: true
+- runFlow:
+    label: Looking upwards for what was not found going down
+    when:
+      notVisible: {text: '${TEXT}'}
+    commands:
+      - scrollUntilVisible:
+          element: {text: '${TEXT}'}
+          direction: UP
+          centerElement: true
+          speed: 15
+          timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000

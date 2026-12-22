@@ -31,8 +31,10 @@ appId: com.caffeapp.staging
 # Back on the customer's side, the card is as it was.
 - tapOn: {id: preview-bar-open}
 - runFlow: common/preview-top.yaml
-- scrollUntilVisible:
-    element: 'Ayesha Rana'
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Ayesha Rana'
 - tapOn: 'Ayesha Rana'
 - back
 - extendedWaitUntil:

@@ -5,8 +5,10 @@ appId: com.caffeapp.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/preview.yaml
-- scrollUntilVisible:
-    element: 'Hira Javed'
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Hira Javed'
     centerElement: true
 - tapOn: 'Hira Javed'
 - back
@@ -34,8 +36,10 @@ appId: com.caffeapp.staging
 - runFlow: common/community-leave.yaml
 # The first version: Communities is the second of two tabs, and the same path works.
 - runFlow: common/preview.yaml
-- scrollUntilVisible:
-    element: 'First version'
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'First version'
     centerElement: true
 - tapOn: 'First version'
 - back

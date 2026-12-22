@@ -8,8 +8,10 @@ appId: com.caffeapp.staging
 - runFlow: common/preview-barista.yaml
 - tapOn: '0'
 - runFlow: common/preview.yaml
-- scrollUntilVisible:
-    element: 'First version'
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'First version'
     centerElement: true
 - tapOn: 'First version'
 - back
@@ -79,8 +81,10 @@ appId: com.caffeapp.staging
 - assertVisible: {id: tab-bar}
 # Switched off, the whole app is back.
 - runFlow: common/preview.yaml
-- scrollUntilVisible:
-    element: 'Whole app'
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Whole app'
     centerElement: true
 - tapOn: 'Whole app'
 - back

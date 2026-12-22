@@ -33,6 +33,8 @@ const SERIAL = 'emulator-5580';
 const PORT = '5580';
 const SNAPSHOT = 'e2e';
 const PACKAGE = 'com.caffeapp.staging';
+const SNAPSHOT_LIMIT = 90_000;
+const COLD_LIMIT = 5 * 60_000;
 
 const env = {
   ...process.env,
@@ -44,6 +46,8 @@ const env = {
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true',
   MSYS_NO_PATHCONV: '1',
 };
+
+const SNAPSHOT_DIR = path.join(env.ANDROID_AVD_HOME, `${AVD}.avd`, 'snapshots', SNAPSHOT);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -226,27 +230,91 @@ function buildApk(key) {
 
 const running = () => run(ADB, ['devices']).includes(`${SERIAL}\tdevice`);
 
-/** Starts the emulator from the saved snapshot if there is one. */
-async function boot() {
-  fs.mkdirSync(OUT, { recursive: true });
-  const log = fs.openSync(path.join(OUT, 'emulator.log'), 'w');
+/** Starts an emulator of our own, from the saved snapshot or cold. */
+function startEmulator(cold) {
+  const log = fs.openSync(path.join(OUT, 'emulator.log'), cold ? 'a' : 'w');
   const child = spawn(
     EMULATOR,
     [
       '-avd', AVD, '-port', PORT,
       '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'host',
-      '-snapshot', SNAPSHOT, '-no-snapshot-save',
+      ...(cold ? ['-no-snapshot-load'] : ['-snapshot', SNAPSHOT]),
+      '-no-snapshot-save',
     ],
     { env, detached: true, stdio: ['ignore', log, log] },
   );
   child.unref();
-  const end = Date.now() + 5 * 60_000;
+  return child;
+}
+
+/** Whether it booted within the limit. */
+async function booted(child, limit) {
+  const end = Date.now() + limit;
   while (Date.now() < end) {
     await sleep(2000);
-    if (running() && tryAdb('shell', 'getprop', 'sys.boot_completed') === '1') return child;
+    if (running() && tryAdb('shell', 'getprop', 'sys.boot_completed') === '1') return true;
     if (child.exitCode !== null) break;
   }
-  child.kill();
+  return false;
+}
+
+/**
+ * Stops the emulator this run started, with its qemu process: `child.kill()` would leave that one
+ * running. Only that process and its own children are ever touched.
+ */
+function stopEmulator(child) {
+  try {
+    if (child.exitCode === null) {
+      run('taskkill', ['/pid', String(child.pid), '/t', '/f']);
+      return;
+    }
+    // The launcher is gone already: a qemu it left behind still names it as its parent.
+    run('powershell.exe', [
+      '-NoProfile',
+      '-Command',
+      `Get-CimInstance Win32_Process -Filter "ParentProcessId=${child.pid} AND Name LIKE 'qemu-system%'" | ` +
+        'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }',
+    ]);
+  } catch {
+    // Already stopped.
+  }
+}
+
+/** Renames the snapshot's folder with the date and time. It is never deleted. */
+async function setSnapshotAside() {
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+  const aside = `${SNAPSHOT_DIR}-aside-${stamp}`;
+  // Windows lets go of a stopped emulator's files a moment late.
+  for (let attempt = 1; ; attempt += 1) {
+    await sleep(3000);
+    try {
+      fs.renameSync(SNAPSHOT_DIR, aside);
+      return aside;
+    } catch (error) {
+      if (attempt === 5) return `${SNAPSHOT_DIR} (could not be renamed: ${error.code})`;
+    }
+  }
+}
+
+/**
+ * Starts the emulator from the saved snapshot if there is one. If that one does not come up, it is
+ * stopped, the snapshot is set aside and it starts once more, cold. Returns whether it started cold.
+ */
+async function boot() {
+  fs.mkdirSync(OUT, { recursive: true });
+  let cold = !fs.existsSync(SNAPSHOT_DIR);
+  let child = startEmulator(false);
+  let up = await booted(child, cold ? COLD_LIMIT : SNAPSHOT_LIMIT);
+  if (!up && !cold && child.exitCode === null) {
+    console.log(`The emulator is still offline ${SNAPSHOT_LIMIT / 1000} s after starting from the snapshot: stopping it.`);
+    stopEmulator(child);
+    console.log(`Snapshot set aside as ${await setSnapshotAside()}. Starting once more, cold.`);
+    cold = true;
+    child = startEmulator(true);
+    up = await booted(child, COLD_LIMIT);
+  }
+  if (up) return cold;
+  stopEmulator(child);
   fail(`The emulator did not boot. See ${path.join(OUT, 'emulator.log')}.`);
 }
 
@@ -322,9 +390,14 @@ async function runFlow(file) {
     });
   });
   const seconds = Math.round((Date.now() - started) / 1000);
+  // A step that only warned, or a second look upwards, is shown even when the flow passes.
+  const retried = output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /WARNED$|^Looking upwards.*(COMPLETED|FAILED)$/.test(line));
   if (code === 0) {
     fs.rmSync(scratch, { recursive: true, force: true });
-    return { name, seconds, passed: true };
+    return { name, seconds, passed: true, retried };
   }
   // Kept only for a failure: the picture, the app's log and Maestro's output.
   fs.mkdirSync(dir, { recursive: true });
@@ -356,7 +429,7 @@ async function runFlow(file) {
   // A step that failed says FAILED; a script that threw says Exception on its own line.
   const at = lines.findIndex((line) => /FAILED$|Exception:/.test(line));
   const step = (at >= 0 ? lines.slice(at, at + 2).join(" ") : (lines.at(-1) ?? "")).slice(0, 200);
-  return { name, seconds, passed: false, step };
+  return { name, seconds, passed: false, step, retried };
 }
 
 async function main() {
@@ -384,11 +457,12 @@ async function main() {
   const apk = buildApk(version.key);
 
   const startedHere = !running();
-  if (startedHere) await boot();
+  // After a cold start the app is installed again, which also saves a new snapshot.
+  const cold = startedHere && (await boot());
   let failed = 0;
   try {
     if (args.includes('--watch')) watch();
-    await install(apk, version.key, fresh);
+    await install(apk, version.key, fresh || cold);
     for (const flow of flows) {
       let result = await runFlow(flow);
       // Maestro now and then loses the device between flows. That alone is tried once more.
@@ -398,6 +472,7 @@ async function main() {
         result = await runFlow(flow);
       }
       if (!result.passed) failed += 1;
+      for (const line of result.retried) console.log(`      ${result.name}: ${line}`);
       console.log(
         `${result.passed ? 'PASS' : 'FAIL'}  ${result.name}  ${result.seconds} s` +
           (result.passed ? '' : `  at: ${result.step}  (e2e/.out/fail/${result.name})`),
