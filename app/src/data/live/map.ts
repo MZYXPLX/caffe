@@ -1,6 +1,7 @@
 // The server's rows as the screens' types (A1). Pure, so the mapping is tested without a server.
 // Punches and XP stay apart: punches come from punch_ledger and cards, XP from xp_ledger.
 import { cardCheckInAt, distanceMetres, isHere } from '../../lib/cafe';
+import { parseCafeLook } from '../../lib/cafeIcon';
 import type { Database } from '../../lib/database.types';
 import { cardFace, readyRewards } from '../../lib/wallet';
 import type {
@@ -21,7 +22,12 @@ type Tables = Database['public']['Tables'];
 type Row<T extends keyof Tables> = Tables[T]['Row'];
 
 export type BrandRow = Pick<Row<'brands'>, 'id' | 'name' | 'card_slots' | 'reward_text'>;
-export type CafeRow = Pick<Row<'cafes'>, 'id' | 'name' | 'area' | 'city' | 'brand_id'>;
+export type CafeRow = Pick<
+  Row<'cafes'>,
+  'id' | 'name' | 'area' | 'city' | 'brand_id' | 'building' | 'paint'
+>;
+/** What every read of the cafés table asks for: a `CafeRow`, its look included (D65). */
+export const CAFE_COLUMNS = 'id, name, area, city, brand_id, building, paint';
 export type CardRow = Pick<Row<'cards'>, 'brand_id' | 'punches' | 'created_at'>;
 export type RewardRow = Pick<
   Row<'rewards'>,
@@ -59,13 +65,16 @@ export function rewardItemOf(rewardText: string): string {
   return match?.[1] ?? rewardText.trim();
 }
 
+/** A café with its own look. One whose row has none keeps the fallback of `cafeLook`. */
 export function cafeOf(row: CafeRow): Cafe {
+  const look = parseCafeLook(row);
   return {
     id: row.id,
     name: row.name,
     area: row.area,
     city: row.city,
     shortName: shortNameOf(row.name),
+    ...(look ? { look } : {}),
   };
 }
 
@@ -205,8 +214,7 @@ export function brandIdsOf(rows: Pick<WalletRows, 'cards' | 'rewards'>): string[
 /**
  * A visit the barista recorded from this phone's pass, for the punch landing (canvas 7b). The
  * card before it is the card now less everything the visit moved (its punches, less a full card
- * for each reward it made). The place above on the board cannot be read by a customer, so
- * `ahead` is null.
+ * for each reward it made).
  */
 export function checkInVisitOf(input: {
   visit: VisitRow;
@@ -219,6 +227,8 @@ export function checkInVisitOf(input: {
   xp: readonly XpRow[];
   /** The season total the visit's XP went to; 0 when none. */
   seasonTotal: number;
+  /** The nearest place above on the season's board; null when there is none or it is not known. */
+  ahead?: CheckInVisit['xp']['ahead'];
 }): CheckInVisit {
   const { visit, brand } = input;
   const mine = input.ledger.filter((l) => l.visit_id === visit.id && l.reason !== 'undo');
@@ -245,7 +255,7 @@ export function checkInVisitOf(input: {
       ...(limited ? { drinksCounted: counted } : {}),
       fromDrinks,
       seasonTotal: input.seasonTotal,
-      ahead: null,
+      ahead: input.ahead ?? null,
     },
   };
 }

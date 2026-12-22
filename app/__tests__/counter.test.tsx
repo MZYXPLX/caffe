@@ -20,11 +20,11 @@ import {
   blockEnds,
   counterCopy,
   getCounterConfig,
-  parseCafeLook,
   saveCounterConfig,
   type CounterConfig,
 } from '../src/lib/counter';
 import { getAppEnv } from '../src/lib/appEnv';
+import { parseCafeLook } from '../src/lib/cafeIcon';
 import {
   CounterGate,
   CounterProvider,

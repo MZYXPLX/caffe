@@ -7,3 +7,6 @@ appId: com.caffeapp.staging
       - swipe:
           direction: DOWN
           duration: 150
+# The last swipe still glides: a scroll that starts now can jump past what it looks for.
+- waitForAnimationToEnd:
+    timeout: 5000

@@ -1,5 +1,4 @@
-import { PAINTS } from '../theme';
-import { BUILDINGS, type CafeLook } from './cafeIcon';
+import { parseCafeLook, type CafeLook } from './cafeIcon';
 import type { CounterSource } from './counterSource';
 import type { Database } from './database.types';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
@@ -182,16 +181,6 @@ type StaffJson = {
   cafe_look?: unknown;
   staff?: unknown;
 };
-
-/** The café's building and paint as the server sends them, or null when it sends none. */
-export function parseCafeLook(json: unknown): CafeLook | null {
-  if (!json || typeof json !== 'object') return null;
-  const { building, paint } = json as { building?: unknown; paint?: unknown };
-  return (BUILDINGS as readonly unknown[]).includes(building) &&
-    (PAINTS as readonly unknown[]).includes(paint)
-    ? { building: building as CafeLook['building'], paint: paint as CafeLook['paint'] }
-    : null;
-}
 
 /** The name list: the café's name and its current staff, owners first (canvas 19a), then by name. */
 export async function fetchCounterStaff(

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { personChanged } from '../data/live/source';
 import { simProfile, simSaveProfile } from '../data/sim';
 import { useAuth } from './auth';
 import type { UserRow } from './supabase';
@@ -76,6 +77,8 @@ export function useProfile() {
           .single();
         if (error || !data) return false;
         setState({ status: 'ready', profile: data });
+        // Home greets by name, and the leaderboard places a person by whether they hide.
+        personChanged();
         return true;
       } catch {
         return false;

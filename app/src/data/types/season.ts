@@ -172,7 +172,7 @@ export type PastSeasons = {
 
 /** What the season screens read and send (page 11). Each read is null where there is no data. */
 export type SeasonSource = {
-  /** 11.1: this season's board. */
+  /** 11.1: this season's board; a board with nobody on it where there is no season yet. */
   people(): Promise<SeasonPeople | null>;
   /** 11.3: the customer's challenges this season; null when nobody is signed in. */
   challenges(): Promise<SeasonChallenges | null>;

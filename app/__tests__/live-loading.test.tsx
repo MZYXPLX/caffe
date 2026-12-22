@@ -32,7 +32,9 @@ const HOME_LOAD = [
   'cards',
   'punch_ledger',
   'rewards',
+  // The person's challenges and place on the leaderboard, sent at the same moment as the cards.
   'rpc/my_challenges',
+  'rpc/season_board',
   'users',
   'visits',
 ];
@@ -70,6 +72,14 @@ const answers = (): Record<string, unknown> => ({
   punch_ledger: [{ visit_id: 'v-1', delta: 1, reason: 'visit' }],
   cafe_scores: [],
   'rpc/explore_cafes': [],
+  'rpc/season_board': {
+    season: '2026-12',
+    city: 'Lahore',
+    people: 0,
+    top: [],
+    you: { name: 'Ayesha', rank: null, xp: 0, ahead: null },
+    list: [],
+  },
   'rpc/my_challenges': { season: '2026-12', xp_earned: 0, challenges: [] },
   'rpc/my_challenge_cafes': [],
   verify: session(),
@@ -168,7 +178,7 @@ it('starts with two loads: one at once, one when the slow position comes', async
   await wait(1000);
   const early = nearby();
   await wait(29_000);
-  expect(asked).toHaveLength(22);
+  expect(asked).toHaveLength(24);
   const load = [...HOME_LOAD, ...EXPLORE_LOAD];
   expect([...asked].sort()).toEqual([...load, ...load].sort());
   expect([early, nearby()]).toEqual(['none', 'Grove Coffee']);
@@ -181,14 +191,16 @@ it('starts with one load when the position is quick', async () => {
   await render(<Screens />);
   await wait(30_000);
   expect(nearby()).toBe('Grove Coffee');
-  expect(asked).toHaveLength(11);
+  expect(asked).toHaveLength(12);
 });
 
-it('asks for the challenges beside the first reads, not after them', async () => {
+it('asks for the challenges and the leaderboard beside the first reads, not after them', async () => {
   void Promise.all([liveSource.home(), liveSource.explore()]);
   // Before the first answer: only a card's brand and punches wait for one.
   await wait(SERVER_MS - 10);
-  expect(asked).toEqual(expect.arrayContaining(['rpc/my_challenges', 'rpc/my_challenge_cafes']));
+  expect(asked).toEqual(
+    expect.arrayContaining(['rpc/my_challenges', 'rpc/my_challenge_cafes', 'rpc/season_board']),
+  );
   expect(asked).not.toContain('punch_ledger');
   await wait(30_000);
   expect(asked).toContain('punch_ledger');

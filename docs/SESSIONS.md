@@ -2,6 +2,31 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (a café looks the same everywhere)
+
+- Done: on real data every screen draws a café with the server's own building and colour (D65), as Explore did already: Home, Wallet, the punch card, the check-in and reward codes, the punch landing, Communities, community and event pages. Before, those screens made one up from the café's id. The two columns are part of the café reads they already do, so no screen asks the server more often.
+- How: `cafeOf` in `app/src/data/live/map.ts` is the one place that puts the look on a café row, with `parseCafeLook`, moved from the counter's file to `app/src/lib/cafeIcon`. The look from the id stays for a row with no building and for the simulated world.
+- Left: the owner's area, organiser pages, counter invites and hangouts are not connected to the server yet; each needs the look when it is.
+- Stopped at: branch `cafe-looks-everywhere`, stacked on pull request 156.
+## 22 Dec 2026, helper (tap-through: steadier finds and boot)
+
+- Done: in `e2e/` only. Flows now wait for the preview page and its glide to end, then find things there with `common/preview-find.yaml` (slow swipes, 60 s limit, centred, then once more from the top if not found; both shown in the output). Flow 01 did not wait for the page at all before scrolling. An emulator that stays offline 90 s from the snapshot is stopped with its qemu process, the snapshot is renamed aside and it starts cold; giving up stops it too.
+- Tested: the boot change with a copy of the snapshot and short limits (cold start, and giving up); no qemu process left either time.
+- Stopped at: branch `e2e-steady`, stacked on pull request 156.
+
+## 22 Dec 2026, helper (C4: leaderboard and seasons, app half)
+
+- Done: `app/src/data/live/leaderboard.ts`: on real data the people board, past seasons, the season result (opening by itself once, then marked seen), Home's leaderboard part and "XP behind" on the punch landing read the server. The three boards now tell loading, a failed read (with Try again) and nothing yet apart. After saving the profile the screens read again, so hiding from the leaderboard shows at once.
+- Home asks the server one more thing, at the same moment as its other reads; the loading guard counts it.
+- Left: the server has no community board (11.2), so that view says it has not started. The scrolling list of 11.1 (D99, J2) is not built: the screen still shows the person between two neighbours. Not tried against a real server or on a phone.
+- Stopped at: branch `c4-leaderboard-live`, stacked on pull request 148.
+
+## 22 Dec 2026, helper (sample world: reviews, finished season, challenges, PINs)
+
+- Done: migration `20261222270000` with `private.sample_pins`, `sample_season`, `sample_challenges` and `sample_reviews`. `sample_load` runs them last; each also works on a world that is already loaded and keeps a test account's history. `sample_visit` now moves challenges as a real visit does. `sample_unload` and `sample_unadopt` take all of it away. Test 24 is new; tests 20, 22 and 23 changed where a fact changed (scores and last season's places now move with the sample world, challenge XP). Read "Reviews, seasons and challenges" in `supabase/README.md`.
+- Found: `explore_cafes` (migration `20261222200000`) still returns null ratings and ranks and 0 reviews for every café, from before `cafe_scores` existed. The map, lists, search and café page read it, so they go on showing "New" until it reads `cafe_scores`. Not in this job, so not changed; test 14 checks the nulls.
+- Left: run the four calls on `caffe-dev` after the merge. Announcements are not in the loader yet.
+- Stopped at: pull request open, not merged.
 ## 22 Dec 2026, helper (C5: challenges on real data, app half)
 
 - **Who:** a helper for PM 11, on branch `c5-challenges-live`, stacked on `c5-challenges-server` (pull request 120).

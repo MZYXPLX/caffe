@@ -548,7 +548,7 @@ select private.sample_unload();
 - **The lists:** cafés are `{osm_type, osm_id, name, lat, lon, area, brand, opening_hours}`, 1 to 100 of them; communities are `{name, kind, about}`, at most 30. Leave a row out of the file to leave it out of the world. Hours are read when they look like `Mo-Fr 08:00-23:00; Sa-Su 10:00-23:00`; otherwise the café gets a plain invented week.
 - **People:** 150 customers and one owner per brand. Their numbers are `+92 399` and seven digits. Pakistani mobile operators use 30x to 34x, with 355 for SCO and 364 once used by Instaphone; no operator is known to have been given 39x, so no message can reach a real person. They have no phone registered, so staff can add drinks for them by number but cannot scan them.
 - **Events:** each community has one or two confirmed events to come and, if it is at least four days old and the host café was open, one in the last two weeks. Most of the people going to the past one were scanned there, with the attendance and its XP.
-- **PINs:** each sample staff member gets a random PIN that nobody knows. Set one in the admin site for the café you want to test. It is lost when the café is loaded again, unless the café was kept.
+- **PINs:** every sample staff member gets the PIN 0000, so any sample café's counter can be tried. `select private.sample_pins();` does the same on a world that is already loaded, and replaces a PIN set in the admin site.
 - **Real accounts:** the seed, the test numbers and real accounts are never changed. If a real account has used something in the sample world (a visit, a membership, an RSVP, a counter phone), unload keeps that café, community or event with what it depends on, says so under `kept`, and the next load takes it up again. While a café is kept and unloaded, its owner shows as a barista without an account.
 - **Record:** `private.sample_rows` lists every brand, café, staff member, community, event, season and account the loader made. Everything else it makes belongs to a sample account and goes with it.
 
@@ -582,7 +582,24 @@ select private.sample_dress_cafes(1);   -- the seed number
 - **Short name:** the list's brand, where the café's name is the brand and something more and the brand has one café in that area. Descriptions and phone numbers stay empty: nothing is made up about a real café.
 - **It returns** `cafes`, `changed`, `new` and `short_names`. The same seed number a second time gives `changed` 0. It refuses when the world is not loaded, and never touches other cafés.
 
-### Adding a section (reviews, challenges, announcements)
+### Reviews, seasons and challenges
+
+Migration `20261222270000_sample_reviews_season_challenges.sql`. `sample_load` runs all of this last. On a world that was loaded before it, run these once, in this order; they keep a test account's history, and a second call changes nothing:
+
+```
+select private.sample_pins();
+select private.sample_season(1);       -- the seed number
+select private.sample_challenges(1);
+select private.sample_reviews(1);
+```
+
+- **Visits first:** the season and the reviews add visits, by the rules of a real one, until 112 sample people are on last month's and this month's board and every café but the quietest fifth has 6 to 9 visitors. A visit is added only at a brand the person never went to, so no card, first visit or opening date changes. In the first days of a month there are fewer.
+- **Season:** closes every month that has ended, with `private.close_seasons`, as the scheduler does. A test account with a history gets its result; one that is given a history later takes its place in it, and leaves it with `sample_unadopt`. Unload opens a season again that is not the loader's own.
+- **Challenges:** four for the running month, from its first day, with the progress of everyone's visits so far, a test account's included. When a new month begins, call `sample_season` and `sample_challenges` again. Real accounts without a sample history move from their next visit on.
+- **Reviews:** by sample people only, within two days of a visit, with invented, general words that name no café. The quietest fifth of the cafés and a few others stay under 5 reviews and show as new. The café's owner answers some.
+- **Unload** removes all of it, and flags on sample cafés that name nobody. A challenge that a real account has moved in stays, under `kept`.
+
+### Adding a section (announcements)
 
 1. In a new migration, write `private.sample_<name>(p_seed integer)`. Take rows from `private.sample_rows` and every choice from `private.sample_rand(p_seed, '<key>')`, never `random()`; make ids with `private.sample_uuid`.
 2. Replace `private.sample_load` with a copy that also calls it, and add its counts.

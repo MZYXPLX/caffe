@@ -17,6 +17,7 @@ const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 
 type Rows = Record<string, Record<string, unknown>[]>;
 let tables: Rows;
+const mockRpc = jest.fn();
 
 // Just enough of supabase-js: select, eq, is, in, order, limit, maybeSingle and await.
 function mockClient() {
@@ -55,7 +56,7 @@ function mockClient() {
   };
   return {
     from,
-    rpc: jest.fn(),
+    rpc: mockRpc,
     auth: {
       getSession: async () => ({ data: { session: { user: { id: USER } } } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
@@ -225,6 +226,8 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
   });
   tables.season_totals!.push({ user_id: USER, season_id: 's-1', xp: 50 });
   tables.cards![0]!.punches = 3;
+  // Its place on the season's board, read with the rest.
+  mockRpc.mockResolvedValueOnce({ data: { you: { ahead: { rank: 46, xp: 30 } } }, error: null });
 
   await jest.advanceTimersByTimeAsync(2000);
   expect(onScan).toHaveBeenCalledTimes(1);
@@ -232,7 +235,7 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
     visitId: 'v-2',
     punches: 2,
     card: { slots: 6, punchesBefore: 1 },
-    xp: { added: 20, seasonTotal: 50 },
+    xp: { added: 20, seasonTotal: 50, ahead: { rank: 46, xp: 30 } },
   });
   expect(changed).toHaveBeenCalledTimes(1);
 

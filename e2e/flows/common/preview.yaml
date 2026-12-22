@@ -4,5 +4,7 @@ appId: com.caffeapp.staging
 - openLink: caffe://preview
 - extendedWaitUntil:
     visible: {id: preview}
-    timeout: 15000
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
 - runFlow: preview-top.yaml

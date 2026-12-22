@@ -16,7 +16,7 @@ import type {
   EventPhase,
   MyMembership,
 } from '../types';
-import { cafeOf, placeOf, type CafeRow } from './map';
+import { CAFE_COLUMNS, cafeOf, placeOf, type CafeRow } from './map';
 
 type Tables = Database['public']['Tables'];
 type CommunityRecord = Pick<Tables['communities']['Row'], 'id' | 'name' | 'kind'>;
@@ -38,7 +38,6 @@ export type EventRecord = Pick<
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EVENT_COLUMNS =
   'id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, going_count, places_left';
-const CAFE_COLUMNS = 'id, name, area, city, brand_id';
 
 const markOf = (c: CommunityRecord): CommunityMark => ({
   id: c.id,

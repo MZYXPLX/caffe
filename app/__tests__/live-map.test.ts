@@ -80,6 +80,8 @@ const cafeRow = {
   area: 'Gulberg III',
   city: 'Lahore',
   brand_id: BRAND,
+  building: 'kiosk' as const,
+  paint: 'denim' as const,
 };
 
 function rows(): WalletRows {
@@ -90,8 +92,24 @@ function rows(): WalletRows {
     ],
     cafes: [
       cafeRow,
-      { id: 'c-2', name: 'Grove Coffee DHA', area: 'DHA', city: 'Lahore', brand_id: BRAND },
-      { id: 'c-3', name: 'Other', area: 'DHA', city: 'Lahore', brand_id: 'b-2' },
+      {
+        id: 'c-2',
+        name: 'Grove Coffee DHA',
+        area: 'DHA',
+        city: 'Lahore',
+        brand_id: BRAND,
+        building: 'kiosk',
+        paint: 'denim',
+      },
+      {
+        id: 'c-3',
+        name: 'Other',
+        area: 'DHA',
+        city: 'Lahore',
+        brand_id: 'b-2',
+        building: 'kiosk',
+        paint: 'denim',
+      },
     ],
     cards: [{ brand_id: BRAND, punches: 2, created_at: '2026-12-01T09:00:00Z' }],
     rewards: [
@@ -171,8 +189,16 @@ describe('the wallet from the server rows', () => {
           area: 'Gulberg III',
           city: 'Lahore',
           shortName: 'Grove',
+          look: { building: 'kiosk', paint: 'denim' },
         },
-        { id: 'c-2', name: 'Grove Coffee DHA', area: 'DHA', city: 'Lahore', shortName: 'Grove' },
+        {
+          id: 'c-2',
+          name: 'Grove Coffee DHA',
+          area: 'DHA',
+          city: 'Lahore',
+          shortName: 'Grove',
+          look: { building: 'kiosk', paint: 'denim' },
+        },
       ],
     });
     expect(card).toMatchObject({
@@ -254,6 +280,7 @@ describe('a visit for the punch landing', () => {
         area: 'Gulberg III',
         city: 'Lahore',
         shortName: 'Grove',
+        look: { building: 'kiosk', paint: 'denim' },
       },
       confirmedBy: 'the barista',
       at: '2026-12-21T09:59:00Z',

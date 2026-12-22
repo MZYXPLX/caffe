@@ -6,9 +6,11 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 90000
-- openLink: caffe://preview
-- scrollUntilVisible:
-    element: 'Signed out'
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Signed out'
 - tapOn: 'Signed out'
 - back
 - extendedWaitUntil:

@@ -8,11 +8,12 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ChallengeList } from '../../../components/season/ChallengeList';
-import { CommunitiesBoard } from '../../../components/season/CommunitiesBoard';
+import { CommunitiesBoard, NoCommunityBoard } from '../../../components/season/CommunitiesBoard';
 import { SeasonPage, SeasonTopBar, Waiting } from '../../../components/season/parts';
 import { PeopleBoard } from '../../../components/season/PeopleBoard';
 import { Body, Button, LeaderboardSwitch, type LeaderboardView } from '../../../components/ui';
 import { dataNow, useCommunityBoard, useSeasonChallenges, useSeasonPeople } from '../../../data';
+import { monthName } from '../../../lib/dates';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { duration, space } from '../../../theme';
 
@@ -32,21 +33,28 @@ export default function LeaderboardScreen() {
     if (params.show) setView(viewOf(params.show));
   }
   const reduceMotion = useReduceMotion();
+  // Try again: the part starts over, loading first.
+  const [tries, setTries] = useState(0);
+  const retry = () => setTries((n) => n + 1);
 
   return (
     <SeasonPage testID="leaderboard">
       <SeasonTopBar onNotifications={() => router.push('/notifications' as Href)} />
       <LeaderboardSwitch value={view} onChange={setView} testID="leaderboard-switch" />
       <Animated.View
-        key={view}
+        key={`${view} ${tries}`}
         entering={reduceMotion === false ? FadeIn.duration(duration.fast) : undefined}
         style={styles.part}
         testID={`leaderboard-${view}`}
       >
         {view === 'people' ? (
-          <People onPastSeasons={() => router.push('/leaderboard/seasons' as Href)} />
+          <People
+            onPastSeasons={() => router.push('/leaderboard/seasons' as Href)}
+            onRetry={retry}
+          />
         ) : view === 'challenges' ? (
           <Challenges
+            onRetry={retry}
             onOpen={(id) =>
               router.push({
                 pathname: '/leaderboard/challenge/[id]',
@@ -56,6 +64,7 @@ export default function LeaderboardScreen() {
           />
         ) : (
           <Communities
+            onRetry={retry}
             onOpen={(id) =>
               router.push({ pathname: '/communities/[id]', params: { id } } as unknown as Href)
             }
@@ -66,37 +75,49 @@ export default function LeaderboardScreen() {
   );
 }
 
-function People({ onPastSeasons }: { onPastSeasons: () => void }) {
+// Each part tells loading, a read that failed and nothing to show yet apart.
+
+function People({ onPastSeasons, onRetry }: { onPastSeasons: () => void; onRetry: () => void }) {
   const loaded = useSeasonPeople();
-  if (loaded.status !== 'ready' || !loaded.data) {
-    return <Waiting failed={loaded.status !== 'loading'} what="the leaderboard" />;
+  if (loaded.status !== 'ready') {
+    return <Waiting failed={loaded.status === 'error'} what="the leaderboard" onRetry={onRetry} />;
   }
+  if (!loaded.data) return <SignInFirst text="Sign in to see the leaderboard." />;
   return <PeopleBoard people={loaded.data} now={dataNow()} onPastSeasons={onPastSeasons} />;
 }
 
-function Communities({ onOpen }: { onOpen: (id: string) => void }) {
+type PartProps = { onOpen: (id: string) => void; onRetry: () => void };
+
+function Communities({ onOpen, onRetry }: PartProps) {
   const loaded = useCommunityBoard();
-  if (loaded.status !== 'ready' || !loaded.data) {
-    return <Waiting failed={loaded.status !== 'loading'} what="the community board" />;
+  if (loaded.status !== 'ready') {
+    return (
+      <Waiting failed={loaded.status === 'error'} what="the community board" onRetry={onRetry} />
+    );
   }
+  if (!loaded.data) return <NoCommunityBoard month={monthName(dataNow())} />;
   return <CommunitiesBoard board={loaded.data} onOpen={onOpen} />;
 }
 
-function Challenges({ onOpen }: { onOpen: (id: string) => void }) {
-  const router = useRouter();
+function Challenges({ onOpen, onRetry }: PartProps) {
   const loaded = useSeasonChallenges();
-  if (loaded.status === 'ready' && !loaded.data) {
-    return (
-      <View style={styles.part}>
-        <Body color="textMuted">Sign in to take part in this month&apos;s challenges.</Body>
-        <Button label="Sign in" onPress={() => router.push('/sign-in' as Href)} />
-      </View>
-    );
+  if (loaded.status !== 'ready') {
+    return <Waiting failed={loaded.status === 'error'} what="your challenges" onRetry={onRetry} />;
   }
-  if (loaded.status !== 'ready' || !loaded.data) {
-    return <Waiting failed={loaded.status === 'error'} what="your challenges" />;
+  if (!loaded.data) {
+    return <SignInFirst text="Sign in to take part in this month's challenges." />;
   }
   return <ChallengeList list={loaded.data} onOpen={onOpen} />;
+}
+
+function SignInFirst({ text }: { text: string }) {
+  const router = useRouter();
+  return (
+    <View style={styles.part}>
+      <Body color="textMuted">{text}</Body>
+      <Button label="Sign in" onPress={() => router.push('/sign-in' as Href)} />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

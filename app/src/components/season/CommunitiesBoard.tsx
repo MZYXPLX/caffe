@@ -13,6 +13,8 @@ import { PageTitle } from './parts';
 export const COMMUNITIES_LINE = 'Ranked by verified attendances at events this season.';
 export const ATTENDANCE_NOTE =
   'An attendance counts when a member checks in at the host café while the event is on.';
+/** No board to show at all: the server has none yet. */
+export const NO_COMMUNITY_BOARD = 'The community board has not started yet.';
 export const NO_RANKS_YET = 'Ranks start when the first member is checked in at an event.';
 
 type Row = CommunityBoard['rows'][number];
@@ -48,6 +50,18 @@ export function CommunitiesBoard({
       ) : null}
       <Text variant="label" color="textMuted">
         {ranked ? ATTENDANCE_NOTE : NO_RANKS_YET}
+      </Text>
+    </>
+  );
+}
+
+/** In place of the board while there is none. `month` is this season's, "December". */
+export function NoCommunityBoard({ month }: { month: string }) {
+  return (
+    <>
+      <PageTitle title={`${month} season`} line={COMMUNITIES_LINE} />
+      <Text variant="small" color="textMuted" testID="community-board-empty">
+        {NO_COMMUNITY_BOARD}
       </Text>
     </>
   );

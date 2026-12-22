@@ -327,7 +327,15 @@ describe('Home', () => {
 it('lands a challenge the visit finished in its XP, apart from the drinks', () => {
   const { xp } = checkInVisitOf({
     visit: { ...visit('v-9', NOW.toISOString()), drinks: 1, method: 'pass' },
-    cafe: { id: 'c-1', name: 'Grove Coffee', area: 'DHA', city: 'Lahore', brand_id: 'b-1' },
+    cafe: {
+      id: 'c-1',
+      name: 'Grove Coffee',
+      area: 'DHA',
+      city: 'Lahore',
+      brand_id: 'b-1',
+      building: 'kiosk',
+      paint: 'denim',
+    },
     brand: { id: 'b-1', name: 'Grove Coffee', card_slots: 6, reward_text: '1 free drink' },
     card: null,
     ledger: [],

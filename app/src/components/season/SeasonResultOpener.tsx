@@ -22,7 +22,7 @@ export function SeasonResultOpener() {
   const mode = useCounterMode();
   // The first version has no leaderboard: the result stays unshown for later.
   const firstVersion = useFirstVersion();
-  const loaded = useResultToOpen();
+  const loaded = useResultToOpen(!firstVersion);
   const id = loaded.status === 'ready' ? loaded.data : null;
   const opened = useRef<string | null>(null);
 

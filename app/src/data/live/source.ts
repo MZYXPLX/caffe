@@ -11,12 +11,13 @@ import { passCode } from '../../lib/totp';
 import { emptySource, type DataSource, type Topic } from '../source';
 import { phonePosition, positionIfAllowed } from '../location';
 import type { CheckInVisit, Place } from '../types';
-import { emptySeason } from '../types/season';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveCommunities } from './communities';
 import { liveExplore } from './explore';
+import { homeSeasonOf, liveLeaderboard } from './leaderboard';
 import {
   brandIdsOf,
+  CAFE_COLUMNS,
   cardCheckInOf,
   checkInPassOf,
   checkInVisitOf,
@@ -35,7 +36,6 @@ import { liveReviews, withReviews } from './reviews';
 export const SCAN_POLL_MS = 2000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CAFE_COLUMNS = 'id, name, area, city, brand_id';
 const PLACED_CAFE_COLUMNS = `${CAFE_COLUMNS}, location` as const;
 const BRAND_COLUMNS = 'id, name, card_slots, reward_text';
 const VISIT_COLUMNS = 'id, cafe_id, created_at, drinks, method, undone_at';
@@ -74,6 +74,8 @@ function rows<T>(result: { data: T[] | null; error: unknown }): T[] {
 // Wallet and card re-read after a visit lands, and when the app comes back after a while away.
 const listeners = new Set<() => void>();
 const changed = () => [...listeners].forEach((listener) => listener());
+/** The person changed their own row outside this source: their name, or hiding from the boards. */
+export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
 
 async function cafeAndBrand(
@@ -182,7 +184,7 @@ async function checkInVisit(
   visit: VisitRow,
   place: { cafe: CafeRow; brand: BrandRow },
 ): Promise<CheckInVisit> {
-  const [card, ledger, xp] = await Promise.all([
+  const [card, ledger, xp, board] = await Promise.all([
     cardAt(db, userId, place.brand.id),
     db
       .from('punch_ledger')
@@ -194,6 +196,7 @@ async function checkInVisit(
       .select('season_id, delta, source')
       .eq('user_id', userId)
       .eq('visit_id', visit.id),
+    leaderboard.forOthers(db),
   ]);
   const xpRows = rows(xp);
   const seasonId = xpRows[0]?.season_id;
@@ -215,6 +218,7 @@ async function checkInVisit(
     ledger: rows(ledger),
     xp: xpRows,
     seasonTotal,
+    ahead: seasonId ? board?.you.ahead : null,
   });
 }
 
@@ -305,12 +309,13 @@ export async function liveCafes(): Promise<{ id: string; name: string }[]> {
 const challenges = liveChallenges({ client, signedInUser, rows, position });
 /** The cafés themselves; `withReviews` puts their ratings and ranks on, `withChallenges` the challenges. */
 const cafeReads = liveExplore({ client, rows, position, changed });
+const leaderboard = liveLeaderboard({ client, signedInUser });
 
 export const liveSource: DataSource = {
   ...emptySource,
   ...withChallenges(withReviews(cafeReads, { client, signedInUser }), challenges.cafes),
   communities: liveCommunities({ client, signedInUser, rows, changed }),
-  season: { ...emptySeason, ...challenges.season },
+  season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),
 
@@ -434,11 +439,12 @@ export const liveSource: DataSource = {
     const allCafes = Promise.resolve(
       db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).then(rows),
     );
-    const [user, cards, cafes, place, mine] = await Promise.all([
+    const [user, cards, cafes, place, board, mine] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),
       walletRows(db, userId, allCafes),
       allCafes,
       position(),
+      leaderboard.forOthers(db),
       challenges.forHome(db),
     ]);
     if (user.error) throw user.error;
@@ -450,7 +456,11 @@ export const liveSource: DataSource = {
       position: place,
       now: new Date(),
     });
-    return mine ? { ...home, ...homeChallengeOf(mine, cards.visits) } : home;
+    return {
+      ...home,
+      season: homeSeasonOf(board, cards.visits),
+      ...(mine ? homeChallengeOf(mine, cards.visits) : {}),
+    };
   },
 
   async cardCheckIn(cafeId) {

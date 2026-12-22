@@ -7,8 +7,8 @@ export type Cafe = {
   id: string;
   name: string;
   /**
-   * Its building and paint on the map and in lists (D65). Every café has one; until the server
-   * sends it (M7), `cafeLook` gives a café without one a fixed look from its id.
+   * Its building and paint, the same on every screen (D65), as the server sends them. `cafeLook`
+   * gives a café without one a fixed look from its id.
    */
   look?: CafeLook;
   /** Neighbourhood, for example "Gulberg III". */

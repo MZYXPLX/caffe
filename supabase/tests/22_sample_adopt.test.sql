@@ -54,6 +54,7 @@ select is_empty($$
       or has_function_privilege(r.role, 'private.sample_unadopt(text)', 'execute')
 $$, 'no app role can use any of it');
 
+select private.refresh_cafe_scores();
 create temp table unloaded as select * from pg_temp.snap();
 select pg_temp.load();
 
@@ -102,7 +103,7 @@ begin
        where v.brand_id = (select brand_id from w_cards order by created_at desc limit 1))),
     ('cards equal the ledger', (select bool_and(k.punches = (select sum(p.delta) from public.punch_ledger p where p.user_id = p_user and p.brand_id = k.brand_id)) from w_cards k)),
     ('XP by the rules: 10 a drink up to 3, 40 a first visit, 30 for the event',
-      (select sum(x.delta) from public.xp_ledger x where x.visit_id = any (a.visits))
+      (select sum(x.delta) from public.xp_ledger x where x.visit_id = any (a.visits) and x.source <> 'challenge')
         = (select sum(10 * least(drinks, 3)) + 40 * count(distinct cafe_id) + 30 from w_visits)),
     ('at most 30 XP for drinks and 2 check-ins a day at a café', (select not exists (
        select 1 from w_visits v left join public.xp_ledger x on x.visit_id = v.id and x.source = 'visit'
@@ -148,10 +149,12 @@ select is((made ->> 'rank_in_middle')::boolean,
   (made ->> 'rank')::numeric / (made ->> 'rank_of')::numeric between 0.3 and 0.7, 'and the counts say whether that is the middle') from made;
 
 -- Nobody else.
-select is_empty($$ select * from loaded where not (tbl = 'public.season_totals' and line ->> 'user_id' = '94000000-0000-4000-8000-000000000001')
+-- The account takes its place in last season's results, so those below it move one down.
+select is_empty($$ select * from loaded where tbl <> 'public.season_results'
+    and not (tbl in ('public.season_totals', 'public.challenge_progress') and line ->> 'user_id' = '94000000-0000-4000-8000-000000000001')
   except all select * from pg_temp.snap() $$, 'every row from before is unchanged, the account itself included');
 select is_empty($$ select * from (select * from pg_temp.snap() except all select * from loaded) t
-  where line ->> 'user_id' is distinct from '94000000-0000-4000-8000-000000000001' $$, 'and every new row belongs to the account');
+  where tbl <> 'public.season_results' and line ->> 'user_id' is distinct from '94000000-0000-4000-8000-000000000001' $$, 'and every new row belongs to the account');
 select throws_ok($$ select private.sample_adopt('923000000401', 2) $$, '55000',
   'this account already has a sample history; run private.sample_unadopt first', 'adopting twice is refused');
 

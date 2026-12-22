@@ -2,9 +2,10 @@
 appId: com.caffeapp.staging
 ---
 - runFlow: preview.yaml
-- scrollUntilVisible:
-    element: {id: counter-pins}
-    centerElement: true
+- runFlow:
+    file: preview-find-id.yaml
+    env:
+      ID: counter-pins
 - copyTextFrom: {id: counter-pins}
 - evalScript: ${output.barista = maestro.copiedText.match(/, ([A-Za-z]+) [A-Za-z]+ ([0-9]{4})/)}
 - evalScript: ${output.name = output.barista[1]}
