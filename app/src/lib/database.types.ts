@@ -617,10 +617,91 @@ export type Database = {
           },
         ]
       }
+      event_requests: {
+        Row: {
+          answer_by: string
+          answered_at: string | null
+          answered_by: string | null
+          cafe_id: string
+          ends_at: string
+          event_id: string
+          id: number
+          kind: string
+          note: string
+          reason: string | null
+          requested_at: string
+          requested_by: string | null
+          starts_at: string
+          status: string
+        }
+        Insert: {
+          answer_by: string
+          answered_at?: string | null
+          answered_by?: string | null
+          cafe_id: string
+          ends_at: string
+          event_id: string
+          id?: never
+          kind: string
+          note?: string
+          reason?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          answer_by?: string
+          answered_at?: string | null
+          answered_by?: string | null
+          cafe_id?: string
+          ends_at?: string
+          event_id?: string
+          id?: never
+          kind?: string
+          note?: string
+          reason?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          starts_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_requests_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "cafe_staff"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_requests_cafe_id_fkey"
+            columns: ["cafe_id"]
+            isOneToOne: false
+            referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_requests_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_rsvps: {
         Row: {
           created_at: string
           event_id: string
+          queued_at: string | null
           status: Database["public"]["Enums"]["rsvp_status"]
           updated_at: string
           user_id: string
@@ -628,6 +709,7 @@ export type Database = {
         Insert: {
           created_at?: string
           event_id: string
+          queued_at?: string | null
           status: Database["public"]["Enums"]["rsvp_status"]
           updated_at?: string
           user_id: string
@@ -635,6 +717,7 @@ export type Database = {
         Update: {
           created_at?: string
           event_id?: string
+          queued_at?: string | null
           status?: Database["public"]["Enums"]["rsvp_status"]
           updated_at?: string
           user_id?: string
@@ -658,42 +741,63 @@ export type Database = {
       }
       events: {
         Row: {
+          audience: string
           cafe_id: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           capacity: number
           community_id: string
           created_at: string
           description: string
           ends_at: string
           id: string
+          repeats: string
+          series_id: string | null
           starts_at: string
           status: Database["public"]["Enums"]["event_status"]
           title: string
+          withdrawn: boolean
           going_count: number | null
           places_left: number | null
         }
         Insert: {
+          audience?: string
           cafe_id: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           capacity: number
           community_id: string
           created_at?: string
           description?: string
           ends_at: string
           id?: string
+          repeats?: string
+          series_id?: string | null
           starts_at: string
           status?: Database["public"]["Enums"]["event_status"]
           title: string
+          withdrawn?: boolean
         }
         Update: {
+          audience?: string
           cafe_id?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           capacity?: number
           community_id?: string
           created_at?: string
           description?: string
           ends_at?: string
           id?: string
+          repeats?: string
+          series_id?: string | null
           starts_at?: string
           status?: Database["public"]["Enums"]["event_status"]
           title?: string
+          withdrawn?: boolean
         }
         Relationships: [
           {
@@ -701,6 +805,13 @@ export type Database = {
             columns: ["cafe_id"]
             isOneToOne: false
             referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
@@ -1500,6 +1611,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      answer_join_request: {
+        Args: { p_answer: string; p_event_id: string; p_user_id: string }
+        Returns: Json
+      }
       cafe_page: { Args: { p_cafe_id: string }; Returns: Json }
       cafe_reviews: {
         Args: {
@@ -1510,7 +1625,22 @@ export type Database = {
         }
         Returns: Json
       }
+      cancel_event: {
+        Args: { p_event_id: string; p_reason?: string; p_scope?: string }
+        Returns: Json
+      }
       challenge_detail: { Args: { p_challenge_id: string }; Returns: Json }
+      change_event: {
+        Args: {
+          p_cafe_id?: string
+          p_capacity?: number
+          p_description?: string
+          p_ends_at?: string
+          p_event_id: string
+          p_starts_at?: string
+        }
+        Returns: Json
+      }
       close_ended_seasons: { Args: never; Returns: number }
       community_shown_members: {
         Args: { p_community_id: string }
@@ -1519,6 +1649,20 @@ export type Database = {
           user_id: string
         }[]
       }
+      counter_answer_event: {
+        Args: {
+          p_accept: boolean
+          p_event_id: string
+          p_reason?: string
+          p_shift_token: string
+        }
+        Returns: Json
+      }
+      counter_event_request: {
+        Args: { p_event_id: string; p_shift_token: string }
+        Returns: Json
+      }
+      counter_event_requests: { Args: { p_shift_token: string }; Returns: Json }
       counter_lock: { Args: { p_shift_token: string }; Returns: boolean }
       counter_shift: {
         Args: { p_shift_token: string }
@@ -1555,6 +1699,8 @@ export type Database = {
         Returns: string
       }
       delete_my_review: { Args: { p_cafe_id: string }; Returns: undefined }
+      event_button: { Args: { p_event_id: string }; Returns: Json }
+      event_join_requests: { Args: { p_event_id: string }; Returns: Json }
       event_shown_going: {
         Args: { p_event_id: string }
         Returns: {
@@ -1604,6 +1750,7 @@ export type Database = {
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_test_database: { Args: never; Returns: boolean }
+      lapse_event_requests: { Args: never; Returns: number }
       mark_season_result_seen: {
         Args: { p_city: string; p_season: string }
         Returns: boolean
@@ -1625,7 +1772,22 @@ export type Database = {
       }
       my_challenges: { Args: { p_city: string }; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
+      my_rsvps: {
+        Args: never
+        Returns: {
+          event_id: string
+          queue_position: number
+          status: string
+        }[]
+      }
+      organiser_events: { Args: { p_community_id: string }; Returns: Json }
+      owner_answer_event: {
+        Args: { p_accept: boolean; p_event_id: string; p_reason?: string }
+        Returns: Json
+      }
       owner_delete_reply: { Args: { p_review_id: string }; Returns: undefined }
+      owner_event_request: { Args: { p_event_id: string }; Returns: Json }
+      owner_event_requests: { Args: { p_cafe_id: string }; Returns: Json }
       owner_reply_review: {
         Args: { p_review_id: string; p_text: string }
         Returns: Json
@@ -1659,6 +1821,21 @@ export type Database = {
           p_stars: number
           p_tags?: string[]
           p_text?: string
+        }
+        Returns: Json
+      }
+      propose_event: {
+        Args: {
+          p_audience?: string
+          p_cafe_id: string
+          p_capacity: number
+          p_community_id: string
+          p_description?: string
+          p_ends_at: string
+          p_note?: string
+          p_repeat?: string
+          p_starts_at: string
+          p_title: string
         }
         Returns: Json
       }
@@ -1791,7 +1968,7 @@ export type Database = {
         | "lapsed"
         | "cancelled"
         | "done"
-      rsvp_status: "going" | "cancelled"
+      rsvp_status: "going" | "cancelled" | "waitlist" | "pending" | "declined"
       staff_role: "owner" | "barista"
     }
     CompositeTypes: {
@@ -1942,7 +2119,7 @@ export const Constants = {
         "cancelled",
         "done",
       ],
-      rsvp_status: ["going", "cancelled"],
+      rsvp_status: ["going", "cancelled", "waitlist", "pending", "declined"],
       staff_role: ["owner", "barista"],
     },
   },

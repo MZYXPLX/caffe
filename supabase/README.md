@@ -384,8 +384,8 @@ Tables: `communities`, `community_roles`, `community_members`, `events`, `event_
 |---|---|---|
 | `communities`, `community_roles` | anyone signed in | admins |
 | `community_members` | your own row | you, for yourself: join (insert) and leave (delete). An organiser or co-host cannot leave: the delete changes no row. |
-| `events` | anyone signed in, once confirmed (also cancelled and done) | admins |
-| `event_rsvps` | your own row | nobody directly, only the two functions below |
+| `events` | anyone signed in, once confirmed (also cancelled and done) | admins, and the event functions below |
+| `event_rsvps` | your own row | nobody directly, only the functions below |
 
 A community has at most three rows in `community_roles`. Counts are computed fields, selected beside the row: `communities?select=*,member_count` and `events?select=*,going_count,places_left`.
 
@@ -401,7 +401,7 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 
 `event_shown_going(event_id)` and `community_shown_members(community_id)` return `user_id` and `name` for the people who show their name, in the order they joined. Everyone else is only in the counts.
 
-`rsvp_going(event_id)` and `rsvp_cancel(event_id)` lock the event, then return `{"status": "going" | "cancelled", "going": n, "places_left": n}`. Calling either twice gives the same result.
+`rsvp_going(event_id)` and `rsvp_cancel(event_id)` lock the event, then return `{"status", "going": n, "places_left": n}`. `status` is `going`, `cancelled`, `pending` (an event that needs approval) or `waitlist` (a full event), which also has `position`. Calling either twice gives the same result.
 
 | Error | Meaning |
 |---|---|
@@ -409,8 +409,25 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 | `P0002` | No such event |
 | `CF011` | Going only: the event is not confirmed |
 | `CF012` | The event has started |
-| `CF013` | Going only: the event is full |
-| `CF014` | Cancel only: this person never said Going |
+| `CF014` | Cancel only: there is nothing to give up |
+| `CF015` | Going only: the organiser declined this person |
+
+### The life of an event (C6)
+
+Migration `20261223100000_event_life.sql`. Its comments give each function's rules and result.
+
+| Who | Functions |
+|---|---|
+| Anyone signed in | `rsvp_going`, `rsvp_cancel`, `event_button(event_id)`, `my_rsvps()` |
+| Organisers and co-hosts | `organiser_events(community_id)`, `propose_event(...)`, `change_event(event_id, ...)`, `cancel_event(event_id, reason, scope)`, `event_join_requests(event_id)`, `answer_join_request(event_id, user_id, answer)` |
+| The café's owner, own phone | `owner_event_requests(cafe_id)`, `owner_event_request(event_id)`, `owner_answer_event(event_id, accept, reason)` |
+| An owner's shift on the counter phone | `counter_event_requests(shift_token)`, `counter_event_request(shift_token, event_id)`, `counter_answer_event(shift_token, event_id, accept, reason)` |
+| Service role | `lapse_event_requests()` |
+
+- **Refusals** raise with the app's own word for the reason in `DETAIL` (`error.details` in supabase-js), for example `locked` or `not_owner`. The migration lists them by SQLSTATE.
+- **Requests to a café** are rows of `event_requests`, which only admins read. A new time or café for a confirmed event is a request too, and the event stands as it was until the café says yes.
+- **Lapsing** needs no scheduler: a request past `answer_by` reads as lapsed and cannot be answered. `lapse_event_requests()` only writes it down, once a day at most. An event with status `requested` and no open request counts as lapsed.
+- **Every write holds the event's row**, so two taps are counted one after another. The waitlist order is `queued_at`.
 
 ### Attendance at the scan (B2)
 

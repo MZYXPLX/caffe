@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C6: the life of an event, on the server)
+
+- Done: migration `20261223100000_event_life.sql`. Organisers propose, change and cancel events and answer people who ask to join; the host café's owner accepts or declines on their own phone or with their PIN shift on the counter phone; a request lapses after 48 hours without any job; a full event has a waitlist that moves up by itself. Tests in `25_event_life.test.sql`, and the function list in `supabase/README.md`.
+- Changed: `rsvp_going` on a full event now joins the waitlist instead of refusing, so test 12 changed with it.
+- Left: the app half; pushes (no table for them yet); a walk-in at an event that needs approval is still let in by the counter; perks and announcements.
+- Stopped at: branch `c6-events-server`.
+
 ## 22 Dec 2026, helper (a café looks the same everywhere)
 
 - Done: on real data every screen draws a café with the server's own building and colour (D65), as Explore did already: Home, Wallet, the punch card, the check-in and reward codes, the punch landing, Communities, community and event pages. Before, those screens made one up from the café's id. The two columns are part of the café reads they already do, so no screen asks the server more often.
