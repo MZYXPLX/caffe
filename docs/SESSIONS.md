@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026: pull request 174 through the tap-through
+
+- Merged pull request 172 and `main` into `c8-profile-screens`. Flow 09 now answers 18.3 at the second Going.
+- All nine flows pass: 01 to 08 on b717d65, 09 on 13a46ef (only the 09 flow file differs).
+- Noted: on the 360x640 emulator, Not now on 18.3 is below the fold, so the page has to be scrolled.
+- Left: the owner judges the screens on the phone.
+
 ## 23 Dec 2026, helper (C8: profile, account and notifications, app half)
 
 - Done, on the simulated world: Profile with photo, home neighbourhood, notification switches, Help and Your data (7.3, 7.4); Delete account in three steps with the code (7.5 to 7.7); Notifications with their kinds, unread dots and what each opens, kept for 30 days (7.8); Help (7.10); the check before signing out (7.11); Ask for notifications after the first punch or Going, once more after a full card (18.3). All are on `/preview`.
