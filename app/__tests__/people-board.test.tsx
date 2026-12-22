@@ -14,6 +14,10 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => mockWindow,
 }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 beforeEach(() => {
   mockWindow = { width: 390, height: 844, scale: 3, fontScale: 1 };
 });
