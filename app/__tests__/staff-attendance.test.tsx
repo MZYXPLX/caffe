@@ -179,6 +179,29 @@ describe('a scan on the server during an event', () => {
     );
   });
 
+  it('counts the double punch before Add and after it, for a check-in only', async () => {
+    const perk = event({ going: true, perk: 'double_punch' });
+    await scanned(scanAnswer([perk]), {
+      ...recorded(2, { bonus_punches: 2 }),
+      punches_added: 4,
+      card: card(1),
+      rewards_created: [{ id: 'r1', expires_at: '2027-03-01', slots: 6 }],
+    });
+    await screen.findByTestId('event-scan');
+    await press('drinks-more');
+    expect(screen.getByTestId('event-summary')).toHaveTextContent(
+      /4 punches \(double punch\)\+20 XP, and up to 30 for the event$/,
+    );
+    expect(screen.getByText('Check in, add 4 punches')).toBeOnTheScreen();
+    await press('event-add');
+    expect(await screen.findByText('4 punches added for Ayesha Rana')).toBeOnTheScreen();
+    await press('added-undo');
+    expect(screen.getByText(/card goes back to 3 of 6/)).toBeOnTheScreen();
+
+    const already = parseScan(scanAnswer([{ ...perk, attended: true }]));
+    expect(already).toMatchObject({ events: [{ perk: 'none' }] });
+  });
+
   it('checks a walk-in in without a drink, and the last visit is a check-in', async () => {
     const calls = await scanned(
       scanAnswer([event()]),

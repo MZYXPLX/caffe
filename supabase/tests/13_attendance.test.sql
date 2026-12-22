@@ -151,7 +151,7 @@ select is((select jsonb_agg(e ->> 'title') from jsonb_array_elements(pg_temp.j('
 select is(pg_temp.j('s1') -> 'events' -> 1,
   jsonb_build_object('id', pg_temp.ev(1), 'title', 'Evening 1', 'community_name', 'Scan Readers',
     'starts_at', now() - interval '1 hour', 'ends_at', now() + interval '1 hour',
-    'going', true, 'attended', false, 'has_room', true),
+    'going', true, 'attended', false, 'has_room', true, 'perk', 'none'),
   'scan: an event the customer is Going to');
 select is(pg_temp.scan('tok-e1', 8) -> 'events' -> 1 ->> 'going', 'false', 'scan: a cancelled RSVP is not Going');
 select is(pg_temp.scan('tok-e2', 1) -> 'events', '[]'::jsonb, 'scan: no event at this café, an empty list');
@@ -161,7 +161,7 @@ select pg_temp.keep('r1', pg_temp.rec_ev('tok-e1', 1, 2, 1));
 select is(pg_temp.j('r1') ->> 'status', 'recorded', 'Going, 2 drinks: recorded');
 select is(pg_temp.j('r1') -> 'event',
   jsonb_build_object('id', pg_temp.ev(1), 'title', 'Evening 1', 'community_name', 'Scan Readers',
-    'attendance', true, 'xp', 30, 'no_xp_reason', null), 'it returns the event, attendance and XP');
+    'attendance', true, 'bonus_punches', 0, 'xp', 30, 'no_xp_reason', null), 'it returns the event, attendance and XP');
 select is(pg_temp.j('r1') -> 'xp', '{"drinks": 20, "first_visit": 40, "event": 30}'::jsonb, 'XP by source');
 select is(pg_temp.j('r1') ->> 'xp_added', '90', 'XP added is all three');
 select is(pg_temp.total(1), 90, 'the season total has all three');

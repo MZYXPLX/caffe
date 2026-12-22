@@ -45,9 +45,9 @@ export function CommunityPageView({
 }: {
   page: CommunityPage;
   busy?: boolean;
-  /** False leaves out Follow, alerts, Report, café pages, Edit page and Announce (not built yet). */
+  /** False leaves out Follow, alerts, Report and café pages (not built yet). */
   whole?: boolean;
-  /** Whether an organiser can propose and manage events here. */
+  /** Whether an organiser has their tools here. */
   eventTools?: boolean;
   /** Why the last Join was refused. */
   error?: string | null;
@@ -111,22 +111,20 @@ export function CommunityPageView({
               label="Propose an event"
               onPress={() => act.onOrganiser('propose')}
             />
-            {whole ? (
-              <View style={pair}>
-                <Button
-                  variant="secondary"
-                  label="Edit page"
-                  style={styles.flex}
-                  onPress={() => act.onOrganiser('edit')}
-                />
-                <Button
-                  variant="secondary"
-                  label="Announce"
-                  style={styles.flex}
-                  onPress={() => act.onOrganiser('announce')}
-                />
-              </View>
-            ) : null}
+            <View style={pair}>
+              <Button
+                variant="secondary"
+                label="Edit page"
+                style={styles.flex}
+                onPress={() => act.onOrganiser('edit')}
+              />
+              <Button
+                variant="secondary"
+                label="Announce"
+                style={styles.flex}
+                onPress={() => act.onOrganiser('announce')}
+              />
+            </View>
             <Button
               variant="secondary"
               label="Manage your events"

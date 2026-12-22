@@ -46,6 +46,7 @@ export default function EditPageScreen() {
       organisers={page.data.organisers}
       saving={saving}
       error={error}
+      uploads={communitiesData().whole}
       pickImage={pickImage}
       onClose={() => back('page')}
       onSave={async (input) => {

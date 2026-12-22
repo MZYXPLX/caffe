@@ -13,7 +13,7 @@ import { PageTitle } from './parts';
 export const COMMUNITIES_LINE = 'Ranked by verified attendances at events this season.';
 export const ATTENDANCE_NOTE =
   'An attendance counts when a member checks in at the host café while the event is on.';
-/** No board to show at all: the server has none yet. */
+/** Nobody was scanned at an event in the season, so there is nothing to rank. */
 export const NO_COMMUNITY_BOARD = 'The community board has not started yet.';
 export const NO_RANKS_YET = 'Ranks start when the first member is checked in at an event.';
 
@@ -55,7 +55,7 @@ export function CommunitiesBoard({
   );
 }
 
-/** In place of the board while there is none. `month` is this season's, "December". */
+/** In place of the board while there is none. `month` is the season's, "December". */
 export function NoCommunityBoard({ month }: { month: string }) {
   return (
     <>
