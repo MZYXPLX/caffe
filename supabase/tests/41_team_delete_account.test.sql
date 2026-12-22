@@ -128,7 +128,8 @@ create function pg_temp.find(who integer, n integer) returns text language sql a
   select pg_temp.act(who, format('select public.team_find_account(%L)', '+92300410000' || n))
 $$;
 -- The database after `q`, which is then taken back. Ids made on the way are left out, and the team's
--- own record.
+-- own record, and the moment by the clock at which someone moved up from the waitlist, since the two
+-- runs are milliseconds apart.
 create function pg_temp.world_after(q text) returns text[] language plpgsql as $$
 declare
   v_said text;
@@ -138,7 +139,10 @@ begin
     execute q into v_said;
     v_world := array(
       select w.tab || ' ' || regexp_replace(
-               case w.tab when 'public.notifications' then regexp_replace(w.line, '^\(\d+,', '(') else w.line end,
+               case w.tab
+                 when 'public.notifications' then regexp_replace(regexp_replace(w.line, '^\(\d+,', '('), ',(place:[^,]+):\d+(\.\d+)?,', ',\1:clock,')
+                 when 'public.event_rsvps' then regexp_replace(w.line, ',going,("[^"]+"),"[^"]+",', ',going,\1,clock,')
+                 else w.line end,
                '[0-9a-f]{8}-[0-9a-f]{4}-(?!4000-8000-)[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', 'made', 'g')
         from pg_temp.world() w where w.tab <> 'private.account_deletions' order by 1);
     raise exception 'take it back' using errcode = 'P0099';
