@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C1c: a sample history for a test account)
+
+- Done: migration `20261222250000_sample_adopt.sql` (`private.sample_adopt` and `private.sample_unadopt`: visits, cards, a reward, XP, two communities and two events for an account that already exists), pgTAP test 22 and the README part.
+- Left: nothing has run on the hosted test database. The PM runs the call for each test account on the owner's word. The choices for the PM are in the pull request.
+- Stopped at: branch `c1c-sample-adopt`, pull request open.
+
 ## 22 Dec 2026, helper (C2: Explore and the café page, server half)
 
 - Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
