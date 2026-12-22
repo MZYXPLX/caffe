@@ -89,11 +89,6 @@ function passCodeFor(window: number): string {
   return passPayload(device, window + Math.round(world.clock.offsetMs / WINDOW_MS));
 }
 
-/** Four digits that change with each window, keeping leading zeros: invented, as in S1. */
-function readOutFor(window: number): string {
-  return String(Math.abs((window * 6271 + 4821) % 10_000)).padStart(4, '0');
-}
-
 /** After a delay, unless stopped first. */
 function later(run: () => void, ms = COUNTER_DELAY_MS): () => void {
   const timer = setTimeout(run, ms);
@@ -154,7 +149,7 @@ export const simSource: DataSource = withSavedLooks({
   redeemPass: async (cafeId, rewardId) => {
     const card = walletCardAt(await viewNow(), cafeId);
     const reward = card?.rewards.find((r) => r.id === rewardId);
-    return card && reward ? { card, reward, codeFor: passCodeFor, readOutFor } : null;
+    return card && reward ? { card, reward, codeFor: passCodeFor } : null;
   },
 
   watchRedeem(cafeId, rewardId) {
