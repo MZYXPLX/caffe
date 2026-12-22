@@ -758,7 +758,7 @@ describe('8d: redeem', () => {
   const AT_GROVE = '10.5 Redeem at Grove';
   const AT_LANTERN = '10.5 Redeem at a chain (Lantern)';
 
-  it('shows the code, the four digits to read out and when they change', async () => {
+  it('shows the code and when it changes, with no digits to read out (D101)', async () => {
     await redeeming('grove-coffee', 'grove', AT_GROVE);
     const code = (await dataSource().redeemPass('grove-coffee', readyAt('grove')))!;
     expect(screen.getByText('Redeem at Grove Coffee')).toBeTruthy();
@@ -769,10 +769,8 @@ describe('8d: redeem', () => {
     );
     expect(screen.getByTestId('redeem-card')).toHaveStyle({ borderColor: colors.pink });
     expect(shownCode()).toBe(code.codeFor(W));
-    expect(screen.getByText('Or read out this code', hidden)).toBeTruthy();
-    const digits = screen.getByTestId('redeem-read-out', hidden);
-    expect(digits).toHaveTextContent(code.readOutFor(W));
-    expect(code.readOutFor(W)).toMatch(/^\d{4}$/);
+    expect(screen.queryByText('Or read out this code', hidden)).toBeNull();
+    expect(screen.queryByTestId('redeem-read-out', hidden)).toBeNull();
     expect(screen.getByTestId('redeem-countdown', hidden)).toHaveTextContent('0:18');
     expect(screen.getByTestId('redeem-countdown', hidden)).toHaveStyle({
       fontVariant: ['tabular-nums'],
@@ -782,8 +780,6 @@ describe('8d: redeem', () => {
 
     await pass(18_000);
     expect(shownCode()).toBe(code.codeFor(W + 1));
-    expect(screen.getByTestId('redeem-read-out', hidden)).toHaveTextContent(code.readOutFor(W + 1));
-    expect(code.readOutFor(W + 1)).not.toBe(code.readOutFor(W));
   });
 
   it('keeps the reward from "Not now" and from Close: showing the code redeems nothing', async () => {
@@ -831,7 +827,6 @@ describe('8d: redeem', () => {
     await pass(20_000);
     await appState('active');
     expect(screen.getByTestId('redeem-expired')).toBeTruthy();
-    expect(screen.queryByTestId('redeem-read-out', hidden)).toBeNull();
     expect(warning).toHaveBeenCalledTimes(1);
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
       'This code has expired. Your reward is kept.',

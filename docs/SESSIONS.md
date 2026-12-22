@@ -9,6 +9,19 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Left: not run on the emulator (another helper had it). Not checked: whether preview updates published from a linked worktree were affected; they use the same bundler, so publish only from a real `node_modules`.
 - Stopped at: pull request open, not merged.
 
+## 22 Dec 2026, helper (A2 part two: redeem tap-through)
+
+- Done: `main` merged in; `05-redeem` now also checks that no read-out digits show (D101). Full run 6 of 6 (672 s).
+- Seen: the run before was 5 of 6: `01-sign-in` hit its 20 s scroll limit on the Preview page. It passed alone and in the next full run; the flow is unchanged.
+- Found: with `app/node_modules` as a junction the tap-through showed screens from outside this branch. A real copy of `node_modules` and a reinstall of the app fixed it.
+- Stopped at: pull request open, not merged.
+
+## 22 Dec 2026: A2 part one, redeem by scanning on real data (branch `a2-redeem-scan`, on top of A1)
+
+- The live source now answers `redeemPass` (the check-in pass's payload, for a ready reward of your own) and `watchRedeem` (asks every 2 seconds whether it is redeemed). No server change.
+- D101: the four read-out digits are gone from the redeem screen and the simulated world. The counter side had no way to type them.
+- Left (part two): merge `main` once A1 is in, check `e2e/flows/05-redeem.yaml`, run the tap-through, open the pull request.
+
 ## 22 Dec 2026, helper (A1 tap-through, pull request 93)
 
 - Done: `main` merged into the branch; `05-redeem` and `03-check-in` scroll the longer Preview screen through one shared step with a longer limit (`e2e/flows/common/preview-barista.yaml`); no check changed. Two full runs after the fix, both six of six.
