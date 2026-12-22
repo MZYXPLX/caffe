@@ -58,9 +58,15 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 **The flows on `main`, 22 Dec 2026 (the owner's instruction 3):** eight of eight passed in 1,068 s on `dfaa199` (`main` with the five merges; later commits are records only), from the PM worktree with a real `node_modules`: 01 76 s, 02 32 s, 03 135 s, 04 100 s, 05 119 s, 06 134 s, 08 163 s, 09 162 s. The guard's line: "4704 modules, 377 from app/src, all from this checkout". This is the first tap-through of the mark combined with A3 and B3, and the first run of the guard on the emulator. The band itself does not show in these flows (the simulated world), so the owner's phone is still its first look. Also done that evening on the owner's word ("Delete irrelevant branches"): 52 remote and 65 local branches fully merged into `main` were deleted; kept are the open pull requests' branches and `n6b-profile`; 28 local branches remain because old helper worktrees hold them (not checked for unsaved files).
 
+**The preview update of 22 Dec 2026 (the owner's instruction 4): sent.** Update group `092d15cf-dd8d-4e99-b74e-57924aab68b9`, from `main` at `4d21f2f`, published from the PM worktree (real `node_modules`), message "main: first version on real data (A3, B3), Sample data mark". Before it, on the owner's word ("Yes, do it"):
+- `supabase db push` put three migrations on `caffe-dev`: `20261222200000_explore`, `20261222240000_test_database_flag`, `20261222250000_sample_adopt`. `public.is_test_database()` answers true there.
+- `select private.sample_adopt('+923000000002', 1);` gave that account 19 visits at 6 cafés, 28 drinks, 6 cards, 1 reward ready, 550 XP (rank 58 of 128, in the middle), 2 communities, 1 Going, 1 attendance.
+- **For the next push:** C3, C4 and C5 carry migrations `20261222210000` to `20261222230000`, older than `20261222250000` which is now applied, so `supabase db push` will need `--include-all` for them. Check with `--dry-run` first.
+- **Not on `caffe-dev`:** a building and colour per sample café (the loader's C2 section is not written), so cafés there have none.
+- **For the owner to look at first on the phone:** the "Sample data" band on every screen once "Real data" is on (nobody has seen it); Home, the ticket icon, the wallet with six cards and one reward, a card and its code, in the "First version" shape; Communities as the second tab, with two joined and one Going. Explore, the leaderboard and reviews are not on real data yet.
+
 **Waiting on the owner**
 - The word to merge, each once it is up to date again: 126 (counter screen for events), 114 (C3), 115 (C4), 120 (C5).
-- The word to push to `caffe-dev` and run `sample_adopt`.
 - Later, before the app halves: how a hidden person shows on other people's board (C4 leaves them off with no place; board 11.1 and the app's types show "A Commotion member" in place); how seasons are closed and café scores refreshed each day (`close_ended_seasons()`, `private.refresh_cafe_scores()`; `pg_cron` is a new extension, not added).
 
 **Jobs not started**
