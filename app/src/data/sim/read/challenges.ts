@@ -1,14 +1,8 @@
 // Challenges as screens read them (page 11), apart from the rest of the season so that the map's
 // view can read them without reading the season's screens.
-import {
-  CHALLENGES,
-  CITY,
-  CITY_CAFES,
-  challengeTemplate,
-  type ChallengeTemplate,
-} from '../../invented';
-import { nearestAreas } from '../../../lib/challengeCafes';
-import type { Challenge, SeasonChallenge } from '../../types';
+import { CHALLENGES, CITY, challengeTemplate, type ChallengeTemplate } from '../../invented';
+import { neededCafes, neededFor, type City, type OpenChallenge } from '../../../lib/challengeCafes';
+import type { Challenge, MapCafe, SeasonChallenge } from '../../types';
 import { countedVisits, countingCafeIds, paidRow, stepsOf } from '../rules/challenges';
 import { seasonEnd } from '../rules/season';
 import { dayKey, seasonKey } from '../time';
@@ -85,60 +79,47 @@ export function challengesUnderWay(world: World, userId: string, now: number): n
 }
 
 /**
- * The neighbourhoods 11.4 lists as not yet: those not visited this season, nearest first (by
- * their nearest café), as many as the goal still needs.
+ * The cafés one challenge still needs, by the rule the server's data uses too (D107): what 11.4
+ * lists and the map marks. A neighbourhoods challenge gives one café in each neighbourhood left.
  */
-export function nextNeighbourhoods(
+export function cafesNeeded(
   loyalty: LoyaltyPart,
   userId: string,
   season: string,
   template: ChallengeTemplate,
-): string[] {
-  const steps = stepsOf(loyalty, userId, season, template);
-  const city = season.slice(0, season.indexOf(':'));
-  const walk = (c: (typeof CITY_CAFES)[number]) => c.walkMinutes ?? Number.MAX_SAFE_INTEGER;
-  const cafes = CITY_CAFES.filter(
-    (c) => c.city === city && !steps.some((s) => s.key === c.area),
-  ).sort((a, b) => walk(a) - walk(b) || a.area.localeCompare(b.area));
-  return nearestAreas(cafes, template.goal - steps.length);
+  city: City,
+): MapCafe[] {
+  return neededFor(openChallenge(loyalty, userId, season, template), city);
 }
 
-/**
- * The cafés where a visit counts toward one challenge, as 11.4 and the map both read them: for
- * neighbourhoods, the cafés of the neighbourhoods 11.4 lists as not yet.
- */
-export function cafesThatCount(
+const openChallenge = (
   loyalty: LoyaltyPart,
   userId: string,
   season: string,
   template: ChallengeTemplate,
-): Set<string> {
-  const ids = countingCafeIds(loyalty, userId, season, template);
-  if (template.kind !== 'neighbourhoods') return new Set(ids);
-  const next = new Set(nextNeighbourhoods(loyalty, userId, season, template));
-  const areas = new Map(CITY_CAFES.map((c) => [c.id, c.area]));
-  return new Set(ids.filter((id) => next.has(areas.get(id) ?? '')));
-}
+): OpenChallenge => ({
+  left: template.goal - stepsOf(loyalty, userId, season, template).length,
+  byArea: template.kind === 'neighbourhoods',
+  counts: new Set(countingCafeIds(loyalty, userId, season, template)),
+});
 
 /**
- * The map's cyan (4.2, 5.12): every café where a visit counts toward one of the person's
- * unfinished challenges, with the short title of the first of them in 11.3's order. The same
- * list as 11.4's "Cafés that count", so a café 11.4 lists is cyan on the map.
+ * The map's cyan (4.2, 5.12, D107): the cafés the person's unfinished challenges still need, with
+ * the short title of the first of them in 11.3's order. The same list as 11.4's "Cafés that
+ * count", so a café 11.4 lists is cyan on the map.
  */
 export function challengeCafesOf(
   world: World,
   userId: string | null,
   now: number,
+  city: City,
 ): ReadonlyMap<string, string> {
-  const cafes = new Map<string, string>();
-  if (!userId) return cafes;
+  if (!userId) return new Map();
   const season = seasonKey(CITY, now);
-  for (const challenge of challengesFor(world, userId, now)) {
-    const template = challengeTemplate(challenge.id);
-    if (challenge.completedAt || !template) continue;
-    for (const id of cafesThatCount(world.loyalty, userId, season, template)) {
-      if (!cafes.has(id)) cafes.set(id, challenge.shortTitle);
-    }
-  }
-  return cafes;
+  const open = challengesFor(world, userId, now).flatMap(({ id, completedAt, shortTitle }) => {
+    const template = challengeTemplate(id);
+    if (completedAt || !template) return [];
+    return [{ shortTitle, ...openChallenge(world.loyalty, userId, season, template) }];
+  });
+  return neededCafes(open, city);
 }

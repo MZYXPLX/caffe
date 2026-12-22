@@ -259,17 +259,16 @@ describe('one challenge (11.4)', () => {
       { label: 'DHA', earned: null },
       { label: 'Cantt', earned: null },
     ]);
-    // Far is nearer than nothing, but its neighbourhood is not one of the two listed.
-    expect(detail!.cafes.map((c) => c.cafe.id)).toEqual(['Near', 'Next', 'Mid']);
+    // One in each of the two neighbourhoods listed: not Next, the second in DHA.
+    expect(detail!.cafes.map((c) => c.cafe.id)).toEqual(['Near', 'Mid']);
     expect(detail!.cafes[0]).toMatchObject({
       cafe: { opens: 480, closes: 1410, challenge: true, look: { building: 'kiosk' } },
       walkMinutes: expect.any(Number),
       onMap: true,
     });
     expect(detail!.cafes[0]!.cafe.walkMinutes).toBe(detail!.cafes[0]!.walkMinutes);
-    // Closed today: closed by the app's rule, with the next opening.
-    expect(detail!.cafes[1]!.cafe).toMatchObject({ opens: 540, closes: 540 });
-    expect(detail!.cafes[2]!.cafe).toMatchObject({ opens: 1080, closes: 1560 });
+    // Closed until 6 pm: it still counts.
+    expect(detail!.cafes[1]!.cafe).toMatchObject({ opens: 1080, closes: 1560 });
   });
 
   it('lists by name with location off and no ranks, as many as are left', async () => {
@@ -394,10 +393,14 @@ describe('the cyan (D107)', () => {
     expect(marked(cafes)).toEqual(['c0', 'c1', 'c2']);
   });
 
-  it('marks every café of the nearest neighbourhoods still needed', async () => {
+  it('marks one café, the nearest, in each of the nearest neighbourhoods still needed', async () => {
     // Been to Area 0 already: its cafés do not count.
     mockAnswers.my_challenge_cafes = ok(row(ID, 'Areas', 2, ids.slice(2)));
-    expect(marked((await liveSource.explore())!.cafes)).toEqual(['c2', 'c3', 'c4', 'c5']);
+    expect(marked((await liveSource.explore())!.cafes)).toEqual(['c2', 'c4']);
+    // Best ranked with location off, neighbourhoods in the same order.
+    at(null);
+    forgetPositionForTests();
+    expect(marked(mapOrder((await liveSource.explore())!))).toEqual(['c9', 'c7']);
   });
 
   it('takes two challenges apart, each café with the first that needs it', async () => {
@@ -410,10 +413,10 @@ describe('the cyan (D107)', () => {
       'New',
       'New',
       'Areas',
-      'Areas',
+      undefined,
       undefined,
     ]);
-    expect(marked(cafes)).toHaveLength(4);
+    expect(marked(cafes)).toHaveLength(3);
   });
 
   it('marks nothing for a finished one, or when the challenges cannot be read', async () => {
@@ -491,11 +494,19 @@ describe('the cyan (D107)', () => {
     expect(await withChallenges(emptySource, counting).explore()).toBeNull();
   });
 
+  it('lists on the challenge page every café it marks, also when more than three are left', async () => {
+    mockAnswers.my_challenge_cafes = ok(row('fresh', 'New', 4));
+    mockAnswers.challenge_detail = ok({ ...fresh, steps: [], cafes: ids.map((id) => counts(id)) });
+    const detail = (await liveSource.season.challenge(ID))!;
+    expect(detail.cafes.map((c) => c.cafe.id)).toEqual(['c0', 'c1', 'c2', 'c3']);
+    expect(marked((await liveSource.explore())!.cafes)).toEqual(['c0', 'c1', 'c2', 'c3']);
+  });
+
   it('asks for the kinds itself only when Home has not read them', async () => {
     const kindsAsked = () => mockRpc.mock.calls.filter(([name]) => name === 'my_challenges').length;
-    mockAnswers.my_challenge_cafes = ok(row('new-kind', 'Areas', 1));
+    mockAnswers.my_challenge_cafes = ok(row('new-kind', 'Areas', 2));
     mockAnswers.my_challenges = ok(list([card({ id: 'new-kind' })]));
-    expect(marked((await liveSource.explore())!.cafes)).toEqual(['c0', 'c1']);
+    expect(marked((await liveSource.explore())!.cafes)).toEqual(['c0', 'c2']);
     expect(kindsAsked()).toBe(1);
     await liveSource.explore();
     expect(kindsAsked()).toBe(1);

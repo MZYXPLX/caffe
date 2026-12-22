@@ -19,8 +19,9 @@ import {
   type Shift,
 } from '../src/data/sim/rules/loyalty';
 import { HIDDEN_NAME, markResultShown, nameOnBoard } from '../src/data/sim/rules/season';
-import { ON_MAP } from '../src/data/invented';
-import { challengeCafesOf } from '../src/data/sim/read/challenges';
+import { POSITION } from '../src/data/invented';
+import { cityOf, exploreOf, rankedOf } from '../src/data/sim/read';
+import { mapOrder } from '../src/lib/map/cafes';
 import { seedWorld } from '../src/data/sim/seed';
 import { signInAs } from '../src/data/sim/rules/auth';
 import { seasonKey, windowOf } from '../src/data/sim/time';
@@ -28,16 +29,6 @@ import type { LoyaltyPart, World } from '../src/data/sim/types';
 import { BOARD_START } from '../testing/world';
 
 const START = BOARD_START;
-/** The map's cafés cyan for Ayesha on the boards' day. */
-const ON_MAP_CYAN_AYESHA = [
-  'fernhouse',
-  'juniper',
-  'marigold',
-  'nightjar',
-  'sable',
-  'saltbox',
-  'tiller',
-];
 const seeded = seedWorld(START, 0);
 const people: People = { accounts: seeded.auth.accounts, devices: seeded.auth.devices };
 
@@ -53,6 +44,8 @@ const record = (loyalty: LoyaltyPart, shift: Shift, drinks: number, at: number, 
 const later = (windows: number) => START + windows * 30_000;
 
 const view = (world: World = seeded, now = START): View => ({ world, now, position: null });
+/** Where the boards stand Ayesha, in Gulberg III. */
+const here = (world: World = seeded): View => ({ ...view(world), position: POSITION });
 const withLoyalty = (loyalty: LoyaltyPart): World => ({ ...seeded, loyalty });
 const as = (world: World, userId: string): World => ({
   ...world,
@@ -201,7 +194,7 @@ describe('11.3 challenges', () => {
 
 describe('11.4 one challenge', () => {
   it('lists each step, where it was earned, and the cafés that still count', () => {
-    const detail = challengeDetailOf(view(), 'neighbourhoods')!;
+    const detail = challengeDetailOf(here(), 'neighbourhoods')!;
     expect(detail.steps).toEqual([
       { label: 'Gulberg III', earned: 'Grove · 2 Dec' },
       { label: 'Garden Town', earned: 'Kiln House · 3 Dec' },
@@ -210,7 +203,11 @@ describe('11.4 one challenge', () => {
       { label: 'Cantt', earned: null },
       { label: 'Johar Town', earned: null },
     ]);
-    expect(detail.cafes.map((c) => c.cafe.name)).toEqual(['Owlet', 'Bramblegate', 'Cinderwick']);
+    // The nearest café in each of them.
+    expect(detail.cafes.map((c) => [c.cafe.name, c.cafe.area])).toEqual([
+      ['Owlet', 'Cantt'],
+      ['Cinderwick', 'Johar Town'],
+    ]);
   });
 
   it('lists no cafés for a challenge that is complete', () => {
@@ -333,30 +330,46 @@ describe('11.5 past seasons and 11.6 the result', () => {
   });
 });
 
-describe('the map’s cyan follows the real challenges', () => {
+describe('the map’s cyan follows the real challenges (D107)', () => {
   const ayesha = as(seeded, 'ayesha');
-  const onMap = (cafes: ReadonlyMap<string, string>) =>
-    [...cafes.keys()].filter((id) => ON_MAP.has(id)).sort();
+  const marked = (v: View) => new Set(cityOf(v).cafes.flatMap((c) => (c.challenge ? [c.id] : [])));
+  const title = (v: View, id: string) => cityOf(v).cafes.find((c) => c.id === id)!.challengeTitle;
 
-  it('colours every café that counts toward an unfinished challenge, named by the first', () => {
-    const cafes = challengeCafesOf(ayesha, 'ayesha', START);
-    expect(onMap(cafes)).toEqual(ON_MAP_CYAN_AYESHA);
-    // Not Grove: Ayesha has been, and no unfinished challenge counts it. Early bird is done.
-    expect(cafes.has('grove-coffee')).toBe(false);
-    expect(cafes.get('juniper')).toBe('Try 3 partner cafés you have not visited');
+  it('colours only as many cafés as are left to do, named by the first challenge', () => {
+    // Two new cafés and two neighbourhoods. Early bird is done.
+    expect([...marked(here(ayesha))].sort()).toEqual(['cinderwick', 'juniper', 'owlet', 'saltbox']);
+    expect(title(here(ayesha), 'juniper')).toBe('Try 3 partner cafés you have not visited');
   });
 
-  it('is the list 11.4 reads: every café it lists is on the map’s list', () => {
-    for (const id of ['three-cafes', 'neighbourhoods']) {
-      const detail = challengeDetailOf(view(ayesha), id)!;
-      const cafes = challengeCafesOf(ayesha, 'ayesha', START);
-      for (const c of detail.cafes) expect(cafes.has(c.cafe.id)).toBe(true);
+  it('takes the best ranked with location off, one in each neighbourhood', () => {
+    const off = view(ayesha);
+    const been = new Set(['grove-coffee', 'lantern', 'oakline', 'ferrow', 'kiln-house']);
+    const best = mapOrder(cityOf(off)).filter((c) => !been.has(c.id));
+    const names = (id: string) => challengeDetailOf(off, id)!.cafes.map((c) => c.cafe.id);
+    expect(names('three-cafes')).toEqual(best.slice(0, 2).map((c) => c.id));
+    const areas = challengeDetailOf(off, 'neighbourhoods')!.cafes.map((c) => c.cafe.area);
+    expect(new Set(areas).size).toBe(2);
+  });
+
+  it('is the list 11.4 reads, and the same on the map and the city list', () => {
+    for (const v of [here(ayesha), view(ayesha)]) {
+      const listed = ['three-cafes', 'neighbourhoods'].flatMap((id) =>
+        challengeDetailOf(v, id)!.cafes.map((c) => c.cafe.id),
+      );
+      expect(new Set(listed)).toEqual(marked(v));
+      const city = marked(v);
+      for (const c of exploreOf(v).cafes) expect(c.challenge).toBe(city.has(c.id));
+      for (const c of rankedOf(v, { kind: 'city' })!.cafes)
+        expect(c.challenge).toBe(city.has(c.id));
     }
   });
 
-  it('colours nothing for nobody signed in, and much of the map for someone new', () => {
-    expect(challengeCafesOf(seeded, null, START).size).toBe(0);
-    const fresh = challengeCafesOf(seeded, 'nobody-yet', START);
-    expect(onMap(fresh).length).toBeGreaterThan(ON_MAP_CYAN_AYESHA.length);
+  it('colours nothing for nobody signed in, and no more than is left for someone new', () => {
+    const nobody: World = { ...seeded, auth: { ...seeded.auth, session: null } };
+    expect(marked(here(nobody)).size).toBe(0);
+    // Hina has not checked in: 5 neighbourhoods, 3 new cafés and 4 mornings are left.
+    const hina = marked(here(as(seeded, 'hina')));
+    expect(hina.size).toBeGreaterThanOrEqual(5);
+    expect(hina.size).toBeLessThanOrEqual(12);
   });
 });

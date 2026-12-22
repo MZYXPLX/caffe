@@ -1,17 +1,14 @@
 // Challenges from the server (C5): the Challenges view (11.3), one challenge (11.4), Home's
 // challenge (7.1, 7.2) and the cafés that count, by my_challenges, challenge_detail and
 // my_challenge_cafes. Progress, "done" and the XP paid are the server's own; nothing is counted here.
-import { distanceMetres } from '../../lib/cafe';
-import { nearestAreas, nearestNeeded } from '../../lib/challengeCafes';
+import { neededCafes, neededFor, type City } from '../../lib/challengeCafes';
 import type { Database } from '../../lib/database.types';
 import { clock, dayMonth, longDay, monthName } from '../../lib/dates';
-import { mapOrder } from '../../lib/map/cafes';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type { DataSource } from '../source';
 import type {
   ChallengeDetail,
   ChallengeStep,
-  Explore,
   Home,
   MapCafe,
   SeasonChallenge,
@@ -22,8 +19,6 @@ import { shortNameOf, type VisitRow } from './map';
 
 type Functions = Database['public']['Functions'];
 type CountingRow = Functions['my_challenge_cafes']['Returns'][number];
-/** Every café of the city, and where the person is; null with location off. */
-type City = Pick<Explore, 'cafes' | 'position'>;
 /** The cafés that count toward the person's open challenges, and which of those are by neighbourhood. */
 export type Counting = { rows: readonly CountingRow[]; byArea: ReadonlySet<string> };
 const NONE: Counting = { rows: [], byArea: new Set() };
@@ -68,8 +63,6 @@ const CITY = 'Lahore';
 const MINUTE_MS = 60_000;
 /** Lahore is five hours ahead of UTC all year. */
 const LAHORE_MS = 5 * 60 * MINUTE_MS;
-/** 11.4 lists the nearest three. */
-const CAFES_SHOWN = 3;
 
 const inLahore = (at: Date | string) => new Date(new Date(at).getTime() + LAHORE_MS);
 
@@ -141,33 +134,16 @@ export function homeChallengeOf(
   };
 }
 
-/** Nearest first; with location off the best ranked first, as the map stands them (5.9). */
-function nearestFirst({ cafes, position }: City): MapCafe[] {
-  if (position) {
-    return [...cafes].sort((a, b) => distanceMetres(position, a) - distanceMetres(position, b));
-  }
-  // By name first, the server's own order, so that two cafés with no rank fall the same everywhere.
-  const named = [...cafes].sort((a, b) => a.name.localeCompare(b.name));
-  return mapOrder({ cafes: named, position: null });
-}
-
-/**
- * The map's cyan (4.2, 5.12, D107): for each open challenge the nearest cafés still needed, each
- * with the short title of the first challenge that needs it, in 11.3's order (the server's order).
- */
+/** The cafés still needed (D107), from the server's list of every café that counts. */
 export function neededCafesOf({ rows, byArea }: Counting, city: City): ReadonlyMap<string, string> {
-  const needed = new Map<string, string>();
-  const order = nearestFirst(city);
-  for (const id of new Set(rows.map((row) => row.challenge_id))) {
+  // In the server's order, which is 11.3's.
+  const open = [...new Set(rows.map((row) => row.challenge_id))].map((id) => {
     const own = rows.filter((row) => row.challenge_id === id);
+    const { short_title: shortTitle, steps_left: left } = own[0]!;
     const counts = new Set(own.map((row) => row.cafe_id));
-    const { short_title, steps_left } = own[0]!;
-    const cafes = order.filter((cafe) => counts.has(cafe.id));
-    for (const cafe of nearestNeeded(cafes, steps_left, byArea.has(id))) {
-      if (!needed.has(cafe.id)) needed.set(cafe.id, short_title);
-    }
-  }
-  return needed;
+    return { shortTitle, left, byArea: byArea.has(id), counts };
+  });
+  return neededCafes(open, city);
 }
 
 function stepsMade(json: ChallengeDetailJson): ChallengeStep[] {
@@ -200,28 +176,20 @@ export function challengeDetailOf(
   if (json.completed_at) return { challenge, steps, cafes: [] };
 
   const counts = new Set(json.cafes.filter((c) => c.counts).map((c) => c.cafe_id));
-  const cafes = nearestFirst(city).filter((c) => counts.has(c.id));
   const left = Math.max(0, json.goal - json.done);
   const byArea = json.kind === 'neighbourhoods';
-  let todo: string[];
-  if (byArea) {
-    // Only the neighbourhoods listed as not yet, as many as the goal still needs.
-    todo = nearestAreas(cafes, left);
-  } else {
-    const label = json.kind === 'new_cafes' ? 'A café you have not visited' : 'Another morning';
-    todo = Array.from({ length: left }, () => label);
-  }
+  const cafes = neededFor({ left, byArea, counts }, city);
+  const label = json.kind === 'new_cafes' ? 'A café you have not visited' : 'Another morning';
+  const todo = byArea ? cafes.map((c) => c.area) : Array.from({ length: left }, () => label);
   return {
     challenge,
     steps: [...steps, ...todo.map((label) => ({ label, earned: null }))],
-    cafes: nearestNeeded(cafes, left, byArea)
-      .slice(0, CAFES_SHOWN)
-      .map((cafe) => ({
-        cafe: { ...cafe, challenge: true, challengeTitle: json.short_title },
-        walkMinutes: cafe.walkMinutes,
-        // Explore holds every live café of the city.
-        onMap: true,
-      })),
+    cafes: cafes.map((cafe) => ({
+      cafe: { ...cafe, challenge: true, challengeTitle: json.short_title },
+      walkMinutes: cafe.walkMinutes,
+      // Explore holds every live café of the city.
+      onMap: true,
+    })),
   };
 }
 
@@ -373,7 +341,7 @@ export function liveChallenges({ client, signedInUser, rows, city }: ChallengeTo
       const found = rows(await db.rpc('my_challenge_cafes', { p_city: CITY }));
       const ids = [...new Set(found.map((row) => row.challenge_id))];
       // Not known only when Home has not read them: then its read under way, or one of our own.
-      // Should that fail, the nearest cafés are marked without their neighbours.
+      // Should that fail, a neighbourhoods challenge may mark two cafés in one neighbourhood.
       if (ids.some((id) => !kinds.has(id))) await (reading ?? mine(db)).catch(() => null);
       return {
         rows: found,

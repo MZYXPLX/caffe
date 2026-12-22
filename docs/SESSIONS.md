@@ -4,9 +4,9 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 22 Dec 2026, helper (only the nearest needed cafés are cyan)
 
-- Done: on real data a challenge turns cyan only the nearest cafés still needed, as many as are left to do (D107), not every café that could count. A neighbourhoods challenge takes every café of the nearest neighbourhoods left, as in the invented world. With location off the order is the map's own, best ranked first. The map, lists, search, café page and challenge page (11.4) agree. The rule's wording is in `CLAUDE.md` and `spec/index.html`.
-- How: `app/src/lib/challengeCafes.ts` is shared by both worlds; the server already sends the steps left. Home and Explore ask the server no more often. The kind of a challenge comes from Home's read. The challenge page also reads the ranks; a list, search or café page opened before Explore also reads the city, beside its own read.
-- Left: the invented world still marks every unvisited café for "try new cafés" and every early café for the mornings, as it did before; only its neighbourhoods were ever limited.
+- Done: on real data a challenge turns cyan only the nearest cafés still needed, as many as are left to do (D107), not every café that could count. A neighbourhoods challenge takes one café, the nearest, in each of the nearest neighbourhoods left. With location off the order is the map's own, best ranked first. The map, lists, search, café page and challenge page (11.4) agree. The rule's wording is in `CLAUDE.md` and `spec/index.html`.
+- How: `app/src/lib/challengeCafes.ts` is the one rule for both worlds and every kind of challenge; the challenge page lists every café it marks, no longer three at most. The server already sends the steps left. Home and Explore ask the server no more often. The kind of a challenge comes from Home's read. The challenge page also reads the ranks; a list, search or café page opened before Explore also reads the city, beside its own read.
+- Left: the tap-through on the combined head, which the PM runs. No flow looks for a challenge mark.
 - Stopped at: branch `cyan-nearest`.
 
 ## 22 Dec 2026, helper (a café looks the same everywhere)
