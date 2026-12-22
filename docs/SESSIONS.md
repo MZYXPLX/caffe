@@ -2,11 +2,21 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C3 sync with main)
+
+`main` (with C2, Explore) was merged into C3; the README keeps both sides' sections.
+The database types were regenerated from CI's output. Nothing in what C3 does changed.
+
 ## 22 Dec 2026, helper (C3: reviews and ranking, server)
 
 - Done: migration `20261222210000_reviews_ranking.sql` (`reviews`, `review_replies`, `review_reports`, `hidden_people`, `cafe_scores` and their functions), pgTAP tests 15 and 16, eight invented reviews in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
 - Left: the migration is not on caffe-dev, the daily recompute is not scheduled, C2's functions do not read the scores yet and no screen is connected. The choices for the PM are in the pull request.
 - Stopped at: branch `c3-reviews-server`, pull request open.
+## 22 Dec 2026, helper (C2: Explore and the café page, server half)
+
+- Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
+- Left: the migration is not on caffe-dev, and the app does not read these functions yet. Ratings and ranks wait for C3, challenges for their own job. The choices for the PM are in the pull request.
+- Stopped at: branch `c2-explore-server`, pull request open.
 ## 22 Dec 2026, helper (A2 part two: redeem tap-through)
 
 - Done: `main` merged in; `05-redeem` now also checks that no read-out digits show (D101). Full run 6 of 6 (672 s).
