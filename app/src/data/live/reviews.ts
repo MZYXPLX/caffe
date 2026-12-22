@@ -464,12 +464,18 @@ export function withReviews<T extends CafeReads>(
 
     async cafePage(id) {
       const db = client();
-      const page = await source.cafePage(id);
-      if (!page || !db) return page;
+      if (!db || !UUID.test(id)) return source.cafePage(id);
       if (!(await signedInUser(db))) {
-        const row = read<ScoreRow>(
-          await db.from('cafe_scores').select(SCORE_COLUMNS).eq('cafe_id', id).maybeSingle(),
-        );
+        const [page, row] = await Promise.all([
+          source.cafePage(id),
+          db
+            .from('cafe_scores')
+            .select(SCORE_COLUMNS)
+            .eq('cafe_id', id)
+            .maybeSingle()
+            .then((r) => read<ScoreRow>(r)),
+        ]);
+        if (!page) return null;
         const { coffee, atmosphere, service } = row ?? {};
         return {
           ...page,
@@ -483,10 +489,13 @@ export function withReviews<T extends CafeReads>(
           },
         };
       }
-      const found = read<ReviewsJson>(
-        await db.rpc('cafe_reviews', { p_cafe_id: id, p_sort: 'recent', p_limit: LATEST }),
-      );
-      if (!found) return page;
+      const [page, found] = await Promise.all([
+        source.cafePage(id),
+        db
+          .rpc('cafe_reviews', { p_cafe_id: id, p_sort: 'recent', p_limit: LATEST })
+          .then((r) => read<ReviewsJson>(r)),
+      ]);
+      if (!page || !found) return page;
       return {
         ...page,
         cafe: scored(page.cafe, found),

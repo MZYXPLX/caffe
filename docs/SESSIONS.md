@@ -4,9 +4,9 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 22 Dec 2026, helper (C3: reviews and ranking, app half)
 
-- Done: `app/src/data/live/reviews.ts`: on real data, all reviews of a café, writing and editing one, reporting one, hiding a person, and the owner's reviews, reply and report read and write the server. `withReviews` puts ratings, ranks, scores, tags and the latest reviews on Explore, the lists, search and the café page; it is tested but not joined, as those reads are in pull request 144. No screen changed.
-- Left: the line that joins it after 144, and what the server does not give yet; both are in the pull request. Not tried against a real server or on a phone.
-- Stopped at: branch `c3-reviews-live` on top of `c3-reviews-server` (114), pull request open.
+- Done: `app/src/data/live/reviews.ts`: on real data, all reviews of a café, writing and editing one, reporting one, hiding a person, and the owner's reviews, reply and report read and write the server. `withReviews` puts ratings, ranks, scores, tags and the latest reviews on Explore, the lists, search and the café page; it was joined here once 144 merged. No screen changed.
+- Left: what the server does not give yet, listed in the pull request. Not tried against a real server or on a phone.
+- Stopped at: branch `c3-reviews-live` pull request 148 open.
 ## 22 Dec 2026, helper (B2: pull request 126 brought up to date with main)
 
 - Done: merged `main` (Sample data band, A3, B3, stricter `e2e/run.mjs`). The one conflict was the flow count in `e2e/README.md` (now nine). No conflict in app code. `tsc`, lint and `staff-attendance.test.tsx` pass.

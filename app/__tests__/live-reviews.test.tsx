@@ -6,9 +6,8 @@ import OwnerReportScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/repo
 import ReviewsScreen from '../src/app/(tabs)/explore/reviews/[id]';
 import ReportReviewScreen from '../src/app/report-review/[id]';
 import WriteReviewScreen from '../src/app/write-review/[id]';
-import { ownerData, reviewsData, type CafePage, type MapCafe } from '../src/data';
+import { dataSource, ownerData, reviewsData, type CafePage, type MapCafe } from '../src/data';
 import { accessOf, PAGE, withReviews, withScore, type ScoreRow } from '../src/data/live/reviews';
-import { liveSource } from '../src/data/live/source';
 import { emptySource } from '../src/data/source';
 
 const id = (n: number, group = 1) =>
@@ -85,6 +84,27 @@ const score = () => ({
   rating: list.length >= 5 ? 4.25 : null,
   rank: list.length >= 5 ? { area: 'Gulberg III', in_area: 2, in_city: 14 } : null,
 });
+/** The café as explore_cafes and cafe_page give it: they know no ratings and ranks. */
+const CAFE_ROW = {
+  id: CAFE,
+  name: 'Grove Coffee',
+  short_name: 'Grove',
+  area: 'Gulberg III',
+  city: 'Lahore',
+  lat: 31.51,
+  lon: 74.35,
+  building: 'cottage',
+  paint: 'olive',
+  hours: null,
+  slots: 6,
+  punches: null,
+  reward_ready: false,
+  rating: null,
+  reviews: 0,
+  rank_in_area: null,
+  rank_in_city: null,
+  events: [],
+};
 const slice = <T,>(rows: T[], args: Args) => {
   const from = Number(args.p_offset ?? 0);
   return rows.slice(from, from + Number(args.p_limit ?? 20));
@@ -99,6 +119,12 @@ function answer(name: string, args: Args) {
   const found = list.find((r) => r.id === args.p_review_id);
   const at = args.p_cafe_id === CAFE;
   switch (name) {
+    case 'explore_cafes':
+      return ok([CAFE_ROW]);
+    case 'cafe_page':
+      return ok(
+        at ? { cafe: CAFE_ROW, details: { address: 'MM Alam Road', reward_text: '' } } : null,
+      );
     case 'cafe_reviews': {
       if (!at) return ok(null);
       const rows = seen()
@@ -228,8 +254,8 @@ const mockDb = {
   from: (table: string) => mockFrom(table),
   rpc: async (name: string, args: Args) => {
     calls.push({ name, args });
-    // The real server lets nobody signed out call any of these.
-    if (!mockUser) return fail('42501');
+    // Signed-out people may read a café on the real server, and nothing about its reviews.
+    if (!mockUser && !['cafe_page', 'explore_cafes'].includes(name)) return fail('42501');
     return offline ? NETWORK : answer(name, args);
   },
   auth: {
@@ -240,6 +266,10 @@ const mockDb = {
   },
 };
 jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockDb }));
+jest.mock('../src/data/location', () => ({
+  phonePosition: async () => null,
+  positionIfAllowed: async () => null,
+}));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'prod' }));
 jest.mock('../src/lib/auth', () => ({
   useAuth: () => ({ status: mockUser ? 'signedIn' : 'signedOut' }),
@@ -308,9 +338,6 @@ beforeEach(() => {
   hidden = new Set();
   scores = [];
   calls = [];
-  jest
-    .spyOn(liveSource, 'cafePage')
-    .mockImplementation(async (cafeId) => (cafeId === CAFE ? page(cafe()) : null));
 });
 
 const data = () => reviewsData();
@@ -371,7 +398,11 @@ describe('all reviews of a café', () => {
     const found = await data().cafeReviews(CAFE, 'recent');
     expect(new Set(found!.reviews.map((r) => r.id)).size).toBe(PAGE * 2 + 3);
     expect(found!.reviews).toHaveLength(PAGE * 2 + 3);
-    expect(calls.map((c) => c.args.p_offset)).toEqual([0, PAGE, PAGE * 2]);
+    expect(calls.filter((c) => c.name === 'cafe_reviews').map((c) => c.args.p_offset)).toEqual([
+      0,
+      PAGE,
+      PAGE * 2,
+    ]);
   });
 
   it.each([
@@ -472,7 +503,7 @@ describe('writing a review', () => {
       mine: null,
     });
     expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false });
-    expect(calls).toEqual([]);
+    expect(calls.map((c) => c.name)).toEqual(['cafe_page']);
   });
 
   it('is not posted offline, and nothing is thrown', async () => {
@@ -629,6 +660,29 @@ describe('the café’s owner', () => {
     await expect(ownerData().reviews(CAFE, 'all')).rejects.toBeTruthy();
     await expect(ownerData().review(review(1))).rejects.toBeTruthy();
     expect(await ownerData().reply(review(1), 'Hello')).toEqual({ ok: false, reason: 'not_saved' });
+  });
+});
+
+describe('the app’s own source', () => {
+  it('has the ratings on the map, the lists and the café page', async () => {
+    scores = [
+      {
+        cafe_id: CAFE,
+        reviews: 5,
+        rating: 4.25,
+        coffee: null,
+        atmosphere: null,
+        service: null,
+        rank_in_area: 2,
+        rank_in_city: 14,
+      },
+    ];
+    const has = { rating: 4.25, reviews: 5, rank: { inArea: 2, inCity: 14 } };
+    expect((await dataSource().explore())!.cafes).toMatchObject([has]);
+    expect((await dataSource().rankedCafes({ kind: 'city' }))!.cafes).toMatchObject([has]);
+    const found = await dataSource().cafePage(CAFE);
+    expect(found).toMatchObject({ cafe: has });
+    expect(found!.details.reviews).toHaveLength(2);
   });
 });
 
