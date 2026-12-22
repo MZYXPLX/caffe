@@ -1,6 +1,7 @@
 // The server's rows as the screens' types (A1). Pure, so the mapping is tested without a server.
 // Punches and XP stay apart: punches come from punch_ledger and cards, XP from xp_ledger.
 import { cardCheckInAt, distanceMetres, isHere } from '../../lib/cafe';
+import { parseCafeLook } from '../../lib/cafeIcon';
 import type { Database } from '../../lib/database.types';
 import { cardFace, readyRewards } from '../../lib/wallet';
 import type {
@@ -21,7 +22,12 @@ type Tables = Database['public']['Tables'];
 type Row<T extends keyof Tables> = Tables[T]['Row'];
 
 export type BrandRow = Pick<Row<'brands'>, 'id' | 'name' | 'card_slots' | 'reward_text'>;
-export type CafeRow = Pick<Row<'cafes'>, 'id' | 'name' | 'area' | 'city' | 'brand_id'>;
+export type CafeRow = Pick<
+  Row<'cafes'>,
+  'id' | 'name' | 'area' | 'city' | 'brand_id' | 'building' | 'paint'
+>;
+/** What every read of the cafés table asks for: a `CafeRow`, its look included (D65). */
+export const CAFE_COLUMNS = 'id, name, area, city, brand_id, building, paint';
 export type CardRow = Pick<Row<'cards'>, 'brand_id' | 'punches' | 'created_at'>;
 export type RewardRow = Pick<
   Row<'rewards'>,
@@ -59,13 +65,16 @@ export function rewardItemOf(rewardText: string): string {
   return match?.[1] ?? rewardText.trim();
 }
 
+/** A café with its own look. One whose row has none keeps the fallback of `cafeLook`. */
 export function cafeOf(row: CafeRow): Cafe {
+  const look = parseCafeLook(row);
   return {
     id: row.id,
     name: row.name,
     area: row.area,
     city: row.city,
     shortName: shortNameOf(row.name),
+    ...(look ? { look } : {}),
   };
 }
 

@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (a café looks the same everywhere)
+
+- Done: on real data every screen draws a café with the server's own building and colour (D65), as Explore did already: Home, Wallet, the punch card, the check-in and reward codes, the punch landing, Communities, community and event pages. Before, those screens made one up from the café's id. The two columns are part of the café reads they already do, so no screen asks the server more often.
+- How: `cafeOf` in `app/src/data/live/map.ts` is the one place that puts the look on a café row, with `parseCafeLook`, moved from the counter's file to `app/src/lib/cafeIcon`. The look from the id stays for a row with no building and for the simulated world.
+- Left: the owner's area, organiser pages, counter invites and hangouts are not connected to the server yet; each needs the look when it is.
+- Stopped at: branch `cafe-looks-everywhere`, stacked on pull request 156.
+
 ## 22 Dec 2026, helper (C4: leaderboard and seasons, app half)
 
 - Done: `app/src/data/live/leaderboard.ts`: on real data the people board, past seasons, the season result (opening by itself once, then marked seen), Home's leaderboard part and "XP behind" on the punch landing read the server. The three boards now tell loading, a failed read (with Try again) and nothing yet apart. After saving the profile the screens read again, so hiding from the leaderboard shows at once.

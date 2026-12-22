@@ -17,6 +17,7 @@ import { liveExplore } from './explore';
 import { homeSeasonOf, liveLeaderboard } from './leaderboard';
 import {
   brandIdsOf,
+  CAFE_COLUMNS,
   cardCheckInOf,
   checkInPassOf,
   checkInVisitOf,
@@ -35,7 +36,6 @@ import { liveReviews, withReviews } from './reviews';
 export const SCAN_POLL_MS = 2000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CAFE_COLUMNS = 'id, name, area, city, brand_id';
 const PLACED_CAFE_COLUMNS = `${CAFE_COLUMNS}, location` as const;
 const BRAND_COLUMNS = 'id, name, card_slots, reward_text';
 const VISIT_COLUMNS = 'id, cafe_id, created_at, drinks, method, undone_at';

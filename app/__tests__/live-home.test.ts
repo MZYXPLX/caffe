@@ -22,6 +22,8 @@ const cafe = (id: string, brand_id: string, name: string, location: unknown) => 
   area: 'Gulberg III',
   city: 'Lahore',
   location,
+  building: 'kiosk' as const,
+  paint: 'denim' as const,
 });
 const cafes = [
   // 100 m north of Grove Coffee, and 3 km away.

@@ -60,9 +60,20 @@ export const TONE_MEANING: Record<CafeTone, string> = {
   white: '',
 };
 
+/** The café's building and paint as the server sends them, or null when it sends none. */
+export function parseCafeLook(json: unknown): CafeLook | null {
+  if (!json || typeof json !== 'object') return null;
+  const { building, paint } = json as { building?: unknown; paint?: unknown };
+  return (BUILDINGS as readonly unknown[]).includes(building) &&
+    (PAINTS as readonly unknown[]).includes(paint)
+    ? { building: building as CafeLook['building'], paint: paint as CafeLook['paint'] }
+    : null;
+}
+
 /**
- * A café's look. Every café has one from the day it is added (D65); until the server sends it
- * (M7), a café without one gets a fixed look from its id, so it never changes between visits.
+ * A café's look. Every café has one from the day it is added (D65), and the server's reads carry
+ * it. One without, as in the simulated world, gets a fixed look from its id, so it never changes
+ * between visits.
  */
 export function cafeLook(cafe: { id: string; look?: CafeLook | null }): CafeLook {
   if (cafe.look) return cafe.look;
