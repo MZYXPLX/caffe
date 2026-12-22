@@ -18,7 +18,7 @@ import {
   type People,
 } from '../rules/loyalty';
 import { MINUTE_MS, offsetForTimeOfDay, START_MINUTES } from '../time';
-import { base32Encode } from '../totp';
+import { base32Encode } from '../../../lib/totp';
 import type { AuthPart, CataloguePart, InboxPart, LoyaltyPart, Services, World } from '../types';
 import { seedOwner } from '../owner';
 import { seedReviews } from '../reviews';

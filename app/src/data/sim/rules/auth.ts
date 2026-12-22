@@ -2,7 +2,7 @@
 // and the waits and refusals follow the server's (supabase/config.toml: one code a minute per
 // number, codes good for 10 minutes). Signing in registers a phone with its check-in secret, as
 // register_device does; signing out revokes it, as revoke_device does. Pure, like the loyalty rules.
-import { base32Encode } from '../totp';
+import { base32Encode } from '../../../lib/totp';
 import type { AuthPart, SimAccount, SimDevice } from '../types';
 
 /** One code a minute per number (auth.sms.max_frequency). */
