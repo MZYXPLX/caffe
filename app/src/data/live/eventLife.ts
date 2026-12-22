@@ -1,7 +1,7 @@
 // The life of an event on the server (C6, 20261223100000_event_life.sql): where the person stands
 // with an event, the organiser's tools for their events, and the host café's requests. The rules
-// are the server's; this only calls it and puts its answers in the screens' types. Announcements
-// and invite links are not on the server: null. Nor can anyone but the café read an event's perk:
+// are the server's; this only calls it and puts its answers in the screens' types. Invite links are
+// not on the server: null. Nor can anyone but the café read an event's perk:
 // `none`; the owner sets it through ./owner.
 import type { CafeHours } from '../../lib/eventHours';
 import type { Database } from '../../lib/database.types';
@@ -142,6 +142,9 @@ type EventItem = {
   decline_reason: string | null;
   change: { cafe_id: string; starts_at: string; ends_at: string; answer_by: string } | null;
 };
+
+/** announcement_reach: who a post is for, and when the next one may go out if not now. */
+type ReachJson = { members: number; followers: number; next_at: string | null };
 
 /** A café that is no longer live, which the organiser cannot read. */
 const goneCafe = (id: string): Cafe => ({
@@ -325,10 +328,10 @@ export function liveEventLife({
       const me = await signedIn();
       if (!me || !UUID.test(communityId)) return null;
       const { db, userId } = me;
-      const [community, events, explore, role, place] = await Promise.all([
+      const [community, events, explore, role, news, place] = await Promise.all([
         db
           .from('communities')
-          .select('id, name, kind, area, often, about, whatsapp, photos, member_count')
+          .select('id, name, kind, area, often, about, whatsapp, photos')
           .eq('id', communityId)
           .maybeSingle(),
         db.rpc('organiser_events', { p_community_id: communityId }),
@@ -339,12 +342,14 @@ export function liveEventLife({
           .eq('community_id', communityId)
           .eq('user_id', userId)
           .maybeSingle(),
+        db.rpc('announcement_reach', { p_community_id: communityId }),
         position(),
       ]);
       const items = json<EventItem[]>(events);
+      const reach = json<ReachJson>(news);
       for (const read of [community, explore, role]) if (read.error) throw read.error;
       const c = community.data;
-      if (!c || !items) return null;
+      if (!c || !items || !reach) return null;
       const now = new Date();
       const cafes = ((explore.data ?? []) as ExploreRow[]).map((row) => ({
         ...mapCafeOf(row, place, now),
@@ -361,8 +366,8 @@ export function liveEventLife({
           photos: c.photos.length,
         },
         events: items.map((item) => organiserEventOf(item, mark, cafes, now)),
-        reach: { members: c.member_count ?? 0, followers: 0 },
-        nextAnnouncementAt: null,
+        reach: { members: reach.members, followers: reach.followers },
+        nextAnnouncementAt: reach.next_at,
         inviteCode: null,
         inviteLink: null,
         ...(role.data ? { you: role.data.display_name } : {}),

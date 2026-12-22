@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (C6: announcements, Edit page and the community board, in the app)
+
+- Done: on real data a community's page shows its announcements; an organiser posts one a day, deletes it, and edits what the community is, About and the WhatsApp link. The Leaderboard's Communities view reads the server's board. The calls are in `app/src/data/live/communityNews.ts`.
+- How: what real data cannot do stays hidden: the push promises, the door QR, and in Edit page the mark and the photos. "Announce it" on an event shows only once the café has accepted it. A community's page asks the server one more thing, beside its first reads, and so do the organiser's screens; Home and Explore ask nothing more.
+- Left: no board draws a way to a past month's community board, so it opens only from `/leaderboard?show=communities&season=2026-11`. The free message about a changed or cancelled event cannot be sent once the day's announcement is used, because the server does not say when one is due. The tap-through.
+- Stopped at: branch `c6-communities-rest-live`, stacked on pull requests 168 and 170; not merged. It needs migration `20261223140000` on the database it reads.
+
 ## 23 Dec 2026: what organisers write, and the community board (C6, server)
 
 - Done: migration `20261223140000_community_news_board.sql` and test 28. Organisers edit their page (what it is, About, WhatsApp link), post one announcement a day and delete it; everyone signed in reads them on the community's page. The community board by city and month is counted from `event_attendance` while a month runs and frozen when the season closes. Two sample functions, `private.sample_announcements` and `private.sample_community_board`, to call after a load.

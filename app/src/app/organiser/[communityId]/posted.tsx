@@ -17,6 +17,7 @@ export default function AnnouncementPostedScreen() {
       deleting={deleting}
       deleted={deleted}
       error={error}
+      pushes={communitiesData().whole}
       onClose={() => back('page')}
       onSeePage={() => back('page')}
       onDelete={async () => {

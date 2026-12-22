@@ -1,6 +1,7 @@
 // Write an announcement (13.3) and Announcement posted (13.4). Up to 300 characters, a link to one
 // event if wanted, and who it goes to. One a day; messages about a changed or cancelled event do
 // not count. It stays on the page; deleting takes it off, but a push already sent stays sent.
+// `pushes` is false on real data for now: nothing then says that one goes out.
 import { Bell, Link2, Megaphone, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -18,8 +19,9 @@ import { Field, Input, LeaveSheet, Notice, OrganiserScreen, Radio } from './part
 export const ANNOUNCEMENT_MAX = 300;
 
 /** "Goes to 86 members and 41 followers who have alerts on. It also stays on your page." */
-export function reachText(reach: OrganiserView['reach']): string {
+export function reachText(reach: OrganiserView['reach'], pushes = true): string {
   const members = `${reach.members} ${reach.members === 1 ? 'member' : 'members'}`;
+  if (!pushes) return `It stays on your page, where your ${members} can read it.`;
   const followers = `${reach.followers} ${reach.followers === 1 ? 'follower' : 'followers'}`;
   return `Goes to ${members} and ${followers} who have alerts on. It also stays on your page.`;
 }
@@ -43,6 +45,7 @@ export function WriteAnnouncementView({
   eventId,
   posting,
   error,
+  pushes = true,
   onClose,
   onPost,
 }: {
@@ -52,6 +55,7 @@ export function WriteAnnouncementView({
   eventId: string | null;
   posting: boolean;
   error: string | null;
+  pushes?: boolean;
   onClose: () => void;
   onPost: (text: string, eventId: string | null) => void;
 }) {
@@ -128,7 +132,7 @@ export function WriteAnnouncementView({
         />
       ) : null}
 
-      <Notice icon={Bell}>{reachText(view.reach)}</Notice>
+      <Notice icon={pushes ? Bell : Megaphone}>{reachText(view.reach, pushes)}</Notice>
       {blocked ? (
         <Text variant="small" color="textMuted" testID="announce-one-a-day">
           One announcement a day, and you posted today. Messages about a changed or cancelled event
@@ -183,6 +187,7 @@ export function AnnouncementPostedView({
   deleting,
   deleted,
   error,
+  pushes = true,
   onClose,
   onSeePage,
   onDelete,
@@ -190,6 +195,7 @@ export function AnnouncementPostedView({
   deleting: boolean;
   deleted: boolean;
   error: string | null;
+  pushes?: boolean;
   onClose: () => void;
   onSeePage: () => void;
   onDelete: () => void;
@@ -211,8 +217,12 @@ export function AnnouncementPostedView({
         </Heading>
         <Text color="textMuted" style={styles.centred}>
           {deleted
-            ? 'It is off your page. The push already went out and cannot be called back.'
-            : 'It is at the top of your page and on its way to your members and followers.'}
+            ? pushes
+              ? 'It is off your page. The push already went out and cannot be called back.'
+              : 'It is off your page.'
+            : pushes
+              ? 'It is at the top of your page and on its way to your members and followers.'
+              : 'It is on your page now.'}
         </Text>
       </View>
       <View style={[styles.actions, pad, { paddingBottom: insets.bottom + space[4] }]}>
@@ -238,7 +248,9 @@ export function AnnouncementPostedView({
         testID="delete-sheet"
       >
         <Text color="textMuted">
-          It comes off your page. The push already went out and cannot be called back.
+          {pushes
+            ? 'It comes off your page. The push already went out and cannot be called back.'
+            : 'It comes off your page. It still counts as your announcement for today.'}
         </Text>
         <Button
           label="Delete announcement"

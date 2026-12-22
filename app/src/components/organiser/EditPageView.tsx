@@ -23,6 +23,7 @@ export function EditPageView({
   organisers,
   saving,
   error,
+  uploads = true,
   onClose,
   onSave,
   pickImage,
@@ -31,6 +32,8 @@ export function EditPageView({
   organisers: { name: string; role: 'organiser' | 'cohost' }[];
   saving: boolean;
   error: string | null;
+  /** False leaves out the mark and the photos: real data has nowhere to keep them yet. */
+  uploads?: boolean;
   onClose: () => void;
   onSave: (input: PageInput) => void;
   /** Opens the phone's photo picker; the picked photo's address, or null. */
@@ -72,26 +75,30 @@ export function EditPageView({
 
   return (
     <OrganiserScreen testID="edit-page" top={{ onBack: close, close: true, title: 'Edit page' }}>
-      <View style={styles.markRow}>
-        <CommunityMark name={c.name} size="page" source={mark ? { uri: mark } : undefined} />
-        <View style={styles.flex}>
-          <Text weight="semibold">Your mark</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={mark ? 'Choose another mark' : 'Upload a mark'}
-            onPress={() => void pickMark()}
-            style={styles.link}
-            testID="edit-mark"
-          >
-            <Text variant="small" weight="semibold" style={styles.underline}>
-              {mark ? 'Choose another mark' : 'Upload a mark'}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-      <Text variant="label" color="textMuted" style={styles.tight}>
-        Square, at least 512 px, plain background. Until then people see your initials.
-      </Text>
+      {uploads ? (
+        <>
+          <View style={styles.markRow}>
+            <CommunityMark name={c.name} size="page" source={mark ? { uri: mark } : undefined} />
+            <View style={styles.flex}>
+              <Text weight="semibold">Your mark</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={mark ? 'Choose another mark' : 'Upload a mark'}
+                onPress={() => void pickMark()}
+                style={styles.link}
+                testID="edit-mark"
+              >
+                <Text variant="small" weight="semibold" style={styles.underline}>
+                  {mark ? 'Choose another mark' : 'Upload a mark'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+          <Text variant="label" color="textMuted" style={styles.tight}>
+            Square, at least 512 px, plain background. Until then people see your initials.
+          </Text>
+        </>
+      ) : null}
 
       <Field label="Name" help="To change the name, message the Commotion team.">
         <Input value={c.name} label="Name, fixed" editable={false} testID="edit-name" />
@@ -134,45 +141,47 @@ export function EditPageView({
         />
       </Field>
 
-      <Field
-        label="Photos"
-        right={`${photos.length} of ${PHOTOS_MAX}`}
-        help="Your own photos only. Ask people before you post their picture."
-      >
-        <View style={styles.photos}>
-          {photos.map((p, i) => (
-            <Pressable
-              key={p.key}
-              accessibilityRole="button"
-              accessibilityLabel={`Photo ${i + 1}. Remove`}
-              onPress={() => setRemoving(p.key)}
-              style={[styles.photo, tileSize]}
-              testID={`edit-photo-${i}`}
-            >
-              {p.uri ? (
-                <Image
-                  source={{ uri: p.uri }}
-                  style={styles.photoImage}
-                  accessibilityIgnoresInvertColors
-                />
-              ) : (
-                <Icon icon={ImageIcon} size="small" color="textMuted" />
-              )}
-            </Pressable>
-          ))}
-          {photos.length < PHOTOS_MAX ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add a photo"
-              onPress={() => void addPhoto()}
-              style={[styles.photo, tileSize, styles.add]}
-              testID="edit-photo-add"
-            >
-              <Icon icon={Plus} />
-            </Pressable>
-          ) : null}
-        </View>
-      </Field>
+      {uploads ? (
+        <Field
+          label="Photos"
+          right={`${photos.length} of ${PHOTOS_MAX}`}
+          help="Your own photos only. Ask people before you post their picture."
+        >
+          <View style={styles.photos}>
+            {photos.map((p, i) => (
+              <Pressable
+                key={p.key}
+                accessibilityRole="button"
+                accessibilityLabel={`Photo ${i + 1}. Remove`}
+                onPress={() => setRemoving(p.key)}
+                style={[styles.photo, tileSize]}
+                testID={`edit-photo-${i}`}
+              >
+                {p.uri ? (
+                  <Image
+                    source={{ uri: p.uri }}
+                    style={styles.photoImage}
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <Icon icon={ImageIcon} size="small" color="textMuted" />
+                )}
+              </Pressable>
+            ))}
+            {photos.length < PHOTOS_MAX ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add a photo"
+                onPress={() => void addPhoto()}
+                style={[styles.photo, tileSize, styles.add]}
+                testID="edit-photo-add"
+              >
+                <Icon icon={Plus} />
+              </Pressable>
+            ) : null}
+          </View>
+        </Field>
+      ) : null}
 
       <View style={styles.organisers}>
         <Heading level="section">Organisers</Heading>
@@ -204,7 +213,7 @@ export function EditPageView({
             kind: kind.trim(),
             about: about.trim(),
             whatsapp: whatsapp.trim() || null,
-            photos: photos.length,
+            ...(uploads ? { photos: photos.length } : {}),
           })
         }
         testID="edit-save"

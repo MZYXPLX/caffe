@@ -110,7 +110,7 @@ export function ManageEventView({
   now: number;
   inviteLink: string | null;
   community: string;
-  /** False leaves out perks, pushes, Announce and the door QR (not on the server yet). */
+  /** False leaves out perks, pushes and the door QR (not on the server yet). */
   whole?: boolean;
   showCancel: boolean;
   cancelling: boolean;
@@ -220,27 +220,27 @@ export function ManageEventView({
             testID="manage-requests"
           />
         ) : null}
-        {whole ? (
-          <>
-            <ToolRow
-              first={false}
-              icon={Megaphone}
-              title="Announce it"
-              line="A push to members and followers"
-              onPress={onAnnounce}
-              testID="manage-announce"
-            />
-            <ToolRow
-              first={false}
-              icon={QrIcon}
-              title="Door QR"
-              line="Opens your community page, ready to join"
-              onPress={() => setQr(true)}
-              testID="manage-qr"
-            />
-          </>
+        {/* On the server an event is not shown or announced until the café says yes. */}
+        {whole || accepted ? (
+          <ToolRow
+            first={false}
+            icon={Megaphone}
+            title="Announce it"
+            line={whole ? 'A push to members and followers' : 'An announcement on your page'}
+            onPress={onAnnounce}
+            testID="manage-announce"
+          />
         ) : null}
-        {/* On the server an event has no page until the café says yes. */}
+        {whole ? (
+          <ToolRow
+            first={false}
+            icon={QrIcon}
+            title="Door QR"
+            line="Opens your community page, ready to join"
+            onPress={() => setQr(true)}
+            testID="manage-qr"
+          />
+        ) : null}
         {whole || accepted ? (
           <ToolRow
             first={false}

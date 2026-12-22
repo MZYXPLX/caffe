@@ -39,6 +39,7 @@ export default function WriteAnnouncementScreen() {
       eventId={params.eventId ?? null}
       posting={posting}
       error={error}
+      pushes={communitiesData().whole}
       onClose={() => back('page')}
       onPost={async (text, eventId) => {
         setPosting(true);

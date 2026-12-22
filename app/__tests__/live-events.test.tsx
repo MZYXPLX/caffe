@@ -204,6 +204,7 @@ beforeEach(() => {
           events: [],
         },
       ]),
+    announcement_reach: () => ok({ members: 12, followers: 0, next_at: null }),
     event_join_requests: () => ok([{ user_id: OTHER, name: 'Sana Malik', came_to: 2 }]),
     rsvp_going: () => ok({ status: 'going', going: 2, places_left: 2 }),
     rsvp_cancel: () => ok({ status: 'cancelled' }),
@@ -331,11 +332,11 @@ describe('the organiser', () => {
     expect(await data().organiser(ROOM)).toBeNull();
   });
 
-  it('has the event tools on the community page, without what is not built', async () => {
+  it('has the organiser’s tools on the community page', async () => {
     await show(CommunityScreen, { id: ROOM });
-    expect(screen.getByRole('button', { name: 'Propose an event' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Announce' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Edit page' })).toBeNull();
+    for (const name of ['Propose an event', 'Edit page', 'Announce', 'Manage your events']) {
+      expect(screen.getByRole('button', { name })).toBeOnTheScreen();
+    }
   });
 
   it('sees why a café said no', async () => {
@@ -385,9 +386,7 @@ describe('the organiser', () => {
     expect(await data().change(EVENT, { startsAt: 1 })).toEqual({ ok: false, reason: 'locked' });
 
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT, cancel: '1' });
-    for (const gone of ['manage-announce', 'manage-qr']) {
-      expect(screen.queryByTestId(gone)).toBeNull();
-    }
+    expect(screen.queryByTestId('manage-qr')).toBeNull();
     expect(screen.queryByText(/push|event perk/)).toBeNull();
     await fireEvent.press(screen.getByText('All that are left'));
     await tap('cancel-confirm');
