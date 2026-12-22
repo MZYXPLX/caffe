@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (tap-through and a linked node_modules)
+
+- Found, with the bundler alone: a linked `app/node_modules` can make one checkout build another's screens. The link by itself was fine with an empty bundler cache (own screens). But two checkouts linked to the same folder, sharing the cache (`%TEMP%\metro-cache`): the second bundle held all 372 `app/src` modules of the first. With a real copy of `node_modules` the bundle held its own screens, also with the cache the linked build had used.
+- Done: `e2e/run.mjs` refuses a linked `node_modules`, stops if the bundle holds another checkout's `app/src`, prints the bundle's hash and module count, keys the kept APK also on the script and the installed packages, and takes `--fresh`.
+- Left: not run on the emulator (another helper had it). Not checked: whether preview updates published from a linked worktree were affected; they use the same bundler, so publish only from a real `node_modules`.
+- Stopped at: pull request open, not merged.
+
 ## 22 Dec 2026, helper (C2: Explore and the café page, server half)
 
 - Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
