@@ -18,6 +18,7 @@ function same(a: unknown, b: unknown): boolean {
 /**
  * Runs `load` and follows it. Pass a memoised function: a new one starts over. When something in
  * `topics` changes, `load` runs again and the last result stays on screen until the new one is in.
+ * With nothing on screen yet, the first read to answer shows, even when a newer one is running.
  */
 export function useData<T>(load: () => Promise<T>, topics: readonly Topic[] = []): Loaded<T> {
   const [state, setState] = useState<{ load: () => Promise<T>; result: Loaded<T> } | null>(null);
@@ -26,10 +27,16 @@ export function useData<T>(load: () => Promise<T>, topics: readonly Topic[] = []
   useEffect(() => {
     let active = true;
     let run = 0;
+    /** The run whose result is on screen; 0 while there is none. */
+    let shown = 0;
     const read = () => {
       const mine = ++run;
       const keep = (result: Loaded<T>) => {
-        if (!active || mine !== run) return;
+        // A newer read is still running: its result will replace this one. Until then this one
+        // shows only if nothing does yet, and a failure waits for the newer read's answer.
+        const early = mine !== run && shown === 0 && result.status === 'ready';
+        if (!active || (mine !== run && !early)) return;
+        shown = mine;
         setState((before) =>
           before?.load === load &&
           before.result.status === 'ready' &&

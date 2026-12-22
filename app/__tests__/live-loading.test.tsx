@@ -1,0 +1,218 @@
+// How often the app reads the server (the fix for slow loading on real data). The Supabase client
+// is the real one, with a stand-in for the network that counts; the phone behaves as Android does:
+// asking for location puts the app away and brings it back, even when location is allowed.
+import { act, render, screen } from '@testing-library/react-native';
+import * as Location from 'expo-location';
+import { AppState, Text, type AppStateStatus } from 'react-native';
+
+import { useExplore, useHome } from '../src/data';
+import {
+  AWAY_MS,
+  forgetPositionForTests,
+  liveSource,
+  POSITION_KEPT_MS,
+} from '../src/data/live/source';
+import { secureSessionStorage } from '../src/lib/secureStorage';
+import { getSupabase } from '../src/lib/supabase';
+
+jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'prod' }));
+
+const USER = '11111111-1111-4111-8111-111111111111';
+const CAFE = '22222222-2222-4222-8222-222222222222';
+const BRAND = '33333333-3333-4333-8333-333333333333';
+const WHEN = '2026-12-01T09:00:00Z';
+const SERVER_MS = 110;
+/** A question the phone answers by itself, opened and closed. */
+const DIALOG_MS = 200;
+
+/** What one Home load asks the server, and one Explore load. */
+const HOME_LOAD = ['brands', 'cafes', 'cards', 'punch_ledger', 'rewards', 'users', 'visits'];
+const EXPLORE_LOAD = ['rpc/explore_cafes'];
+
+const session = () => ({
+  access_token: 'access',
+  refresh_token: 'refresh',
+  token_type: 'bearer',
+  expires_in: 864_000,
+  expires_at: Math.floor(Date.now() / 1000) + 864_000,
+  user: { id: USER, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: WHEN },
+});
+const answers = (): Record<string, unknown> => ({
+  users: [{ display_name: 'Ayesha' }],
+  cards: [{ brand_id: BRAND, punches: 1, created_at: WHEN }],
+  rewards: [],
+  brands: [{ id: BRAND, name: 'Grove Coffee', card_slots: 6, reward_text: '1 free drink' }],
+  cafes: [
+    {
+      id: CAFE,
+      name: 'Grove Coffee',
+      area: 'Gulberg III',
+      city: 'Lahore',
+      brand_id: BRAND,
+      status: 'live',
+      location: { type: 'Point', coordinates: [74.35, 31.51] },
+    },
+  ],
+  visits: [
+    { id: 'v-1', cafe_id: CAFE, created_at: WHEN, drinks: 1, method: 'phone', undone_at: null },
+  ],
+  punch_ledger: [{ visit_id: 'v-1', delta: 1, reason: 'visit' }],
+  'rpc/explore_cafes': [],
+  verify: session(),
+});
+
+/** Every request since the test began, by table or function. */
+let asked: string[];
+const realFetch = global.fetch;
+function mockNetwork() {
+  global.fetch = jest.fn(async (url: string) => {
+    const name = String(url).split('?')[0]!.split('/v1/')[1]!;
+    asked.push(name);
+    // A loop fails the test by its count; without this it would never end.
+    if (asked.length > 300) return new Promise(() => {});
+    await new Promise((resolve) => setTimeout(resolve, SERVER_MS));
+    const body = JSON.stringify(answers()[name] ?? {});
+    return {
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      headers: new Headers({ 'content-type': 'application/json' }),
+      text: async () => body,
+      json: async () => JSON.parse(body),
+    };
+  }) as never;
+}
+
+const appStates = new Set<(state: AppStateStatus) => void>();
+const appIs = (state: AppStateStatus) => [...appStates].forEach((listener) => listener(state));
+async function awayFor(ms: number) {
+  appIs('background');
+  await act(async () => jest.advanceTimersByTimeAsync(ms));
+  appIs('active');
+}
+
+const granted = { status: 'granted', granted: true, canAskAgain: true } as never;
+const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+/** The position takes this long; there is no last known one. */
+let positionMs: number;
+
+function Screens() {
+  const home = useHome();
+  const explore = useExplore();
+  const nearby = home.status === 'ready' ? (home.data?.nearby?.cafe.name ?? 'none') : home.status;
+  return (
+    <>
+      <Text testID="nearby">{nearby}</Text>
+      <Text>{explore.status}</Text>
+    </>
+  );
+}
+const nearby = () => screen.getByTestId('nearby').props.children;
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  jest.useFakeTimers();
+  process.env.EXPO_PUBLIC_SUPABASE_URL = 'http://localhost:54321';
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'anon';
+  asked = [];
+  positionMs = 5000;
+  mockNetwork();
+  forgetPositionForTests();
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    appStates.add(listener as never);
+    return { remove: () => appStates.delete(listener as never) } as never;
+  });
+  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(granted);
+  let dialogs: Promise<unknown> = Promise.resolve();
+  jest.mocked(Location.requestForegroundPermissionsAsync).mockImplementation(() => {
+    // Android shows one at a time and queues the rest.
+    const answer = dialogs.then(async () => {
+      appIs('background');
+      await new Promise((resolve) => setTimeout(resolve, DIALOG_MS));
+      return granted;
+    });
+    dialogs = answer.then(() => appIs('active'));
+    return answer;
+  });
+  jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue(null);
+  jest.mocked(Location.getCurrentPositionAsync).mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, positionMs));
+    return { coords: { latitude: 31.51, longitude: 74.35 } } as never;
+  });
+  await secureSessionStorage.setItem('sb-localhost-auth-token', JSON.stringify(session()));
+});
+afterEach(() => {
+  appStates.clear();
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+  global.fetch = realFetch;
+});
+
+// First in the file: the auth client starts here, and finds the session kept on the phone.
+it('starts with two loads: one at once, one when the slow position comes', async () => {
+  await render(<Screens />);
+  await wait(1000);
+  const early = nearby();
+  await wait(29_000);
+  expect(asked).toHaveLength(16);
+  const load = [...HOME_LOAD, ...EXPLORE_LOAD];
+  expect([...asked].sort()).toEqual([...load, ...load].sort());
+  expect([early, nearby()]).toEqual(['none', 'Grove Coffee']);
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  expect(Location.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
+});
+
+it('starts with one load when the position is quick', async () => {
+  positionMs = 300;
+  await render(<Screens />);
+  await wait(30_000);
+  expect(nearby()).toBe('Grove Coffee');
+  expect(asked).toHaveLength(8);
+});
+
+it('reads once for a real return, and not for a dialog or for returns close together', async () => {
+  const onChange = jest.fn();
+  const stop = liveSource.watch(['cards'], onChange);
+  await awayFor(AWAY_MS);
+  for (let i = 0; i < 9; i++) await awayFor(100);
+  expect(onChange).toHaveBeenCalledTimes(1);
+  await awayFor(60_000);
+  expect(onChange).toHaveBeenCalledTimes(2);
+  // iOS goes through inactive on the way out: away since the first of the two.
+  appIs('inactive');
+  await wait(AWAY_MS);
+  await awayFor(0);
+  expect(onChange).toHaveBeenCalledTimes(3);
+  stop();
+  await awayFor(60_000);
+  expect(onChange).toHaveBeenCalledTimes(3);
+});
+
+it('uses the position again for a minute, for Home and Explore', async () => {
+  positionMs = 10;
+  const both = async () => {
+    const read = Promise.all([liveSource.home(), liveSource.explore()]);
+    await wait(1000);
+    return read;
+  };
+  await both();
+  await both();
+  expect(Location.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
+  await wait(POSITION_KEPT_MS);
+  await both();
+  expect(Location.getCurrentPositionAsync).toHaveBeenCalledTimes(2);
+});
+
+it('reads at once after signing out and after signing in', async () => {
+  const onChange = jest.fn();
+  const stop = liveSource.watch(['account'], onChange);
+  await wait(1000);
+  expect(onChange).not.toHaveBeenCalled();
+  void getSupabase().auth.signOut({ scope: 'local' });
+  await wait(1000);
+  expect(onChange).toHaveBeenCalledTimes(1);
+  void getSupabase().auth.verifyOtp({ phone: '+923001234567', token: '123456', type: 'sms' });
+  await wait(1000);
+  expect(onChange).toHaveBeenCalledTimes(2);
+  stop();
+});
