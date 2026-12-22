@@ -20,6 +20,9 @@ appId: com.caffeapp.staging
     visible: {id: redeem-card}
     timeout: 15000
 - assertVisible: {id: redeem-countdown}
+# Scanning is the only way (D101): no digits to read out. They sat on the countdown's row.
+- assertNotVisible: '.*[Rr]ead out.*'
+- assertNotVisible: {id: redeem-read-out}
 - scrollUntilVisible:
     element: {id: keep-reward}
 - tapOn: {id: keep-reward}

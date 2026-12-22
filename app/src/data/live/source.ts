@@ -1,7 +1,7 @@
-// The app's first real data source (A1): the customer's check-in code, wallet and card, read from
-// the server under the row rules already in place ("read own" on cards, rewards, visits,
+// The app's first real data source (A1, A2): the customer's check-in code, wallet, card and reward
+// code, read from the server under the row rules already in place ("read own" on cards, rewards, visits,
 // punch_ledger, xp_ledger and season_totals; anyone reads live cafés and their brands). Everything
-// else stays as emptySource until its own job: redeem is A2, Home and the tabs A3.
+// else stays as emptySource until its own job: Home and the tabs are A3.
 import { AppState } from 'react-native';
 
 import { ensureDeviceRegistered, getDeviceSecret, getStoredDevice } from '../../lib/device';
@@ -22,7 +22,7 @@ import {
   type WalletRows,
 } from './map';
 
-/** How often the code screen asks the server for a new visit. */
+/** How often a code screen asks the server whether the barista has scanned. */
 export const SCAN_POLL_MS = 2000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -192,6 +192,29 @@ async function checkInVisit(
   });
 }
 
+/** Runs `poll` now and then every SCAN_POLL_MS, until the returned function is called. */
+function every(poll: (stopped: () => boolean) => Promise<void>): () => void {
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const loop = () => {
+    if (stopped) return;
+    poll(() => stopped)
+      .catch(() => {
+        // Offline or a failed read: ask again on the next tick.
+      })
+      .finally(() => {
+        if (!stopped) timer = setTimeout(loop, SCAN_POLL_MS);
+      });
+  };
+  loop();
+
+  return () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+  };
+}
+
 /** Live cafés on the server, for the preview page's way to a real check-in code. */
 export async function liveCafes(): Promise<{ id: string; name: string }[]> {
   const db = client();
@@ -223,11 +246,9 @@ export const liveSource: DataSource = {
   },
 
   watchCheckIns(cafeId, onScan) {
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
     let seen: Set<string> | null = null;
 
-    const poll = async () => {
+    return every(async (stopped) => {
       const db = client();
       const userId = db && (await signedInUser(db));
       if (!db || !userId || !UUID.test(cafeId)) return;
@@ -253,28 +274,47 @@ export const liveSource: DataSource = {
       if (!place) return;
       for (const v of fresh) {
         const visit = await checkInVisit(db, userId, v, place);
-        if (stopped) return;
+        if (stopped()) return;
         onScan(visit);
       }
       changed();
-    };
+    });
+  },
 
-    const loop = () => {
-      if (stopped) return;
-      poll()
-        .catch(() => {
-          // Offline or a failed read: ask again on the next tick.
-        })
-        .finally(() => {
-          if (!stopped) timer = setTimeout(loop, SCAN_POLL_MS);
-        });
-    };
-    loop();
+  async redeemPass(cafeId, rewardId) {
+    const db = client();
+    const userId = db && (await signedInUser(db));
+    if (!db || !userId) return null;
+    const place = await cafeAndBrand(db, cafeId);
+    if (!place) return null;
+    // The wallet's own reads: only a ready reward of this person at this brand is on the card.
+    const card = walletCardOf(place.brand.id, await walletRows(db, userId), new Date());
+    const reward = card?.rewards.find((r) => r.id === rewardId);
+    if (!card || !reward) return null;
+    const device = await thisDevice(db, userId);
+    if (!device) return null;
+    // The check-in pass's text: staff_redeem_reward verifies it the same way.
+    return { card, reward, codeFor: (window) => passPayload(device.id, device.secret, window) };
+  },
 
-    return () => {
-      stopped = true;
-      if (timer) clearTimeout(timer);
-    };
+  watchRedeem(_cafeId, rewardId) {
+    let done = false;
+    return every(async (stopped) => {
+      const db = client();
+      const userId = db && (await signedInUser(db));
+      if (done || !db || !userId || !UUID.test(rewardId)) return;
+      const reward = await db
+        .from('rewards')
+        .select('redeemed_at')
+        .eq('id', rewardId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (reward.error) throw reward.error;
+      if (!reward.data?.redeemed_at || stopped()) return;
+      done = true;
+      // The card reads again without it, and the screen goes back.
+      changed();
+    });
   },
 
   async wallet() {

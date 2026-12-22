@@ -7,6 +7,18 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: migration `20261222210000_reviews_ranking.sql` (`reviews`, `review_replies`, `review_reports`, `hidden_people`, `cafe_scores` and their functions), pgTAP tests 15 and 16, eight invented reviews in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
 - Left: the migration is not on caffe-dev, the daily recompute is not scheduled, C2's functions do not read the scores yet and no screen is connected. The choices for the PM are in the pull request.
 - Stopped at: branch `c3-reviews-server`, pull request open.
+## 22 Dec 2026, helper (A2 part two: redeem tap-through)
+
+- Done: `main` merged in; `05-redeem` now also checks that no read-out digits show (D101). Full run 6 of 6 (672 s).
+- Seen: the run before was 5 of 6: `01-sign-in` hit its 20 s scroll limit on the Preview page. It passed alone and in the next full run; the flow is unchanged.
+- Found: with `app/node_modules` as a junction the tap-through showed screens from outside this branch. A real copy of `node_modules` and a reinstall of the app fixed it.
+- Stopped at: pull request open, not merged.
+
+## 22 Dec 2026: A2 part one, redeem by scanning on real data (branch `a2-redeem-scan`, on top of A1)
+
+- The live source now answers `redeemPass` (the check-in pass's payload, for a ready reward of your own) and `watchRedeem` (asks every 2 seconds whether it is redeemed). No server change.
+- D101: the four read-out digits are gone from the redeem screen and the simulated world. The counter side had no way to type them.
+- Left (part two): merge `main` once A1 is in, check `e2e/flows/05-redeem.yaml`, run the tap-through, open the pull request.
 
 ## 22 Dec 2026, helper (A1 tap-through, pull request 93)
 
