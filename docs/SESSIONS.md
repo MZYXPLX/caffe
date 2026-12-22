@@ -10,6 +10,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Tap-through: flow 10 is new (a first review, the terms step, Not now, Accept and post, an edit). Flow 09 expected two tabs in the first version and now expects four. Flow 08 also checks Profile and the closed links.
 - Left: put the migrations `20261223140000`, `150000`, `160000`, `170000` and `180000` on the test database in that order, together with the preview update.
 - Stopped at: pull request open from this branch, not merged.
+## 23 Dec 2026: pull request 174 through the tap-through
+
+- Merged pull request 172 and `main` into `c8-profile-screens`. Flow 09 now answers 18.3 at the second Going.
+- All nine flows pass: 01 to 08 on b717d65, 09 on 13a46ef (only the 09 flow file differs).
+- Noted: on the 360x640 emulator, Not now on 18.3 is below the fold, so the page has to be scrolled.
+- Left: the owner judges the screens on the phone.
 
 ## 23 Dec 2026, helper (C8: profile, account and notifications, app half)
 
