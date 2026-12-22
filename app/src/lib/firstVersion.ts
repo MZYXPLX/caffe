@@ -1,0 +1,98 @@
+// The first version real cafés use (D100, D101): Home and Communities, the wallet as the ticket in its top
+// bar, and nothing unfinished within reach. This file is the one switch and its settings. It is
+// always on in a production build; dev and staging builds turn it on from the preview page, and it
+// is remembered across restarts.
+import * as SecureStore from 'expo-secure-store';
+import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
+
+import { getAppEnv } from './appEnv';
+
+/** Communities is the second tab, with a community, its settings and an event. */
+export const COMMUNITIES_TAB = true;
+
+/** With Home as the only tab: false hides the tab bar, true shows it with Home alone. */
+export const TAB_BAR_WITH_ONE_TAB = false;
+
+/** Home asks the phone for location once a launch. False: it is used only where already allowed. */
+export const ASK_LOCATION_ON_HOME = true;
+
+/** The root screens the first version opens. Any other route goes to Home instead. */
+const ROOT_SCREENS = [
+  '(tabs)',
+  'check-in',
+  'redeem',
+  'profile',
+  'counter',
+  'counter-setup',
+  'sign-in/index',
+  'sign-in/code',
+  'sign-in/name',
+  'sign-in/landing',
+  'sign-in/welcome',
+  ...(COMMUNITIES_TAB ? ['communities/event/[id]', 'communities/[id]/settings'] : []),
+];
+/** Dev and staging: the way to switch it off again. */
+const PREVIEW_SCREENS = ['preview', 'gallery'];
+/** The wallet is not a tab, but its pages live in the tab group. */
+const TAB_GROUP_SCREENS = ['index', 'wallet', ...(COMMUNITIES_TAB ? ['communities'] : [])];
+
+/** Whether the first version opens this screen of the root stack or the tab group. */
+export function inFirstVersion(group: 'root' | 'tabs', route: string): boolean {
+  if (group === 'tabs') return TAB_GROUP_SCREENS.includes(route);
+  return (
+    ROOT_SCREENS.includes(route) || (getAppEnv() !== 'prod' && PREVIEW_SCREENS.includes(route))
+  );
+}
+
+const KEY = 'caffe.preview.firstVersion';
+
+let cached: boolean | null = null;
+const listeners = new Set<() => void>();
+
+function readStored(): string | null {
+  try {
+    if (Platform.OS === 'web') {
+      return typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY);
+    }
+    return SecureStore.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function firstVersionOn(): boolean {
+  if (getAppEnv() === 'prod') return true;
+  if (cached === null) cached = readStored() === 'on';
+  return cached;
+}
+
+/** The preview page's choice. Every screen follows at once. */
+export function setFirstVersion(on: boolean): void {
+  const value = on ? 'on' : 'off';
+  try {
+    if (Platform.OS === 'web') {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, value);
+    } else {
+      SecureStore.setItem(KEY, value);
+    }
+  } finally {
+    cached = on;
+    listeners.forEach((listener) => listener());
+  }
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export const useFirstVersion = (): boolean =>
+  useSyncExternalStore(subscribe, firstVersionOn, firstVersionOn);
+
+/** Tests: forget the kept answer, so the next read asks the store again. */
+export function forgetFirstVersionForTests(): void {
+  cached = null;
+}

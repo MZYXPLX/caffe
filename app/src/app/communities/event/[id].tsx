@@ -8,7 +8,9 @@ import { EventPageView } from '../../../components/communities/EventPageView';
 import { AskSheet, PageMessage } from '../../../components/communities/parts';
 import { signInHref } from '../../../components/SignInGate';
 import { Body, Button, Text } from '../../../components/ui';
-import { communitiesData, useEventPage } from '../../../data';
+import { refusedText } from '../../../components/communities/format';
+import { communitiesData, useEventPage, useWholeCommunities } from '../../../data';
+import { useAuthIfAny } from '../../../lib/auth';
 import { openWalkingDirections } from '../../../lib/directions';
 import { space } from '../../../theme';
 
@@ -18,6 +20,9 @@ export default function EventScreen() {
   const { id, ask: asked } = useLocalSearchParams<{ id: string; ask?: 'going' | 'request' }>();
   const loaded = useEventPage(id);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const whole = useWholeCommunities();
+  const signedOut = useAuthIfAny()?.status === 'signedOut';
   const [ask, setAsk] = useState<'going' | 'request' | null>(asked ?? null);
   const page = loaded.status === 'ready' ? loaded.data : null;
 
@@ -34,9 +39,18 @@ export default function EventScreen() {
         missing="This event is not on Commotion."
         failed="Could not load this event. Check your connection and try again."
         onBack={close}
+        onSignIn={
+          !whole && signedOut && id
+            ? () => router.push(signInHref(`/communities/event/${id}`))
+            : undefined
+        }
       />
     );
   }
+
+  const refused = (reason: string) => {
+    if (!whole) setError(refusedText(reason));
+  };
 
   async function press() {
     if (!page || !id) return;
@@ -45,12 +59,15 @@ export default function EventScreen() {
     const kind = page.button?.kind;
     const data = communitiesData();
     setBusy(true);
+    setError(null);
     try {
       if (kind === 'youAreGoing' || kind === 'onWaitlist') {
-        await data.cancelRsvp(id);
+        const done = await data.cancelRsvp(id);
+        if (!done.ok) refused(done.reason);
       } else if (kind === 'going' || kind === 'joinWaitlist' || kind === 'request') {
         const done = await data.rsvp(id);
-        if (done.ok && page.askName) setAsk(kind === 'request' ? 'request' : 'going');
+        if (!done.ok) refused(done.reason);
+        else if (page.askName) setAsk(kind === 'request' ? 'request' : 'going');
       }
     } finally {
       setBusy(false);
@@ -59,7 +76,11 @@ export default function EventScreen() {
 
   const answer = (show: boolean) => {
     setAsk(null);
-    void communitiesData().answerNameAsk(show);
+    void communitiesData()
+      .answerNameAsk(show)
+      .then((done) => {
+        if (!done.ok) refused(done.reason);
+      });
   };
 
   return (
@@ -67,6 +88,8 @@ export default function EventScreen() {
       <EventPageView
         page={page}
         busy={busy}
+        whole={whole}
+        error={error}
         onClose={close}
         onShare={() =>
           void Share.share({
@@ -118,7 +141,9 @@ export default function EventScreen() {
           />
         </View>
         <Text variant="small" color="textMuted">
-          You can change this for each community in its settings.
+          {whole
+            ? 'You can change this for each community in its settings.'
+            : 'You can change this in the settings of any community.'}
         </Text>
       </AskSheet>
     </>

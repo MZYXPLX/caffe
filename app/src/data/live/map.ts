@@ -1,13 +1,16 @@
 // The server's rows as the screens' types (A1). Pure, so the mapping is tested without a server.
 // Punches and XP stay apart: punches come from punch_ledger and cards, XP from xp_ledger.
+import { cardCheckInAt, distanceMetres, isHere } from '../../lib/cafe';
 import type { Database } from '../../lib/database.types';
-import { readyRewards } from '../../lib/wallet';
+import { cardFace, readyRewards } from '../../lib/wallet';
 import type {
   Brand,
   Cafe,
   CardVisit,
   CheckInPass,
   CheckInVisit,
+  Home,
+  Place,
   PunchCard,
   Wallet,
   WalletCard,
@@ -245,4 +248,136 @@ export function checkInVisitOf(input: {
       ahead: null,
     },
   };
+}
+
+/**
+ * A PostGIS point as PostgREST sends it: the hex of its bytes (EWKB) for a geography column, or
+ * GeoJSON. Longitude comes first in both. Null for anything else.
+ */
+export function placeOf(value: unknown): Place | null {
+  let lon: unknown;
+  let lat: unknown;
+  if (typeof value === 'string' && /^([0-9a-f]{2}){21,}$/i.test(value)) {
+    const bytes = Uint8Array.from(value.match(/../g)!, (pair) => parseInt(pair, 16));
+    const view = new DataView(bytes.buffer);
+    const little = bytes[0] === 1;
+    const type = view.getUint32(1, little);
+    // Bit 0x20000000: the four bytes of the SRID come before the numbers.
+    const start = type & 0x20000000 ? 9 : 5;
+    if ((type & 0xff) !== 1 || bytes.length < start + 16) return null;
+    lon = view.getFloat64(start, little);
+    lat = view.getFloat64(start + 8, little);
+  } else if (value && typeof value === 'object' && 'coordinates' in value) {
+    const { coordinates } = value;
+    if (Array.isArray(coordinates)) [lon, lat] = coordinates as unknown[];
+  }
+  return Number.isFinite(lon) && Number.isFinite(lat)
+    ? { lat: lat as number, lon: lon as number }
+    : null;
+}
+
+/** A live café with where it stands. */
+export type PlacedCafeRow = CafeRow & { location: unknown };
+
+/** First name and initials; both empty until the person has given a name. */
+function nameParts(name: string | null): { firstName: string; initials: string } {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  return {
+    firstName: words[0] ?? '',
+    initials: words
+      .slice(0, 2)
+      .map((word) => word[0]!.toUpperCase())
+      .join(''),
+  };
+}
+
+/**
+ * Home from the person's own rows (7.1, 7.2). The server has no next event, challenge or
+ * leaderboard place for the app yet, no home neighbourhood and no walking times: those stay empty,
+ * and Home leaves them out.
+ */
+export function homeOf(input: {
+  displayName: string | null;
+  rows: WalletRows;
+  /** Every live café. */
+  cafes: readonly PlacedCafeRow[];
+  /** Whether the person ever earned a reward, used or not. */
+  everRewarded: boolean;
+  position: Place | null;
+  now: Date;
+}): Home {
+  const { rows, position } = input;
+  const placed = input.cafes.flatMap((row) => {
+    const place = placeOf(row.location);
+    if (!place) return [];
+    return [{ row, place, metres: position ? distanceMetres(position, place) : 0 }];
+  });
+  if (position) placed.sort((a, b) => a.metres - b.metres);
+
+  const held = walletOf(rows, input.now).cards.map((card) => {
+    // The brand's nearest café; the first of them with location off.
+    const nearest = position ? placed.find((p) => p.row.brand_id === card.brand.id) : undefined;
+    const cafe = nearest ? cafeOf(nearest.row) : card.brand.cafes[0]!;
+    const face: PunchCard = {
+      cafe,
+      slots: card.slots,
+      punches: cardFace(card).punches,
+      rewardText: card.rewardText,
+      joinedAt: card.joinedAt,
+    };
+    const last = Date.parse(card.history.find((v) => !v.undone)?.at ?? card.joinedAt);
+    return { card, cafe, face, last, metres: nearest?.metres ?? Infinity };
+  });
+  // Nearest first where the person is known; otherwise the card punched last first.
+  held.sort((a, b) => (position && a.metres !== b.metres ? a.metres - b.metres : b.last - a.last));
+
+  // Two cafés within 150 m: the one where the person holds a card, then the nearest.
+  const cardAt = (brandId: string) => held.find((h) => h.card.brand.id === brandId);
+  const here = placed.filter((p) => isHere(position, p.place));
+  const closest = position
+    ? (here.find((p) => cardAt(p.row.brand_id)) ?? here[0] ?? placed[0])
+    : undefined;
+  const there = closest && cardAt(closest.row.brand_id);
+
+  const nextReward = [...held].sort(
+    (a, b) => a.card.slots - a.card.punches - (b.card.slots - b.card.punches),
+  )[0];
+
+  return {
+    customer: { ...nameParts(input.displayName), area: '', newNotifications: 0 },
+    nearby: closest
+      ? {
+          cafe: cafeOf(closest.row),
+          distanceMetres: Math.round(closest.metres),
+          card: there ? { ...there.face, cafe: cafeOf(closest.row) } : null,
+          place: closest.place,
+          walkMinutes: null,
+        }
+      : null,
+    rewards: held.flatMap(({ card, cafe }) =>
+      card.rewards.map((reward) => ({ id: reward.id, cafe, item: reward.item, walkMinutes: null })),
+    ),
+    nextEvent: null,
+    cards: held.map((h) => h.face),
+    firstReward:
+      !input.everRewarded && nextReward
+        ? {
+            cafeName: nextReward.cafe.name,
+            punchesAway: nextReward.card.slots - nextReward.card.punches,
+          }
+        : null,
+    challenge: null,
+    challengeCount: 0,
+    suggestion: null,
+    season: null,
+  };
+}
+
+/** The café a card's Check in is for, from the brand's live cafés. */
+export function cardCheckInOf(cafes: readonly PlacedCafeRow[], position: Place | null) {
+  const at = cardCheckInAt(
+    cafes.map((row) => ({ row, place: placeOf(row.location) })),
+    position,
+  );
+  return at ? cafeOf(at.row) : null;
 }

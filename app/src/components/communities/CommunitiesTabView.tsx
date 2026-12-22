@@ -17,7 +17,16 @@ import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../.
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
 import { useLargeText } from '../ui/textScale';
-import { Body, CommunityMark, FilterChip, Heading, Icon, PressableScale, Text } from '../ui';
+import {
+  Body,
+  Button,
+  CommunityMark,
+  FilterChip,
+  Heading,
+  Icon,
+  PressableScale,
+  Text,
+} from '../ui';
 import { nextLine, shortWhen, weekStatus } from './format';
 import { SectionTitle } from './parts';
 
@@ -29,7 +38,12 @@ export type CommunitiesTabViewProps = {
   now: Date;
   onEvent: (id: string) => void;
   onCommunity: (id: string) => void;
-  onNotifications: () => void;
+  /** Left out in the first version, which has no notifications. */
+  onNotifications?: () => void;
+  /** Nobody is signed in and the communities need it: the way to sign in. */
+  onSignIn?: () => void;
+  /** False says nothing of the map, which does not show them yet. */
+  whole?: boolean;
 };
 
 export function CommunitiesTabView({
@@ -38,6 +52,8 @@ export function CommunitiesTabView({
   onEvent,
   onCommunity,
   onNotifications,
+  onSignIn,
+  whole = true,
 }: CommunitiesTabViewProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -59,14 +75,16 @@ export function CommunitiesTabView({
         <Text variant="topBar" weight="semibold" style={styles.flex}>
           Communities
         </Text>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Notifications"
-          onPress={onNotifications}
-          style={styles.bell}
-        >
-          <Icon icon={Bell} />
-        </PressableScale>
+        {onNotifications ? (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Notifications"
+            onPress={onNotifications}
+            style={styles.bell}
+          >
+            <Icon icon={Bell} />
+          </PressableScale>
+        ) : null}
       </View>
 
       <View style={[styles.intro, { paddingHorizontal: gutter }]}>
@@ -101,11 +119,17 @@ export function CommunitiesTabView({
           <ErrorLine text="Could not load communities. Check your connection and try again." />
         ) : null}
 
+        {loaded.status === 'ready' && !tab && onSignIn ? (
+          <View style={styles.note} testID="communities-sign-in">
+            <Body>Sign in to see the communities and join one.</Body>
+            <Button label="Sign in" onPress={onSignIn} />
+          </View>
+        ) : null}
+
         {joinedNone ? (
           <View style={styles.note} testID="communities-none">
             <Body>
-              You have not joined a community yet. Join one below and its events will show here and
-              on the map.
+              {`You have not joined a community yet. Join one below and its events will show here${whole ? ' and on the map' : ''}.`}
             </Body>
           </View>
         ) : null}
@@ -294,6 +318,7 @@ const styles = StyleSheet.create({
     gap: space[6],
   },
   note: {
+    gap: space[4],
     padding: space[4],
     borderRadius: radii.card,
     backgroundColor: colors.surface,

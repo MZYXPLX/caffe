@@ -1,7 +1,7 @@
 // A punch card (canvas 8b): the cups and how close the reward is, the café's rule and where its
 // reward is used (D48), the rewards ready, every visit that punched it, and Route, which opens
 // Google Maps with the walk to the nearest of its cafés (CLAUDE.md, Check-in).
-import { Navigation } from 'lucide-react-native';
+import { Navigation, ScanLine } from 'lucide-react-native';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -37,12 +37,15 @@ export function CardDetail({
   now,
   onBack,
   onReward,
+  checkIn,
 }: {
   /** The card with only its ready rewards. */
   card: WalletCard;
   now: Date;
   onBack: () => void;
   onReward: (reward: WalletReward) => void;
+  /** The way to the check-in code (8.5, odd cases). It takes Route's place: one main button. */
+  checkIn?: { cafeName: string; onPress: () => void };
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -153,7 +156,16 @@ export function CardDetail({
         </View>
       </ScrollView>
 
-      {place ? (
+      {checkIn ? (
+        <ActionBar gutter={gutter}>
+          <Button
+            label={`Check in at ${checkIn.cafeName}`}
+            icon={ScanLine}
+            onPress={checkIn.onPress}
+            testID="card-check-in"
+          />
+        </ActionBar>
+      ) : place ? (
         <ActionBar gutter={gutter}>
           {directions.failed ? <ErrorLine text={DIRECTIONS_ERROR} testID="route-error" /> : null}
           <Button

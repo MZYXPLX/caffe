@@ -1,6 +1,8 @@
 // Home (7.1), and 7.2 on the first day: what matters today. A section with nothing in it is left
 // out, not shown empty. Nobody signed in: the way in (6.9). Opened on its own with nobody signed
 // in, the app starts on the map (6.1, odd cases; StartOnMap); Home is still a tab away.
+// In the first version only what it has shows: the café, rewards and cards, with the wallet as the
+// ticket in the top bar.
 import { useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,15 +15,17 @@ import { ChallengeSection, SuggestionSection } from '../../components/home/Chall
 import { CheckInSection } from '../../components/home/CheckInSection';
 import { EventSection } from '../../components/home/EventSection';
 import { HomeHeader } from '../../components/home/HomeHeader';
-import { homeLinks, type HomeLinks } from '../../components/home/links';
+import { HOME_PATHS, homeLinks, type HomeLinks } from '../../components/home/links';
 import { FirstReward, RewardsSection } from '../../components/home/RewardsSection';
 import { SeasonSection } from '../../components/home/SeasonSection';
 import { SignedOutSection } from '../../components/home/SignedOutSection';
 import { BlockTop } from '../../components/map/BlockTop';
+import { WalletEmpty } from '../../components/wallet/WalletEmpty';
 import { signInHref } from '../../components/SignInGate';
 import { dataNow, useHome, type Home } from '../../data';
 import { getAppEnv } from '../../lib/appEnv';
 import { useAuthIfAny } from '../../lib/auth';
+import { useFirstVersion } from '../../lib/firstVersion';
 import { colors, screenGutter, space } from '../../theme';
 
 export default function HomeScreen() {
@@ -30,6 +34,7 @@ export default function HomeScreen() {
   // Unknown outside the provider (tests of Home alone): treated as signed in.
   const status = useAuthIfAny()?.status ?? 'signedIn';
   const loaded = useHome();
+  const firstVersion = useFirstVersion();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const now = dataNow();
@@ -58,17 +63,24 @@ export default function HomeScreen() {
             customer={data?.customer ?? null}
             now={now}
             onProfile={open('/profile')}
-            onNotifications={open('/notifications')}
+            onNotifications={firstVersion ? undefined : open('/notifications')}
+            onWallet={firstVersion ? open(HOME_PATHS.wallet) : undefined}
+            rewardReady={Boolean(data?.rewards.length)}
           />
           {signedOut ? (
             <SignedOutSection
               onSignIn={() => router.push(signInHref())}
-              onExplore={open('/explore')}
+              onExplore={firstVersion ? undefined : open('/explore')}
             />
           ) : loaded.status === 'error' ? (
             <ErrorLine text="Could not load Home. Check your connection and try again." />
           ) : data ? (
-            <Sections data={data} now={now} links={homeLinks(router)} />
+            <Sections
+              data={firstVersion ? firstVersionHome(data) : data}
+              now={now}
+              links={homeLinks(router)}
+              firstVersion={firstVersion}
+            />
           ) : null}
         </>
       )}
@@ -78,10 +90,33 @@ export default function HomeScreen() {
   );
 }
 
-function Sections({ data, now, links }: { data: Home; now: Date; links: HomeLinks }) {
+/** Home without the parts whose screens the first version leaves out. */
+const firstVersionHome = (data: Home): Home => ({
+  ...data,
+  nextEvent: null,
+  challenge: null,
+  challengeCount: 0,
+  suggestion: null,
+  season: null,
+});
+
+function Sections({
+  data,
+  now,
+  links,
+  firstVersion,
+}: {
+  data: Home;
+  now: Date;
+  links: HomeLinks;
+  firstVersion: boolean;
+}) {
   const { nearby, rewards, nextEvent, cards, firstReward, challenge, suggestion, season } = data;
+  // Nothing yet and no café known nearby: what a card is (10.2), so Home is not blank.
+  const bare = firstVersion && !nearby && !rewards.length && !cards.length;
   return (
     <>
+      {bare ? <WalletEmpty /> : null}
       {nearby ? (
         <CheckInSection nearby={nearby} now={now} onCheckIn={() => links.checkIn(nearby.cafe.id)} />
       ) : null}

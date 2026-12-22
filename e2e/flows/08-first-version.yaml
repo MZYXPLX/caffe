@@ -1,0 +1,100 @@
+# The first version (D100, D101): Home and Communities, the wallet as the ticket in Home's top bar,
+# and nothing unfinished within reach. Then the switch goes off and the five tabs are back.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- assertVisible: {id: tab-bar}
+# Nobody scans, so the code stays up to be checked.
+- runFlow: common/preview-barista.yaml
+- tapOn: '0'
+- runFlow: common/preview.yaml
+- scrollUntilVisible:
+    element: 'First version'
+    centerElement: true
+- tapOn: 'First version'
+- back
+- extendedWaitUntil:
+    visible: {id: home-check-in}
+    timeout: 15000
+# Two tabs, Home and Communities, and no bell.
+- assertVisible: {id: home-ticket}
+- assertVisible: {id: tab-bar}
+- assertVisible: 'Home'
+- assertVisible: 'Communities'
+- assertNotVisible: 'Explore'
+- assertNotVisible: 'Wallet'
+- assertNotVisible: 'Leaderboard'
+- assertNotVisible: 'Notifications.*'
+# A link to a hidden screen lands on Home.
+- runFlow:
+    file: common/hidden-link.yaml
+    env: {LINK: caffe://explore}
+# Communities is not hidden: its link opens it.
+- openLink: caffe://communities
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000
+- assertVisible: {id: tab-bar}
+- assertNotVisible: {id: home-ticket}
+- runFlow:
+    file: common/hidden-link.yaml
+    env: {LINK: caffe://leaderboard}
+- runFlow:
+    file: common/hidden-link.yaml
+    env: {LINK: caffe://notifications}
+# The ticket, the card, its code.
+- tapOn: {id: home-ticket}
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- assertNotVisible: {id: tab-bar}
+- tapOn: '.*Grove Coffee.*'
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- assertVisible: 'Grove Coffee card'
+- assertVisible: 'Punch card, 4 of 6'
+- assertNotVisible: {id: tab-bar}
+- scrollUntilVisible:
+    element: {id: card-check-in}
+- tapOn: {id: card-check-in}
+- extendedWaitUntil:
+    visible: {id: check-in-pass}
+    timeout: 15000
+- assertVisible: {id: pass-qr}
+- assertVisible: 'Grove card 4 of 6'
+- assertVisible: {id: pass-timer}
+- tapOn: {id: pass-close}
+- extendedWaitUntil:
+    visible: {id: card-detail}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: {id: home-check-in}
+    timeout: 15000
+- assertVisible: {id: tab-bar}
+# Switched off, the whole app is back.
+- runFlow: common/preview.yaml
+- scrollUntilVisible:
+    element: 'Whole app'
+    centerElement: true
+- tapOn: 'Whole app'
+- back
+- extendedWaitUntil:
+    visible: 'Explore'
+    timeout: 15000
+- assertVisible: {id: tab-bar}
+- assertNotVisible: {id: home-ticket}
+- assertVisible: 'Home'
+- assertVisible: 'Explore'
+- assertVisible: 'Communities'
+- assertVisible: 'Wallet'
+- assertVisible: 'Leaderboard'
+- tapOn: 'Communities'
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000

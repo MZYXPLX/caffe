@@ -1433,6 +1433,7 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
+      is_test_database: { Args: never; Returns: boolean }
       member_count: {
         Args: { "": Database["public"]["Tables"]["communities"]["Row"] }
         Returns: {

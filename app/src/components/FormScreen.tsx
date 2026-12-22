@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, screenGutter, space, tapTarget } from '../theme';
 import { BlockTop } from './map/BlockTop';
+import { useSpaceAbove } from './SampleDataFrame';
 import { Icon, Text } from './ui';
 
 /** Room between the safe area's top and the screen's first line. */
@@ -46,6 +47,7 @@ export function FormScreen({
   testID,
 }: FormScreenProps) {
   const insets = useSafeAreaInsets();
+  const spaceAbove = useSpaceAbove();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
 
@@ -54,6 +56,7 @@ export function FormScreen({
       testID={testID}
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={spaceAbove}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"

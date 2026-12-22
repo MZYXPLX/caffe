@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CommunityPage, EventCard } from '../../data';
 import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
 import { CafeIcon } from '../ui/CafeIcon';
 import { useLargeText } from '../ui/textScale';
@@ -37,8 +38,17 @@ const andList = (names: string[]) =>
 export function CommunityPageView({
   page,
   busy = false,
+  whole = true,
+  error = null,
   ...act
-}: { page: CommunityPage; busy?: boolean } & CommunityPageActions) {
+}: {
+  page: CommunityPage;
+  busy?: boolean;
+  /** False leaves out Follow, alerts, Report, café pages and the organiser's tools (not built yet). */
+  whole?: boolean;
+  /** Why the last Join was refused. */
+  error?: string | null;
+} & CommunityPageActions) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
@@ -86,9 +96,10 @@ export function CommunityPageView({
 
         <Body>{community.about}</Body>
 
-        <Actions page={page} busy={busy} {...act} />
+        <Actions page={page} busy={busy} whole={whole} {...act} />
+        {error ? <ErrorLine text={error} testID="community-error" /> : null}
 
-        {me.organiser ? (
+        {whole && me.organiser ? (
           <View style={styles.tools} testID="organiser-tools">
             {/* Outlined with a plus (13.1): the page's one main button is Going on the next event. */}
             <Button
@@ -134,15 +145,17 @@ export function CommunityPageView({
           ) : (
             <View style={styles.card} testID="no-event">
               <Body small color="textMuted">
-                {me.kind === 'member'
-                  ? 'No event planned yet. You will hear first.'
-                  : 'No event planned yet. Join to hear first.'}
+                {!whole
+                  ? 'No event planned yet.'
+                  : me.kind === 'member'
+                    ? 'No event planned yet. You will hear first.'
+                    : 'No event planned yet. Join to hear first.'}
               </Body>
             </View>
           )}
         </View>
 
-        {page.meetsAt.length ? (
+        {whole && page.meetsAt.length ? (
           <View>
             <SectionTitle>Meets at</SectionTitle>
             <View style={styles.list}>
@@ -231,7 +244,13 @@ export function CommunityPageView({
             </View>
           </View>
         ) : null}
-        <LinkLine label="Report this community" onPress={act.onReport} testID="report-community" />
+        {whole ? (
+          <LinkLine
+            label="Report this community"
+            onPress={act.onReport}
+            testID="report-community"
+          />
+        ) : null}
       </View>
     </ScrollView>
   );
@@ -241,11 +260,12 @@ export function CommunityPageView({
 function Actions({
   page,
   busy,
+  whole,
   onJoin,
   onFollow,
   onSettings,
   onWhatsApp,
-}: { page: CommunityPage; busy: boolean } & CommunityPageActions) {
+}: { page: CommunityPage; busy: boolean; whole: boolean } & CommunityPageActions) {
   const { me, community } = page;
   const large = useLargeText();
   const pair = large ? styles.stack : styles.pair;
@@ -279,7 +299,7 @@ function Actions({
           />
           {whatsapp}
         </View>
-        <AlertsLine on={me.alerts.events} onChange={onSettings} />
+        {whole ? <AlertsLine on={me.alerts.events} onChange={onSettings} /> : null}
       </View>
     );
   }
@@ -295,7 +315,7 @@ function Actions({
           onPress={onJoin}
           testID="join"
         />
-        {me.kind === 'follower' ? (
+        {!whole ? null : me.kind === 'follower' ? (
           <Button
             variant="secondary"
             icon={Check}
@@ -320,9 +340,13 @@ function Actions({
       </View>
       {whatsapp}
       <Text variant="small" color="textMuted">
-        Join to count as a member. Follow to hear about events only.
+        {whole
+          ? 'Join to count as a member. Follow to hear about events only.'
+          : 'Join to count as a member.'}
       </Text>
-      {me.kind === 'follower' ? <AlertsLine on={me.alerts.events} onChange={onSettings} /> : null}
+      {whole && me.kind === 'follower' ? (
+        <AlertsLine on={me.alerts.events} onChange={onSettings} />
+      ) : null}
     </View>
   );
 }

@@ -1,0 +1,13 @@
+# Cancel on the event page: the place is free again and Going is back.
+appId: com.caffeapp.staging
+---
+- scrollUntilVisible:
+    element: 'Cancel'
+- tapOn: 'Cancel'
+- extendedWaitUntil:
+    visible: 'Going'
+    timeout: 15000
+- assertNotVisible: 'You are going'
+- scrollUntilVisible:
+    element: '5 of 12 going · open to all'
+    direction: UP

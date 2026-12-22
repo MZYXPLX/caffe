@@ -62,6 +62,12 @@ export type PageInput = {
 };
 
 export type CommunitiesSource = {
+  /**
+   * Whether the whole of pages 12, 13 and 17 answers. False on the server for now: following,
+   * alerts, waitlists, approval, reports, organiser tools and event check-in are not there, and the
+   * screens hide what leads to them.
+   */
+  whole: boolean;
   // Customers
   tab(): Promise<CommunitiesTab | null>;
   community(id: string): Promise<CommunityPage | null>;
@@ -81,7 +87,7 @@ export type CommunitiesSource = {
     communityId: string,
     alerts: { events?: boolean; announcements?: boolean },
   ): Promise<CommunityResult>;
-  /** Show my name for one community (12.9). */
+  /** Show my name (12.9): for one community, or on the server for every one. */
   setShowName(communityId: string, show: boolean): Promise<CommunityResult>;
   /** The answer to 12.14; closing it is false. */
   answerNameAsk(show: boolean): Promise<CommunityResult>;
@@ -136,6 +142,7 @@ const refused = async () => ({ ok: false as const, reason: 'no_data' });
 
 /** Knows nothing: what a production build reads until the server source exists. */
 export const emptyCommunities: CommunitiesSource = {
+  whole: false,
   tab: no,
   community: no,
   event: no,
