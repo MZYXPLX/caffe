@@ -1,0 +1,91 @@
+# Juniper's counter with Margin Notes on tonight (boards 17.2 to 17.4): check in with a drink, undo,
+# check in without a drink. The preview board opens Juniper's counter at 9.40 pm with its barista on
+# shift and Ayesha's code scanned: 9 of the 14 going are in, with 2 walk-ins.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- openLink: caffe://preview?board=17.2
+- extendedWaitUntil:
+    visible: {id: event-scan}
+    timeout: 30000
+# (a) Ayesha is going: the drink checks her in, and the event doubles the punch.
+- assertVisible: '.*9 of 14 going checked in · 2 walk-ins'
+- copyTextFrom: {id: event-customer-line}
+- evalScript: ${output.line = maestro.copiedText}
+- evalScript: ${output.card = output.line.match(/^Going · Juniper card ([0-9]+) of ([0-9]+)$/)}
+- evalScript: ${output.before = Number(output.card[1])}
+- evalScript: ${output.slots = output.card[2]}
+- evalScript: ${output.after = output.before + 2}
+- tapOn: {id: event-add, text: 'Check in, add 2 punches'}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '2 punches added for Ayesha Rana'
+- assertVisible: ${'Added.* 2 punches, card now ' + output.after + ' of ' + output.slots}
+- assertVisible: 'Event.* Checked in to Margin Notes, \+30 XP'
+# (b) Undo takes back the punches and the check-in.
+- tapOn: {id: added-undo}
+- extendedWaitUntil:
+    visible: {id: undo-confirm}
+    timeout: 15000
+- tapOn: {id: undo-yes}
+- extendedWaitUntil:
+    visible: {id: scanner-notice}
+    timeout: 15000
+- assertVisible: ${'Undone\. Ayesha.* card is back to ' + output.before + ' of ' + output.slots + ' and the check-in to Margin Notes is removed\.'}
+# Scanned again, she is going and not in, the count is back and so is the card.
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- tapOn: 'Ayesha Rana.*'
+- extendedWaitUntil:
+    visible: {id: event-scan}
+    timeout: 15000
+- assertVisible: '.*9 of 14 going checked in · 2 walk-ins'
+- assertVisible: ${output.line}
+- tapOn: {id: scan-close}
+# (c) A walk-in checked in without a drink: the event is what allows it, and no punch is given.
+- extendedWaitUntil:
+    visible: {id: scanner-simulate}
+    timeout: 15000
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- tapOn: 'Hira.*'
+- extendedWaitUntil:
+    visible: {id: event-scan}
+    timeout: 15000
+- assertVisible: 'Walk-in · [0-9]+ places? left'
+- tapOn: {id: event-check-in-only, text: 'Check in without a drink'}
+- extendedWaitUntil:
+    visible: {id: scanner-notice}
+    timeout: 15000
+- assertVisible: 'Hira.* is checked in to Margin Notes\.'
+# The check-in's own screen, from the scanner: no punches, and the event on its row.
+- tapOn: {id: scanner-undo}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: 'Hira.* is checked in'
+- assertVisible: 'Added.* No punches, card at 0 of [0-9]+'
+- assertVisible: 'Event.* Checked in to Margin Notes, \+30 XP'
+- assertVisible: 'Undo check-in'
+- tapOn: {id: added-next}
+# Scanned again: in already, so there is no second check-in and no visit without a drink.
+- extendedWaitUntil:
+    visible: {id: scanner-simulate}
+    timeout: 15000
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- tapOn: 'Hira.*'
+- extendedWaitUntil:
+    visible: {id: event-scan}
+    timeout: 15000
+- assertVisible: '.*9 of 14 going checked in · 3 walk-ins'
+- assertVisible: 'Checked in · Juniper card 0 of [0-9]+'
+- assertNotVisible: {id: event-check-in-only}
+- assertVisible: {id: event-add, text: 'Add 1 punch'}
