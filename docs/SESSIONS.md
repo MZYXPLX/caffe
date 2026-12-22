@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (B2: pull request 126 brought up to date with main)
+
+- Done: merged `main` (Sample data band, A3, B3, stricter `e2e/run.mjs`). The one conflict was the flow count in `e2e/README.md` (now nine). No conflict in app code. `tsc`, lint and `staff-attendance.test.tsx` pass.
+- Tap-through on the merge commit `7fae8cf` (one run, no failures, 9 of 9 in 1365 s): 01 74 s, 02 32 s, 03 132 s, 04 110 s, 05 226 s, 06 207 s, 07 108 s, 08 156 s, 09 151 s. 377 of 377 `app/src` modules from that checkout.
+- Left: nothing from the brief. No test is left failing.
+- Stopped at: pull request open, not merged.
+
 ## 22 Dec 2026, helper (B2: attendance at the counter, tap-through, pull request 126)
 
 - Done: flow `07-counter-event` (check in with a drink, undo, check in without a drink, scan again) and the shared step `common/scan-next-code.yaml`. Fixed: the summary said a person already checked in was not checked in.
