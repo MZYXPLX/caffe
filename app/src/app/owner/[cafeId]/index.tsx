@@ -61,7 +61,7 @@ export default function ManageCafeScreen() {
           router.replace({ pathname: '/owner/[cafeId]', params: { cafeId: id } } as unknown as Href)
         }
         onEvents={() =>
-          manage.requests.firstId
+          manage.requests?.firstId
             ? go('/request/[eventId]', { eventId: manage.requests.firstId })
             : undefined
         }

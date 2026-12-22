@@ -8,6 +8,7 @@ import { answeredText, EventRequestView } from '../../../../components/owner/Eve
 import { OwnerMessage, OwnerSignIn } from '../../../../components/owner/parts';
 import {
   communitiesData,
+  ownerData,
   useEventRequest,
   useEventRequests,
   useManageCafe,
@@ -88,6 +89,14 @@ export default function OwnerEventRequestScreen() {
     setBusy(true);
     setError(null);
     try {
+      // The perk goes first: if it does not save, nothing is accepted and the owner tries again.
+      // 'closed' means the event is no longer waiting, and the answer below says why.
+      const perk = given.accept ? await ownerData().setEventPerk(eventId, given.perk) : null;
+      if (perk && !perk.ok && perk.reason !== 'closed') {
+        haptics.warning();
+        setError(REFUSED[perk.reason] ?? 'That did not send. Check your connection and try again.');
+        return;
+      }
       const done = await communitiesData().answerEvent(eventId, given, cafe.staffId);
       if (!done.ok) {
         haptics.warning();

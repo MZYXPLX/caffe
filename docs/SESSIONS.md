@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C7: Manage café on real data, app half)
+
+- Done: `app/src/data/live/owner.ts`: on real data an owner opens Manage café from Profile (one row for each live café they own, 7.4), and sees the week or the first week, reviews, punch card and staff names; icon and colour saves with its 30 days, and the perk of an event is saved just before the event is accepted. Home asks nothing more; Profile asks one thing more.
+- New for both worlds: Profile had no "Manage" row at all, so the simulated world has it now too. The first version (D100) does not open the owner's area, so it shows no row there.
+- Left: event requests on 14.1 and 14.3 come with C6. `waitingRequests` in that file is the one place for them; until then the Events row does not show. Not tried against a real server or on a phone.
+- Stopped at: branch `c7-owner-live`, stacked on pull request 163.
+
 ## 22 Dec 2026, helper (C7: the café owner's area, server half)
 
 - Done: migration `20261223110000_owner_area.sql`, test 26 and the generated types: which cafés I own, Manage café (the week's numbers, reviews, look, punch card, staff), icon and colour with its 30 days, and the event perk stored and read. Functions and errors are in `supabase/README.md`, "The café owner's area".

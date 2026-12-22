@@ -4,7 +4,7 @@
 // Event requests (14.3) are the communities part's: `communitiesData().requests` and
 // `answerEvent`, the same request the counter phone answers (17.1).
 import type { CafeLook } from '../lib/cafeIcon';
-import type { CafeRank, MapCafe } from './types';
+import type { CafeRank, EventPerk, MapCafe } from './types';
 
 export type OwnerResult<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
 
@@ -32,8 +32,8 @@ export type ManageCafe = {
   newCards: WeekFigure;
   /** Visits on each of those days, the oldest first. */
   days: { day: string; visits: number }[];
-  /** Event requests waiting for an answer, the soonest to lapse first. */
-  requests: { count: number; firstId: string | null; answerBy: string | null };
+  /** Event requests waiting for an answer, the soonest to lapse first. Null: not known here. */
+  requests: { count: number; firstId: string | null; answerBy: string | null } | null;
   reviews: { rating: number | null; count: number; rank: CafeRank | null; noReply: number };
   look: CafeLook;
   /** "6 punches = 1 free drink". Set by the Commotion team. */
@@ -118,6 +118,11 @@ export type OwnerSource = {
   look(cafeId: string): Promise<LookView | null>;
   /** Saves a new look: it shows everywhere, the map included. */
   saveLook(cafeId: string, look: CafeLook): Promise<OwnerResult<{ nextChangeAt: string }>>;
+  /**
+   * What the café gives people who come to an event (14.3), saved just before it is accepted.
+   * Refused with 'closed' once the event has started or is no longer waiting or confirmed.
+   */
+  setEventPerk(eventId: string, perk: EventPerk): Promise<OwnerResult>;
 };
 
 const no = async () => null;
@@ -134,4 +139,5 @@ export const emptyOwner: OwnerSource = {
   report: refused,
   look: no,
   saveLook: refused,
+  setEventPerk: refused,
 };

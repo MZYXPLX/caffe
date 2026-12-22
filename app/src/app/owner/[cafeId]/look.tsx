@@ -31,6 +31,8 @@ export default function CafeLookScreen() {
     building && paint ? ({ building, paint } as CafeLook) : null,
   );
   const [saved, setSaved] = useState(savedParam === '1');
+  /** From the save itself, so the saved line (14.9) does not wait for the next read. */
+  const [nextChangeAt, setNextChangeAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,7 +57,8 @@ export default function CafeLookScreen() {
     );
   }
 
-  const look = saved ? view.look : (picked ?? view.look);
+  // After a save the pick is the café's look: the read that brings it may still be on its way.
+  const look = picked ?? view.look;
 
   async function save() {
     if (!cafeId) return;
@@ -69,7 +72,8 @@ export default function CafeLookScreen() {
         return;
       }
       haptics.success();
-      setPicked(null);
+      setPicked(look);
+      setNextChangeAt(done.nextChangeAt);
       setSaved(true);
     } catch {
       // No internet: not saved yet, and the pick stays (14.9).
@@ -81,7 +85,7 @@ export default function CafeLookScreen() {
 
   return (
     <CafeLookView
-      view={view}
+      view={nextChangeAt ? { ...view, nextChangeAt } : view}
       look={look}
       saved={saved}
       busy={busy}
