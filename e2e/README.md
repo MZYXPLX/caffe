@@ -25,7 +25,7 @@ It prints which commit it is testing, a hash of the bundle and how many of its m
 
 If the emulator does not come up within 90 seconds of starting from the snapshot, the run stops it (with its qemu process), renames the snapshot's folder to `e2e-aside-<date-time>` (never deletes it), says so, and starts once more cold, with a five-minute limit; the app is then installed again, which saves a new snapshot. A run that gives up stops the emulator it started, and no other.
 
-On the preview page, find things with `common/preview-find.yaml` (words) or `common/preview-find-id.yaml` (testID). A second look upwards, or a step that only warned, is printed under the flow's line even when the flow passes.
+On the preview page, find things with `common/preview-find.yaml` (words) or `common/preview-find-id.yaml` (testID). A second look from the top of the page, or a step that only warned, is printed under the flow's line even when the flow passes.
 
 ## What the app under test is
 

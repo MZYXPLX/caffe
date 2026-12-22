@@ -390,11 +390,11 @@ async function runFlow(file) {
     });
   });
   const seconds = Math.round((Date.now() - started) / 1000);
-  // A step that only warned, or a second look upwards, is shown even when the flow passes.
+  // A step that only warned, or a second look from the top, is shown even when the flow passes.
   const retried = output
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => /WARNED$|^Looking upwards.*(COMPLETED|FAILED)$/.test(line));
+    .filter((line) => /WARNED$|^Looking again from the top.*(COMPLETED|FAILED)$/.test(line));
   if (code === 0) {
     fs.rmSync(scratch, { recursive: true, force: true });
     return { name, seconds, passed: true, retried };
