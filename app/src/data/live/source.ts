@@ -301,14 +301,14 @@ export async function liveCafes(): Promise<{ id: string; name: string }[]> {
 }
 
 /** The cafés themselves; `withReviews` puts their ratings and ranks on. */
-const cafes = liveExplore({ client, rows, position, changed });
+const cafeReads = liveExplore({ client, rows, position, changed });
 
 export const liveSource: DataSource = {
   ...emptySource,
-  ...withReviews(cafes, { client, signedInUser }),
+  ...withReviews(cafeReads, { client, signedInUser }),
   communities: liveCommunities({ client, signedInUser, rows, changed }),
 
-  ...liveReviews({ client, signedInUser, changed, cafePage: cafes.cafePage }),
+  ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),
 
   async checkInPass(cafeId) {
     const db = client();
