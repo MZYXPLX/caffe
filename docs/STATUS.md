@@ -21,6 +21,13 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
+**PM 10 carries on (22 Dec 2026, late):** the owner chose to run the "PM 11" work in PM 10's session ("Do this task here"), so there is no PM 11 yet and the note below is still the handover note for whoever comes next. PM 10's steps are heavy: the next quiet point is a real handover. Running now, three helpers:
+- **The server chain** (Sonnet): 114 (C3), 115 (C4) and 120 (C5) brought up to date as a chain, each on the one before, types from CI, so one word from the owner can merge all three in a row.
+- **The counter screen for events** ([PR #126](https://github.com/MZYXPLX/caffe/pull/126), Sonnet, with the emulator): `main` merged in, then all nine flows (01 to 09).
+- **Looks for the sample cafés** (`c2-sample-looks`, Opus, server only): `private.sample_dress_cafes(seed)` gives each sample café a building, a paint and a `live_at`, callable on the loaded world so `caffe-dev` needs no reload. Migration `20261222260000`, test 23. Running it on `caffe-dev` needs the owner's word.
+- **Next when a helper finishes:** C2's app half (`app/src/data/live/explore.ts`, one line in `source.ts`, `reward_ready`), Opus, with the emulator at the end.
+- **Waiting on the owner:** what they saw in the preview update on the phone.
+
 **Handover, PM 10 to PM 11 (22 Dec 2026, evening):** PM 10's steps grew heavy after one long session, so it hands over on the owner's standing word (D104). Read this note, then D104, D105 and D106. PM 10 wrote no `docs/SESSIONS.md` entry: any change to that file puts every open pull request out of date, so the next PM adds it once the open ones are merged.
 
 **The rules in force**
