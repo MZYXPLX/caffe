@@ -6,8 +6,7 @@ import ManageCafeScreen from '../src/app/owner/[cafeId]';
 import CafeLookScreen from '../src/app/owner/[cafeId]/look';
 import OwnerEventRequestScreen from '../src/app/owner/[cafeId]/request/[eventId]';
 import ProfileScreen from '../src/app/profile';
-import { dataSource, ownerData } from '../src/data';
-import { emptyCommunities } from '../src/data/communityTypes';
+import { communitiesData, dataSource, ownerData } from '../src/data';
 
 const id = (n: number) => `${String(n).padStart(8, '0')}-1111-4111-8111-000000000001`;
 const HINA = id(1);
@@ -30,6 +29,9 @@ let look: Look;
 let nextChange: string | null;
 /** What the server refuses the next write with. */
 let refuse: string | null;
+let waiting: Record<string, unknown>[];
+let answered: unknown;
+let run: string[];
 let calls: { name: string; args: Args }[];
 
 const ok = (data: unknown) => ({ data, error: null });
@@ -112,8 +114,14 @@ function answer(name: string, args: Args) {
       look = { building: String(args.p_building), paint: String(args.p_paint) };
       nextChange = NEXT;
       return ok(lookNow());
+    case 'owner_event_requests':
+      return owns ? ok(waiting) : fail('42501');
+    case 'owner_event_request':
+      return ok(owns ? { ...waiting[0], answered } : null);
+    case 'owner_answer_event':
+      answered = { by: 'Hina', at: '2026-12-22T09:00:00Z', accepted: args.p_accept };
+      return ok({ already: null, state: 'confirmed' });
     case 'owner_set_event_perk':
-      if (!owns) return fail('42501');
       return refuse !== null ? fail(refuse) : ok(args.p_perk);
   }
   throw new Error(`No stand-in for ${name}`);
@@ -122,6 +130,7 @@ function answer(name: string, args: Args) {
 const table = (name: string): unknown[] =>
   ({
     users: [{ display_name: 'Hina' }],
+    events: run.map((event) => ({ id: event, series_id: run.length > 1 ? 'run' : null })),
     cafes: [
       {
         ...cafeRow(),
@@ -139,7 +148,8 @@ function mockFrom(name: string) {
     then: (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) =>
       Promise.resolve(result()).then(resolve, reject),
   };
-  for (const step of ['select', 'eq', 'in', 'is', 'order', 'limit']) query[step] = () => query;
+  for (const step of ['select', 'eq', 'in', 'is', 'gt', 'order', 'limit'])
+    query[step] = () => query;
   return query;
 }
 
@@ -215,6 +225,9 @@ beforeEach(() => {
   nextChange = null;
   refuse = null;
   calls = [];
+  waiting = [];
+  answered = null;
+  run = [EVENT];
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -271,7 +284,7 @@ describe('the way in, on Profile (7.4)', () => {
 });
 
 describe('Manage café (14.1, 14.2)', () => {
-  it('shows the week, the reviews, the card and the staff, and no event requests yet', async () => {
+  it('shows the week, the reviews, the card, the staff and that no request waits', async () => {
     await show(ManageCafeScreen, { cafeId: CAFE });
     expect(screen.getByTestId('manage-cafe')).toBeOnTheScreen();
     expect(screen.getByLabelText(/Visits: 31\. 7 more than the week before/)).toBeOnTheScreen();
@@ -285,10 +298,14 @@ describe('Manage café (14.1, 14.2)', () => {
       screen.getByText('6 punches = 1 free drink · set by the Commotion team'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Bilal, Sana · changed by the Commotion team')).toBeOnTheScreen();
-    // Until C6 is connected: no row, rather than "No requests waiting".
-    expect(screen.queryByTestId('owner-events')).toBeNull();
-    // One wave of three.
-    expect(asked().sort()).toEqual(['cafe_page', 'owner_cafe', 'owner_cafes']);
+    expect(screen.getByText('No requests waiting')).toBeOnTheScreen();
+    // One wave of four.
+    expect(asked().sort()).toEqual([
+      'cafe_page',
+      'owner_cafe',
+      'owner_cafes',
+      'owner_event_requests',
+    ]);
   });
 
   it('shows no numbers and no chart in the first week', async () => {
@@ -361,56 +378,95 @@ describe('icon and colour (14.8, 14.9)', () => {
   });
 });
 
-describe('the perk of an event (14.3)', () => {
-  // The request itself comes with C6; until then a stand-in for it.
-  const answerEvent = jest.fn();
-  beforeEach(() => {
-    answerEvent.mockResolvedValue({ ok: true, already: null });
-    const waiting = {
-      eventId: EVENT,
-      community: { id: 'c', name: 'Page turners', kind: 'books' },
-      title: 'Sunday reading',
-      startsAt: '2026-12-27T11:00:00Z',
-      endsAt: '2026-12-27T13:00:00Z',
-      answerBy: '2026-12-24T11:00:00Z',
-      capacity: 12,
-      note: '',
-      organiser: 'Noor',
-      answered: null,
-    };
-    jest.replaceProperty(dataSource(), 'communities', {
-      ...emptyCommunities,
-      requests: async () => [waiting],
-      request: async () => waiting,
-      answerEvent,
-    } as never);
+describe('event requests (14.1, 14.3)', () => {
+  const request = (eventId: string, answerBy: string, over = {}) => ({
+    event_id: eventId,
+    community: { id: id(7), name: 'Page turners', kind: 'books', past_events: 2 },
+    organiser: 'Noor',
+    title: 'Sunday reading',
+    starts_at: '2026-12-27T11:00:00Z',
+    ends_at: '2026-12-27T13:00:00Z',
+    capacity: 12,
+    audience: 'open',
+    repeat: 'none',
+    note: '',
+    answer_by: answerBy,
+    is_change: false,
+    answered: null,
+    ...over,
+  });
+  const perks = () => calls.filter((c) => c.name === 'owner_set_event_perk').map((c) => c.args);
+  const open = async (over = {}) => {
+    waiting = [request(EVENT, '2026-12-24T11:00:00Z', over)];
+    await show(OwnerEventRequestScreen, { cafeId: CAFE, eventId: EVENT });
+  };
+
+  it('counts them on Manage café and opens the one to answer first', async () => {
+    waiting = [request(SECOND, '2026-12-25T11:00:00Z'), request(EVENT, '2026-12-24T11:00:00Z')];
+    await show(ManageCafeScreen, { cafeId: CAFE });
+    expect(screen.getByText(/^2 requests waiting, answer by .*24 Dec$/)).toBeOnTheScreen();
+    await tap('owner-events');
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/owner/[cafeId]/request/[eventId]',
+      params: { cafeId: CAFE, eventId: EVENT },
+    });
+    // Answered: the count reads again by itself.
+    waiting = [waiting[0]!];
+    await act(async () => {
+      await communitiesData().answerEvent(EVENT, { accept: false, reason: 'Busy' }, 'staff-1');
+    });
+    await settle();
+    expect(screen.getByText(/^1 request waiting, answer by .*25 Dec$/)).toBeOnTheScreen();
   });
 
-  it('is saved before the event is accepted', async () => {
-    await show(OwnerEventRequestScreen, { cafeId: CAFE, eventId: EVENT });
-    await tap('perk-none');
+  it('accepts, then saves the perk', async () => {
+    await open();
     await tap('request-accept');
-    expect(calls.find((c) => c.name === 'owner_set_event_perk')!.args).toEqual({
-      p_event_id: EVENT,
-      p_perk: 'none',
-    });
-    expect(answerEvent).toHaveBeenCalledWith(EVENT, { accept: true, perk: 'none' }, 'staff-1');
+    expect(asked().indexOf('owner_answer_event')).toBeLessThan(
+      asked().indexOf('owner_set_event_perk'),
+    );
+    expect(perks()).toEqual([{ p_event_id: EVENT, p_perk: 'double_punch' }]);
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
-  it('accepts nothing when the perk did not save, and lets the answer say it was too late', async () => {
+  it('saves it for every event of a run', async () => {
+    run = [EVENT, SECOND];
+    await open({ repeat: 'weekly' });
+    await tap('request-accept');
+    expect(perks().map((p) => p.p_event_id)).toEqual([EVENT, SECOND]);
+  });
+
+  it('saves none only where the event may have a perk from before', async () => {
+    await open();
+    await tap('perk-none');
+    await tap('request-accept');
+    expect(perks()).toEqual([]);
+    answered = null;
+    await open({ is_change: true, repeat: 'weekly' });
+    await tap('perk-none');
+    await tap('request-accept');
+    expect(perks()).toEqual([{ p_event_id: EVENT, p_perk: 'none' }]);
+  });
+
+  it('stays accepted, and says so, when the perk did not save', async () => {
     refuse = '';
-    await show(OwnerEventRequestScreen, { cafeId: CAFE, eventId: EVENT });
+    await open();
     await tap('request-accept');
-    expect(answerEvent).not.toHaveBeenCalled();
+    expect(screen.getByText('Accepted')).toBeOnTheScreen();
     expect(
-      screen.getByText('That did not send. Check your connection and try again.'),
+      screen.getByText('The event is accepted, but its perk was not saved.'),
     ).toBeOnTheScreen();
-    refuse = 'CF033';
-    answerEvent.mockResolvedValue({ ok: false, reason: 'lapsed' });
-    await tap('request-accept');
-    expect(
-      screen.getByText('This request lapsed: nobody answered within 48 hours.'),
-    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('request-accept')).toBeNull();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('declines without touching the perk', async () => {
+    await open();
+    await tap('request-decline');
+    await tap('request-send-decline');
+    expect(calls.find((c) => c.name === 'owner_answer_event')!.args).toMatchObject({
+      p_accept: false,
+    });
+    expect(perks()).toEqual([]);
   });
 });

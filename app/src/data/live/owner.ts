@@ -1,8 +1,10 @@
 // The café owner's area from the server (C7): which cafés the signed-in person owns, Manage café
 // (14.1, 14.2), its icon and colour (14.8, 14.9) and the perk of an event (14.3). The owner's
-// reviews are in ./reviews, which puts the two together. The server decides who owns a café, counts
+// reviews are in ./reviews, which puts the two together, and the event requests themselves (14.3) in
+// ./eventLife. The server decides who owns a café, counts
 // the week and keeps the 30 days between two looks; nothing is worked out here.
 import type { CafeLook } from '../../lib/cafeIcon';
+import type { TypedSupabaseClient } from '../../lib/supabase';
 import type { ManageCafe, OwnedCafe, OwnerSource, WeekFigure } from '../ownerTypes';
 import type { ReviewTools } from './reviews';
 
@@ -71,12 +73,35 @@ const NO_WEEK: WeekJson = {
   days: [],
 };
 
-/**
- * The event requests waiting at a café, for the Events row of 14.1. Null until the event requests
- * are connected (C6): the row then does not show, rather than say that none are waiting.
- */
-async function waitingRequests(): Promise<ManageCafe['requests']> {
-  return null;
+/** The event requests waiting at a café, for the Events row of 14.1; a run of events is one. */
+async function waitingRequests(
+  db: TypedSupabaseClient,
+  cafeId: string,
+): Promise<ManageCafe['requests']> {
+  const waiting = readAsOwner<{ event_id: string; answer_by: string }[]>(
+    await db.rpc('owner_event_requests', { p_cafe_id: cafeId }),
+  );
+  if (!waiting) return null;
+  const [first] = [...waiting].sort((a, b) => Date.parse(a.answer_by) - Date.parse(b.answer_by));
+  return {
+    count: waiting.length,
+    firstId: first?.event_id ?? null,
+    answerBy: first?.answer_by ?? null,
+  };
+}
+
+/** The accepted events of the run this one belongs to, itself included. */
+async function runOf(db: TypedSupabaseClient, eventId: string): Promise<string[]> {
+  const one = await db.from('events').select('series_id').eq('id', eventId).maybeSingle();
+  if (one.error) throw one.error;
+  if (!one.data?.series_id) return [eventId];
+  const run = await db
+    .from('events')
+    .select('id')
+    .eq('series_id', one.data.series_id)
+    .eq('status', 'confirmed');
+  if (run.error) throw run.error;
+  return run.data.map((event) => event.id);
 }
 
 export function liveOwner({
@@ -104,7 +129,7 @@ export function liveOwner({
         cafePage(cafeId),
         db.rpc('owner_cafe', { p_cafe_id: cafeId }).then((r) => readAsOwner<ManageJson>(r)),
         db.rpc('owner_cafes').then((r) => readAsOwner<OwnedCafe[]>(r)),
-        waitingRequests(),
+        waitingRequests(db, cafeId),
       ]);
       if (!page || !found) return null;
       const { new_cards: newCards, ...week } = found.week ?? NO_WEEK;
@@ -157,16 +182,17 @@ export function liveOwner({
       }
     },
 
-    async setEventPerk(eventId, perk) {
+    async setEventPerk(eventId, perk, wholeRun) {
       try {
         const db = await signedIn();
         if (!db) return { ok: false, reason: 'signed_out' };
         if (!UUID.test(eventId)) return { ok: false, reason: 'not_found' };
-        const { error } = await db.rpc('owner_set_event_perk', {
-          p_event_id: eventId,
-          p_perk: perk,
-        });
-        return error ? refused(error) : { ok: true };
+        const events = wholeRun ? await runOf(db, eventId) : [eventId];
+        const saved = await Promise.all(
+          events.map((id) => db.rpc('owner_set_event_perk', { p_event_id: id, p_perk: perk })),
+        );
+        const failed = saved.find(({ error }) => error);
+        return failed ? refused(failed.error) : { ok: true };
       } catch {
         return refused(null);
       }

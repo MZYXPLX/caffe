@@ -32,7 +32,7 @@ export type ManageCafe = {
   newCards: WeekFigure;
   /** Visits on each of those days, the oldest first. */
   days: { day: string; visits: number }[];
-  /** Event requests waiting for an answer, the soonest to lapse first. Null: not known here. */
+  /** Event requests waiting for an answer, the soonest to lapse first. Null: not known. */
   requests: { count: number; firstId: string | null; answerBy: string | null } | null;
   reviews: { rating: number | null; count: number; rank: CafeRank | null; noReply: number };
   look: CafeLook;
@@ -119,10 +119,10 @@ export type OwnerSource = {
   /** Saves a new look: it shows everywhere, the map included. */
   saveLook(cafeId: string, look: CafeLook): Promise<OwnerResult<{ nextChangeAt: string }>>;
   /**
-   * What the café gives people who come to an event (14.3), saved just before it is accepted.
-   * Refused with 'closed' once the event has started or is no longer waiting or confirmed.
+   * What the café gives people who come to an event (14.3), saved once it is accepted: a change
+   * of café makes it this café's event only then. `wholeRun` covers every event of a repeating one.
    */
-  setEventPerk(eventId: string, perk: EventPerk): Promise<OwnerResult>;
+  setEventPerk(eventId: string, perk: EventPerk, wholeRun: boolean): Promise<OwnerResult>;
 };
 
 const no = async () => null;

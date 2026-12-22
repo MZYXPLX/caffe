@@ -1,7 +1,8 @@
 // The life of an event on the server (C6, 20261223100000_event_life.sql): where the person stands
 // with an event, the organiser's tools for their events, and the host café's requests. The rules
-// are the server's; this only calls it and puts its answers in the screens' types. Announcements,
-// perks and invite links are not on the server: null, or `none`.
+// are the server's; this only calls it and puts its answers in the screens' types. Announcements
+// and invite links are not on the server: null. Nor can anyone but the café read an event's perk:
+// `none`; the owner sets it through ./owner.
 import type { CafeHours } from '../../lib/eventHours';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
