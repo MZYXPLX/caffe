@@ -21,6 +21,15 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 ## Current task
 
+**PM 10 started (22 Dec 2026)** from the handover note below. What changed since it was written:
+- **A1** ([PR #93](https://github.com/MZYXPLX/caffe/pull/93)) and **C2's server half** ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)): `main` merged in again by the PM after each merge to `main` (no code of theirs changed; in C2 both sections of `supabase/README.md` kept), heads `c75d9a3` and `2c95017`. A1's checks were green at `7cd6f4f`. Both still wait for the owner's word.
+- **A2 part two:** PM 9's helper was still at work when PM 10 started (the emulator running flow 05, two commits not yet pushed in its worktree), so PM 10 started no second one. It counts as one of the three helpers and holds the emulator. If nothing is pushed to `a2-redeem-scan`, a fresh Sonnet helper takes it over.
+- **C1 sample data is loaded on `caffe-dev`** (22 Dec 2026). The fix by PM 10's helper (Opus, about 113,000 tokens): a 0-drink sample visit no longer uses up an XP check-in or opens a card; each community gets one past event with attendance and XP; the migration is `20261222190000_sample_data.sql`. PM 9 then, on the owner's word ("Do it"), merged [PR #107](https://github.com/MZYXPLX/caffe/pull/107), pushed four migrations (`customer_name_commotion`, `communities_events`, `event_attendance`, `sample_data`), marked the database and ran `load-sample.sql`, seed 1. On it now: 187 users, 38 brands, 43 cafés, 142 staff, 1,129 visits, 451 cards, 102 rewards, 36,370 season XP, 8 communities, 256 members, 21 events, 189 going, 45 attended. Counts were checked, not the rules; CI stands for those. Cafés have no building or colour until C2's server half is merged and pushed; then the loader gets its C2 section and a reload.
+- **How to push and load** (from PM 9): `supabase db push` needs no password from this computer; give the command a throwaway `SEND_SMS_HOOK_SECRET` and copy the link state from `C:\Claude Shenanigans\caffe\supabase\.temp` into the worktree's `supabase/.temp`. To load: copy the call file into `supabase/.temp/`, point `sql_paths` in `supabase/config.toml` at it for one command, `supabase db push --include-seed --yes`, then `git checkout supabase/config.toml` and delete the copy. The CLI remembers the file's hash: for a reload run `private.sample_unload()` and load under another file name. Still due on `caffe-dev`: a redeploy of `send-sms` and `staff-add-customer` after the rename.
+- **C3 Reviews and ranking, server half** (`c3-reviews-server`, from `main`): briefed and running on Opus. Migration `20261222210000_reviews_ranking.sql`, tests 15 and 16. Server only, so it will wait for the owner's word to merge.
+- **C4 Leaderboard and seasons, server half** (`c4-leaderboard-server`, from `main`): briefed and running on Opus. Migration `20261222220000_leaderboard_seasons.sql`, tests 17 and 18. The people board only; the community board is C6.
+- **Next in line:** the counter flow (`b2-counter-events`, part two) when the emulator is free; C5 server half when a helper finishes (migration `20261222230000`, test 19).
+
 **Handover, PM 9 to PM 10 (22 Dec 2026):** PM 9's steps reached about 150,000 tokens each, so it handed over on the owner's standing word (D104). PM 9 ran one long day. Read this note, then D104 and D105.
 
 **The rules in force**
@@ -46,7 +55,7 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 **Waiting on the owner**
 - The word to merge A1 ([PR #93](https://github.com/MZYXPLX/caffe/pull/93)).
-- The word to load the test database, asked as one question: merge the loader, push B1's, B2's and the loader's migrations to `caffe-dev`, mark it (`insert into private.test_database default values;`), run `load-sample.sql`. Until then nothing built today can be seen on real data on a phone. The Supabase CLI is installed and the main checkout (`C:\Claude Shenanigans\caffe`, an old commit) is linked to the project; a push may need the database password, which only the owner has.
+- The test database: done on 22 Dec 2026, see PM 10's note above.
 - The word to merge C2's server half ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)).
 - A preview update, when there is a batch to judge: none was published today.
 
