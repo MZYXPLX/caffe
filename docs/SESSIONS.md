@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C3: reviews and ranking, server)
+
+- Done: migration `20261222210000_reviews_ranking.sql` (`reviews`, `review_replies`, `review_reports`, `hidden_people`, `cafe_scores` and their functions), pgTAP tests 15 and 16, eight invented reviews in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
+- Left: the migration is not on caffe-dev, the daily recompute is not scheduled, C2's functions do not read the scores yet and no screen is connected. The choices for the PM are in the pull request.
+- Stopped at: branch `c3-reviews-server`, pull request open.
+
 ## 22 Dec 2026, PM 9: three helpers, Parts A and B, and the full app on the server (D105)
 
 - **Did:** started as PM 9 from PM 8's handover. Ran up to three helpers at once (D104). Merged B1 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)) and B2's server half ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)) on the owner's word. A1's tap-through passed six of six. Built and pushed, not merged: A2 and A3 part one, B3 part one, the counter screen for events, the sample data loader ([PR #107](https://github.com/MZYXPLX/caffe/pull/107)) and C2's server half ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)). Recorded D105 and Part C.
