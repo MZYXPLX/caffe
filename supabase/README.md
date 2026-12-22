@@ -186,7 +186,7 @@ Authentication templates cannot have custom body text; Meta fills it in. The fun
 ### Devices (M2b)
 
 - `register_device(platform)`: for the signed-in caller only. Creates a `devices` row and a 20-byte random check-in secret in `private.device_secrets`, and returns `(device_id, totp_secret)` with the secret in base32. This is the only time the secret leaves the database. The app keeps it in `expo-secure-store`.
-- `revoke_device(device_id)`: own devices only. Sets `revoked_at` and deletes the secret. Called at sign-out. Several devices per user are allowed.
+- `revoke_device(device_id)`: own devices only. Sets `revoked_at`, deletes the secret and removes the push token. Called at sign-out. Several devices per user are allowed.
 
 ## Counter phone (M2c, D44)
 
@@ -234,7 +234,7 @@ caffe1:<device_id>:<code>
 | `private.add_customer_requests` | The counter phone's request id for each add by phone, per café, so a retry returns the first result. | nobody |
 | `private.card_invites` | One row per number per brand per Asia/Karachi day: `sending`, `sent` (with the channel) or `failed`. | nobody |
 
-Ledger rows cannot be changed or deleted, even by the service role; corrections are new rows. Deleting an account removes its rows with it.
+Ledger rows cannot be changed or deleted, even by the service role; corrections are new rows. Deleting the auth user by hand removes its rows with it; `delete_my_account` moves the punches to an empty account instead (see Notifications and the account).
 
 ### Counter functions
 
@@ -373,36 +373,55 @@ Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` 
 
 - **Order:** most XP first; ties to the earlier `season_totals.reached_at`.
 - **Hidden people** keep their place and are counted, in closed seasons too (D108). To everyone else their row is `rank`, `xp` and `hidden: true`, with no name or id; they see their own row as themselves. The setting as it is now decides. `private.season_ranking` says who is where, `private.board_place` what a row gives away.
-- **Closing** waits 10 minutes after the month ends, because a visit can be undone for 10 minutes. The daily job calls `close_ended_seasons()` (see "The daily job").
+- **Closing** waits 10 minutes after the month ends, because a visit can be undone for 10 minutes. The daily job calls `close_ended_seasons()` (see "The scheduled jobs").
 - `ends_at` is the first moment of the next month, not the season's last minute.
 
-### The daily job (D110)
+### The scheduled jobs (D110)
 
-Migration `20261223170000_daily_job.sql`. `pg_cron` runs `private.daily_job()` every day at 19:15 UTC, which is 00:15 in Lahore, under the name `commotion-daily`. Three steps, one after another:
+Migrations `20261223170000_daily_job.sql` and `20261223210000_scheduled_jobs.sql`, tests 31 and 35. `pg_cron` runs two jobs:
+
+| Name | When | Function |
+|---|---|---|
+| `commotion-daily` | 19:15 UTC, which is 00:15 in Lahore | `private.daily_job()` |
+| `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
+
+The daily job, one step after another:
 
 1. `close_seasons`: `close_ended_seasons()`.
 2. `open_month`: this month's season in every city with a live café. Step 1 does it too; this covers a day when step 1 failed.
 3. `cafe_scores`: `private.refresh_cafe_scores()`, because a review weighs less as it ages.
+4. `old_notifications`: `delete_old_notifications()`, what is older than 30 days.
+5. `rewards_ending`: tells each person whose unused reward ends in 7 days, once per reward.
+6. `season_ending`: tells each person with XP that the season ends in 2 days, once per season.
+
+The 15-minute job:
+
+1. `lapse_requests`: `lapse_event_requests()`, the requests a café did not answer in 48 hours. The organiser gets no notification of it: 7.9 has none.
+2. `events_soon`: reminds the people going, 3 hours before an event, once per event. Who got a place in those 3 hours is not reminded.
+
+Days are days in Lahore. A late run still tells, with the days that are left ("ends in 6 days"). The notices are rows of `notifications`, whatever the person's switches say; the daily ones are written just after midnight, so a sender of pushes should wait for the morning. Rewards need no step to expire: every read compares `expires_at` with the time.
 
 A step that fails is undone on its own and the others still run. Running twice, or after days without a run, ends in the same state. In the SQL Editor (as `postgres`):
 
 ```
--- The last runs: one row per step, error empty when it went well.
+-- The last daily runs: one row per step, error empty when it went well.
 select * from private.daily_job_log order by id desc limit 15;
 
--- Only what failed.
+-- Only what failed. The 15-minute job writes nothing else here.
 select * from private.daily_job_log where error is not null order by id desc;
 
 -- Whether it started at all. A run cut off as a whole says why here and has no rows above.
 select start_time, status, return_message from cron.job_run_details
- where jobid = (select jobid from cron.job where jobname = 'commotion-daily')
+ where jobid = (select jobid from cron.job where jobname = 'commotion-quarter-hour')  -- or 'commotion-daily'
  order by start_time desc limit 10;
 
--- Run it now.
+-- Run one now. The 15-minute job returns only the steps that failed, so no rows is good.
 select * from private.daily_job();
+select * from private.quarter_hour_job();
 
--- Stop it. To start it again, run the last statement of the migration.
+-- Stop one. To start it again, run the last statement of its migration.
 select cron.unschedule('commotion-daily');
+select cron.unschedule('commotion-quarter-hour');
 ```
 
 ## Communities and events (B1)
@@ -455,7 +474,7 @@ Migration `20261223100000_event_life.sql`. Its comments give each function's rul
 
 - **Refusals** raise with the app's own word for the reason in `DETAIL` (`error.details` in supabase-js), for example `locked` or `not_owner`. The migration lists them by SQLSTATE.
 - **Requests to a café** are rows of `event_requests`, which only admins read. A new time or café for a confirmed event is a request too, and the event stands as it was until the café says yes.
-- **Lapsing** needs no scheduler: a request past `answer_by` reads as lapsed and cannot be answered. `lapse_event_requests()` only writes it down, once a day at most. An event with status `requested` and no open request counts as lapsed.
+- **Lapsing** does not wait for a job: a request past `answer_by` reads as lapsed and cannot be answered. `lapse_event_requests()` only writes it down, every 15 minutes. An event with status `requested` and no open request counts as lapsed.
 - **Every write holds the event's row**, so two taps are counted one after another. The waitlist order is `queued_at`.
 
 ### Attendance at the scan (B2)
@@ -726,3 +745,18 @@ Migration `20261223110000_owner_area.sql`, for "Manage café" (14.1, 14.2, 14.8,
 - **Numbers:** the last 7 full days in Lahore against the 7 before, without undone visits. A new card counts at the café that gave its first punch.
 - **Look:** the team changes it directly on `cafes` at any time, which also ends the owner's wait.
 - **Perk:** stored in `private.event_perks`, given at the scan (see Attendance at the scan). It belongs to the café that set it: an event that moves starts again with none. The week's punches include the perk's.
+
+## Notifications and the account (C8)
+
+Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account.sql`, tests 33 and 34.
+
+- **`notifications`** has one row for each thing told to one person, written by triggers in the same transaction as the thing itself. `source_key` names the happening, so nothing is told twice. A person reads their own of the last 30 days. What happened more than a day ago is not told, and the sample data functions tell nobody anything (`private.sample_guard`).
+- **By the scheduled jobs:** a reward that ends in 7 days, a season that ends in 2 days and an event that starts in 3 hours are written there, and what is older than 30 days is deleted (see "The scheduled jobs").
+- **Pushes:** none are sent. `set_push_token(device_id, token)` stores a phone's token, and null removes it. A sender must follow the person's switches (`private.person_settings`) and `devices.revoked_at`.
+
+| Who | Functions |
+|---|---|
+| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `account_losses`, `my_data`, `delete_my_account` |
+| Service role | `delete_old_notifications` |
+
+**Deleting an account.** `delete_my_account()` works only on a session opened with a code in the last 5 minutes (the `amr` claim of the token), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".

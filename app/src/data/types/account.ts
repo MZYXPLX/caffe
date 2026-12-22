@@ -12,7 +12,9 @@ export type NoticeSwitches = Record<NoticeSwitch, boolean>;
 export type AccountSettings = {
   /** Where their photo is, or null for initials. */
   photo: string | null;
-  /** Their home neighbourhood. */
+  /** False where there is nowhere to keep one yet: Profile then has no way to add it. */
+  canChangePhoto: boolean;
+  /** Their home neighbourhood, or the words for none yet. */
   area: string;
   /** The neighbourhoods with partner cafés, to pick a home from. */
   areas: string[];

@@ -50,6 +50,7 @@ const PARTS: Record<Topic, PartName[]> = {
   // A café's saved look (14.8) is in the owner part: the map and lists read it again.
   events: ['catalogue', 'communities', 'owner'],
   inbox: ['inbox'],
+  notices: ['inbox', 'auth', 'person'],
   reviews: ['reviews'],
   season: ['season'],
 };

@@ -11,6 +11,7 @@ import { passCode } from '../../lib/totp';
 import { emptySource, type DataSource, type Topic } from '../source';
 import { phonePosition, positionIfAllowed } from '../location';
 import type { CheckInVisit, Place } from '../types';
+import { liveAccount } from './account';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveCommunities } from './communities';
 import { nextEventAt } from './eventLife';
@@ -75,8 +76,11 @@ function rows<T>(result: { data: T[] | null; error: unknown }): T[] {
 }
 
 // Wallet and card re-read after a visit lands, and when the app comes back after a while away.
-const listeners = new Set<() => void>();
-const changed = () => [...listeners].forEach((listener) => listener());
+const listeners = new Map<() => void, readonly Topic[]>();
+const changed = () => [...listeners.keys()].forEach((listener) => listener());
+/** Only what shows notifications and their settings: Home and Explore do not read again for them. */
+const noticesChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('notices') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -320,6 +324,7 @@ const leaderboard = liveLeaderboard({ client, signedInUser });
 export const liveSource: DataSource = {
   ...emptySource,
   ...withChallenges(rankedReads, challenges.counting),
+  account: liveAccount({ client, signedInUser, noticesChanged }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
   season: { ...leaderboard.season, ...challenges.season },
 
@@ -499,7 +504,7 @@ export const liveSource: DataSource = {
 
   watch(topics, onChange) {
     if (!topics.some((topic) => PERSONAL_TOPICS.includes(topic))) return () => {};
-    listeners.add(onChange);
+    listeners.set(onChange, topics);
     // Back at the front: read again, unless the app was away for less than AWAY_MS.
     let leftAt = AppState.currentState === 'background' ? Date.now() : null;
     const front = AppState.addEventListener('change', (state) => {

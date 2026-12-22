@@ -27,14 +27,14 @@ const readLosses = () => accountData().losses();
 
 /** The last 30 days, newest first; null where notifications are not connected yet. */
 export const useNotices = (): Retryable<Notice[] | null> =>
-  useRetryable(readNotices, ['account', 'inbox', 'clock']);
+  useRetryable(readNotices, ['account', 'inbox', 'notices', 'clock']);
 
 /**
  * Photo, neighbourhood and notification switches; null where they are not connected yet, or while
  * `on` is false, which reads nothing.
  */
 export const useAccountSettings = (on = true): Retryable<AccountSettings | null> =>
-  useRetryable(on ? readSettings : noSettings, ['account']);
+  useRetryable(on ? readSettings : noSettings, ['account', 'notices']);
 
 /** What deleting the account takes; null where it cannot be deleted from the app yet. */
 export const useAccountLosses = (): Retryable<AccountLosses | null> =>

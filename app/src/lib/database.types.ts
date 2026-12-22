@@ -1038,6 +1038,50 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: number
+          kind: string
+          read_at: string | null
+          source_key: string
+          target: Json | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: never
+          kind: string
+          read_at?: string | null
+          source_key: string
+          target?: Json | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: never
+          kind?: string
+          read_at?: string | null
+          source_key?: string
+          target?: Json | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       punch_ledger: {
         Row: {
           brand_id: string
@@ -1739,6 +1783,7 @@ export type Database = {
     }
     Functions: {
       accept_review_terms: { Args: { p_version: string }; Returns: undefined }
+      account_losses: { Args: never; Returns: Json }
       announcement_reach: { Args: { p_community_id: string }; Returns: Json }
       answer_join_request: {
         Args: { p_answer: string; p_event_id: string; p_user_id: string }
@@ -1839,7 +1884,9 @@ export type Database = {
         Args: { p_announcement_id: string }
         Returns: boolean
       }
+      delete_my_account: { Args: never; Returns: undefined }
       delete_my_review: { Args: { p_cafe_id: string }; Returns: undefined }
+      delete_old_notifications: { Args: never; Returns: number }
       edit_community_page: {
         Args: {
           p_about?: string
@@ -1901,6 +1948,9 @@ export type Database = {
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_test_database: { Args: never; Returns: boolean }
       lapse_event_requests: { Args: never; Returns: number }
+      mark_all_notifications_read: { Args: never; Returns: undefined }
+      mark_notice_asked: { Args: never; Returns: undefined }
+      mark_notification_read: { Args: { p_id: number }; Returns: undefined }
       mark_season_result_seen: {
         Args: { p_city: string; p_season: string }
         Returns: boolean
@@ -1921,6 +1971,7 @@ export type Database = {
         }[]
       }
       my_challenges: { Args: { p_city: string }; Returns: Json }
+      my_data: { Args: never; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
       my_rsvps: {
         Args: never
@@ -1930,6 +1981,8 @@ export type Database = {
           status: string
         }[]
       }
+      my_settings: { Args: never; Returns: Json }
+      notice_ask_due: { Args: never; Returns: boolean }
       organiser_events: { Args: { p_community_id: string }; Returns: Json }
       owner_answer_event: {
         Args: { p_accept: boolean; p_event_id: string; p_reason?: string }
@@ -2066,6 +2119,15 @@ export type Database = {
         Returns: undefined
       }
       set_hidden_from_boards: { Args: { p_hidden: boolean }; Returns: boolean }
+      set_home_area: { Args: { p_area: string }; Returns: undefined }
+      set_notice_switch: {
+        Args: { p_on: boolean; p_switch: string }
+        Returns: undefined
+      }
+      set_push_token: {
+        Args: { p_device_id: string; p_token: string }
+        Returns: undefined
+      }
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
