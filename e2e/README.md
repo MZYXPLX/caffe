@@ -54,7 +54,7 @@ curl -L -o C:/Android/apk/commotion-preview-<first 8 of the id>.apk "<buildUrl>"
 | `screen.png` | The picture. |
 | `logcat.txt` | JavaScript errors and native crashes. |
 
-`e2e/.out/emulator.log` is the emulator's own. If the app is wrong, leave the flow failing and report the bug: do not weaken the check.
+`e2e/.out/emulator.log` is the emulator's own. If the app is wrong, leave the flow failing and report the bug: do not weaken the check. A flow that has failed four times is left failing and noted for the owner (D106).
 
 ## Adding or changing a flow
 
