@@ -5,7 +5,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 ## 22 Dec 2026, helper (B2: attendance at the counter, tap-through, pull request 126)
 
 - Done: flow `07-counter-event` (check in with a drink, undo, check in without a drink, scan again) and the shared step `common/scan-next-code.yaml`. Fixed: the summary said a person already checked in was not checked in.
-- Tap-through on `68053df`, one run, seven of seven: 01 67 s, 02 32 s, 03 128 s, 04 96 s, 05 120 s, 06 129 s, 07 96 s. An earlier run on `c7e7dac` was 4 of 7 (03, 04, 06 ran out of time with about 1 GB of memory free and a second emulator start left running by `--keep`); the three passed on the next run with no change.
+- Tap-through on `68053df`, one run, seven of seven: 01 67 s, 02 32 s, 03 128 s, 04 96 s, 05 120 s, 06 129 s, 07 96 s. An earlier run on `c7e7dac` was 4 of 7 (03, 04, 06 ran out of time, with the emulator from `--keep` left up beforehand and about 1 GB of memory free); the three passed on the next run with no change.
 - Left: nothing from the brief. No test is left failing.
 - Stopped at: pull request open, not merged.
 
