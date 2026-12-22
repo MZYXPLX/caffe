@@ -4,7 +4,7 @@
 import type { Database } from '../../lib/database.types';
 import { rankOrder, scaleOf } from '../../lib/rankedList';
 import type { TypedSupabaseClient } from '../../lib/supabase';
-import { emptyOwner, type OwnerResult, type OwnerReview, type OwnerSource } from '../ownerTypes';
+import type { OwnerResult, OwnerReview, OwnerSource } from '../ownerTypes';
 import type {
   CafeReviews,
   ReviewAccess,
@@ -15,6 +15,7 @@ import type {
 } from '../reviewTypes';
 import type { DataSource } from '../source';
 import type { MapCafe } from '../types';
+import { liveOwner } from './owner';
 
 type RankJson = { area: string; in_area: number; in_city: number };
 /** What the server says of a café's reviews. `rating` and `rank` are null under 5 of them. */
@@ -353,8 +354,8 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
   const FILTERS = { noReply: 'no_reply', all: 'all', reported: 'reported' } as const;
 
   const owner: OwnerSource = {
-    // Manage café itself, its numbers and the look are not on the server yet.
-    ...emptyOwner,
+    // Manage café itself, its numbers, the look and the event perk.
+    ...liveOwner({ client, signedInUser, changed, cafePage }),
 
     async reviews(cafeId, filter) {
       const me = await signedIn();

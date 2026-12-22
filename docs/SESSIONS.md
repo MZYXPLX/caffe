@@ -2,6 +2,55 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 22 Dec 2026, helper (C7: Manage café on real data, app half)
+
+- Done: `app/src/data/live/owner.ts`: on real data an owner opens Manage café from Profile (one row for each live café they own, 7.4), and sees the week or the first week, reviews, punch card and staff names; icon and colour saves with its 30 days. Home asks nothing more; Profile asks one thing more.
+- New for both worlds: Profile had no "Manage" row at all, so the simulated world has it now too. The first version (D100) does not open the owner's area, so it shows no row there.
+- Then joined with the event flow (164, 167) and the hidden people (166) on this branch: the Events row on 14.1 counts the requests waiting and opens the one to answer first, and 14.3 is answered on the owner's own phone. The perk is saved after the event is accepted, for every event of a repeating one; if it fails, the event stays accepted and the screen says so.
+- Left: nobody but the owner can read an event's perk on the server, and the scan does not give it, so customers do not see it yet. The counter phone cannot set one (`owner_set_event_perk` needs the owner signed in). No second try for a perk that did not save. Not tried against a real server or on a phone.
+- Stopped at: branch `c7-owner-live`, pull request 168, the combined head: it holds 163, 164, 165, 166, 167 and 169.
+
+## 22 Dec 2026, helper (C7: the café owner's area, server half)
+
+- Done: migration `20261223110000_owner_area.sql`, test 26 and the generated types: which cafés I own, Manage café (the week's numbers, reviews, look, punch card, staff), icon and colour with its 30 days, and the event perk stored and read. Functions and errors are in `supabase/README.md`, "The café owner's area".
+- Found: board 14.1 says opening hours, photos, staff and the punch card are changed by the Commotion team, so an owner has no function for them. The rule that a started card keeps its number of slots (10.3) is not on the server: the counter functions read the brand's slots at each scan. It needs building before the team changes a brand's slots.
+- Left: the app half (`emptyOwner` in `app/src/data/live/reviews.ts`), the count of waiting event requests on 14.1 (from the event requests job), the scan giving the double punch, and the perk when the counter phone accepts (17.1).
+- Stopped at: branch `c7-owner-server`, pull request open, not merged.
+## 22 Dec 2026, helper (C6: the life of an event, in the app)
+
+- Done: events on real data follow the server's functions of pull request 164. The event button shows its seven states, and Going on a full event says which place on the waitlist it gave. Organisers see their events and propose, change, cancel and answer people who ask to join. The café's requests are read and answered with the owner's own sign-in or with their PIN shift on the counter phone. Home shows the next event the person is going to.
+- How: `app/src/data/live/eventLife.ts` holds the calls. Screens leave out what the server does not have (perks, pushes, Announce, Edit page, the door QR) when `whole` is false; `eventLife` says the rest is there. The time picker knows the café's hours for each day of the week on real data.
+- Changed: a Home load asks the server one more thing (the next event), sent with the first reads.
+- Left: the organiser's area is not in the first version's list of screens (`lib/firstVersion`), so production does not open it; the way into Manage café is pull request 163's; a declined change of time is not told to the organiser until there are pushes; the tap-through.
+- Stopped at: branch `c6-events-live`, stacked on `c6-events-server`; pull request open, not merged.
+
+## 22 Dec 2026, helper (C6: the life of an event, on the server)
+
+- Done: migration `20261223100000_event_life.sql`. Organisers propose, change and cancel events and answer people who ask to join; the host café's owner accepts or declines on their own phone or with their PIN shift on the counter phone; a request lapses after 48 hours without any job; a full event has a waitlist that moves up by itself. Tests in `25_event_life.test.sql`, and the function list in `supabase/README.md`.
+- Changed: `rsvp_going` on a full event now joins the waitlist instead of refusing, so test 12 changed with it.
+- Left: the app half; pushes (no table for them yet); a walk-in at an event that needs approval is still let in by the counter; perks and announcements.
+- Stopped at: branch `c6-events-server`.
+## 22 Dec 2026, helper (hidden people keep their place on the leaderboard)
+
+- Done (D108): migration `20261223120000_hidden_on_board.sql`. A person hidden from boards is ranked and counted like anyone else, this month and in closed months. Others get their place, XP and `hidden: true`, with no name and no id; they see themselves as before. The app shows "A Commotion member" with the plain ring, and the row opens nothing.
+- Closed months: hidden people take their place, everyone behind them moves down one for each, and the number of people and the top XP count them. `season_results.on_board` is gone: the setting as it is now decides whether a name shows, in old months too.
+- Rule text changed in `CLAUDE.md` and `spec/index.html`.
+- Left: the tap-through, which the PM arranges, and the migration on the hosted database.
+- Stopped at: branch `hidden-on-board`.
+## 22 Dec 2026, helper (only the nearest needed cafés are cyan)
+
+- Done: on real data a challenge turns cyan only the nearest cafés still needed, as many as are left to do (D107), not every café that could count. A neighbourhoods challenge takes one café, the nearest, in each of the nearest neighbourhoods left. With location off the order is the map's own, best ranked first. The map, lists, search, café page and challenge page (11.4) agree. The rule's wording is in `CLAUDE.md` and `spec/index.html`.
+- How: `app/src/lib/challengeCafes.ts` is the one rule for both worlds and every kind of challenge; the challenge page lists every café it marks, no longer three at most. The server already sends the steps left. Home and Explore ask the server no more often. The kind of a challenge comes from Home's read. The challenge page also reads the ranks; a list, search or café page opened before Explore also reads the city, beside its own read.
+- Left: the tap-through on the combined head, which the PM runs. No flow looks for a challenge mark.
+- Stopped at: branch `cyan-nearest`.
+## 22 Dec 2026, helper (a started card keeps its slots)
+
+- Done: migration `20261223130000`. A punch card holds its own number of slots (`cards.slots`) from its first punch until it is full; the next card takes the brand's number of that moment. One helper, `private.punch_card`, puts every drink on a card: scans, add by phone, attendance and the sample world. Undo gives a card back the number it had, read from the ledger. Test 27 is new.
+- App: the wallet, card, pass, Home and the punch landing show the card's own number, also in "6 punches = 1 free drink". The new card after a full one can have another number. No extra request.
+- Left: on the counter phone, for the one scan that fills a card started before a change, the line before Add and the undo question still count both cards with one number; the result and the card after an undo are right. The server would have to send the other number.
+- Order: the app asks for the new column, so the migration goes on `caffe-dev` before a preview update from this branch.
+- Stopped at: branch `card-keeps-slots`, pull request open, not merged.
+
 ## 22 Dec 2026, helper (a café looks the same everywhere)
 
 - Done: on real data every screen draws a café with the server's own building and colour (D65), as Explore did already: Home, Wallet, the punch card, the check-in and reward codes, the punch landing, Communities, community and event pages. Before, those screens made one up from the café's id. The two columns are part of the café reads they already do, so no screen asks the server more often.

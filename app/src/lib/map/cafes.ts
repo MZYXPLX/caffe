@@ -65,7 +65,7 @@ function byRank(a: MapCafe, b: MapCafe): number {
  * Every café in the order it stands up the map, front first: the nearest first, or with
  * location off the best ranked first (canvas 3e).
  */
-export function mapOrder(explore: Explore): MapCafe[] {
+export function mapOrder(explore: Pick<Explore, 'cafes' | 'position'>): MapCafe[] {
   const located = explore.position !== null;
   return [...explore.cafes].sort((a, b) =>
     located ? (a.walkMinutes ?? 0) - (b.walkMinutes ?? 0) : byRank(a, b),

@@ -209,7 +209,12 @@ export function SuccessView({
   onSeeReward: () => void;
   onDone: () => void;
 }) {
-  const land = landPunches(visit.card.punchesBefore, visit.card.slots, visit.punches);
+  const land = landPunches(
+    visit.card.punchesBefore,
+    visit.card.slots,
+    visit.punches,
+    visit.card.nextSlots,
+  );
   const motion = useSuccessMotion(land.landed, land.rewards);
   const headline = successHeadline(visit);
   const { appear, settle } = motion;
@@ -359,7 +364,7 @@ export function RewardReady({
           <Text variant="small" weight="semibold">
             {`${land.rest} ${punchWord(land.rest)} on your new ${visit.cafe.shortName} card`}
           </Text>
-          <MiniPunchRow punches={land.rest} slots={land.slots} />
+          <MiniPunchRow punches={land.rest} slots={land.restSlots ?? land.slots} />
         </View>
       ) : null}
     </FadeIn>

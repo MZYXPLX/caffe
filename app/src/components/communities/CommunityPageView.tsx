@@ -39,13 +39,16 @@ export function CommunityPageView({
   page,
   busy = false,
   whole = true,
+  eventTools = whole,
   error = null,
   ...act
 }: {
   page: CommunityPage;
   busy?: boolean;
-  /** False leaves out Follow, alerts, Report, café pages and the organiser's tools (not built yet). */
+  /** False leaves out Follow, alerts, Report, café pages, Edit page and Announce (not built yet). */
   whole?: boolean;
+  /** Whether an organiser can propose and manage events here. */
+  eventTools?: boolean;
   /** Why the last Join was refused. */
   error?: string | null;
 } & CommunityPageActions) {
@@ -99,7 +102,7 @@ export function CommunityPageView({
         <Actions page={page} busy={busy} whole={whole} {...act} />
         {error ? <ErrorLine text={error} testID="community-error" /> : null}
 
-        {whole && me.organiser ? (
+        {eventTools && me.organiser ? (
           <View style={styles.tools} testID="organiser-tools">
             {/* Outlined with a plus (13.1): the page's one main button is Going on the next event. */}
             <Button
@@ -108,20 +111,22 @@ export function CommunityPageView({
               label="Propose an event"
               onPress={() => act.onOrganiser('propose')}
             />
-            <View style={pair}>
-              <Button
-                variant="secondary"
-                label="Edit page"
-                style={styles.flex}
-                onPress={() => act.onOrganiser('edit')}
-              />
-              <Button
-                variant="secondary"
-                label="Announce"
-                style={styles.flex}
-                onPress={() => act.onOrganiser('announce')}
-              />
-            </View>
+            {whole ? (
+              <View style={pair}>
+                <Button
+                  variant="secondary"
+                  label="Edit page"
+                  style={styles.flex}
+                  onPress={() => act.onOrganiser('edit')}
+                />
+                <Button
+                  variant="secondary"
+                  label="Announce"
+                  style={styles.flex}
+                  onPress={() => act.onOrganiser('announce')}
+                />
+              </View>
+            ) : null}
             <Button
               variant="secondary"
               label="Manage your events"

@@ -49,6 +49,7 @@ export default function ChangeEventScreen() {
       initial={initial}
       sending={sending}
       error={error}
+      pushes={communitiesData().whole}
       onClose={() => back()}
       onSave={async (edit, sendsTo) => {
         setSending(true);

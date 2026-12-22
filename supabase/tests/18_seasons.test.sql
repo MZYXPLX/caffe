@@ -1,7 +1,7 @@
 -- Closing a season, frozen results, past seasons (11.5) and the result that opens once (11.6).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(50);
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('18000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -40,12 +40,12 @@ begin
   return r;
 end $$;
 create function pg_temp.names(l jsonb) returns text language sql as $$
-  select string_agg((p.v ->> 'rank') || ' ' || (p.v ->> 'name'), ', ' order by p.o)
+  select string_agg((p.v ->> 'rank') || ' ' || coalesce(p.v ->> 'name', case when (p.v ->> 'hidden')::boolean then 'hidden' end), ', ' order by p.o)
     from jsonb_array_elements(l) with ordinality p(v, o)
 $$;
--- "rank xp shown" of every result of a season.
+-- "person rank xp" of every result of a season.
 create function pg_temp.results(back integer) returns text language sql as $$
-  select string_agg(concat_ws(' ', right(r.user_id::text, 1), r.rank, r.xp, case when r.on_board then 'on' else 'hidden' end),
+  select string_agg(concat_ws(' ', right(r.user_id::text, 1), r.rank, r.xp),
                     ', ' order by r.xp desc, r.rank, r.user_id)
     from public.season_results r where r.season_id = pg_temp.sid(back)
 $$;
@@ -103,13 +103,13 @@ select is(private.close_seasons(pg_temp.starts(0) + interval '9 minutes'), 2, 'o
 select ok((select closed_at is null from public.seasons where id = pg_temp.sid(1)), 'last month waits for the undo window');
 select is((select count(*) from public.season_results where season_id = pg_temp.sid(1)), 0::bigint, 'with no results yet');
 select is(private.close_seasons(pg_temp.starts(0) + interval '10 minutes'), 1, 'after 10 minutes last month closes');
-select is(pg_temp.results(1), '1 1 100 on, 3 2 90 hidden, 4 2 80 on, 2 3 80 on, 5 4 20 on',
-  'final places: the tie to whoever was first, and the hidden person takes no place');
-select is((select concat_ws(',', people, top_xp) from public.seasons where id = pg_temp.sid(1)), '4,100',
+select is(pg_temp.results(1), '1 1 100, 3 2 90, 4 3 80, 2 4 80, 5 5 20',
+  'final places: the tie to whoever was first, and the hidden person keeps theirs');
+select is((select concat_ws(',', people, top_xp) from public.seasons where id = pg_temp.sid(1)), '5,100',
   'the season keeps how many took part and the top XP');
 select is(private.close_seasons(pg_temp.starts(0) + interval '20 minutes'), 0, 'closing again closes nothing');
 select is(public.close_ended_seasons(), 0, 'nor does the scheduled function');
-select is(pg_temp.results(1), '1 1 100 on, 3 2 90 hidden, 4 2 80 on, 2 3 80 on, 5 4 20 on', 'and the results are the same');
+select is(pg_temp.results(1), '1 1 100, 3 2 90, 4 3 80, 2 4 80, 5 5 20', 'and the results are the same');
 select ok((select closed_at = pg_temp.starts(0) + interval '10 minutes' from public.seasons where id = pg_temp.sid(1)),
   'as is when it closed');
 
@@ -139,14 +139,17 @@ select is((select string_agg(p.v ->> 'best', ',' order by p.o)
              from jsonb_array_elements(pg_temp.past(1) -> 'seasons') with ordinality p(v, o)), 'true,false,false',
   'best means better than every season before');
 select is((select concat_ws(',', s ->> 'xp', s ->> 'people', s ->> 'top_xp', s ->> 'cafes', s ->> 'events')
-             from (select pg_temp.past(1) -> 'seasons' -> 0 as s) x), '100,4,100,2,1',
+             from (select pg_temp.past(1) -> 'seasons' -> 0 as s) x), '100,5,100,2,1',
   'XP, people, top XP, and what they did: an undone visit and next month''s do not count');
-select is(pg_temp.names(pg_temp.past(1) -> 'seasons' -> 0 -> 'top'), '1 Person 1, 2 Person 4, 3 Person 2', 'the top three');
+select is(pg_temp.names(pg_temp.past(1) -> 'seasons' -> 0 -> 'top'), '1 Person 1, 2 hidden, 3 Person 4', 'the top three');
+select is(pg_temp.past(1) -> 'seasons' -> 0 -> 'top' -> 1, '{"rank": 2, "xp": 90, "you": false, "hidden": true}'::jsonb,
+  'a hidden person there is a place and XP, nothing else');
+select ok(pg_temp.past(1)::text !~ '9230018|18000000-|Person 3', 'and nothing says who they are');
 select is(pg_temp.past(1) -> 'current' ->> 'season', pg_temp.month(0), 'the season now');
 select is(pg_temp.names(pg_temp.past(3) -> 'seasons' -> 0 -> 'top'), '1 Person 1, 2 Person 3, 3 Person 4',
   'hidden: they see their own result in its place');
 select is((select concat_ws(',', s ->> 'rank', s ->> 'people', s ->> 'top_xp')
-             from (select pg_temp.past(3) -> 'seasons' -> 0 as s) x), '2,5,100', 'hidden: and count themselves');
+             from (select pg_temp.past(3) -> 'seasons' -> 0 as s) x), '2,5,100', 'hidden: with the same counts as everyone');
 select is(jsonb_array_length(pg_temp.past(6) -> 'seasons'), 0, 'no XP ever: no past seasons');
 select is(pg_temp.past(6) -> 'joined_on', 'null'::jsonb, 'and no day joined');
 
@@ -155,14 +158,17 @@ update public.season_totals set xp = 500 where user_id = pg_temp.uid(5) and seas
 update public.users set hidden_from_boards = true where id = pg_temp.uid(4);
 update public.users set hidden_from_boards = false where id = pg_temp.uid(3);
 select is(private.close_seasons(now() + interval '1 second'), 0, 'nothing closes twice');
-select is(pg_temp.results(1), '1 1 100 on, 3 2 90 hidden, 4 2 80 on, 2 3 80 on, 5 4 20 on', 'the results stand');
-select is(pg_temp.names(pg_temp.past(1) -> 'seasons' -> 0 -> 'top'), '1 Person 1, 3 Person 2',
-  'someone who hides later leaves the top three, and nobody moves up');
+select is(pg_temp.results(1), '1 1 100, 3 2 90, 4 3 80, 2 4 80, 5 5 20', 'the results stand');
+select is(pg_temp.names(pg_temp.past(1) -> 'seasons' -> 0 -> 'top'), '1 Person 1, 2 Person 3, 3 hidden',
+  'someone who hides later loses their name there, someone who shows again gets it back, and nobody moves');
 select pg_temp.login(1);
-select is(public.season_board('Closeton', pg_temp.month(1)) -> 'people', '4'::jsonb, 'the board of a closed season is the frozen one');
+select is(public.season_board('Closeton', pg_temp.month(1)) -> 'people', '5'::jsonb, 'the board of a closed season is the frozen one');
+select is(pg_temp.names(public.season_board('Closeton', pg_temp.month(1)) -> 'top') || ', '
+    || pg_temp.names(public.season_board('Closeton', pg_temp.month(1)) -> 'list'),
+  '1 Person 1, 2 Person 3, 3 hidden, 4 Person 2, 5 Person 5', 'with the hidden person in place');
 reset role;
 delete from auth.users where id = pg_temp.uid(2);
-select is(pg_temp.results(1), '1 1 100 on, 3 2 90 hidden, 4 2 80 on, 5 4 20 on', 'a deleted account takes only its own result');
+select is(pg_temp.results(1), '1 1 100, 3 2 90, 4 3 80, 5 5 20', 'a deleted account takes only its own result');
 
 -- The result opens once.
 select is(pg_temp.to_open(1), pg_temp.month(1), 'last month''s result is waiting');

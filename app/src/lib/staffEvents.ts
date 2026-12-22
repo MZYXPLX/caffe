@@ -196,7 +196,9 @@ export const DECLINE_REASONS = [
 ] as const;
 
 /** Said on the scanner once the request is answered. */
-export const answeredNotice = (accepted: boolean, communityName: string) =>
-  accepted
-    ? `Event accepted. ${communityName} has been told.`
-    : `Event declined. ${communityName} has been told.`;
+export const answeredNotice = (accepted: boolean, communityName: string, pushes = true) =>
+  !pushes
+    ? `Event ${accepted ? 'accepted' : 'declined'}.`
+    : accepted
+      ? `Event accepted. ${communityName} has been told.`
+      : `Event declined. ${communityName} has been told.`;

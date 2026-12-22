@@ -67,6 +67,7 @@ function act<T>(rule: (world: World, userId: string, now: number) => Act<T>) {
 
 export const simCommunities: CommunitiesSource = {
   whole: true,
+  eventLife: true,
   tab: async () => {
     const v = await view();
     return communitiesTabOf(v);

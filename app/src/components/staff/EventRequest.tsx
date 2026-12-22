@@ -35,6 +35,8 @@ export type EventRequestProps = StaffScreen & {
   startDeclining?: boolean;
   /** The card the perk punches, for the line under it: "the Juniper card". */
   brandName: string;
+  /** False where the café cannot set a perk yet: the choice is left out. */
+  perks?: boolean;
   /** Sends the answer. Returns something only when this screen should say more. */
   onAnswer: (answer: EventAnswer) => Promise<AnswerOutcome | undefined>;
   onClose: () => void;
@@ -49,11 +51,12 @@ export function EventRequest({
   request,
   startDeclining = false,
   brandName,
+  perks = true,
   onAnswer,
   onClose,
   ...screen
 }: EventRequestProps) {
-  const [perk, setPerk] = useState<EventPerk>('double_punch');
+  const [perk, setPerk] = useState<EventPerk>(perks ? 'double_punch' : 'none');
   const [declining, setDeclining] = useState(startDeclining);
   const [reason, setReason] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -184,7 +187,7 @@ export function EventRequest({
             />
           ))}
         </View>
-      ) : (
+      ) : !perks ? null : (
         <View style={styles.group}>
           <Text weight="semibold">Event perk for attendees (optional)</Text>
           <View style={styles.perks} accessibilityRole="radiogroup">

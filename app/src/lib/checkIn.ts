@@ -47,21 +47,29 @@ export type PunchLanding = {
   rewards: number;
   /** Punches on the new card after the last full one. */
   rest: number;
+  /** Slots on that new card, when they are not those of the card shown. */
+  restSlots?: number;
 };
 
 /**
  * One drink is one punch. A full card turns into a reward and the rest of the punches go on a
  * new card; a big group order can fill more than one card. The screen shows the first card the
- * visit filled, or the card it punched.
+ * visit filled, or the card it punched. Cards after the first have `nextSlots`: a started card keeps
+ * its number of slots when the café changes them.
  */
-export function landPunches(punchesBefore: number, slots: number, added: number): PunchLanding {
+export function landPunches(
+  punchesBefore: number,
+  slots: number,
+  added: number,
+  nextSlots = slots,
+): PunchLanding {
   const size = Math.max(1, Math.round(slots));
+  const next = Math.max(1, Math.round(nextSlots));
   // A full card has already turned into a reward, so a card holds at most one short of full.
   const before = Math.min(size - 1, Math.max(0, Math.round(punchesBefore)));
   const punches = Math.max(0, Math.round(added));
   const total = before + punches;
-  const rewards = Math.floor(total / size);
-  if (rewards === 0) {
+  if (total < size) {
     return { slots: size, before, after: total, landed: punches, rewards: 0, rest: 0 };
   }
   return {
@@ -69,8 +77,9 @@ export function landPunches(punchesBefore: number, slots: number, added: number)
     before,
     after: size,
     landed: size - before,
-    rewards,
-    rest: total - rewards * size,
+    rewards: 1 + Math.floor((total - size) / next),
+    rest: (total - size) % next,
+    ...(next === size ? {} : { restSlots: next }),
   };
 }
 

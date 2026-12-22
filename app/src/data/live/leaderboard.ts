@@ -16,10 +16,11 @@ import type {
 
 type PlaceJson = {
   rank: number;
-  name: string;
+  /** Not sent for someone who hides from boards (D108). */
+  name?: string;
   xp: number;
   you: boolean;
-  /** Not sent today: hidden people are left off. With it a row says "A Commotion member". */
+  /** Hides from boards, and is not you: a place and XP, and nothing that says who. */
   hidden?: boolean;
 };
 type AheadJson = { rank: number; xp: number } | null;
@@ -85,7 +86,7 @@ function lastMinute(season: SeasonId): string {
 
 const placeOf = ({ rank, name, xp, you, hidden }: PlaceJson): BoardPlace => ({
   rank,
-  name,
+  name: name ?? 'A Commotion member',
   hidden: !you && hidden === true,
   you,
   xp,
