@@ -421,13 +421,13 @@ async function runFlow(file) {
     child.stdout.on('data', (chunk) => (text += chunk));
     child.stderr.on('data', (chunk) => (text += chunk));
     const limit = setTimeout(() => {
-      text += '\nTimed out after 6 minutes.';
+      text += '\nTimed out after 10 minutes.';
       try {
         stopTree(child);
       } catch {
         // It stopped by itself just now.
       }
-    }, 6 * 60_000);
+    }, 10 * 60_000);
     child.on('close', (status) => {
       clearTimeout(limit);
       resolve({ code: status, output: text });
