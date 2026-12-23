@@ -1,8 +1,7 @@
 // Profile, notifications, help, deleting an account and the question for notifications (7.3 to 7.11
 // and 18.3) in the real router, on the simulated world.
-import * as ImagePicker from 'expo-image-picker';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Share, Text } from 'react-native';
 
@@ -40,6 +39,11 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
+function VerifyStub() {
+  const { why } = useLocalSearchParams<{ why?: string }>();
+  return <Text>{`Verify screen, ${why}`}</Text>;
+}
+
 let textScale = 1;
 const app = {
   _layout: () => (
@@ -57,6 +61,7 @@ const app = {
   'profile/delete/done': DeleteDone,
   notifications: Notifications,
   'ask-notifications': AskNotifications,
+  verify: VerifyStub,
   'wallet/[cafe]/reward': () => <Text>Reward screen</Text>,
   'owner/[cafeId]': () => <Text>Manage screen</Text>,
 };
@@ -110,16 +115,12 @@ describe('Profile (7.3, 7.4)', () => {
     expect(screen.getByLabelText(`Home neighbourhood, ${name}`)).toBeOnTheScreen();
   });
 
-  it('puts a photo in place of the initials', async () => {
+  it('sends a new photo through the check, and keeps the old one meanwhile', async () => {
     await open('7.3 Profile and settings', '/profile');
     expect(screen.getByText('AR', { includeHiddenElements: true })).toBeOnTheScreen();
-    jest
-      .mocked(ImagePicker.launchImageLibraryAsync)
-      .mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///me.jpg' }] } as never);
+    expect(screen.getByLabelText('Verified. You can join events and hangouts')).toBeOnTheScreen();
     await press('profile-change-photo');
-    expect(
-      await screen.findByTestId('profile-photo', { includeHiddenElements: true }),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Verify screen, picture')).toBeOnTheScreen();
   });
 
   it('hands over the person\u2019s own data', async () => {

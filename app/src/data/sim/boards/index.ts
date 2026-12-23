@@ -14,6 +14,7 @@ import { PEOPLE_SECTIONS } from './people';
 import { SEASON_SECTIONS } from './season';
 import { SIGN_IN_HOME_SECTIONS } from './signInHome';
 import { STATES_SECTIONS } from './states';
+import { VERIFY_SECTIONS } from './verify';
 
 export type { Board, BoardRoute, BoardSection } from './kit';
 
@@ -30,6 +31,7 @@ export const BOARD_SECTIONS: BoardSection[] = [
   ...OWNER_SECTIONS,
   ...COUNTER_STAFF_SECTIONS,
   ...STATES_SECTIONS,
+  ...VERIFY_SECTIONS,
 ];
 
 /**

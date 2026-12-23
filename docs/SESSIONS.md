@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 6: verifying people, the app)
+
+- **Done:** branch `job6-verification-app`. The screen `/verify` with the offer, the picture, the private question, the live video with its turns, sending and the answers; one gate for other screens (`app/src/lib/verify/gate.ts`); a row on Profile; the offer once after signing in. 28 boards, V1 to V28 on `/preview`, as these screens are not on the design sheet. New flow `15-verify`.
+- **Not tried on a phone:** filming while the phone reads the face, playing the video back, and which way an iPhone counts a turn. A test build shows the angle under the picture.
+- **Next:** events and hangouts call the gate.
+
 ## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
 
 - **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.

@@ -61,6 +61,8 @@ export type CameraScene =
   | 'still'
   /** The camera is not allowed. */
   | 'refused'
+  /** The camera does not answer. */
+  | 'broken'
   /** Something stops the recording half-way, as a call does. */
   | 'call'
   /** The first time the video is sent, the connection breaks. */

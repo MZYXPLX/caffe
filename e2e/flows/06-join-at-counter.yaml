@@ -48,6 +48,7 @@ appId: app.thecommotion.staging
 - inputText: 'Sana'
 - hideKeyboard
 - tapOn: {id: name-continue}
+- runFlow: common/verify-not-now.yaml
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000

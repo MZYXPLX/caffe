@@ -38,7 +38,8 @@ export const HINT_WORDS: Record<Hint, (turn: Turn) => string> = {
   twoFaces: () => 'We see two faces. Only you should be in the picture.',
   facePhone: () => 'Face the phone.',
   further: () => 'A little further.',
-  otherWay: (turn) => (turn === 'right' ? 'The other way, to your right.' : 'The other way, to your left.'),
+  otherWay: (turn) =>
+    turn === 'right' ? 'The other way, to your right.' : 'The other way, to your left.',
 };
 
 export const TURN_WORDS: Record<Turn, string> = {
@@ -55,8 +56,10 @@ const HOLD_MS = 400;
 const SHORTEST_MS = 1000;
 /** With no turn seen by now, the time ran out. Three of them stay under the server's 20 seconds. */
 export const TURN_MS = 6000;
-/** On the timer nothing has to be recognised: each turn simply lasts this long. */
+/** On the timer nothing has to be recognised: each turn simply lasts this long, and longer where the
+ * words are read out first. */
 export const TIMED_MS = 4000;
+export const TIMED_READER_MS = 5500;
 /** A hint shows once it has been true for a while, so it never flickers. */
 const HINT_MS = 700;
 /** Longer: a head on its way from one side to the other is not going the wrong way. */
@@ -140,7 +143,16 @@ export function follow(
   was: Follow,
   faces: readonly FaceSeen[],
   now: number,
-  { turns, leftSign, timed }: { turns: readonly Turn[]; leftSign: 1 | -1 | null; timed: boolean },
+  {
+    turns,
+    leftSign,
+    timed,
+  }: {
+    turns: readonly Turn[];
+    leftSign: 1 | -1 | null;
+    /** How long each turn lasts on the timer; null while the phone follows the face. */
+    timed: number | null;
+  },
 ): Follow {
   const turn = turns[was.index];
   if (was.state !== 'going' || !turn) return was;
@@ -148,7 +160,7 @@ export function follow(
   const heldFrom = read.ok ? (was.heldFrom ?? now) : null;
   const lasted = now - was.since;
   const seen = heldFrom !== null && now - heldFrom >= HOLD_MS && lasted >= SHORTEST_MS;
-  if (timed ? lasted >= TIMED_MS : seen) {
+  if (timed !== null ? lasted >= timed : seen) {
     const index = was.index + 1;
     return {
       ...startFollow(now),
@@ -157,6 +169,6 @@ export function follow(
       state: index >= turns.length ? 'done' : 'going',
     };
   }
-  if (!timed && lasted >= TURN_MS) return { ...was, state: 'missed' };
+  if (timed === null && lasted >= TURN_MS) return { ...was, state: 'missed' };
   return { ...was, heldFrom, ...steady(was, read.hint, now) };
 }
