@@ -1,5 +1,6 @@
--- The server jobs of 23 Dec 2026 as one (20270104100000_joined.sql): rules that hold for every table and
--- function, whichever job made them, and the gaps the jobs left between them. Names are invented.
+-- The server jobs of 23 Dec 2026 as one (20270104100000_joined.sql, 20270104110000_joined_chat_events.sql):
+-- rules that hold for every table and function, whichever job made them, and the gaps the jobs left
+-- between them. Names are invented.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
