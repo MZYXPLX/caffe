@@ -8,6 +8,14 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **How it works:** every gap and both store addresses are in `web/site/config.json`. `build.mjs --draft` shows the gaps as TO FILL; without `--draft` it refuses to build while one is left or the deletion page is not set up.
 - **Checked:** `node --test web/site/site.test.mjs` (8 tests; CI does not run it), and every page in Chrome at 360 and 1280 wide and at 200% text. The policy was written against the migrations and the app's code, the child safety page against Google Play's policy page as read today.
 - **Left:** 16 gaps for the owner, a lawyer and the PM, and the things to check against the app once sign-in, verification, chat, paid events and erasing are merged. Both lists are in `web/site/README.md`.
+## 23 Dec 2026, helper (set-up keys guide)
+
+- **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.
+- **Left:** detail part C; screen names to be confirmed on the owner's first run.
+## 23 Dec 2026, helper of PM 11 (the owner's new direction in the records)
+
+- Done: D119 to D134 in `DECISIONS.md`; the rules in `CLAUDE.md` and `spec/index.html`; the fourteen jobs in `MILESTONES.md`; `ACCOUNTS.md` rewritten without Meta, which is in `archive/meta-whatsapp-setup-2026-12.md`; `STATUS.md` for the jobs now running.
+- Left: `docs/SETUP-KEYS.md` comes from another helper. The design sheet still draws phone sign-in. Clashes with older rules that the owner did not name are in the pull request.
 
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
