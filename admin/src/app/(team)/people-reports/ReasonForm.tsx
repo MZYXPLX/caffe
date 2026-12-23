@@ -6,18 +6,21 @@ import { FormMessage, SelectField, SubmitButton, TextAreaField } from '@/compone
 import { PEOPLE_REASON_MAX } from '@/lib/peopleReports';
 import { initialFormState, type FormState } from '@/lib/validation/form';
 
-/** One step against a page or a person, closed until it is needed, with the reason they read. */
+/** One step against a page or a person, closed until it is needed, with its reason. */
 export function ReasonForm({
   action,
   label,
   confirm,
   askAnswers = true,
+  hint = 'The person reads this as you write it.',
 }: {
   action: (prev: FormState, form: FormData) => Promise<FormState>;
   label: string;
   confirm: string;
   /** Whether to ask if this answers the reports. Removing a reported photo always does. */
   askAnswers?: boolean;
+  /** Who reads the reason. */
+  hint?: string;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   return (
@@ -32,7 +35,7 @@ export function ReasonForm({
           defaultValue={state.values?.reason}
           error={state.errors?.reason}
           maxLength={PEOPLE_REASON_MAX}
-          hint={`The person reads this as you write it. Up to ${PEOPLE_REASON_MAX} characters.`}
+          hint={`${hint} Up to ${PEOPLE_REASON_MAX} characters.`}
         />
         {askAnswers ? (
           <SelectField

@@ -101,7 +101,7 @@ $$;
 revoke all on function private.find_share_flags(timestamptz), private.share_flags_job()
   from public, anon, authenticated;
 
-select cron.schedule('commotion-share-flags', '36 19 * * *', 'select private.share_flags_job()');
+select cron.schedule('commotion-share-flags', '42 19 * * *', 'select private.share_flags_job()');
 
 -- ---------------------------------------------------------------------------
 -- The data export (7.3). private.my_people_data does not call this yet: that function is another job's.
