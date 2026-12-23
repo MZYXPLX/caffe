@@ -1,0 +1,94 @@
+/* Tokens and shapes from CLAUDE.md "Design rules". */
+@font-face { font-family: 'Lora'; font-weight: 500; font-display: swap; src: url('fonts/Lora_500Medium.ttf'); }
+@font-face { font-family: 'Atkinson'; font-weight: 400; font-display: swap; src: url('fonts/AtkinsonHyperlegibleNext_400Regular.ttf'); }
+@font-face { font-family: 'Atkinson'; font-weight: 600; font-display: swap; src: url('fonts/AtkinsonHyperlegibleNext_600SemiBold.ttf'); }
+
+:root {
+  --bg: #090c10;
+  --surface: #161c22;
+  --surface-inner: #242c31;
+  --line: #384048;
+  --text: #f3f5f6;
+  --muted: #8b96a0;
+  --action: #962d4f;
+  --danger: #ff8f8f;
+  --caution: #f2b66d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1rem/1.5 'Atkinson', system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+main { max-width: 35rem; margin: 0 auto; padding: 24px 20px 48px; }
+@media (max-width: 360px) { main { padding-inline: 16px; } }
+
+h1, h2 { font-family: 'Lora', Georgia, serif; font-weight: 500; }
+h1 { font-size: 2.125rem; line-height: 1.18; margin: 0 0 16px; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 32px 0 12px; }
+h3 { font-size: 1rem; font-weight: 600; margin: 16px 0 8px; }
+p { margin: 0 0 12px; }
+ol, ul { margin: 0 0 12px; padding-left: 24px; }
+li { margin-bottom: 8px; }
+a { color: var(--text); display: inline-block; padding: 12px 0; }
+mark { background: transparent; color: var(--caution); border: 1px dashed var(--caution); border-radius: 4px; padding: 0 4px; }
+.muted { color: var(--muted); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 20px; margin-top: 16px; }
+.card h2 { margin-top: 0; }
+
+label { display: block; margin-bottom: 8px; }
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-inner);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0 16px;
+  margin-bottom: 12px;
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.field input::placeholder { color: var(--muted); }
+
+.tick { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 8px 0 12px; }
+.tick input { width: 26px; height: 26px; flex: none; margin: 0; accent-color: var(--text); }
+
+button {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--text);
+  font: 600 1rem/1.5 'Atkinson', system-ui, sans-serif;
+  cursor: pointer;
+}
+button.primary { background: var(--action); border-color: var(--action); color: #fff; }
+button.danger { border-color: var(--danger); color: var(--danger); }
+button:active:not(:disabled) { opacity: 0.88; }
+button:disabled { opacity: 0.45; cursor: default; }
+
+:focus-visible, .field:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+h2:focus { outline: none; }
+
+.error { color: var(--danger); }

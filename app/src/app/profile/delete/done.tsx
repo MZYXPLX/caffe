@@ -24,8 +24,8 @@ export default function DeleteAccountDoneScreen() {
           Your account is deleted
         </Heading>
         <Body color="textMuted" style={styles.centre}>
-          Your cards, XP, reviews and details are gone from Commotion. You can sign up again with
-          the same number, from zero.
+          Your cards, XP and reviews are gone from the app, and nobody on Commotion can see your
+          details. You can sign up again with the same number, from zero.
         </Body>
       </View>
     </FormScreen>
