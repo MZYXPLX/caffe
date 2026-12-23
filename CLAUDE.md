@@ -128,7 +128,7 @@ There are two ways in.
 - Flag patterns such as one barista punching the same few customers, any scan of more than 10 drinks, or bursts of reviews.
 
 ### Communities
-- Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each. A signed-in person can ask for a community in the app, one request at a time; the team approves it or declines with a reason, and the person can send again. An organiser of one community lands on it when they open the Communities tab; with two or more they land on the tab (default).
+- Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each. A signed-in person can ask for a community in the app, one request at a time; the team approves it or declines with a reason within 7 days, and the person can send again, unless the request broke the rules. Someone who already organises a community asks the team for a second one, not the app. An organiser of one community lands on it when they open the Communities tab; with two or more they land on the tab, theirs on top.
 - Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name. Hidden is the default; the app asks once per person, at their first Going or Request to join (12.14), and the answer counts for every community until changed.
 - The page's About is up to 400 characters, with up to 6 photos.
 - Announcements from organisers only, one a day; messages about a changed or cancelled event do not count. No chat in a community; a community can link its WhatsApp group. The only chat in the app is inside a hangout.

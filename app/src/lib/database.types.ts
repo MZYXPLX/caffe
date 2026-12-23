@@ -1973,6 +1973,7 @@ export type Database = {
         }[]
       }
       my_challenges: { Args: { p_city: string }; Returns: Json }
+      my_community_request: { Args: never; Returns: Json }
       my_data: { Args: never; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
       my_rsvps: {
@@ -2197,6 +2198,17 @@ export type Database = {
         Args: { p_shift_token: string; p_visit_id: string }
         Returns: Json
       }
+      submit_community_request: {
+        Args: {
+          p_about: string
+          p_kind: string
+          p_link: string
+          p_name: string
+          p_often: string
+          p_people: string
+        }
+        Returns: Json
+      }
       team_add_organiser: {
         Args: {
           p_community_id: string
@@ -2206,8 +2218,31 @@ export type Database = {
         }
         Returns: undefined
       }
+      team_approve_community_request: {
+        Args: {
+          p_about: string
+          p_area: string
+          p_display_name: string
+          p_kind: string
+          p_often: string
+          p_request_id: string
+          p_slug: string
+          p_tag: string
+          p_whatsapp: string
+        }
+        Returns: string
+      }
       team_challenges: { Args: never; Returns: Json }
       team_close_report: { Args: { p_report_id: string }; Returns: Json }
+      team_community_requests: { Args: never; Returns: Json }
+      team_decline_community_request: {
+        Args: {
+          p_broke_rules?: boolean
+          p_reason: string
+          p_request_id: string
+        }
+        Returns: undefined
+      }
       team_dismiss_reports: {
         Args: { p_report_ids: string[] }
         Returns: number
@@ -2218,6 +2253,7 @@ export type Database = {
       }
       team_remove_review: { Args: { p_review_id: string }; Returns: Json }
       team_review_reports: { Args: never; Returns: Json }
+      withdraw_community_request: { Args: never; Returns: undefined }
     }
     Enums: {
       cafe_building:
