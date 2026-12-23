@@ -44,7 +44,7 @@ export default function SeasonResultScreen() {
       ) : loaded.status === 'ready' ? (
         <Body color="textMuted">There is no result for this season.</Body>
       ) : (
-        <Waiting failed={loaded.status === 'error'} what="your season" />
+        <Waiting failed={loaded.status === 'error'} />
       )}
     </SeasonPage>
   );

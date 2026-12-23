@@ -40,7 +40,6 @@ export default function EventScreen() {
         testID="event-page"
         status={loaded.status}
         missing="This event is not on Commotion."
-        failed="Could not load this event. Check your connection and try again."
         onBack={close}
         onSignIn={
           !whole && signedOut && id
@@ -75,6 +74,8 @@ export default function EventScreen() {
           setAsk(kind === 'request' ? 'request' : 'going');
         } else if (done.status === 'going') askNotifications();
       }
+    } catch {
+      setError(refusedText('not_saved'));
     } finally {
       setBusy(false);
     }
@@ -86,7 +87,8 @@ export default function EventScreen() {
       .answerNameAsk(show)
       .then((done) => {
         if (!done.ok) refused(done.reason);
-      });
+      })
+      .catch(() => setError(refusedText('not_saved')));
   };
 
   return (

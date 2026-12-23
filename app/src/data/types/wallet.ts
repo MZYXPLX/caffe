@@ -34,7 +34,8 @@ export type ReadyReward = {
  * supabase/README.md), without the screen changing.
  */
 export type CheckInPass = {
-  cafe: Cafe;
+  /** Null when the code was opened with no café in mind: it is the same at each. */
+  cafe: Cafe | null;
   /** The customer's name, as the barista sees it. */
   customerName: string;
   /** The customer's card at this café's brand; null before their first punch here. */

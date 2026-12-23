@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+import { phoneConnected } from './connection';
 import type { Database } from './database.types';
 import { secureSessionStorage } from './secureStorage';
 
@@ -46,6 +47,22 @@ export function readSupabaseConfig(): SupabaseConfig {
   return { url, anonKey };
 }
 
+/** A request with no answer by now has failed: a phone never gives one up by itself. */
+export const REQUEST_MS = 20_000;
+
+/** Fails at once with no connection, and in the end when nothing answers. */
+async function request(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (!phoneConnected()) throw new TypeError('Network request failed');
+  if (init?.signal) return fetch(input, init);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 let client: TypedSupabaseClient | null = null;
 
 // The one Supabase client for the app, created on first use.
@@ -64,6 +81,7 @@ export function getSupabase(): TypedSupabaseClient {
         autoRefreshToken: false,
         detectSessionInUrl: false,
       },
+      global: { fetch: request },
     });
   }
   return client;

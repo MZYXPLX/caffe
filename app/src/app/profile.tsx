@@ -14,13 +14,14 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Image, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
 import { ErrorLine } from '../components/ErrorLine';
 import { FormScreen } from '../components/FormScreen';
 import { SignInGate } from '../components/SignInGate';
+import { LoadingList, ReadFailed } from '../components/states';
 import {
   Body,
   Button,
@@ -79,15 +80,14 @@ function ProfileForm() {
   if (state.status === 'loading') {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading your profile" />
+        <LoadingList label="Loading your profile" />
       </View>
     );
   }
   if (state.status === 'error') {
     return (
       <View style={styles.section}>
-        <ErrorLine text="Could not load your profile. Check your connection and try again." />
-        <Button variant="secondary" label="Try again" onPress={reload} />
+        <ReadFailed onRetry={reload} />
       </View>
     );
   }
@@ -354,7 +354,7 @@ function Notifications({ loaded, retry }: Retryable<AccountSettings | null>) {
           <ReadState
             status={loaded.status}
             loading="Loading your notification settings"
-            failed="Could not load your notification settings."
+            part
             onRetry={retry}
           />
         </View>

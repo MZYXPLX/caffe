@@ -186,7 +186,7 @@ const show = async (what: React.ReactElement) => {
 };
 const asked = (name: string) => calls.filter((c) => c.name === name);
 const NOBODY = 'Nobody has XP yet this season. The first check-in tops the board.';
-const FAILED = 'Could not load the leaderboard. Check your connection and try again.';
+const FAILED = 'This did not load';
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -320,7 +320,7 @@ describe('Communities (11.2)', () => {
     yours: false,
     ...over,
   });
-  const NO_BOARD = 'Could not load the community board. Check your connection and try again.';
+  const NO_BOARD = 'This did not load';
   beforeEach(() => {
     mockParams = { show: 'communities' };
   });
@@ -417,7 +417,7 @@ describe('Past seasons and the result (11.5, 11.6)', () => {
     await screen.unmount();
     offline = true;
     await show(<PastSeasonsScreen />);
-    expect(screen.getByRole('alert')).toBeOnTheScreen();
+    expect(screen.getByText('This did not load')).toBeOnTheScreen();
   });
 
   it('shows one season, and says when there is no result for a month', async () => {

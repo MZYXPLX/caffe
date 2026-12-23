@@ -28,7 +28,6 @@ export default function ReportCommunityScreen() {
         testID="report-community"
         status={loaded.status}
         missing="There is nothing to report here."
-        failed="Could not load this. Check your connection and try again."
         onBack={back}
       />
     );

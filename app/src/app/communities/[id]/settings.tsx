@@ -40,7 +40,6 @@ export default function CommunitySettingsScreen() {
         testID="community-settings"
         status={loaded.status}
         missing="You are not in this community."
-        failed="Could not load your settings. Check your connection and try again."
         onBack={back}
         onSignIn={
           !whole && signedOut && id

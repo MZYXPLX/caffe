@@ -9,6 +9,7 @@ import { ReportSentView, ReportView } from '../../components/cafe/ReportViews';
 import { Body } from '../../components/ui';
 import { reviewsData, useReviewToReport, type ReportReason } from '../../data';
 import { useAuth } from '../../lib/auth';
+import { failedText } from '../../lib/connection';
 import { haptics } from '../../lib/haptics';
 import { colors, space } from '../../theme';
 
@@ -56,7 +57,7 @@ export default function ReportReviewScreen() {
       haptics.success();
       setStep('sent');
     } catch {
-      setError('The report did not send. Check your connection and try again.');
+      setError(failedText('The report did not send. Check your connection and try again.'));
     } finally {
       setBusy(false);
     }

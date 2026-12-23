@@ -88,6 +88,7 @@ const OPEN = [
   '(tabs)/wallet/index',
   '(tabs)/wallet/[cafe]/index',
   '(tabs)/wallet/[cafe]/reward',
+  'ask-location',
   'check-in',
   'communities/[id]/settings',
   'communities/event/[id]',

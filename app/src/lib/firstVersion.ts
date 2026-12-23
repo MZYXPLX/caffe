@@ -9,8 +9,11 @@ import { Platform } from 'react-native';
 
 import { getAppEnv } from './appEnv';
 
-/** Home asks the phone for location once a launch. False: it is used only where already allowed. */
-export const ASK_LOCATION_ON_HOME = true;
+/**
+ * Home asks the phone for location once a launch. False: it is used only where already allowed, and
+ * Explore asks, with our own screen before the phone's question (18.1).
+ */
+export const ASK_LOCATION_ON_HOME: boolean = false;
 
 /**
  * Whether pushes reach a phone (D111). False, in every build: the push switches on Profile and the
@@ -28,6 +31,7 @@ export const PUSHES_WORK: boolean = false;
 const ROOT_SCREENS = [
   '(tabs)',
   'check-in',
+  'ask-location',
   'redeem',
   'profile',
   'profile/delete/index',

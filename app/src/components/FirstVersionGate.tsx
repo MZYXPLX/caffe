@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, type ReactElement, type ReactNode } from 'react';
 
 import { inFirstVersion, useFirstVersion } from '../lib/firstVersion';
+import { TrackScreen } from './states';
 
 function GoHome() {
   const router = useRouter();
@@ -20,12 +21,16 @@ function Gate({ allowed, children }: { allowed: boolean; children: ReactNode }) 
   return on && !allowed ? <GoHome /> : children;
 }
 
-type LayoutProps = { route: { name: string }; children: ReactElement };
+type LayoutProps = { route: { name: string }; navigation?: unknown; children: ReactElement };
 
-export const gateRootScreen = ({ route, children }: LayoutProps) => (
-  <Gate allowed={inFirstVersion('root', route.name)}>{children}</Gate>
+export const gateRootScreen = ({ route, navigation, children }: LayoutProps) => (
+  <Gate allowed={inFirstVersion('root', route.name)}>
+    <TrackScreen navigation={navigation}>{children}</TrackScreen>
+  </Gate>
 );
 
-export const gateTabScreen = ({ route, children }: LayoutProps) => (
-  <Gate allowed={inFirstVersion('tabs', route.name)}>{children}</Gate>
+export const gateTabScreen = ({ route, navigation, children }: LayoutProps) => (
+  <Gate allowed={inFirstVersion('tabs', route.name)}>
+    <TrackScreen navigation={navigation}>{children}</TrackScreen>
+  </Gate>
 );

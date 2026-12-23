@@ -33,4 +33,3 @@ export function useOrganiserRoute<P extends Record<string, string>>() {
 /** What a screen says when it cannot show the organiser's tools. */
 export const NOT_ORGANISER =
   'Only the organisers of this community can open this. Organisers are added by the Commotion team.';
-export const FAILED = 'Could not load this. Check your connection and try again.';

@@ -4,12 +4,11 @@
 // In the first version the wallet is the ticket in the top bar, and there is no bell.
 import { useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CrashReport } from '../../components/CrashReport';
 import { PreviewLink } from '../../components/EnvStatus';
-import { ErrorLine } from '../../components/ErrorLine';
 import { CardsSection } from '../../components/home/CardsSection';
 import { ChallengeSection, SuggestionSection } from '../../components/home/ChallengeSection';
 import { CheckInSection } from '../../components/home/CheckInSection';
@@ -20,6 +19,7 @@ import { FirstReward, RewardsSection } from '../../components/home/RewardsSectio
 import { SeasonSection } from '../../components/home/SeasonSection';
 import { SignedOutSection } from '../../components/home/SignedOutSection';
 import { BlockTop } from '../../components/map/BlockTop';
+import { LoadingList, ReadFailed, SavedLine } from '../../components/states';
 import { WalletEmpty } from '../../components/wallet/WalletEmpty';
 import { signInHref } from '../../components/SignInGate';
 import { dataNow, useHome, type Home } from '../../data';
@@ -62,7 +62,7 @@ export default function HomeScreen() {
       {/* The night street behind the greeting (3.10). */}
       <BlockTop width={width} />
       {loaded.status === 'loading' || status === 'loading' ? (
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+        <LoadingList />
       ) : (
         <>
           {appEnv === 'prod' ? null : <CrashReport />}
@@ -74,13 +74,14 @@ export default function HomeScreen() {
             onWallet={firstVersion ? open(HOME_PATHS.wallet) : undefined}
             rewardReady={ready}
           />
+          {signedOut ? null : <SavedLine loaded={loaded} what="Home" />}
           {signedOut ? (
             <SignedOutSection
               onSignIn={() => router.push(signInHref())}
               onExplore={open('/explore')}
             />
           ) : loaded.status === 'error' ? (
-            <ErrorLine text="Could not load Home. Check your connection and try again." />
+            <ReadFailed needs="Home needs" />
           ) : data ? (
             <Sections
               data={data}

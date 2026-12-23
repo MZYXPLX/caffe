@@ -1,5 +1,6 @@
 // How the community screens write events (CLAUDE.md "Formats"), and how an event page's state
 // becomes the shared event button (board 3.7, 12.7).
+import { failedText } from '../../lib/connection';
 import type { EventCard, EventPage } from '../../data';
 import { clock, dayMonth, daysBetween, longDay } from '../../lib/dates';
 import type { EventButtonState as ButtonLook } from '../ui/EventButton';
@@ -100,7 +101,7 @@ export function refusedText(reason: string): string {
     case 'signed_out':
       return 'You are signed out. Sign in and try again.';
     default:
-      return 'Could not save. Check your connection and try again.';
+      return failedText('Could not save. Check your connection and try again.');
   }
 }
 

@@ -4,7 +4,6 @@
 import { Bell, Check, ChevronLeft, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -15,9 +14,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { ErrorLine } from '../ErrorLine';
+import { LoadingList, ReadFailed } from '../states';
 import { BlockTop } from '../map/BlockTop';
-import { Button, Icon, PressableScale, Text } from '../ui';
+import { Icon, PressableScale, Text } from '../ui';
 import { communityInitials } from '../ui/CommunityMark';
 import { WalletTicket } from '../WalletTicket';
 
@@ -235,24 +234,9 @@ export function StepMark({ done }: { done: boolean }) {
   );
 }
 
-/** Loading, or a line when the read failed, with a button when it can be read again from here. */
-export function Waiting({
-  failed,
-  what,
-  onRetry,
-}: {
-  failed: boolean;
-  what: string;
-  onRetry?: () => void;
-}) {
-  return failed ? (
-    <>
-      <ErrorLine text={`Could not load ${what}. Check your connection and try again.`} />
-      {onRetry ? <Button variant="secondary" label="Try again" onPress={onRetry} /> : null}
-    </>
-  ) : (
-    <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
-  );
+/** Loading, or what a read that failed says. */
+export function Waiting({ failed, onRetry }: { failed: boolean; onRetry?: () => void }) {
+  return failed ? <ReadFailed onRetry={onRetry} /> : <LoadingList />;
 }
 
 const styles = StyleSheet.create({

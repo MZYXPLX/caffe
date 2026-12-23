@@ -43,17 +43,21 @@ export const useCommunityPushes = (): boolean => useWholeCommunities() && PUSHES
 export const useEventLife = (): boolean => communitiesData().eventLife;
 
 /** A read that runs again when its key (the ids it reads) changes. */
-function useRead<T>(read: () => Promise<T | null>, deps: unknown[]): Loaded<T | null> {
+function useRead<T>(
+  read: () => Promise<T | null>,
+  deps: unknown[],
+  saved?: string,
+): Loaded<T | null> {
   const key = JSON.stringify(deps);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(() => read(), [key]);
-  return useData(load, TOPICS);
+  return useData(load, TOPICS, saved);
 }
 
 const none = () => Promise.resolve(null);
 
 export const useCommunitiesTab = (): Loaded<CommunitiesTab | null> =>
-  useRead(() => communitiesData().tab(), []);
+  useRead(() => communitiesData().tab(), [], 'communities');
 
 export const useCommunityPage = (id: string | undefined): Loaded<CommunityPage | null> =>
   useRead(() => (id ? communitiesData().community(id) : none()), [id]);
@@ -76,7 +80,7 @@ export const useInvite = (code: string | undefined): Loaded<CommunityMark | null
 
 /** The running season's board, or that of a past month, "2026-11". */
 export const useCommunityBoard = (season?: SeasonId): Loaded<CommunityBoard | null> =>
-  useRead(() => communitiesData().board(season), [season]);
+  useRead(() => communitiesData().board(season), [season], season ? undefined : 'board');
 
 export const useEventCheckIn = (visitId: string | undefined): Loaded<EventCheckIn | null> =>
   useRead(() => (visitId ? communitiesData().eventCheckIn(visitId) : none()), [visitId]);

@@ -4,9 +4,11 @@
 // Once it is redeemed, the reward leaves the card and the screen goes back.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
+import { FormScreen } from '../components/FormScreen';
+import { ReadFailed } from '../components/states';
 import { RedeemView } from '../components/wallet/RedeemView';
 import { dataNow, useRedeemPass, useRedeemScans } from '../data';
 import { useAccountMoved } from '../lib/device';
@@ -47,13 +49,16 @@ export default function RedeemScreen() {
     return <AnotherPhoneView next={next} onClose={leave} />;
   }
   if (loaded.status === 'loading' || used) {
+    return <View style={styles.loading} accessible accessibilityLabel="Loading" />;
+  }
+  if (loaded.status === 'error') {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
-      </View>
+      <FormScreen testID="redeem-failed" onBack={leave}>
+        <ReadFailed needs="Your reward needs" code={false} />
+      </FormScreen>
     );
   }
-  if (loaded.status === 'error' || !loaded.data) return <Redirect href={'/wallet' as Href} />;
+  if (!loaded.data) return <Redirect href={'/wallet' as Href} />;
 
   return <RedeemView pass={loaded.data} clock={clock} now={dataNow()} onClose={leave} />;
 }

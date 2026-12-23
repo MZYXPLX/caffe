@@ -5,11 +5,7 @@ import { useState } from 'react';
 import { PageMessage } from '../../../components/communities/parts';
 import { WriteAnnouncementView } from '../../../components/organiser/AnnounceViews';
 import { refusalText } from '../../../components/organiser/copy';
-import {
-  FAILED,
-  NOT_ORGANISER,
-  useOrganiserRoute,
-} from '../../../components/organiser/useOrganiserRoute';
+import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
 import { communitiesData, useCommunityPushes } from '../../../data';
 
 export default function WriteAnnouncementScreen() {
@@ -27,7 +23,6 @@ export default function WriteAnnouncementScreen() {
         testID="write-announcement"
         status={loaded.status}
         missing={NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back('page')}
       />
     );

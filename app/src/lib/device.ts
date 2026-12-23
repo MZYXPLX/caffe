@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { clearSaved } from './savedReads';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
 import type { DevicePlatform, TypedSupabaseClient } from './supabase';
 
@@ -11,7 +12,8 @@ import type { DevicePlatform, TypedSupabaseClient } from './supabase';
 const DEVICE_KEY = 'caffe.device';
 const SECRET_KEY = 'caffe.device.secret';
 
-export type StoredDevice = { id: string; userId: string };
+/** `moved`: the server has said that the account is used on another phone. */
+export type StoredDevice = { id: string; userId: string; moved?: true };
 
 export function devicePlatform(): DevicePlatform | null {
   return Platform.OS === 'android' || Platform.OS === 'ios' ? Platform.OS : null;
@@ -22,7 +24,8 @@ export async function getStoredDevice(): Promise<StoredDevice | null> {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<StoredDevice>;
-    return parsed.id && parsed.userId ? { id: parsed.id, userId: parsed.userId } : null;
+    if (!parsed.id || !parsed.userId) return null;
+    return { id: parsed.id, userId: parsed.userId, ...(parsed.moved ? { moved: true } : {}) };
   } catch {
     return null;
   }
@@ -33,10 +36,11 @@ export function getDeviceSecret(): Promise<string | null> {
   return getSecureItem(SECRET_KEY);
 }
 
-/** Forgets this phone's id and secret, without telling the server. */
+/** Forgets this phone's id, secret and what it kept to show offline, without telling the server. */
 export async function clearStoredDevice(): Promise<void> {
   await removeSecureItem(SECRET_KEY);
   await removeSecureItem(DEVICE_KEY);
+  await clearSaved();
   setMoved(false);
 }
 
@@ -79,10 +83,30 @@ export async function accountMoved(
       .select('revoked_at')
       .eq('id', deviceId)
       .maybeSingle();
-    if (!error) setMoved(Boolean(data?.revoked_at));
+    if (!error) {
+      const now = Boolean(data?.revoked_at);
+      setMoved(now);
+      const stored = await getStoredDevice();
+      if (stored?.id === deviceId && Boolean(stored.moved) !== now) {
+        const { id, userId } = stored;
+        await setSecureItem(
+          DEVICE_KEY,
+          JSON.stringify({ id, userId, ...(now && { moved: true }) }),
+        );
+      }
+    }
   } catch {
     // Offline: as last known.
   }
+  return moved;
+}
+
+/**
+ * The same with no server to ask: what this phone heard last, also before it was closed. One that
+ * has not heard yet still shows its code, and the counter refuses it.
+ */
+export function knownMoved(device: StoredDevice): boolean {
+  if (device.moved) setMoved(true);
   return moved;
 }
 

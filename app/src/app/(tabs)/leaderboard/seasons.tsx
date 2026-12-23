@@ -30,7 +30,7 @@ export default function PastSeasonsScreen() {
       ) : loaded.status === 'ready' ? (
         <Body color="textMuted">Sign in to see your past seasons.</Body>
       ) : (
-        <Waiting failed={loaded.status === 'error'} what="your past seasons" />
+        <Waiting failed={loaded.status === 'error'} />
       )}
     </SeasonPage>
   );

@@ -6,11 +6,7 @@ import { useState } from 'react';
 import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { ProposeEventView } from '../../../components/organiser/ProposeEventView';
-import {
-  FAILED,
-  NOT_ORGANISER,
-  useOrganiserRoute,
-} from '../../../components/organiser/useOrganiserRoute';
+import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
 import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../data';
 
 export default function ProposeEventScreen() {
@@ -32,7 +28,6 @@ export default function ProposeEventScreen() {
         testID="propose-event"
         status={loaded.status === 'ready' ? page.status : loaded.status}
         missing={NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back()}
       />
     );

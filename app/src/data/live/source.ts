@@ -5,28 +5,43 @@
 import { AppState } from 'react-native';
 
 import { ASK_LOCATION_ON_HOME } from '../../lib/firstVersion';
+import { backJustNow, isOnline, NoInternet, phoneConnected } from '../../lib/connection';
 import {
   accountMoved,
   ensureDeviceRegistered,
   getDeviceSecret,
   getStoredDevice,
+  knownMoved,
 } from '../../lib/device';
 import { getSupabase, type TypedSupabaseClient } from '../../lib/supabase';
+import { readSaved, writeSaved } from '../../lib/savedReads';
+import { storedUserId } from '../../lib/savedSession';
 import { passCode } from '../../lib/totp';
 import { emptySource, type DataSource, type Topic } from '../source';
 import { phonePosition, positionIfAllowed } from '../location';
-import type { CheckInVisit, Place } from '../types';
+import type {
+  Cafe,
+  CheckInPass,
+  CheckInVisit,
+  Explore,
+  Home,
+  Place,
+  RedeemPass,
+  Wallet,
+  WalletCard,
+} from '../types';
 import { liveAccount } from './account';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveCommunities } from './communities';
 import { nextEventAt } from './eventLife';
-import { liveExplore } from './explore';
+import { lahoreTime, liveExplore } from './explore';
 import { homeSeasonOf, liveLeaderboard } from './leaderboard';
 import {
   brandIdsOf,
   CAFE_COLUMNS,
   cardCheckInOf,
   checkInPassOf,
+  checkInPassWith,
   checkInVisitOf,
   homeOf,
   walletCardOf,
@@ -61,7 +76,13 @@ export function passPayload(deviceId: string, secretBase32: string, window: numb
   return `caffe1:${deviceId}:${passCode(secretBase32, window)}`;
 }
 
+/** The server, or null where this build has none. Throws at once while the phone has no connection. */
 function client(): TypedSupabaseClient | null {
+  if (!phoneConnected()) throw new NoInternet();
+  return configured();
+}
+
+function configured(): TypedSupabaseClient | null {
   try {
     return getSupabase();
   } catch {
@@ -71,7 +92,10 @@ function client(): TypedSupabaseClient | null {
 
 async function signedInUser(db: TypedSupabaseClient): Promise<string | null> {
   const { data } = await db.auth.getSession();
-  return data.session?.user.id ?? null;
+  if (data.session) return data.session.user.id;
+  // Signed in, but the session could not be renewed: no answer, which is not "nobody".
+  if (await storedUserId()) throw new NoInternet();
+  return null;
 }
 
 /** Throws on a read error, so a screen shows its error state rather than an empty wallet. */
@@ -192,6 +216,78 @@ async function walletRows(
           .then(rows),
   ]);
   return { ...base, brands: rows(brands), cafes, visits: visitRows, ledger };
+}
+
+/** How long a code waits for the server before the phone makes it from what it keeps. */
+export const PASS_WAIT_MS = 2500;
+
+/** What the server says, or what the phone knows when it says nothing in time or cannot be asked. */
+async function orKept<T>(
+  ask: () => Promise<T | null>,
+  kept: () => Promise<T | null>,
+): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<'late'>((resolve) => {
+    timer = setTimeout(() => resolve('late'), PASS_WAIT_MS);
+  });
+  const asked = ask();
+  try {
+    const first = await Promise.race([asked, late]);
+    if (first !== 'late') return first;
+    return (await kept()) ?? (await asked);
+  } catch (error) {
+    const own = await kept();
+    if (own) return own;
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    // Too late to matter.
+    asked.catch(() => {});
+  }
+}
+
+const savedFor = async <T>(name: string): Promise<T | null> =>
+  (await readSaved<T>(name, (await storedUserId()) ?? ''))?.data ?? null;
+
+const cardIn = (wallet: Wallet | null, cafeId: string): WalletCard | null =>
+  wallet?.cards.find((card) => card.brand.cafes.some((cafe) => cafe.id === cafeId)) ?? null;
+
+/**
+ * The code from this phone's own secret, for the person signed in on it; null for anyone else, and
+ * once this phone has heard that the account moved to another one: the screen says so instead.
+ */
+async function keptCode(): Promise<((window: number) => string) | null> {
+  const [who, device, secret] = [
+    await storedUserId(),
+    await getStoredDevice(),
+    await getDeviceSecret(),
+  ];
+  if (!who || device?.userId !== who || !secret || knownMoved(device)) return null;
+  return (window) => passPayload(device.id, secret, window);
+}
+
+/** The pass with no internet (18.5): the code is real, and the words around it are the last known. */
+async function keptPass(cafeId: string): Promise<CheckInPass | null> {
+  const codeFor = await keptCode();
+  if (!codeFor) return null;
+  const [wallet, home, explore] = [
+    await savedFor<Wallet>('wallet'),
+    await savedFor<Home>('home'),
+    cafeId ? await savedFor<Explore>('explore') : null,
+  ];
+  const held = cafeId ? cardIn(wallet, cafeId) : null;
+  const nearby = home?.nearby?.cafe.id === cafeId ? home.nearby.cafe : null;
+  const cafe =
+    held?.brand.cafes.find((c) => c.id === cafeId) ??
+    nearby ??
+    explore?.cafes.find((c) => c.id === cafeId) ??
+    null;
+  return checkInPassWith({
+    cafe,
+    card: held && cafe && { ...held, cafe },
+    customerName: home?.customer.firstName ?? null,
+    codeFor,
+  });
 }
 
 /** Everything the punch landing shows about one new visit. */
@@ -331,6 +427,72 @@ const rankedReads = withReviews(cafeReads, { client, signedInUser });
 const challenges = liveChallenges({ client, signedInUser, rows, city: rankedReads.explore });
 const leaderboard = liveLeaderboard({ client, signedInUser });
 
+async function livePass(cafeId: string): Promise<CheckInPass | null> {
+  const db = client();
+  const userId = db && (await signedInUser(db));
+  if (!db || !userId) return null;
+  if (!cafeId) {
+    const device = await thisDevice(db, userId);
+    const home = await savedFor<Home>('home');
+    return (
+      device &&
+      checkInPassWith({
+        cafe: null,
+        card: null,
+        customerName: home?.customer.firstName ?? null,
+        codeFor: (window) => passPayload(device.id, device.secret, window),
+      })
+    );
+  }
+  const place = await cafeAndBrand(db, cafeId);
+  if (!place) return null;
+  const [device, card, user] = await Promise.all([
+    thisDevice(db, userId),
+    cardAt(db, userId, place.brand.id),
+    db.from('users').select('display_name').eq('id', userId).maybeSingle(),
+  ]);
+  if (!device) return null;
+  return checkInPassOf({
+    ...place,
+    card,
+    customerName: user.data?.display_name ?? null,
+    codeFor: (window) => passPayload(device.id, device.secret, window),
+  });
+}
+
+async function liveRedeemPass(cafeId: string, rewardId: string): Promise<RedeemPass | null> {
+  const db = client();
+  const userId = db && (await signedInUser(db));
+  if (!db || !userId) return null;
+  const place = await cafeAndBrand(db, cafeId);
+  if (!place) return null;
+  // The wallet's own reads: only a ready reward of this person at this brand is on the card.
+  const card = walletCardOf(place.brand.id, await walletRows(db, userId), new Date());
+  const reward = card?.rewards.find((r) => r.id === rewardId);
+  if (!card || !reward) return null;
+  const device = await thisDevice(db, userId);
+  if (!device) return null;
+  // The check-in pass's text: staff_redeem_reward verifies it the same way.
+  return { card, reward, codeFor: (window) => passPayload(device.id, device.secret, window) };
+}
+
+async function liveCardCheckIn(cafeId: string): Promise<Cafe | null> {
+  const db = client();
+  const userId = db && (await signedInUser(db));
+  const brand = db && userId ? await cafeAndBrand(db, cafeId) : null;
+  if (!db || !brand) return null;
+  const [cafes, place] = await Promise.all([
+    db
+      .from('cafes')
+      .select(PLACED_CAFE_COLUMNS)
+      .eq('brand_id', brand.brand.id)
+      .eq('status', 'live')
+      .order('name', { ascending: true }),
+    position(),
+  ]);
+  return cardCheckInOf(rows(cafes), place);
+}
+
 export const liveSource: DataSource = {
   ...emptySource,
   ...withChallenges(rankedReads, challenges.counting),
@@ -340,36 +502,25 @@ export const liveSource: DataSource = {
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),
 
-  async checkInPass(cafeId) {
-    const db = client();
-    const userId = db && (await signedInUser(db));
-    if (!db || !userId) return null;
-    const place = await cafeAndBrand(db, cafeId);
-    if (!place) return null;
-    const [device, card, user] = await Promise.all([
-      thisDevice(db, userId),
-      cardAt(db, userId, place.brand.id),
-      db.from('users').select('display_name').eq('id', userId).maybeSingle(),
-    ]);
-    if (!device) return null;
-    return checkInPassOf({
-      ...place,
-      card,
-      customerName: user.data?.display_name ?? null,
-      codeFor: (window) => passPayload(device.id, device.secret, window),
-    });
-  },
+  checkInPass: (cafeId) =>
+    orKept(
+      () => livePass(cafeId),
+      () => keptPass(cafeId),
+    ),
 
   watchCheckIns(cafeId, onScan) {
     let seen: Set<string> | null = null;
     // A chain's branches share one card, so a scan at any of them lands (D48).
     let shared: { brand: BrandRow; cafes: CafeRow[] } | null = null;
+    // Opened with no internet, the first answer comes later: a scan since then still lands.
+    const openedAt = Date.now();
+    const openedOffline = !isOnline();
 
     return every(async (stopped) => {
       const db = client();
       const userId = db && (await signedInUser(db));
-      if (!db || !userId || !UUID.test(cafeId)) return;
-      if (!shared) {
+      if (!db || !userId || (cafeId && !UUID.test(cafeId))) return;
+      if (cafeId && !shared) {
         const place = await cafeAndBrand(db, cafeId);
         if (!place) return;
         const cafes = rows(
@@ -377,31 +528,37 @@ export const liveSource: DataSource = {
         );
         shared = { brand: place.brand, cafes };
       }
-      const { brand, cafes } = shared;
       const device = await getStoredDevice();
       let query = db
         .from('visits')
         .select(VISIT_COLUMNS)
         .eq('user_id', userId)
-        .in(
-          'cafe_id',
-          cafes.map((c) => c.id),
-        )
         .order('created_at', { ascending: false })
         .limit(10);
+      if (shared) {
+        query = query.in(
+          'cafe_id',
+          shared.cafes.map((c) => c.id),
+        );
+      }
       if (device?.userId === userId) query = query.eq('device_id', device.id);
       const latest = rows(await query);
       // The first answer is what was there before the code showed: nothing to land.
       if (!seen) {
-        seen = new Set(latest.map((v) => v.id));
-        return;
+        const before = (v: VisitRow) => !openedOffline || Date.parse(v.created_at) < openedAt;
+        seen = new Set(latest.filter(before).map((v) => v.id));
+        if (seen.size === latest.length) return;
       }
       const fresh = latest.filter((v) => !seen!.has(v.id) && !v.undone_at).reverse();
       for (const v of latest) seen.add(v.id);
       if (fresh.length === 0) return;
       for (const v of fresh) {
-        const cafe = cafes.find((c) => c.id === v.cafe_id)!;
-        const visit = await checkInVisit(db, userId, v, { cafe, brand });
+        const cafe = shared?.cafes.find((c) => c.id === v.cafe_id);
+        // The code with no café named lands at whichever scanned it.
+        const place =
+          shared && cafe ? { cafe, brand: shared.brand } : await cafeAndBrand(db, v.cafe_id);
+        if (!place) continue;
+        const visit = await checkInVisit(db, userId, v, place);
         if (stopped()) return;
         onScan(visit);
       }
@@ -409,21 +566,20 @@ export const liveSource: DataSource = {
     });
   },
 
-  async redeemPass(cafeId, rewardId) {
-    const db = client();
-    const userId = db && (await signedInUser(db));
-    if (!db || !userId) return null;
-    const place = await cafeAndBrand(db, cafeId);
-    if (!place) return null;
-    // The wallet's own reads: only a ready reward of this person at this brand is on the card.
-    const card = walletCardOf(place.brand.id, await walletRows(db, userId), new Date());
-    const reward = card?.rewards.find((r) => r.id === rewardId);
-    if (!card || !reward) return null;
-    const device = await thisDevice(db, userId);
-    if (!device) return null;
-    // The check-in pass's text: staff_redeem_reward verifies it the same way.
-    return { card, reward, codeFor: (window) => passPayload(device.id, device.secret, window) };
-  },
+  redeemPass: (cafeId, rewardId) =>
+    orKept(
+      () => liveRedeemPass(cafeId, rewardId),
+      async () => {
+        const [codeFor, card] = [
+          await keptCode(),
+          cardIn(await savedFor<Wallet>('wallet'), cafeId),
+        ];
+        const reward = card?.rewards.find(
+          (r) => r.id === rewardId && Date.parse(r.expiresAt) > Date.now(),
+        );
+        return codeFor && card && reward ? { card, reward, codeFor } : null;
+      },
+    ),
 
   watchRedeem(_cafeId, rewardId) {
     let done = false;
@@ -486,22 +642,12 @@ export const liveSource: DataSource = {
     };
   },
 
-  async cardCheckIn(cafeId) {
-    const db = client();
-    const userId = db && (await signedInUser(db));
-    const brand = db && userId ? await cafeAndBrand(db, cafeId) : null;
-    if (!db || !brand) return null;
-    const [cafes, place] = await Promise.all([
-      db
-        .from('cafes')
-        .select(PLACED_CAFE_COLUMNS)
-        .eq('brand_id', brand.brand.id)
-        .eq('status', 'live')
-        .order('name', { ascending: true }),
-      position(),
-    ]);
-    return cardCheckInOf(rows(cafes), place);
-  },
+  // Without internet: the brand's first café. The code is the same at each.
+  cardCheckIn: (cafeId) =>
+    orKept(
+      () => liveCardCheckIn(cafeId),
+      async () => cardIn(await savedFor<Wallet>('wallet'), cafeId)?.brand.cafes[0] ?? null,
+    ),
 
   async walletCard(cafeId) {
     const db = client();
@@ -524,12 +670,13 @@ export const liveSource: DataSource = {
       }
       const away = leftAt === null ? 0 : Date.now() - leftAt;
       leftAt = null;
-      if (away >= AWAY_MS) onChange();
+      // With no internet the read waits for it; just back online, it has already run.
+      if (away >= AWAY_MS && isOnline() && !backJustNow(AWAY_MS)) onChange();
     });
     // As the app starts, the auth client says SIGNED_IN for the session it finds on the phone, and
     // INITIAL_SESSION after it. The first read waits for that session, so it needs no second one.
     let who: string | null | undefined;
-    const auth = client()?.auth.onAuthStateChange((event, session) => {
+    const auth = configured()?.auth.onAuthStateChange((event, session) => {
       const before = who;
       const now = session?.user.id ?? null;
       if (event === 'INITIAL_SESSION' || before !== undefined) who = now;
@@ -542,6 +689,26 @@ export const liveSource: DataSource = {
       front.remove();
       auth?.data.subscription.unsubscribe();
     };
+  },
+
+  saved: {
+    async read(key) {
+      const who = (await storedUserId()) ?? '';
+      const [name, id] = key.split(':') as [string, string?];
+      if (name === 'card') {
+        const wallet = await readSaved<Wallet>('wallet', who);
+        const card = cardIn(wallet?.data ?? null, id!);
+        return wallet && card ? { data: card, at: wallet.at } : null;
+      }
+      const copy = await readSaved<unknown>(name, who);
+      // The cafés of last time, open or closed as of now.
+      return copy && name === 'explore'
+        ? { at: copy.at, data: { ...(copy.data as Explore), clock: lahoreTime(new Date()).minute } }
+        : copy;
+    },
+    async write(key, data) {
+      if (!key.includes(':')) await writeSaved(key, (await storedUserId()) ?? '', data);
+    },
   },
 
   now: () => new Date(),

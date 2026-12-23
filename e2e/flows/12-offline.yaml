@@ -1,0 +1,37 @@
+# No internet (18.4, 18.5): what the app had stays, with a line that says how old it is, and the
+# check-in code still opens. Back online the line goes by itself. The preview page's Connection switch
+# stands in for the phone's own connection.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'No internet'
+- tapOn: 'No internet'
+- back
+- extendedWaitUntil:
+    visible: {id: saved-line}
+    timeout: 15000
+- tapOn: {id: home-check-in}
+- extendedWaitUntil:
+    visible: {id: check-in-pass}
+    timeout: 15000
+- assertVisible: {id: pass-offline}
+- assertVisible: {id: pass-qr}
+- tapOn: {id: pass-close}
+- extendedWaitUntil:
+    visible: {id: saved-line}
+    timeout: 15000
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Online'
+- tapOn: 'Online'
+- back
+- extendedWaitUntil:
+    notVisible: {id: saved-line}
+    timeout: 15000
+- assertVisible: '4 of 6'

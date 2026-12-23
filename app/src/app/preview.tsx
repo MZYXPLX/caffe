@@ -29,7 +29,10 @@ import {
   refusalText,
   resetWorld,
   sessionAccount,
+  setConnection,
   setCounter,
+  setOldVersion,
+  type Connection,
   setLocation,
   setServices,
   setTimeOfDay,
@@ -331,6 +334,13 @@ function FirstVersionControls() {
   );
 }
 
+const CONNECTIONS: { label: string; connection: Connection }[] = [
+  { label: 'Online', connection: 'online' },
+  { label: 'No internet', connection: 'offline' },
+  { label: 'Never opened', connection: 'nothingSaved' },
+  { label: 'Server down', connection: 'down' },
+];
+
 function WorldControls({ onCounter }: { onCounter: () => void }) {
   const world = useWorld();
   const [number, setNumber] = useState('');
@@ -407,6 +417,28 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
           {services === 'server'
             ? `Sign-in uses the caffe-dev test server. The screens still read the world's person: ${personLine}`
             : 'Sign-in is simulated: any +92 number works, and the code comes on the banner as a WhatsApp message.'}
+        </Body>
+      </Part>
+
+      <Part title="Connection">
+        <Row>
+          {CONNECTIONS.map(({ label, connection }) => (
+            <FilterChip
+              key={connection}
+              label={label}
+              selected={(world.settings.connection ?? 'online') === connection}
+              onPress={() => void setConnection(connection)}
+            />
+          ))}
+          <FilterChip
+            label="Old version"
+            selected={Boolean(world.settings.oldVersion)}
+            onPress={() => void setOldVersion(!world.settings.oldVersion)}
+          />
+        </Row>
+        <Body small color="textMuted">
+          No internet keeps what the app had. Never opened has nothing kept. Server down does not
+          answer.
         </Body>
       </Part>
 

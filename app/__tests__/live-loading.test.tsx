@@ -12,10 +12,13 @@ import {
   liveSource,
   POSITION_KEPT_MS,
 } from '../src/data/live/source';
+import { SETTLE_MS } from '../src/lib/connection';
+import { OnScreen, type ScreenFocus } from '../src/lib/onScreen';
 import { secureSessionStorage } from '../src/lib/secureStorage';
 import { getSupabase } from '../src/lib/supabase';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'prod' }));
+const { __setNetwork } = jest.requireMock('expo-network');
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const CAFE = '22222222-2222-4222-8222-222222222222';
@@ -285,4 +288,63 @@ it('reads at once after signing out and after signing in', async () => {
   await wait(1000);
   expect(onChange).toHaveBeenCalledTimes(2);
   stop();
+});
+
+it('reads what is on screen once when the internet is back, also with the app back at the front', async () => {
+  positionMs = 10;
+  await render(<Screens />);
+  await wait(30_000);
+  const load = asked.length;
+  expect(load).toBe(13);
+  __setNetwork({ isConnected: false });
+  // Away and back with no internet: nothing to ask yet.
+  await awayFor(60_000);
+  await wait(1000);
+  expect(asked).toHaveLength(load);
+  // Signal that comes and goes, then holds, as the app comes back to the front.
+  for (let i = 0; i < 4; i++) {
+    __setNetwork({ isConnected: true });
+    await wait(SETTLE_MS / 2);
+    __setNetwork({ isConnected: false });
+  }
+  appIs('background');
+  await wait(AWAY_MS);
+  __setNetwork({ isConnected: true });
+  await wait(SETTLE_MS);
+  appIs('active');
+  await wait(30_000);
+  expect(asked).toHaveLength(load * 2);
+  expect(nearby()).toBe('Grove Coffee');
+});
+
+it('leaves a screen under another until it shows again', async () => {
+  positionMs = 10;
+  let shows = false;
+  const focus = new Set<() => void>();
+  const under: ScreenFocus = {
+    isFocused: () => shows,
+    onFocus: (call) => {
+      focus.add(call);
+      return () => focus.delete(call);
+    },
+    markOld: () => () => {},
+    drawsLine: () => () => {},
+  };
+  await render(
+    <OnScreen.Provider value={under}>
+      <Screens />
+    </OnScreen.Provider>,
+  );
+  await wait(30_000);
+  __setNetwork({ isConnected: false });
+  __setNetwork({ isConnected: true });
+  await wait(30_000);
+  expect(asked).toHaveLength(13);
+  shows = true;
+  await act(async () => focus.forEach((call) => call()));
+  await wait(30_000);
+  expect(asked).toHaveLength(26);
+  await act(async () => focus.forEach((call) => call()));
+  await wait(30_000);
+  expect(asked).toHaveLength(26);
 });

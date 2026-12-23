@@ -14,6 +14,7 @@ import { ChallengeList } from '../../../components/season/ChallengeList';
 import { CommunitiesBoard, NoCommunityBoard } from '../../../components/season/CommunitiesBoard';
 import { SeasonTopBar, Waiting } from '../../../components/season/parts';
 import { PeopleBoard } from '../../../components/season/PeopleBoard';
+import { SavedLine } from '../../../components/states';
 import { Body, Button, LeaderboardSwitch, type LeaderboardView } from '../../../components/ui';
 import { dataNow, useCommunityBoard, useSeasonChallenges, useSeasonPeople } from '../../../data';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
@@ -107,12 +108,15 @@ function People({
   const loaded = useSeasonPeople(season);
   if (loaded.status === 'ready' && loaded.data) {
     return (
-      <PeopleBoard
-        key={loaded.data.id}
-        people={loaded.data}
-        now={dataNow()}
-        onPastSeasons={onPastSeasons}
-      />
+      <>
+        <SavedLine loaded={loaded} what="the leaderboard" />
+        <PeopleBoard
+          key={loaded.data.id}
+          people={loaded.data}
+          now={dataNow()}
+          onPastSeasons={onPastSeasons}
+        />
+      </>
     );
   }
   return (
@@ -120,7 +124,7 @@ function People({
       {loaded.status === 'ready' ? (
         <SignInFirst text="Sign in to see the leaderboard." />
       ) : (
-        <Waiting failed={loaded.status === 'error'} what="the leaderboard" onRetry={onRetry} />
+        <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />
       )}
     </ScrollView>
   );
@@ -131,24 +135,32 @@ type PartProps = { onOpen: (id: string) => void; onRetry: () => void };
 function Communities({ season, onOpen, onRetry }: PartProps & { season?: string }) {
   const loaded = useCommunityBoard(season);
   if (loaded.status !== 'ready') {
-    return (
-      <Waiting failed={loaded.status === 'error'} what="the community board" onRetry={onRetry} />
-    );
+    return <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />;
   }
   if (!loaded.data) return <SignInFirst text="Sign in to see the community board." />;
   if (loaded.data.rows.length === 0) return <NoCommunityBoard month={loaded.data.season} />;
-  return <CommunitiesBoard board={loaded.data} onOpen={onOpen} />;
+  return (
+    <>
+      <SavedLine loaded={loaded} what="the leaderboard" />
+      <CommunitiesBoard board={loaded.data} onOpen={onOpen} />
+    </>
+  );
 }
 
 function Challenges({ onOpen, onRetry }: PartProps) {
   const loaded = useSeasonChallenges();
   if (loaded.status !== 'ready') {
-    return <Waiting failed={loaded.status === 'error'} what="your challenges" onRetry={onRetry} />;
+    return <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />;
   }
   if (!loaded.data) {
     return <SignInFirst text="Sign in to take part in this month's challenges." />;
   }
-  return <ChallengeList list={loaded.data} onOpen={onOpen} />;
+  return (
+    <>
+      <SavedLine loaded={loaded} what="your challenges" />
+      <ChallengeList list={loaded.data} onOpen={onOpen} />
+    </>
+  );
 }
 
 function SignInFirst({ text }: { text: string }) {
@@ -167,6 +179,8 @@ const styles = StyleSheet.create({
   },
   fill: {
     flex: 1,
+    // Between the line for old data and the board.
+    gap: space[4],
   },
   message: {
     flexGrow: 1,

@@ -121,12 +121,25 @@ export function checkInPassOf(input: {
   customerName: string | null;
   codeFor: (window: number) => string;
 }): CheckInPass {
-  return {
+  return checkInPassWith({
     cafe: cafeOf(input.cafe),
-    customerName: input.customerName?.trim() || 'Commotion member',
     card: punchCardOf(input.cafe, input.brand, input.card),
-    xpPerDrink: XP_PER_DRINK,
+    customerName: input.customerName,
     codeFor: input.codeFor,
+  });
+}
+
+/** The same from what the phone knows; the server is not needed for it. */
+export function checkInPassWith({
+  customerName,
+  ...pass
+}: Pick<CheckInPass, 'cafe' | 'card' | 'codeFor'> & {
+  customerName: string | null;
+}): CheckInPass {
+  return {
+    ...pass,
+    customerName: customerName?.trim() || 'Commotion member',
+    xpPerDrink: XP_PER_DRINK,
   };
 }
 

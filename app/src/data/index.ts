@@ -21,10 +21,12 @@ import type {
   Wallet,
   WalletCard,
 } from './types';
+import { onBackOnline } from '../lib/connection';
 import { useData, type Loaded } from './useData';
 
 export { dataSource } from './active';
-export { phonePosition } from './location';
+export { phonePosition, type LocationState } from './location';
+export { readAgain } from './useData';
 export type { DataSource, Topic } from './source';
 export { CHECK_IN_RADIUS_METRES, COMMUNITY_TAGS } from './types';
 export type {
@@ -110,6 +112,8 @@ export const dataNow = (): Date => dataSource().now();
 /** The customer allows location (Explore's "Turn on"); the reads that need it read again. */
 export const turnOnLocation = (): Promise<void> => dataSource().turnOnLocation();
 
+export const locationState = () => dataSource().locationState();
+
 /** What the customer's own reads depend on. */
 const PERSONAL: Topic[] = ['account', 'cards', 'location', 'clock', 'reviews'];
 const EVERYTHING: Topic[] = [...PERSONAL, 'events', 'inbox'];
@@ -126,13 +130,13 @@ export function useCounterInvite(id: string | undefined): Loaded<CounterInvite |
 /** What Home shows; null where there is no data (nobody signed in, or production). */
 export function useHome(): Loaded<Home | null> {
   const load = useCallback(() => dataSource().home(), []);
-  return useData(load, EVERYTHING);
+  return useData(load, EVERYTHING, 'home');
 }
 
 /** The cafés on the Explore map; null where there is no data. */
 export function useExplore(): Loaded<Explore | null> {
   const load = useCallback(() => dataSource().explore(), []);
-  return useData(load, [...PERSONAL, 'events']);
+  return useData(load, [...PERSONAL, 'events'], 'explore');
 }
 
 /**
@@ -171,9 +175,11 @@ export function useCafeSearch(query: string): Loaded<CafeSearch | null> {
         );
     void read();
     const stop = dataSource().watch(PERSONAL, () => void read());
+    const stopBack = onBackOnline(() => void read());
     return () => {
       active = false;
       stop();
+      stopBack();
     };
   }, [query]);
   return found;
@@ -185,11 +191,17 @@ export function useCafePage(id: string | undefined): Loaded<CafePage | null> {
   return useData(load, PERSONAL);
 }
 
-/** The check-in pass at a café; null where there is no data or no such café. */
-export function useCheckInPass(cafeId: string | undefined): Loaded<CheckInPass | null> {
+/**
+ * The check-in pass at a café; null where there is no data or no such café. `own` is the code with no
+ * café named.
+ */
+export function useCheckInPass(
+  cafeId: string | undefined,
+  own = false,
+): Loaded<CheckInPass | null> {
   const load = useCallback(
-    () => (cafeId ? dataSource().checkInPass(cafeId) : Promise.resolve(null)),
-    [cafeId],
+    () => (cafeId || own ? dataSource().checkInPass(cafeId ?? '') : Promise.resolve(null)),
+    [cafeId, own],
   );
   return useData(load, ['account', 'cards']);
 }
@@ -208,7 +220,7 @@ export function useCheckInScans(
     latest.current = onScan;
   });
   useEffect(() => {
-    if (!cafeId || !watching) return;
+    if (cafeId === undefined || !watching) return;
     return dataSource().watchCheckIns(cafeId, (visit) => latest.current(visit));
   }, [cafeId, watching]);
 }
@@ -216,7 +228,7 @@ export function useCheckInScans(
 /** Every punch card the customer holds; null where there is no data. */
 export function useWallet(): Loaded<Wallet | null> {
   const load = useCallback(() => dataSource().wallet(), []);
-  return useData(load, PERSONAL);
+  return useData(load, PERSONAL, 'wallet');
 }
 
 /** The customer's card at the brand a café belongs to; null where there is none. */
@@ -225,7 +237,7 @@ export function useWalletCard(cafeId: string | undefined): Loaded<WalletCard | n
     () => (cafeId ? dataSource().walletCard(cafeId) : Promise.resolve(null)),
     [cafeId],
   );
-  return useData(load, PERSONAL);
+  return useData(load, PERSONAL, cafeId && `card:${cafeId}`);
 }
 
 /** The café whose code this card offers (8.5, odd cases), or null; see `cardCheckIn`. */

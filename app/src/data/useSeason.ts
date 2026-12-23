@@ -18,15 +18,15 @@ const SEASON_TOPICS: Topic[] = ['account', 'cards', 'clock', 'season'];
 
 export const seasonData = () => dataSource().season;
 
-/** 11.1. This season's, or a past month's. */
+/** 11.1. This season's, or a past month's, which the phone keeps no copy of. */
 export function useSeasonPeople(season?: SeasonId): Loaded<SeasonPeople | null> {
   const load = useCallback(() => seasonData().people(season), [season]);
-  return useData(load, SEASON_TOPICS);
+  return useData(load, SEASON_TOPICS, season ? undefined : 'people');
 }
 
 export function useSeasonChallenges(): Loaded<SeasonChallenges | null> {
   const load = useCallback(() => seasonData().challenges(), []);
-  return useData(load, SEASON_TOPICS);
+  return useData(load, SEASON_TOPICS, 'challenges');
 }
 
 export function useChallenge(id: string | undefined): Loaded<ChallengeDetail | null> {

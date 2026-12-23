@@ -46,7 +46,6 @@ export default function CommunityScreen() {
         testID="community-page"
         status={loaded.status}
         missing="This community is not on Commotion."
-        failed="Could not load this community. Check your connection and try again."
         onBack={back}
         onSignIn={
           !whole && signedOut && id
@@ -66,6 +65,8 @@ export default function CommunityScreen() {
     try {
       const done = await write();
       if (!done.ok && !whole) setError(refusedText(done.reason));
+    } catch {
+      setError(refusedText('not_saved'));
     } finally {
       setBusy(false);
     }

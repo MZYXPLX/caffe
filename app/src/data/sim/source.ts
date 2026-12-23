@@ -5,7 +5,8 @@ import { AppState } from 'react-native';
 
 import { cardCheckInAt } from '../../lib/cafe';
 import { brandOfCafe } from '../invented/people';
-import { phonePosition, positionIfAllowed, turnOnLocation } from '../location';
+import { phoneLocationState, phonePosition, positionIfAllowed, turnOnLocation } from '../location';
+import { withConnection } from './connection';
 import type { DataSource, Topic } from '../source';
 import type { Place } from '../types';
 import {
@@ -100,7 +101,7 @@ function later(run: () => void, ms = COUNTER_DELAY_MS): () => void {
   return () => clearTimeout(timer);
 }
 
-export const simSource: DataSource = withSavedLooks({
+const world: DataSource = withSavedLooks({
   counterInvite: async (id) => counterInviteOf(await loadWorld(), id),
   home: async () => homeOf(await viewNow()),
   explore: async () => exploreOf(await viewNow()),
@@ -113,7 +114,12 @@ export const simSource: DataSource = withSavedLooks({
     const placed = cafes.map((cafe) => ({ cafe, place: cafeById(cafe.id) ?? null }));
     return cardCheckInAt(placed, view.position)?.cafe ?? null;
   },
-  checkInPass: async (cafeId) => checkInPassOf(await viewNow(), cafeId, passCodeFor),
+  async checkInPass(cafeId) {
+    if (cafeId) return checkInPassOf(await viewNow(), cafeId, passCodeFor);
+    // The code with no café named.
+    const any = checkInPassOf(await viewNow(), 'grove-coffee', passCodeFor);
+    return any && { ...any, cafe: null, card: null };
+  },
 
   watchCheckIns(cafeId, onScan) {
     let stopped = false;
@@ -190,6 +196,11 @@ export const simSource: DataSource = withSavedLooks({
     };
   },
 
+  async locationState() {
+    const { location } = (await loadWorld()).place;
+    return location.kind === 'phone' ? phoneLocationState() : 'allowed';
+  },
+
   async turnOnLocation() {
     const { location } = (await loadWorld()).place;
     if (location.kind === 'off') {
@@ -215,3 +226,5 @@ export const simSource: DataSource = withSavedLooks({
     return new Date(world ? worldNow(world) : Date.now());
   },
 });
+
+export const simSource: DataSource = withConnection(world);

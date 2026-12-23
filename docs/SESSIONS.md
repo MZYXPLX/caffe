@@ -25,6 +25,16 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - A past month of people opens with `/leaderboard?show=people&season=2026-11`. No screen links to it, because no board draws a way in.
 - The perk at the counter (17.1): `counter_answer_event` takes a perk and saves it with the acceptance, one transaction, on the whole run of a repeating event. An older app that sends none still works. Migration `20261224120000`, tests `42_counter_event_perk`. Flow 07 accepts a request with a perk at the end.
 - Left: the migration on the test database before the preview update, or the counter cannot answer requests; the tap-through of flows 07 and 08; how the scrolling feels, on a phone.
+## 23 Dec 2026, helper (J8: permissions, offline and errors)
+
+- Done: branch `j8-states`, stacked on `d-first-version-all` (183). Page 18 except 18.3: one connection hook (`app/src/lib/connection.ts`), shared parts (`app/src/components/states`), and every screen group uses them in place of its own spinner and error line. Boards 18.1, 18.2, 18.4 to 18.10, and the no-internet cases of 8.8 and 8.11.
+- The phone keeps the last Home, wallet, map, communities and leaderboard of the person signed in, in secure storage, and forgets them on signing out. A failed read no longer replaces what is on screen.
+- The check-in code opens with no internet from every path, also on a cold start with a session past its hour: the phone's own id and secret make it. `__tests__/live-offline.test.tsx` proves it with every request failing.
+- Back online, only the screen that shows reads again, once; the others read when they show. A normal cold start still asks 13 times.
+- Home no longer asks the phone for location. Explore does, once, with our own screen first (18.1).
+- The preview page has a Connection switch (Online, No internet, Never opened, Server down, Old version). Flow `12-offline.yaml` uses it; it has not run yet.
+- Left: 18.10 shows only from the preview switch until the server sends the oldest version it accepts; the App Store page has no address yet; faults are not reported to the team before Sentry; cafés do not light up front to back as the map arrives (18.8).
+- Stopped at: pull request open, not merged, tap-through not run.
 
 ## 23 Dec 2026, helper (everything that waits, in one head)
 
