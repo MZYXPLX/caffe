@@ -5,7 +5,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
--- As in test 20, without the seasons: a season made for a visit stays until unload.
+-- As in test 20, without the seasons: a season made for a visit stays until unload. The check-ins per
+-- café and month change with every visit, so they are compared with the visits instead.
 create function pg_temp.snap() returns table (tbl text, line jsonb) language plpgsql as $$
 declare
   t record;
@@ -13,13 +14,22 @@ begin
   for t in
     select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where c.relkind = 'r' and (n.nspname in ('public', 'private') or (n.nspname, c.relname) = ('auth', 'users'))
-       and c.relname <> 'seasons'
+       and c.relname not in ('seasons', 'cafe_month_check_ins')
   loop
     return query execute format('select %L::text, to_jsonb(x) - %L::text from %I.%I x where to_jsonb(x) ->> ''kind'' is distinct from ''season''',
       t.nspname || '.' || t.relname, case when t.relname in ('punch_ledger', 'xp_ledger') then 'id' else '' end,
       t.nspname, t.relname);
   end loop;
 end $$;
+
+-- Every café and month whose count is not that of its visits.
+create function pg_temp.miscounted() returns bigint language sql as $$
+  select count(*)
+    from (select v.cafe_id, date_trunc('month', v.created_at at time zone 'Asia/Karachi')::date as month, count(*) as n
+            from public.visits v where v.undone_at is null group by 1, 2) a
+    full join (select k.cafe_id, k.month, sum(k.check_ins) as n from private.cafe_month_check_ins k group by 1, 2) b using (cafe_id, month)
+   where coalesce(a.n, 0) <> coalesce(b.n, 0)
+$$;
 
 create function pg_temp.load(p_cafes integer default 9) returns jsonb language sql as $$
   select private.sample_load(
@@ -152,6 +162,7 @@ select is((made ->> 'rank_in_middle')::boolean,
 select is_empty($$ select * from loaded where tbl <> 'public.season_results'
     and not (tbl in ('public.season_totals', 'public.challenge_progress') and line ->> 'user_id' = '94000000-0000-4000-8000-000000000001')
   except all select * from pg_temp.snap() $$, 'every row from before is unchanged, the account itself included');
+select is(pg_temp.miscounted(), 0::bigint, 'the check-ins per café and month have its visits');
 select is_empty($$ select * from (select * from pg_temp.snap() except all select * from loaded) t
   where tbl <> 'public.season_results' and line ->> 'user_id' is distinct from '94000000-0000-4000-8000-000000000001' $$, 'and every new row belongs to the account');
 select throws_ok($$ select private.sample_adopt('923000000401', 2) $$, '55000',
@@ -206,6 +217,7 @@ select is(private.sample_unload(), '{"kept": {}}', 'unload keeps nothing because
 select is_empty($$ (select * from unloaded where line ->> 'id' is null or line ->> 'id' not in ('94000000-0000-4000-8000-000000000002', '94000000-0000-4000-8000-000000000003')
     except all select * from pg_temp.snap()) union all (select * from pg_temp.snap() except all select * from unloaded) $$,
   'and leaves the account and its own visit, and nothing else');
+select is(pg_temp.miscounted(), 0::bigint, 'the check-ins per café and month went with the visits');
 
 select pg_temp.load(3);
 select throws_ok($$ select private.sample_adopt('+923000000401') $$, '55000', null, 'a world too small for six brands is refused');

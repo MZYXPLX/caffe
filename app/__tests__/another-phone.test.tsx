@@ -64,27 +64,30 @@ it('knows a phone that has been replaced, and does not guess without an answer',
 it.each([
   ['check-in', CheckInScreen, { cafe: 'c-1' }, '/check-in?cafe=c-1'],
   ['reward', RedeemScreen, { cafe: 'c-1', reward: 'r-1' }, '/redeem?cafe=c-1&reward=r-1'],
-])('says so in place of the %s code, and signs in again on request', async (_, Screen, params, next) => {
-  mockParams = params;
-  await accountMoved(replaced, DEVICE);
-  const fake = fakeSupabase({ session: fakeSession() });
-  await render(
-    <AuthProvider client={fake.client}>
-      <Screen />
-    </AuthProvider>,
-  );
-  expect(screen.getByText(TITLE)).toBeOnTheScreen();
-  await fireEvent.press(screen.getByText('Not now'));
-  expect(mockRouter.back).toHaveBeenCalledTimes(1);
-  // Nothing was registered by itself.
-  expect(fake.rpc).not.toHaveBeenCalled();
+])(
+  'says so in place of the %s code, and signs in again on request',
+  async (_, Screen, params, next) => {
+    mockParams = params;
+    await accountMoved(replaced, DEVICE);
+    const fake = fakeSupabase({ session: fakeSession() });
+    await render(
+      <AuthProvider client={fake.client}>
+        <Screen />
+      </AuthProvider>,
+    );
+    expect(screen.getByText(TITLE)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Not now'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    // Nothing was registered by itself.
+    expect(fake.rpc).not.toHaveBeenCalled();
 
-  await fireEvent.press(screen.getByText('Sign in again'));
-  await waitFor(() =>
-    expect(mockRouter.replace).toHaveBeenCalledWith(`/sign-in?next=${encodeURIComponent(next)}`),
-  );
-  expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
-  expect(await getStoredDevice()).toBeNull();
-  // Still there while the sign-in screen comes, not Home for a moment.
-  expect(screen.getByText(TITLE)).toBeOnTheScreen();
-});
+    await fireEvent.press(screen.getByText('Sign in again'));
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith(`/sign-in?next=${encodeURIComponent(next)}`),
+    );
+    expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(await getStoredDevice()).toBeNull();
+    // Still there while the sign-in screen comes, not Home for a moment.
+    expect(screen.getByText(TITLE)).toBeOnTheScreen();
+  },
+);

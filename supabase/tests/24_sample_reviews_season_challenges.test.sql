@@ -15,7 +15,7 @@ begin
      where c.relkind = 'r' and (n.nspname in ('public', 'private') or (n.nspname, c.relname) = ('auth', 'users'))
   loop
     return query execute format('select %L::text, to_jsonb(x) - %L::text from %I.%I x', t.nspname || '.' || t.relname,
-      case when t.relname in ('punch_ledger', 'xp_ledger') then 'id' when t.relname = 'staff_pins' then 'pin_hash' else '' end,
+      case when t.relname in ('punch_ledger', 'xp_ledger', 'cafe_month_check_ins') then 'id' when t.relname = 'staff_pins' then 'pin_hash' else '' end,
       t.nspname, t.relname);
   end loop;
 end $$;
@@ -115,8 +115,18 @@ $$, 'the results are the totals of the closed seasons');
 select is_empty('select user_id from wrong_totals', 'and every total still equals its ledger and dates from its last XP');
 select is_empty($$ select r.season_id from public.season_results r group by r.season_id having max(r.rank) <> count(*) or min(r.rank) <> 1 $$, 'places run from 1 without a gap');
 select is_empty('select * from history except all select * from pg_temp.snap()', 'the test account keeps its history');
-select is_empty($$ select * from old where tbl not in ('auth.users', 'public.users', 'public.seasons', 'public.season_totals', 'public.challenge_progress')
+select is_empty($$ select * from old where tbl not in ('auth.users', 'public.users', 'public.seasons', 'public.season_totals', 'public.challenge_progress',
+    'private.cafe_month_check_ins')
   except all select * from after_season $$, 'nothing that was there has changed, but totals and when an account began');
+-- Every café and month whose count is not that of its visits.
+create function pg_temp.miscounted() returns bigint language sql as $$
+  select count(*)
+    from (select v.cafe_id, date_trunc('month', v.created_at at time zone 'Asia/Karachi')::date as month, count(*) as n
+            from public.visits v where v.undone_at is null group by 1, 2) a
+    full join (select k.cafe_id, k.month, sum(k.check_ins) as n from private.cafe_month_check_ins k group by 1, 2) b using (cafe_id, month)
+   where coalesce(a.n, 0) <> coalesce(b.n, 0)
+$$;
+select is(pg_temp.miscounted(), 0::bigint, 'and the check-ins per café and month are those of the visits');
 
 -- What the test account sees.
 select set_config('request.jwt.claims', '{"sub": "96000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
