@@ -66,7 +66,7 @@ jobs:
           BOARDS: ${{ inputs.boards }}
         # Unquoted on purpose: each word is one flow.
         run: |
-          plan=$(node e2e/ci.mjs plan 6 $FLOWS)
+          plan=$(node e2e/ci.mjs plan 8 $FLOWS)
           echo "$plan"
           echo "plan=$plan" >> "$GITHUB_OUTPUT"
       - run: npm ci
@@ -155,63 +155,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Look for the phone made before
-        id: cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            /usr/local/lib/android/sdk/emulator
-            /usr/local/lib/android/sdk/system-images/android-34
-            /home/runner/e2e-android
-          key: ${{ env.PHONE_KEY }}
-          lookup-only: true
       - uses: actions/checkout@v5
-        if: steps.cache.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v5
-        if: steps.cache.outputs.cache-hit != 'true'
         with:
           node-version-file: app/.nvmrc
           package-manager-cache: false
-      # The same phone as on the laptop: e2e/README.md, "Set it up again".
-      - name: Install the emulator, Android 14 and Maestro
-        if: steps.cache.outputs.cache-hit != 'true'
-        env:
-          MAESTRO_VERSION: 2.14.0
-          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
-          IMAGE: 'system-images;android-34;google_apis;x86_64'
-        run: |
-          mkdir -p "$E2E_ANDROID/avd"
-          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
-          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c
-          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$E2E_ANDROID"
-          tools=$(ls -d "$ANDROID_HOME"/cmdline-tools/latest/bin)
-          (yes || true) | "$tools/sdkmanager" emulator "$IMAGE" > "$RUNNER_TEMP/sdk.log" || { tail -20 "$RUNNER_TEMP/sdk.log"; exit 1; }
-          export ANDROID_AVD_HOME="$E2E_ANDROID/avd"
-          echo no | "$tools/avdmanager" create avd -n commotion -k "$IMAGE" -d small_phone
-          config="$ANDROID_AVD_HOME/commotion.avd/config.ini"
-          for line in hw.ramSize=2048 vm.heapSize=256M disk.dataPartition.size=3G hw.audioInput=no hw.audioOutput=no hw.camera.back=none hw.sdCard=no hw.keyboard=yes; do
-            sed -i "/^${line%%=*} *=/d" "$config"
-            echo "$line" >> "$config"
-          done
-          cat "$config"
-      - name: Start it once and save it
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -version | head -1
-          node e2e/run.mjs --phone
-          du -sh "$E2E_ANDROID"/* "$E2E_ANDROID"/avd/commotion.avd/* "$ANDROID_HOME/emulator" "$ANDROID_HOME/system-images"
-      - if: failure()
-        run: tail -60 e2e/.out/emulator.log
-      - name: Keep the phone for next time
-        if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+      # Only main keeps a phone. Elsewhere the machines that run flows make their own when there is none.
+      - uses: ./.github/actions/e2e-phone
         with:
-          path: |
-            /usr/local/lib/android/sdk/emulator
-            /usr/local/lib/android/sdk/system-images/android-34
-            /home/runner/e2e-android
           key: ${{ env.PHONE_KEY }}
+          keep: ${{ github.ref == 'refs/heads/main' }}
+          only-to-keep: true
 
   flows:
     name: ${{ matrix.name }}
@@ -232,15 +186,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Fetch the phone
-        uses: actions/cache/restore@v4
+      - uses: ./.github/actions/e2e-phone
         with:
-          path: |
-            /usr/local/lib/android/sdk/emulator
-            /usr/local/lib/android/sdk/system-images/android-34
-            /home/runner/e2e-android
           key: ${{ env.PHONE_KEY }}
-          fail-on-cache-miss: true
       - uses: actions/download-artifact@v5
         with:
           name: app
@@ -308,6 +256,7 @@ jobs:
         env:
           PLAN: ${{ needs.app.outputs.plan }}
           NATIVE: ${{ needs.app.outputs.native }}
+          FLOWS: ${{ inputs.flows }}
         run: |
           if [ -z "$PLAN" ]; then echo 'The app was not built: see the job "Build the app".' | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
           status=0

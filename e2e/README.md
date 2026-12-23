@@ -1,8 +1,34 @@
 # The tap-through (D102)
 
-Fifteen flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
+Every flow in `e2e/flows` runs on a headless Android emulator, tapped by [Maestro](https://maestro.dev). They run on GitHub (next section), or on the laptop when something has to be watched. A failure is read only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
 
-## Run it
+## On GitHub
+
+`.github/workflows/android-flows.yml` runs the same script and the same flows on GitHub's machines, up to eight emulators at once, and uses nothing of the laptop's. No Expo account and no secret is involved. It never runs on an ordinary push. Start it either way:
+
+```sh
+gh pr edit <number> --add-label flows                       # a pull request, joined with main; again after each push to it
+gh workflow run android-flows.yml --ref <branch>            # a branch as it is (see below for an older one)
+gh workflow run android-flows.yml --ref <branch> -f flows="04 redeem"                       # some flows
+gh workflow run android-flows.yml --ref <branch> -f flows=none -f boards="8.5 9." -f font="1 2"   # small screens only
+```
+
+A branch made before the workflow was merged does not hold the file: merge `main` into it first, then start it. The label also needs that for a branch whose pull request cannot be joined with `main` (a conflict).
+
+A newer run stops the older one of the same branch. The run's page has one table: each flow, passed or failed, its seconds, and what it needed a second look for. **Unsteady** means the emulator lost the flow once and it passed at the second try; nothing else is tried twice. A flow file that no machine ran (a `.yml`, or one in a folder other than `common/`) turns the run red and is named; a run asked for some flows says which it left out. For a failure, download `failed flows N` (`gh run download <run id> -n "failed flows N"`): the files under "Reading a failure". The small-screen check puts its list on the run's page and its pictures in `small screens`.
+
+How it works:
+
+1. **Build the app.** The native part is built with Gradle for the emulator's own processor type and kept in GitHub's cache under the Expo fingerprint and the pictures and fonts in `app/`. An ordinary change only puts new JavaScript in (`run.mjs --build`). A changed native part takes about 16 minutes longer, once.
+2. **Prepare the phone.** The emulator, its image, Maestro and the phone as saved after its first start are kept in the cache (`.github/actions/e2e-phone`). Only a run on `main` saves them, as they take 4.5 of the 10 GB. When there is none for a branch, every machine makes its own, about 5 minutes longer. To make them again, for example for a new Maestro, raise the number in `PHONE_KEY`, then run `main` once.
+3. **Flows.** Each machine fetches both and runs its share (`run.mjs --apk`). `ci.mjs` shares the flows out by the seconds in its list and takes one machine for about every 330 seconds of flows, at most eight. A new `NN-name.yaml` in `flows/` joins by itself, counted as 150 seconds; the list only needs new times when the machines finish far apart.
+4. **Result.** The table. It is red when a flow failed or never ran.
+
+A run on a branch keeps only its native part, for that branch (a pull request's for that pull request). What a run on `main` keeps is for every branch, so after a change of native code or of the phone, run it once on `main`. GitHub drops the caches used longest ago when they pass 10 GB (`gh cache list --sort size_in_bytes`).
+
+Different from the laptop: the app's libraries are for the emulator's processor, so neither gap under "Two things the emulator needs" applies, and the processor draws the screen, as there is no graphics card.
+
+## Run it on the laptop
 
 From the repo root, with a real `app/node_modules` (`npm ci` in `app/`):
 
@@ -38,11 +64,11 @@ The **preview build's APK with this checkout's JavaScript put inside it**, on an
 - Uncommitted changes in `app/` are included, and the first line says so.
 - It never takes a preview update and never reaches a server: the Supabase address in the test bundle is one that nothing answers. The app runs on the invented world with simulated services.
 - Every flow starts by clearing the app's data, so it begins from the same world (Ayesha signed in, at Grove Coffee, 5 pm) and depends on no other flow.
-- A new picture or font file added by a branch is **not** put in the APK: it needs a new build before the flows can show it.
+- A new picture or font file added by a branch is **not** put in the APK on the laptop: it needs a new build before the flows can show it. On GitHub a new one makes a new native part by itself.
 
 ## When a new build is needed
 
-The run compares the native fingerprint of the checkout with the APK's and stops if they differ (`docs/PREVIEWS.md`, "When a new build is needed"). After a new preview build, change `BUILD_ID` and `BASE_APK` at the top of `run.mjs` and download the APK:
+On GitHub never by hand: it builds its own. On the laptop, the run compares the native fingerprint of the checkout with the APK's and stops if they differ (`docs/PREVIEWS.md`, "When a new build is needed"). After a new preview build, change `BUILD_ID` and `BASE_APK` at the top of `run.mjs` and download the APK:
 
 ```sh
 cd app
@@ -95,6 +121,8 @@ A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps a
 - On this small phone the keyboard covers a form's bottom button: run `common/hide-keyboard.yaml` before tapping it. Buttons below the fold need `scrollUntilVisible`.
 - The simulated barista scans and redeems 2.5 seconds after a code shows. To check the code itself, turn that off on the preview page first (see `03-check-in.yaml` and `05-redeem.yaml`).
 - To write a flow, keep the emulator up (`--keep`) and use `C:\Android\maestro\bin\maestro.bat --device emulator-5580 hierarchy --compact`.
+
+The app's id is read from the APK, which has it from `app/app.config.ts`. A flow file that opens another id stops the run at once.
 
 ## Two things the emulator needs
 
