@@ -3,6 +3,11 @@
     "ios": "",
     "android": ""
   },
+  "appleTeamId": "",
+  "apps": {
+    "app.thecommotion": { "live": true, "androidCertificates": [] },
+    "app.thecommotion.staging": { "live": false, "androidCertificates": [] }
+  },
   "gaps": {
     "legal-name": { "who": "owner", "what": "the legal name of the company or person behind Commotion, as shown on Google Play and the App Store", "value": "" },
     "email": { "who": "owner", "what": "the contact email address, once it works", "value": "" },

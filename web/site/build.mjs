@@ -31,6 +31,47 @@ function storeText(key, address) {
   return `<a class="button" data-store="${key}" href="${url.href.replaceAll('&', '&amp;')}">${name}</a>`;
 }
 
+// The links that open the app: one-time card, friend, team and community invite. `?*` wants a code.
+const APP_LINKS = ['/c/?*', '/f/?*', '/l/?*', '/i/?*'];
+
+/**
+ * The two files that let those links open the app. An app whose values are missing is left out of
+ * them; `missing` names what the live app still needs.
+ */
+function linkFiles({ appleTeamId, apps }) {
+  if (appleTeamId && !/^[A-Z0-9]{10}$/.test(appleTeamId)) {
+    throw new Error('config.json: appleTeamId is 10 capital letters and digits.');
+  }
+  const missing = [];
+  const android = [];
+  for (const [id, { live, androidCertificates }] of Object.entries(apps)) {
+    for (const value of androidCertificates) {
+      if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(value)) {
+        throw new Error(`config.json: ${value} is not a SHA-256 certificate fingerprint (${id}).`);
+      }
+    }
+    if (live && !appleTeamId) missing.push('appleTeamId');
+    if (live && !androidCertificates.length) missing.push(`androidCertificates of ${id}`);
+    if (androidCertificates.length) {
+      android.push({
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: { namespace: 'android_app', package_name: id, sha256_cert_fingerprints: androidCertificates },
+      });
+    }
+  }
+  const apple = {
+    appIDs: Object.keys(apps).map((id) => `${appleTeamId}.${id}`),
+    components: APP_LINKS.map((path) => ({ '/': path })),
+  };
+  return {
+    missing,
+    files: {
+      'apple-app-site-association': { applinks: { details: appleTeamId ? [apple] : [] } },
+      'assetlinks.json': android,
+    },
+  };
+}
+
 /** Builds into `out`. Throws, and writes nothing, when a page to publish still has a gap. */
 export function build({
   draft,
@@ -42,12 +83,13 @@ export function build({
   const pages = readdirSync(join(HERE, 'pages')).map((file) => {
     // A page starts with one comment that holds its title, description and scripts.
     const [, head, main] = readFileSync(join(HERE, 'pages', file), 'utf8').match(/^<!--([\s\S]*?)-->([\s\S]*)$/);
-    const { title, description, script } = JSON.parse(head);
+    const { title, description, script, hidden } = JSON.parse(head);
     const words = {
       title,
       description,
       path: file === 'index.html' ? '/' : `/${basename(file, '.html')}`,
       scripts: script ? "'self'" : "'none'",
+      robots: hidden ? '<meta name="robots" content="noindex" />' : '',
       draft: draft ? DRAFT : '',
       main: main.trim() + (script ? `\n<script src="/${script}"></script>` : ''),
     };
@@ -66,8 +108,10 @@ export function build({
     return { file, html: fill(fill(layout)) };
   });
 
+  const { files, missing } = linkFiles(config);
   if (!draft) {
     const left = Object.entries(config.gaps).filter(([, gap]) => !gap.value).map(([key]) => key);
+    left.push(...missing);
     if (left.length) throw new Error(`Still to fill in config.json: ${left.join(', ')}.`);
     const form = readFileSync(join(deleteAccount, 'index.html'), 'utf8');
     if (!existsSync(join(deleteAccount, 'config.js')) || /YOUR-PROJECT|<mark>/.test(form)) {
@@ -79,6 +123,10 @@ export function build({
   mkdirSync(out, { recursive: true });
   cpSync(join(HERE, 'static'), out, { recursive: true });
   for (const { file, html } of pages) writeFileSync(join(out, file), html);
+  mkdirSync(join(out, '.well-known'));
+  for (const [name, value] of Object.entries(files)) {
+    writeFileSync(join(out, '.well-known', name), `${JSON.stringify(value, null, 2)}\n`);
+  }
   // A draft leaves config.js out: with it, the page would delete real accounts.
   cpSync(deleteAccount, join(out, 'delete-account'), {
     recursive: true,
@@ -86,7 +134,8 @@ export function build({
   });
   if (draft) {
     const headers = join(out, '_headers');
-    writeFileSync(headers, `${readFileSync(headers, 'utf8')}\n/*\n  X-Robots-Tag: noindex\n`);
+    // Into the block that is there: Cloudflare keeps only the last of two blocks for the same path.
+    writeFileSync(headers, readFileSync(headers, 'utf8').replace(/^\/\*$/m, '/*\n  X-Robots-Tag: noindex'));
   }
   return out;
 }

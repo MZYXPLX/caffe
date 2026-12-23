@@ -33,7 +33,7 @@ function served(path) {
 }
 
 test('the pages the stores ask for are there', () => {
-  assert.deepEqual(pages.sort(), ['404.html', 'child-safety.html', 'get.html', 'index.html', 'privacy.html', 'terms.html']);
+  assert.deepEqual(pages.sort(), ['404.html', 'c.html', 'child-safety.html', 'f.html', 'get.html', 'i.html', 'index.html', 'l.html', 'privacy.html', 'terms.html']);
   assert.ok(served('/delete-account/'));
 });
 
@@ -77,19 +77,29 @@ test('a draft says so, shows every gap and stays out of search', () => {
     if (!gap.value) assert.ok(all.includes(`TO FILL: ${gap.what}`), `no page uses ${key}`);
   }
   assert.doesNotMatch(all, /\{\{/);
-  assert.match(read('_headers'), /X-Robots-Tag: noindex/);
+  assert.match(read('_headers'), /^\/\*\r?\n  X-Robots-Tag: noindex\r?\n  Content-Security-Policy: /m);
+  // Two blocks for one path: Cloudflare would drop the first, and the security headers with it.
+  const paths = read('_headers').split(/\r?\n/).filter((line) => line.startsWith('/'));
+  assert.equal(new Set(paths).size, paths.length);
   assert.ok(!existsSync(join(site, 'delete-account', 'config.js')));
   assert.ok(!existsSync(join(site, 'delete-account', 'logic.test.js')));
 });
 
 test('publishing refuses a gap or a deletion page that is not set up', () => {
-  const filled = { ...config, gaps: Object.fromEntries(Object.entries(config.gaps).map(([k, g]) => [k, { ...g, value: 'x' }])) };
+  const live = 'app.thecommotion';
+  const certificate = Array(32).fill('AB').join(':');
+  const apps = { ...config.apps, [live]: { live: true, androidCertificates: [certificate] } };
+  const filled = { ...config, appleTeamId: 'ABCDE12345', apps, gaps: Object.fromEntries(Object.entries(config.gaps).map(([k, g]) => [k, { ...g, value: 'x' }])) };
   const oneLeft = { ...filled, gaps: { ...filled.gaps, email: { ...filled.gaps.email, value: '' } } };
   const out = join(base, 'live');
   const deleteAccount = join(base, 'delete-account');
   mkdirSync(deleteAccount);
   writeFileSync(join(deleteAccount, 'index.html'), 'https://YOUR-PROJECT.supabase.co');
   assert.throws(() => build({ out, deleteAccount, config: oneLeft }), /Still to fill in config.json: email\./);
+  assert.throws(() => build({ out, deleteAccount, config: { ...filled, appleTeamId: '' } }), /fill in config.json: appleTeamId\./);
+  const noCertificate = { ...filled, apps: { ...apps, [live]: { live: true, androidCertificates: [] } } };
+  assert.throws(() => build({ out, deleteAccount, config: noCertificate }), /androidCertificates of app\.thecommotion\./);
+  assert.throws(() => build({ out, deleteAccount, config: { ...filled, appleTeamId: 'abc' } }), /10 capital letters/);
   assert.throws(() => build({ out, deleteAccount, config: filled }), /not set up/);
   assert.ok(!existsSync(out));
 
@@ -100,6 +110,28 @@ test('publishing refuses a gap or a deletion page that is not set up', () => {
   assert.doesNotMatch(home, /TO FILL|class="draft"/);
   assert.ok(existsSync(join(out, 'delete-account', 'config.js')));
   assert.doesNotMatch(readFileSync(join(out, '_headers'), 'utf8'), /noindex/);
+
+  // The staging app has no certificate here: Apple's file names it, Android's leaves it out.
+  const wellKnown = (name) => JSON.parse(readFileSync(join(out, '.well-known', name), 'utf8'));
+  const [{ appIDs, components }] = wellKnown('apple-app-site-association').applinks.details;
+  assert.deepEqual(appIDs, ['ABCDE12345.app.thecommotion', 'ABCDE12345.app.thecommotion.staging']);
+  assert.deepEqual(components.map((c) => c['/']), ['/c/?*', '/f/?*', '/l/?*', '/i/?*']);
+  const statements = wellKnown('assetlinks.json');
+  assert.deepEqual(statements.map((s) => s.target.package_name), [live]);
+  assert.deepEqual(statements[0].target.sha256_cert_fingerprints, [certificate]);
+});
+
+test('a link with a code shows its page, which has no script and so cannot read or send the code', () => {
+  const rules = read('_redirects').split('\n').filter((line) => line && !line.startsWith('#'));
+  assert.deepEqual(rules, ['c', 'f', 'l', 'i'].map((kind) => `/${kind}/* /${kind} 200`));
+  for (const kind of ['c', 'f', 'l', 'i']) {
+    const html = read(`${kind}.html`);
+    assert.match(html, /script-src 'none'/);
+    assert.doesNotMatch(html, /<script/);
+    assert.match(html, /name="referrer" content="no-referrer"/);
+    assert.match(html, /name="robots" content="noindex"/);
+    assert.doesNotMatch(copyOf(html), /valid|expired|wrong/i);
+  }
 });
 
 test('the store page links to a store only when it has an address there', () => {

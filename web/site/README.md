@@ -8,7 +8,11 @@
 | `/privacy` | `pages/privacy.html` | Privacy policy |
 | `/terms` | `pages/terms.html` | Terms |
 | `/child-safety` | `pages/child-safety.html` | Child safety standards, for Google Play |
-| `/get` | `pages/get.html` | Opened by a printed QR code or a friend's code: sends an iPhone to the App Store and Android to Google Play, and shows both on a computer |
+| `/get` | `pages/get.html` | Opened by a printed QR code at a café: sends an iPhone to the App Store and Android to Google Play, and shows both on a computer |
+| `/c/<code>` | `pages/c.html` | A one-time card, on a phone without the app |
+| `/f/<code>` | `pages/f.html` | A friend's code, the same |
+| `/l/<code>` | `pages/l.html` | A one-time link from the team to an owner, organiser or team member, the same |
+| `/i/<code>` | `pages/i.html` | An invite to a community, the same |
 | `/delete-account/` | `../delete-account/` | Deleting an account. Another folder, with its own README |
 | any other | `pages/404.html` | "There is no page here" |
 
@@ -20,6 +24,16 @@ Static files, no packages, no cookies, no trackers, nothing loaded from elsewher
     npx serve web/site/dist
 
 Every page then says it is a draft, gaps show as TO FILL, and search engines are told to stay away. The deletion page is there but cannot delete anything.
+
+## Links that open the app
+
+On a phone with the app, `/c/`, `/f/`, `/l/` and `/i/` links open it. Without the app, `static/_redirects` shows one page for each kind, with the address left as it is, so that the same link works once the app is installed.
+
+- **The code goes nowhere.** These pages have no script and their policy allows none, so they cannot read the code, send it or say whether it is good. The stores are not told which page a person came from. Cloudflare sees the address, as any host does: keep its log features off (see Publish).
+- **They do not jump to the store** as `/get` does, so that people read what to do after installing.
+- **The two files that let the app open them** are made by the build from `appleTeamId` and `apps` in `config.json`: `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. They name `app.thecommotion` and `app.thecommotion.staging`. `static/_headers` gives them the right type.
+- An app without its values is left out of the files. Publishing refuses only when the live app's are missing.
+- `androidCertificates` is a list of SHA-256 fingerprints, as `AB:CD:...`. For an app from Google Play it is the **app signing key** in Play Console, not the upload key. For a build installed another way, such as the staging build, it is the key EAS signed it with. List both when both are in use.
 
 ## Fill in
 
@@ -38,6 +52,8 @@ Everything is in `config.json`: put the words in `value`. The sentence around ea
 | `region` | PM | The country of the live database. The test one is in Mumbai (ap-south-1) |
 | `backup-days` | PM | How long the database's safety copies are kept. The same number goes on the deletion page |
 | `photo-details` | PM | Whether hidden details in photos, such as the place, are removed on upload. No code for it was found on 23 Dec 2026 |
+| `appleTeamId` | PM | The team id of the Apple Developer account, 10 letters and digits |
+| `androidCertificates` | PM | For `app.thecommotion`, and for `app.thecommotion.staging` when its links should work |
 | `report-time` | Lawyer | How long reports and their copies are kept |
 | `rights` | Lawyer | People's rights over their data, and where they can complain |
 | `authority` | Lawyer | Who in Pakistan child abuse material is reported to, and how |
@@ -74,14 +90,14 @@ The policy was written from the migrations and the app's code on 23 Dec 2026, an
 3. `node web/site/build.mjs`. It refuses while a gap is left or step 2 is not done. It puts this site and the deletion page together in `web/site/dist`, and leaves out tests and notes.
 4. `npx wrangler pages deploy web/site/dist`, or drop the `dist` folder into the Cloudflare dashboard. Do it from a computer, not from Cloudflare's own build: `config.js` is not in the repo.
 
-On the domain in Cloudflare, leave these off, because each adds a script or a cookie and the policy says there are none: Web Analytics, Email Address Obfuscation, Rocket Loader, Bot Fight Mode.
+On the domain in Cloudflare, leave these off, because each adds a script or a cookie and the policy says there are none: Web Analytics, Email Address Obfuscation, Rocket Loader, Bot Fight Mode. Leave Logpush off too: its logs would hold the codes in the links.
 
 Each page has a strict content security policy in the page itself. `static/_headers` adds what only a header can say, for the deletion page too.
 
-Not here: the files that let links open the app (`/.well-known/assetlinks.json` and `apple-app-site-association`), and a page for community invites (`/c/<code>` in the app). They belong to the sign-in and links work.
+The app's half is another job: the domain and the four paths in `app.config.ts`, and community invites moving from `/c/` on the old, wrong domain to `/i/` here.
 
 ## Test
 
     node --test web/site/site.test.mjs
 
-Every link and file resolves, no em dash, exclamation mark or emoji, nothing from elsewhere, every gap is used, publishing refuses a gap, and the right phone goes to the right store. CI does not run it.
+Every link and file resolves, no em dash, exclamation mark or emoji, nothing from elsewhere, every gap is used, publishing refuses a gap, the right phone goes to the right store, the link pages have no script, and the app link files hold the right ids. CI does not run it.

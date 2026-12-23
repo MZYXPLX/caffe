@@ -6,8 +6,9 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - **Done:** branch `web-site`, new folder `web/site/`. Drafts of the home page, `/privacy`, `/terms`, `/child-safety` and `/get` for thecommotion.app, as static files for Cloudflare Pages, with `web/delete-account/` published beside them. Nothing is live.
 - **How it works:** every gap and both store addresses are in `web/site/config.json`. `build.mjs --draft` shows the gaps as TO FILL; without `--draft` it refuses to build while one is left or the deletion page is not set up.
-- **Checked:** `node --test web/site/site.test.mjs` (8 tests; CI does not run it), and every page in Chrome at 360 and 1280 wide and at 200% text. The policy was written against the migrations and the app's code, the child safety page against Google Play's policy page as read today.
-- **Left:** 16 gaps for the owner, a lawyer and the PM, and the things to check against the app once sign-in, verification, chat, paid events and erasing are merged. Both lists are in `web/site/README.md`.
+- **Links:** `/c/` one-time card, `/f/` friend, `/l/` team link and `/i/` community invite each have a page for a phone without the app, and the build writes the two `/.well-known/` files for `app.thecommotion` and its staging id.
+- **Checked:** `node --test web/site/site.test.mjs` (9 tests; CI does not run it), and every page in Chrome at 360 and 1280 wide and at 200% text. The policy was written against the migrations and the app's code, the child safety page against Google Play's policy page as read today.
+- **Left:** 16 gaps in the words and the Apple team id and Android certificates, for the owner, a lawyer and the PM, and the things to check against the app once sign-in, verification, chat, paid events and erasing are merged. Both lists are in `web/site/README.md`.
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.
