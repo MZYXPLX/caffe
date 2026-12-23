@@ -784,3 +784,12 @@ Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account
 | Service role | `delete_old_notifications` |
 
 **Deleting an account.** `delete_my_account()` works only on a session opened with a code in the last 5 minutes (the `amr` claim of the token), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".
+
+**Archived accounts (D114).** Migration `20261224160000_archive_account.sql`, test 46. Before anything changes, `delete_my_account()` writes every row it is about to delete or rewrite to `private.archived_accounts`. The rows are found from the foreign keys, so a new table is covered when its key to a person cascades or is set to null; test 46 names one that is not. The app cannot read the archive. To put an account back, in the SQL editor:
+
+```sql
+select id, phone, archived_at, restored_at from private.archived_accounts order by archived_at desc;
+select private.restore_account('<id>');
+```
+
+It tells nobody and gives back a list of what could not return, `[]` when everything did. It refuses an archive that was already put back (`CF052`) and a number that has a new account (`CF053`). The person signs in again with a code. How long archives are kept is not decided, so nothing removes them.

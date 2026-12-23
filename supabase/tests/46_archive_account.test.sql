@@ -111,13 +111,12 @@ select is(pg_temp.not_covered(), null, 'every table that points at a person goes
 -- Tables as somebody may add them later, two that are fine and three that are not.
 create table public.later_notes (id bigint generated always as identity primary key, user_id uuid not null references public.users (id) on delete cascade, note text not null);
 create table public.later_replies (id uuid primary key default gen_random_uuid(), note_id bigint not null references public.later_notes (id) on delete cascade, seen_by uuid references public.users (id) on delete set null, twice text generated always as ('x') stored);
-savepoint bad;
 create table public.later_blocks (id integer primary key, user_id uuid references public.users (id));
 create table public.later_loose (id integer primary key, user_id uuid);
 create table public.later_keyless (user_id uuid references public.users (id) on delete cascade);
 select is(pg_temp.not_covered(), 'public.later_blocks: later_blocks_user_id_fkey neither cascades nor is set to null; public.later_keyless: no primary key; public.later_loose: user_id looks like a person and has no foreign key',
   'the check names a table that is not covered');
-rollback to savepoint bad;
+drop table public.later_blocks, public.later_loose, public.later_keyless;
 
 -- Fixtures, as in test 34 -----------------------------------------------------------------------------
 insert into auth.users (id, phone)
@@ -217,14 +216,14 @@ select is((select string_agg(distinct k ->> 'table', ', ' order by k ->> 'table'
   'public.counter_devices, public.events, public.flags, public.later_replies, public.review_reports', 'and the rows of others that pointed at them');
 select ok(a.data -> 'auth.users' -> 0 @> jsonb_build_object('id', pg_temp.uid(1), 'phone', '923004600001', 'raw_user_meta_data', '{"a": 1}'::jsonb)
           and a.data -> 'auth.users' -> 0 ? 'phone_confirmed_at', 'what the sign-in needs') from arch a;
-select ok(a.data::text !~ 'not-a-real-hash|_token"|encrypted_password' or a.data::text !~ 'not-a-real-hash|encrypted_password|confirmation_token|recovery_token', 'and no password or sign-in token') from arch a;
+select ok(a.data::text !~ 'not-a-real-hash|encrypted_password|confirmation_token|recovery_token', 'and no password or sign-in token') from arch a;
 
 -- Put back -----------------------------------------------------------------------------------------------
 select is(private.restore_account((select id from arch)), '[]'::jsonb, 'everything goes back');
 create temp table w_back as select * from pg_temp.world();
-select is(pg_temp.missing('w_before', 'w_back'), 'auth.sessions 2, auth.users 1, private.staff_shifts 1, public.devices 1, public.notifications 1',
-  'every row is as it was, but these: signed out, the open shift ended, and what their post told somebody is marked read');
-select is(pg_temp.missing('w_back', 'w_before'), 'auth.users 1, private.staff_shifts 1, public.devices 1, public.notifications 1', 'and nothing is new: no notice, no XP, no empty account');
+select is(pg_temp.missing('w_before', 'w_back'), 'auth.sessions 2, auth.users 1, private.staff_shifts 1, public.devices 1, public.notifications 2',
+  'every row is as it was, but these: signed out, the open shift ended, and what their post told two people is marked read');
+select is(pg_temp.missing('w_back', 'w_before'), 'auth.users 1, private.staff_shifts 1, public.devices 1, public.notifications 2', 'and nothing is new: no notice, no XP, no empty account');
 select is((select string_agg(a.key, ', ' order by a.key) from
     (select e.* from w_before w, jsonb_each(w.line) e where w.tab = 'auth.users' and w.line ->> 'id' = pg_temp.uid(1)::text) b
     join (select e.* from w_back w, jsonb_each(w.line) e where w.tab = 'auth.users' and w.line ->> 'id' = pg_temp.uid(1)::text) a on a.key = b.key
@@ -240,14 +239,14 @@ select throws_ok(format($$ update public.punch_ledger set user_id = %L where use
 
 -- What no longer fits --------------------------------------------------------------------------------------
 -- 8 takes the fourth place and 3 waits; 1 leaves again and 3 moves up. Somebody new at café 1 is called
--- Zari, a visit in the ledger loses its café's challenge, and an invite was sent to the number again.
+-- Zari, an invite went to the number again, and the team cleared a flag.
 select pg_temp.act(n, format('select public.rsvp_going(%L)', pg_temp.id('e1', 2))) from unnest(array[8, 3]) n;
 select is((select r.status::text from public.event_rsvps r where r.user_id = pg_temp.uid(3)), 'waitlist', 'the event is full');
 select is(pg_temp.leave(1), '', 'they leave again');
 select is((select r.status::text from public.event_rsvps r where r.user_id = pg_temp.uid(3)), 'going', 'and the place goes to who waited');
 insert into public.cafe_staff (id, cafe_id, display_name, role) values (pg_temp.id('f1', 8), pg_temp.id('c1', 1), 'Zari', 'barista');
 insert into private.card_invites (phone, brand_id, day, status) values ('+923004600001', pg_temp.id('b1', 3), current_date, 'failed');
-delete from public.counter_devices where id = pg_temp.id('a7', 2);
+delete from public.flags where detail = '{"drinks": 12}';
 
 insert into auth.users (id, phone) values (pg_temp.uid(11), '923004600001');
 select throws_ok(format('select private.restore_account(%L)', (pg_temp.archive_of(1)).id), 'CF053', null, 'refused while the number has a new account');
@@ -257,12 +256,12 @@ delete from auth.users where id = pg_temp.uid(11);
 create temp table notices as select count(*) as n from public.notifications n where n.user_id <> pg_temp.uid(1);
 create temp table result as select private.restore_account((pg_temp.archive_of(1)).id) as skipped;
 select is((select string_agg((s ->> 'table') || ': ' || (s ->> 'why'), '; ' order by s ->> 'table') from result, jsonb_array_elements(skipped) s),
-  'private.card_invites: another version is there now; public.cafe_staff: another version is there now; public.counter_devices: this row is gone, or points at somebody else; public.event_rsvps: the event is full',
+  'private.card_invites: another version is there now; public.cafe_staff: another version is there now; public.event_rsvps: the event is full; public.flags: this row is gone, or points at somebody else',
   'the rest goes back, and these are named');
 select is((select count(*) from public.event_rsvps r where r.event_id = pg_temp.id('e1', 2) and r.status = 'going'), 4::bigint, 'the event is not over its places');
 select is((select f.display_name || ' ' || (f.user_id is null) from public.cafe_staff f where f.id = pg_temp.id('f1', 5)), 'Former staff true', 'the name at the counter stays with who has it');
 select ok(exists (select 1 from public.cafe_staff f where f.id = pg_temp.id('f1', 2) and f.user_id = pg_temp.uid(1) and f.removed_at is null), 'and their other café has them back');
-select is((select count(*) from public.notifications n where n.user_id <> pg_temp.uid(1)), (select n + 1 from notices), 'nobody is told: only the announcement is back');
+select is((select count(*) from public.notifications n where n.user_id <> pg_temp.uid(1)), (select n + 2 from notices), 'nobody is told: only what the announcement told two people is back');
 select is((select t.xp::bigint from public.season_totals t where t.user_id = pg_temp.uid(1)), (select sum(x.delta) from public.xp_ledger x where x.user_id = pg_temp.uid(1)), 'the XP is the ledger''s');
 
 -- Nobody through the API --------------------------------------------------------------------------------------
@@ -301,8 +300,8 @@ select is(pg_temp.leave(9), '', 'it is deleted');
 select is((select count(*) from public.visits v where v.user_id = pg_temp.uid(9)), 0::bigint, 'with its history');
 select is(private.restore_account((pg_temp.archive_of(9)).id), '[]'::jsonb, 'and all of it goes back');
 create temp table s_back as select * from pg_temp.world();
-select is(pg_temp.missing('s_before', 's_back'), null, 'as it was');
-select is(pg_temp.missing('s_back', 's_before'), null, 'with nothing new');
+select is(pg_temp.missing('s_before', 's_back'), 'auth.users 1', 'as it was, but for the empty strings sign-in wants');
+select is(pg_temp.missing('s_back', 's_before'), 'auth.users 1', 'with nothing new');
 
 select * from finish();
 rollback;

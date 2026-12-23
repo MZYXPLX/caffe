@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (D114: deleting an account archives it)
+
+- Done: branch `d114-archive-account`. Migration `20261224160000`, tests `46_archive_account`; test 34 leaves the archive out of "nothing of them is left". What the app shows and asks is unchanged.
+- Every row a deletion takes or rewrites is written to `private.archived_accounts` first, found from the foreign keys. `private.restore_account(id)` puts it back from the SQL editor, tells nobody, and lists what no longer fits. How to use it is in `supabase/README.md`.
+- Not put back: open sign-ins and phone codes (the person signs in again), and a place at an event that has filled up since.
+- Left: the migration is on no hosted database yet. The owner decides how long archives are kept, and whether the wording in the app and on the account deletion page changes; the sentences are listed in the pull request.
+
 ## 23 Dec 2026: PM 10, the wider first version merged
 
 - **Done:** flow 08 run once more, unchanged, on the owner's word: passed (271 s). [PR #192](https://github.com/MZYXPLX/caffe/pull/192) merged as `dd7cd2b` with everything built since the last preview. The 14 database changes were tried on `caffe-dev` without saving, then applied; sample announcements and past community events loaded; one preview update sent.
