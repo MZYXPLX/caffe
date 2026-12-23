@@ -442,7 +442,7 @@ function HelpAndData() {
       <View style={styles.field}>
         <Group
           title="Your data"
-          note="Deleting removes your punch cards, rewards and XP at every café. It cannot be undone."
+          note="Deleting closes your account and takes away your punch cards, rewards and XP at every café. You cannot undo it yourself."
         >
           {firstVersion ? null : (
             <>
@@ -468,7 +468,7 @@ function HelpAndData() {
           )}
           <LinkRow
             icon={Trash2}
-            label="Delete my data and account"
+            label="Delete my account"
             danger
             opens={false}
             onPress={() => router.push('/profile/delete' as Href)}

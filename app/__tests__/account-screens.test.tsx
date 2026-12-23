@@ -363,7 +363,7 @@ describe('Ask for notifications (18.3)', () => {
 
 describe('360px wide with the largest text', () => {
   it.each([
-    ['7.3 Profile and settings', '/profile', 'Delete my data and account'],
+    ['7.3 Profile and settings', '/profile', 'Delete my account'],
     ['7.5 Delete account, what goes', '/profile/delete', 'Keep my account'],
     ['7.6 Delete account, confirm with a code', '/profile/delete/code', 'Keep my account'],
     ['7.7 Delete account, done', '/profile/delete/done', 'Close'],

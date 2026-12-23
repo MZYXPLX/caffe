@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (the account deletion web page, and the words after D114)
+
+- **Done:** `web/delete-account/`: the page Google Play asks for, so a person can delete without the app (number, code, what goes, tick, delete, signed out, nothing stored), with its README and 8 `node --test` tests, not in CI. The app no longer says that deleting erases the data.
+- **Left:** the owner fills the gaps (developer name, why the copy is kept, days of safety copies), copies `config.js` and puts the project URL in the CSP, and hosts it. Not tried against a real project or looked at in a browser; flow 11 not run.
+- **Worth knowing:** based on `j3-community-requests-app`, so that one merges first.
+
 ## 23 Dec 2026, helper (J3: asking for a community, the app)
 
 - **Done:** boards 12.1 and 12.2 (the + and the line), 12.15 to 12.21, 13.1 (landing and "View all communities") and 13.13, on simulated and real data, in the first version too. The draft is kept on the phone. Boards for every state on `/preview`; flow `13-ask-community.yaml` is new. The branch also holds `j3-community-requests-server` and `d114-archive-account`; their migrations must be on a server before the + shows there.
