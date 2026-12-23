@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (J5: the person page, the app)
+
+- **Done:** boards 7.12 to 7.32 with the way in from Profile, and for D117 Block with People you blocked, and the terms with the 18 or over confirmation before a first photo (`useMeetingGate` in `components/people/MeetingGate.tsx`, ready for hangouts). Simulated and real data. All of it is left out of the first version. Boards for every state on `/preview`; flow `14-person-page.yaml` is new. The branch also holds `j5-people-server`.
+- **Photos:** picked with the phone's own picker, cut to 4:5 and made 1080 by 1350 with Skia before they are sent. No new package and no new permission.
+- **Checked:** type check, lint and tests in CI only. Not checked: flow 14 has never run, picking and cropping a real photo, dragging photos, or anything on a phone or a hosted database.
+- **Left:** a tap-through run, the request behind a page (7.15) on the server with hangouts, and the owner's look. Differences from the boards are in the pull request.
+
 ## 23 Dec 2026, helper (J3: asking for a community, the app)
 
 - **Done:** boards 12.1 and 12.2 (the + and the line), 12.15 to 12.21, 13.1 (landing and "View all communities") and 13.13, on simulated and real data, in the first version too. The draft is kept on the phone. Boards for every state on `/preview`; flow `13-ask-community.yaml` is new. The branch also holds `j3-community-requests-server` and `d114-archive-account`; their migrations must be on a server before the + shows there.

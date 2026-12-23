@@ -1,0 +1,208 @@
+// The person page's pure parts: the simulated rules, the photo's frame, the order of photos and
+// what the server's answers become.
+import { AYESHA, OMAR_PAGE, BILAL_PAGE, HIRA_PAGE, LEFT_PAGE } from '../src/data/invented';
+import { answerOf, myPageOf, personPageOf as livePageOf } from '../src/data/live/people';
+import {
+  acceptMeetingTerms,
+  accessOf,
+  addPhoto,
+  blockedBy,
+  blockPerson,
+  forgetPages,
+  hasContact,
+  hidePerson,
+  myPageOf as simMyPage,
+  orderPhotos,
+  personPageOf,
+  removePhoto,
+  restorePhoto,
+  setAudience,
+  setPrompt,
+  SIM_MEETING_TERMS,
+  unblockPerson,
+} from '../src/data/sim/rules/pages';
+import { seedWorld } from '../src/data/sim/seed/world';
+import type { PagesPart, World } from '../src/data/sim/types';
+import { CENTRED, coverSize, cropOf, keepFilled, largeEnough } from '../src/lib/photoCrop';
+
+const ME = AYESHA.id;
+const NOW = Date.parse('2026-12-23T12:00:00Z');
+const world = seedWorld(NOW, 0);
+const none = () => null;
+const withPages = (pages: PagesPart): World => ({ ...world, pages });
+const open = (w: World, id: string) => personPageOf(w, ME, id, NOW, none);
+
+describe('the person page rules', () => {
+  it('opens a page with everything, and leaves out what is private', () => {
+    const omar = open(world, OMAR_PAGE);
+    expect(omar).toMatchObject({
+      state: 'open',
+      name: 'Omar Farooq',
+      scanned: true,
+      season: { xp: 1240, rank: 31 },
+      since: '2026-06',
+      shared: [],
+    });
+    expect(omar.state === 'open' && omar.photos).toHaveLength(6);
+    expect(JSON.stringify(omar)).not.toContain('+92');
+    expect(open(world, LEFT_PAGE)).toEqual({ state: 'left' });
+    expect(open(world, 'nobody')).toEqual({ state: 'unavailable' });
+  });
+
+  it('is private to people outside their hangouts, and always opens for yourself', () => {
+    const closed = withPages(setAudience(world.pages, HIRA_PAGE, 'hangouts').part);
+    expect(open(closed, HIRA_PAGE)).toEqual({
+      state: 'private',
+      name: 'Hira Javed',
+      initials: 'HJ',
+    });
+    const mine = withPages(setAudience(world.pages, ME, 'hangouts').part);
+    expect(open(mine, ME)).toMatchObject({ state: 'open', you: true });
+  });
+
+  it('closes both pages when either blocked or hid the other, and a block can be undone', () => {
+    const blocked = withPages(blockPerson(world, ME, OMAR_PAGE).part);
+    expect(open(blocked, OMAR_PAGE)).toEqual({ state: 'unavailable' });
+    expect(personPageOf(blocked, OMAR_PAGE, ME, NOW, none)).toEqual({ state: 'unavailable' });
+    const two = withPages(blockPerson(blocked, ME, BILAL_PAGE).part);
+    expect(blockedBy(two, ME).map((p) => p.name)).toEqual(['Bilal', 'Omar']);
+    const undone = withPages(unblockPerson(two.pages, ME, OMAR_PAGE).part);
+    expect(open(undone, OMAR_PAGE).state).toBe('open');
+    expect(open(withPages(hidePerson(world, ME, OMAR_PAGE).part), OMAR_PAGE).state).toBe(
+      'unavailable',
+    );
+    expect(blockPerson(world, ME, ME).result).toEqual({ ok: false, reason: 'yourself' });
+  });
+
+  it('asks for the terms before a first photo, and keeps to six', () => {
+    expect(accessOf(world.pages, ME).terms).toBe(SIM_MEETING_TERMS);
+    expect(addPhoto(world.pages, ME, 'a').result).toEqual({ ok: false, reason: 'terms' });
+    let part = acceptMeetingTerms(world.pages, ME, SIM_MEETING_TERMS).part;
+    expect(accessOf(part, ME).terms).toBeNull();
+    for (const id of ['a', 'b', 'c']) part = addPhoto(part, ME, id).part;
+    expect(addPhoto(part, ME, 'd').result).toEqual({ ok: false, reason: 'six_photos' });
+  });
+
+  it('puts a removed photo back in its place, and orders every photo once', () => {
+    const ids = (part: PagesPart) =>
+      simMyPage(withPages(part), ME, none).photos.map((p) => p.id.slice(-1));
+    const id = (n: number) => `${ME}-photo-${n}`;
+    const gone = removePhoto(world.pages, ME, id(2)).part;
+    expect(ids(gone)).toEqual(['1', '3']);
+    expect(ids(restorePhoto(gone, ME, id(2)).part)).toEqual(['1', '2', '3']);
+    expect(ids(orderPhotos(world.pages, ME, [id(3), id(1), id(2)]).part)).toEqual(['3', '1', '2']);
+    expect(orderPhotos(world.pages, ME, [id(1)]).result).toEqual({ ok: false, reason: 'changed' });
+  });
+
+  it('refuses phone numbers and links in an answer, and a fourth prompt', () => {
+    expect(hasContact('Call 0300 1234567')).toBe(true);
+    expect(hasContact('+92-300-1234567')).toBe(true);
+    expect(hasContact('see example.com')).toBe(true);
+    expect(hasContact('Two flat whites at 11, table 4')).toBe(false);
+    expect(setPrompt(world.pages, ME, 'ask_me', 'www.example.org').result).toEqual({
+      ok: false,
+      reason: 'contact',
+    });
+    const three = setPrompt(world.pages, ME, 'ask_me', 'Parathas').part;
+    expect(setPrompt(three, ME, 'sunday', 'Asleep').result).toEqual({
+      ok: false,
+      reason: 'three_prompts',
+    });
+    expect(setPrompt(three, ME, 'ask_me', 'Chai').result.ok).toBe(true);
+  });
+
+  it('forgets a deleted account', () => {
+    const part = forgetPages(blockPerson(world, ME, OMAR_PAGE).part, ME);
+    expect(part.pages[ME]).toBeUndefined();
+    expect(part.blocks).toEqual([]);
+    expect(open(withPages(part), ME)).toEqual({ state: 'left' });
+  });
+});
+
+describe('the frame of a photo', () => {
+  const frame = { width: 320, height: 400 };
+  it('fills the frame, and cuts the middle when nothing was moved', () => {
+    const wide = { width: 2000, height: 1000 };
+    const cover = coverSize(wide, frame);
+    expect(cover).toEqual({ width: 800, height: 400 });
+    expect(cropOf(CENTRED, cover, frame)).toEqual({ left: 0.3, top: 0, width: 0.4, height: 1 });
+  });
+  it('never leaves a gap, and never grows past the largest', () => {
+    const cover = { width: 800, height: 400 };
+    expect(keepFilled({ scale: 0.5, x: 900, y: 50 }, cover, frame, 2)).toEqual({
+      scale: 1,
+      x: 240,
+      y: 0,
+    });
+    const moved = keepFilled({ scale: 5, x: -9000, y: -9000 }, cover, frame, 2);
+    expect(moved).toEqual({ scale: 2, x: -640, y: -200 });
+    const crop = cropOf(moved, cover, frame);
+    expect(crop.left + crop.width).toBeCloseTo(1);
+    expect(crop.top + crop.height).toBeCloseTo(1);
+  });
+  it('asks for a larger photo when it would look blurred', () => {
+    expect(largeEnough({ width: 479, height: 2000 })).toBe(false);
+    expect(largeEnough({ width: 480, height: 600 })).toBe(true);
+  });
+});
+
+describe('the server answers', () => {
+  it('turns pages into what the screens read', () => {
+    const page = livePageOf(
+      {
+        state: 'open',
+        you: false,
+        name: 'Example Person',
+        initials: 'EP',
+        scanned: true,
+        area: null,
+        city: null,
+        photos: [
+          { id: '1', path: 'a.jpg' },
+          { id: '2', path: 'b.jpg' },
+        ],
+        prompts: [],
+        communities: [],
+        shared: [],
+        season: null,
+        since: '2026-06',
+        cafe_visits: 4,
+        hangouts: 0,
+      },
+      (path) => (path === 'a.jpg' ? 'https://files/a' : null),
+    );
+    expect(page).toMatchObject({
+      cafeVisits: 4,
+      photos: [
+        { id: '1', uri: 'https://files/a' },
+        { id: '2', uri: null },
+      ],
+    });
+    expect(page).not.toHaveProperty('cafe_visits');
+    expect(
+      myPageOf(
+        {
+          visibility: 'private',
+          photos: [],
+          prompts: [],
+          choices: [],
+          area: null,
+          communities: [],
+        },
+        none,
+      ).audience,
+    ).toBe('hangouts');
+  });
+  it('knows a refusal by its word, and throws what is not one', () => {
+    expect(answerOf(null)).toEqual({ ok: true });
+    expect(answerOf({ code: 'CF074', details: 'contact' })).toEqual({
+      ok: false,
+      reason: 'contact',
+    });
+    expect(answerOf({ code: '55000', details: 'removed' })).toEqual({
+      ok: false,
+      reason: 'removed',
+    });
+    expect(() => answerOf({ code: '', details: 'TypeError: Network request failed' })).toThrow();
+  });
+});
