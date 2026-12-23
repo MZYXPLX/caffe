@@ -27,7 +27,10 @@ const CHECKS: Record<string, Check> = {
     must((await AppleAuthentication.isAvailableAsync()) || Platform.OS === 'android', 'missing'),
   'Web sign-in page': () => WebBrowser.dismissBrowser(),
   'Secure random': () =>
-    must(Crypto.getRandomValues(new Uint8Array(16)).some((byte) => byte !== 0), 'all zero'),
+    must(
+      Crypto.getRandomValues(new Uint8Array(16)).some((byte) => byte !== 0),
+      'all zero',
+    ),
   Files: () => {
     const file = new File(Paths.cache, 'native-parts.txt');
     file.create({ overwrite: true });

@@ -70,7 +70,9 @@ if (process.env.EAS_BUILD === 'true' && appEnv !== 'dev') {
     !GOOGLE_SERVICES_FILE && `google-services.json with ${APP_ID} in it`,
   ].filter(Boolean);
   if (missing.length) {
-    throw new Error(`Not ready to build: ${missing.join('; ')}. See docs/PREVIEWS.md, "Before a build".`);
+    throw new Error(
+      `Not ready to build: ${missing.join('; ')}. See docs/PREVIEWS.md, "Before a build".`,
+    );
   }
 }
 
