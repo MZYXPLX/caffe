@@ -8,11 +8,7 @@ import { PHOTO_SHAPE, PHOTO_WIDTH, type Crop } from './photoCrop';
 
 const JPEG_QUALITY = 82;
 
-export async function cropPhoto(
-  uri: string,
-  crop: Crop,
-  shape = PHOTO_SHAPE,
-): Promise<ReadyPhoto> {
+export async function cropPhoto(uri: string, crop: Crop, shape = PHOTO_SHAPE): Promise<ReadyPhoto> {
   const photoHeight = Math.round(PHOTO_WIDTH / shape);
   const photo = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(uri));
   const surface = Skia.Surface.Make(PHOTO_WIDTH, photoHeight);

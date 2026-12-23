@@ -2,11 +2,7 @@
 import type { ReadyPhoto } from '../data/types/people';
 import { PHOTO_SHAPE, PHOTO_WIDTH, type Crop } from './photoCrop';
 
-export async function cropPhoto(
-  uri: string,
-  crop: Crop,
-  shape = PHOTO_SHAPE,
-): Promise<ReadyPhoto> {
+export async function cropPhoto(uri: string, crop: Crop, shape = PHOTO_SHAPE): Promise<ReadyPhoto> {
   const photoHeight = Math.round(PHOTO_WIDTH / shape);
   const photo = await createImageBitmap(await (await fetch(uri)).blob());
   const canvas = document.createElement('canvas');

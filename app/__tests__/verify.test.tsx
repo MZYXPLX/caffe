@@ -58,7 +58,12 @@ const app = {
   verify: VerifyScreen,
 };
 
-const settle = (ms = 300) => act(async () => jest.advanceTimersByTimeAsync(ms));
+/** In small steps: the drawn face turns when the screen has drawn what it is asked. */
+async function settle(ms = 300) {
+  for (let left = ms; left > 0; left -= 100) {
+    await act(async () => jest.advanceTimersByTimeAsync(Math.min(100, left)));
+  }
+}
 async function show(label: string, ms = 600) {
   const { pathname, params } = await openBoard(label);
   await renderRouter(app, { initialUrl: `${pathname}?${new URLSearchParams(params)}` });

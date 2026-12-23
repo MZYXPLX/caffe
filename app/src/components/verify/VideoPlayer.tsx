@@ -16,6 +16,8 @@ import { SimFace } from './camera/SimFace';
 const GIVE_UP_MS = 4000;
 
 export function VideoPlayer({ video, height }: { video: Recording; height: number }) {
+  // Null while the phone has not said: nothing may start to move by then.
+  const still = useReduceMotion();
   const words = `Your video, ${Math.round(video.seconds)} seconds, no sound`;
   if (video.simulated) {
     return (
@@ -30,15 +32,26 @@ export function VideoPlayer({ video, height }: { video: Recording; height: numbe
       </View>
     );
   }
-  return <Player uri={video.uri} words={words} height={height} />;
+  if (still === null) return <View style={[styles.frame, { height }]} />;
+  return <Player uri={video.uri} words={words} height={height} still={still} />;
 }
 
-function Player({ uri, words, height }: { uri: string; words: string; height: number }) {
-  const still = useReduceMotion() ?? false;
-  const [playing, setPlaying] = useState(true);
+function Player({
+  uri,
+  words,
+  height,
+  still,
+}: {
+  uri: string;
+  words: string;
+  height: number;
+  /** Reduced motion: it plays when asked. */
+  still: boolean;
+}) {
+  const [playing, setPlaying] = useState(!still);
   const [box, setBox] = useState<LayoutRectangle | null>(null);
   const [late, setLate] = useState(false);
-  const paused = useSharedValue(false);
+  const paused = useSharedValue(still);
   const { currentFrame, rotation, size } = useVideo(uri, { looping: true, paused, volume: 0 });
   const loaded = size.width > 0;
 
@@ -46,13 +59,6 @@ function Player({ uri, words, height }: { uri: string; words: string; height: nu
     const timer = setTimeout(() => setLate(true), GIVE_UP_MS);
     return () => clearTimeout(timer);
   }, []);
-  // With reduced motion it shows its first picture, and plays when asked.
-  useEffect(() => {
-    if (!still || !loaded) return;
-    paused.value = true;
-    setPlaying(false);
-  }, [still, loaded, paused]);
-
   const transform = useDerivedValue(() => {
     if (!box || size.width === 0) return [];
     return fitbox(
@@ -63,7 +69,7 @@ function Player({ uri, words, height }: { uri: string; words: string; height: nu
     );
   });
   const toggle = () => {
-    paused.value = playing;
+    paused.set(playing);
     setPlaying(!playing);
   };
   return (

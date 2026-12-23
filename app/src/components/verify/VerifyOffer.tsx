@@ -30,8 +30,10 @@ export function VerifyOffer() {
   useEffect(() => clearRecordings(), []);
 
   useEffect(() => {
+    // The move away from sign-in can come together with the news that they are signed in.
+    const signingIn = isSignIn(path.current) || isSignIn(pathname);
     path.current = pathname;
-    if (status === 'signedIn' && was.current === 'signedOut' && isSignIn(pathname)) {
+    if (status === 'signedIn' && was.current === 'signedOut' && signingIn) {
       justSignedIn.current = userId;
     }
     was.current = status;

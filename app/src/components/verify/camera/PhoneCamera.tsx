@@ -8,7 +8,10 @@ import {
   CommonResolutions,
   NativePreviewView,
   VisionCamera,
+  type CameraOutput,
+  type CameraPreviewOutput,
   type CameraSession,
+  type CameraVideoOutput,
   type ListenerSubscription,
   type Recorder,
 } from 'react-native-vision-camera';
@@ -19,6 +22,8 @@ import { createFaceOutput } from './faceOutput';
 import type { FaceCameraProps } from './types';
 
 const IOS = Platform.OS === 'ios';
+
+type Camera = { session: CameraSession; preview: CameraPreviewOutput; video: CameraVideoOutput };
 
 type Running = {
   recorder: Recorder;
@@ -35,56 +40,53 @@ export default function PhoneCamera(props: FaceCameraProps) {
   useEffect(() => {
     latest.current = props;
   });
-  const [outputs] = useState(() => ({
-    preview: VisionCamera.createPreviewOutput(),
-    video: VisionCamera.createVideoOutput({
-      targetResolution: CommonResolutions.VGA_16_9,
-      // With sound on, an iPhone would close the app: it has no sentence for the microphone.
-      enableAudio: false,
-    }),
-    faces: createFaceOutput(
-      (faces) => latest.current.onFaces(faces),
-      () => latest.current.onBlind(),
-    ),
-  }));
-  const [session, setSession] = useState<CameraSession | null>(null);
+  const [camera, setCamera] = useState<Camera | null>(null);
   const running = useRef<Running | null>(null);
 
   useEffect(() => {
     let gone = false;
     let made: CameraSession | null = null;
     const stops: ListenerSubscription[] = [];
-    const { preview, video, faces } = outputs;
-    const configure = (camera: CameraSession, withFaces: boolean) =>
-      camera.configure([
+    const preview = VisionCamera.createPreviewOutput();
+    const video = VisionCamera.createVideoOutput({
+      targetResolution: CommonResolutions.VGA_16_9,
+      // With sound on, an iPhone would close the app: it has no sentence for the microphone.
+      enableAudio: false,
+    });
+    const configure = (session: CameraSession, faces: CameraOutput | null) =>
+      session.configure([
         {
           input: 'front',
           outputs: [
             { output: preview, mirrorMode: 'auto' },
             { output: video, mirrorMode: 'off' },
-            ...(withFaces ? [{ output: faces, mirrorMode: 'off' as const }] : []),
+            ...(faces ? [{ output: faces, mirrorMode: 'off' as const }] : []),
           ],
           constraints: [{ resolutionBias: video }],
         },
       ]);
     const open = async () => {
-      const camera = await VisionCamera.createCameraSession(false);
-      if (gone) return camera.dispose();
-      made = camera;
+      const session = await VisionCamera.createCameraSession(false);
+      if (gone) return session.dispose();
+      made = session;
       stops.push(
-        camera.addOnErrorListener(() => latest.current.onStopped('failed')),
-        camera.addOnInterruptionStartedListener(() => latest.current.onStopped('interrupted')),
+        session.addOnErrorListener(() => latest.current.onStopped('failed')),
+        session.addOnInterruptionStartedListener(() => latest.current.onStopped('interrupted')),
       );
       try {
-        await configure(camera, true);
+        const faces = createFaceOutput(
+          (seen) => latest.current.onFaces(seen),
+          () => latest.current.onBlind(),
+        );
+        await configure(session, faces);
       } catch {
         // Some phones cannot film and read faces at once. Film, and ask for the turns on a timer.
-        await configure(camera, false);
+        await configure(session, null);
         latest.current.onBlind();
       }
       // Every browser plays H.264, so a reviewer always sees it. Android records it by itself.
       if (IOS) await video.setOutputSettings({ codec: 'h264' }).catch(() => {});
-      if (!gone) setSession(camera);
+      if (!gone) setCamera({ session, preview, video });
     };
     open().catch(() => {
       if (!gone) latest.current.onStopped('failed');
@@ -92,17 +94,18 @@ export default function PhoneCamera(props: FaceCameraProps) {
     return () => {
       gone = true;
       stops.forEach((stop) => stop.remove());
-      const camera = made;
-      camera
+      const session = made;
+      session
         ?.stop()
-        .then(() => camera.configure([]))
+        .then(() => session.configure([]))
         .catch(() => {});
     };
-  }, [outputs]);
+  }, []);
 
   useEffect(() => {
-    if (!session) return;
+    if (!camera) return;
     let gone = false;
+    const { session } = camera;
     (active ? session.start() : session.stop()).then(
       () => active && !gone && latest.current.onReady(),
       () => active && !gone && latest.current.onStopped('failed'),
@@ -110,7 +113,7 @@ export default function PhoneCamera(props: FaceCameraProps) {
     return () => {
       gone = true;
     };
-  }, [session, active]);
+  }, [camera, active]);
 
   useImperativeHandle(ref, () => {
     const cancel = async () => {
@@ -124,8 +127,9 @@ export default function PhoneCamera(props: FaceCameraProps) {
     return {
       async record({ seconds, bytes }) {
         await cancel();
+        if (!camera) throw new Error('No camera yet');
         const path = newRecordingPath(IOS ? 'mov' : 'mp4');
-        const recorder = await outputs.video.createRecorder({
+        const recorder = await camera.video.createRecorder({
           filePath: path,
           maxDuration: seconds,
           maxFileSize: bytes,
@@ -174,7 +178,7 @@ export default function PhoneCamera(props: FaceCameraProps) {
       },
       cancel,
     };
-  }, [outputs]);
+  }, [camera]);
 
   // Left half-way: nothing stays on the phone.
   useEffect(
@@ -191,11 +195,11 @@ export default function PhoneCamera(props: FaceCameraProps) {
     [],
   );
 
-  return (
+  return camera ? (
     <NativePreviewView
-      previewOutput={outputs.preview}
+      previewOutput={camera.preview}
       resizeMode="cover"
       style={StyleSheet.absoluteFill}
     />
-  );
+  ) : null;
 }

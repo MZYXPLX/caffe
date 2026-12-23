@@ -80,7 +80,9 @@ describe('following the turns', () => {
   it('says what is wrong, and runs out of time', () => {
     expect(play(() => [])).toMatchObject({ at: { state: 'missed' }, hints: ['noFace'] });
     expect(play(() => [...one(0), ...one(0)]).hints).toEqual(['twoFaces']);
-    expect(play((i) => one(i ? 20 : 0), { turns: ['straight', 'left'] }).hints).toEqual(['further']);
+    expect(play((i) => one(i ? 20 : 0), { turns: ['straight', 'left'] }).hints).toEqual([
+      'further',
+    ]);
     // Somebody far behind is not a second face.
     expect(play((i) => [...one([0, -40, 40][i]!), { yaw: 0, size: 20 }]).at.state).toBe('done');
   });
@@ -132,9 +134,10 @@ describe('sending', () => {
       sendVideo: closed,
       send: async () => ({ ok: false as const, reason: 'expired' }),
     };
-    expect(
-      await sendParcel(source, PARCEL, { picture: false, video: false }, () => {}),
-    ).toEqual({ ok: false, reason: 'expired' });
+    expect(await sendParcel(source, PARCEL, { picture: false, video: false }, () => {})).toEqual({
+      ok: false,
+      reason: 'expired',
+    });
   });
 
   it('reads storage\u2019s answers', () => {
@@ -159,7 +162,10 @@ describe('the simulated rules', () => {
       if (!started.result.ok) throw new Error(started.result.reason);
       const sent = sendTry(started.part, ME, started.result.value.id, false, i * HOUR + 1);
       expect(sent.result.ok).toBe(true);
-      expect(startTry(sent.part, ME, i * HOUR + 2).result).toEqual({ ok: false, reason: 'waiting' });
+      expect(startTry(sent.part, ME, i * HOUR + 2).result).toEqual({
+        ok: false,
+        reason: 'waiting',
+      });
       const declined = { ...verificationOf(sent.part, ME), state: 'declined' as const };
       part = { ...sent.part, people: { ...sent.part.people, [ME]: declined } };
     }
@@ -175,7 +181,10 @@ describe('the simulated rules', () => {
     const { id, turns } = late.result.value;
     expect([...turns].sort()).toEqual(['left', 'right', 'straight']);
     expect(turns[0]).toBe('straight');
-    expect(sendTry(late.part, ME, id, false, HOUR).result).toEqual({ ok: false, reason: 'expired' });
+    expect(sendTry(late.part, ME, id, false, HOUR).result).toEqual({
+      ok: false,
+      reason: 'expired',
+    });
 
     const starts = Array.from({ length: 10 }, () => 0);
     const many = { ...seedVerification(), people: { [ME]: { ...NOT_STARTED, starts } } };
