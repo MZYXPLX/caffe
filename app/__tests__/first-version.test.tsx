@@ -38,7 +38,8 @@ const env = jest.mocked(getAppEnv);
 const APP = join(__dirname, '../src/app');
 const ROUTES = (readdirSync(APP, { recursive: true }) as string[])
   .map((file) => file.replace(/\\/g, '/'))
-  .filter((file) => file.endsWith('.tsx') && !file.endsWith('_layout.tsx'))
+  // `+native-intent` and `+not-found` are no screens to open.
+  .filter((file) => file.endsWith('.tsx') && !/(^|\/)(_layout|\+[\w-]+)\.tsx$/.test(file))
   .map((file) => file.replace(/\.tsx$/, ''));
 
 const urlOf = (route: string) =>
@@ -98,10 +99,14 @@ const OPEN = [
   'counter',
   'counter-setup',
   'gallery',
+  'i/[code]',
+  'l/[code]',
+  'l/index',
   'leaderboard/result/[id]',
   'notifications',
   // The organiser's area: every screen of it, each of which refuses anyone without the role.
   ...ROUTES.filter((route) => route.startsWith('organiser/')),
+  'owner/[cafeId]/counter',
   'owner/[cafeId]/index',
   'owner/[cafeId]/look',
   'owner/[cafeId]/request/[eventId]',
@@ -110,16 +115,17 @@ const OPEN = [
   'owner/[cafeId]/reviews/index',
   'preview',
   'profile',
-  'profile/delete/code',
+  'profile/delete/confirm',
   'profile/delete/done',
   'profile/delete/index',
+  'profile/sign-ins',
   'redeem',
   'report-review/[id]',
-  'sign-in/code',
+  'sign-in/email',
   'sign-in/index',
-  'sign-in/landing',
+  'sign-in/invite',
   'sign-in/name',
-  'sign-in/welcome',
+  'sign-in/terms',
   'write-review/[id]',
 ];
 const HIDDEN = ROUTES.filter((route) => !OPEN.includes(route));
@@ -173,8 +179,12 @@ describe('routes', () => {
         'ask-notifications',
         'profile/help',
         'not-built',
-        'c/[code]',
-        'sign-in/invite',
+        // Phone codes are switched off (lib/phoneCodes).
+        'sign-in/phone',
+        'sign-in/code',
+        'sign-in/landing',
+        'sign-in/welcome',
+        'profile/delete/code',
       ]),
     );
   });
@@ -198,8 +208,17 @@ describe('routes', () => {
     expect(screen.getByText('Screen profile/help')).toBeOnTheScreen();
   });
 
+  it('keeps the phone number screens shut in the whole app too', async () => {
+    setFirstVersion(false);
+    for (const url of ['/sign-in/phone', '/sign-in/code', '/profile/delete/code']) {
+      const view = await renderRouter(stubApp, { initialUrl: url });
+      await waitFor(() => expect(view.getPathname()).toBe('/'));
+      await screen.unmount();
+    }
+  });
+
   it.each(Object.values(NOTICES))('opens what a notification is about: $screen', async (target) => {
-    const href = noticeHref(target);
+    const href = noticeHref(target)!;
     const view = await renderRouter(stubApp, { initialUrl: href });
     expect(view.getPathname()).toBe(href.split('?')[0]);
   });

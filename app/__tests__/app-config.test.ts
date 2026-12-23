@@ -1,11 +1,12 @@
-// The native set-up asks for only what the app uses: no microphone, no background location, no
-// storage, and no push service until it is set up.
+// The native set-up asks for only what the app uses: no microphone, no background location and no
+// storage. The ids, links and sign-in it needs are fixed here, since changing them needs a new build.
 import type { ExpoConfig } from 'expo/config';
 import * as ImagePicker from 'expo-image-picker';
 import * as Network from 'expo-network';
 import * as Notifications from 'expo-notifications';
 
 import makeConfig from '../app.config';
+import { colors } from '../src/theme';
 
 const config = makeConfig({ config: {} } as Parameters<typeof makeConfig>[0]) as ExpoConfig;
 
@@ -31,8 +32,43 @@ describe('the app config', () => {
     );
   });
 
-  it('shows notifications on the phone with no push service', () => {
-    expect(pluginOptions('expo-notifications').enableRemoteNotifications).toBe(false);
+  it('takes pushes on both platforms', () => {
+    expect(pluginOptions('expo-notifications')).toMatchObject({
+      enableRemoteNotifications: true,
+      defaultChannel: 'events',
+      color: colors.action,
+    });
+  });
+
+  it('has the same id on both platforms, and signs in with Apple and Google', () => {
+    expect(config.android?.package).toBe('app.thecommotion.dev');
+    expect(config.ios?.bundleIdentifier).toBe('app.thecommotion.dev');
+    expect(config.ios?.usesAppleSignIn).toBe(true);
+    expect(pluginOptions('expo-apple-authentication')).toEqual({});
+    expect(pluginOptions('react-native-nitro-google-signin').iosUrlScheme).toMatch(
+      /^com\.googleusercontent\.apps\./,
+    );
+  });
+
+  it("opens its own links on the site and leaves the site's pages to the browser", () => {
+    expect(config.ios?.associatedDomains).toEqual(['applinks:thecommotion.app']);
+    const [filter] = config.android?.intentFilters ?? [];
+    expect(filter).toMatchObject({ autoVerify: true });
+    expect(filter?.data).toEqual(
+      ['/c/', '/f/', '/i/', '/l/', '/go/'].map((pathPrefix) => ({
+        scheme: 'https',
+        host: 'thecommotion.app',
+        pathPrefix,
+      })),
+    );
+  });
+
+  it('is an iPhone app that answers Apple about encryption, tracking and Face ID', () => {
+    expect(config.ios?.supportsTablet).toBe(false);
+    expect(config.ios?.config?.usesNonExemptEncryption).toBe(false);
+    expect(config.ios?.privacyManifests?.NSPrivacyTracking).toBe(false);
+    expect(config.ios?.privacyManifests?.NSPrivacyAccessedAPITypes).toHaveLength(4);
+    expect(pluginOptions('expo-secure-store').faceIDPermission).toBe(false);
   });
 
   it('never asks for location in the background', () => {

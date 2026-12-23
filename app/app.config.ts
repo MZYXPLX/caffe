@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 type AppEnv = 'dev' | 'staging' | 'prod';
@@ -20,13 +23,12 @@ const NAMES: Record<AppEnv, string> = {
   prod: 'Commotion',
 };
 
-// Android package and iOS bundle id per environment, so all three can sit on one phone.
-// prod is a PLACEHOLDER: D42 (production app id) is undecided. Do not upload a prod build to
-// Google Play or the App Store with this id; the id is permanent once uploaded.
+// Android package and iOS bundle id per environment, so all three can sit on one phone. The prod
+// id is permanent once a build is uploaded to Google Play or the App Store.
 const APP_IDS: Record<AppEnv, string> = {
-  dev: 'com.caffeapp.dev',
-  staging: 'com.caffeapp.staging',
-  prod: 'com.caffeapp',
+  dev: 'app.thecommotion.dev',
+  staging: 'app.thecommotion.staging',
+  prod: 'app.thecommotion',
 };
 
 const APP_ID = APP_IDS[appEnv];
@@ -34,10 +36,100 @@ const APP_ID = APP_IDS[appEnv];
 // EAS project on the owner's Expo account. Not a secret.
 const EAS_PROJECT_ID = 'fedb606a-eb6a-480b-a343-263047b62a05';
 
-// Same value as `bg` in src/theme/colors.ts. Native config cannot import the theme module.
-const BG = '#090C10';
+// Google sign-in: the client ids the owner makes in Google Cloud. Public labels, not secrets. The
+// iPhone one is also written into the native app, so a change needs a new build.
+const GOOGLE_WEB_CLIENT_ID =
+  '390362680810-ncl9sg6vq06siv4g7kqhdunac41ja3pf.apps.googleusercontent.com';
+const GOOGLE_IOS_CLIENT_IDS: Record<AppEnv, string> = {
+  dev: '',
+  staging: '390362680810-7lvhadi2m832000i46oeqj6e8ngbo6bd.apps.googleusercontent.com',
+  prod: '390362680810-20lnpd5kklnba1j9ncfl9fgpncpoo5p1.apps.googleusercontent.com',
+};
+const googleIosClientId = GOOGLE_IOS_CLIENT_IDS[appEnv];
+// 123-abc.apps.googleusercontent.com becomes com.googleusercontent.apps.123-abc.
+const googleIosUrlScheme = `com.googleusercontent.apps.${
+  googleIosClientId.replace(/\.apps\.googleusercontent\.com$/, '') || 'not-set'
+}`;
 
-const CAMERA_TEXT = 'Commotion uses the camera to scan check-in codes in staff mode.';
+// Android pushes need Firebase's google-services.json. The repository is public, so the file is not
+// in it: EAS hands it over as the file variable GOOGLE_SERVICES_JSON, and it is put here, where git
+// ignores it. It is left out of the fingerprint (fingerprint.config.js), so nobody needs it to
+// publish an update. Without it, or without this app id in it, the app builds but takes no pushes.
+const GOOGLE_SERVICES_FILE = 'google-services.json';
+
+function hasGoogleServices(): boolean {
+  const file = path.join(__dirname, GOOGLE_SERVICES_FILE);
+  const given = process.env.GOOGLE_SERVICES_JSON;
+  if (given && fs.existsSync(given) && path.resolve(given) !== file) fs.copyFileSync(given, file);
+  if (!fs.existsSync(file)) return false;
+  const { client = [] } = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+    client?: { client_info?: { android_client_info?: { package_name?: string } } }[];
+  };
+  return client.some((c) => c.client_info?.android_client_info?.package_name === APP_ID);
+}
+
+const googleServices = hasGoogleServices();
+
+// EAS sets EAS_BUILD on its build machines. A staging or prod build without Google's client ids would
+// have to be made and installed again before anyone can sign in, so it stops at its first step.
+if (process.env.EAS_BUILD === 'true' && !googleServices) {
+  console.warn(`No google-services.json with ${APP_ID} in it: this build takes no Android pushes.`);
+}
+if (process.env.EAS_BUILD === 'true' && appEnv !== 'dev') {
+  const missing = [
+    !GOOGLE_WEB_CLIENT_ID && 'GOOGLE_WEB_CLIENT_ID in app.config.ts',
+    !googleIosClientId && `GOOGLE_IOS_CLIENT_IDS.${appEnv} in app.config.ts`,
+  ].filter(Boolean);
+  if (missing.length) {
+    throw new Error(
+      `Not ready to build: ${missing.join('; ')}. See docs/PREVIEWS.md, "Before a build".`,
+    );
+  }
+}
+
+// Web links that open the app: a one-time card, a friend code, a community's invite, a one-time team
+// link, and /go/ as the spare for later kinds, since a new path needs a new build. Everything else on
+// the site, /get included, stays in the browser. iPhones read the same list from the site itself
+// (docs/contracts/native.md).
+const LINK_DOMAIN = 'thecommotion.app';
+const LINK_PATHS = ['/c/', '/f/', '/i/', '/l/', '/go/'];
+
+// Same values as `bg` and `action` in src/theme/colors.ts. Native config cannot import the theme.
+const BG = '#090C10';
+const ACTION = '#962D4F';
+
+// The sentences iPhones show when the app asks. Each native package sets the same keys, so the
+// wording is kept in one place. iPhones have no sentence for notifications: the app's own screen
+// explains those first.
+const CAMERA_TEXT =
+  'Commotion uses the camera to scan codes, take your profile photo and record your verification video.';
+const PHOTOS_TEXT =
+  'Commotion opens your photos so you can choose one, for example for your profile or a chat.';
+
+// Apple's list of system calls that need a stated reason. The packages carry their own lists, which
+// Apple does not read once they are compiled into the app, so theirs are repeated here. What the app
+// collects about people is answered in App Store Connect, not here.
+const PRIVACY_MANIFEST = {
+  NSPrivacyTracking: false,
+  NSPrivacyAccessedAPITypes: [
+    {
+      NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+      NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+    },
+    {
+      NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+      NSPrivacyAccessedAPITypeReasons: ['C617.1', '0A2A.1', '3B52.1'],
+    },
+    {
+      NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace',
+      NSPrivacyAccessedAPITypeReasons: ['E174.1', '85F4.1'],
+    },
+    {
+      NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime',
+      NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+    },
+  ],
+};
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -53,9 +145,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: APP_ID,
     supportsTablet: false,
+    usesAppleSignIn: true,
+    associatedDomains: [`applinks:${LINK_DOMAIN}`],
+    // Only HTTPS and the check-in code's standard hashing, which Apple exempts.
+    config: { usesNonExemptEncryption: false },
+    privacyManifests: PRIVACY_MANIFEST,
   },
   android: {
     package: APP_ID,
+    ...(googleServices ? { googleServicesFile: `./${GOOGLE_SERVICES_FILE}` } : {}),
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: LINK_PATHS.map((pathPrefix) => ({ scheme: 'https', host: LINK_DOMAIN, pathPrefix })),
+      },
+    ],
     adaptiveIcon: {
       backgroundColor: BG,
       foregroundImage: './assets/android-icon-foreground.png',
@@ -92,9 +198,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-font',
-    // Session and check-in secret live in the OS keystore. Keeps them out of Android backups.
-    'expo-secure-store',
-    // Staff mode scans check-in codes. No microphone: the app records nothing.
+    // Session and check-in secret live in the OS keystore. Keeps them out of Android backups. The
+    // app never asks for a face or fingerprint.
+    ['expo-secure-store', { faceIDPermission: false }],
+    // Staff mode scans check-in codes with this. The verification video uses
+    // react-native-vision-camera, which has no plugin and shares this camera permission. No
+    // microphone: the video has no sound.
     [
       'expo-camera',
       {
@@ -127,31 +236,41 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         isAndroidForegroundServiceEnabled: false,
       },
     ],
-    // A profile photo (7.x) and a community's photos (13.2), picked from the photo library. The
-    // camera text matches expo-camera's, as both set the same iOS key; no microphone.
+    // Photos picked from the photo library: profile, communities, chat, proof of payment.
     [
       'expo-image-picker',
       {
-        photosPermission:
-          'Commotion uses your photos when you choose a profile photo or add photos to a community.',
+        photosPermission: PHOTOS_TEXT,
         cameraPermission: CAMERA_TEXT,
         microphonePermission: false,
       },
     ],
-    // Notifications shown on the phone itself and the permission question (18.3). No push
-    // service yet: without remote notifications iOS gets no push entitlement.
+    // Pushes on both platforms: the iPhone push entitlement here, Firebase on Android through
+    // google-services.json above. The icon and its colour are Android's (an iPhone shows the app's
+    // own icon): the free seat mark in white, on the action colour. A push that names no
+    // channel goes to `events`; the app makes the channels (docs/contracts/pushes.md).
     [
       'expo-notifications',
       {
-        enableRemoteNotifications: false,
+        icon: './assets/notification-icon.png',
+        color: ACTION,
+        defaultChannel: 'events',
+        enableRemoteNotifications: true,
       },
     ],
+    // Sign in with Apple: a native sheet on iPhone. On Android it is a web page, opened with
+    // expo-web-browser.
+    'expo-apple-authentication',
+    'expo-web-browser',
+    // Sign in with Google: Credential Manager on Android, Google's own sheet on iPhone.
+    ['react-native-nitro-google-signin', { iosUrlScheme: googleIosUrlScheme }],
   ],
   experiments: {
     typedRoutes: true,
   },
   extra: {
     appEnv,
+    google: { webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: googleIosClientId },
     eas: {
       projectId: EAS_PROJECT_ID,
     },

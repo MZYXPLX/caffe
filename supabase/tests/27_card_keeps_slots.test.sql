@@ -83,6 +83,10 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 -- Fixtures: a chain with cafés 1 and 2. Customers 1 to 12 have the app, 21 does not.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230027000' || lpad(n::text, 2, '0') from generate_series(1, 21) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.devices (id, user_id, platform)
 select pg_temp.dev(n), pg_temp.uid(n), 'android' from generate_series(1, 12) n;
 insert into private.device_secrets (device_id, totp_secret)
@@ -105,6 +109,7 @@ insert into public.communities (id, name, slug, kind, tag, area, often) values
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 values (pg_temp.ev(1), 'a2700000-0000-4000-8000-000000000099', pg_temp.cafe(1), 'Evening',
         now() - interval '1 hour', now() + interval '1 hour', 40, 'confirmed');
+update public.events set walk_ins = true;
 
 select ok(not has_function_privilege('anon',
       'private.punch_card(uuid, public.brands, uuid, uuid, uuid, integer, timestamptz, text)', 'execute')

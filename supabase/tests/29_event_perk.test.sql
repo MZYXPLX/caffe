@@ -96,6 +96,10 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 -- by café 1 and has moved to café 2.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230029000' || lpad(n::text, 2, '0') from generate_series(1, 21) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.devices (id, user_id, platform)
 select pg_temp.dev(n), pg_temp.uid(n), 'android' from generate_series(1, 13) n;
 insert into private.device_secrets (device_id, totp_secret)
@@ -124,13 +128,14 @@ select pg_temp.ev(n), 'a2900000-0000-4000-8000-000000000099', pg_temp.cafe(c), '
        now() + s, now() + interval '2 hours', 40, 'confirmed'
   from (values (1, 1, interval '-1 hour'), (2, 1, interval '-1 hour'), (3, 1, interval '20 minutes'),
                (4, 2, interval '-1 hour')) t(n, c, s);
+update public.events set walk_ins = true;
 insert into private.event_perks (event_id, cafe_id, perk) values
   (pg_temp.ev(1), pg_temp.cafe(1), 'double_punch'), (pg_temp.ev(4), pg_temp.cafe(1), 'double_punch');
 
 -- Who reads it ------------------------------------------------------------------------
 select pg_temp.login(1);
-select results_eq($$ select e.title, public.perk(e) from public.events e
-    where e.community_id = 'a2900000-0000-4000-8000-000000000099' order by e.title $$,
+select results_eq($$ select e ->> 'title', e ->> 'perk'
+    from jsonb_array_elements(public.community_events('a2900000-0000-4000-8000-000000000099')) e order by 1 $$,
   $$ values ('Evening 1', 'double_punch'), ('Evening 2', 'none'), ('Evening 3', 'none'), ('Evening 4', 'none') $$,
   'a customer reads the perk; one set by a café the event has left is none');
 select pg_temp.login(21);

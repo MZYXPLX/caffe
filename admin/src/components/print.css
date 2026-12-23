@@ -1,0 +1,171 @@
+/* Sheets to print on A4: one-time cards, and the plain code for tables and the counter. White paper
+   and dark ink, so a black and white printer does well too. On screen the pages lie one under the
+   other; on paper they are all there is. */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+.print-sheet {
+  --ink: #161c22;
+  --ink-soft: #4a545d;
+  --cut: #9aa4ad;
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow-x: auto;
+  color-scheme: light;
+}
+
+.print-page {
+  flex: none;
+  width: 210mm;
+  height: 297mm;
+  padding: 10mm;
+  background: #ffffff;
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.print-page.cards {
+  grid-template-rows: repeat(4, 1fr);
+}
+
+.print-page.table-codes {
+  grid-template-rows: repeat(2, 1fr);
+}
+
+/* A cut line around each one. Neighbours share theirs. */
+.print-item {
+  border: 0.2mm dashed var(--cut);
+  margin: 0 -0.2mm -0.2mm 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.print-item svg {
+  display: block;
+  flex: none;
+}
+
+.print-name {
+  font-family: var(--font-heading);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.print-foot {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.print-foot b {
+  color: var(--action);
+  font-weight: 600;
+}
+
+.print-page.cards .print-item {
+  align-items: center;
+  gap: 4mm;
+  padding: 4mm;
+}
+
+.print-page.cards .print-qr {
+  width: 42mm;
+  height: 42mm;
+}
+
+.print-page.cards .print-words {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5mm;
+  font-size: 10.5pt;
+  line-height: 14pt;
+}
+
+.print-page.cards .print-name {
+  font-size: 14pt;
+  line-height: 17pt;
+}
+
+.print-page.cards .print-foot {
+  font-size: 9pt;
+  line-height: 12pt;
+}
+
+.print-page.table-codes .print-item {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 5mm;
+  padding: 6mm;
+}
+
+.print-page.table-codes .print-qr {
+  width: 62mm;
+  height: 62mm;
+}
+
+.print-page.table-codes .print-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3mm;
+  max-width: 78mm;
+  font-size: 12pt;
+  line-height: 16pt;
+}
+
+.print-page.table-codes .print-name {
+  font-size: 18pt;
+  line-height: 22pt;
+}
+
+.print-page.table-codes .print-foot {
+  font-size: 10pt;
+  line-height: 13pt;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff;
+  }
+
+  .top-bar,
+  main > :not(.print-area),
+  .print-area > :not(.print-sheet) {
+    display: none;
+  }
+
+  main {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  .print-area,
+  .print-sheet {
+    display: block;
+    overflow: visible;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  .print-page {
+    break-after: page;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-page:last-child {
+    break-after: auto;
+  }
+}

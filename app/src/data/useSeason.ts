@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 
 import { dataSource } from './active';
+import { useNext } from './early';
 import type { Topic } from './source';
 import type {
   ChallengeDetail,
@@ -21,7 +22,7 @@ export const seasonData = () => dataSource().season;
 /** 11.1. This season's, or a past month's, which the phone keeps no copy of. */
 export function useSeasonPeople(season?: SeasonId): Loaded<SeasonPeople | null> {
   const load = useCallback(() => seasonData().people(season), [season]);
-  return useData(load, SEASON_TOPICS, season ? undefined : 'people');
+  return useNext('people', useData(load, SEASON_TOPICS, season ? undefined : 'people'));
 }
 
 export function useSeasonChallenges(): Loaded<SeasonChallenges | null> {

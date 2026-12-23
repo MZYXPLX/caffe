@@ -22,7 +22,7 @@ import {
 import { signInHref } from '../SignInGate';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
-import { LoadingList, ReadFailed } from '../states';
+import { ReadFailed } from '../states';
 import { Body, Icon, Text } from '../ui';
 
 // ---------------------------------------------------------------------------------------------
@@ -143,11 +143,16 @@ export function OwnerSignIn() {
 export function OwnerMessage({
   status,
   missing,
+  outline,
   label,
+  close,
   onBack,
   testID,
 }: {
   status: 'loading' | 'error' | 'ready';
+  /** The page's own, from components/outlines/owner, with its own gutters. */
+  outline: ReactNode;
+  close?: boolean;
   missing: string;
   label?: string;
   onBack: () => void;
@@ -156,18 +161,20 @@ export function OwnerMessage({
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID={testID}>
-      <OwnerBar label={label} onBack={onBack} />
-      <View style={styles.message}>
-        {status === 'loading' ? (
-          <LoadingList />
-        ) : status === 'error' ? (
-          <ReadFailed code={false} />
-        ) : (
-          <Body color="textMuted" style={styles.centre}>
-            {missing}
-          </Body>
-        )}
-      </View>
+      <OwnerBar label={label} close={close} onBack={onBack} />
+      {status === 'loading' ? (
+        outline
+      ) : (
+        <View style={styles.message}>
+          {status === 'error' ? (
+            <ReadFailed code={false} />
+          ) : (
+            <Body color="textMuted" style={styles.centre}>
+              {missing}
+            </Body>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -276,7 +283,7 @@ export const ownerStyles = StyleSheet.create({
   },
 });
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

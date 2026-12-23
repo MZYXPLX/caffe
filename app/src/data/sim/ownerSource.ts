@@ -1,6 +1,6 @@
 // The café owner's reads and writes of the simulated world (page 14), for the data source.
 import type { DataSource } from '../source';
-import type { OwnerResult, OwnerSource } from '../ownerTypes';
+import type { CounterCode, OwnerResult, OwnerSource } from '../ownerTypes';
 import { worldNow } from './counter';
 import {
   dressLooks,
@@ -13,8 +13,10 @@ import {
   saveLook,
   setReply,
 } from './owner';
-import { placeOf, type View } from './read';
+import { cafeById, placeOf, type View } from './read';
+import { isOwnerAt, makeCounterCode, revokeCounterDevice } from './rules/counter';
 import { actOnWorld, currentWorld, loadWorld } from './store';
+import { groupShortCode } from '../../lib/shortCode';
 
 async function view(): Promise<View> {
   const world = await loadWorld();
@@ -73,6 +75,33 @@ export const simOwner: OwnerSource = {
 
   // In this world the answer to the request carries the perk (communitiesData().answerEvent).
   setEventPerk: async () => ({ ok: true }),
+
+  counterCafes: () => simOwner.cafes(),
+  async counter(cafeId) {
+    const { counter, auth } = await loadWorld();
+    const cafe = cafeById(cafeId);
+    if (!cafe || !isOwnerAt(counter, auth.session?.userId ?? null, cafeId)) return null;
+    const phones = counter.devices
+      .filter((d) => d.cafeId === cafeId && d.revokedAt === null)
+      .map((d) => ({ id: d.id, since: d.createdAt, lastUsedAt: null }));
+    return { cafeName: cafe.name, phones: phones.reverse() };
+  },
+  makeCounterCode: (cafeId) =>
+    actOnWorld<OwnerResult<CounterCode>>((world) => {
+      const me = world.auth.session?.userId ?? null;
+      const { counter, made } = makeCounterCode(world.counter, me, cafeId, worldNow(world));
+      const { code, expiresAt } = made;
+      return {
+        patch: { counter },
+        result: { ok: true, code: groupShortCode(code), expiresAt },
+      };
+    }),
+  turnOffCounter: (phoneId) =>
+    actOnWorld<OwnerResult>((world) => {
+      const by = { userId: world.auth.session?.userId ?? null };
+      const counter = revokeCounterDevice(world.counter, by, phoneId, worldNow(world));
+      return { patch: { counter }, result: { ok: true } };
+    }),
 };
 
 /**

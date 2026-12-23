@@ -10,6 +10,7 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
+import { ManageEventOutline } from '../../../../../components/outlines/organiser';
 import { communitiesData, useCommunityPushes, useWholeCommunities } from '../../../../../data';
 
 export default function ManageEventScreen() {
@@ -29,6 +30,8 @@ export default function ManageEventScreen() {
     return (
       <PageMessage
         testID="manage-event"
+        title="Your events"
+        outline={<ManageEventOutline whole={whole} />}
         status={loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
         onBack={() => back()}

@@ -5,39 +5,49 @@ import { useAuth } from '../lib/auth';
 import { useCounterMode } from '../lib/counterMode';
 import { useProfile } from '../lib/profile';
 import { asksNameAtStart, startsOnMap } from '../lib/signIn';
+import { useSignUp } from '../lib/useSignUp';
 
 /**
- * 6.10: closed on the name question, the app asks again at the next start, before anything else.
- * Draw it after the navigator. It asks at most once a launch; a fresh sign-in asks from the code
- * screen instead.
+ * What sign-in left open is asked again at the next start, before anything else: a new version of
+ * the terms, and the name (6.10). Draw it after the navigator. It asks at most once a launch; a
+ * fresh sign-in asks by itself. Someone banned while the app was open lands on sign-in, which says so.
  */
 export function NameGate() {
-  const { status, userId } = useAuth();
+  const { status, userId, banned } = useAuth();
   const counter = useCounterMode();
   const pathname = usePathname();
   const router = useRouter();
   const { state } = useProfile();
   // Who was signed in when the app started: null until sign-in is known, '' for nobody.
-  const startUser = useRef<string | null>(null);
+  const [startUser, setStartUser] = useState<string | null>(null);
+  if (startUser === null && status !== 'loading') {
+    setStartUser(status === 'signedIn' ? (userId ?? '') : '');
+  }
+  const startedSignedIn = Boolean(startUser) && startUser === userId;
+  const { signUp } = useSignUp(startedSignedIn);
+  const terms = signUp.status === 'ready' ? signUp.data.terms !== null : false;
   const asked = useRef(false);
 
   const hasName = state.status === 'ready' && userId ? Boolean(state.profile.display_name) : null;
 
   useEffect(() => {
-    if (startUser.current === null && status !== 'loading') {
-      startUser.current = status === 'signedIn' ? (userId ?? '') : '';
-    }
-    if (asked.current || counter === 'loading') return;
+    if (asked.current || counter === 'loading' || !startedSignedIn) return;
+    // The terms come first, and their screen goes on to the name. No answer: only the name is asked.
+    if (signUp.status === 'loading') return;
     const ask = asksNameAtStart({
-      startedSignedIn: Boolean(startUser.current) && startUser.current === userId,
+      startedSignedIn,
       counter: counter !== 'off',
-      hasName,
+      hasName: terms ? false : hasName,
       pathname,
     });
     if (!ask) return;
     asked.current = true;
-    router.push('/sign-in/name' as Href);
-  }, [counter, hasName, pathname, router, status, userId]);
+    router.push((terms ? '/sign-in/terms' : '/sign-in/name') as Href);
+  }, [counter, hasName, pathname, router, signUp.status, startedSignedIn, terms]);
+
+  useEffect(() => {
+    if (banned) router.navigate('/sign-in' as Href);
+  }, [banned, router]);
 
   return null;
 }

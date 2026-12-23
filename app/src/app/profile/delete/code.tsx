@@ -1,4 +1,4 @@
-// Delete account: confirm with a code (7.6). The code proves it is the person, in case someone else
+// Delete account: confirm with a code (7.6), while phone codes are on (lib/phoneCodes). The code proves it is the person, in case someone else
 // has their phone open. Nothing happens by itself when the last digit is in: Delete is pressed.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Trash2 } from 'lucide-react-native';
@@ -21,6 +21,8 @@ const REFUSED: Record<Extract<DeleteResult, { ok: false }>['reason'], string> = 
   tooMany: authCopy.tooMany,
   blocked: 'Nothing was deleted. Message the Commotion team first.',
   unavailable: 'Your account cannot be deleted from the app yet. Nothing was deleted.',
+  signIn: authCopy.wrongOrExpired,
+  newSignIn: authCopy.wrongOrExpired,
 };
 const FAILED =
   'Could not delete your account. Nothing was deleted. Check your connection and try again.';
@@ -35,7 +37,7 @@ export default function DeleteAccountCodeScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Enter the code to delete</Heading>
-      <SignInGate title="Sign in to delete your account" next="/profile/delete">
+      <SignInGate title="Sign in to delete your account" next="/profile/delete" outline={null}>
         <ConfirmCode />
       </SignInGate>
     </FormScreen>

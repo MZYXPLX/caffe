@@ -9,7 +9,7 @@ import RewardScreen from '../src/app/(tabs)/wallet/[cafe]/reward';
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]/index';
 import WalletScreen from '../src/app/(tabs)/wallet/index';
 import RedeemScreen from '../src/app/redeem';
-import { dataSource, type WalletCard, type WalletReward } from '../src/data';
+import { dataSource, type KnownCard, type WalletCard, type WalletReward } from '../src/data';
 import {
   ferrow,
   groveCoffee,
@@ -162,7 +162,7 @@ const reward = (id: string, expiresAt: Date): WalletReward => ({
 });
 
 /** An empty Grove card at 6 slots, started today. */
-function emptyGrove(): WalletCard {
+function emptyGrove(): KnownCard {
   return {
     brand: GROVE,
     slots: 6,
@@ -792,7 +792,7 @@ describe('8d: redeem', () => {
     await fireEvent.press(screen.getByTestId('redeem-close'));
     expect(mockRouter.back).toHaveBeenCalledTimes(2);
     const card = await dataSource().walletCard('grove-coffee');
-    expect(card?.rewards.map((r) => r.id)).toEqual([reward]);
+    expect(card?.rewards?.map((r) => r.id)).toEqual([reward]);
   });
 
   it('goes back once the barista has redeemed it, and the reward leaves the card', async () => {

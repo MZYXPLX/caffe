@@ -13,7 +13,8 @@ type AnnouncementJson = {
   author: string;
   role: 'organiser' | 'co-host';
   at: string;
-  text: string;
+  /** Null, with `verify`, for a person who is not verified, when it says where an event is. */
+  text: string | null;
   event_id: string | null;
 };
 
@@ -29,7 +30,7 @@ export async function announcementsOf(
     author: a.author,
     role: a.role === 'co-host' ? 'cohost' : 'organiser',
     at: a.at,
-    text: a.text,
+    text: a.text ?? 'It says where an event is. Verify to read it.',
     eventId: a.event_id,
   }));
 }

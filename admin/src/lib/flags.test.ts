@@ -16,6 +16,11 @@ describe('flagText', () => {
       'Bilal recorded visits for Sara on 5 days in one week, 7 drinks in all.',
     ],
     [
+      'card_customer',
+      { cards: 3, days: 7, drinks: 6 },
+      'Sara used 3 one-time cards that Bilal switched on, within 7 days, 6 drinks in all.',
+    ],
+    [
       'late_scans',
       { people: 5, minutes: 10 },
       'Bilal checked in 5 people in the last 10 minutes of the event.',
@@ -24,6 +29,21 @@ describe('flagText', () => {
       'organiser_staff',
       { people: 3, of: 9 },
       '3 people of the 9 checked in work at the same café as one of the community’s organisers.',
+    ],
+    [
+      'share_kept',
+      { punches: 1 },
+      'Bilal undid an order whose punches were shared. Sara had already collected a reward with 1 punch of it.',
+    ],
+    [
+      'share_ring',
+      { days: 5, people: 2, punches: 6 },
+      'Sara and 2 other people shared punches with each other on 5 days in one week, 6 punches in all.',
+    ],
+    [
+      'share_receiver',
+      { received: 12, bought: 1, people: 3 },
+      'Sara got 12 punches from 3 people in 30 days and bought 1 drink.',
     ],
   ] as const)('%s', (kind, detail, words) => {
     expect(flag(kind, detail)).toBe(words);

@@ -4,32 +4,21 @@ import { parsePin, parseStaffForm } from './staff';
 import { form } from './testForm';
 
 describe('parseStaffForm', () => {
-  it('accepts a barista with no app account', () => {
-    expect(parseStaffForm(form({ display_name: ' Bilal ', role: 'barista', phone: '' }))).toEqual({
+  it('needs only a name for a barista', () => {
+    expect(parseStaffForm(form({ display_name: ' Bilal ' }))).toEqual({
       ok: true,
-      data: { display_name: 'Bilal', role: 'barista', phone: null },
+      data: { display_name: 'Bilal', role: 'barista' },
     });
   });
 
-  it.each(['300 0000101', '03000000101', '+92 300 0000101', '0092 300 0000101'])(
-    'reads the +92 number %j as E.164, as the app does',
-    (phone) => {
-      const result = parseStaffForm(form({ display_name: 'Hina', role: 'owner', phone }));
-      expect(result.ok && result.data.phone).toBe('+923000000101');
-    },
-  );
-
-  it('needs a number for an owner (D44)', () => {
-    const result = parseStaffForm(form({ display_name: 'Hina', role: 'owner', phone: '' }));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.phone).toMatch(/owner needs their own Commotion account/);
+  it('never makes an owner of somebody without an account (D44)', () => {
+    const result = parseStaffForm(form({ display_name: 'Hina', role: 'owner' }));
+    expect(result.ok && result.data.role).toBe('barista');
   });
 
-  it('rejects a number that is not a +92 mobile, with the app wording', () => {
-    const result = parseStaffForm(
-      form({ display_name: 'Hina', role: 'barista', phone: '4212345' }),
-    );
-    expect(!result.ok && result.errors.phone).toBe('Type 10 digits starting with 3.');
+  it('reads the role of somebody with an account', () => {
+    const result = parseStaffForm(form({ display_name: 'Hina', role: 'owner' }), true);
+    expect(result.ok && result.data.role).toBe('owner');
   });
 
   it('needs a display name of up to 40 characters', () => {
@@ -40,7 +29,7 @@ describe('parseStaffForm', () => {
   });
 
   it('rejects an unknown role', () => {
-    const result = parseStaffForm(form({ display_name: 'Bilal', role: 'manager' }));
+    const result = parseStaffForm(form({ display_name: 'Bilal', role: 'manager' }), true);
     expect(!result.ok && result.errors.role).toBe('Choose owner or barista.');
   });
 });

@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ScreenScroll } from '../ScreenScroll';
-import { LoadingList, ReadFailed } from '../states';
+import { ReadFailed } from '../states';
 import { BlockTop } from '../map/BlockTop';
 import { Icon, PressableScale, Text } from '../ui';
 import { communityInitials } from '../ui/CommunityMark';
@@ -233,12 +233,21 @@ export function StepMark({ done }: { done: boolean }) {
   );
 }
 
-/** Loading, or what a read that failed says. */
-export function Waiting({ failed, onRetry }: { failed: boolean; onRetry?: () => void }) {
-  return failed ? <ReadFailed onRetry={onRetry} /> : <LoadingList />;
+/** Loading, or what a read that failed says. `board`: a board of people or communities is coming. */
+export function Waiting({
+  failed,
+  outline,
+  onRetry,
+}: {
+  failed: boolean;
+  /** The screen's own, from components/outlines/season. */
+  outline: ReactNode;
+  onRetry?: () => void;
+}) {
+  return failed ? <ReadFailed onRetry={onRetry} /> : outline;
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

@@ -75,7 +75,13 @@ function CardTile({
   const place = joinedToday ? `${cafe.area} · joined today` : cafe.area;
   return (
     <CardLink
-      label={`${cafe.name}, ${place.replace(' · ', ', ')}, ${spokenCount(punches, slots)}`}
+      label={[
+        cafe.name,
+        place.replace(' · ', ', '),
+        punches === null ? null : spokenCount(punches, slots),
+      ]
+        .filter(Boolean)
+        .join(', ')}
       onPress={onOpen}
       // Alone, the card is as tall as its words (7.2); in the row the tiles share one height.
       style={[styles.tile, width === undefined ? null : [styles.inRow, { width }]]}
@@ -86,7 +92,12 @@ function CardTile({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <CafeIcon cafe={cafe} tone="pink" width={home.cardTileHut} rewardReady={punches >= slots} />
+        <CafeIcon
+          cafe={cafe}
+          tone="pink"
+          width={home.cardTileHut}
+          rewardReady={punches !== null && punches >= slots}
+        />
       </View>
       <View style={styles.name}>
         <Heading level="section" accessibilityRole="none">
@@ -99,7 +110,7 @@ function CardTile({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   row: {
     gap: space[3],
   },

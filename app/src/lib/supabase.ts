@@ -1,7 +1,11 @@
+// First: the client looks for a secure random source when it is made.
+import './secureRandom';
+
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { phoneConnected } from './connection';
 import type { Database } from './database.types';
+import { onReviewServer, reviewConfig } from './reviewServer';
 import { secureSessionStorage } from './secureStorage';
 
 // Generated from the database schema. Regenerate with `npm run db:types` after a migration.
@@ -28,6 +32,10 @@ export type SupabaseConfig = {
 // Expo inlines EXPO_PUBLIC_ variables only when they are read as literal `process.env.NAME`
 // expressions, so keep these two reads exactly as written.
 export function readSupabaseConfig(): SupabaseConfig {
+  // After the hidden test login, a production build never opens production (reviewServer.ts).
+  const review = onReviewServer() ? reviewConfig() : null;
+  if (review) return review;
+
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -50,8 +58,31 @@ export function readSupabaseConfig(): SupabaseConfig {
 /** A request with no answer by now has failed: a phone never gives one up by itself. */
 export const REQUEST_MS = 20_000;
 
+const bannedListeners = new Set<() => void>();
+/** Calls `listener` when the server says the signed-in account was banned: CF100, from any call. */
+export function watchBanned(listener: () => void): () => void {
+  bannedListeners.add(listener);
+  return () => bannedListeners.delete(listener);
+}
+
+/** Reads a refusal's code beside whoever asked, who still gets the whole answer. */
+async function lookForBan(answer: Response): Promise<void> {
+  try {
+    const { code } = (await answer.json()) as { code?: unknown };
+    if (code === 'CF100') bannedListeners.forEach((listener) => listener());
+  } catch {
+    // Not one of our refusals.
+  }
+}
+
 /** Fails at once with no connection, and in the end when nothing answers. */
 async function request(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const answer = await ask(input, init);
+  if (!answer.ok && bannedListeners.size > 0) void lookForBan(answer.clone());
+  return answer;
+}
+
+async function ask(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (!phoneConnected()) throw new TypeError('Network request failed');
   if (init?.signal) return fetch(input, init);
   const controller = new AbortController();
@@ -80,11 +111,39 @@ export function getSupabase(): TypedSupabaseClient {
         persistSession: true,
         autoRefreshToken: false,
         detectSessionInUrl: false,
+        // Signing in with Apple on Android comes back from the browser with a code that only this
+        // phone can trade for a session.
+        flowType: 'pkce',
       },
       global: { fetch: request },
     });
   }
   return client;
+}
+
+/**
+ * A client beside the app's own, whose session is kept in memory only and never touches the one the
+ * app is signed in with: for the hidden test login, and for the fresh sign-in that deleting an
+ * account asks for.
+ */
+export function asideClient(config: SupabaseConfig = readSupabaseConfig()): TypedSupabaseClient {
+  const kept = new Map<string, string>();
+  return createClient<Database>(config.url, config.anonKey, {
+    auth: {
+      storage: {
+        getItem: (key) => kept.get(key) ?? null,
+        setItem: (key, value) => void kept.set(key, value),
+        removeItem: (key) => void kept.delete(key),
+      },
+      storageKey: 'aside',
+      persistSession: true,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      flowType: 'pkce',
+    },
+    // Not `request`: a ban met here is not the ban of the person who is signed in.
+    global: { fetch: ask },
+  });
 }
 
 export type ServerStatus = 'reachable' | 'unreachable' | 'unconfigured';

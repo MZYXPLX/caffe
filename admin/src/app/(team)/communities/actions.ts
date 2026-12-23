@@ -5,11 +5,7 @@ import { redirect } from 'next/navigation';
 
 import { requireAdmin } from '@/lib/auth';
 import { dbErrorMessage } from '@/lib/dbErrors';
-import {
-  parseCommunityForm,
-  parseOrganiserForm,
-  type CommunityRoleValue,
-} from '@/lib/validation/community';
+import { parseCommunityForm, type CommunityRoleValue } from '@/lib/validation/community';
 import { formValues, type FormState } from '@/lib/validation/form';
 
 function refresh(communityId: string) {
@@ -62,37 +58,6 @@ export async function showCommunity(communityId: string): Promise<FormState> {
   const { error } = await supabase.rpc('team_show_community', { p_community_id: communityId });
   refresh(communityId);
   return error ? { attempt: 1, message: dbErrorMessage(error) } : { attempt: 1 };
-}
-
-/** Adds an organiser or co-host by mobile number. They become a member too. */
-export async function addOrganiser(
-  communityId: string,
-  prev: FormState,
-  form: FormData,
-): Promise<FormState> {
-  const { supabase } = await requireAdmin();
-  const fail = (patch: Partial<FormState>): FormState => ({
-    attempt: prev.attempt + 1,
-    values: formValues(form),
-    ...patch,
-  });
-
-  const parsed = parseOrganiserForm(form);
-  if (!parsed.ok) return fail({ errors: parsed.errors });
-
-  const { error } = await supabase.rpc('team_add_organiser', {
-    p_community_id: communityId,
-    p_phone: parsed.data.phone,
-    p_role: parsed.data.role,
-    p_display_name: parsed.data.display_name,
-  });
-  if (error) {
-    const message = dbErrorMessage(error);
-    return fail(error.details === 'no_account' ? { errors: { phone: message } } : { message });
-  }
-
-  refresh(communityId);
-  return { attempt: prev.attempt + 1, notice: `${parsed.data.display_name} added.` };
 }
 
 export async function setOrganiserRole(

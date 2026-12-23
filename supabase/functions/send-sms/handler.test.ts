@@ -302,3 +302,31 @@ Deno.test('hook: a hanging WhatsApp request times out and falls back to SMS', as
 Deno.test('WhatsApp waits 3 seconds by default', () => {
   assertEquals(WHATSAPP_TIMEOUT_MS, 3000);
 });
+
+Deno.test('phone codes switched off: nothing is sent, also when the switch cannot be read', async () => {
+  for (const phoneCodesOn of [() => Promise.resolve(false), () => Promise.reject(new Error('offline'))]) {
+    const { lines, logger } = recorder();
+    const sent: string[] = [];
+    const senders: CodeSender[] = [{ name: 'fake', send: (to) => (sent.push(to), Promise.resolve({ ok: true })) }];
+    const response = await handleSendSms(await signedRequest(), {
+      env: envOf(baseEnv),
+      logger,
+      now: () => NOW,
+      senders,
+      phoneCodesOn,
+    });
+    assertEquals(response.status, 403);
+    assertEquals((await response.json()).error.message, 'phone_off');
+    assertEquals(sent, []);
+    assert(!lines.some((line) => line.message.includes(CODE)));
+  }
+  const senders: CodeSender[] = [{ name: 'fake', send: () => Promise.resolve({ ok: true }) }];
+  const on = await handleSendSms(await signedRequest(), {
+    env: envOf(baseEnv),
+    logger: recorder().logger,
+    now: () => NOW,
+    senders,
+    phoneCodesOn: () => Promise.resolve(true),
+  });
+  assertEquals(on.status, 200);
+});

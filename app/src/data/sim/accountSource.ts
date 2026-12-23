@@ -1,10 +1,10 @@
 // Profile, notifications and deleting an account in the simulated world (7.3 to 7.8 and 18.3), for
 // the data source. The phone's own question about notifications is simulated too: it says yes.
 import { CITY_CAFES } from '../invented';
-import type { AccountSource, DeleteResult } from '../types/account';
+import type { AccountSource, DeleteResult, SignInAnswer } from '../types/account';
 import { worldNow } from './counter';
 import { noticesOf } from './read/notifications';
-import { verifyCode } from './rules/auth';
+import { addSignIn, signInsOf, verifyCode } from './rules/auth';
 import {
   askDue,
   changePerson,
@@ -62,6 +62,8 @@ export const simAccount: AccountSource = {
   notices: () => forMe((world, me) => noticesOf(world, me, worldNow(world)), null),
   markNoticeRead: (id) => markRead((one) => one === id),
   markAllNoticesRead: () => markRead(() => true),
+  // The world tells its own watchers.
+  noticeArrived: () => {},
   settings: () =>
     forMe((world, me) => {
       const account = world.auth.accounts.find((a) => a.id === me);
@@ -92,6 +94,22 @@ export const simAccount: AccountSource = {
   losses: () => forMe((world, me) => lossesOf(world, me, worldNow(world)), null),
   exportData: () => forMe((world, me) => exportText(world, me, worldNow(world)), null),
 
+  signIns: () =>
+    forMe((world, me) => {
+      const account = world.auth.accounts.find((a) => a.id === me);
+      return account ? { methods: signInsOf(account), testLogin: false } : null;
+    }, null),
+  addSignIn: (provider) =>
+    actOnWorld<SignInAnswer>((world) => {
+      const me = world.auth.session?.userId;
+      const auth = me ? addSignIn(world.auth, me, provider, worldNow(world)) : null;
+      return auth
+        ? { patch: { auth }, result: { ok: true } }
+        : { patch: null, result: { ok: false, reason: 'taken' } };
+    }),
+  // Whoever is on the simulated phone is themselves.
+  confirmDelete: async () => ({ ok: true }),
+
   deleteAccount: (code) =>
     actOnWorld<DeleteResult>((world) => {
       const now = worldNow(world);
@@ -101,7 +119,10 @@ export const simAccount: AccountSource = {
       if (lossesOf(world, account.id, now)?.blockedBy) {
         return { patch: null, result: { ok: false, reason: 'blocked' } };
       }
-      const { auth, result } = verifyCode(world.auth, account.phone, code, now);
+      if (code === undefined) {
+        return { patch: deletePerson(world, account.id, now), result: { ok: true } };
+      }
+      const { auth, result } = verifyCode(world.auth, account.phone ?? '', code, now);
       if (!result.ok) return { patch: { auth }, result };
       return { patch: deletePerson({ ...world, auth }, account.id, now), result: { ok: true } };
     }),
