@@ -5,10 +5,12 @@
 //   never again.
 // - Deleting (7.5): cards, rewards, XP, reviews and places at events go with the account. A place
 //   given up goes to the waitlist.
+import { providerName } from '../../../lib/signInProblem';
 import { BRANDS, CITY, CITY_CAFES, PAGE_PROMPTS, STAFF } from '../../invented';
 import type { AccountLosses, NoticeSwitch, NoticeSwitches } from '../../types/account';
 import { seasonKey } from '../time';
 import type { InboxPart, PersonPart, PushKind, SimPerson, SimPush, World } from '../types';
+import { signInsOf } from './auth';
 import { cancelRsvp } from './communities';
 import { seasonBoard } from './loyalty';
 import { forgetPages, pageOf } from './pages';
@@ -217,7 +219,8 @@ export function exportText(world: World, userId: string, now: number): string | 
   return [
     'Your Commotion data',
     line('Name', account.name ?? 'none'),
-    line('Mobile number', account.phone),
+    ...signInsOf(account).map((m) => line(`${providerName[m.provider]} account`, m.email ?? 'yes')),
+    ...(account.phone ? [line('Mobile number', account.phone)] : []),
     line('Home neighbourhood', account.area),
     line('XP this season', held.xp),
     '',

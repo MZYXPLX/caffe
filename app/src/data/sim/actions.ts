@@ -2,9 +2,17 @@
 // the world through the store, so every screen reading the parts it changes reads again.
 import { CITY_CAFES, counterStaffAt, STAFF } from '../invented';
 import { worldNow } from './counter';
-import { signInOnCounter, signOutOfCounter } from './counterPhone';
+import type { Provider } from '../../lib/signInProblem';
 import { cafeById } from './read';
-import { sendCode, signInAs, signOut, verifyCode, codeSentAt, type SendResult } from './rules/auth';
+import {
+  accountFor,
+  codeSentAt,
+  sendCode,
+  signInAs,
+  signOut,
+  verifyCode,
+  type SendResult,
+} from './rules/auth';
 import { addCounterDevice, revokeCounterDevice } from './rules/counter';
 import { dueNotices, sendMessage, signInCodeText } from './rules/inbox';
 import { actOnWorld, currentWorld, loadWorld, updateWorld } from './store';
@@ -125,13 +133,14 @@ export async function playAsCounter(cafeId: string): Promise<void> {
     const live = devices.some((d) => d.id === phone?.deviceId && d.revokedAt === null);
     if (live && phone?.cafeId === cafeId) return { settings };
     const now = worldNow(world);
-    // One phone is one café's counter: the café it was for loses it, and anyone signed in on it.
-    const { auth, counter: signedOut } = signOutOfCounter(world, now) ?? world;
+    // One phone is one café's counter: the café it was for loses it.
     const left =
-      live && phone ? revokeCounterDevice(signedOut, 'caffe', phone.deviceId, now) : signedOut;
+      live && phone
+        ? revokeCounterDevice(world.counter, 'caffe', phone.deviceId, now)
+        : world.counter;
     const { counter, device } = addCounterDevice(left, cafeId, null, now);
     const config = { deviceId: device.id, secret: device.secret, cafeId, cafeName };
-    return { settings, auth, counter: { ...counter, phone: config } };
+    return { settings, counter: { ...counter, phone: config } };
   });
 }
 
@@ -162,8 +171,21 @@ export function markShown({ kind, id }: Shown): void {
 }
 
 // ---------------------------------------------------------------------------
-// Sign-in, simulated: the code comes as a WhatsApp message on the banner.
+// Sign-in, simulated: Google and Apple at once; a phone code comes as a WhatsApp message on the
+// banner, while phone codes are on.
 // ---------------------------------------------------------------------------
+
+/** Continue with Google or Apple. `created`: a new account; `named`: it has a name already. */
+export function simSignInWith(provider: Provider): Promise<{ named: boolean; created: boolean }> {
+  return actOnWorld((world) => {
+    const now = worldNow(world);
+    const { auth, account, created } = accountFor(world.auth, provider, now);
+    return {
+      patch: { auth: signInAs(auth, account.id, now), inbox: quietFor(world.inbox, account.id) },
+      result: { named: account.name !== null, created },
+    };
+  });
+}
 
 export function simSendCode(phone: string): Promise<SendResult> {
   return actOnWorld<SendResult>((world) => {
@@ -195,31 +217,24 @@ export function simCodeSentAt(phone: string): number | null {
 
 type Verified = { ok: true } | { ok: false; reason: 'wrong' | 'tooMany' };
 
-/** Signs in on the phone that is showing: a customer's, or the counter (to turn it off). */
+/** Signs in on the customer's phone. */
 export function simVerifyCode(phone: string, code: string): Promise<Verified> {
   return actOnWorld<Verified>((world) => {
     const now = worldNow(world);
     const { auth, result } = verifyCode(world.auth, phone, code, now);
     if (!result.ok) return { patch: { auth }, result };
-    const patch =
-      world.settings.side === 'counter'
-        ? signInOnCounter({ ...world, auth }, result.userId, now)
-        : {
-            auth: signInAs(auth, result.userId, now),
-            inbox: quietFor(world.inbox, result.userId),
-          };
+    const patch = {
+      auth: signInAs(auth, result.userId, now),
+      inbox: quietFor(world.inbox, result.userId),
+    };
     return { patch, result: { ok: true as const } };
   });
 }
 
-/** Signs out of the phone that is showing and revokes it, as the server does. */
+/** Signs out of the customer's phone and revokes it, as the server does. */
 export async function simSignOut(): Promise<void> {
   await loadWorld();
-  updateWorld((world) =>
-    world.settings.side === 'counter'
-      ? signOutOfCounter(world, worldNow(world))
-      : { auth: signOut(world.auth, worldNow(world)) },
-  );
+  updateWorld((world) => ({ auth: signOut(world.auth, worldNow(world)) }));
 }
 
 // ---------------------------------------------------------------------------
@@ -272,15 +287,14 @@ export const PLAYABLE_COUNTERS: { cafeId: string; cafeName: string }[] = CITY_CA
   (cafe) => counterStaffAt(cafe.id)?.id.endsWith('-barista') === false,
 ).map((cafe) => ({ cafeId: cafe.id, cafeName: cafe.name }));
 
-/** A café's owner with an account of their own, who can turn its counter off: a name and number. */
-export function ownerAt(world: World, cafeId: string): { name: string; phone: string } | null {
-  for (const s of STAFF) {
-    if (s.cafeId !== cafeId || s.role !== 'owner') continue;
-    const account = world.auth.accounts.find((a) => a.id === s.userId);
-    if (account) return { name: s.name, phone: account.phone };
-  }
-  return null;
-}
+/** A café's owner with an account of their own, who can turn its counter off. */
+export const ownerAt = (world: World, cafeId: string): string | null =>
+  STAFF.find(
+    (s) =>
+      s.cafeId === cafeId &&
+      s.role === 'owner' &&
+      world.auth.accounts.some((a) => a.id === s.userId),
+  )?.name ?? null;
 
 /** Whether the world's counter phone is still some café's counter. */
 export const counterIsLive = (world: World): boolean =>

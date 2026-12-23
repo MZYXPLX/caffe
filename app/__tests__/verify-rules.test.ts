@@ -11,6 +11,7 @@ import { mineOf, sendTry, startTry, verificationOf } from '../src/data/sim/rules
 import { emptyVerification, type Turn, type VerificationTry } from '../src/data/types/verification';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
 import { needsVerification } from '../src/lib/verify/gate';
+import { forgetOffer, offerIsDone, offerIsDue } from '../src/lib/verify/offered';
 import { sendParcel, type Arrived } from '../src/lib/verify/send';
 import {
   follow,
@@ -269,4 +270,15 @@ it('knows the server\u2019s refusal of someone who was not checked', () => {
 it('says the hours as people do', () => {
   expect(hoursWords({ from: '12:00', to: '22:00' })).toBe('12 to 10 pm');
   expect(hoursWords({ from: '10:30', to: '14:00' })).toBe('10:30 am to 2 pm');
+});
+
+test('the offer is made once to each person, and a deleted account leaves nothing of it', async () => {
+  expect(await offerIsDue('u1', false)).toBe(false);
+  expect(await offerIsDue('u1', true)).toBe(true);
+  // Still due at the next start, until it has shown.
+  expect(await offerIsDue('u1', false)).toBe(true);
+  await offerIsDone('u1');
+  expect(await offerIsDue('u1', true)).toBe(false);
+  await forgetOffer('u1');
+  expect(await offerIsDue('u1', true)).toBe(true);
 });

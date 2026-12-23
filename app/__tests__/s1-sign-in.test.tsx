@@ -1,12 +1,14 @@
 // S1 step 1: the sign-in boards (canvas 1a to 1d) in each state, and the preview page. Their
-// animations are in motion.test.tsx.
+// animations are in motion.test.tsx. Signing in with a number is switched off (lib/phoneCodes): its
+// screens are still in the repo, and are tested here for the day it is on again.
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
+import * as WebBrowser from 'expo-web-browser';
 
 import PreviewScreen from '../src/app/preview';
 import SignInCodeScreen from '../src/app/sign-in/code';
 import SignInLandingScreen from '../src/app/sign-in/landing';
-import SignInPhoneScreen from '../src/app/sign-in/index';
+import SignInPhoneScreen from '../src/app/sign-in/phone';
 import SignInWelcomeScreen from '../src/app/sign-in/welcome';
 import { currentWorld } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -82,23 +84,22 @@ describe('1a SMS landing', () => {
     await withAuth(<SignInLandingScreen />);
     await fireEvent.press(await screen.findByTestId('landing-continue'));
     expect(mockRouter.push).toHaveBeenCalledWith({
-      pathname: '/sign-in',
+      pathname: '/sign-in/phone',
       params: { invite: HIRA_INVITE },
     });
   });
 
-  it('marks the Terms and Privacy policy links as placeholders, with 48 tall targets', async () => {
+  it('opens the Terms and the Privacy policy, with 48 tall targets', async () => {
     await withAuth(<SignInLandingScreen />);
     const terms = await screen.findByTestId('legal-terms');
     expect(terms).toHaveStyle({ minHeight: 48 });
     expect(screen.getByTestId('legal-privacy')).toHaveStyle({ minHeight: 48 });
-    expect(screen.queryByTestId('legal-note')).toBeNull();
     await fireEvent.press(terms);
-    expect(screen.getByText('Placeholder: the Terms are not written yet.')).toBeOnTheScreen();
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith('https://thecommotion.app/terms');
     await fireEvent.press(screen.getByTestId('legal-privacy'));
-    expect(
-      screen.getByText('Placeholder: the Privacy policy is not written yet.'),
-    ).toBeOnTheScreen();
+    expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(
+      'https://thecommotion.app/privacy',
+    );
   });
 
   it('goes to plain sign-in without an invite', async () => {
@@ -290,44 +291,23 @@ describe('preview page', () => {
   afterEach(() => jest.useRealTimers());
 
   const labels = [
-    '6.1 Landing from the WhatsApp link',
-    '6.2 Phone number, from the invite',
+    '6.9 Sign in, from Check in on the map',
     '6.8 Invite link from Margin Notes',
-    '6.9 Phone number, from Check in on the map',
-    '6.10 Your name, then the card',
-    '6.3 Phone number, asked too soon',
-    '6.4 Code, counting down',
-    '6.5 Code, countdown over',
-    '6.6 Code, asked too soon',
-    '6.7 Welcome, card ready',
+    '6.10 Your name',
+    '6.9 The terms have changed',
+    '6.9 The hidden test login',
+    '6.8 One-time link, what it does',
+    '6.8 One-time link, used already',
+    '6.8 One-time link, type the code',
   ];
 
   it('lists every sign-in screen and state', async () => {
     await render(<PreviewScreen />);
     for (const label of labels)
       expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
-  });
-
-  it('opens the code states with a send time that shows them', async () => {
-    jest.useFakeTimers();
-    await render(<PreviewScreen />);
-    const opened = async (label: string) => {
-      const calls = mockRouter.push.mock.calls.length;
-      await fireEvent.press(screen.getByRole('button', { name: label }));
-      await act(async () => {});
-      expect(mockRouter.push).toHaveBeenCalledTimes(calls + 1);
-      return mockRouter.push.mock.calls.at(-1)![0];
-    };
-
-    const counting = await opened('6.4 Code, counting down');
-    expect(Date.now() - Number(counting.params.sentAt)).toBe(18_000);
-    const over = await opened('6.5 Code, countdown over');
-    expect(Date.now() - Number(over.params.sentAt)).toBeGreaterThan(60_000);
-    expect(over.params.preview).toBeUndefined();
-    const refused = await opened('6.6 Code, asked too soon');
-    expect(refused.params.preview).toBe('tooSoon');
-    // Only test numbers: nothing sent from a preview reaches a person.
-    expect(refused.params.phone).toBe('+923000000012');
+    // Nothing leads to a phone number.
+    expect(screen.queryByRole('button', { name: /Phone number|Code, |WhatsApp link/ })).toBeNull();
+    expect(screen.queryByTestId('add-customer-number')).toBeNull();
   });
 
   it('goes back to Home in each of its states, not to a second copy', async () => {

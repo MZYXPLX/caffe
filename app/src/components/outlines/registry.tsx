@@ -6,8 +6,10 @@ import type { ReactElement } from 'react';
 import {
   BlockedOutline,
   DeleteAccountOutline,
+  DeleteConfirmOutline,
   NotificationsOutline,
   ProfileOutline,
+  SignInsOutline,
 } from './account';
 import { CafePageOutline, CafeSheetOutline, ReviewsOutline } from './cafe';
 import { CommunitiesOutline, CommunityOutline, EventOutline } from './communities';
@@ -17,7 +19,7 @@ import {
   ReportCommunityOutline,
   SubmitCommunityOutline,
 } from './communityForms';
-import { CounterSetupOutline, StaffListOutline, TurnOffOutline } from './counter';
+import { StaffListOutline } from './counter';
 import { MapCardOutline, RankedListOutline, SearchOutline } from './explore';
 import { HomeOutline } from './home';
 import {
@@ -33,6 +35,7 @@ import {
   CafeLookOutline,
   EventRequestOutline,
   ManageCafeOutline,
+  OwnerCounterOutline,
   OwnerReportOutline,
   OwnerReviewsOutline,
   ReplyOutline,
@@ -55,6 +58,7 @@ import {
   PeopleOutline,
   SeasonResultOutline,
 } from './season';
+import { RoleLinkOutline } from './signIn';
 import { VerifyOutline } from './verify';
 import { CardOutline, RewardOutline, WalletOutline } from './wallet';
 
@@ -108,6 +112,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
     'who wants to join': () => <ApproveOutline />,
   },
   'owner/[cafeId]/index': { 'Manage café': () => <ManageCafeOutline onBack={back} /> },
+  'owner/[cafeId]/counter': { 'the counter phone': () => <OwnerCounterOutline /> },
   'owner/[cafeId]/look': { "the café's look": () => <CafeLookOutline /> },
   'owner/[cafeId]/request/[eventId]': { 'the request': () => <EventRequestOutline /> },
   'owner/[cafeId]/reviews/index': { 'your reviews': () => <OwnerReviewsOutline /> },
@@ -118,6 +123,8 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   profile: { 'your profile': () => <ProfileOutline /> },
   'profile/blocked': { 'who you blocked': () => <BlockedOutline /> },
   'profile/delete/index': { 'what you have': () => <DeleteAccountOutline /> },
+  'profile/delete/confirm': { 'which sign-in to use': () => <DeleteConfirmOutline /> },
+  'profile/sign-ins': { 'how you sign in': () => <SignInsOutline /> },
   'profile/page/index': { 'your page': () => <YourPageOutline /> },
   'profile/page/edit': { 'your page': () => <EditYourPageOutline /> },
   'profile/page/prompt': { 'the prompts': () => <PromptsOutline /> },
@@ -128,11 +135,8 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   verify: { 'your check': () => <VerifyOutline /> },
   'write-review/[id]': { 'your review': () => <WriteReviewOutline onClose={back} /> },
   'report-review/[id]': { 'the review to report': () => <ReportReviewOutline onClose={back} /> },
-  'counter-setup': { 'your cafés': () => <CounterSetupOutline /> },
-  counter: {
-    'the staff list': () => <StaffListOutline />,
-    'your account': () => <TurnOffOutline />,
-  },
+  'l/[code]': { 'your link': () => <RoleLinkOutline /> },
+  counter: { 'the staff list': () => <StaffListOutline /> },
 };
 
 const NOTHING_READ = 'It reads nothing: it shows whole at once.';
@@ -142,7 +146,11 @@ const SIGN_IN = 'A step of signing in: it reads for a moment and goes on by itse
 export const NO_OUTLINE: Record<string, string> = {
   'ask-location': NOTHING_READ,
   'ask-notifications': NOTHING_READ,
-  'c/[code]': 'A link that goes on to its community, with that page’s outline.',
+  '+native-intent': 'It shows nothing: it sorts the links that open the app.',
+  '+not-found': 'It goes on to Home at once.',
+  'counter-setup': NOTHING_READ,
+  'i/[code]': 'A link that goes on to its invite.',
+  'l/index': NOTHING_READ,
   'communities/submitted': SENT,
   'organiser/[communityId]/posted': SENT,
   'profile/delete/code': 'The code was sent before it opens: it shows whole at once.',
@@ -150,10 +158,13 @@ export const NO_OUTLINE: Record<string, string> = {
   'profile/help': NOTHING_READ,
   'profile/page/photo': 'It shows a photo from the phone.',
   'sign-in/code': SIGN_IN,
+  'sign-in/email': SIGN_IN,
   'sign-in/index': SIGN_IN,
   'sign-in/invite': SIGN_IN,
   'sign-in/landing': SIGN_IN,
   'sign-in/name': SIGN_IN,
+  'sign-in/phone': SIGN_IN,
+  'sign-in/terms': SIGN_IN,
   'sign-in/welcome': SIGN_IN,
   gallery: 'For the people who build the app.',
   preview: 'For the people who build the app.',

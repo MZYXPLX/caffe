@@ -589,7 +589,8 @@ export function liveEventLife({
     // shift is what the server checks, and it knows the café. On the owner's own phone it is them.
     async requests(cafeId, shiftToken) {
       const db = client();
-      if (!db || !UUID.test(cafeId)) return null;
+      // A counter phone asks with its shift, and may not know its café by id.
+      if (!db || (!shiftToken && !UUID.test(cafeId))) return null;
       const list = json<RequestJson[]>(
         shiftToken
           ? await db.rpc('counter_event_requests', { p_shift_token: shiftToken })

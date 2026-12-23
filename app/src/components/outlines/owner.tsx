@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { styles as counter } from '../../app/owner/[cafeId]/counter';
 import { OWNER_REPORT_REASONS, OWNER_REVIEW_FILTERS, REPLY_MAX_CHARS } from '../../data';
 import { BUILDINGS } from '../../lib/cafeIcon';
 import { PAINTS, screenGutter, space } from '../../theme';
@@ -164,6 +165,28 @@ export function CafeLookOutline() {
     </OwnerFrame>
   );
 }
+
+/** The counter phone (15.1): how a code gets there, before it is known which phones are on. */
+export const OwnerCounterOutline = () => (
+  <OwnerFrame name="the counter phone" action={<ButtonPlace words={92} />}>
+    <View style={counter.block}>
+      <Heading>Counter phone</Heading>
+      <Line lines={3} large={5} />
+    </View>
+    <View style={counter.block}>
+      {(['88%', '94%', '46%'] as const).map((width, i) => (
+        <View key={width} style={counter.line}>
+          <Text weight="semibold" tabular>
+            {`${i + 1}.`}
+          </Text>
+          <View style={counter.flex}>
+            <Line width={width} lines={i < 2 ? 2 : 1} large={i < 2 ? 3 : 1} />
+          </View>
+        </View>
+      ))}
+    </View>
+  </OwnerFrame>
+);
 
 /** An event a community asks your café for (14.4). */
 export function EventRequestOutline() {

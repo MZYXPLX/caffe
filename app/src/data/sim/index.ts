@@ -18,6 +18,7 @@ export {
   simProfile,
   simSaveProfile,
   simSendCode,
+  simSignInWith,
   simSignOut,
   simVerifyCode,
   skipAhead,

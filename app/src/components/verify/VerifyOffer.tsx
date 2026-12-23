@@ -37,6 +37,7 @@ export function VerifyOffer() {
       justSignedIn.current = userId;
     }
     was.current = status;
+    if (status === 'signedOut') asked.current = null;
     if (status !== 'signedIn' || !userId || counter !== 'off') return;
     if (asked.current === userId || !mayOfferOver(pathname)) return;
     asked.current = userId;

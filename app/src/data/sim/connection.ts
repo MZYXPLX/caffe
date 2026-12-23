@@ -116,6 +116,7 @@ export function withConnection(world: DataSource): DataSource {
     reviews: switched(world.reviews),
     owner: switched(world.owner),
     account: switched(world.account),
+    roleLinks: switched(world.roleLinks),
     people: switched(world.people),
     verification: switched(world.verification, ['refresh', 'camera']),
     watch(topics, onChange) {
@@ -156,15 +157,10 @@ export function counterWithConnection(source: CounterSource): CounterSource {
     ...source,
     rpc: (async (name, args) => {
       if (down()) return NO_ANSWER;
-      // Reads that a page waits for; the other calls are a barista at work.
-      if (name === 'counter_staff' || name === 'is_owner_at') await answerWait();
+      // The read that a page waits for; the other calls are a barista at work.
+      if (name === 'counter_staff') await answerWait();
       return source.rpc(name, args);
     }) as CounterSource['rpc'],
     addCustomer: async (request) => (down() ? NO_ANSWER : source.addCustomer(request)),
-    ownedCafes: async (userId) => {
-      if (down()) throw new NoInternet();
-      await answerWait();
-      return source.ownedCafes(userId);
-    },
   };
 }

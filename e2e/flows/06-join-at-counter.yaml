@@ -1,54 +1,45 @@
-# A barista adds a number; the customer signs in with it and finds the card with its first punch.
+# Somebody new joins at the counter: they sign in on their own phone, the barista scans their code, and
+# the card is there with its first punch. Adding a customer by phone number is switched off.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
+- runFlow: common/signed-out.yaml
+- tapOn: {id: home-sign-in}
+- extendedWaitUntil:
+    visible: {id: continue-google}
+    timeout: 15000
+- tapOn: {id: continue-google}
+- runFlow: common/verify-not-now.yaml
+- extendedWaitUntil:
+    visible: '.*, Mina\.'
+    timeout: 15000
 - runFlow: common/counter-shift.yaml
-- tapOn: {id: scanner-add}
+- assertNotVisible: {id: scanner-add}
+- tapOn: {id: scanner-simulate}
 - extendedWaitUntil:
-    visible: {id: add-customer}
+    visible: {id: simulated-scan}
     timeout: 15000
-- tapOn: {id: add-phone}
-- inputText: '3000000098'
-- runFlow: common/hide-keyboard.yaml
-- assertVisible: 'Their card starts with 1 punch.'
 - scrollUntilVisible:
-    element: {id: add-send}
-- tapOn: {id: add-send}
+    element: 'Mina Farooqi.*'
+    speed: 15
+- tapOn: 'Mina Farooqi.*'
 - extendedWaitUntil:
-    visible: {id: add-result}
+    visible: {id: scan-result}
     timeout: 15000
+- tapOn: {id: scan-add}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '1 punch added for Mina.*'
+# Back on her side of the phone.
 - tapOn: {id: preview-bar-open}
 - runFlow: common/preview-top.yaml
 - runFlow:
     file: common/preview-find.yaml
     env:
-      TEXT: 'Signed out'
-- tapOn: 'Signed out'
+      TEXT: 'Mina Farooqi'
+- tapOn: 'Mina Farooqi'
 - runFlow: common/back.yaml
-- extendedWaitUntil:
-    visible: {id: home-signed-out}
-    timeout: 15000
-- tapOn: {id: home-sign-in}
-- tapOn: {id: phone-input}
-- inputText: '3000000098'
-- runFlow: common/hide-keyboard.yaml
-- tapOn: {id: send-code}
-- extendedWaitUntil:
-    visible: '[0-9]{6} is your verification code.*'
-    timeout: 15000
-- copyTextFrom:
-    text: '[0-9]{6} is your verification code.*'
-- evalScript: ${output.code = maestro.copiedText.slice(0, 6)}
-- tapOn: {id: code-input}
-- inputText: ${output.code}
-- extendedWaitUntil:
-    visible: {id: sign-in-name}
-    timeout: 15000
-- tapOn: {id: name-input}
-- inputText: 'Sana'
-- runFlow: common/hide-keyboard.yaml
-- tapOn: {id: name-continue}
-- runFlow: common/verify-not-now.yaml
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000

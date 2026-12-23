@@ -19,6 +19,7 @@ import type {
   WalletCard,
 } from './types';
 import { emptyAccount, type AccountSource } from './types/account';
+import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
 import { emptyPeople, type PeopleSource } from './types/people';
 import { emptySeason } from './types/season';
 import { emptyVerification, type VerificationSource } from './types/verification';
@@ -120,6 +121,8 @@ export type DataSource = {
   owner: OwnerSource;
   /** Profile, notifications and deleting the account: 7.3 to 7.8 and 18.3. */
   account: AccountSource;
+  /** One-time links that give a role: `/l/<code>`. */
+  roleLinks: RoleLinkSource;
   /** The person page, blocking and reporting people: 7.12 to 7.32. */
   people: PeopleSource;
   /** "Verify it's you": the picture, the live video and the team's answer. */
@@ -152,6 +155,7 @@ export const emptySource: DataSource = {
   season: emptySeason,
   owner: emptyOwner,
   account: emptyAccount,
+  roleLinks: emptyRoleLinks,
   people: emptyPeople,
   verification: emptyVerification,
 };
