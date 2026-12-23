@@ -5,15 +5,18 @@ import { RowAction } from '@/components/RowAction';
 import { requireReviewerOrAdmin } from '@/lib/auth';
 import { formatDate, formatDateTime } from '@/lib/format';
 import {
+  changeLabel,
   waitedFor,
   womanFilter,
   type UndeletedFile,
   type VerificationNumbers,
   type VerificationQueue,
+  type VerifiedPerson,
   type WaitingRequest,
 } from '@/lib/verification';
 
-import { deleteAgain } from './actions';
+import { changeDecision, deleteAgain } from './actions';
+import { ChangeForms } from './ChangeForms';
 
 export const metadata: Metadata = { title: 'Verification · Commotion admin' };
 
@@ -60,6 +63,61 @@ function Queue({ waiting }: { waiting: WaitingRequest[] }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+function Verified({ people, search }: { people: VerifiedPerson[] | null; search: string }) {
+  return (
+    <section className="card">
+      <div>
+        <h2>Verified people</h2>
+        <p className="muted small">
+          Take an approval back, or correct whether somebody is a woman. The newest 50 are here.
+          Search for anybody else.
+        </p>
+      </div>
+      <form action="/verification" className="form-actions" role="search">
+        <input type="search" name="find" defaultValue={search} aria-label="Name" />
+        <button type="submit" className="button secondary compact">
+          Search
+        </button>
+      </form>
+      {people === null ? (
+        <p className="error" role="alert">
+          Could not load the people. Reload the page to try again.
+        </p>
+      ) : people.length === 0 ? (
+        <p className="empty">Nobody found.</p>
+      ) : (
+        <ul className="report-list">
+          {people.map((person) => (
+            <li key={person.person_id}>
+              <p>
+                {person.name}, {person.woman ? 'a woman' : 'not a woman'}
+              </p>
+              <p className="muted small">
+                Approved {formatDateTime(person.approved_at)} by{' '}
+                {person.approved_by ?? 'a former reviewer'}
+              </p>
+              {person.changes.map((change) => (
+                <p key={change.at} className="small">
+                  {formatDateTime(change.at)}. {changeLabel(change)}
+                </p>
+              ))}
+              <details>
+                <summary>Change</summary>
+                <ChangeForms
+                  // A new answer starts with an empty note.
+                  key={String(person.woman)}
+                  action={changeDecision.bind(null, person.person_id)}
+                  woman={person.woman}
+                />
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -137,13 +195,15 @@ function Numbers({ days }: { days: VerificationNumbers['days'] }) {
 export default async function VerificationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ show?: string | string[] }>;
+  searchParams: Promise<{ show?: string | string[]; find?: string | string[] }>;
 }) {
   const { supabase, isReviewer } = await requireReviewerOrAdmin();
-  const { show } = await searchParams;
-  const [numbersAnswer, queueAnswer] = await Promise.all([
+  const { show, find } = await searchParams;
+  const search = typeof find === 'string' ? find.trim() : '';
+  const [numbersAnswer, queueAnswer, peopleAnswer] = await Promise.all([
     supabase.rpc('verification_numbers'),
     isReviewer ? supabase.rpc('verification_queue', { p_woman: womanFilter(show) }) : null,
+    supabase.rpc('verification_people', { p_search: search }),
   ]);
   const numbers = numbersAnswer.data as unknown as VerificationNumbers | null;
   const queue = (queueAnswer?.data ?? null) as unknown as VerificationQueue | null;
@@ -197,6 +257,8 @@ export default async function VerificationPage({
           </p>
         </section>
       )}
+
+      <Verified people={peopleAnswer.data as unknown as VerifiedPerson[] | null} search={search} />
 
       {numbers ? (
         <>

@@ -17,13 +17,15 @@ export default function RewardScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/wallet' as Href));
 
   if (loaded.status !== 'ready' || !loaded.data) return <NoCard loaded={loaded} onBack={back} />;
-  const card = withReadyRewards(loaded.data, now);
+  const { rewards, ...card } = withReadyRewards(loaded.data, now);
   const nearest = card.brand.cafes[0]!;
-  if (!card.rewards.length) return <Redirect href={cardHref(nearest.id) as Href} />;
+  // A kept copy cannot say whether the reward still waits.
+  if (!rewards) return <NoCard loaded={{ status: 'loading' }} onBack={back} />;
+  if (!rewards.length) return <Redirect href={cardHref(nearest.id) as Href} />;
 
   return (
     <RewardReady
-      card={card}
+      card={{ ...card, rewards }}
       now={now}
       onBack={back}
       onRedeem={(reward) => router.push(redeemHref(nearest.id, reward.id) as Href)}

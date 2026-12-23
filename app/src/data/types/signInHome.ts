@@ -2,12 +2,12 @@
 import type { Cafe, Place } from './cafes';
 import type { NextEvent } from './communities';
 import type { Challenge, ChallengeSuggestion, Season } from './season';
-import type { PunchCard, ReadyReward } from './wallet';
+import type { KnownPunchCard, PunchCard, ReadyReward } from './wallet';
 
 /** What a customer added at the counter sees from the invite link (canvas 1a, 1b and 1d). */
 export type CounterInvite = {
   id: string;
-  card: PunchCard;
+  card: KnownPunchCard;
   /** XP the same visit earned on the leaderboard. Never punches. */
   xpEarned: number;
 };
@@ -26,7 +26,8 @@ export type Home = {
     place: Place;
     walkMinutes: number | null;
   } | null;
-  rewards: ReadyReward[];
+  /** Null while only a copy is known. */
+  rewards: ReadyReward[] | null;
   nextEvent: NextEvent | null;
   cards: PunchCard[];
   /** How far off the very first reward is, until one has been earned. */

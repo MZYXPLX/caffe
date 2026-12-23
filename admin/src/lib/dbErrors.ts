@@ -17,6 +17,7 @@ const REFUSAL_COPY: Record<string, string> = {
   test_login: 'This is a test login. It may not have this role.',
   three_already: 'This community has three organisers and co-hosts, the most it can have.',
   name_taken: 'A community in the app already has this name.',
+  no_change: 'Somebody corrected this in the meantime. Reload the page.',
   not_waiting: 'This request was answered or withdrawn in the meantime. Go back to the list.',
   flag_answered: 'Somebody on the team answered this flag in the meantime. Reload the page.',
   already_withdrawn: 'Somebody on the team withdrew this batch in the meantime. Reload the page.',

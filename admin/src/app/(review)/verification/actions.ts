@@ -7,7 +7,13 @@ import { requireReviewer, requireReviewerOrAdmin } from '@/lib/auth';
 import { dbErrorMessage } from '@/lib/dbErrors';
 import type { AdminSupabase } from '@/lib/supabase/server';
 import { formValues, type FormState } from '@/lib/validation/form';
-import { deleteFiles, parseApproval, parseDecline, type DueFile } from '@/lib/verification';
+import {
+  deleteFiles,
+  parseApproval,
+  parseChange,
+  parseDecline,
+  type DueFile,
+} from '@/lib/verification';
 
 const PAGE = '/verification';
 
@@ -57,6 +63,42 @@ export async function decide(
   await removeNow(supabase, (data as unknown as { delete: DueFile[] }).delete);
   revalidatePath(PAGE);
   redirect(PAGE);
+}
+
+/** Takes an approval back, or corrects whether the person is a woman. The note is for the team. */
+export async function changeDecision(
+  personId: string,
+  change: 'taken_back' | 'woman' | 'not_woman',
+  prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const { supabase } = await requireReviewerOrAdmin();
+  const fail = (patch: Partial<FormState>): FormState => ({
+    attempt: prev.attempt + 1,
+    values: formValues(form),
+    ...patch,
+  });
+  const parsed = parseChange(form);
+  if (!parsed.ok) return fail({ errors: parsed.errors });
+  const { note } = parsed.data;
+
+  const { error } =
+    change === 'taken_back'
+      ? await supabase.rpc('take_back_verification', { p_person_id: personId, p_note: note })
+      : await supabase.rpc('correct_verified_woman', {
+          p_person_id: personId,
+          p_woman: change === 'woman',
+          p_note: note,
+        });
+  if (error) return fail({ message: dbErrorMessage(error) });
+
+  if (change === 'taken_back') {
+    // Their picture has to go. What stays is on the list of the page and tried again.
+    const { data } = await supabase.rpc('verification_files_to_delete');
+    if (data) await removeNow(supabase, data as unknown as DueFile[]);
+  }
+  revalidatePath(PAGE);
+  return { attempt: prev.attempt + 1 };
 }
 
 /** Tries every file that should be gone once more. */

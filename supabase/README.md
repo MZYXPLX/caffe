@@ -577,8 +577,7 @@ Tables: `communities`, `community_roles`, `community_members`, `events`, `event_
 |---|---|---|
 | `communities`, `community_roles` | anyone signed in | admins |
 | `community_members` | your own row | you, for yourself: join (insert) and leave (delete). An organiser or co-host cannot leave: the delete changes no row. |
-| `events` | anyone signed in, once confirmed (also cancelled and done) | admins, and the event functions below |
-| `event_rsvps` | your own row | nobody directly, only the functions below |
+| `events`, `event_rsvps`, `event_attendance` | admins. A row says which café it is, so everyone else asks a function | admins for `events`, and the event functions below |
 
 A community has at most three rows in `community_roles`. Counts are computed fields, selected beside the row: `communities?select=*,member_count` and `events?select=*,going_count,places_left`.
 
@@ -605,6 +604,14 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 | `CF014` | Cancel only: there is nothing to give up |
 | `CF015` | Going only: the organiser declined this person |
 
+### Who sees an event, and who may come
+
+Migrations `20261230100000` to `20261230150000`. The whole of it is in `docs/contracts/events-access.md`; read it before you write a function that touches events.
+
+- **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and neighbourhood) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
+- Read events with `community_events`, `event_page` and `my_events`. Take a walk-in place with `walk_in`.
+- An event is `open` or for `women`. `approval` and `walk_ins` are apart from that.
+
 ### The life of an event (C6)
 
 Migration `20261223100000_event_life.sql`. Its comments give each function's rules and result.
@@ -624,23 +631,23 @@ Migration `20261223100000_event_life.sql`. Its comments give each function's rul
 
 ### Attendance at the scan (B2)
 
-Migration `20261222180000_event_attendance.sql`. `event_attendance` has one row per person per event, with the visit that marked it. People read their own rows; only the counter functions write.
+Migration `20261222180000_event_attendance.sql`. `event_attendance` has one row per person per event, with the visit that marked it. Only the counter functions write, and only `event_check_in` tells a person about their own.
 
-`staff_scan` returns `events`: confirmed events at this café whose scans count now (30 minutes before the start to the end, both included), or `[]`. Each has `id`, `title`, `community_name`, `starts_at`, `ends_at`, `going`, `attended` (already marked), `has_room` (a walk-in would fit) and `perk` (`none` or `double_punch`).
+`staff_scan` returns `events`: confirmed events at this café whose scans count now (30 minutes before the start to the end, both included), or `[]`. Each has `id`, `title`, `community_name`, `starts_at`, `ends_at`, `going`, `attended` (already marked), `has_room` (a walk-in would fit), `perk` (`none` or `double_punch`), `can_check_in` and `reason`. `reason` is `not_on_list` for everybody whom this scan would not check in, whatever the cause: others at the counter can read the screen.
 
-`staff_record_visit(shift_token, payload, drinks, event_id)` records the visit and the attendance together. `drinks` may be 0. It returns what the three-argument form does, plus `xp.event` and `event` (`id`, `title`, `community_name`, `attendance`, `bonus_punches`, `xp`, `no_xp_reason`). `no_xp_reason` is null, `organiser`, `daily_limit` or `already_attended`; with the last, `attendance` is false because an earlier scan marked it. The three-argument form is unchanged. Both exist as separate functions, and the event argument has no default, so the API can always tell them apart.
+`staff_record_visit(shift_token, payload, drinks, event_id)` records the visit and the attendance together. `drinks` may be 0. It returns what the three-argument form does, plus `xp.event` and `event` (`id`, `title`, `community_name`, `attendance`, `bonus_punches`, `xp`, `no_xp_reason`). `no_xp_reason` is null, `organiser`, `daily_limit`, `already_attended` (an earlier scan marked them) or `not_on_list`. With the last two `attendance` is false and the drinks count as usual. The three-argument form is unchanged. Both exist as separate functions, and the event argument has no default, so the API can always tell them apart.
 
 | Extra status | Meaning. Nothing written. |
 |---|---|
 | `event_not_here` | No such event at this café. |
 | `event_not_confirmed` | Requested, declined, lapsed, cancelled or done. |
 | `event_outside_window` | `opens_at` and `ends_at` say when scans count. |
-| `event_full` | Not Going, and no place left. |
+| `not_on_list` | 0 drinks, and this person cannot be checked in. |
 | `already_attended` | 0 drinks and already marked, so there is nothing to record. |
 
 0 drinks without an event stays error `22023`. A code window is still one visit: a repeat returns the first result even if it names an event the first scan did not, so ask for the next code.
 
-- **Room:** capacity, less everyone Going, less walk-ins already scanned. `places_left` counts the same way.
+- **Room:** capacity, less everyone Going, less anybody already scanned who had no place. `places_left` counts the same way. Without a place, the event has to take walk-ins.
 - **XP:** +30, once per event, at most 2 events per Asia/Karachi day. None for the community's organisers and co-hosts. The host café's staff are refused as `staff_here`.
 - **Perk:** with `double_punch` (migration `20261223150000_event_perk.sql`), every drink of the scan that marks the person is punched twice. Later scans at the same event, and people who are not marked, get one punch per drink. XP, `max_drinks_per_scan` and the `large_order` flag count drinks. Clients read it as `events?select=*,perk`.
 - **Undo:** `staff_undo_visit` also deletes the attendance and reverses its XP, and returns `event` (`id`, `title`). The next code can mark the person again.
@@ -933,11 +940,7 @@ To see that it works: `select * from private.verification_deletions;` a minute a
 ### By hand
 
 - **The reasons for declining** are rows of `private.verification_reasons`. `active` false takes one off the list. The person reads the text.
-- **Taking an approval back.** There is no button. The person is not told, and has to be verified again:
-  ```sql
-  delete from private.verification_tries where user_id = '<user id>' and state = 'approved';
-  ```
-  Their picture then goes within 10 minutes.
+- **Taking an approval back, or correcting "woman".** On the page Verification in the admin, under Verified people. Not by hand: a row that is deleted here leaves the person's places at events as they are.
 
 ### Verified people on a test database
 

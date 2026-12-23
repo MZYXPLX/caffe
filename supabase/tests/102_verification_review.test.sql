@@ -125,7 +125,7 @@ select is(pg_temp.see(7, (select id from r where n = 2)) || ', ' || pg_temp.open
 
 -- One request -----------------------------------------------------------------------
 select is(pg_temp.see(8, (select id from r where n = 1))::jsonb - 'reasons' - 'person', (select jsonb_build_object('id', t.id, 'sent_at', now(), 'says_woman', true, 'turns', to_jsonb(t.turns), 'seconds', 8.4,
-  'video', '{"there": true}'::jsonb, 'picture', jsonb_build_object('path', t.picture_path, 'there', true), 'picture_in_use', null, 'views', '[]'::jsonb, 'earlier', '[]'::jsonb)
+  'video', '{"there": true}'::jsonb, 'picture', jsonb_build_object('path', t.picture_path, 'there', true), 'picture_in_use', null, 'views', '[]'::jsonb, 'earlier', '[]'::jsonb, 'changes', '[]'::jsonb)
   from private.verification_tries t join r on r.id = t.id and r.n = 1), 'what was asked and what was sent');
 select is(pg_temp.see(8, (select id from r where n = 1))::jsonb -> 'person', (select jsonb_build_object('id', u.id, 'name', 'Example Person', 'initials', 'EP', 'since', u.created_at, 'suspended', false)
   from public.users u where u.id = pg_temp.uid(1)), 'and who it is');

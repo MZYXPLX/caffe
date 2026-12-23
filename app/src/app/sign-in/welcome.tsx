@@ -24,7 +24,7 @@ import {
   RewardLine,
   Text,
 } from '../../components/ui';
-import { useCounterInvite, type PunchCard } from '../../data';
+import { useCounterInvite, type KnownPunchCard } from '../../data';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { cardHref } from '../../lib/wallet';
 import { borderWidth, colors, radii, space } from '../../theme';
@@ -136,7 +136,7 @@ export default function SignInWelcomeScreen() {
 }
 
 /** The card with its cups: one drink is one punch, so no slot names a drink. */
-function NewCard({ card }: { card: PunchCard }) {
+function NewCard({ card }: { card: KnownPunchCard }) {
   const { cafe, slots, punches, rewardText } = card;
   const entrance = useEntrance();
   const { card: shown } = entrance;

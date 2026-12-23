@@ -563,6 +563,10 @@ export type Database = {
           community_id: string
           created_at: string
           events: number
+          open_attended: number | null
+          open_cafe_ids: string[] | null
+          open_events: number | null
+          open_rank: number | null
           rank: number
           season_id: string
         }
@@ -572,6 +576,10 @@ export type Database = {
           community_id: string
           created_at?: string
           events: number
+          open_attended?: number | null
+          open_cafe_ids?: string[] | null
+          open_events?: number | null
+          open_rank?: number | null
           rank: number
           season_id: string
         }
@@ -581,6 +589,10 @@ export type Database = {
           community_id?: string
           created_at?: string
           events?: number
+          open_attended?: number | null
+          open_cafe_ids?: string[] | null
+          open_events?: number | null
+          open_rank?: number | null
           rank?: number
           season_id?: string
         }
@@ -822,6 +834,7 @@ export type Database = {
           status: Database["public"]["Enums"]["rsvp_status"]
           updated_at: string
           user_id: string
+          walk_in_at: string | null
         }
         Insert: {
           created_at?: string
@@ -830,6 +843,7 @@ export type Database = {
           status: Database["public"]["Enums"]["rsvp_status"]
           updated_at?: string
           user_id: string
+          walk_in_at?: string | null
         }
         Update: {
           created_at?: string
@@ -838,6 +852,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["rsvp_status"]
           updated_at?: string
           user_id?: string
+          walk_in_at?: string | null
         }
         Relationships: [
           {
@@ -858,6 +873,7 @@ export type Database = {
       }
       events: {
         Row: {
+          approval: boolean
           audience: string
           cafe_id: string
           cancel_reason: string | null
@@ -874,12 +890,14 @@ export type Database = {
           starts_at: string
           status: Database["public"]["Enums"]["event_status"]
           title: string
+          walk_ins: boolean
           withdrawn: boolean
           going_count: number | null
           perk: string | null
           places_left: number | null
         }
         Insert: {
+          approval?: boolean
           audience?: string
           cafe_id: string
           cancel_reason?: string | null
@@ -896,9 +914,11 @@ export type Database = {
           starts_at: string
           status?: Database["public"]["Enums"]["event_status"]
           title: string
+          walk_ins?: boolean
           withdrawn?: boolean
         }
         Update: {
+          approval?: boolean
           audience?: string
           cafe_id?: string
           cancel_reason?: string | null
@@ -915,6 +935,7 @@ export type Database = {
           starts_at?: string
           status?: Database["public"]["Enums"]["event_status"]
           title?: string
+          walk_ins?: boolean
           withdrawn?: boolean
         }
         Relationships: [
@@ -1850,6 +1871,7 @@ export type Database = {
           p_ends_at?: string
           p_event_id: string
           p_starts_at?: string
+          p_walk_ins?: boolean
         }
         Returns: Json
       }
@@ -1875,12 +1897,17 @@ export type Database = {
         Args: { p_city: string; p_season?: string }
         Returns: Json
       }
+      community_events: { Args: { p_community_id?: string }; Returns: Json }
       community_shown_members: {
         Args: { p_community_id: string }
         Returns: {
           name: string
           user_id: string
         }[]
+      }
+      correct_verified_woman: {
+        Args: { p_note: string; p_person_id: string; p_woman: boolean }
+        Returns: undefined
       }
       count_verification_step: { Args: { p_step: string }; Returns: undefined }
       counter_answer_event: {
@@ -1964,13 +1991,24 @@ export type Database = {
         Returns: Json
       }
       event_button: { Args: { p_event_id: string }; Returns: Json }
+      event_check_in: { Args: { p_visit_id: string }; Returns: Json }
       event_join_requests: { Args: { p_event_id: string }; Returns: Json }
+      event_page: { Args: { p_event_id: string }; Returns: Json }
       event_shown_going: {
         Args: { p_event_id: string }
         Returns: {
           name: string
           user_id: string
         }[]
+      }
+      event_text_warnings: {
+        Args: {
+          p_cafe_id?: string
+          p_community_id: string
+          p_event_id?: string
+          p_text: string
+        }
+        Returns: Json
       }
       explore_cafes: {
         Args: { p_area?: string; p_city?: string }
@@ -2066,6 +2104,7 @@ export type Database = {
       my_chats: { Args: never; Returns: Json }
       my_community_request: { Args: never; Returns: Json }
       my_data: { Args: never; Returns: Json }
+      my_events: { Args: never; Returns: Json }
       my_friend_code: { Args: never; Returns: Json }
       my_friends: { Args: never; Returns: Json }
       my_page: { Args: never; Returns: Json }
@@ -2103,6 +2142,7 @@ export type Database = {
       owner_event_perk: { Args: { p_event_id: string }; Returns: string }
       owner_event_request: { Args: { p_event_id: string }; Returns: Json }
       owner_event_requests: { Args: { p_cafe_id: string }; Returns: Json }
+      owner_event_run: { Args: { p_event_id: string }; Returns: string[] }
       owner_look: { Args: { p_cafe_id: string }; Returns: Json }
       owner_reply_review: {
         Args: { p_review_id: string; p_text: string }
@@ -2165,6 +2205,7 @@ export type Database = {
       }
       propose_event: {
         Args: {
+          p_approval?: boolean
           p_audience?: string
           p_cafe_id: string
           p_capacity: number
@@ -2175,6 +2216,7 @@ export type Database = {
           p_repeat?: string
           p_starts_at: string
           p_title: string
+          p_walk_ins?: boolean
         }
         Returns: Json
       }
@@ -2389,6 +2431,10 @@ export type Database = {
         }
         Returns: Json
       }
+      take_back_verification: {
+        Args: { p_note: string; p_person_id: string }
+        Returns: undefined
+      }
       team_add_organiser: {
         Args: {
           p_community_id: string
@@ -2533,8 +2579,10 @@ export type Database = {
       }
       verification_files_to_delete: { Args: never; Returns: Json }
       verification_numbers: { Args: never; Returns: Json }
+      verification_people: { Args: { p_search?: string }; Returns: Json }
       verification_queue: { Args: { p_woman?: boolean }; Returns: Json }
       verification_request: { Args: { p_try_id: string }; Returns: Json }
+      walk_in: { Args: { p_event_id: string }; Returns: Json }
       withdraw_community_request: { Args: never; Returns: undefined }
     }
     Enums: {

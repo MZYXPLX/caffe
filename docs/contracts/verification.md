@@ -13,7 +13,7 @@ A person gives a profile picture and a short live video, once. A reviewer compar
 
 - **These two are the only way to ask.** No other job reads `private.verification_tries`, `my_verification` or anything else here to decide who may do what.
 - A suspension (`private.is_suspended`, `docs/contracts/people.md`) is a different thing and does not change the answer. A job that has to look at both asks both.
-- Approval does not run out. There is no function to take it back; see "Not built".
+- Approval does not run out. The team can take it back or correct "woman": `docs/contracts/events-access.md`, "For the team".
 
 ## For the other jobs
 
@@ -183,6 +183,5 @@ The turns are written with the try, so a provider that asks for others needs onl
 
 ## Not built, and known limits
 
-- There is no button to take an approval back, or to change "woman" after it. In an emergency: `supabase/README.md`.
 - The server cannot tell how long a video is, whether it was recorded live or in which order the person turned. It keeps what the app says about the length, and the reviewer judges the rest. There are only two orders, so an old recording has the right one half of the time.
 - `seen` and `not_now` count screens, not people, because nothing personal is kept.

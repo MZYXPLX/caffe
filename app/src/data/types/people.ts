@@ -15,8 +15,8 @@ export type OpenPage = {
   /** In full: only the page shows it. */
   name: string;
   initials: string;
-  /** The white tick: a barista has scanned this person. */
-  scanned: boolean;
+  /** The white tick: a barista has scanned this person. Null while only a copy is known. */
+  scanned: boolean | null;
   /** Null together when no home neighbourhood is set. */
   area: string | null;
   city: string | null;

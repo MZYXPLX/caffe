@@ -46,6 +46,13 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
 - **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
 - **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
+## 23 Dec 2026, helper (job 7: who sees an event and who may come, the server)
+
+- **Done:** branch `job7-events-server`. The contract `docs/contracts/events-access.md`, migrations `20261230100000` to `20261230150000`, tests 104 to 109. The server says where an event is to verified people only. Women-only events do not exist for anybody else, "18 and over" is gone, walk-ins and approval are switches of their own, and the scan checks in only who may come.
+- **Admin:** Verification has a list of verified people, where the team takes an approval back or corrects whether somebody is a woman, with a note.
+- **For other jobs:** nobody but the team reads `events`, `event_rsvps` and `event_attendance` directly any more. Ask `private.event_access` and `private.may_attend`.
+- **Not checked:** the admin page in a browser, and anything on a hosted project.
+- **Left:** the app's screens: "Verify to see where", the walk-in button, approval and walk-ins when proposing, the warning about a café's name, and "Not on the list for this event" at the counter. Paid events are the next job.
 
 ## 23 Dec 2026, helper (job 6: verifying people, the server and the admin page)
 
@@ -60,6 +67,18 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **How it is recorded:** through `private.record_visit_core`, called as it is, with a new `visits.method`, `card`. `staff_undo_visit` works unchanged.
 - **Left:** the counter and customer screens, the web page and app link for `/c/<code>`, and `/get`.
 - **To choose:** in the pull request (thrown away after one day, no attendance, three cards in a week for the flag, an hour at least).
+
+- **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
+- **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
+- **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
+- **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
+## 23 Dec 2026, helper (speed of screens, D122)
+
+- **Done:** branch `job2-speed`. A screen shows its kept copy at once and refreshes quietly; a first open is a grey outline that says "Loading". Reads that waited for each other run together: Home, the wallet, communities, a café, a community and an event page each ask in one wave. The next tab's data is read once the current one has settled.
+- **The rule:** `app/src/data/copies.ts` takes places left, who is going, an event's button, reward state, the tick and verification out of every copy by the name of the field. A read with a copy does not compile until each of those can be null, so a new screen cannot forget it.
+- **Fixed on the way:** the copies of the person page stayed on the phone after signing out.
+- **To look at it:** two boards on `/preview`, Connection "Slow" and "Slow, first open".
+- **Left:** the server functions that would save more requests are listed in the pull request. No migration was written. Nobody has looked at it on a phone.
 
 ## 23 Dec 2026, helper (set-up keys guide)
 
