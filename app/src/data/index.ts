@@ -108,6 +108,8 @@ export * from './useOwner';
 export * from './types/account';
 export * from './types/notifications';
 export * from './useAccount';
+export * from './types/people';
+export * from './usePeople';
 
 /** Now, as the data has it: the simulated world's clock in dev and staging. */
 export const dataNow = (): Date => dataSource().now();

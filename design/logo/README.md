@@ -1,6 +1,6 @@
 # The Commotion logo
 
-Chosen by the owner on 23 Dec 2026 (D119). Two parts:
+Chosen by the owner on 23 Dec 2026 (D135). Two parts:
 
 - **The icon, "the free seat":** a round table that is also a C, and one person taking the open seat.
 - **The name, "full commotion":** the word Commotion with its letters tipping and jumping, and three cups of coffee as the o's. This version is used everywhere the logo is, at every size. There is no calm version.

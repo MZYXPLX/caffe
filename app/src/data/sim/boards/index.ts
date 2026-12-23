@@ -10,6 +10,7 @@ import type { Board, BoardSection } from './kit';
 import { MAP_SECTIONS } from './map';
 import { ORGANISER_OWNER_SECTIONS } from './organiserOwner';
 import { OWNER_SECTIONS } from './owner';
+import { PEOPLE_SECTIONS } from './people';
 import { SEASON_SECTIONS } from './season';
 import { SIGN_IN_HOME_SECTIONS } from './signInHome';
 import { STATES_SECTIONS } from './states';
@@ -20,6 +21,7 @@ export type { Board, BoardRoute, BoardSection } from './kit';
 export const BOARD_SECTIONS: BoardSection[] = [
   ...MAP_SECTIONS,
   ...SIGN_IN_HOME_SECTIONS,
+  ...PEOPLE_SECTIONS,
   ...CAFE_SECTIONS,
   ...CHECK_IN_WALLET_SECTIONS,
   ...SEASON_SECTIONS,

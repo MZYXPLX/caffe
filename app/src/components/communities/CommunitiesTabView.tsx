@@ -55,6 +55,9 @@ export type CommunitiesTabViewProps = {
   whole?: boolean;
 };
 
+/** The word fits beside three icons at 360 wide. The headline under it says it at full size. */
+const BAR_TITLE_MAX = 1.35;
+
 export function CommunitiesTabView({
   loaded,
   now,
@@ -97,7 +100,12 @@ export function CommunitiesTabView({
       <BlockTop />
       <View style={[styles.topBar, { paddingHorizontal: gutter }]}>
         <Icon icon={Users} />
-        <Text variant="topBar" weight="semibold" style={styles.flex} numberOfLines={1}>
+        <Text
+          variant="topBar"
+          weight="semibold"
+          style={styles.flex}
+          maxFontSizeMultiplier={BAR_TITLE_MAX}
+        >
           Communities
         </Text>
         <View style={styles.icons}>

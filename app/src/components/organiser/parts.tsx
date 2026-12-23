@@ -205,12 +205,18 @@ export function Segments<T extends string>({
   onChange: (value: T) => void;
   testID?: string;
 }) {
+  // With large text they go under each other, so no word is broken.
+  const large = useLargeText();
   return (
     <View style={styles.field}>
       <Text variant="small" weight="semibold">
         {label}
       </Text>
-      <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <View
+        style={[styles.segments, large ? styles.segmentsStacked : null]}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+      >
         {options.map((o) => {
           const on = o.value === value;
           return (
@@ -220,7 +226,11 @@ export function Segments<T extends string>({
               accessibilityState={{ checked: on }}
               accessibilityLabel={o.label}
               onPress={() => onChange(o.value)}
-              style={[styles.segment, on ? styles.segmentOn : null]}
+              style={[
+                styles.segment,
+                large ? styles.segmentStacked : null,
+                on ? styles.segmentOn : null,
+              ]}
               testID={testID ? `${testID}-${o.value}` : undefined}
             >
               <Text variant="small" weight={on ? 'semibold' : 'regular'} style={styles.centre}>
@@ -595,6 +605,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.inner,
     backgroundColor: colors.surfaceInner,
   },
+  segmentsStacked: {
+    flexDirection: 'column',
+  },
   segment: {
     flex: 1,
     minHeight: tapTarget.regular,
@@ -604,6 +617,10 @@ const styles = StyleSheet.create({
     borderRadius: radii.switchSegment,
     borderWidth: borderWidth.hairline,
     borderColor: 'transparent',
+  },
+  segmentStacked: {
+    flex: 0,
+    paddingVertical: space[1],
   },
   segmentOn: {
     backgroundColor: colors.surface,
@@ -635,6 +652,7 @@ const styles = StyleSheet.create({
   },
   cafe: {
     minHeight: buttonHeight.regular,
+    paddingVertical: space[2],
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
@@ -668,6 +686,7 @@ const styles = StyleSheet.create({
   },
   choice: {
     minHeight: tapTarget.regular,
+    paddingVertical: space[1],
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],

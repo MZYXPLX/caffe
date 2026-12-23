@@ -8,13 +8,14 @@ import {
   customerAddedLine,
   noInviteLine,
   notAddedCopy,
+  type NotAdded,
 } from '../../lib/staffCopy';
 import type { Added } from '../../lib/staffVisits';
 import { Body, Button, Card, Heading, PunchCups, Text } from '../ui';
 import { NoteBox, StaffPage, type StaffScreen } from './StaffFrame';
 
 export type CustomerAddedProps = StaffScreen & {
-  result: Added | { status: 'has_app' | 'staff_here' };
+  result: Added | { status: NotAdded };
   /** Back to the scanner. */
   onDone: () => void;
 };

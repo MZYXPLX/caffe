@@ -5,12 +5,13 @@
 //   never again.
 // - Deleting (7.5): cards, rewards, XP, reviews and places at events go with the account. A place
 //   given up goes to the waitlist.
-import { BRANDS, CITY, CITY_CAFES, STAFF } from '../../invented';
+import { BRANDS, CITY, CITY_CAFES, PAGE_PROMPTS, STAFF } from '../../invented';
 import type { AccountLosses, NoticeSwitch, NoticeSwitches } from '../../types/account';
 import { seasonKey } from '../time';
 import type { InboxPart, PersonPart, PushKind, SimPerson, SimPush, World } from '../types';
 import { cancelRsvp } from './communities';
 import { seasonBoard } from './loyalty';
+import { forgetPages, pageOf } from './pages';
 
 export const MAX_ASKS = 2;
 
@@ -198,6 +199,7 @@ export function deletePerson(world: World, userId: string, now: number): Partial
       messages: inbox.messages.filter((m) => m.to !== account.phone),
     },
     person: { people: without(world.person.people, userId) },
+    pages: forgetPages(world.pages, userId),
   };
 }
 
@@ -230,5 +232,11 @@ export function exportText(world: World, userId: string, now: number): string | 
     ...world.reviews.reviews
       .filter((r) => r.authorId === userId)
       .map((r) => `${day(r.at)}, ${cafeName(r.cafeId)}`),
+    '',
+    'Your page',
+    ...pageOf(world.pages, userId)
+      .prompts.filter((p) => !p.gone)
+      .map((p) => `${PAGE_PROMPTS.find((one) => one.key === p.key)?.prompt ?? p.key}: ${p.answer}`),
+    line('Photos', pageOf(world.pages, userId).photos.filter((p) => !p.gone).length),
   ].join('\n');
 }

@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { RowAction } from '@/components/RowAction';
 import { requireAdmin } from '@/lib/auth';
-import type { CommunityRequests } from '@/lib/communityRequests';
+import { ALLOW_CONFIRM, type CommunityRequests } from '@/lib/communityRequests';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { timeLeft } from '@/lib/reports';
+
+import { allowRequest } from './actions';
 
 export const metadata: Metadata = { title: 'Community requests · Commotion admin' };
 
@@ -82,7 +85,9 @@ export default async function CommunityRequestsPage() {
               <p className="empty">No request has been answered yet.</p>
             ) : (
               <>
-                <p className="muted small">The last 50, newest first.</p>
+                <p className="muted small">
+                  The last 50 and every one that cannot be sent again, newest first.
+                </p>
                 <div className="table-wrap">
                   <table>
                     <thead>
@@ -111,6 +116,13 @@ export default async function CommunityRequestsPage() {
                             {request.broke_rules ? ', cannot send again' : ''}
                             {request.reason ? (
                               <p className="muted small">{request.reason}</p>
+                            ) : null}
+                            {request.broke_rules ? (
+                              <RowAction
+                                action={allowRequest.bind(null, request.id)}
+                                label="Let them send again"
+                                confirm={ALLOW_CONFIRM}
+                              />
                             ) : null}
                           </td>
                           <td>

@@ -16,6 +16,45 @@ Weeks count from the start of M0. Overlapping milestones (for example the pilot 
   *Exit: tests cover every punch, reward and undo rule; repeat scans never double count.*
 - [ ] **M4 Staff mode** (weeks 5 to 6): scanner, scan result with stepper, redeem, add customer, undo with confirmation. Built and merged with S2, 15 Dec 2026 ([PR #22](https://github.com/MZYXPLX/caffe/pull/22)), connected to the server; its exit check is part of S5 (D63).
   *Exit: scan to done takes two taps on a mid-range Android phone.*
+### Build order from 23 Dec 2026 (D119): the plan now
+
+The owner's order. It replaces what was still open in J5 to J9, A4 to A6, B4, B6 and M11b below; all WhatsApp and SMS work is dropped (D120). Jobs that do not depend on each other run side by side (D134). One job, one pull request; it merges on green checks and a passing tap-through. New screens that are not on the design sheet are shown to the owner in a preview.
+
+A day is one working day of a helper, with tests and a preview. The days are the PM's estimate of 23 Dec 2026, to be measured again after job 3. They assume the owner's accounts are ready on time (`ACCOUNTS.md`, section 4).
+
+- [ ] **Job 1 Records and what was left** (0.5): this direction in the records; a strip behind the phone's clock; the two large-text faults (5.9, 11.2). [PR #207](https://github.com/MZYXPLX/caffe/pull/207) merged 23 Dec 2026.
+  *Exit: the owner has the preview, with a short list of what to try.*
+- [ ] **Job 2 Speed** (0.5) (D122).
+  *Exit: a screen opened before fills at once from its saved copy and refreshes quietly; a first open shows a grey outline.*
+- [ ] **Job 3 Sign-in** (2) (D120, D121): Google and Apple in the app, the admin and the deletion page; linking owners and organisers; the counter phone code; adding by number off; the hidden test login; erase after 30 days; the new app id in the same build.
+  *Exit: a new person signs in with Google and with Apple on both platforms, an owner is linked and sets up a counter phone, and an account deleted 30 days ago is gone. No phone number is asked for anywhere.*
+- [ ] **Job 4 iPhone** (1.5) (D133): the iPhone build, its fixes, the flows on a Mac in CI if that works. Needs the Apple account.
+  *Exit: the owner uses the app on their iPhone and gets preview updates there.*
+- [ ] **Job 5 Notifications** (1) (D123).
+  *Exit: a punch, an event change and a request reach a locked Android phone and a locked iPhone; the switches and the question are back.*
+- [ ] **Job 6 Verification** (1.5) (D124).
+  *Exit: a person records the video on both platforms, the owner approves it from a notification, the video is gone afterwards, and the four counts are kept.*
+- [ ] **Job 7 Events: who sees what, women-only, walk-ins** (1) (D125, D126).
+  *Exit: someone not verified cannot get an event's location from the app or the server; a walk-in reaches the organiser as a push.*
+- [ ] **Job 8 Paid events** (1.5) (D127).
+  *Exit: a place is held, paid, proved and confirmed; an unpaid one goes back in time; a cancelled event lists who to refund.*
+- [ ] **Job 9 Printed QR code and the page that opens the right store** (0.5) (D131). Needs the domain.
+  *Exit: one printed code opens the right place on an iPhone and on an Android phone.*
+
+  **The pilot can start here (10 days in all):** iPhone through TestFlight, Android through the tester list (D133).
+- [ ] **Job 10 Friends and shared punches** (1.5) (D128).
+  *Exit: two phones become friends, a punch is shared, and a barista's undo takes it back.*
+- [ ] **Job 11 Chat** (2) (D129).
+  *Exit: two friends chat with text and photos on both platforms; block, report and removing a friend close it as they should.*
+- [ ] **Job 12 Hangouts** (2) (D130): the server and screens of J6 and J7. The person page is built (PR #205, #206).
+  *Exit: two verified test people arrange a hangout end to end (request, accept, the place shown only after acceptance, chat), and a report and a block work.*
+- [ ] **Job 13 One-time cards** (1) (D131).
+  *Exit: a card switched on by a barista gives its punches once, that day only.*
+- [ ] **Job 14 Before launch** (2): a last security review, speed on a cheap phone, production, the store listings.
+  *Exit: M13 and M14 below.*
+
+Beside the jobs: Google's 14-day closed test starts as soon as the Play account is verified and sign-in works; it needs the production set-up of A5 first. All fourteen come to 18.5 days.
+
 ### Screens first (D51)
 
 Rules for S0 to S5:
@@ -54,7 +93,7 @@ Board numbers are in `design/BOARDS.md`. N1 is finished and merged first; from 1
 
 #### Build order from 21 Dec 2026 (D99), paused the same day (D100)
 
-**Paused by the owner on 21 Dec 2026 (D100).** The first usable version below comes first. The order here stands for when the owner restarts it.
+**Replaced on 23 Dec 2026 by the build order at the top (D119).** Kept for what each J number covers.
 
 The owner's changes of 19 and 20 Dec 2026 (D98) add 57 boards and change 33. The owner approved this order on 21 Dec 2026. It replaces the order of N6b, N10 and N11 above. One job at a time, each ending in one pull request and one preview update, judged by the owner on the phone. Which job covers each changed board is in `BUILD-BRIEFS.md`.
 
@@ -62,11 +101,11 @@ The owner's changes of 19 and 20 Dec 2026 (D98) add 57 boards and change 33. The
 - [x] **J2 People leaderboard**: 11.1 as on the sheet since 21 Dec 2026 (how many people are above and below you, then a scrolling list).
 - [x] **J3 Organiser's way in and asking for a community**: 12.1, 12.2, 12.15 to 12.21, 13.1, 13.13. Merged 23 Dec 2026 ([PR #198](https://github.com/MZYXPLX/caffe/pull/198)); not yet seen on a phone.
 - [x] **J4 Profile and notifications (N6b)**: 7.3 to 7.8, 7.10, 7.11, 18.3.
-- [ ] **J5 Person page**: 7.12 to 7.32. Starts only when the owner has answered all 18 questions on board 1.4. Nothing is built on a suggested answer.
-- [ ] **J6 Hangouts, part 1**: 21.1 to 21.9 and 21.21 to 21.24 (the tab, starting one, the page, asking to join).
-- [ ] **J7 Hangouts, part 2**: 21.10 to 21.20, 21.25 and 21.26 (yours, requests, chat, change, cancel, leave, report).
+- [x] **J5 Person page**: 7.12 to 7.32. Merged 23 Dec 2026 ([PR #207](https://github.com/MZYXPLX/caffe/pull/207)), switched off in the first version; Accept and Decline on 7.15 have no server part until J7. Not yet seen on a phone.
+- [ ] **J6 Hangouts, part 1**: 21.1 to 21.9 and 21.21 to 21.24 (the tab, starting one, the page, asking to join). Now job 12.
+- [ ] **J7 Hangouts, part 2**: 21.10 to 21.20, 21.25 and 21.26 (yours, requests, chat, change, cancel, leave, report). Now jobs 11 and 12.
 - [x] **J8 Permissions, offline, errors (N10)**: 18.1, 18.2, 18.4 to 18.10.
-- [ ] **J9 Join it up (N11)** and a new test build, on the owner's word.
+- [ ] **J9 Join it up (N11)** and a new test build. The build now comes with job 3.
   *Exit for J1 to J9: every screen matches its board, works end to end on the simulated world, and the owner has judged it on the phone.*
 
 - [ ] **S5 Flow review** (week 8): the owner walks every flow end to end as a customer, barista, owner and organiser; the fix list is cleared; the design sheet is updated wherever the app changed the design.
@@ -78,34 +117,34 @@ On 21 Dec 2026 the owner paused J1 to J9 above. The first goal is a version real
 
 The estimate is the PM's, of 21 Dec 2026, in working days of helper jobs at the pace so far: M0 to M3 and the screens were planned at about 7 weeks and took about 9 days. A day here assumes the owner's phone check comes back the same day. That pace comes mostly from screens on invented data; these jobs touch the server and need two phones to check, so the PM measures again after A1.
 
-It covers the app only. Meta, Google Play, the domain and an SMS provider are with the owner and the brain session (D101); what the app needs from them, and by when, is in `ACCOUNTS.md`, section 5. Briefs are in `BUILD-BRIEFS.md`.
+It covers the app only. The accounts and the domain are with the owner; what the app needs from them, and by when, is in `ACCOUNTS.md`, section 4. Briefs are in `BUILD-BRIEFS.md`.
 
 **Part A, cafés (about 5 working days):**
 - [x] A1 The customer's real code, wallet and card (`a1-live-card`, Opus, 1 day). The app's first real data source: the code from the device secret, the wallet and one card read from the server, the punch landing after a scan. Briefed 21 Dec 2026. Merged 22 Dec 2026 ([PR #93](https://github.com/MZYXPLX/caffe/pull/93)).
 - [x] A2 Redeem by scanning (`a2-redeem-scan`, Sonnet, 0.5 day). The redeem screen shows the customer's code, with no typed digits (D101); the reward goes when the barista redeems it. Merged 22 Dec 2026 ([PR #113](https://github.com/MZYXPLX/caffe/pull/113)).
 - [x] A3 The first-version shell (`a3-first-shell`, Opus, 1 day). Home on real data, the Home tab only, the wallet as the ticket icon in the top bar, and nothing unfinished within reach. Merged 22 Dec 2026 ([PR #132](https://github.com/MZYXPLX/caffe/pull/132)).
-- [ ] A4 Joining at the counter with a real number (`a4-real-join`, Sonnet, 0.5 day). Sign-in codes and the invite message send for real; the invite link opens the app on the card. Needs the approved templates, the token and the domain.
-- [ ] A5 Production set-up (`a5-production`, Opus, 1 day). The production database, the production app id (D42) and a new build for the Play closed test. Needs the app id, the Play app and the owner's word for a build.
-- [ ] A6 A dry run at a real counter, and its fixes (1 day).
-  *Exit: a customer added at a real counter signs in with their own number, collects punches and redeems a reward, on the production set-up.*
+- [ ] A4 Joining at the counter with a real number (`a4-real-join`, Sonnet, 0.5 day). Dropped 23 Dec 2026 (D120): jobs 3 and 9 replace it.
+- [ ] A5 Production set-up (`a5-production`, Opus, 1 day). The production database, the production app id (D42) and a new build for the Play closed test. Needs the Play app and the owner's word for production. The app id is `app.thecommotion` (D132); needed for Google's closed test, as soon as sign-in works (D133).
+- [ ] A6 A dry run at a real counter, and its fixes (1 day). Before the pilot, after job 9.
+  *Exit: a customer at a real counter installs from the printed code, signs in, collects punches and redeems a reward, on the production set-up.*
 
 **Part B, organisers (about 4.5 working days, after Part A):**
 - [x] B1 Server for communities, members, one event, Going and Cancel with a capacity (`b1-communities-server`, Opus, 1 day). Merged 22 Dec 2026 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)); built in about an hour, about 136,000 tokens. Not yet pushed to `caffe-dev`.
 - [x] B2 Attendance at the scan (`b2-attendance`, Opus, 1 day). The staff scan takes tonight's event and 0 drinks, and writes attendance in the same transaction as the visit. Server half merged 22 Dec 2026 ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)), about 138,000 tokens; the counter screen merged the same day (#126). Not yet seen on a phone.
 - [x] B3 The community page, the event page, Going and Cancel on real data; the Communities tab comes back (`b3-communities-live`, Opus, 1 day). Merged 22 Dec 2026 ([PR #136](https://github.com/MZYXPLX/caffe/pull/136)).
-- [ ] B4 A plain share link (`b4-share-link`, Sonnet, 0.5 day). It opens the community in the app, or a small web page for people without the app. No deferred deep link. Needs the domain.
+- [ ] B4 A plain share link (`b4-share-link`, Sonnet, 0.5 day). It opens the community in the app, or a small web page for people without the app. No deferred deep link. Needs the domain; done with job 9.
 - [x] B5 Communities and events created by hand by the team (`b5-by-hand`, Sonnet, 0.5 day). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #181); not yet seen on a phone.
-- [ ] B6 A dry run with one real event, and its fixes (0.5 day).
+- [ ] B6 A dry run with one real event, and its fixes (0.5 day). After job 7.
   *Exit: a person opens a share link, joins, taps Going, and is scanned at the café as attending.*
 
-**Left out of the first version:** hangouts and their chat, and the person page. Explore, café pages, reviews and ranking, the leaderboard, challenges, Manage café and the organiser tools (with the waitlist, approvals and announcements) are in it since 23 Dec 2026 (D110). The SMS fallback is written only if Meta has not approved by 28 Dec 2026 (D101): half a day more.
+**Left out of the first version:** hangouts and their chat, and the person page. Explore, café pages, reviews and ranking, the leaderboard, challenges, Manage café and the organiser tools (with the waitlist, approvals and announcements) are in it since 23 Dec 2026 (D110). Since the same day hangouts, chat and the person page are planned too (D119), and the SMS fallback is dropped (D120).
 
 **Part D, the wider first version (D110; about 4.5 working days of helper jobs, the PM's estimate of 23 Dec 2026):** the screens and most of the server exist from Part C. Before the first real customer, beside A4 to A6.
 - [x] D1 The tabs and screens on, and every one checked with 3 to 5 cafés, no ranks and few people; Manage café and the organiser tools open for the people who have the role (`d1-first-version-tabs`, Opus, 1.5 days). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #177); not yet seen on a phone.
 - [x] D2 The daily job that closes ended seasons (`d2-daily-job`, 0.5 day). `public.close_ended_seasons()` exists; nothing calls it yet. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #178); not yet seen on a phone.
 - [x] D3 Admin page for review reports, remove and dismiss (`d3-admin-pages`, 0.5 day). `public.team_close_report` exists. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #176); not yet seen on a phone.
 - [x] D4 Admin page to create challenges (same branch as D3, 0.5 day). `public.create_challenge` and `set_challenge_active` exist. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #176); not yet seen on a phone.
-- [x] D5 The terms step before a first review, kept on the server (`d5-review-terms`, 0.5 day). It needs the real terms page (`ACCOUNTS.md`, section 5, item 10) before real customers. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #178); not yet seen on a phone.
+- [x] D5 The terms step before a first review, kept on the server (`d5-review-terms`, 0.5 day). It needs the real terms page (`ACCOUNTS.md`, section 4, item 7) before real customers. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #178); not yet seen on a phone.
 - [x] D6 Scheduled jobs beside the daily one: reminders, lapsing event requests with a notice to the organisers, clearing notifications after 30 days (`d6-scheduled-jobs`, 0.5 day). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #182); not yet seen on a phone.
 - [x] D7 Notifications and Delete account open in the first version; push switches and the permission question hidden until pushes work (D111; in the joined branch, 0.5 day). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #183); not yet seen on a phone.
   *Exit: with 3 to 5 cafés and few people, a customer opens every tab, reviews a café after accepting the terms, and the team answers a report and creates a challenge without touching the database.*
@@ -131,17 +170,21 @@ These run beside the build and start now, because each takes weeks and the pilot
 - [ ] Pick the pilot area.
 - [ ] Sign 3 to 5 pilot cafés.
 - [ ] Confirm 2 communities for the pilot (M9's exit needs two real communities running events).
-- [ ] Google Play Console account (`docs/ACCOUNTS.md`).
-- [ ] Meta business verification for WhatsApp (`docs/ACCOUNTS.md`).
+- [ ] Google Play Console account (`docs/ACCOUNTS.md`). Started 23 Dec 2026.
+- [ ] Apple Developer account (`docs/ACCOUNTS.md`). Started 23 Dec 2026.
+- [ ] The domain thecommotion.app. Being bought 23 Dec 2026.
+- [ ] About 20 Android testers for the pilot and Google's 14-day test.
+- [ ] A lawyer on the name, the verification videos and payments between users, before the pilot.
+- Meta business verification: no longer needed (D120).
 - [ ] Trademark check of "Commotion" by a lawyer (`docs/BRAND-NAME.md`).
-- [ ] Answer the 18 questions on board 1.4: questions 1 to 3 answered 23 Dec 2026 (D115); question 11 before the rest of J1, the others before J5.
-- [ ] Answer the store-rule questions under M11b before J6.
-- Later: a WhatsApp number for help (before production), the Apple Developer account (before M14).
+- [ ] Answer the 18 questions on board 1.4: questions 1 to 3 answered 23 Dec 2026 (D115); the others are settled as defaults (D117).
+- [ ] The store category for hangouts; the other store-rule questions are settled (D117, D119).
+- Later: a WhatsApp number for help (before production).
 
 ### Connect and launch
 
-- [ ] **M5 Customer loyalty** (week 9): connect the pass, success, expired code, Wallet, card detail and reward screens to the loyalty server; sign-in from the counter invite link; pushes for punches and rewards.
-  *Exit: a counter-added customer redeems a reward end to end.*
+- [ ] **M5 Customer loyalty** (week 9): connect the pass, success, expired code, Wallet, card detail and reward screens to the loyalty server; pushes for punches and rewards (job 5).
+  *Exit: a customer redeems a reward end to end.*
 - [ ] **M6 Pilot release** (weeks 10 to 13): test tracks, 3 to 5 pilot cafés, analytics, weekly fixes.
   *Exit: pilot cafés scan most orders for two straight weeks.*
   When the pilot starts, create `docs/PILOT.md` and update it weekly: scans per day, median scan time and repeat visits per café, plus café feedback and the fixes it led to. Use café names only; no customer data or staff contact details.
@@ -155,14 +198,14 @@ These run beside the build and start now, because each takes weeks and the pilot
   *Exit: a test season rolls over correctly for people and communities.*
 - [ ] **M11 Home and profile** (week 17): connect the Home, profile and notification screens: Home with next event, first-day Home, notifications, profile, my communities, data export, account deletion.
   *Exit: no Home section is ever empty for a new or returning customer.*
-- [ ] **M11b Hangouts and person page** (not in the 25-week plan; PM's estimate of 21 Dec 2026: 6 to 8 weeks for one developer): server work and connecting the hangout and person page screens.
+- [ ] **M11b Hangouts and person page** (now jobs 10 to 12; the person page, blocks and reports are built, PR #205 and #206; not in the 25-week plan; PM's estimate of 21 Dec 2026: 6 to 8 weeks for one developer): server work and connecting the hangout and person page screens.
   - Hangouts (about 1.5 weeks): start, change and cancel; requests in the order they came, accept, decline, lapse at the start; the limits; the exact place kept on the server until the starter accepts you.
   - Chat (about 1.5 weeks): live messages, closing 24 hours after the start, remove and leave, pushes.
   - Person page (about 1 week): photo upload and storage, prompts, the privacy switch, the tick, the three facts.
   - Safety and store rules (about 2 weeks): report a hangout, a person, a photo or a message; block a person, enforced on the server; a filter for objectionable text; terms a person must accept before their first hangout, photo or message; suspend and remove accounts; the admin queue for these reports and for removing photos (with M12); a public page with the rules, a contact and the child safety standards.
   - Connecting the screens and tests (about 1 week).
   - Store rules this answers, checked 21 Dec 2026: Google Play's User Generated Content policy (terms accepted before posting, in-app report of content and users, blocking, timely action), Google Play's Child Safety Standards policy if the app is listed as Social, and Apple's guideline 1.2 (filter, report with timely answers, block, published contact). Read the live policy pages again before the store upload.
-  - Open for the owner, before J6: blocking a person (today's rule is only "hide for yourself"); the terms step; how fast a report about a person is answered and who answers each day; whether photos are checked before they show or only after a report; the store category and the lowest age.
+  - Settled 23 Dec 2026 (D117, D129), except the store category: blocking a person (today's rule is only "hide for yourself"); the terms step; how fast a report about a person is answered and who answers each day; whether photos are checked before they show or only after a report; the store category and the lowest age.
   *Exit: two test people arrange a hangout end to end (request, accept, the place shown only after acceptance, chat), a report and a block work, and a reported photo is removed from the admin.*
 - [ ] **M12 Admin and trust** (weeks 17 to 18): admin web app, organiser approval, requests for a community (D98), flag queue, review and event moderation, attendance flags; the report queue for people, photos, hangouts and chat messages is built with M11b.
   *Exit: the team onboards a café or a community in under 30 minutes without a developer.*
@@ -203,4 +246,4 @@ Ideas the owner wants built after Phase 1. Each needs its own design before it i
   - **People you met:** after an event, those who were scanned in and chose to be shown can see each other. One-to-one chat opens only when both tap "Stay in touch".
   - **Question of the week:** everyone answers one question, and people can reply to an answer.
   - **Regulars at a café:** people who come often and chose to be shown. Never live, because it could show strangers where someone is.
-  - One-to-one chat goes further than D98, which has chat for hangouts only, so it needs its own decision. Blocking and reporting have to be there from its first day.
+  - One-to-one chat between friends is in Phase 1 since 23 Dec 2026 (D129).

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseCafeForm } from './cafe';
+import { parseCafeForm, publicPhone } from './cafe';
 import { hoursToFields, normaliseTime, parseDayHours, parseHoursFields } from './hours';
 import { form } from './testForm';
 
 const valid = {
   brand_id: 'a0000000-0000-4000-8000-000000000001',
   name: 'Grove Coffee',
+  building: 'gardenCafe',
+  paint: 'olive',
   address: 'Example address, Gulberg III',
   area: 'Gulberg III',
   city: 'Lahore',
@@ -28,6 +30,11 @@ describe('parseCafeForm', () => {
       city: 'Lahore',
       location: { lat: 31.5117, lng: 74.3436 },
       status: 'draft',
+      building: 'gardenCafe',
+      paint: 'olive',
+      short_name: null,
+      description: null,
+      phone: null,
     });
     expect(result.data.hours.mon).toEqual([['08:00', '23:00']]);
     expect(result.data.hours.tue).toEqual([]);
@@ -46,6 +53,55 @@ describe('parseCafeForm', () => {
     expect(result.errors.brand_id).toBe('Choose a brand.');
     expect(result.errors.name).toBe('Enter a name.');
     expect(result.errors.area).toMatch(/^Enter the area/);
+  });
+
+  it('takes a short name, a description and a phone number', () => {
+    const result = parseCafeForm(
+      form({
+        ...valid,
+        short_name: ' Grove ',
+        description: 'Two rooms.\r\nA garden.',
+        phone: '042 1234 5678',
+      }),
+    );
+    expect(result.ok && result.data).toMatchObject({
+      short_name: 'Grove',
+      description: 'Two rooms.\nA garden.',
+      phone: '+924212345678',
+    });
+  });
+
+  it('needs a building and a colour, and refuses what is too long or no number', () => {
+    const result = parseCafeForm(
+      form({
+        ...valid,
+        building: '',
+        paint: 'pink',
+        short_name: 's'.repeat(41),
+        description: 'd'.repeat(401),
+        phone: '12',
+      }),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(Object.keys(result.errors).sort()).toEqual([
+      'building',
+      'description',
+      'paint',
+      'phone',
+      'short_name',
+    ]);
+  });
+
+  it.each([
+    ['0300 1234567', '+923001234567'],
+    ['+92 (0)300 123-4567', '+923001234567'],
+    ['92 42 12345678', '+924212345678'],
+    ['0092 51 1234567', '+92511234567'],
+    ['300 12', null],
+    ['+44 20 7946 0000', null],
+  ])('reads the number %s', (raw, phone) => {
+    expect(publicPhone(raw)).toBe(phone);
   });
 
   it.each(['draft', 'live', 'paused'])('accepts status %s', (status) => {

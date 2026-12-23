@@ -386,7 +386,7 @@ Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` 
 
 ### The scheduled jobs (D110)
 
-Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` and `20261224140000_review_followups.sql`, tests 31 and 35. `pg_cron` runs the daily job as six schedules, a step each and so a transaction each, and one more every 15 minutes. Times are UTC, with the time in Lahore beside them:
+Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` and `20261224140000_review_followups.sql`, and `20261225100000_flag_queue.sql` for the last step, tests 31, 35 and 50. `pg_cron` runs the daily job as seven schedules, a step each and so a transaction each, and one more every 15 minutes. Times are UTC, with the time in Lahore beside them:
 
 | Name | When | What it runs |
 |---|---|---|
@@ -396,6 +396,7 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-old-notifications` | 19:24 (00:24) | `private.daily_step('old_notifications')`: `delete_old_notifications()`, what is older than 30 days. |
 | `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
+| `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
 | `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
 
 The 15-minute job:
@@ -419,7 +420,7 @@ select start_time, status, return_message from cron.job_run_details
  where jobid = (select jobid from cron.job where jobname = 'commotion-quarter-hour')  -- or a name above
  order by start_time desc limit 10;
 
--- Run one now: a step, or all six in one transaction. The 15-minute job returns only the steps that
+-- Run one now: a step, or all seven in one transaction. The 15-minute job returns only the steps that
 -- failed, so no rows is good.
 select * from private.daily_step('cafe_scores');
 select * from private.daily_job();
@@ -806,3 +807,23 @@ select private.restore_account('<id>');
 ```
 
 It tells nobody and gives back a list of what could not return, `[]` when everything did. It refuses an archive that was already put back (`CF052`) and a number that has a new account (`CF053`). The person signs in again with a code. How long archives are kept is not decided, so nothing removes them.
+
+## People: the page, photos, blocks and reports (M11b)
+
+Migrations `20261225200000_people_tables.sql`, `20261225210000_person_page.sql`, `20261225220000_people_reports.sql` and `20261225230000_people_blocked_and_data.sql`, tests 60 to 62. Every function with its answers and refusals, and what the hangouts job replaces, is in `docs/contracts/people.md`. The first version of the app does not use any of it.
+
+**Photos** are in the private storage bucket `person-photos`, which the migration makes with its two policies. Check after a push to a hosted project that the bucket is there and not public. A database without the storage service skips the bucket and still migrates.
+
+**Words that are refused** in prompt answers, hangout titles and messages are in `private.blocked_words`. This repo is public, so it holds only a stand-in. The team keeps its own list outside the repo and adds it in the SQL editor, on each project:
+
+```sql
+insert into private.blocked_words (word) values ('first word'), ('a few words together') on conflict do nothing;
+delete from private.blocked_words where word = 'blockedwordexample';
+select word from private.blocked_words order by word;
+```
+
+Whole words match, whatever the capitals and punctuation. "cat" does not refuse "category", so add each form of a word. The person is not told which word it was.
+
+**New terms for meeting people:** `insert into private.meeting_terms (version) values ('2027-03-01');`. Everybody is asked again.
+
+**Changing the prompts** people pick from: `private.page_prompt_choices`. Set `active` to false to take one off the list; answers already on a page stay.

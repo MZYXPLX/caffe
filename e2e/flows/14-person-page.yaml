@@ -1,0 +1,135 @@
+# The person page (7.12 to 7.32) and staying safe (D117): your own page from Profile, a new answer, a
+# photo removed and put back, somebody's page with its tick and menu, a report, a block and its undo.
+# Then the first version, which leaves all of it out. The phone's own photo picker is not opened.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: profile-page}
+    timeout: 15000
+- tapOn: {id: profile-page}
+- extendedWaitUntil:
+    visible: {id: your-page-edit}
+    timeout: 15000
+- assertVisible: {id: page-photo}
+- tapOn: {id: your-page-edit}
+- extendedWaitUntil:
+    visible: {id: remove-photo-1}
+    timeout: 15000
+- tapOn: {id: remove-photo-3}
+- extendedWaitUntil:
+    visible: {id: undo}
+    timeout: 5000
+- tapOn: {id: undo}
+- extendedWaitUntil:
+    visible: {id: remove-photo-3}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: prompt-add}
+    centerElement: true
+- tapOn: {id: prompt-add}
+- extendedWaitUntil:
+    visible: {id: prompt-ask_me}
+    timeout: 15000
+- tapOn: {id: prompt-ask_me}
+- extendedWaitUntil:
+    visible: {id: answer-text}
+    timeout: 15000
+- tapOn: {id: answer-text}
+- inputText: 'Call 0300 1234567'
+- hideKeyboard
+- tapOn: {id: answer-save}
+- extendedWaitUntil:
+    visible: {id: answer-error}
+    timeout: 15000
+- tapOn: {id: answer-text}
+- eraseText: 30
+- inputText: 'Where the good parathas are'
+- hideKeyboard
+- tapOn: {id: answer-save}
+- extendedWaitUntil:
+    visible: {id: edit-prompt-ask_me}
+    timeout: 15000
+# Three answers: nothing more to add.
+- assertNotVisible: {id: prompt-add}
+- scrollUntilVisible:
+    element: {id: audience-hangouts}
+    centerElement: true
+- tapOn: {id: audience-hangouts}
+- extendedWaitUntil:
+    visible: {id: audience-hangouts, checked: true}
+    timeout: 15000
+# Somebody else's page.
+- openLink: caffe://person/p%3Aomar-farooq
+- extendedWaitUntil:
+    visible: {id: page-tick}
+    timeout: 15000
+- tapOn: {id: page-tick}
+- extendedWaitUntil:
+    visible: {id: tick-line}
+    timeout: 3000
+- tapOn: {id: person-more}
+- extendedWaitUntil:
+    visible: {id: menu-report}
+    timeout: 15000
+- tapOn: {id: menu-report}
+- extendedWaitUntil:
+    visible: {id: report-send}
+    timeout: 15000
+- tapOn: {id: report-photo}
+- extendedWaitUntil:
+    visible: {id: which-photo-2}
+    timeout: 15000
+- tapOn: {id: which-photo-2}
+- tapOn: {id: report-send}
+- extendedWaitUntil:
+    visible: {id: report-done}
+    timeout: 15000
+# Blocked: asked once, and the page does not open any more.
+- openLink: caffe://person/p%3Aomar-farooq
+- extendedWaitUntil:
+    visible: {id: person-more}
+    timeout: 15000
+- tapOn: {id: person-more}
+- extendedWaitUntil:
+    visible: {id: menu-block}
+    timeout: 15000
+- tapOn: {id: menu-block}
+- extendedWaitUntil:
+    visible: {id: block-confirm}
+    timeout: 15000
+- tapOn: {id: block-confirm}
+- waitForAnimationToEnd:
+    timeout: 5000
+- openLink: caffe://person/p%3Aomar-farooq
+- extendedWaitUntil:
+    visible: 'You cannot open this page'
+    timeout: 15000
+- openLink: caffe://profile/blocked
+- extendedWaitUntil:
+    visible: {id: 'unblock-p:omar-farooq'}
+    timeout: 15000
+- tapOn: {id: 'unblock-p:omar-farooq'}
+- extendedWaitUntil:
+    visible: {id: blocked-none}
+    timeout: 15000
+# The first version has none of it.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'First version'
+- tapOn: 'First version'
+- back
+- runFlow:
+    file: common/hidden-link.yaml
+    env: {LINK: caffe://person/p%3Aomar-farooq}
+- runFlow:
+    file: common/hidden-link.yaml
+    env: {LINK: caffe://profile/page}
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: profile-name}
+    timeout: 15000
+- assertNotVisible: {id: profile-page}

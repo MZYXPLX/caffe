@@ -2,6 +2,48 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (set-up keys guide)
+
+- **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.
+- **Left:** detail part C; screen names to be confirmed on the owner's first run.
+## 23 Dec 2026, helper of PM 11 (the owner's new direction in the records)
+
+- Done: D119 to D134 in `DECISIONS.md`; the rules in `CLAUDE.md` and `spec/index.html`; the fourteen jobs in `MILESTONES.md`; `ACCOUNTS.md` rewritten without Meta, which is in `archive/meta-whatsapp-setup-2026-12.md`; `STATUS.md` for the jobs now running.
+- Left: `docs/SETUP-KEYS.md` comes from another helper. The design sheet still draws phone sign-in. Clashes with older rules that the owner did not name are in the pull request.
+
+## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
+
+- **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.
+- **Fixed:** on Android 14 and later every Lora section title lost the bottom of its g and y with large text (`app/src/lib/androidTextSize.ts`); the café sheet had no room for the café's name when you are there; broken or squeezed words on Home's challenge, Approve people, Propose an event and the Communities bar; wrapped report reasons and host cafés touched their lines; the success headline ran over the café. Web page: one focus ring, and a wrong code puts you back in the field.
+- **Boards 10.3 and 10.4 (D117):** the first version already draws them without the tab bar. The whole app still shows it there, as it does on 10.1 and 10.2, where the wallet is still a tab.
+- **Flows:** 14 of 14 passed at the first try on `27964b6` (2200 s with the build). Only documents changed after it.
+- **Left, not fixed (building is paused, D118):** in PR 207.
+- **Worth knowing:** `community_shown_members` in the last migration keeps both changes (hidden communities and blocked people); tests 52 and 62 cover them. Saving the emulator's snapshot timed out once, so its folder is set aside as `e2e-aside-20261223-pm`.
+
+## 23 Dec 2026, helper (the account deletion web page, and the words after D114)
+
+- **Done:** `web/delete-account/`: the page Google Play asks for, so a person can delete without the app (number, code, what goes, tick, delete, signed out, nothing stored), with its README and 8 `node --test` tests, not in CI. The app no longer says that deleting erases the data.
+- **Left:** the owner fills the gaps (developer name, why the copy is kept, days of safety copies), copies `config.js` and puts the project URL in the CSP, and hosts it. Not tried against a real project or looked at in a browser; flow 11 not run.
+- **Worth knowing:** based on `j3-community-requests-app`, so that one merges first.
+## 23 Dec 2026, helper (M12: what was left of admin and trust)
+
+- Done: branch `m12-trust`, stacked on `j3-community-requests-app`. The admin has a Flags page, hides and shows communities, undoes a decline for breaking the rules, says when a café has no owner, and sets a café's building, colour, short name, description and public number, which took SQL before. Migrations `20261225100000` to `20261225120000`, tests 50 to 52.
+- New flags, looked for once a night, so a scan does no extra work: one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. At most 50 customers a day are added by number at one café; the counter phone says so.
+- Hiding a community cancels its coming events in the same step.
+- Left: photos and community marks (there is no file storage yet), and adding a person to the team, still need a developer. The migrations are on no hosted database. The admin pages were not looked at in a browser.
+## 23 Dec 2026, helper (J5: the person page, the app)
+
+- **Done:** boards 7.12 to 7.32 with the way in from Profile, and for D117 Block with People you blocked, and the terms with the 18 or over confirmation before a first photo (`useMeetingGate` in `components/people/MeetingGate.tsx`, ready for hangouts). Simulated and real data. All of it is left out of the first version. Boards for every state on `/preview`; flow `14-person-page.yaml` is new. The branch also holds `j5-people-server`.
+- **Photos:** picked with the phone's own picker, cut to 4:5 and made 1080 by 1350 with Skia before they are sent. No new package and no new permission.
+- **Checked:** type check, lint and tests in CI only. Not checked: flow 14 has never run, picking and cropping a real photo, dragging photos, or anything on a phone or a hosted database.
+- **Left:** a tap-through run, the request behind a page (7.15) on the server with hangouts, and the owner's look. Differences from the boards are in the pull request.
+## 23 Dec 2026, helper (J5: the person page and safety, server and admin)
+
+- **Done:** branch `j5-people-server`: migrations `20261225200000` to `20261225230000`, tests 60 to 62, the admin's People reports page, and the contract `docs/contracts/people.md` for the app and for the hangouts server job. It has the person page, photos in a private bucket, terms with 18 or over, blocks, reports, suspension, a word filter, the data export and the archive.
+- **Until hangouts exist** a page opens for nobody but its owner. The hangouts job replaces `private.hangout_tie` and `private.hangouts_been_to`, and pages open.
+- **Chosen here:** photos are read through a storage policy with the page's own check; the owner of a photo held back after two reports is not told; the switch has a third value, `private`, that no board draws; notices about a removed photo have no target yet.
+- **Left:** the app's screens, the migrations on `caffe-dev`, and the team's real word list, which must stay out of this repo. No local database was used: the tests ran in CI.
+
 ## 23 Dec 2026, helper (J3: asking for a community, the app)
 
 - **Done:** boards 12.1 and 12.2 (the + and the line), 12.15 to 12.21, 13.1 (landing and "View all communities") and 13.13, on simulated and real data, in the first version too. The draft is kept on the phone. Boards for every state on `/preview`; flow `13-ask-community.yaml` is new. The branch also holds `j3-community-requests-server` and `d114-archive-account`; their migrations must be on a server before the + shows there.

@@ -20,6 +20,7 @@ import {
   type FontWeight,
   type TypeVariant,
 } from '../../theme';
+import { drawnSize, sizeFor } from '../../lib/androidTextSize';
 import { useTextScalePreview } from './textScale';
 
 export type TextProps = RNTextProps & {
@@ -54,13 +55,17 @@ export function Text({
   const { fontScale } = useWindowDimensions();
   const previewScale = preview === 1 ? 1 : Math.min(preview, maxScale ?? preview);
   const previewed = previewScale === 1 ? null : scaled([scale, style], previewScale);
-  const systemScale =
-    rest.allowFontScaling === false ? 1 : maxScale ? Math.min(fontScale, maxScale) : fontScale;
+  // What the phone draws for a size: its own font scale, up to this text's most.
+  const drawn = (size: number) =>
+    rest.allowFontScaling === false
+      ? size
+      : Math.min(drawnSize(size, fontScale), size * (maxScale ?? Infinity));
   const room =
     isLora && Platform.OS === 'android'
       ? descenderRoom(
           StyleSheet.flatten([scale, style, previewed ?? undefined]) as TextStyle,
-          systemScale,
+          drawn,
+          (size) => (rest.allowFontScaling === false ? size : sizeFor(size, fontScale)),
         )
       : null;
   return (
@@ -93,14 +98,24 @@ const LORA_ANDROID_LINE = 1.4;
  * reach 0.294 em, so 34/40, 30/36, 24/30 and 20/26 all cut them. On Android Lora gets a line of
  * 1.4 em instead, and equal negative top and bottom margins take the extra height back, so the
  * box sits where the design puts it. Margins do not grow with the phone's text setting, so the
- * extra is multiplied by the font scale React Native applies to the line height.
+ * extra is counted in drawn sizes. Android 14 and later grow large sizes less than small ones, so a
+ * line set to 1.4 em is drawn at about 1.1 em with the largest text: `undrawn` finds the line that
+ * is drawn at 1.4 em.
  */
-function descenderRoom(flat: TextStyle | undefined, systemScale: number): TextStyle | null {
+function descenderRoom(
+  flat: TextStyle | undefined,
+  drawn: (size: number) => number,
+  undrawn: (size: number) => number,
+): TextStyle | null {
   const fontSize = flat?.fontSize;
   const lineHeight = flat?.lineHeight;
   if (typeof fontSize !== 'number' || typeof lineHeight !== 'number') return null;
-  const line = Math.max(lineHeight, Math.ceil(fontSize * LORA_ANDROID_LINE));
-  const extra = ((line - lineHeight) / 2) * systemScale;
+  const line = Math.max(
+    lineHeight,
+    Math.ceil(fontSize * LORA_ANDROID_LINE),
+    Math.ceil(undrawn(drawn(fontSize) * LORA_ANDROID_LINE)),
+  );
+  const extra = (drawn(line) - drawn(lineHeight)) / 2;
   if (extra <= 0) return null;
   return {
     lineHeight: line,

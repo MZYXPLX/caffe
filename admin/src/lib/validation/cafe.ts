@@ -1,5 +1,7 @@
 // Café form rules. They match the checks on public.cafes (M2a).
 
+import type { Database } from '@db/types';
+
 import type { LatLng } from '../location';
 import {
   decimal,
@@ -21,7 +23,38 @@ export const CAFE_STATUS_LABELS: Record<CafeStatusValue, string> = {
   paused: 'Paused',
 };
 
-export const CAFE_LIMITS = { nameMax: 80, areaMax: 60, cityMax: 60, addressMax: 200 } as const;
+export type CafeBuilding = Database['public']['Enums']['cafe_building'];
+export type CafePaint = Database['public']['Enums']['cafe_paint'];
+
+/** The names the owner sees too (app/src/lib/cafeIcon). */
+export const CAFE_BUILDING_LABELS: Record<CafeBuilding, string> = {
+  cornerShop: 'Corner shop',
+  kiosk: 'Kiosk',
+  cottage: 'Cottage',
+  pavementCafe: 'Pavement café',
+  gardenCafe: 'Garden café',
+  roofTerrace: 'Roof terrace',
+  roundCafe: 'Round café',
+  coffeeVan: 'Coffee van',
+};
+
+export const CAFE_PAINT_LABELS: Record<CafePaint, string> = {
+  brick: 'Brick red',
+  mustard: 'Mustard',
+  olive: 'Olive',
+  bottle: 'Bottle green',
+  denim: 'Denim blue',
+  cream: 'Cream',
+};
+
+export const CAFE_LIMITS = {
+  nameMax: 80,
+  shortNameMax: 40,
+  descriptionMax: 400,
+  areaMax: 60,
+  cityMax: 60,
+  addressMax: 200,
+} as const;
 
 // Phase 1 is Lahore only, but any point in Pakistan is accepted. The check catches swapped
 // latitude and longitude, which would otherwise put a café in another country.
@@ -32,6 +65,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type CafeInput = {
   brand_id: string;
   name: string;
+  short_name: string | null;
+  description: string | null;
+  /** E.164, a mobile or a landline. */
+  phone: string | null;
+  building: CafeBuilding;
+  paint: CafePaint;
   address: string | null;
   area: string;
   city: string;
@@ -42,6 +81,20 @@ export type CafeInput = {
 
 function isStatus(value: string): value is CafeStatusValue {
   return (CAFE_STATUSES as readonly string[]).includes(value);
+}
+
+function isBuilding(value: string): value is CafeBuilding {
+  return Object.hasOwn(CAFE_BUILDING_LABELS, value);
+}
+
+function isPaint(value: string): value is CafePaint {
+  return Object.hasOwn(CAFE_PAINT_LABELS, value);
+}
+
+/** 042 111 222 333, 0300 1234567 or +92 42 ... as +92..., or null: 9 or 10 digits after the code. */
+export function publicPhone(raw: string): string | null {
+  const digits = raw.replace(/[\s().-]/g, '').replace(/^(\+92|0092|92(?=\d{9,10}$)|0)0?/, '');
+  return /^[1-9]\d{8,9}$/.test(digits) ? `+92${digits}` : null;
 }
 
 export function parseCafeForm(form: FormSource): Parsed<CafeInput> {
@@ -55,6 +108,28 @@ export function parseCafeForm(form: FormSource): Parsed<CafeInput> {
   const name = text(form, 'name');
   const nameError = requiredText(name, 'a name', L.nameMax);
   if (nameError) errors.name = nameError;
+
+  const shortName = text(form, 'short_name');
+  if (shortName.length > L.shortNameMax) {
+    errors.short_name = `Keep the short name to ${L.shortNameMax} characters or fewer.`;
+  }
+
+  // A browser sends a new line as two characters; the database counts one.
+  const description = text(form, 'description').replace(/\r\n/g, '\n');
+  if (description.length > L.descriptionMax) {
+    errors.description = `Keep the description to ${L.descriptionMax} characters or fewer.`;
+  }
+
+  const phoneRaw = text(form, 'phone');
+  const phone = phoneRaw === '' ? null : publicPhone(phoneRaw);
+  if (phoneRaw !== '' && !phone) {
+    errors.phone = 'Enter a number in Pakistan, such as 0300 1234567 or 042 12345678.';
+  }
+
+  const building = text(form, 'building');
+  if (!isBuilding(building)) errors.building = 'Choose a building.';
+  const paint = text(form, 'paint');
+  if (!isPaint(paint)) errors.paint = 'Choose a colour.';
 
   const address = text(form, 'address');
   if (address.length > L.addressMax) {
@@ -90,7 +165,14 @@ export function parseCafeForm(form: FormSource): Parsed<CafeInput> {
   const status = text(form, 'status');
   if (!isStatus(status)) errors.status = 'Choose a status.';
 
-  if (failed(errors) || lat === null || lng === null || !isStatus(status)) {
+  if (
+    failed(errors) ||
+    lat === null ||
+    lng === null ||
+    !isStatus(status) ||
+    !isBuilding(building) ||
+    !isPaint(paint)
+  ) {
     return { ok: false, errors };
   }
   return {
@@ -98,6 +180,11 @@ export function parseCafeForm(form: FormSource): Parsed<CafeInput> {
     data: {
       brand_id: brandId,
       name,
+      short_name: shortName === '' ? null : shortName,
+      description: description === '' ? null : description,
+      phone,
+      building,
+      paint,
       address: address === '' ? null : address,
       area,
       city,

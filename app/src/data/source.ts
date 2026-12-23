@@ -19,6 +19,7 @@ import type {
   WalletCard,
 } from './types';
 import { emptyAccount, type AccountSource } from './types/account';
+import { emptyPeople, type PeopleSource } from './types/people';
 import { emptySeason } from './types/season';
 
 /**
@@ -35,7 +36,9 @@ export type Topic =
   /** Read or not, the switches and the home neighbourhood: Home shows none of them. */
   | 'notices'
   | 'reviews'
-  | 'season';
+  | 'season'
+  /** The person pages, and who is blocked. */
+  | 'people';
 
 /**
  * Where screen data comes from. Every read is asynchronous, so a screen written for the simulated
@@ -106,6 +109,8 @@ export type DataSource = {
   owner: OwnerSource;
   /** Profile, notifications and deleting the account: 7.3 to 7.8 and 18.3. */
   account: AccountSource;
+  /** The person page, blocking and reporting people: 7.12 to 7.32. */
+  people: PeopleSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -134,4 +139,5 @@ export const emptySource: DataSource = {
   season: emptySeason,
   owner: emptyOwner,
   account: emptyAccount,
+  people: emptyPeople,
 };

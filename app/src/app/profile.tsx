@@ -1,11 +1,14 @@
 // Profile and settings (7.3), and the café owner's variant (7.4). A switch changes at once; the
 // name has its own Save. The first version (D110, D111) keeps the name, the number, the two privacy
-// switches, Your café, Delete account and Sign out. The row to your own page (7.22) comes with the person pages.
+// switches, Your café, Delete account and Sign out. Your page and People you blocked come with hangouts.
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
+  Ban,
   Check,
   ChevronDown,
+  ChevronRight,
+  ContactRound,
   Download,
   FileText,
   MessageCircle,
@@ -46,6 +49,7 @@ import { useAuth } from '../lib/auth';
 import type { OwnedCafe } from '../lib/counter';
 import { useCounterSource } from '../lib/counterSource';
 import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
+import { forgetPageChanges } from '../lib/pageChanges';
 import { formatE164 } from '../lib/phone';
 import {
   cleanDisplayName,
@@ -103,6 +107,7 @@ function ProfileEditor({
   profile: Profile;
   save: (patch: ProfilePatch) => Promise<boolean>;
 }) {
+  const router = useRouter();
   const { phone } = useAuth();
   // The first version leaves out the photo, the neighbourhood, Help, Export and the Terms row.
   const firstVersion = useFirstVersion();
@@ -127,6 +132,7 @@ function ProfileEditor({
   return (
     <View style={styles.section}>
       {firstVersion ? null : <PhotoAndName name={profile.display_name} settings={settings} />}
+      {firstVersion ? null : <YourPageRow />}
       <View style={styles.fields}>
         <TextField
           testID="profile-name"
@@ -172,6 +178,16 @@ function ProfileEditor({
       <Privacy profile={profile} save={save} />
       {/* The push switches, once there are pushes to switch (D111). */}
       {PUSHES_WORK ? <Notifications {...account} /> : null}
+      {firstVersion ? null : (
+        <Group title="People">
+          <LinkRow
+            icon={Ban}
+            label="People you blocked"
+            onPress={() => router.push('/profile/blocked' as Href)}
+            testID="profile-blocked"
+          />
+        </Group>
+      )}
       <HelpAndData />
       <SignOut />
     </View>
@@ -234,6 +250,28 @@ function PhotoAndName({
       </View>
       {failed ? <ErrorLine text="Could not change your photo. Try again." /> : null}
     </View>
+  );
+}
+
+/** The way to your own page (7.22), before you meet people. */
+function YourPageRow() {
+  const router = useRouter();
+  const note = 'What people see before they meet you';
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={`Your page. ${note}`}
+      onPress={() => router.push('/profile/page' as Href)}
+      style={styles.pageRow}
+      testID="profile-page"
+    >
+      <Icon icon={ContactRound} />
+      <View style={styles.flex}>
+        <Text weight="semibold">Your page</Text>
+        <Label color="textMuted">{note}</Label>
+      </View>
+      <Icon icon={ChevronRight} size="inline" color="textMuted" />
+    </PressableScale>
   );
 }
 
@@ -442,7 +480,7 @@ function HelpAndData() {
       <View style={styles.field}>
         <Group
           title="Your data"
-          note="Deleting removes your punch cards, rewards and XP at every café. It cannot be undone."
+          note="Deleting closes your account and takes away your punch cards, rewards and XP at every café. You cannot undo it yourself."
         >
           {firstVersion ? null : (
             <>
@@ -468,7 +506,7 @@ function HelpAndData() {
           )}
           <LinkRow
             icon={Trash2}
-            label="Delete my data and account"
+            label="Delete my account"
             danger
             opens={false}
             onPress={() => router.push('/profile/delete' as Href)}
@@ -498,6 +536,7 @@ function SignOut() {
   async function onSignOut() {
     setSigningOut(true);
     await signOut();
+    forgetPageChanges();
     setAsking(false);
     router.dismissTo('/' as Href);
   }
@@ -609,6 +648,18 @@ function YourCafeCard() {
 const PHOTO = 72;
 
 const styles = StyleSheet.create({
+  pageRow: {
+    minHeight: 64,
+    paddingVertical: 10,
+    paddingHorizontal: space[4],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    borderRadius: radii.card,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
   section: {
     gap: space[6],
   },

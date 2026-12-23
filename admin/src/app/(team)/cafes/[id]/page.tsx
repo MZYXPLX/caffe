@@ -25,7 +25,9 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
 
   const { data: cafe } = await supabase
     .from('cafes')
-    .select('id, brand_id, name, address, area, city, location, hours, status, brands(name)')
+    .select(
+      'id, brand_id, name, short_name, description, phone, address, area, city, location, hours, status, building, paint, brands(name)',
+    )
     .eq('id', id)
     .maybeSingle();
   if (!cafe) notFound();
@@ -53,6 +55,7 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
   const pinSetAt = new Map((pins ?? []).map((pin) => [pin.cafe_staff_id, pin.pin_set_at]));
   const current = (staff ?? []).filter((member) => !member.removed_at);
   const removed = (staff ?? []).filter((member) => member.removed_at);
+  const hasOwner = current.some((member) => member.role === 'owner');
   const point = parsePoint(cafe.location);
   const staffName = new Map(
     (staff ?? []).flatMap((member) =>
@@ -82,6 +85,12 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
           Baristas tap their name and PIN on the counter phone. Owners also manage the café from
           their own phone. A PIN unlocks counter jobs only.
         </p>
+        {current.length > 0 && !hasOwner ? (
+          <p className="form-message" role="status">
+            This café has no owner. Its counter phones below keep working for the baristas, but
+            nobody can answer event requests or reviews, or set up another phone. Add an owner.
+          </p>
+        ) : null}
         {staffError ? (
           <p className="error" role="alert">
             Could not load staff. Reload the page to try again.
@@ -213,7 +222,7 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
                 <tr>
                   <th scope="col">Set up</th>
                   <th scope="col">Set up by</th>
-                  <th scope="col">Last unlocked</th>
+                  <th scope="col">Last used</th>
                   <th scope="col">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -259,6 +268,11 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
           initial={{
             brand_id: cafe.brand_id,
             name: cafe.name,
+            short_name: cafe.short_name ?? '',
+            description: cafe.description ?? '',
+            phone: cafe.phone ?? '',
+            building: cafe.building,
+            paint: cafe.paint,
             address: cafe.address ?? '',
             area: cafe.area,
             city: cafe.city,

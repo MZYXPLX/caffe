@@ -68,7 +68,7 @@ export function CommunityPageScreen({
       <PageMessage
         testID="community-page"
         status={steps === 'loading' ? 'loading' : loaded.status}
-        missing="This community is not on Commotion."
+        missing="This community is not available."
         onBack={back}
         onSignIn={
           !whole && signedOut && id
