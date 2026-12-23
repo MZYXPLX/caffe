@@ -6,6 +6,7 @@ import { recordVisitCore } from '../rules/loyalty';
 import { HOUR_MS, seasonKey } from '../time';
 import { seedOwner } from '../owner';
 import type { CommunitiesPart, FieldEntry, LoyaltyPart, Services, World } from '../types';
+import { EMPTY_PAGES } from './pages';
 import { daysBefore, EMPTY_INBOX, EMPTY_LOYALTY, seedWorld } from './world';
 
 export type LaunchOptions = {

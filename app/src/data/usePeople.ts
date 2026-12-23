@@ -3,13 +3,7 @@ import { useCallback } from 'react';
 
 import { dataSource } from './active';
 import type { Topic } from './source';
-import type {
-  BlockedPerson,
-  JoinAsk,
-  MyPage,
-  PeopleSource,
-  PersonPage,
-} from './types/people';
+import type { BlockedPerson, JoinAsk, MyPage, PeopleSource, PersonPage } from './types/people';
 import { useData, type Loaded } from './useData';
 
 /** The writes: the page, blocking, hiding, reporting. */

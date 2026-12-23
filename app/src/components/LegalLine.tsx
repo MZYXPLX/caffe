@@ -20,7 +20,11 @@ const PAGES = {
 
 type Page = keyof typeof PAGES;
 
-export function LegalLine({ doing = 'continuing' }: { doing?: 'continuing' | 'posting' | 'accepting' }) {
+export function LegalLine({
+  doing = 'continuing',
+}: {
+  doing?: 'continuing' | 'posting' | 'accepting';
+}) {
   const [open, setOpen] = useState<Page | null>(null);
 
   const link = (page: Page, tail?: string) => (

@@ -6,17 +6,28 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { MyPage, PeopleResult, ReadyPhoto } from '../data/types/people';
 import { peopleData } from '../data/usePeople';
 import { isOnline, noInternet, onBackOnline } from './connection';
+import { storedUserId } from './savedSession';
 
 export type PageChange = {
   /** The page with the change. Doing it twice must give the same page. */
   apply: (page: MyPage) => MyPage;
   write: () => Promise<PeopleResult>;
 };
-type Kept = PageChange & { status: 'saving' | 'waiting' | 'saved' };
+type Kept = PageChange & {
+  status: 'saving' | 'waiting' | 'saved';
+  /** Whose page: a change never goes to the page of whoever signs in next. */
+  who: Promise<string | null>;
+};
 export type PhotoUpload = { photo: ReadyPhoto; status: 'adding' | 'failed' };
-type State = { changes: readonly Kept[]; upload: PhotoUpload | null };
+/** Undo for 5 seconds after a photo or a prompt is removed. */
+export type PageUndo = { text: string; change: PageChange };
+type State = {
+  changes: readonly Kept[];
+  upload: PhotoUpload | null;
+  undo: PageUndo | null;
+};
 
-let state: State = { changes: [], upload: null };
+let state: State = { changes: [], upload: null, undo: null };
 const listeners = new Set<() => void>();
 function set(next: Partial<State>) {
   state = { ...state, ...next };
@@ -54,7 +65,11 @@ async function write(change: Kept): Promise<PeopleResult | 'waiting'> {
 /** 'waiting': there is no internet, and it is sent once there is. */
 export async function changePage(change: PageChange): Promise<PeopleResult | 'waiting'> {
   const waits = anyWaiting() || !isOnline();
-  const kept: Kept = { ...change, status: waits ? 'waiting' : 'saving' };
+  const kept: Kept = {
+    ...change,
+    status: waits ? 'waiting' : 'saving',
+    who: storedUserId().catch(() => null),
+  };
   set({ changes: [...state.changes, kept] });
   return waits ? 'waiting' : write(kept);
 }
@@ -64,8 +79,9 @@ async function sendWaiting() {
   if (sending) return;
   sending = true;
   try {
-    for (let next; (next = state.changes.find((c) => c.status === 'waiting')); ) {
-      if ((await write(next)) === 'waiting') return;
+    for (let next; (next = state.changes.find((c) => c.status === 'waiting'));) {
+      if ((await next.who) !== (await storedUserId())) drop(next);
+      else if ((await write(next)) === 'waiting') return;
     }
   } finally {
     sending = false;
@@ -82,15 +98,17 @@ export async function addPagePhoto(photo: ReadyPhoto): Promise<void> {
   if (state.upload !== upload) return;
   set({ upload: result?.ok ? null : { photo, status: 'failed' } });
 }
-export const forgetUpload = (): void => set({ upload: null });
+
+export const offerUndo = (undo: PageUndo | null): void => set({ undo });
 
 /** The page with the changes that are on their way, and whether any waits for the internet. */
 export function usePageChanges(page: MyPage | null): {
   page: MyPage | null;
   waiting: boolean;
   upload: PhotoUpload | null;
+  undo: PageUndo | null;
 } {
-  const { changes, upload } = useSyncExternalStore(watch, get, get);
+  const { changes, upload, undo } = useSyncExternalStore(watch, get, get);
   // A new read has what was saved.
   useEffect(() => {
     const open = state.changes.filter((c) => c.status !== 'saved');
@@ -103,11 +121,12 @@ export function usePageChanges(page: MyPage | null): {
     ),
     waiting: changes.some((c) => c.status === 'waiting'),
     upload,
+    undo,
   };
 }
 
 /** Somebody else is signed in, or a test starts. */
 export function forgetPageChanges(): void {
   sending = false;
-  set({ changes: [], upload: null });
+  set({ changes: [], upload: null, undo: null });
 }

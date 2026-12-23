@@ -1,13 +1,6 @@
 // The pages part at the start of the world: Ayesha's page as 7.22 draws it, and the people of the
 // boards whose pages she can open.
-import {
-  AYESHA,
-  AYESHA_PAGE,
-  LEFT_PAGE,
-  MET_PEOPLE,
-  OMAR_ASK,
-  OMAR_PAGE,
-} from '../../invented';
+import { AYESHA, AYESHA_PAGE, LEFT_PAGE, MET_PEOPLE, OMAR_ASK, OMAR_PAGE } from '../../invented';
 import type { PagesPart, SimPage } from '../types';
 
 const pageOf = (id: string, photos: number, prompts: [string, string][]): SimPage => ({

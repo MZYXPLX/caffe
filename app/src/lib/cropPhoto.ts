@@ -17,12 +17,7 @@ export async function cropPhoto(uri: string, crop: Crop): Promise<ReadyPhoto> {
     .getCanvas()
     .drawImageRectOptions(
       photo,
-      Skia.XYWHRect(
-        crop.left * width,
-        crop.top * height,
-        crop.width * width,
-        crop.height * height,
-      ),
+      Skia.XYWHRect(crop.left * width, crop.top * height, crop.width * width, crop.height * height),
       Skia.XYWHRect(0, 0, PHOTO_WIDTH, PHOTO_HEIGHT),
       FilterMode.Linear,
       MipmapMode.Linear,

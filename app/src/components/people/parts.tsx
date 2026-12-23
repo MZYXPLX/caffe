@@ -19,15 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { OpenPage, PagePhoto, PagePrompt } from '../../data';
 import { monthName } from '../../lib/dates';
 import { PHOTO_SHAPE } from '../../lib/photoCrop';
-import {
-  borderWidth,
-  colors,
-  duration,
-  radii,
-  screenGutter,
-  space,
-  tapTarget,
-} from '../../theme';
+import { borderWidth, colors, duration, radii, screenGutter, space, tapTarget } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
 import { Heading, Icon, Text } from '../ui';
 

@@ -181,7 +181,11 @@ export function useMeetingGate(start: Step = null): {
     setSending(true);
     setError(null);
     // The board has no request behind it: it asks for the version now.
-    const access = asked?.access ?? (await peopleData().access().catch(() => null));
+    const access =
+      asked?.access ??
+      (await peopleData()
+        .access()
+        .catch(() => null));
     const done = access?.terms
       ? await peopleData()
           .acceptTerms(access.terms)

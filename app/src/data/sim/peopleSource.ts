@@ -75,9 +75,7 @@ export const simPeople: PeopleSource = {
   hide: (id) => act((w, me) => hidePerson(w, me, id)),
   blocked: () => forMe(blockedBy),
   reportPerson: (id, reason, note) =>
-    act((w, me) =>
-      reportPeople(w.pages, me, { kind: 'person', id }, reason, note, worldNow(w)),
-    ),
+    act((w, me) => reportPeople(w.pages, me, { kind: 'person', id }, reason, note, worldNow(w))),
   reportPhoto: (id, reason, note) =>
     act((w, me) => reportPeople(w.pages, me, { kind: 'photo', id }, reason, note, worldNow(w))),
 
