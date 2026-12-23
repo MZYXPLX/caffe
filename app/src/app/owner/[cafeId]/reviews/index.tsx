@@ -2,6 +2,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { OwnerReviewsOutline } from '../../../../components/outlines/owner';
 import { OwnerReviewsView } from '../../../../components/owner/OwnerReviewsView';
 import { OwnerMessage, OwnerSignIn } from '../../../../components/owner/parts';
 import { useOwnerReviews, type OwnerReviewFilter } from '../../../../data';
@@ -36,6 +37,7 @@ export default function OwnerReviewsScreen() {
         missing="Only the café's owner can open its reviews here."
         onBack={back}
         testID="owner-reviews-message"
+        outline={<OwnerReviewsOutline />}
       />
     );
   }

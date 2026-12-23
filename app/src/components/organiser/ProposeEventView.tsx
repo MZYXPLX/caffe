@@ -392,7 +392,7 @@ export function ProposeEventView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   head: {
     gap: space[1],
   },

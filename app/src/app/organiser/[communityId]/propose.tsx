@@ -7,6 +7,7 @@ import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { ProposeEventView } from '../../../components/organiser/ProposeEventView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
+import { ProposeEventOutline } from '../../../components/outlines/organiser';
 import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../data';
 import { needsVerification, useVerifyGate } from '../../../lib/verify/gate';
 
@@ -28,6 +29,7 @@ export default function ProposeEventScreen() {
     return (
       <PageMessage
         testID="propose-event"
+        outline={<ProposeEventOutline />}
         status={loaded.status === 'ready' ? page.status : loaded.status}
         missing={NOT_ORGANISER}
         onBack={() => back()}

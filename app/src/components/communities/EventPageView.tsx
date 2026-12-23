@@ -316,7 +316,7 @@ function Action({
 
 const FACE = 32;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   content: {
     paddingBottom: space[8],
   },

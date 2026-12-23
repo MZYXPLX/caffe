@@ -229,7 +229,7 @@ export const answeredText = (answered: NonNullable<EventRequest['answered']>) =>
   text: answeredLine(answered),
 });
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   head: {
     gap: space[2],
   },

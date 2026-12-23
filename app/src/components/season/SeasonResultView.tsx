@@ -159,7 +159,7 @@ function Fact({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   card: {
     padding: space[5],
     gap: space[4],

@@ -381,7 +381,7 @@ function Rating({ page }: { page: CafePage }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

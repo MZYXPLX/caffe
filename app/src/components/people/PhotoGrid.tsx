@@ -254,7 +254,7 @@ function UploadTile({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   tile: {
     borderRadius: radii.inner,

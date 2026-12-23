@@ -35,7 +35,7 @@ export default function DeleteAccountCodeScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Enter the code to delete</Heading>
-      <SignInGate title="Sign in to delete your account" next="/profile/delete">
+      <SignInGate title="Sign in to delete your account" next="/profile/delete" outline={null}>
         <ConfirmCode />
       </SignInGate>
     </FormScreen>

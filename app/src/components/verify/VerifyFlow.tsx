@@ -17,8 +17,9 @@ import { haptics } from '../../lib/haptics';
 import { afterVerify } from '../../lib/verify/gate';
 import { deleteRecording } from '../../lib/verify/recordings';
 import type { Parcel } from '../../lib/verify/send';
+import { VerifyOutline } from '../outlines/verify';
 import { PeopleScreen, PeopleTop } from '../people/parts';
-import { LoadingList, ReadFailed } from '../states';
+import { ReadFailed } from '../states';
 import { say } from './parts';
 import { PictureStep } from './PictureStep';
 import { ChangeScreen, OfferScreen, StandingScreen, WomanStep } from './screens';
@@ -241,7 +242,7 @@ export function VerifyFlow({
     if (!mine || !scene) {
       return (
         <PeopleScreen testID="verify-loading" top={<PeopleTop close onBack={leave} />}>
-          <LoadingList label="Loading" />
+          <VerifyOutline />
         </PeopleScreen>
       );
     }

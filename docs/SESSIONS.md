@@ -7,6 +7,14 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: the app side of `docs/contracts/events-access.md`. Somebody who is not verified reads an event's title, community, day and area, with "Verify to see where"; no times or cafés are kept on the phone; women-only events; approval and walk-ins when proposing; a warning when the words name the café; "Walk in" on the café's page and the event; the organiser's notice; "Not on the list" at the counter. The simulated world plays all of it: boards A1 to A15 and "How you stand" on the preview page. New flow `19-event-access`.
 - Left: nobody has seen it on a phone. The server side is on `job7-events-server`.
 - Results of the checks are on the pull request.
+## 23 Dec 2026, helper (an outline for each screen)
+
+- **Done:** branch `job2-skeletons`, stacked on `job2-speed`. Every screen that waits for data has its own grey outline instead of one shared list: it shows after 150 ms, is drawn from the screen's own styles, and is heard once. How to make one is in `docs/contracts/outlines.md`.
+- **To look at it:** on `/preview`, "Outlines while a screen loads" has every screen as its outline and loaded.
+- **The rule:** a new page goes in `app/src/components/outlines/registry.tsx`, with its outline or the reason it needs none, or a test fails.
+- **New for tests only:** `yoga-layout`, to compare where an outline and its screen land at 360 wide and at 200% text.
+- **Found by measuring:** lines came out 0 high beside a baseline, a page longer than the phone squeezed its lines, and all reviews, search, the pass, the profile and one challenge moved as they loaded. Fixed, and so are the names on the community board at 200% text, which had no height.
+- **Left:** the steps of signing in keep their spinner until the sign-in job draws theirs. Nobody has looked at the outlines on a phone. What a person or an event may or may not have (a perk, a community you share, a long name) still moves what is under it.
 
 ## 23 Dec 2026, helper (the server jobs as one: the chat, the events and the hangouts in)
 

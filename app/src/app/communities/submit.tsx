@@ -8,6 +8,7 @@ import {
   EMPTY_REQUEST,
   SubmitCommunityView,
 } from '../../components/communities/SubmitCommunityView';
+import { SubmitCommunityOutline } from '../../components/outlines/communityForms';
 import { communitiesData, type CommunityRequestInput } from '../../data';
 import { keepCommunityDraft, keptCommunityDraft } from '../../lib/keptCommunityDraft';
 
@@ -79,7 +80,15 @@ export default function SubmitCommunityScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/communities' as Href));
   if (!start) {
     return (
-      <PageMessage testID="submit-community-form" status="loading" missing="" onBack={close} />
+      <PageMessage
+        testID="submit-community-form"
+        close
+        title="Submit your community"
+        outline={<SubmitCommunityOutline />}
+        status="loading"
+        missing=""
+        onBack={close}
+      />
     );
   }
 

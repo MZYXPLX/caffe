@@ -485,7 +485,7 @@ function SeveralEvents({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   noButton: {
     borderRadius: radii.button,
   },

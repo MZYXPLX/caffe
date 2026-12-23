@@ -9,7 +9,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
 import { ReadFailed } from '../states';
-import { PageOutline } from '../states/outlines';
 import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
 
 /** Back or Close on the left, a title, and Share on the right. */
@@ -126,16 +125,23 @@ export function InfoRow({
 /** Loading, could not load, or not there: Back and one line. */
 export function PageMessage({
   status,
+  outline,
   missing,
+  title,
+  close,
   onBack,
   onSignIn,
   signInText = 'Sign in to see this page.',
   testID,
 }: {
   status: 'loading' | 'error' | 'ready';
+  /** The page's own, from components/outlines, with its own gutters. */
+  outline: ReactNode;
   missing: string;
+  /** What the page's bar says and how it closes, so the bar stays as it is when the page comes. */
+  title?: string;
+  close?: boolean;
   onBack: () => void;
-  /** Nobody is signed in and the page needs it: a way to sign in, in place of `missing`. */
   onSignIn?: () => void;
   signInText?: string;
   testID?: string;
@@ -143,21 +149,23 @@ export function PageMessage({
   const insets = useSafeAreaInsets();
   return (
     <View testID={testID} style={[styles.page, { paddingTop: insets.top }]}>
-      <ScreenTop onBack={onBack} />
-      <View style={styles.message}>
-        {status === 'loading' ? (
-          <PageOutline />
-        ) : status === 'error' ? (
-          <ReadFailed />
-        ) : onSignIn ? (
-          <View style={styles.signIn}>
-            <Body color="textMuted">{signInText}</Body>
-            <Button label="Sign in" onPress={onSignIn} />
-          </View>
-        ) : (
-          <Body color="textMuted">{missing}</Body>
-        )}
-      </View>
+      <ScreenTop onBack={onBack} close={close} title={title} />
+      {status === 'loading' ? (
+        outline
+      ) : (
+        <View style={styles.message}>
+          {status === 'error' ? (
+            <ReadFailed />
+          ) : onSignIn ? (
+            <View style={styles.signIn}>
+              <Body color="textMuted">{signInText}</Body>
+              <Button label="Sign in" onPress={onSignIn} />
+            </View>
+          ) : (
+            <Body color="textMuted">{missing}</Body>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -241,7 +249,7 @@ export function AskSheet({
 
 const PHOTO = 150;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   signIn: {
     gap: space[4],
   },

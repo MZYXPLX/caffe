@@ -19,6 +19,13 @@ import { CafeIcon, Icon, PressableScale, Sparkle, Text } from '../ui';
  * (boards 10.3 and 10.4). The street is cut to `height`, keeping the board's scale.
  * Decorative: the title under it names the café.
  */
+/** Where the café stands in the scene, for the drawing and for its outline. */
+export const cafeIconIn = (width: number, height: number, top = height - 150) => ({
+  width: 112,
+  left: width / 2 - 56,
+  top,
+});
+
 export function CafeScene({
   cafe,
   width,
@@ -36,11 +43,11 @@ export function CafeScene({
   // The street behind the café sheet (board 3.11) is tall enough to run on below the café. It is
   // drawn 1.4 times wider than the scene so the café's ground on it (147, 242 of 390 by 576)
   // can sit under the café in the middle, with street on both sides.
-  const top = iconTop ?? height - 150;
+  const icon = cafeIconIn(width, height, iconTop);
   const streetWidth = width * 1.4;
   const scale = streetWidth / 390;
   const streetLeft = width / 2 - 147 * scale;
-  const streetTop = top + 88 - 242 * scale;
+  const streetTop = icon.top + 88 - 242 * scale;
   return (
     <View
       pointerEvents="none"
@@ -56,8 +63,8 @@ export function CafeScene({
         tone="pink"
         focused
         rewardReady={rewardReady}
-        width={112}
-        style={[styles.sceneIcon, { left: width / 2 - 56, top }]}
+        width={icon.width}
+        style={[styles.sceneIcon, { left: icon.left, top: icon.top }]}
       />
     </View>
   );
@@ -164,7 +171,7 @@ export function ActionBar({ children, gutter }: { children: ReactNode; gutter: n
   return <View style={[styles.action, { paddingHorizontal: gutter }]}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   scene: {
     overflow: 'hidden',
   },

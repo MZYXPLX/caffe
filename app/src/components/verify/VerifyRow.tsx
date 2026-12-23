@@ -63,7 +63,7 @@ export function VerifyRow({ loaded }: { loaded: Loaded<MyVerification | null> })
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: {
     minHeight: 64,

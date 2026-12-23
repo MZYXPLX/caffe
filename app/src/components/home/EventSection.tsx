@@ -47,7 +47,7 @@ export function EventSection({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   row: {
     minHeight: 72,
     paddingVertical: space[3],

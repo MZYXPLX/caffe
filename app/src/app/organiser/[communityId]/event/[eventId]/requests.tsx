@@ -10,6 +10,7 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
+import { ApproveOutline } from '../../../../../components/outlines/organiser';
 import { communitiesData, useJoinRequests, useCommunityPushes } from '../../../../../data';
 
 export default function ApproveScreen() {
@@ -26,6 +27,8 @@ export default function ApproveScreen() {
     return (
       <PageMessage
         testID="approve-people"
+        title="Your events"
+        outline={<ApproveOutline />}
         status={loaded.status === 'ready' ? requests.status : loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
         onBack={() => back()}

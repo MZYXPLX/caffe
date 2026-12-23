@@ -7,6 +7,7 @@ import { Share, StyleSheet, View } from 'react-native';
 import { EventPageView } from '../../../components/communities/EventPageView';
 import { LockedEventView } from '../../../components/communities/LockedEventView';
 import { AskSheet, PageMessage } from '../../../components/communities/parts';
+import { EventOutline } from '../../../components/outlines/communities';
 import { signInHref } from '../../../components/SignInGate';
 import { Body, Button, Text } from '../../../components/ui';
 import { refusedText, whenLine } from '../../../components/communities/format';
@@ -54,6 +55,8 @@ export default function EventScreen() {
     return (
       <PageMessage
         testID="event-page"
+        close
+        outline={<EventOutline />}
         status={loaded.status}
         missing="This event isn't available to you."
         onBack={close}

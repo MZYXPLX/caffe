@@ -70,7 +70,7 @@ export function SeasonSection({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',

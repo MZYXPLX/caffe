@@ -169,7 +169,6 @@ export function FreshCommunityView({
 const TILE = 36;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingBottom: space[8] },
   body: { paddingTop: space[5], gap: space[5] },
   flex: { flex: 1, minWidth: 0 },

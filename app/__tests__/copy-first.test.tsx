@@ -15,6 +15,7 @@ import Card from '../src/app/(tabs)/wallet/[cafe]/index';
 import Reward from '../src/app/(tabs)/wallet/[cafe]/reward';
 import WalletLayout from '../src/app/(tabs)/wallet/_layout';
 import Wallet from '../src/app/(tabs)/wallet/index';
+import { OUTLINE_AFTER_MS } from '../src/components/outlines/parts';
 import { loadWorld, setConnection, simSource } from '../src/data/sim';
 import { SLOW_ANSWER_MS } from '../src/data/sim/connection';
 import type { Wallet as WalletData } from '../src/data/types';
@@ -67,7 +68,7 @@ describe('over a kept copy', () => {
 
   it('Home shows its cards at once, and the rewards once they are known', async () => {
     await open('/');
-    expect(screen.queryByTestId('loading-list')).toBeNull();
+    expect(screen.queryByTestId('outline')).toBeNull();
     expect(screen.getAllByTestId('home-card').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('saved-line')).toBeNull();
     expect(screen.queryByTestId('home-reward')).toBeNull();
@@ -124,7 +125,7 @@ describe('over a kept copy', () => {
 
   it('the leaderboard shows its board at once', async () => {
     await open('/leaderboard');
-    expect(screen.queryByTestId('loading-list')).toBeNull();
+    expect(screen.queryByTestId('outline')).toBeNull();
     expect(screen.getByTestId('leaderboard-people')).toBeOnTheScreen();
   });
 });
@@ -136,11 +137,15 @@ describe('with nothing kept', () => {
     '%s is a grey outline that says it is loading, then the screen',
     async (url) => {
       await open(url);
-      const outline = screen.getByTestId('loading-list');
+      // Nothing yet for a quick answer; then its own outline.
+      expect(screen.queryByTestId(/^outline-/)).toBeNull();
+      await act(async () => jest.advanceTimersByTimeAsync(OUTLINE_AFTER_MS));
+      expect(screen.getAllByTestId(/^outline-/).length).toBeGreaterThan(0);
+      const outline = screen.getByTestId('outline');
       expect(outline.props.accessibilityLabel).toMatch(/^Loading/);
       expect(outline.props.accessibilityState).toEqual({ busy: true });
       await answer();
-      expect(screen.queryByTestId('loading-list')).toBeNull();
+      expect(screen.queryByTestId('outline')).toBeNull();
     },
   );
 });

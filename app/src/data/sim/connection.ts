@@ -19,6 +19,11 @@ const answerWait = async () => {
   await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
 };
 
+/** For what is read beside the source: it waits on a first open only. */
+export const simFirstAnswer = async () => {
+  if (connectionOf(await loadWorld()) === 'slowFirst') await answerWait();
+};
+
 /** Tells the app's one connection hook what the world says. */
 function sync() {
   if (!worldAllowed() || realDataOn()) return;
@@ -100,8 +105,12 @@ export function withConnection(world: DataSource): DataSource {
     ownPage: () => world.people.own(),
     myPage: () => world.people.myPage(),
   };
+  /** The code needs nobody, once the phone has its secret: only the very first one is waited for. */
+  const firstCode = simFirstAnswer;
   return {
     ...switched(world, PHONE_ALONE),
+    checkInPass: (cafeId) => firstCode().then(() => world.checkInPass(cafeId)),
+    redeemPass: (cafeId, rewardId) => firstCode().then(() => world.redeemPass(cafeId, rewardId)),
     communities: switched(world.communities),
     season: switched(world.season),
     reviews: switched(world.reviews),
@@ -145,11 +154,16 @@ export function counterWithConnection(source: CounterSource): CounterSource {
   const NO_ANSWER = { data: null, error: { code: '' } };
   return {
     ...source,
-    rpc: (async (name, args) =>
-      down() ? NO_ANSWER : source.rpc(name, args)) as CounterSource['rpc'],
+    rpc: (async (name, args) => {
+      if (down()) return NO_ANSWER;
+      // Reads that a page waits for; the other calls are a barista at work.
+      if (name === 'counter_staff' || name === 'is_owner_at') await answerWait();
+      return source.rpc(name, args);
+    }) as CounterSource['rpc'],
     addCustomer: async (request) => (down() ? NO_ANSWER : source.addCustomer(request)),
     ownedCafes: async (userId) => {
       if (down()) throw new NoInternet();
+      await answerWait();
       return source.ownedCafes(userId);
     },
   };

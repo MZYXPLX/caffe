@@ -2,6 +2,7 @@
 // or starts an event or a hangout. Not on the design sheet: its boards are V1 to V28 on /preview.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 
+import { VerifyOutline } from '../components/outlines/verify';
 import { PeopleScreen, PeopleTop } from '../components/people/parts';
 import { SignInGate } from '../components/SignInGate';
 import { VerifyFlow, type Step } from '../components/verify/VerifyFlow';
@@ -28,7 +29,11 @@ export default function VerifyScreen() {
           />
         }
       >
-        <SignInGate title="Sign in to verify it's you" next="/verify">
+        <SignInGate
+          title="Sign in to verify it's you"
+          next="/verify"
+          outline={<VerifyOutline />}
+        >
           {null}
         </SignInGate>
       </PeopleScreen>
