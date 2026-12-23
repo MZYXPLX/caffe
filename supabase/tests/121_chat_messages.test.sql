@@ -168,7 +168,7 @@ select is(pg_temp.read(2, 7), '0', '2 has read everything');
 select ok(pg_temp.send(1, pg_temp.c(), 8, 'Five') like '{%' and pg_temp.send(1, pg_temp.c(), 9, 'Six') like '{%', 'two more');
 select is(pg_temp.ticks(1, 2), '', 'sent');
 select is(pg_temp.unread(2), '2 2', 'two are not read');
-select is(pg_temp.unread(1), '1 1', 'your own do not count');
+select is(pg_temp.unread(1), '2 2', 'for 1 the two that 2 wrote: your own do not count');
 select is(pg_temp.ticks(1, 2), 'delivered', 'the list was loaded: delivered');
 select is(pg_temp.read(2, 8), '1', '2 reads the first');
 select is(pg_temp.ticks(1, 2), 'delivered read', 'read');
