@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 3, third helper: the last red test, and ready to join the verification screens)
+
+- **Done:** branch `job3-signin-app`, pull request 229. The one red test was wrong, not the app: the invite reads again by itself when the connection is back, so "Try again" was already gone. Two tests replace it, one for each way back. A `/go/` link counts as a link through sign-in, like the other four.
+- **Changed:** the season result's list of screens it waits on is back to one line, and web links are left out through `isLinkPath` instead. The verification branch (226) adds `/verify` to that same line, so the two now join without a clash there.
+- **Left:** six other files still clash with 226 when the two are joined (imports, the generated database types, two tests and two flows); how to settle each is in the pull request. Real Google and Apple keys, a real phone and the review database's two values are still open. Nothing was run on this laptop: checks and flows are read from GitHub.
+
 ## 23 Dec 2026, helper (job 3 taken over: links kept through sign-in)
 
 - **Done:** branch `job3-signin-app`, pull request 229. The earlier helper's last commit is pushed: an invite that no longer works says so, and all four kinds of web link (`/c/`, `/f/`, `/i/`, `/l/`) are kept through signing in. The foundation branch is merged in again; the flows use its keyboard step, which also works on an iPhone.
