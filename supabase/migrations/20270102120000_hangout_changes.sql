@@ -481,7 +481,7 @@ begin
   perform private.require_hangout_open(h);
   select p.* into v_row from private.hangout_people p where p.hangout_id = h.id and p.user_id = p_person_id;
   -- The same answer again, after a lost connection.
-  if v_row.state = case when p_accept then 'accepted' else 'declined' end then
+  if v_row.state = (case when p_accept then 'accepted' else 'declined' end) then
     return private.hangout_requests_of(h);
   end if;
   if not exists (select 1 from private.hangout_waiting(h) w where w.user_id = p_person_id) then
