@@ -123,26 +123,42 @@ const HIGH_AS_DATA = new Map<string, string>(
     'components/wallet/WalletList card': 'one can say when its reward ends',
     'components/wallet/WalletList bottom': 'what it gives goes under the cups when it is long',
     'components/wallet/RewardReady section': 'a café can add a note about its reward',
+    'components/wallet/RewardReady content': 'as the section',
     'components/cafe/ReviewBlock box': 'tags, the words and a reply of the café are all optional',
     'components/cafe/ReviewBlock bordered': 'as the box',
     'components/communities/CommunityPageView card': 'the café can give a perk',
     'components/communities/CommunityPageView placesRow': 'the café can give a perk',
     'components/communities/CommunityPageView placesStack': 'the café can give a perk',
-    'components/people/PersonPageView band': 'the tick goes under a long name',
+    'components/season/ChallengeView steps': 'as many as the challenge asks for',
+    'components/season/ChallengeView box': 'as its steps',
+    'components/season/parts content': 'as the challenge in it',
     'components/owner/ManageCafeView bar': 'a bar of the chart: its height is the number',
     'components/owner/ManageCafeView barColumn': 'a bar of the chart: its height is the number',
+  }),
+);
+/** The same, but only with large text. */
+const HIGH_WHEN_LARGE = new Map<string, string>(
+  Object.entries({
+    'components/explore/RankedRows row': 'a long name goes under its place',
+    'components/explore/RankedRows words': 'a long name goes under its place',
+    'components/explore/RankedRows nameLine': 'a long name goes under its place',
+    'components/people/PersonPageView band': 'the tick goes under a long name',
+    'components/ui/TextField frame': 'only a phone knows how high its text box is',
+    'components/ui/TextField wrap': 'as the text box in it',
+    'app/profile fields': 'as the text box in it',
   }),
 );
 /** Boxes that are not in the same place by themselves. */
 const NOT_COMPARED = new Map<string, string>(
   Object.entries({
+    'components/home/HomeHeader block': 'the whole outline stands in it, under the real bar',
     'components/season/ChallengeView segment': 'as many as the challenge asks for, sharing the row',
     'components/communities/CommunitiesTabView icons': 'the plus comes only for who may submit one',
     'components/communities/CommunitiesTabView icon': 'as the row of icons',
   }),
 );
-/** Styles that say no more than "take the rest" or "a line above", on any part of a screen. */
-const NO_PLACE = / (flex|divider|\w+Rule)$/;
+/** Styles that only say "take the rest", "a line above" or how one row looks, with no place of their own. */
+const NO_PLACE = / (flex|divider|\w+Rule|unread|dot|yours|cardDone)$/;
 
 /** What shows of a box on the first screen: nobody sees the rest move. */
 function onScreen(box: Box, phone: Phone): Box {
@@ -155,7 +171,7 @@ function onScreen(box: Box, phone: Phone): Box {
 /** The shared boxes by the name of their style, each with the names of those inside it. */
 function named(all: Box[], phone: Phone) {
   const holds = all.map(() => [] as string[]);
-  const found = new Map<string, { box: Box; inside: string[] }[]>();
+  const found = new Map<string, { box: Box; high: number; inside: string[] }[]>();
   all.forEach((box, i) => {
     if (TEXT_ONLY.has(box.node.type)) return;
     const shown = onScreen(box, phone);
@@ -164,7 +180,10 @@ function named(all: Box[], phone: Phone) {
       if (NO_PLACE.test(name) || NOT_COMPARED.has(name)) continue;
       if (Object.keys(StyleSheet.flatten(style as never)).length === 0) continue;
       if (!wears(box.node.props.style, style)) continue;
-      found.set(name, [...(found.get(name) ?? []), { box: shown, inside: holds[i]! }]);
+      found.set(name, [
+        ...(found.get(name) ?? []),
+        { box: shown, high: box.height, inside: holds[i]! },
+      ]);
       for (let up = box.parent; up >= 0; up = all[up]!.parent) holds[up]!.push(name);
     }
   });
@@ -186,7 +205,7 @@ function differences([before, after]: [Box[], Box[]], phone: Phone): string[] {
   const far = WORDS * phone.fontScale;
   const foot = ({ y, height }: Box) => y + height >= phone.height;
   return [...outline].flatMap(([name, boxes]) =>
-    boxes.slice(0, loaded.get(name)?.length ?? 0).flatMap(({ box, inside }, i) => {
+    boxes.slice(0, loaded.get(name)?.length ?? 0).flatMap(({ box, high, inside }, i) => {
       const real = loaded.get(name)![i]!;
       const same =
         Math.abs(box.x - real.box.x) <= far &&
@@ -194,7 +213,9 @@ function differences([before, after]: [Box[], Box[]], phone: Phone): string[] {
         (HIGH_AS_DATA.has(name) ||
           countsDiffer(inside, real.inside) ||
           (foot(box) && foot(real.box)) ||
-          Math.abs(box.height - real.box.height) <= 1);
+          (phone.fontScale > 1 && HIGH_WHEN_LARGE.has(name)) ||
+          // A line round your own row is a point wider on each side.
+          Math.abs(high - real.high) <= 2);
       return same ? [] : [`${name} ${i + 1}: ${at(box)} -> ${at(real.box)}`];
     }),
   );

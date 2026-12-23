@@ -37,7 +37,9 @@ const metrics = {
 };
 const late = () => act(async () => jest.advanceTimersByTimeAsync(OUTLINE_AFTER_MS));
 
-beforeEach(() => jest.useFakeTimers());
+// A minute later each time: an outline takes over from one that went just now.
+let clock = Date.now();
+beforeEach(() => jest.useFakeTimers({ now: (clock += 60_000) }));
 afterEach(() => jest.useRealTimers());
 
 describe('every page', () => {

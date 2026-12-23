@@ -225,11 +225,17 @@ const words = (json: Json | string): string =>
 const styleOf = (value: unknown): Style => (StyleSheet.flatten(value as never) ?? {}) as Style;
 
 /** What is laid out inside: a part that is `display: contents`, as a gesture's is, is not there. */
-const partsOf = (one: Json): Json[] =>
+const allOf = (one: Json): Json[] =>
   (one.children ?? []).flatMap((child) => {
     if (typeof child === 'string') return [];
-    return styleOf(child.props.style).display === 'contents' ? partsOf(child) : [child];
+    return styleOf(child.props.style).display === 'contents' ? allOf(child) : [child];
   });
+
+/** With what lies over the rest last: this Yoga leaves a gap after it when it comes first. */
+const partsOf = (one: Json): Json[] => {
+  const over = (part: Json) => Number(styleOf(part.props.style).position === 'absolute');
+  return allOf(one).sort((a, b) => over(a) - over(b));
+};
 
 /** Lays `json` out as a page as large as the phone, and lists its boxes from the outside in. */
 export function layOut(json: Json, phone: Phone): Box[] {

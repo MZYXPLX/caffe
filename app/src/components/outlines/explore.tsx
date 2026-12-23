@@ -128,7 +128,7 @@ export const SearchOutline = () => (
       <Text variant="label" weight="semibold" color="textMuted">
         Neighbourhoods
       </Text>
-      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
         <View key={i} style={search.hood}>
           <IconPlace />
           <View style={search.grow}>

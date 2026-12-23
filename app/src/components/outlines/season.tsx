@@ -151,7 +151,7 @@ export function ChallengesOutline() {
         <Line variant="small" width="86%" large={2} />
       </View>
       <View style={list.list}>
-        {[0, 1, 2, 3].map((i) => (
+        {[0, 1, 2].map((i) => (
           <View key={i} style={list.card}>
             <View style={[list.head, large ? list.headStacked : null]}>
               <Line width={186} lines={2} large={3} style={list.title} />
