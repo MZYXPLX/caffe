@@ -3,6 +3,7 @@
 // src/data, which hands the world out only outside production.
 export { cafePageIn } from './cafePages';
 export * from './communities';
+export * from './pages';
 export {
   AT_A_CAFE_METRES,
   awaySpot,

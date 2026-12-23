@@ -104,6 +104,8 @@ export function launchWorld(
     communities: oneCommunity(full.communities, ids, start),
     season: { history: [], joined: {}, shown: {} },
     owner: { ...seedOwner(start), justAdded: ids },
+    // Nobody has added anything to their page yet.
+    pages: EMPTY_PAGES,
   };
 }
 

@@ -1,0 +1,113 @@
+// Changes to your own page (7.23): each saves by itself. A change shows at once, and with no
+// internet it waits here, in order, until the phone is back online. A photo that is being added,
+// or could not be, is here too: Add a photo closes at once and Edit your page shows its tile.
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+
+import type { MyPage, PeopleResult, ReadyPhoto } from '../data/types/people';
+import { peopleData } from '../data/usePeople';
+import { isOnline, noInternet, onBackOnline } from './connection';
+
+export type PageChange = {
+  /** The page with the change. Doing it twice must give the same page. */
+  apply: (page: MyPage) => MyPage;
+  write: () => Promise<PeopleResult>;
+};
+type Kept = PageChange & { status: 'saving' | 'waiting' | 'saved' };
+export type PhotoUpload = { photo: ReadyPhoto; status: 'adding' | 'failed' };
+type State = { changes: readonly Kept[]; upload: PhotoUpload | null };
+
+let state: State = { changes: [], upload: null };
+const listeners = new Set<() => void>();
+function set(next: Partial<State>) {
+  state = { ...state, ...next };
+  [...listeners].forEach((call) => call());
+}
+const watch = (call: () => void) => {
+  listeners.add(call);
+  return () => {
+    listeners.delete(call);
+  };
+};
+const get = () => state;
+
+const mark = (change: Kept, status: Kept['status']) =>
+  set({ changes: state.changes.map((c) => (c === change ? Object.assign(c, { status }) : c)) });
+const drop = (change: Kept) => set({ changes: state.changes.filter((c) => c !== change) });
+const anyWaiting = () => state.changes.some((c) => c.status === 'waiting');
+
+async function write(change: Kept): Promise<PeopleResult | 'waiting'> {
+  try {
+    const result = await change.write();
+    if (result.ok) mark(change, 'saved');
+    else drop(change);
+    return result;
+  } catch {
+    if (noInternet()) {
+      mark(change, 'waiting');
+      return 'waiting';
+    }
+    drop(change);
+    return { ok: false, reason: 'not_saved' };
+  }
+}
+
+/** 'waiting': there is no internet, and it is sent once there is. */
+export async function changePage(change: PageChange): Promise<PeopleResult | 'waiting'> {
+  const waits = anyWaiting() || !isOnline();
+  const kept: Kept = { ...change, status: waits ? 'waiting' : 'saving' };
+  set({ changes: [...state.changes, kept] });
+  return waits ? 'waiting' : write(kept);
+}
+
+let sending = false;
+async function sendWaiting() {
+  if (sending) return;
+  sending = true;
+  try {
+    for (let next; (next = state.changes.find((c) => c.status === 'waiting')); ) {
+      if ((await write(next)) === 'waiting') return;
+    }
+  } finally {
+    sending = false;
+  }
+}
+onBackOnline(() => void sendWaiting());
+
+export async function addPagePhoto(photo: ReadyPhoto): Promise<void> {
+  const upload: PhotoUpload = { photo, status: 'adding' };
+  set({ upload });
+  const result = await peopleData()
+    .addPhoto(photo)
+    .catch(() => null);
+  if (state.upload !== upload) return;
+  set({ upload: result?.ok ? null : { photo, status: 'failed' } });
+}
+export const forgetUpload = (): void => set({ upload: null });
+
+/** The page with the changes that are on their way, and whether any waits for the internet. */
+export function usePageChanges(page: MyPage | null): {
+  page: MyPage | null;
+  waiting: boolean;
+  upload: PhotoUpload | null;
+} {
+  const { changes, upload } = useSyncExternalStore(watch, get, get);
+  // A new read has what was saved.
+  useEffect(() => {
+    const open = state.changes.filter((c) => c.status !== 'saved');
+    if (open.length < state.changes.length) set({ changes: open });
+  }, [page]);
+  return {
+    page: useMemo(
+      () => page && changes.reduce((now, change) => change.apply(now), page),
+      [page, changes],
+    ),
+    waiting: changes.some((c) => c.status === 'waiting'),
+    upload,
+  };
+}
+
+/** Somebody else is signed in, or a test starts. */
+export function forgetPageChanges(): void {
+  sending = false;
+  set({ changes: [], upload: null });
+}

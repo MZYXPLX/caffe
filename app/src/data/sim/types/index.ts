@@ -12,3 +12,4 @@ export * from './communities';
 // Reviews have their own part in ../reviews.ts (N3): its shape, rules, reads and seed.
 export * from './season';
 export * from './person';
+export * from './pages';

@@ -24,6 +24,7 @@ import { seedOwner } from '../owner';
 import { seedReviews } from '../reviews';
 import { seedCommunities } from './communities';
 import { seedNotifications, seedPeople } from './notifications';
+import { seedPages } from './pages';
 import { seedSeason } from './season';
 
 /** The offset that starts the world at 5 pm on the phone's today. */
@@ -196,5 +197,6 @@ export function seedWorld(
     season: seeded.season,
     owner: seedOwner(start),
     person: seedPeople(),
+    pages: seedPages(),
   };
 }
