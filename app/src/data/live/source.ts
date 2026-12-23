@@ -16,6 +16,7 @@ import {
 import { getSupabase, type TypedSupabaseClient } from '../../lib/supabase';
 import { storedUserId } from '../../lib/savedSession';
 import { passCode } from '../../lib/totp';
+import { cardRefusalOf, isObject } from '../cardRefusal';
 import { emptySource, type DataSource, type Topic } from '../source';
 import { phonePosition, positionIfAllowed } from '../location';
 import type {
@@ -25,6 +26,7 @@ import type {
   Explore,
   Home,
   Place,
+  PrintedCardResult,
   RedeemPass,
   Wallet,
 } from '../types';
@@ -54,6 +56,7 @@ import {
 } from './map';
 import { liveFriends } from './friends';
 import { livePeople } from './people';
+import { liveVerification } from './verification';
 import { liveReviews, withReviews } from './reviews';
 
 /** How often a code screen asks the server whether the barista has scanned. */
@@ -116,6 +119,9 @@ const noticesChanged = () =>
 /** Only the person pages read again: a photo or a block changes nothing Home and Explore show. */
 const peopleChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('people') && listener());
+/** Only the screens that show how the person's check stands read again. */
+const verificationChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('verification') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -300,8 +306,10 @@ async function checkInVisit(
   userId: string,
   visit: VisitRow,
   place: { cafe: CafeRow; brand: BrandRow },
+  /** The punches on the card right after it, where the server's answer says so. */
+  punchesAfter?: number,
 ): Promise<CheckInVisit> {
-  const [card, ledger, xp, board] = await Promise.all([
+  const [cardNow, ledger, xp, board] = await Promise.all([
     cardAt(db, userId, place.brand.id),
     db
       .from('punch_ledger')
@@ -317,6 +325,8 @@ async function checkInVisit(
       .eq('visit_id', visit.id),
     leaderboard.forOthers(db),
   ]);
+  const card =
+    cardNow && punchesAfter !== undefined ? { ...cardNow, punches: punchesAfter } : cardNow;
   const xpRows = rows(xp);
   const seasonId = xpRows[0]?.season_id;
   let seasonTotal = 0;
@@ -339,6 +349,54 @@ async function checkInVisit(
     seasonTotal,
     ahead: seasonId ? board?.you.ahead : null,
   });
+}
+
+/** The error of a call with nobody signed in, or whose session has ended. */
+const NOT_SIGNED_IN = ['42501', 'PGRST301', 'PGRST303'];
+
+/**
+ * use_card: always asked fresh. A retry gives the first answer again, so an answer that never came is
+ * thrown for the screen to offer the same card once more.
+ */
+async function takePrintedCard(code: string): Promise<PrintedCardResult> {
+  const db = client();
+  if (!db) throw new Error('No server to ask');
+  const userId = await signedInUser(db);
+  if (!userId) return { status: 'signed_out' };
+  const { data, error } = await db.rpc('use_card', { p_code: code });
+  if (error) {
+    if (NOT_SIGNED_IN.includes(error.code)) return { status: 'signed_out' };
+    throw error;
+  }
+  if (!isObject(data) || data.status !== 'recorded') return cardRefusalOf(data);
+  // The wallet, Home and the leaderboard read again whatever comes of the rest.
+  changed();
+  const cafe = isObject(data.cafe) ? data.cafe : {};
+  const card = isObject(data.card) ? data.card : {};
+  const punches = typeof card.punches === 'number' ? card.punches : undefined;
+  return {
+    status: 'added',
+    cafe: { id: String(cafe.id ?? ''), name: String(cafe.name ?? 'the café') },
+    // The punches are recorded: when the rest cannot be read, the screen says so in words.
+    visit: await cardVisit(db, userId, String(data.visit_id), punches).catch(() => null),
+  };
+}
+
+async function cardVisit(
+  db: TypedSupabaseClient,
+  userId: string,
+  visitId: string,
+  punchesAfter: number | undefined,
+): Promise<CheckInVisit | null> {
+  const visit = await db
+    .from('visits')
+    .select(VISIT_COLUMNS)
+    .eq('id', visitId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (visit.error) throw visit.error;
+  const place = visit.data && (await cafeAndBrand(db, userId, visit.data.cafe_id));
+  return place ? checkInVisit(db, userId, visit.data!, place, punchesAfter) : null;
 }
 
 /** Runs `poll` now and then every SCAN_POLL_MS, until the returned function is called. */
@@ -505,6 +563,7 @@ export const liveSource: DataSource = {
   roleLinks: liveRoleLinks({ client, changed }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
   people: livePeople({ client, signedInUser, peopleChanged }),
+  verification: liveVerification({ client, signedInUser, changed, verificationChanged }),
   friends: liveFriends({ client, signedInUser, peopleChanged, changed }),
   chats: liveChats({ client, configured, signedInUser }),
   season: { ...leaderboard.season, ...challenges.season },
@@ -572,6 +631,8 @@ export const liveSource: DataSource = {
       changed();
     });
   },
+
+  takePrintedCard,
 
   redeemPass: (cafeId, rewardId) =>
     orKept(

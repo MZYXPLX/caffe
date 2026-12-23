@@ -12,6 +12,7 @@ import type { PagesPart } from './pages';
 import type { PersonPart } from './person';
 import type { ReviewsPart } from '../reviews';
 import type { SeasonPart } from './season';
+import type { VerificationPart } from './verification';
 
 /** Where the app's services come from: the world on the phone, or the caffe-dev test server. */
 export type Services = 'simulated' | 'server';
@@ -86,6 +87,7 @@ export type World = {
   owner: OwnerPart;
   person: PersonPart;
   pages: PagesPart;
+  verification: VerificationPart;
   friends: FriendsPart;
   chats: ChatsPart;
 };
@@ -107,6 +109,7 @@ export const PART_NAMES: readonly PartName[] = [
   'owner',
   'person',
   'pages',
+  'verification',
   'friends',
   'chats',
 ];
@@ -128,11 +131,14 @@ export const PART_VERSIONS: Record<PartName, number> = {
   catalogue: 3,
   // 2: who accepted the review terms.
   reviews: 2,
-  communities: 1,
+  // 2: approval and walk-ins on every event.
+  communities: 2,
   season: 1,
   owner: 1,
   person: 1,
   pages: 1,
+  // 2: the communities' people are verified.
+  verification: 2,
   friends: 1,
   chats: 1,
 };

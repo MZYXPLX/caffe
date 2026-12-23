@@ -32,12 +32,10 @@ export type CardState = {
  */
 export type ScanEvent = Omit<
   EventScanView,
-  'community' | 'kind' | 'xp' | 'going' | 'checkedIn' | 'walkIns' | 'placesLeft'
+  'community' | 'xp' | 'going' | 'checkedIn' | 'walkIns' | 'placesLeft'
 > & {
   /** Null for one the counter may not name: an event for women, for someone not on its list. */
   community: { name: string | null };
-  /** `notListed`: the server gives one reason for everybody it would not check in, and no cause. */
-  kind: EventScanView['kind'] | 'notListed';
   xp: number | null;
   going: number | null;
   checkedIn: number | null;
@@ -101,7 +99,7 @@ export type CheckedIn = {
 export const EVENT_REFUSALS = [
   'event_not_here',
   'event_not_confirmed',
-  'event_full',
+  'not_on_list',
   'already_attended',
 ] as const;
 
@@ -214,14 +212,7 @@ function passProblem(data: Json): PassProblem | null {
 }
 
 /** Who is likeliest to be meant when two events are on: the one they said they are going to. */
-const KIND_ORDER: ScanEvent['kind'][] = [
-  'listed',
-  'already',
-  'walkIn',
-  'approvalOnly',
-  'full',
-  'notListed',
-];
+const KIND_ORDER: ScanEvent['kind'][] = ['listed', 'already', 'walkIn', 'notOnList'];
 
 function scanEvents(value: unknown): ScanEvent[] | null {
   if (!Array.isArray(value)) return null;
@@ -234,13 +225,11 @@ function scanEvents(value: unknown): ScanEvent[] | null {
     const kind =
       event.attended === true
         ? 'already'
-        : event.going === true
-          ? 'listed'
-          : event.has_room === true
-            ? 'walkIn'
-            : notListed
-              ? 'notListed'
-              : 'full';
+        : event.can_check_in === false || notListed
+          ? 'notOnList'
+          : event.going === true
+            ? 'listed'
+            : 'walkIn';
     const checksIn = kind === 'listed' || kind === 'walkIn';
     return [
       {
@@ -299,6 +288,8 @@ function checkedIn(event: unknown): CheckedIn | null {
   const eventId = text(event.id) ?? text(event.event_id);
   if (!eventId) return null;
   const reason = text(event.no_xp_reason) ?? text(event.no_xp);
+  // The drinks are in and nobody was checked in: a normal visit.
+  if (reason === 'not_on_list') return null;
   return {
     eventId,
     walkIn: event.walk_in === true,
@@ -411,7 +402,7 @@ export function parseUndo(data: unknown): UndoResult {
 
 type Answer = { data: unknown; error: { code?: string | null } | null };
 
-async function call<T>(
+export async function call<T>(
   request: () => PromiseLike<Answer>,
   parse: (data: unknown) => T,
 ): Promise<T | CallError> {

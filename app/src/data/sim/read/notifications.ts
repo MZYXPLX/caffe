@@ -92,6 +92,7 @@ const KIND: Record<PushKind, NoticeKind> = {
   challenge: 'challenge',
   season: 'season',
   event: 'event',
+  walk_in: 'walk_in',
   community: 'community',
   review: 'review_reply',
 };
@@ -104,6 +105,7 @@ export function targetOf(link: string | null): NoticeTarget | null {
   if (area === 'communities' && first === 'event' && second) {
     return { screen: 'event', eventId: second };
   }
+  if (area === 'verify') return { screen: 'verification' };
   if (area === 'communities' && first === 'request') return { screen: 'communityRequest' };
   if (area === 'communities' && first) return { screen: 'community', communityId: first };
   if (area === 'explore' && first === 'reviews' && second) {
@@ -121,7 +123,12 @@ const friendName = (world: World, me: string, from: string) =>
   (apart(world, me, from) ? null : tagOf(world, from)?.name) ?? 'A friend';
 
 /** 7.8: what a person was sent in the last 30 days, newest first. */
-export function noticesOf(world: World, userId: string, now: number): Notice[] {
+export function noticesOf(
+  world: World,
+  userId: string,
+  now: number,
+  pictureOf: (userId: string) => string | null = () => null,
+): Notice[] {
   const since = now - NOTICE_DAYS * DAY_MS;
   return world.inbox.pushes
     .filter((p) => p.userId === userId && Date.parse(p.at) > since && Date.parse(p.at) <= now)
@@ -135,5 +142,6 @@ export function noticesOf(world: World, userId: string, now: number): Notice[] {
       at: p.at,
       read: p.readAt !== null,
       target: targetOf(p.link),
+      ...(p.personId ? { picture: pictureOf(p.personId) } : {}),
     }));
 }

@@ -75,6 +75,7 @@ const PHONE_ALONE = [
   'turnOnLocation',
   'locationState',
   'now',
+  'simulatedCards',
 ];
 
 /** A barista's scan reaches the phone only once it is back online. */
@@ -119,6 +120,7 @@ export function withConnection(world: DataSource): DataSource {
     account: switched(world.account),
     roleLinks: switched(world.roleLinks),
     people: switched(world.people),
+    verification: switched(world.verification, ['refresh', 'camera']),
     friends: switched(world.friends),
     chats: switched(world.chats, ['listen', 'photoFile']),
     watch(topics, onChange) {

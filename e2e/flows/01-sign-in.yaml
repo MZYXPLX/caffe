@@ -27,6 +27,7 @@ appId: app.thecommotion.staging
 # The keyboard covers the button on a small phone, so it is closed first.
 - runFlow: common/hide-keyboard.yaml
 - tapOn: {id: name-continue}
+- runFlow: common/verify-not-now.yaml
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000
@@ -39,6 +40,7 @@ appId: app.thecommotion.staging
     visible: {id: continue-google}
     timeout: 15000
 - tapOn: {id: continue-google}
+- runFlow: common/verify-not-now.yaml
 - extendedWaitUntil:
     visible: '.*, Mina\.'
     timeout: 15000

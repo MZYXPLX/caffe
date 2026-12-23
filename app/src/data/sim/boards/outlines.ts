@@ -112,6 +112,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'profile/page/edit': [pair('Edit your page', 'your page', '7.23 Edit your page')],
   'profile/page/prompt': [pair('Pick a prompt', 'the prompts', '7.24 Pick a prompt')],
   'profile/page/answer': [pair('Your answer', 'your answer', '7.25 Your answer')],
+  verify: [pair("Verify it's you", 'your check', 'V1 The offer')],
   'friends/index': [pair('Friends', 'your friends', '7.3 Friends, the list')],
   'friends/code': [pair('My friend code', 'your friend code', '7.3 My friend code')],
   'chats/index': [pair('Messages', 'your messages', '7.3 Messages, the list')],

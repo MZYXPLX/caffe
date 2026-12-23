@@ -90,6 +90,7 @@ const OPEN = [
   '(tabs)/wallet/[cafe]/index',
   '(tabs)/wallet/[cafe]/reward',
   'ask-location',
+  'c/[code]',
   'check-in',
   'communities/[id]/settings',
   'communities/event/[id]',
@@ -121,11 +122,13 @@ const OPEN = [
   'profile/sign-ins',
   'redeem',
   'report-review/[id]',
+  'scan-card',
   'sign-in/email',
   'sign-in/index',
   'sign-in/invite',
   'sign-in/name',
   'sign-in/terms',
+  'verify',
   'write-review/[id]',
 ];
 const HIDDEN = ROUTES.filter((route) => !OPEN.includes(route));
@@ -146,6 +149,7 @@ const NOTICES: Record<NoticeTarget['screen'], NoticeTarget> = {
   ownerRequest: { screen: 'ownerRequest', cafeId: 'x1', eventId: 'x1' },
   ownerReviews: { screen: 'ownerReviews', cafeId: 'x1' },
   chat: { screen: 'chat', chatId: 'x1' },
+  verification: { screen: 'verification' },
 };
 
 beforeEach(() => {

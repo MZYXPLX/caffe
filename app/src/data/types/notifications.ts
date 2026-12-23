@@ -41,6 +41,8 @@ export type NoticeTarget =
   | { screen: 'community'; communityId: string }
   /** The team's answer to the person's request for a community (12.21). */
   | { screen: 'communityRequest' }
+  /** The team's answer to the person's picture and video. */
+  | { screen: 'verification' }
   /** The organiser's own events, or who is asking to join one of them. */
   | { screen: 'organiser'; communityId: string }
   | { screen: 'joinRequests'; communityId: string; eventId: string }
@@ -58,6 +60,8 @@ export type Notice = {
   read: boolean;
   /** Null when there is no screen for it: tapping it only marks it as read. */
   target: NoticeTarget | null;
+  /** Of the person it is about, to show beside it; null when there is none to show. */
+  picture?: string | null;
 };
 
 /** Notifications are kept this long (CLAUDE.md, Account and notifications). */

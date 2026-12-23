@@ -293,7 +293,7 @@ Apple's age rating questionnaire:
 | Rules against objectionable content | terms, "What is not allowed" | terms |
 | Report | A person or a photo, a hangout, a chat message, a review, a community or event (T10) | `report_*` functions in `supabase/migrations` |
 | Block | A person (both then see nothing of each other); hide one person's reviews | `block_person`, `hide_review_author` |
-| Filter | A private word list checks prompt answers, chat, hangout title and place; phone numbers and links are refused in prompts (T11) | `private.check_words`, `private.check_contact` |
+| Filter | A private word list checks names, reviews and replies, community pages, announcements, events, prompt answers, chat, hangout title and place; phone numbers and links are refused in prompts (T11) | `private.check_words`, `private.check_contact` |
 | Photos | Hidden after two different people report one; a reported chat photo is hidden | D117, D129 |
 | Answer times | Person, photo, hangout, message: 24 hours. Review: 3 days | terms, "Reports, blocks and bans" |
 | Published contact | TO FILL (email). Help screen's WhatsApp number: TO FILL | |
@@ -364,7 +364,7 @@ Not decided here. Each needs the PM, the owner or the lawyer.
 | T8 | A hangout shows accepted people a chosen place. Judged not to be sharing the person's location. |
 | T9 | Whether the leaderboard and person pages make Apple or Google see "social media". Judged no: there is no feed. |
 | T10 | In a production build today, reporting a community or an event, the person page, blocking and "People you blocked" are not reachable (`firstVersion.ts`). |
-| T11 | The blocked word list holds only the placeholder `blockedwordexample`. Reviews, names, community pages, announcements, event titles and photos are not filtered. Privacy says "a filter checks messages". |
+| T11 | The blocked word list holds only the placeholder `blockedwordexample` until the owner fills it (part C7 of `docs/SETUP-KEYS.md`). Every text strangers read is checked against it; photos are not. Privacy says "a filter checks messages". |
 | T12 | `docs/contracts/sign-in.md` says Apple's keys are not there yet, so Apple access is not revoked on deletion. |
 | T13 | Apple and Google expect deletion to be possible from the app. The hand-over rule for a sole owner or organiser needs a way to ask the team, and there is no published contact yet. |
 | T14 | The privacy page says the person can delete "under Profile" and names the web page; the site's README says the deletion page does not yet mention messages, hangouts or payment screenshots. |
@@ -441,7 +441,7 @@ Use the review database or the seed's invented places (Grove Coffee, Juniper, Oa
 |---|---|---|
 | The submitted build does not match the listing (Apple 2.1, 2.3) | Features are built in separate jobs | A production build always shows the "first version": with no hangouts, person page, Help, data export, blocked list or community report (`firstVersion.ts`). Verification, friends, chat, one-time cards and hangout screens are not in `main`. Submit only when the listing and the build agree |
 | Hidden or dormant features (Apple 2.3.1) | The test login is explained in the review notes | Screens switched off by `firstVersion.ts` are still inside the build |
-| User content rules (Apple 1.2, Google UGC) | Terms, report, block, answer times, photo hiding | No report for communities or events and no block in the first version (T10); the word list is empty and much content is not filtered (T11); no published contact |
+| User content rules (Apple 1.2, Google UGC) | Terms, report, block, answer times, photo hiding | No report for communities or events and no block in the first version (T10); the word list is empty until the owner fills it (T11); no published contact |
 | Privacy policy easy to find in the app (Apple 5.1.1(i)) | Link under the sign-in buttons | The Profile row "Terms and privacy policy" is hidden in the first version |
 | Pages and contact not live | Drafts exist | Domain pages, support email, legal name, child safety contact and authority |
 | Reviewer cannot try the app (Apple 2.1, Google app access) | Hidden test login on a review database | The review database does not exist yet; its account is a customer only and nobody is on its team, so it cannot be verified unless the seed does that; no video of check-in yet |

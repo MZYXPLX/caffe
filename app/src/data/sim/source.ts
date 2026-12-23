@@ -4,11 +4,16 @@
 import { AppState } from 'react-native';
 
 import { cardCheckInAt } from '../../lib/cafe';
+import { cardRefusalOf } from '../cardRefusal';
 import { brandOfCafe } from '../invented/people';
 import { phoneLocationState, phonePosition, positionIfAllowed, turnOnLocation } from '../location';
 import { withConnection } from './connection';
 import type { DataSource, Topic } from '../source';
-import type { Place } from '../types';
+import type { Place, PrintedCardResult } from '../types';
+import { NoInternet } from '../../lib/connection';
+import { takeMeanwhile } from './meanwhile';
+import { takeCard } from './printedCards';
+import { customerCards } from './printedScans';
 import {
   codeWasUsed,
   COUNTER_DELAY_MS,
@@ -40,8 +45,9 @@ import { simFriends } from './friendsSource';
 import { simPeople } from './peopleSource';
 import { simReviews } from './reviewSource';
 import { simSeason } from './seasonSource';
+import { simVerification } from './verificationSource';
 import { passPayload } from './rules/loyalty';
-import { currentWorld, loadWorld, updateWorld, watchWorld } from './store';
+import { actOnWorld, currentWorld, loadWorld, updateWorld, watchWorld } from './store';
 import { WINDOW_MS } from './time';
 import type { PartName, World } from './types';
 import { cafeById } from './read/view';
@@ -59,6 +65,7 @@ const PARTS: Record<Topic, PartName[]> = {
   reviews: ['reviews'],
   season: ['season'],
   people: ['pages', 'friends'],
+  verification: ['verification'],
 };
 
 /** The last time the phone was asked where it is, and for which setting of the world. */
@@ -104,6 +111,28 @@ function passCodeFor(window: number): string {
 function later(run: () => void, ms = COUNTER_DELAY_MS): () => void {
   const timer = setTimeout(run, ms);
   return () => clearTimeout(timer);
+}
+
+/** use_card, and the visit it recorded as the success screen shows it. */
+async function takePrintedCard(code: string): Promise<PrintedCardResult> {
+  const due = takeMeanwhile('use_card');
+  if (due === 'offline') throw new NoInternet();
+  const answer = await actOnWorld<PrintedCardResult>((world) => {
+    const userId = world.settings.side === 'customer' ? world.auth.session?.userId : undefined;
+    if (!userId) return { patch: null, result: { status: 'signed_out' } };
+    const now = worldNow(world);
+    const { patch, result } = takeCard(world, userId, code, now);
+    const cafe = result.cafe as { id: string; name: string } | undefined;
+    const after = { ...world, ...patch };
+    const visit = after.loyalty.visits.find((v) => v.id === result.visit_id);
+    if (result.status === 'recorded' && cafe) {
+      const shown = visit && checkInVisitOf(after, visit, now, Number(result.punches_after));
+      return { patch, result: { status: 'added', cafe, visit: shown ?? null } };
+    }
+    return { patch, result: cardRefusalOf(result) };
+  });
+  if (due === 'answerLost') throw new NoInternet();
+  return answer;
 }
 
 const world: DataSource = withSavedLooks({
@@ -168,6 +197,9 @@ const world: DataSource = withSavedLooks({
     };
   },
 
+  takePrintedCard,
+  simulatedCards: customerCards,
+
   wallet: async () => walletOf(await viewNow()),
   walletCard: async (cafeId) => walletCardAt(await viewNow(), cafeId),
   redeemPass: async (cafeId, rewardId) => {
@@ -227,6 +259,7 @@ const world: DataSource = withSavedLooks({
   account: simAccount,
   roleLinks: simRoleLinks,
   people: simPeople,
+  verification: simVerification,
   friends: simFriends,
   chats: simChats,
 

@@ -25,6 +25,8 @@ export type PushKind =
   | 'season'
   /** A place, a change or an answer about an event the person asked to be at. */
   | 'event'
+  /** To the organisers: somebody is walking in. */
+  | 'walk_in'
   | 'community'
   /** A café replied to the customer's review (14.5). */
   | 'review';
@@ -42,6 +44,8 @@ export type SimPush = {
   bannered: boolean;
   /** Sent from the counter phone: it waits for that customer's side to show, however long. */
   waits: boolean;
+  /** The person whose picture stands beside it. */
+  personId?: string;
   /** What it is about, so a notice is sent once: a reward id for 'expiring'. */
   about: string | null;
   /** The list names the friend where the push names nobody: "<name>" and `title`, then `body`. */
