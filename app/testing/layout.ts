@@ -225,17 +225,24 @@ const words = (json: Json | string): string =>
 const styleOf = (value: unknown): Style => (StyleSheet.flatten(value as never) ?? {}) as Style;
 
 /** What is laid out inside: a part that is `display: contents`, as a gesture's is, is not there. */
-const allOf = (one: Json): Json[] =>
+const partsOf = (one: Json): Json[] =>
   (one.children ?? []).flatMap((child) => {
     if (typeof child === 'string') return [];
-    return styleOf(child.props.style).display === 'contents' ? allOf(child) : [child];
+    return styleOf(child.props.style).display === 'contents' ? partsOf(child) : [child];
   });
 
-/** With what lies over the rest last: this Yoga leaves a gap after it when it comes first. */
-const partsOf = (one: Json): Json[] => {
-  const over = (part: Json) => Number(styleOf(part.props.style).position === 'absolute');
-  return allOf(one).sort((a, b) => over(a) - over(b));
-};
+const liesOver = (part: Json) => styleOf(part.props.style).position === 'absolute';
+
+/**
+ * The room a gap puts before a part, as a margin. This Yoga is older than the phone's, and leaves a
+ * gap beside a part that lies over the rest, where the phone leaves none.
+ */
+function gapBefore(part: Json, row: boolean, gap: number): Style {
+  const style = styleOf(part.props.style);
+  const [side, axis] = row ? ['marginLeft', 'marginHorizontal'] : ['marginTop', 'marginVertical'];
+  const own = style[side!] ?? style[axis!] ?? style.margin ?? 0;
+  return typeof own === 'number' ? { [side!]: own + gap } : {};
+}
 
 /** Lays `json` out as a page as large as the phone, and lists its boxes from the outside in. */
 export function layOut(json: Json, phone: Phone): Box[] {
@@ -260,7 +267,11 @@ export function layOut(json: Json, phone: Phone): Box[] {
     if (phone.oneLine && wears(props.style, lineStyle)) {
       style.height = (style.height as number) / (one.children ?? []).length;
     }
-    dress(node, style);
+    const parts = partsOf(one);
+    const row = style.flexDirection === 'row';
+    const gap = Number((row ? style.columnGap : style.rowGap) ?? style.gap ?? 0);
+    const asMargin = gap > 0 && style.flexWrap !== 'wrap' && parts.some(liesOver);
+    dress(node, asMargin ? { ...style, gap: 0, rowGap: 0, columnGap: 0 } : style);
     const me = drawn.push({ node, json: one, style, parent }) - 1;
 
     if (one.type === 'Text' || one.type === 'TextInput') {
@@ -280,7 +291,8 @@ export function layOut(json: Json, phone: Phone): Box[] {
           ...styleOf(props.contentContainerStyle),
         }
       : {};
-    partsOf(one).forEach((child, i, all) => {
+    let before = 0;
+    parts.forEach((child, i, all) => {
       // What is inside a drawing (an icon, the map) has no place of its own.
       if (/^(RNSVG|Skia|Canvas)/.test(one.type)) return;
       if (scrolls && i === all.length - 1) {
@@ -290,7 +302,9 @@ export function layOut(json: Json, phone: Phone): Box[] {
         node.insertChild(build(child, me, inner), node.getChildCount());
         return;
       }
-      node.insertChild(build(child, me), node.getChildCount());
+      const spaced = asMargin && !liesOver(child) && before++ > 0;
+      const extra = spaced ? gapBefore(child, row, gap) : {};
+      node.insertChild(build(child, me, extra), node.getChildCount());
     });
     return node;
   };

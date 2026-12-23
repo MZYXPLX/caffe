@@ -128,7 +128,8 @@ export function ReviewsOutline() {
   const pad = { paddingHorizontal: screenGutter(width) };
   return (
     <Outline name="the reviews" fill>
-      <Page style={reviews.content}>
+      {/* Its bar is over it, and not in it: the gap between the two comes first. */}
+      <Page style={[reviews.content, { paddingTop: reviews.content.gap }]}>
         <View style={[reviews.head, pad]}>
           <Heading>Reviews</Heading>
           <Text variant="small" color="textMuted">

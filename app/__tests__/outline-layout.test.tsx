@@ -151,6 +151,7 @@ const HIGH_WHEN_LARGE = new Map<string, string>(
 /** Boxes that are not in the same place by themselves. */
 const NOT_COMPARED = new Map<string, string>(
   Object.entries({
+    'components/FormScreen spacer': 'what is left over at the foot',
     'components/home/HomeHeader block': 'the whole outline stands in it, under the real bar',
     'components/season/ChallengeView segment': 'as many as the challenge asks for, sharing the row',
     'components/communities/CommunitiesTabView icons': 'the plus comes only for who may submit one',
@@ -199,26 +200,37 @@ function countsDiffer(one: string[], other: string[]) {
   return one.length !== other.length && kinds === [...new Set(other)].sort().join();
 }
 
-/** Every box both have that is not as wide or as high in the one as in the other. */
+/**
+ * Every box both have that is not in the same place, or not as wide or as high, in the one as in the
+ * other. Where the data decided a height, what comes under it is only compared across the page.
+ */
 function differences([before, after]: [Box[], Box[]], phone: Phone): string[] {
   const [outline, loaded] = [named(before, phone), named(after, phone)];
   const far = WORDS * phone.fontScale;
-  const foot = ({ y, height }: Box) => y + height >= phone.height;
-  return [...outline].flatMap(([name, boxes]) =>
-    boxes.slice(0, loaded.get(name)?.length ?? 0).flatMap(({ box, high, inside }, i) => {
-      const real = loaded.get(name)![i]!;
-      const same =
-        Math.abs(box.x - real.box.x) <= far &&
-        Math.abs(box.width - real.box.width) <= far &&
-        (HIGH_AS_DATA.has(name) ||
-          countsDiffer(inside, real.inside) ||
-          (foot(box) && foot(real.box)) ||
-          (phone.fontScale > 1 && HIGH_WHEN_LARGE.has(name)) ||
-          // A line round your own row is a point wider on each side.
-          Math.abs(high - real.high) <= 2);
-      return same ? [] : [`${name} ${i + 1}: ${at(box)} -> ${at(real.box)}`];
+  const foot = ({ y, height }: Box) => Math.min(y + height, phone.height);
+  const large = phone.fontScale > 1;
+  const pairs = [...outline].flatMap(([name, boxes]) =>
+    boxes.slice(0, loaded.get(name)?.length ?? 0).map((one, i) => {
+      const other = loaded.get(name)![i]!;
+      // A line round your own row is a point wider on each side.
+      const high = Math.abs(one.high - other.high) <= 2;
+      const asData =
+        HIGH_AS_DATA.has(name) ||
+        (large && HIGH_WHEN_LARGE.has(name)) ||
+        countsDiffer(one.inside, other.inside);
+      return { name: `${name} ${i + 1}`, box: one.box, real: other.box, high, asData };
     }),
   );
+  const moved = pairs.filter(({ high, asData }) => asData && !high);
+  const sure = Math.min(phone.height, ...moved.map((p) => Math.min(foot(p.box), foot(p.real))));
+  return pairs.flatMap(({ name, box, real, high, asData }) => {
+    const same =
+      Math.abs(box.x - real.x) <= far &&
+      Math.abs(box.width - real.width) <= far &&
+      (Math.min(box.y, real.y) >= sure || Math.abs(box.y - real.y) <= 4) &&
+      (high || asData || (foot(box) === phone.height && foot(real) === phone.height));
+    return same ? [] : [`${name}: ${at(box)} -> ${at(real)}`];
+  });
 }
 
 const cases = MAIN.flatMap((page) =>
