@@ -8,9 +8,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const E2E = path.dirname(fileURLToPath(import.meta.url));
-const ADB = path.join(process.env.E2E_ANDROID ?? 'C:\\Android', 'Sdk', 'platform-tools', 'adb.exe');
+const ADB =
+  process.platform === 'win32'
+    ? path.join(process.env.E2E_ANDROID ?? 'C:\\Android', 'Sdk', 'platform-tools', 'adb.exe')
+    : path.join(process.env.ANDROID_HOME ?? '', 'platform-tools', 'adb');
 const SERIAL = 'emulator-5580';
-const PACKAGE = 'com.caffeapp.staging';
 const SCHEME = 'caffe';
 const WIDTH_DP = 360;
 /** Pages of one screen. A long list (the leaderboard) says nothing new after these. */
@@ -33,6 +35,8 @@ const adb = (...rest) =>
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 const shell = (command) => adb('shell', command).toString().trim();
+/** The app's id, which run.mjs left on the phone when it put the app there. */
+const PACKAGE = shell('cat /data/local/tmp/e2e-app-id');
 
 /** Every board of the preview page, by its full label. A name after `/` is opened as a link. */
 function boards() {

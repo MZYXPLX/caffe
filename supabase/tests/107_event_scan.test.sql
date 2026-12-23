@@ -110,7 +110,7 @@ $$;
 -- The barista's screen before the drinks -------------------------------------------------------------------
 select is(pg_temp.sees(2, 1), 'true - true true double_punch false', 'a verified person with a place');
 select is(pg_temp.sees(w.n, w.e), 'false not_on_list false false none false', 'one and the same line: ' || w.why)
-  from (values (1, 1, 'a place, and not verified'), (3, 1, 'verified, no place, no walk-ins'), (1, 2, 'walk-ins, and not verified'), (11, 3, 'a man at one for women'),
+  from (values (1, 1, 'a place, and not verified'), (3, 1, 'verified, no place, no walk-ins'), (1, 2, 'walk-ins, and not verified'), (11, 3, 'a man at one for women'), (1, 3, 'not verified, at one for women'), (4, 3, 'its organiser, a man'), (7, 3, 'a banned woman at one for women'),
                (12, 3, 'a man with a place from before'), (13, 2, 'declined'), (7, 2, 'banned'), (11, 4, 'full'), (5, 2, 'the co-host, not verified')) w(n, e, why);
 select is(pg_temp.sees(11, 2), 'true - false true none false', 'a walk-in, while there is room');
 select is(pg_temp.sees(21, 3), 'true - true true none false', 'a woman who walked in with the app');
@@ -126,7 +126,7 @@ select is(pg_temp.scan(13, 2, 1), 'recorded 1 false 0 0 not_on_list', 'declined:
 select is(pg_temp.scan(3, 4, 1), 'recorded 1 false 0 0 not_on_list', 'full: the same');
 create temp table before_it as select (select count(*) from public.visits) as visits, (select count(*) from private.visit_results) as results;
 select is(pg_temp.scan(w.n, w.e, 0, 1), 'not_on_list', '0 drinks: nothing to record, ' || w.why)
-  from (values (1, 1, 'not verified'), (11, 3, 'a man at one for women'), (13, 2, 'declined'), (3, 4, 'full')) w(n, e, why);
+  from (values (1, 1, 'not verified'), (11, 3, 'a man at one for women'), (1, 3, 'not verified, at one for women'), (4, 3, 'its organiser, a man'), (13, 2, 'declined'), (3, 4, 'full')) w(n, e, why);
 select is((select count(*) from public.visits) || ' ' || (select count(*) from private.visit_results), (select visits || ' ' || results from before_it), 'and nothing was');
 select is(pg_temp.scan(12, 2, 0), 'recorded 0 true 30 0', 'a walk-in with 0 drinks');
 select is(pg_temp.scan(14, 2, 1) || ', ' || pg_temp.scan(22, 2, 0) || ', ' || pg_temp.scan(23, 2, 0), 'recorded 1 true 30 0, recorded 0 true 30 0, recorded 0 true 30 0', 'and three more');

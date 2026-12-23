@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 7, follow-up: a neighbourhood with one café)
+
+- **Done:** on `job7-events-server`. Where a neighbourhood has fewer than two live cafés, somebody who may not see the café reads the city instead: `private.area_tells` decides, `private.shown_area` and `private.gives_away` use it, in every event function, notice and announcement. Every refusal for an event that is not there or not available now has the same words, `owner_event_perk` and `owner_set_event_perk` too.
+- **Tests:** 26 (the perk), 104 (one café, two, a second that is a draft, on hold or in another city), 106 (a walk-in at a women-only event, and every function that takes an event's id against one that is not there), 107 (the scan), 108 (notices and pushes).
+- **Left:** `my_data` still gives event titles as written (it belongs to `server-joined`). A notice keeps the words it was written with when a café leaves later.
+
 ## 23 Dec 2026, helper (job 7: who sees an event and who may come, the server)
 
 - **Done:** branch `job7-events-server`. The contract `docs/contracts/events-access.md`, migrations `20261230100000` to `20261230150000`, tests 104 to 109. The server says where an event is to verified people only. Women-only events do not exist for anybody else, "18 and over" is gone, walk-ins and approval are switches of their own, and the scan checks in only who may come.
@@ -44,6 +50,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - Done: D119 to D134 in `DECISIONS.md`; the rules in `CLAUDE.md` and `spec/index.html`; the fourteen jobs in `MILESTONES.md`; `ACCOUNTS.md` rewritten without Meta, which is in `archive/meta-whatsapp-setup-2026-12.md`; `STATUS.md` for the jobs now running.
 - Left: `docs/SETUP-KEYS.md` comes from another helper. The design sheet still draws phone sign-in. Clashes with older rules that the owner did not name are in the pull request.
+## 23 Dec 2026, helper (three screen faults from the sweep on PR 207)
+
+- **Done:** branch `job1-screens`. `components/ScreenScroll.tsx` is the scroll container of a whole screen: a strip of bg as tall as the top inset covers what slides behind the phone's clock. Every page that scrolled under the clock uses it, and a test fails if a new one does not. The café page, a card's page and the check-in success keep their picture whole at the top.
+- **Also:** "Location is off" (5.9) puts Turn on under its words with large text, and the card stays clear of it; the leaderboard switch (11.2) gives each word its own width once text is larger than usual.
+- **Worth knowing:** in the banner words stop growing at 150%, as the rest of the top of the map does. With the "Sample data" band on, the band stands behind the clock and the strip is not drawn.
+- **Left:** a look on a phone. Nothing was looked at on a screen.
 
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 

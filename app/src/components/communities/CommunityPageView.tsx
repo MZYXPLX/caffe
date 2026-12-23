@@ -2,7 +2,7 @@
 // and the organiser's view (13.1), which is the same page with an Organiser chip and its tools.
 // Past events show how many came, never who.
 import { Bell, Check, ChevronRight, MessageCircle, Plus } from 'lucide-react-native';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPage, EventCard } from '../../data';
@@ -11,6 +11,7 @@ import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { CafeIcon } from '../ui/CafeIcon';
 import { useLargeText } from '../ui/textScale';
 import { Body, Button, CommunityMark, Heading, Icon, NotYet, PressableScale, Text } from '../ui';
@@ -77,9 +78,8 @@ export function CommunityPageView({
     : members;
 
   return (
-    <ScrollView
+    <ScreenScroll
       testID="community-page"
-      style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
     >
       <BlockTop />
@@ -275,7 +275,7 @@ export function CommunityPageView({
           />
         ) : null}
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -493,10 +493,6 @@ export function NextEventCard({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
   content: {
     paddingBottom: space[8],
   },

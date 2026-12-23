@@ -19,9 +19,12 @@ const ICON = 96;
 /** The board draws the street and the café 1.4 times the map's size, so they fill the width. */
 const ZOOM = 1.4;
 
+/** How tall the picture is on a screen this wide. */
+export const cafeHeroHeight = (width: number) => (BOARD.height * width) / BOARD.width;
+
 export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; width: number }) {
   const scale = width / BOARD.width;
-  const height = BOARD.height * scale;
+  const height = cafeHeroHeight(width);
   const groundX = width / 2;
   const groundY = BOARD.ground * scale;
   const sceneScale = scale * ZOOM;
