@@ -10,6 +10,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - Done: D119 to D134 in `DECISIONS.md`; the rules in `CLAUDE.md` and `spec/index.html`; the fourteen jobs in `MILESTONES.md`; `ACCOUNTS.md` rewritten without Meta, which is in `archive/meta-whatsapp-setup-2026-12.md`; `STATUS.md` for the jobs now running.
 - Left: `docs/SETUP-KEYS.md` comes from another helper. The design sheet still draws phone sign-in. Clashes with older rules that the owner did not name are in the pull request.
+## 23 Dec 2026, helper (three screen faults from the sweep on PR 207)
+
+- **Done:** branch `job1-screens`. `components/ScreenScroll.tsx` is the scroll container of a whole screen: a strip of bg as tall as the top inset covers what slides behind the phone's clock. Every page that scrolled under the clock uses it, and a test fails if a new one does not. The café page, a card's page and the check-in success keep their picture whole at the top.
+- **Also:** "Location is off" (5.9) puts Turn on under its words with large text, and the card stays clear of it; the leaderboard switch (11.2) gives each word its own width once text is larger than usual.
+- **Worth knowing:** in the banner words stop growing at 150%, as the rest of the top of the map does. With the "Sample data" band on, the band stands behind the clock and the strip is not drawn.
+- **Left:** a look on a phone. Nothing was looked at on a screen.
 
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
