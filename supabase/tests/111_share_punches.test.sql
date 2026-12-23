@@ -70,7 +70,8 @@ create function pg_temp.can_share(n integer, v uuid) returns integer language sq
 $$;
 create function pg_temp.redeem(n integer) returns void language sql as $$
   update public.rewards set redeemed_at = now(), redeemed_cafe_id = cafe_id, redeemed_staff_id = pg_temp.uid(301)
-   where id = (select id from public.rewards where user_id = pg_temp.uid(n) and redeemed_at is null and voided_at is null order by id limit 1)
+   where id = (select r.id from public.rewards r join public.punch_ledger l on l.reward_id = r.id and l.reason = 'card_full'
+              where r.user_id = pg_temp.uid(n) and r.redeemed_at is null and r.voided_at is null order by l.id limit 1)
 $$;
 create function pg_temp.befriend(a integer, b integer) returns void language sql as $$
   insert into private.friends (person_a, person_b) values (least(pg_temp.uid(a), pg_temp.uid(b)), greatest(pg_temp.uid(a), pg_temp.uid(b)))
