@@ -1,7 +1,7 @@
 -- Adding a customer by phone number, and finding an organiser by one, behind the switch
 -- private.sign_in_settings.phone_codes. The code stays; with the switch off each says so:
 --   staff_add_customer_check, staff_add_customer   {"status": "phone_off"}, a refusal like their others
---   team_add_organiser                             CF100 phone_off
+--   team_add_organiser                             CF104 phone_off
 -- A repeat of a request from before still gets its first result. staff_add_customer_invited only notes
 -- how a message went for a customer who was added, so it needs no check. Sign-up by phone is refused in
 -- private.before_user_created, and the send-sms function asks sign_in_options before it sends.

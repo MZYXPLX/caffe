@@ -14,7 +14,7 @@ A refusal is an error. Decide by the code and by `details`, which holds the word
 | `CF050` | `new_sign_in` | They signed in with one that was added to the account less than 24 hours ago. Use the older one. |
 | `CF050` | `code` | The same as `sign_in`, for an old account with a phone number while phone codes are on. |
 | `CF051` | `only_owner`, `only_organiser` | As before: somebody else has to run the café or community first. |
-| `CF100` | `phone_off` | Phone numbers and codes are switched off on this server. |
+| `CF104` | `phone_off` | Phone numbers and codes are switched off on this server. |
 | `CF101` | `test_login` | The hidden test login may not have this role. |
 | `CF102` | `wrong`, `used`, `withdrawn`, `expired` | The link or code does not work, and why. |
 | `CF103` | `already`, `full`, `name_taken`, `staff_gone` | The link is good, but the role cannot be given: they have it already, the community has three organisers and co-hosts, somebody at the café has the name, or the staff entry it was for is gone or taken. The link stays open. |
@@ -27,7 +27,7 @@ A sign-up that the server refuses comes back from Supabase Auth, not from a func
 
 | Message | Meaning |
 |---|---|
-| `sign_up_banned` | This Google or Apple account was banned. |
+| `sign_up_banned` | This Google or Apple account was banned. "Add another sign-in" can get it too: from the phone's own sheet it is the error's `message`; from the browser Supabase says only `Error creating identity`. |
 | `sign_up_phone_off` | Phone codes are switched off. |
 | `sign_up_closed` | Any other way of making an account, such as an email address. |
 
@@ -199,7 +199,7 @@ Keep the phone form only while `sign_in_options().phone` is true.
 - An owner has no entry before they use the link, so their PIN is set after that.
 - A list row: `{"id", "role", "name", "state", "made_by", "made_at", "expires_at", "used_by", "used_at", "withdrawn_at"}`. `state` is `open`, `used`, `withdrawn` or `expired`. `made_by` and `used_by` are names, null when that person has none or left.
 
-The phone field in `cafes/[id]/staff` and `team_add_organiser` go: with phone numbers off, `team_add_organiser` answers `CF100`, and nobody has a number to look up. Adding a barista without an account stays an insert into `cafe_staff`, as now.
+The phone field in `cafes/[id]/staff` and `team_add_organiser` go: with phone numbers off, `team_add_organiser` answers `CF104`, and nobody has a number to look up. Adding a barista without an account stays an insert into `cafe_staff`, as now.
 
 A person has no number to tell them apart by. In lists show the name, and for staff and organisers the café or community.
 
@@ -215,11 +215,13 @@ A person has no number to tell them apart by. In lists show the name, and for st
 - The Content-Security-Policy needs the project's address for `connect-src`, as now. The sign-in is a page change, not a frame.
 - The words "number" and "code" go; "erased for good after 30 days" is the archive job's text.
 
-## For the archive and bans job
+## Bans and the archive
 
-- **`delete_my_account()` begins with `perform private.require_fresh_sign_in();`** where the old check for a code was. Start from the version in `20261227130000_delete_fresh_sign_in.sql`, or keep that line.
-- **`private.is_banned_identity(p_provider text, p_provider_id text) returns boolean`**: replace it, with these arguments. `p_provider` is `google` or `apple`, `p_provider_id` is what `auth.identities.provider_id` holds, the same for that person each time they come back. It answers false until then, and is not made again when it is there already. `private.before_user_created` asks it before any account is made.
-- Adding a sign-in to an account that exists does not ask it: Supabase has no hook there.
+Their contract is `docs/contracts/erase-and-ban.md`. How the two meet:
+
+- `CF100 banned` can come from any call: sign the person out. It is theirs, and nothing here uses `CF100`.
+- `delete_my_account()` is `private.require_fresh_sign_in()` and then their `private.archive_account(...)`, nothing else. Whoever replaces it keeps both lines.
+- `private.before_user_created` asks their `private.is_banned_identity(...)` before an account is made, and a trigger on `auth.identities` asks it before a sign-in is added to one.
 
 ## For any job
 
@@ -227,7 +229,7 @@ A person has no number to tell them apart by. In lists show the name, and for st
 |---|---|
 | `private.accepted_app_terms(p_user uuid) returns boolean` | They accepted the current terms and are 18 or over. |
 | `private.phone_codes_on() returns boolean` | |
-| `private.require_phone_codes()` | Raises `CF100 phone_off`. |
+| `private.require_phone_codes()` | Raises `CF104 phone_off`. |
 | `private.is_test_login(p_user uuid) returns boolean` | An account with an address and a password. |
 
 `private.sign_in_settings` has one row, changed in the SQL editor only:
@@ -237,7 +239,7 @@ A person has no number to tell them apart by. In lists show the name, and for st
 | `phone_codes` | false | true until the tests no longer need it, then false | false |
 | `test_logins` | `none` | `staff` | `customer` |
 
-- **Phone codes off:** no account can be made with a number, `staff-add-customer` answers `{"status": "phone_off"}`, `send-sms` sends nothing, `team_add_organiser` gives `CF100`, and a code no longer confirms a deletion. Switch the Phone provider off in the dashboard as well: only that stops an old account from signing in with a test number.
+- **Phone codes off:** no account can be made with a number, `staff-add-customer` answers `{"status": "phone_off"}`, `send-sms` sends nothing, `team_add_organiser` gives `CF104`, and a code no longer confirms a deletion. Switch the Phone provider off in the dashboard as well: only that stops an old account from signing in with a test number.
 - **`test_logins`:** what an account with an address and a password may be. `none`: there should not be any, and one that is there has no role and cannot delete itself with its password. `customer`: no role. `staff`: owner, barista, organiser and co-host. Never the team, whatever it says.
 
 ## Known limits

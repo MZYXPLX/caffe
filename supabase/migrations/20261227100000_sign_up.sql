@@ -6,6 +6,7 @@
 --   finish_sign_up                right after signing in: 18 or over, the terms, and Apple's name
 --   my_sign_up, leave_sign_up     what is still open; undo an account that was only just made
 --   private.before_user_created   Supabase Auth asks it before it makes any account
+--   refuse_banned_identity        a trigger: the same for a sign-in that is added to an account
 --
 -- An address stays in auth.users and auth.identities, which no client can read but through Supabase
 -- Auth, for themselves. Nothing here copies it, and nothing should.
@@ -13,7 +14,7 @@
 -- Errors by SQLSTATE, the reason in DETAIL:
 --   42501  not signed in
 --   22023  version, adult
---   CF100  phone_off   phone numbers and codes are switched off
+--   CF104  phone_off   phone numbers and codes are switched off
 
 -- ---------------------------------------------------------------------------
 -- The switches. Changed by the team in the SQL editor only (supabase/README.md). A new database
@@ -51,7 +52,7 @@ set search_path = ''
 as $$
 begin
   if not private.phone_codes_on() then
-    perform private.refuse_event('CF100', 'phone_off', 'phone numbers are switched off');
+    perform private.refuse_event('CF104', 'phone_off', 'phone numbers are switched off');
   end if;
 end;
 $$;
@@ -240,29 +241,10 @@ $$;
 -- Before an account is made
 -- ---------------------------------------------------------------------------
 
--- Whether this Google or Apple account was banned. The bans job replaces it, with these arguments;
--- until then nobody is. Not made again when it is there already, so that the order of the two does not
--- matter.
-do $do$
-begin
-  if to_regprocedure('private.is_banned_identity(text, text)') is null then
-    execute $create$
-      create function private.is_banned_identity(p_provider text, p_provider_id text)
-      returns boolean
-      language sql
-      stable
-      security definer
-      set search_path = ''
-      as $body$ select false $body$
-    $create$;
-    revoke all on function private.is_banned_identity(text, text) from public, anon, authenticated;
-  end if;
-end
-$do$;
-
 -- Supabase's "before user created" hook, set in the dashboard and in config.toml. It runs for a first
 -- sign-in of any kind, not for one that comes back, and not for an account the team adds in the
--- dashboard: that is how the test logins are made. The app reads the message.
+-- dashboard: that is how the test logins are made. The app reads the message. Who was banned is
+-- private.is_banned_identity's answer (20261226100000_bans.sql).
 create function private.before_user_created(event jsonb)
 returns jsonb
 language plpgsql
@@ -283,6 +265,8 @@ begin
   elsif v_provider = 'phone' then
     if not private.phone_codes_on() then
       v_why := 'sign_up_phone_off';
+    elsif private.is_banned_identity(v_provider, event #>> '{user,phone}') then
+      v_why := 'sign_up_banned';
     end if;
   else
     v_why := 'sign_up_closed';
@@ -293,6 +277,27 @@ begin
   return jsonb_build_object('error', jsonb_build_object('http_code', 403, 'message', v_why));
 end;
 $$;
+
+-- Supabase has no hook for a sign-in that is added to an account ("Add another sign-in", or the same
+-- address used with Google and Apple), so the table asks. Supabase Auth answers a PT code with that
+-- HTTP status and the message. The account that was banned itself may have its own sign-ins: the team
+-- can put it back from the archive, and Supabase refuses it by banned_until.
+create function private.refuse_banned_identity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if private.is_banned_identity(new.provider, new.provider_id) and not private.is_banned(new.user_id) then
+    raise exception 'sign_up_banned' using errcode = 'PT403', detail = 'banned';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.refuse_banned_identity() from public, anon, authenticated;
+create trigger refuse_banned_identity before insert on auth.identities
+  for each row when (new.provider not in ('phone', 'email')) execute function private.refuse_banned_identity();
 
 -- ---------------------------------------------------------------------------
 -- Who may do what

@@ -147,6 +147,9 @@ select is(jsonb_array_length(pg_temp.act(10, 'select public.team_role_links()'):
 insert into made select 'first', private.new_role_link('team', 'First member');
 select is(pg_temp.use(11, pg_temp.code('first')), 'team at Commotion', 'the first one, made in the SQL editor');
 
+delete from auth.users where id = pg_temp.uid(7);
+select is((select string_agg(name, ', ') from private.role_links where used_at is not null and used_by is null), 'Deleted account', 'no name of somebody who left');
+
 -- Codes ----------------------------------------------------------------------------------------------------
 select is((select count(distinct private.new_code(12)) from generate_series(1, 200)), 200::bigint, 'a new code every time');
 select ok((select bool_and(private.new_code(8) ~ '^[2-9A-HJKMNP-Z]{8}$') from generate_series(1, 200)), 'without 0, 1, I, L and O');
