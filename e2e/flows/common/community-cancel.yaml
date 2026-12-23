@@ -1,5 +1,5 @@
 # Cancel on the event page: the place is free again and Going is back.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - scrollUntilVisible:
     element: 'Cancel'

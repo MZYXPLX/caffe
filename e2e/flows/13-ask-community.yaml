@@ -1,7 +1,7 @@
 # Asking for a community (12.17 to 12.20): the + on the Communities tab, fill in, close and find it
 # kept, send, the waiting row in place of the +, and withdraw, asked once. Hira is in no community and
 # organises none. Then the + again in the first version.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/preview.yaml
@@ -10,7 +10,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'Hira Javed'
 - tapOn: 'Hira Javed'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: '.*, Hira\.'
     timeout: 15000
@@ -100,7 +100,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'First version'
 - tapOn: 'First version'
-- back
+- runFlow: common/back.yaml
 - tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: submit-community}

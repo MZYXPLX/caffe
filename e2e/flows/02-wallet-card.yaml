@@ -1,5 +1,5 @@
 # The wallet lists the cards; the Grove card opens with its count and rules.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - assertVisible: '4 of 6'

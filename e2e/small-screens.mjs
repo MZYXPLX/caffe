@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const E2E = path.dirname(fileURLToPath(import.meta.url));
 const ADB = path.join(process.env.E2E_ANDROID ?? 'C:\\Android', 'Sdk', 'platform-tools', 'adb.exe');
 const SERIAL = 'emulator-5580';
-const PACKAGE = 'com.caffeapp.staging';
+const PACKAGE = 'app.thecommotion.staging';
 const SCHEME = 'caffe';
 const WIDTH_DP = 360;
 /** Pages of one screen. A long list (the leaderboard) says nothing new after these. */

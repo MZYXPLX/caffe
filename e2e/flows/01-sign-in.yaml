@@ -1,8 +1,9 @@
 # Sign in with a new number: number, code from the invented WhatsApp message, name, Home.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 90000
@@ -12,7 +13,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'Signed out'
 - tapOn: 'Signed out'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000

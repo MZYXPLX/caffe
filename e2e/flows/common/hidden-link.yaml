@@ -1,5 +1,5 @@
 # In the first version, a link (LINK) to a screen it leaves out shows Home instead.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - openLink: ${LINK}
 - extendedWaitUntil:

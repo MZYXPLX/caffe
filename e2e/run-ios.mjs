@@ -1,0 +1,211 @@
+// The tap-through on the iPhone simulator, on a Mac (.github/workflows/ios-simulator.yml runs it).
+// The same flows as run.mjs, on the same offline build with invented data. e2e/README.md has more.
+//   node e2e/run-ios.mjs bundle <App.app>              puts this checkout's JavaScript into the app
+//   node e2e/run-ios.mjs flows <App.app> [flow ...]    runs the flows on a simulator
+//   node e2e/run-ios.mjs parts <App.app>               asks every native package whether it is there
+import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const E2E = path.dirname(fileURLToPath(import.meta.url));
+const APP = path.join(path.dirname(E2E), 'app');
+const OUT = path.join(E2E, '.out');
+const FAIL = path.join(OUT, 'fail-ios');
+const BUNDLE_ID = 'app.thecommotion.staging';
+const SCHEME = 'caffe';
+const DEVICE = process.env.E2E_IPHONE ?? 'iPhone 17';
+const MAESTRO = process.env.MAESTRO ?? 'maestro';
+
+const env = {
+  ...process.env,
+  MAESTRO_CLI_NO_ANALYTICS: '1',
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true',
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000',
+};
+
+function fail(message) {
+  console.error(message);
+  process.exit(2);
+}
+
+const run = (file, args, options = {}) =>
+  execFileSync(file, args, {
+    env,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+    maxBuffer: 64 * 1024 * 1024,
+    ...options,
+  });
+const simctl = (...args) => run('xcrun', ['simctl', ...args]);
+
+/** This checkout's JavaScript, compiled as a release build does, in place of the app's own. */
+function bundle(app, entry = path.join('node_modules', 'expo-router', 'entry.js')) {
+  const stage = path.join(OUT, 'stage-ios');
+  fs.rmSync(stage, { recursive: true, force: true });
+  fs.mkdirSync(stage, { recursive: true });
+  // Offline on purpose: the Supabase address is one nothing answers, so no run can reach a server.
+  const appEnv = {
+    ...env,
+    APP_ENV: 'staging',
+    EXPO_NO_DOTENV: '1',
+    EXPO_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:9',
+    EXPO_PUBLIC_SUPABASE_ANON_KEY: 'e2e-offline-not-a-key',
+    EXPO_PUBLIC_UPDATE_MESSAGE: '',
+  };
+  const node = (args) => run(process.execPath, args, { cwd: APP, env: appEnv, timeout: 900_000 });
+  const js = path.join(stage, 'main.js');
+  node([
+    path.join('node_modules', 'expo', 'bin', 'cli'),
+    'export:embed',
+    '--platform', 'ios',
+    '--dev', 'false',
+    '--minify', 'false',
+    '--entry-file', entry,
+    '--bundle-output', js,
+    '--assets-dest', app,
+  ]);
+  run(path.join(APP, 'node_modules', 'hermes-compiler', 'hermesc', 'osx-bin', 'hermesc'), [
+    '-emit-binary', '-O', '-w', '-out', path.join(app, 'main.jsbundle'), js,
+  ]);
+  // expo-updates starts the built-in code from a list of what is in it.
+  node([
+    path.join('node_modules', 'expo-updates', 'utils', 'build', 'createUpdatesResources.js'),
+    'ios', APP, path.join(app, 'EXUpdates.bundle'), 'all', entry, 'production',
+  ]);
+  run('codesign', ['--force', '--sign', '-', '--preserve-metadata=entitlements,identifier', app]);
+}
+
+/** A fresh simulator with the app on it. Returns its id. */
+function boot(app) {
+  const { runtimes } = JSON.parse(simctl('list', 'runtimes', '--json'));
+  const newest = runtimes
+    .filter((runtime) => runtime.isAvailable && runtime.platform === 'iOS')
+    .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))[0];
+  if (!newest) fail('No iPhone simulator runtime is installed.');
+  const id = simctl('create', 'commotion-e2e', DEVICE, newest.identifier).trim();
+  console.log(`${DEVICE}, iOS ${newest.version}`);
+  simctl('boot', id);
+  simctl('bootstatus', id, '-b');
+  // Opening one of the app's links from outside asks "Open in Commotion staging?" the first time.
+  simctl(
+    'spawn', id, 'defaults', 'write', 'com.apple.launchservices.schemeapproval',
+    `com.apple.CoreSimulator.CoreSimulatorBridge-->${SCHEME}`, '-string', BUNDLE_ID,
+  );
+  simctl('install', id, app);
+  return id;
+}
+
+/** One flow with Maestro. Returns its time and, when it failed, the step it failed on. */
+async function runFlow(id, file) {
+  const name = path.basename(file, '.yaml');
+  const scratch = path.join(OUT, 'maestro-ios', name);
+  fs.rmSync(scratch, { recursive: true, force: true });
+  const started = Date.now();
+  const { code, output } = await new Promise((resolve) => {
+    let text = '';
+    const child = spawn(
+      MAESTRO,
+      ['--device', id, 'test', '--test-output-dir', scratch, '--debug-output', scratch, file],
+      { env, cwd: E2E },
+    );
+    child.stdout.on('data', (chunk) => (text += chunk));
+    child.stderr.on('data', (chunk) => (text += chunk));
+    const limit = setTimeout(() => {
+      text += '\nTimed out after 10 minutes.';
+      child.kill('SIGKILL');
+    }, 10 * 60_000);
+    child.on('error', (error) => (text += `\n${error.message}`));
+    child.on('close', (status) => {
+      clearTimeout(limit);
+      resolve({ code: status, output: text });
+    });
+  });
+  const seconds = Math.round((Date.now() - started) / 1000);
+  if (code === 0) return { name, seconds, passed: true };
+
+  // Kept only for a failure: Maestro's steps, the picture, what was on screen, the app's log.
+  const dir = path.join(FAIL, name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'maestro.txt'), output);
+  const keep = (fileName, make) => {
+    try {
+      make(path.join(dir, fileName));
+    } catch {
+      // The simulator may be the thing that failed: Maestro's output is still there.
+    }
+  };
+  keep('screen.png', (to) => simctl('io', id, 'screenshot', to));
+  keep('screen.txt', (to) => {
+    const tree = run(MAESTRO, ['--device', id, 'hierarchy', '--compact'], { timeout: 120_000 });
+    fs.writeFileSync(to, tree);
+  });
+  keep('app.log', (to) =>
+    fs.writeFileSync(
+      to,
+      simctl(
+        'spawn', id, 'log', 'show', '--last', '5m', '--style', 'compact',
+        '--predicate', `subsystem == "com.facebook.react.log" OR eventMessage CONTAINS "${BUNDLE_ID}"`,
+      ).slice(-200_000),
+    ),
+  );
+  const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const at = lines.findIndex((line) => /FAILED$|Exception:/.test(line));
+  const step = (at >= 0 ? lines.slice(at, at + 2).join(' ') : (lines.at(-1) ?? '')).slice(0, 300);
+  return { name, seconds, passed: false, step };
+}
+
+async function flows(app, files) {
+  const id = boot(app);
+  const results = [];
+  for (const file of files) {
+    const result = await runFlow(id, file);
+    results.push(result);
+    console.log(
+      `${result.passed ? 'PASS' : 'FAIL'}  ${result.name}  ${result.seconds} s` +
+        (result.passed ? '' : `  at: ${result.step}`),
+    );
+  }
+  simctl('delete', id);
+  const passed = results.filter((result) => result.passed).length;
+  console.log(`${passed} of ${results.length} passed on the iPhone simulator.`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const rows = results.map(
+      ({ name, seconds, passed: ok, step = '' }) =>
+        `| ${ok ? 'Pass' : 'Fail'} | ${name} | ${seconds} s | ${step.replaceAll('|', '/')} |`,
+    );
+    fs.appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      `### ${passed} of ${results.length} flows passed\n\n| | Flow | Time | Failed at |\n|---|---|---|---|\n${rows.join('\n')}\n`,
+    );
+  }
+  process.exit(passed === results.length ? 0 : 1);
+}
+
+const [command, given, ...wanted] = process.argv.slice(2);
+if (!given || !fs.existsSync(given)) fail('Say what to do and give the path of the .app.');
+const app = path.resolve(given);
+fs.mkdirSync(OUT, { recursive: true });
+
+if (command === 'bundle') {
+  bundle(app);
+} else if (command === 'flows') {
+  const all = fs
+    .readdirSync(path.join(E2E, 'flows'))
+    .filter((file) => file.endsWith('.yaml'))
+    .filter((file) => !wanted.length || wanted.some((name) => file.includes(name)))
+    .sort()
+    .map((file) => path.join(E2E, 'flows', file));
+  if (!all.length) fail(`No flow matches ${wanted.join(', ')}.`);
+  await flows(app, all);
+} else if (command === 'parts') {
+  // A copy, so the real app stays as it was.
+  const copy = path.join(OUT, 'parts', path.basename(app));
+  fs.rmSync(path.dirname(copy), { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(copy), { recursive: true });
+  run('cp', ['-R', app, copy]);
+  bundle(copy, path.join('testing', 'nativeParts.js'));
+  await flows(copy, [path.join(E2E, 'native', 'parts.yaml')]);
+} else {
+  fail(`Unknown command ${command}.`);
+}

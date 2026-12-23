@@ -1,7 +1,7 @@
 # A first review in the first version (D110): Ayesha has a visit to Oakline nine days ago and no review
 # yet. Post asks her to accept the review terms. Not now keeps what she wrote; Accept and post puts the
 # review on the page, first in the list. Editing it does not ask again.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/preview.yaml
@@ -10,7 +10,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'First version'
 - tapOn: 'First version'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-ticket}
     timeout: 15000

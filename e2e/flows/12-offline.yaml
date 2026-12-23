@@ -1,7 +1,7 @@
 # No internet (18.4, 18.5): what the app had stays, with a line that says how old it is, and the
 # check-in code still opens. Back online the line goes by itself. The preview page's Connection switch
 # stands in for the phone's own connection.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/preview.yaml
@@ -10,7 +10,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'No internet'
 - tapOn: 'No internet'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: saved-line}
     timeout: 15000
@@ -30,7 +30,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'Online'
 - tapOn: 'Online'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     notVisible: {id: saved-line}
     timeout: 15000

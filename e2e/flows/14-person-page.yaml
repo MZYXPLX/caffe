@@ -1,7 +1,7 @@
 # The person page (7.12 to 7.32) and staying safe (D117): your own page from Profile, a new answer, a
 # photo removed and put back, somebody's page with its tick and menu, a report, a block and its undo.
 # Then the first version, which leaves all of it out. The phone's own photo picker is not opened.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - tapOn: {id: home-profile}
@@ -121,7 +121,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'First version'
 - tapOn: 'First version'
-- back
+- runFlow: common/back.yaml
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://person/p%3Aomar-farooq}

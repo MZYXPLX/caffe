@@ -3,7 +3,7 @@
 # its last swipe, so a timeout here is only a warning: if a text is still not on screen, the page goes
 # back to the top and looks once more, and that one must succeed. So it is found above or below.
 # run.mjs prints both when they happen.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - scrollUntilVisible:
     element: {text: '${TEXT}'}

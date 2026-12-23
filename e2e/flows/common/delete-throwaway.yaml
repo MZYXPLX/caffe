@@ -1,7 +1,7 @@
 # From Home signed out: a new number (PHONE) signs in, and deletes that account for good (7.5 to 7.7).
 # A tap clears the simulated message, which lies over the top of the screen for 20 seconds. So a code
 # on the banner after Delete is a new one; none comes while the last one still works.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - extendedWaitUntil:
     notVisible: {id: sim-banner}

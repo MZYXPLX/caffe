@@ -1,5 +1,5 @@
 # A barista adds a number; the customer signs in with it and finds the card with its first punch.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/counter-shift.yaml
@@ -24,7 +24,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'Signed out'
 - tapOn: 'Signed out'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000
