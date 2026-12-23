@@ -199,7 +199,7 @@ Ideas the owner wants built after Phase 1. Each needs its own design before it i
 
 - **Sidequest** (D54, 14 Dec 2026): one XP card per customer, with its own design apart from the punch card. It holds a list of tasks, such as particular coffees or quests; finishing the list pays XP and assigns a new list.
 - **Discovering people beyond hangouts and events** (owner, 23 Dec 2026): possible, not promised, and only looked at once Commotion has at least 20,000 users.
-  - **The free seat:** a person picks an evening and a few interests, and the app seats 4 to 6 people together at a partner café.
+  - **The free seat:** a person picks an evening and a few interests, and the app seats 4 to 6 people together at a partner café. Only the automatic matching waits for 20,000 users: from the start, the team runs free seat tables as ordinary events of 4 to 6 people at a partner café (owner, 23 Dec 2026).
   - **People you met:** after an event, those who were scanned in and chose to be shown can see each other. One-to-one chat opens only when both tap "Stay in touch".
   - **Question of the week:** everyone answers one question, and people can reply to an answer.
   - **Regulars at a café:** people who come often and chose to be shown. Never live, because it could show strangers where someone is.
