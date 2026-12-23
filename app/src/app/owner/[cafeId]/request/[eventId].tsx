@@ -17,12 +17,14 @@ import {
 } from '../../../../data';
 import { haptics } from '../../../../lib/haptics';
 import { useAuth } from '../../../../lib/auth';
+import { WORDS_REFUSED } from '../../../../lib/pageRefusal';
 
 const REFUSED: Record<string, string> = {
   lapsed: 'This request lapsed: nobody answered within 48 hours.',
   not_open: 'This request was already answered.',
   taken_back: 'The organisers took this request back.',
   not_owner: 'Only the owner of this café can answer it.',
+  words: WORDS_REFUSED,
 };
 
 export default function OwnerEventRequestScreen() {
