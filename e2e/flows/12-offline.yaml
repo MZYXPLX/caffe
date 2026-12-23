@@ -14,7 +14,7 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: saved-line}
     timeout: 15000
-- tapOn: {id: home-check-in}
+- tapOn: {id: check-in}
 - extendedWaitUntil:
     visible: {id: check-in-pass}
     timeout: 15000

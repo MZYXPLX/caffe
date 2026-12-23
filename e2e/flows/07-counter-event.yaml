@@ -95,9 +95,14 @@ appId: com.caffeapp.staging
 - scrollUntilVisible:
     element: {id: request-perk-none}
 - tapOn: {id: request-perk-none}
-- assertVisible: 'Drinks at the event add punches as usual\.'
+# The line about the perk is under it, below the fold on this phone.
+- scrollUntilVisible:
+    element: 'Drinks at the event add punches as usual\.'
 - tapOn: {id: request-perk-double_punch}
-- assertVisible: 'Each drink ordered at the event adds 2 punches to the Juniper card\.'
+- scrollUntilVisible:
+    element: 'Each drink ordered at the event adds 2 punches to the Juniper card\.'
+- scrollUntilVisible:
+    element: {id: request-accept}
 - tapOn: {id: request-accept}
 - extendedWaitUntil:
     visible: {id: scanner-notice}
