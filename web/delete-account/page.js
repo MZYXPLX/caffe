@@ -147,7 +147,9 @@
     if (!answer) return say('code-error', words.offline);
     const outcome = logic.verifyOutcome(answer.status, answer.data);
     if (outcome !== 'ok') {
-      return say('code-error', outcome === 'wrong' ? words.wrongCode : words[outcome]);
+      say('code-error', outcome === 'wrong' ? words.wrongCode : words[outcome]);
+      // Checking switched the button off, which loses the keyboard's place on the page.
+      return $('code').focus();
     }
     token = answer.data.access_token;
     await load($('check'), 'code-error');

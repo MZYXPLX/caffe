@@ -89,6 +89,7 @@ button:active:not(:disabled) { opacity: 0.88; }
 button:disabled { opacity: 0.45; cursor: default; }
 
 :focus-visible, .field:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
-h2:focus { outline: none; }
+/* The ring goes around the whole field, so the input inside draws none of its own. */
+h2:focus, .field input:focus { outline: none; }
 
 .error { color: var(--danger); }
