@@ -5,6 +5,7 @@ import { EllipsisVertical, Lock, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { MessageFriend } from '../../../components/chats/MessageButton';
 import { ErrorLine } from '../../../components/ErrorLine';
 import {
   firstNameOf,
@@ -25,6 +26,7 @@ import { ReadFailed } from '../../../components/states';
 import { Button, Icon, Text, useLargeText } from '../../../components/ui';
 import {
   peopleData,
+  useFriends,
   useJoinAsk,
   usePersonPage,
   type JoinAsk,
@@ -46,6 +48,7 @@ export default function PersonScreen() {
   const { id, ask: askId, show } = params;
   const loaded = usePersonPage(id);
   const asked = useJoinAsk(askId);
+  const friends = useFriends();
   const tick = useTickLine(show === 'tick');
   const [menu, setMenu] = useState<MenuStep>(show === 'menu' ? 'menu' : null);
   const [busy, setBusy] = useState(false);
@@ -109,6 +112,8 @@ export default function PersonScreen() {
     back();
   };
   const ask = asked.status === 'ready' ? asked.data : null;
+  // Without the list there is no button: the friends screen says what is wrong.
+  const isFriend = friends.status === 'ready' && (friends.data ?? []).some((f) => f.id === id);
   return (
     <>
       <PeopleScreen
@@ -130,7 +135,13 @@ export default function PersonScreen() {
             }
           />
         }
-        bottom={ask ? <AskBar ask={ask} onDone={back} /> : undefined}
+        bottom={
+          ask ? (
+            <AskBar ask={ask} onDone={back} />
+          ) : isFriend ? (
+            <MessageFriend friend={{ id, name: firstNameOf(page.name) }} />
+          ) : undefined
+        }
       >
         <PersonPageView
           page={page}

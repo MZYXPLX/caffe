@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (the chat, the app)
+
+- **Done:** branch `job11-chat-app`, on `job10-friends-app` and `job11-chat-server`. The list of chats, one chat for a friend and for a hangout's group, sending without internet, the live line, photos, replies, reactions, delete, mute, block and report. Message on a friend's row and page. The simulated Omar answers by himself. New flow `17-chat.yaml`.
+- **Checked:** on GitHub only: type check, lint, tests and the flows, as the pull request says. Nothing was seen on a phone, and no two real phones have chatted.
+- **Left:** the loading outlines of `job2-skeletons`, once they are on `main`. A way in from the Hangouts tab, once there is one.
+
 ## 23 Dec 2026, helper (friends and shared punches, the app)
 
 - **Done:** branch `job10-friends-app`, on `job4-foundation` and `job10-friends-server`. Friends from Profile (my code, scan, list, remove), a friend's code as a link, sharing an order's punches from the check-in success screen and the card, and where punches came from in the card's history. Live source, simulated source with a scan for one phone, boards under "Friends" and "Share punches" on `/preview`, flow `e2e/flows/16-friends.yaml`.

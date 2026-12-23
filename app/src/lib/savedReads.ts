@@ -1,6 +1,7 @@
 // The last answer to a few reads, kept on the phone so the app opens without internet (18.4): Home,
 // the wallet, the map, communities and the leaderboard. One copy of each, in the phone's keystore
 // like the session, with whose it is and when it was read. Signing out removes them.
+import { clearChatFiles } from './chatFiles';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
 
 const NAMES = [
@@ -14,11 +15,13 @@ const NAMES = [
   'review',
   // What was typed on 12.17 and not sent yet.
   'communityDraft',
+  // The chat messages that were not sent yet, with the chat's photos beside them (chatFiles.ts).
+  'chatWaiting',
 ] as const;
 export type SavedName = (typeof NAMES)[number];
 
 /** What changes with a scan is kept at once; the rest, some of it large, at most once a minute. */
-const AT_ONCE: readonly string[] = ['home', 'wallet', 'review', 'communityDraft'];
+const AT_ONCE: readonly string[] = ['home', 'wallet', 'review', 'communityDraft', 'chatWaiting'];
 const EVERY_MS = 60_000;
 
 const keyOf = (name: string) => `caffe.saved.${name}`;
@@ -57,8 +60,16 @@ export async function readSaved<T>(
   }
 }
 
+/** One copy, once there is nothing left in it. */
+export function removeSaved(name: SavedName): Promise<void> {
+  last.delete(name);
+  writing = writing.then(() => removeSecureItem(keyOf(name))).catch(() => {});
+  return writing;
+}
+
 export function clearSaved(): Promise<void> {
   last.clear();
+  clearChatFiles();
   writing = writing.then(async () => {
     for (const name of NAMES) await removeSecureItem(keyOf(name)).catch(() => {});
   });

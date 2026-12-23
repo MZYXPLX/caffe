@@ -20,7 +20,9 @@ export type NoticeKind =
   /** An event request is waiting, or the team checked a report. */
   | 'owner'
   /** Something waits for the Commotion team. */
-  | 'team';
+  | 'team'
+  /** A chat message. Only ever a push: it has no row in the list. */
+  | 'message';
 
 /**
  * The screen it is about, as ids: the app knows its own routes, the server does not. The same goes
@@ -39,7 +41,8 @@ export type NoticeTarget =
   | { screen: 'organiser'; communityId: string }
   | { screen: 'joinRequests'; communityId: string; eventId: string }
   | { screen: 'ownerRequest'; cafeId: string; eventId: string }
-  | { screen: 'ownerReviews'; cafeId: string };
+  | { screen: 'ownerReviews'; cafeId: string }
+  | { screen: 'chat'; chatId: string };
 
 export type Notice = {
   id: string;

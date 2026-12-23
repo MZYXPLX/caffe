@@ -1,0 +1,59 @@
+// The chats for the screens (D129). Everything they show is held in chats/engine.ts; components/chats/
+// ChatLine.tsx starts and stops it with the app.
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+
+import { dataSource } from './active';
+import { createChatEngine, type ChatsState, type OpenChat, type Waiting } from './chats/engine';
+import type { ChatsSource } from './types/chats';
+
+export type { ChatsState, HeldChat, OpenChat, Waiting } from './chats/engine';
+
+/** What needs no memory: opening the chat with a friend, and a report. */
+export const chatsData = (): ChatsSource => dataSource().chats;
+export const chatEngine = createChatEngine(chatsData);
+
+/** `pick` must answer the same thing while nothing changed. */
+export function useChatState<T>(pick: (state: ChatsState) => T): T {
+  const read = () => pick(chatEngine.state());
+  return useSyncExternalStore(chatEngine.subscribe, read, read);
+}
+
+const NOT_YET: OpenChat = { status: 'loading', held: null, older: 'idle', typing: [] };
+
+/** One chat, while it is on screen. */
+export function useOpenChat(id: string, onScreen: boolean): OpenChat {
+  useEffect(() => (onScreen && id ? chatEngine.show(id) : undefined), [id, onScreen]);
+  return useChatState(useCallback((state) => state.chats[id] ?? NOT_YET, [id]));
+}
+
+export const useWaiting = (): Waiting[] => useChatState((state) => state.waiting);
+
+/** Without the muted ones. */
+export const useUnreadChats = (): number => useChatState((state) => state.list?.unread ?? 0);
+
+/** A photo as a file on this phone. `null`: it could not be had. */
+export function useChatPhoto(
+  of: 'chat' | 'person',
+  path: string | null,
+): { uri: string | null | undefined; again: () => void } {
+  const [got, setGot] = useState<{ path: string; uri: string | null } | null>(null);
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (!path) return;
+    let on = true;
+    chatEngine.photo(of, path).then(
+      (uri) => on && setGot({ path, uri }),
+      () => on && setGot({ path, uri: null }),
+    );
+    return () => {
+      on = false;
+    };
+  }, [of, path, turn]);
+  return {
+    uri: path && got?.path === path ? got.uri : path ? undefined : null,
+    again: () => {
+      setGot(null);
+      setTurn((now) => now + 1);
+    },
+  };
+}

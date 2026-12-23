@@ -65,7 +65,11 @@ export const simPeople: PeopleSource = {
   setPrompt: (key, answer) => act((w, me) => setPrompt(w.pages, me, key, answer)),
   removePrompt: (key) => act((w, me) => removePrompt(w.pages, me, key)),
 
-  access: () => forMe((w, me) => accessOf(w.pages, me)),
+  access: () =>
+    forMe((w, me) => ({
+      ...accessOf(w.pages, me),
+      suspended: w.chats.suspended[me] ?? null,
+    })),
   acceptTerms: (version) => act((w, me) => acceptMeetingTerms(w.pages, me, version)),
   photoAsked: async () => {
     await act((w, me) => ({ part: markPhotoAsked(w.pages, me), result: { ok: true } }));

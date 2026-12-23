@@ -34,6 +34,7 @@ import {
 import { simAccount } from './accountSource';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
+import { simChats } from './chatsSource';
 import { simFriends } from './friendsSource';
 import { simPeople } from './peopleSource';
 import { simReviews } from './reviewSource';
@@ -225,6 +226,7 @@ const world: DataSource = withSavedLooks({
   account: simAccount,
   people: simPeople,
   friends: simFriends,
+  chats: simChats,
 
   now: () => {
     const world = currentWorld();

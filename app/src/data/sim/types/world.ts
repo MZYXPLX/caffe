@@ -1,6 +1,7 @@
 // The world as a whole: its parts, their versions, settings, clock and place.
 import type { AuthPart } from './auth';
 import type { CataloguePart } from './catalogue';
+import type { ChatsPart } from './chats';
 import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
 import type { FriendsPart } from './friends';
@@ -85,6 +86,7 @@ export type World = {
   person: PersonPart;
   pages: PagesPart;
   friends: FriendsPart;
+  chats: ChatsPart;
 };
 
 export type PartName = keyof World;
@@ -105,6 +107,7 @@ export const PART_NAMES: readonly PartName[] = [
   'person',
   'pages',
   'friends',
+  'chats',
 ];
 
 /**
@@ -130,6 +133,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   person: 1,
   pages: 1,
   friends: 1,
+  chats: 1,
 };
 
 /** JSON, as the server's functions answer. */

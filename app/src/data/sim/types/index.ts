@@ -14,3 +14,4 @@ export * from './season';
 export * from './person';
 export * from './pages';
 export * from './friends';
+export * from './chats';
