@@ -142,6 +142,9 @@ async function runFlow(id, file) {
   keep('screen.txt', (to) => {
     const tree = run(MAESTRO, ['--device', id, 'hierarchy', '--compact'], { timeout: 120_000 });
     fs.writeFileSync(to, tree);
+    // In the log too, so a failure can be read without the files.
+    const words = [...tree.matchAll(/(?:resource-id|text|accessibilityText)=([^;"]+)/g)];
+    console.log(`      On screen: ${words.map((match) => match[1]).join(' | ').slice(0, 3000)}`);
   });
   keep('app.log', (to) =>
     fs.writeFileSync(

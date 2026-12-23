@@ -8,6 +8,8 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
 - **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
 - **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+- **Android tap-through:** 14 of 14 flows pass on GitHub with the new id and packages. **iPhone:** waits until the Android version is merged. The simulator app compiled once; whether each package answers, and the flows, are not proven.
+- **Next:** the PM's steps for the first Android build are in `docs/PREVIEWS.md`, "The first Android build with the new id, in order".
 ## 23 Dec 2026, helper (deleted accounts erased after 30 days, and bans)
 
 - **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
