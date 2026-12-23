@@ -1,8 +1,8 @@
 # Status
 
-Last updated: 23 Dec 2026
+Last updated: 24 Dec 2026
 
-Keep this page short and true. Only the PM edits it. Earlier versions: `archive/status-2026-12-23.md` and `archive/status-2026-12-17.md`.
+Keep this page short and true. Only the PM edits it. Earlier versions: `archive/status-2026-12-24.md`, `archive/status-2026-12-23.md` and `archive/status-2026-12-17.md`.
 
 ## Where we are
 
@@ -13,69 +13,50 @@ Keep this page short and true. Only the PM edits it. Earlier versions: `archive/
 - **In `main` since 23 Dec:** profile, notifications and Delete account (N6b), offline, permission and error screens (N10), the organiser area, announcements and the community board, all reading the server.
 - **Then:** S5, the owner walks every flow and gives one change list; after that M5 onward connects the screens to real services.
 
-## How we work now (D96, D134)
+## How we work now (D96, D134, D138)
 
-One PM session, with helpers inside it: as many as there are jobs that do not depend on each other, up to 15 (D134). Each helper has its own worktree, files, database functions and migration numbers. The one emulator is used in turn, heavy checks on the laptop queue one at a time, and full test runs go to CI. A job ends in one pull request; the PM merges it on green checks and a passing tap-through and sends a preview update; the owner judges batches on their phone (D103, D116).
+One PM session, with three or four helpers inside it at a time, each in its own worktree. A job ends in one pull request. Its flows run once, when the job is finished, by the label `flows`; the other checks run once for every push. The PM merges on green checks and passing flows, updates the test database and sends a preview; the owner judges batches on their phone (D103, D116). iPhone runs wait until the Android version is merged. The PM writes `SESSIONS.md` itself, because a helper's entry there makes every open pull request clash.
 
 ## Current task
 
-**PM 11, since 23 Dec 2026 (evening).** The pause (D118) is over. The owner gave a new direction, D119 to D134 in `DECISIONS.md`; the rules are in `CLAUDE.md` and the fourteen jobs, with days and exit checks, at the top of `MILESTONES.md`. Everything before 23 Dec is in `archive/status-2026-12-23.md`.
+**PM 11, since 23 Dec 2026 (evening).** The direction is D119 to D134; the fourteen jobs are at the top of `MILESTONES.md`.
 
-**What the owner's phone and the test database have now**
-- `main` at `b1fdd53` in code, sent as preview update group `274eb800-0a71-4fe2-b7bf-e822404190e0`. `caffe-dev` has every database change up to `20261225230000`. [PR #207](https://github.com/MZYXPLX/caffe/pull/207) is in it, with 201, 202, 205 and 206; its fourteen flows passed at the first try. Nobody has tried this version on a phone.
-- It still signs in with a phone number and a code. Test accounts: `+923000000002` is an organiser of one sample community and has history; `+923000000001` is the owner of Grove Coffee. Every staff PIN is 0000.
-- Until the erase job is merged, Delete account keeps a full copy; undo it with `private.restore_account(id)` in the SQL editor (`supabase/README.md`).
+**On `main`**
+- The whole server of jobs 1 to 7, 10, 11, 12 and 13, joined and tested together ([PR #227](https://github.com/MZYXPLX/caffe/pull/227)): erasing after 30 days, pushes, verification, who sees which event, friends and shared punches, chat, hangouts, one-time cards.
+- Speed, and a loading outline of its own for every screen ([PR #236](https://github.com/MZYXPLX/caffe/pull/236)).
+- Google and Apple sign-in in the app, with the new app id and every new native package ([PR #229](https://github.com/MZYXPLX/caffe/pull/229), [PR #220](https://github.com/MZYXPLX/caffe/pull/220)).
+- The chosen logo in the app (D137, [PR #241](https://github.com/MZYXPLX/caffe/pull/241)).
 
-**Running side by side since 23 Dec (one helper each)**
+**The test database, `caffe-dev`,** has every migration up to `20270104140000` and the functions `delete-account`, `send-pushes` and `chat-photo`. 106 of its 185 invented people are verified. No push is sent until the two secrets of `SETUP-KEYS.md` C1 are in the Vault.
 
-| Work | Job | What it is |
+**The owner's phone** has the old test app (old id) with the preview of `f2bf6c5`. It gets no more updates from `main`: sign-in changed the native code. **The next one is a new app,** installed once; the old one is then deleted.
+
+**The new test app waits only for `google-services.json`.** The owner does Firebase on the morning of 24 Dec and said to hold the build until then. Ready: both Android signing keys (in the owner's Expo account), the five Google client ids (the three the app needs are in `app/app.config.ts`, all five in Supabase), the logo. Steps: `docs/PREVIEWS.md`.
+
+**Open work**
+
+| Work | Job | Where it stands |
 |---|---|---|
-| Records | 1 | This direction in the records (`pm11-direction`) |
-| Screen fixes | 1 | A strip behind the phone's clock; 5.9 and 11.2 at the largest text |
-| Erase after 30 days | 3 | Server, and the words in the app and on the web page (D121) |
-| Speed | 2 | Saved copy first, reads together, the next tab early (D122) |
-| Sign-in, server first | 3 | Google and Apple, linking, the counter phone code, the test login (D120) |
-| New app id and iPhone set-up | 3 and 4 | `app.thecommotion`, every new native package in one build, the flows on a Mac in CI |
-| Pushes | 5 | The sender and the phone's half (D123) |
-| Verification, server first | 6 | With the admin page (D124) |
-| Friends and shared punches, server first | 10 | D128 |
-| One-time cards, server first | 13 | D131 |
-| Pages for the domain | 9 | Drafts of home, privacy, terms, account deletion, child safety |
-| Set-up steps | 3 to 5 | `docs/SETUP-KEYS.md`: Google Cloud first, then Firebase |
+| Verification and events in the app | 6, 7 | [PR #238](https://github.com/MZYXPLX/caffe/pull/238); it holds #226 too |
+| Paid events, server | 8 | [PR #234](https://github.com/MZYXPLX/caffe/pull/234) |
+| Friends and shared punches in the app | 10 | [PR #230](https://github.com/MZYXPLX/caffe/pull/230) |
+| One-time cards in the app | 13 | [PR #237](https://github.com/MZYXPLX/caffe/pull/237) |
+| Chat in the app | 11 | [PR #240](https://github.com/MZYXPLX/caffe/pull/240), paused half done; after friends |
+| The café owner's side, end to end | – | Branch `cafe-owner-side` |
+| Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213); not live, not printed. The owner reads them, then a lawyer |
+| Paid event screens, hangouts connected | 8, 12 | Not started. Paid events after #234 and #238, hangouts after chat |
 
-**Waits for one of these:** the sign-in screens and the admin's one-time links (sign-in server), the verification screens (its server and the new build), events and walk-ins (verification), paid events (events), chat (friends), hangouts (verification and chat), the QR page (domain).
-
-**Order that matters**
-- The new app id does not merge before the preview of job 1 is sent: after it, preview updates no longer reach the test app now on the phone. The owner installs the new test app once, and has to be told.
-- Google's 14-day test starts as soon as the Play account is verified and sign-in works; it needs a production set-up first, which needs the owner's word and the cost.
-- When two jobs change the same database function, the later migration wins: check before merging.
-
-**After job 1, the owner tries first:** the offline and error screens (18.4 to 18.10) and the person page at the largest text. Nobody has looked at them.
-
-**Not checked yet:** at the largest text, the season result, five of the seven event button states, "No more numbers today", "This community is not available." and the lower half of the pass and the redeem code. At normal text nobody went screen by screen. A photo upload on `caffe-dev` has never run against a real photo store. The deletion page was tried against a stand-in server only, and the new admin pages were never opened in a browser.
-
-**Known gaps**
-- Accept and Decline on a person's page (7.15) work on invented data only, until hangouts (job 12). Until then everyone else's page says "You cannot open this page".
-- The sheet shows or hides your name per community (7.23); the server keeps one answer for all.
-- A person you hide cannot be brought back from a list.
-- Board 7.21 says reports are answered within 3 days; the app and server say 24 hours (D117). The sheet needs the change.
-- Café photos, and adding someone to the team, still need a developer.
-
-**Waiting for the owner**
-- `ACCOUNTS.md`, section 4: the list with dates. First: Apple, Google Cloud, the domain.
-- To try the preview on a phone.
-- Turn the test sign-in codes in Supabase off once Google and Apple sign-in work.
-- The pilot: the area, 3 to 5 cafés, 2 communities, about 20 Android testers.
-- `n6b-profile`, an early unmerged branch of three small files, is not needed; deleting it needs their word. So do most of the helper folders in `.claude/worktrees`; look for unsaved files and linked folders first.
+**Never checked anywhere:** a real Google or Apple sign-in; a push; the iPhone (no run has passed yet); two real phones scanning each other or chatting; a printed card read by a camera; the admin pages in a browser; any screen of 23 and 24 Dec on a real phone.
 
 **Rules in force:** four failures of one test or flow, then stop and note it (D106); two jobs in a row that fail their checks, then stop and report (D134). Nothing heavy beside the emulator. Real café and community names only in the test database, never in this repository (D105). The owner is still asked first about production, anything public or paid, and accounts only they have (D116). The new build with sign-in and the iPhone build have their word (D120, D132). Never ask for a secret in chat.
 
 ## Next
 
-1. Merge job 1, update the test database, send the preview with a short list of what to try.
-2. Speed, then sign-in with the new app id in one new build for both platforms.
-3. The rest in the order of `MILESTONES.md`.
-4. Open question for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`).
+1. Merge the open work in the order of the table, then paid event screens and hangouts.
+2. The new test app, once `google-services.json` is in; the owner tries sign-in first.
+3. Preview updates again from `main`, with a short list of what to try.
+4. The iPhone runs, then job 14: security review, a cheap phone, production (needs the owner's word and the cost), the store listings.
+5. Open questions for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`); and the four gaps in the website pages.
 
 ## Known issues
 
@@ -91,12 +72,11 @@ One PM session, with helpers inside it: as many as there are jobs that do not de
 - **Reward lines and D48.** Rewards are used at any café of the brand. Where a board says punches can only be redeemed at one café, use the brand wording.
 - **Short café names for the counter:** the real `card_state` and `counter_staff` must send a short name ("Grove card"), and `brands` has no `short_name` column yet. Add it in M5; until then the app shows the full name.
 - **Grove has 8 slots in the server seed;** the sheet and invented data use 6. Match them when M5 connects the screens.
-- **Only test numbers can sign in** until Google and Apple sign-in are built (job 3). Card invites and real numbers will not come: D120.
 - **Local Supabase will not start** on the owner's machine until `SEND_SMS_HOOK_SECRET` is set in the local env. CI runs the database tests. `supabase db push` hits the same check; give that one command a throwaway value (`v1,whsec_` and 32 random bytes in base64).
 - **The repository is public.** Never commit secrets or real people's data.
 - **Android manifest:** remove `SYSTEM_ALERT_WINDOW` and the external storage permissions before the store build (M14).
-- **The app id** is still the placeholder; it becomes `app.thecommotion` with the sign-in build (D132). **Staging uses the dev database:** a production project is needed before Google's 14-day test.
-- **App icons and splash** are still Expo template images. The debug APK is arm64 only, on purpose.
+- **Google's sign-in screen stays on Testing** until the website is live; it must be published before the launch (`SETUP-KEYS.md`, brand verification). **Staging uses the dev database:** a production project is needed before Google's 14-day test.
+- **The debug APK** is arm64 only, on purpose.
 
 ## Risks
 

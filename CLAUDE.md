@@ -22,6 +22,7 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `design/canvas/` | The boards themselves, from the "Caffe map directions" canvas: the source of truth for layout, copy and colour. `<Name>.dc.html` is the screen, `Doc<Name>.dc.html` its note. |
 | `design/images/` | A picture of every board. |
 | `design/source/` | The drawing code for the café icons (`cafes.js`) and the streets (`gen.js`), and the data behind `BOARDS.md`. |
+| `design/logo/` | The chosen logo (D137): the icon, the name, the files and the rules for using them. |
 | `design/prompts/` | Requests sent to Claude Design for the approved sheet. Older ones, for the old canvas, are in `archive/prompts-old-canvas/`. |
 | `archive/` | Superseded material. Do not build from it. |
 
@@ -395,7 +396,7 @@ Several sessions and people work from this repo over time, so the record has to 
 - **One session.** No worker sessions and no parallel sessions; only helpers inside the PM's own session. Starting any session needs the owner's word.
 - **Few steps.** Every step re-reads the whole context, so the number of steps drives the cost. Batch commands, do not read code or pictures yourself, and do not watch CI: check once about five minutes after a push.
 - **Helpers.** A job goes to a helper inside the PM's session (the Agent tool) with a short brief: only the relevant files, the owner's words and what done looks like. Opus for server logic and for connecting real data, Sonnet for set-up and scripts; not Fable, because many Fable helpers at once use up the owner's 5-hour limit (D136).
-- **How many (D134, since 23 Dec 2026):** as many as there are jobs that do not depend on each other, up to 15. Each has its own worktree, and its own files, database functions and migration numbers named in the brief. The one emulator is used in turn, heavy checks on the laptop queue one at a time, and full test runs go to CI. If two jobs in a row fail their checks, stop and report. The PM hands over to a fresh PM when its steps get heavy, without asking again.
+- **How many (D134, changed by D138):** three or four at a time, on jobs that do not depend on each other. Each has its own worktree, and its own files, database functions and migration numbers named in the brief. The one emulator is used in turn, heavy checks on the laptop queue one at a time, and full test runs go to CI. If two jobs in a row fail their checks, stop and report. The PM hands over to a fresh PM when its steps get heavy, without asking again.
 - **The owner judges batches on the phone (D102).** Each job ends in one pull request and one preview update (`docs/PREVIEWS.md`). Once the emulator on the owner's laptop is set up, a helper runs the scripted tap-through of every flow after each job and looks at a picture only when a step fails. The owner judges batches of jobs on their phone, not single jobs, for what the emulator cannot show: smoothness, haptics, camera scanning and real codes. Anything they dislike becomes a fix job. The PM merges a single job itself when its checks are green and its tap-through passes (D103); a job with no tap-through needs the owner's word. Never say a screen matches the design from computer pictures alone. Records-only pull requests the PM merges itself on green checks.
 - **Measure.** After each job, measure its tokens from the session logs and tell the owner the figure.
 - **Replies to the owner:** short and plain, their exact question answered first, ending with the question in the message itself.
@@ -410,7 +411,7 @@ Several sessions and people work from this repo over time, so the record has to 
 - **Branch:** a branch named after the job, for example `n9a-fixes`. Never commit to `main`. Push the branch and open a pull request; never merge it.
 - **Work cheaply:** batch the reading, group the edits, run type check, lint and only the relevant tests once at the end, take no screenshots unless something is broken, and check CI once about five minutes after the push.
 - **Report** to the PM in under ten lines: what was done, what is left, what blocks you. Details go in the pull request.
-- **Session log:** add an entry at the top of `docs/SESSIONS.md` on the branch with what was done, what is left and where it stopped.
+- **Record:** in the text of the pull request, what was done, what is left and where it stopped. The PM writes `docs/SESSIONS.md`: an entry on a branch makes every other open pull request clash (D138).
 - **Four failures, then stop (D106):** when one tap-through flow or one test has failed four times, stop working on it. Do not weaken or remove the check. Note the flow and step, what the screen showed and what you tried, finish the rest of the job, and say so in the report. The owner looks at it before anyone fixes it.
 - **Hands off:** do not edit `docs/STATUS.md`, `docs/MILESTONES.md` or `docs/DECISIONS.md`. If a decision is needed or a doc is wrong, say so in the pull request.
 
