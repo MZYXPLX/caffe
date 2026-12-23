@@ -1,0 +1,316 @@
+name: Android flows
+
+# The tap-through (e2e/flows) on GitHub: one machine builds the app, offline and with invented data,
+# and several run the flows at the same time, each on its own emulator. No Expo account and no
+# secrets. By hand on any branch, or on a pull request with the label "flows"; never on every push.
+# See e2e/README.md, "On GitHub".
+on:
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: 'Flows to run, for example: 01 redeem (empty runs all, none runs none)'
+        default: ''
+      boards:
+        description: 'Boards for the small-screen check, for example: 8.5 9. (empty skips it)'
+        default: ''
+      font:
+        description: 'Text sizes for the small-screen check, for example: 1 2'
+        default: '2'
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+
+# A new push stops the older run of the same branch. Another label on the pull request does not.
+concurrency:
+  group: android-flows-${{ github.head_ref || github.ref_name }}${{ github.event.action == 'labeled' && github.event.label.name != 'flows' && github.run_id || '' }}
+  cancel-in-progress: true
+
+env:
+  APP_ENV: staging
+  E2E_ANDROID: /home/runner/e2e-android
+  # The emulator, its Android 14 image, Maestro and the phone, saved just after its first start.
+  # Raise the number to make them again.
+  PHONE_KEY: android-flows-phone-34-maestro2.14.0-v1
+
+jobs:
+  app:
+    name: Build the app
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.pull_request.labels.*.name, 'flows') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'flows'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      native: ${{ steps.cache.outputs.cache-hit == 'true' && 'kept from before' || 'built in this run' }}
+    env:
+      E2E_BASE_APK: /home/runner/native/native.apk
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Share the flows out
+        id: plan
+        env:
+          FLOWS: ${{ inputs.flows }}
+          BOARDS: ${{ inputs.boards }}
+        # Unquoted on purpose: each word is one flow.
+        run: |
+          plan=$(node e2e/ci.mjs plan 6 $FLOWS)
+          echo "$plan"
+          echo "plan=$plan" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+        working-directory: app
+      # The native part takes long to build and only changes when the native code does: the fingerprint
+      # says when. Pictures and fonts are in it too, so a new one also makes a new native part.
+      - name: Work out what the native part is
+        id: native
+        working-directory: app
+        run: |
+          hash=$(EXPO_NO_DOTENV=1 node node_modules/expo-updates/bin/cli.js fingerprint:generate --platform android | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).hash")
+          files=$({ git ls-files -s . | grep -iE '\.(png|jpe?g|webp|gif|svg|ttf|otf|mp3|wav|mp4)$'; grep -A1 '"node_modules/@expo-google-fonts/' package-lock.json; } | sha1sum | cut -c1-10)
+          echo "Native fingerprint $hash, pictures and fonts $files"
+          echo "key=android-flows-native-x86_64-v1-$hash-$files" >> "$GITHUB_OUTPUT"
+      - name: Fetch the native part if it was built before
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/native
+          key: ${{ steps.native.outputs.key }}
+      # As in app-ci.yml: the native build needs more disk and memory than the machine leaves free.
+      - name: Make room for the native build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk/2[0-6]* /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/{CodeQL,PyPy,go,Ruby} /usr/local/share/boost /usr/share/swift /usr/local/share/powershell /usr/local/julia*
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile
+          if mountpoint -q /mnt; then swapfile=/mnt/swapfile-ci; else swapfile=/swapfile-ci; fi
+          sudo fallocate -l 10G "$swapfile"
+          sudo chmod 600 "$swapfile"
+          sudo mkswap "$swapfile"
+          sudo swapon "$swapfile"
+          df -h / /mnt || true
+      # App CI keeps Gradle's downloads. They are read here and never written, to spare the cache.
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          cache-read-only: true
+      - name: Build the native part
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: app
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: 2
+          EXPO_NO_DOTENV: '1'
+          # The same offline values as in run.mjs, which puts its own JavaScript in afterwards.
+          EXPO_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:9'
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: 'e2e-offline-not-a-key'
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android
+          sed -i '/^org.gradle.jvmargs=/d; /^org.gradle.parallel=/d; /^org.gradle.workers.max=/d' gradle.properties
+          # The generated file may not end with a newline.
+          {
+            echo
+            echo 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g'
+            echo 'org.gradle.parallel=false'
+            echo 'org.gradle.workers.max=2'
+          } >> gradle.properties
+          # The emulator's own processor type, so nothing has to be translated.
+          ./gradlew assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=x86_64
+          mkdir -p "$(dirname "$E2E_BASE_APK")"
+          cp app/build/outputs/apk/release/app-release.apk "$E2E_BASE_APK"
+      - name: Keep the native part for next time
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /home/runner/native
+          key: ${{ steps.native.outputs.key }}
+      - name: Put this commit's JavaScript in
+        run: |
+          mkdir -p "$E2E_ANDROID"
+          node e2e/run.mjs --build commotion-e2e.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: commotion-e2e.apk
+          compression-level: 0
+          retention-days: 3
+
+  phone:
+    name: Prepare the phone
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.pull_request.labels.*.name, 'flows') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'flows'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Look for the phone made before
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-34
+            /home/runner/e2e-android
+          key: ${{ env.PHONE_KEY }}
+          lookup-only: true
+      - uses: actions/checkout@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+      - uses: actions/setup-node@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          node-version-file: app/.nvmrc
+          package-manager-cache: false
+      # The same phone as on the laptop: e2e/README.md, "Set it up again".
+      - name: Install the emulator, Android 14 and Maestro
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          MAESTRO_VERSION: 2.14.0
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+          IMAGE: 'system-images;android-34;google_apis;x86_64'
+        run: |
+          mkdir -p "$E2E_ANDROID/avd"
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$E2E_ANDROID"
+          tools=$(ls -d "$ANDROID_HOME"/cmdline-tools/latest/bin)
+          (yes || true) | "$tools/sdkmanager" emulator "$IMAGE" > "$RUNNER_TEMP/sdk.log" || { tail -20 "$RUNNER_TEMP/sdk.log"; exit 1; }
+          export ANDROID_AVD_HOME="$E2E_ANDROID/avd"
+          echo no | "$tools/avdmanager" create avd -n commotion -k "$IMAGE" -d small_phone
+          config="$ANDROID_AVD_HOME/commotion.avd/config.ini"
+          for line in hw.ramSize=2048 vm.heapSize=256M disk.dataPartition.size=3G hw.audioInput=no hw.audioOutput=no hw.camera.back=none hw.sdCard=no hw.keyboard=yes; do
+            sed -i "/^${line%%=*} *=/d" "$config"
+            echo "$line" >> "$config"
+          done
+          cat "$config"
+      - name: Start it once and save it
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -version | head -1
+          node e2e/run.mjs --phone
+          du -sh "$E2E_ANDROID"/* "$E2E_ANDROID"/avd/commotion.avd/* "$ANDROID_HOME/emulator" "$ANDROID_HOME/system-images"
+      - if: failure()
+        run: tail -60 e2e/.out/emulator.log
+      - name: Keep the phone for next time
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-34
+            /home/runner/e2e-android
+          key: ${{ env.PHONE_KEY }}
+
+  flows:
+    name: ${{ matrix.name }}
+    needs: [app, phone]
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.app.outputs.plan) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: app/.nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch the phone
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-34
+            /home/runner/e2e-android
+          key: ${{ env.PHONE_KEY }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v5
+        with:
+          name: app
+      - name: Give the emulator the processor's help
+        run: |
+          sudo chmod 666 /dev/kvm
+          grep -m1 'model name' /proc/cpuinfo
+      - name: Run the flows
+        if: matrix.flows
+        env:
+          FLOWS: ${{ matrix.flows }}
+        # Unquoted on purpose: each word is one flow.
+        run: node e2e/run.mjs --apk commotion-e2e.apk $FLOWS
+      - name: Look at the small screens
+        if: matrix.boards
+        env:
+          BOARDS: ${{ matrix.boards }}
+          FONT: ${{ inputs.font }}
+        run: |
+          node e2e/run.mjs --apk commotion-e2e.apk --install-only
+          for font in $FONT; do
+            node e2e/small-screens.mjs --font "$font" $BOARDS | tee "small-$font.txt"
+            { echo "## Small screens, text size $font"; echo '```'; cat "small-$font.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && matrix.flows }}
+        with:
+          name: results ${{ matrix.name }}
+          path: e2e/.out/results.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failed ${{ matrix.name }}
+          path: |
+            e2e/.out/fail
+            e2e/.out/emulator.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && matrix.boards }}
+        with:
+          name: small screens
+          path: e2e/.out/small
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  summary:
+    name: Result
+    needs: [app, phone, flows]
+    if: ${{ !cancelled() && needs.app.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: results *
+          path: results
+      - name: One table for all flows
+        env:
+          PLAN: ${{ needs.app.outputs.plan }}
+          NATIVE: ${{ needs.app.outputs.native }}
+        run: |
+          if [ -z "$PLAN" ]; then echo 'The app was not built: see the job "Build the app".' | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          status=0
+          node e2e/ci.mjs summary results > table.md || status=$?
+          { cat table.md; echo; echo "The native part was $NATIVE."; } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"

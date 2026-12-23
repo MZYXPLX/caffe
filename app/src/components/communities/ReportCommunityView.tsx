@@ -2,14 +2,7 @@
 // what to do if you are in danger now. The organisers are never told who reported.
 import { Check, TriangleAlert, X } from 'lucide-react-native';
 import { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -28,6 +21,7 @@ import {
   typeScale,
 } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
 
 function CloseBar({ title, onClose }: { title?: string; onClose: () => void }) {
@@ -72,7 +66,7 @@ export function ReportCommunityView({
 
   return (
     <View style={styles.screen} testID="report-community">
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
+      <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
         <BlockTop />
         <CloseBar title="Report" onClose={onClose} />
         <View style={[styles.body, pad]}>
@@ -141,7 +135,7 @@ export function ReportCommunityView({
             The organisers are not told who reported it.
           </Text>
         </View>
-      </ScrollView>
+      </ScreenScroll>
       <View style={[styles.action, pad, { paddingBottom: insets.bottom + space[4] }]}>
         {error ? (
           <Text variant="small" color="danger">
