@@ -7,10 +7,9 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { NameList, type StaffList } from '../components/counter/NameList';
 import { PinStep } from '../components/counter/PinStep';
-import { TurnedOff, TurnOffConfirm, TurnOffSignIn } from '../components/counter/TurnOff';
+import { TurnedOff, TurnOffHelp } from '../components/counter/TurnOff';
 import { useCounterBack } from '../components/counter/useCounterBack';
 import { ShiftFlow } from '../components/staff/ShiftFlow';
-import { useAuth } from '../lib/auth';
 import { fetchCounterStaff, type CounterConfig, type CounterStaffMember } from '../lib/counter';
 import { useCounter } from '../lib/counterMode';
 import type { CounterShift } from '../lib/counterShift';
@@ -19,8 +18,7 @@ import { previewCounter, previewStaff, type CounterPreview } from '../lib/previe
 import { useIdleLock } from '../lib/useIdleLock';
 
 export default function CounterScreen() {
-  const { mode, config, source, shifts, turningOff } = useCounter();
-  const { status } = useAuth();
+  const { mode, config, source, shifts } = useCounter();
   const params = useLocalSearchParams<{
     staff?: string;
     pin?: string;
@@ -35,13 +33,8 @@ export default function CounterScreen() {
   const onOpened = useCallback(() => setOpenedAt(at), [at]);
   const [startedAt, setStartedAt] = useState<string>();
   const onStarted = useCallback(() => setStartedAt(at), [at]);
-  if (mode === 'ended') return <TurnedOff here cafeName={config.cafeName} />;
   // The counter gate moves the app off this screen when the phone is not a counter.
   if (mode !== 'on' || !source) return null;
-  // Someone signed in on the counter phone: only an owner turning counter mode off does that.
-  if (status === 'signedIn' || turningOff) {
-    return <TurnOffConfirm source={source} config={config} />;
-  }
   if (shifts.shift) {
     return (
       <ShiftFlow
@@ -149,7 +142,7 @@ function Locked({
   const { cafeName } = config;
   if (list.status === 'revoked') return <TurnedOff cafeName={cafeName} />;
   if (step.name === 'turnOff') {
-    return <TurnOffSignIn cafeName={cafeName} onActivity={poke} onKeep={toList} />;
+    return <TurnOffHelp cafeName={cafeName} onActivity={poke} onKeep={toList} />;
   }
   if (step.name === 'pin') {
     const { member } = step;

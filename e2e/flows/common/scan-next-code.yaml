@@ -1,7 +1,7 @@
 # Scans NAME again at the counter until their code is a new one: a code window is accepted once, so a
 # scan in the same window as the last one answers with that visit. Each try is one more scan, so this
 # waits for the next code and not for a number of seconds.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - repeat:
     times: 30

@@ -1,5 +1,5 @@
 # The event page says the person is going, one place is taken, and no question is in the way.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - extendedWaitUntil:
     visible: 'You are going'

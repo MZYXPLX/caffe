@@ -25,7 +25,7 @@ const QUESTIONS: { icon: LucideIcon; question: string; answer: string }[] = [
     icon: Smartphone,
     question: 'I have a new phone',
     answer:
-      'Sign in there with the same number. Your cards, rewards and XP come with you, and the code on your old phone stops working.',
+      'Sign in there with the same Google or Apple account. Your cards, rewards and XP come with you, and the code on your old phone stops working.',
   },
   {
     icon: Coffee,
@@ -40,9 +40,9 @@ const QUESTIONS: { icon: LucideIcon; question: string; answer: string }[] = [
   },
   {
     icon: Pencil,
-    question: 'My number changed',
+    question: 'I cannot get into my Google or Apple account',
     answer:
-      'Message us from the app, signed in with the old number. We move your cards to the new one.',
+      'Get it back with Google or Apple first. If you added the other one in Profile, sign in with that. Otherwise message us.',
   },
 ];
 
@@ -110,7 +110,7 @@ export default function HelpScreen() {
           </Body>
         </Card>
         <Body small color="textMuted">
-          We never ask for your 6-digit code. Do not share it with anyone.
+          We never ask for a password. Do not share one with anyone.
         </Body>
       </FormScreen>
       {toast}

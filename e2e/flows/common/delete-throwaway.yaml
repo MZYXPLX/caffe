@@ -1,40 +1,25 @@
-# From Home signed out: a new number (PHONE) signs in, and deletes that account for good (7.5 to 7.7).
-# A tap clears the simulated message, which lies over the top of the screen for 20 seconds. So a code
-# on the banner after Delete is a new one; none comes while the last one still works.
-appId: com.caffeapp.staging
+# From Home signed out: a new person signs in with PROVIDER (google or apple), and deletes that account for
+# good (7.5 to 7.7) after signing in once more. Google gives a name here and Apple does not.
+appId: app.thecommotion.staging
 ---
-- extendedWaitUntil:
-    notVisible: {id: sim-banner}
-    timeout: 60000
 - tapOn: {id: home-sign-in}
 - extendedWaitUntil:
-    visible: {id: phone-input}
+    visible: {id: sign-in}
     timeout: 15000
-- tapOn: {id: phone-input}
-- inputText: ${PHONE}
-- hideKeyboard
-- tapOn: {id: send-code}
+- tapOn: {id: 'continue-${PROVIDER}'}
 - extendedWaitUntil:
-    visible: {id: sim-banner}
+    visible: {id: 'sign-in-name|home-profile'}
     timeout: 15000
-- copyTextFrom:
-    text: '[0-9]{6} is your verification code.*'
-- evalScript: ${output.code = maestro.copiedText.slice(0, 6)}
-- tapOn: {id: sim-banner}
+- runFlow:
+    when:
+      visible: {id: sign-in-name}
+    commands:
+      - tapOn: {id: name-input}
+      - inputText: 'Sana'
+      - runFlow: hide-keyboard.yaml
+      - tapOn: {id: name-continue}
 - extendedWaitUntil:
-    notVisible: {id: sim-banner}
-    timeout: 30000
-- tapOn: {id: code-input}
-- inputText: ${output.code}
-- extendedWaitUntil:
-    visible: {id: sign-in-name}
-    timeout: 15000
-- tapOn: {id: name-input}
-- inputText: 'Sana'
-- hideKeyboard
-- tapOn: {id: name-continue}
-- extendedWaitUntil:
-    visible: '.*, Sana\.'
+    visible: '.*, (Sana|Mina)\.'
     timeout: 15000
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
@@ -47,25 +32,18 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: delete-understood}
     timeout: 15000
-- assertVisible: 'Your name, photo and mobile number'
+- assertVisible: 'Your name and photo'
 - tapOn: {id: delete-understood}
 - scrollUntilVisible:
     element: {id: delete-next}
 - tapOn: {id: delete-next}
 - extendedWaitUntil:
-    visible: {id: delete-account-code}
+    visible: {id: 'continue-${PROVIDER}'}
     timeout: 15000
-- runFlow:
-    when:
-      visible: '[0-9]{6} is your verification code.*'
-    commands:
-      - copyTextFrom:
-          text: '[0-9]{6} is your verification code.*'
-      - evalScript: ${output.code = maestro.copiedText.slice(0, 6)}
-      - tapOn: {id: sim-banner}
-- tapOn: {id: delete-code}
-- inputText: ${output.code}
-- hideKeyboard
+- tapOn: {id: 'continue-${PROVIDER}'}
+- extendedWaitUntil:
+    visible: {id: delete-confirmed}
+    timeout: 15000
 - scrollUntilVisible:
     element: {id: delete-confirm}
 - tapOn: {id: delete-confirm}

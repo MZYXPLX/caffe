@@ -1,4 +1,5 @@
-// Sends the committed JavaScript of this branch to the installed preview build (D52).
+// Sends the committed JavaScript of this branch to the installed preview builds, Android and iPhone
+// (D52).
 // From app/:  npm run publish:preview -- "step 2: code countdown"
 // Add --check to run the checks without publishing. See docs/PREVIEWS.md.
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -64,46 +65,63 @@ if (!checkOnly) {
 }
 
 // An update only reaches a build with the same runtime version. Publishing a different one looks
-// like success and never arrives, so compare with the latest preview build first.
-const localRuntime = JSON.parse(
-  run(
-    join(appDir, 'node_modules', 'expo-updates', 'bin', 'cli.js'),
-    ['runtimeversion:resolve', '--platform', 'android', '--workflow', 'managed'],
-    { capture: true },
-  ),
-).runtimeVersion;
+// like success and never arrives, so compare with the latest preview build of each platform first.
+// The two platforms have different runtime versions.
+function localRuntime(platform) {
+  return JSON.parse(
+    run(
+      join(appDir, 'node_modules', 'expo-updates', 'bin', 'cli.js'),
+      ['runtimeversion:resolve', '--platform', platform, '--workflow', 'managed'],
+      { capture: true },
+    ),
+  ).runtimeVersion;
+}
 
-const [build] = JSON.parse(
-  eas(
-    [
-      'build:list',
-      '--platform',
-      'android',
-      '--build-profile',
-      'preview',
-      '--status',
-      'finished',
-      '--limit',
-      '1',
-      '--json',
-      '--non-interactive',
-    ],
-    { capture: true },
-  ),
-);
+function latestPreviewBuild(platform) {
+  const [build] = JSON.parse(
+    eas(
+      [
+        'build:list',
+        '--platform',
+        platform,
+        '--build-profile',
+        'preview',
+        '--status',
+        'finished',
+        '--limit',
+        '1',
+        '--json',
+        '--non-interactive',
+      ],
+      { capture: true },
+    ),
+  );
+  return build;
+}
 
-// eas-cli reports a build's runtime version as `runtime.version`.
-const buildRuntime = build?.runtime?.version;
-
-console.log(`This branch:          ${localRuntime}`);
-console.log(`Latest preview build: ${buildRuntime ?? 'no runtime version'}`);
-if (buildRuntime !== localRuntime) {
+const NAMES = { android: 'Android', ios: 'iPhone' };
+const ready = [];
+const stale = [];
+for (const platform of ['android', 'ios']) {
+  const build = latestPreviewBuild(platform);
+  if (!build) {
+    console.log(`${NAMES[platform]}: no preview build yet, so nothing is sent to it.`);
+    continue;
+  }
+  const local = localRuntime(platform);
+  // eas-cli reports a build's runtime version as `runtime.version`.
+  const built = build.runtime?.version;
+  console.log(`${NAMES[platform]}: this branch ${local}, latest preview build ${built ?? 'none'}`);
+  (built === local ? ready : stale).push(platform);
+}
+if (stale.length || !ready.length) {
+  const which = stale.map((platform) => NAMES[platform]).join(' and ') || 'Android or iPhone';
   fail(
-    'The latest preview build cannot run this update: the native code or app config differs.\n' +
+    `The latest preview build for ${which} cannot run this update: the native code or app config differs.\n` +
       'Make a new preview build (docs/PREVIEWS.md, "When a new build is needed").',
   );
 }
-console.log('The preview build can run this branch.');
+console.log(`The preview build can run this branch: ${ready.map((p) => NAMES[p]).join(' and ')}.`);
 
 if (!checkOnly) {
   eas([
@@ -113,7 +131,7 @@ if (!checkOnly) {
     '--environment',
     'preview',
     '--platform',
-    'android',
+    ready.length === 2 ? 'all' : ready[0],
     '--message',
     env.EXPO_PUBLIC_UPDATE_MESSAGE,
     // The message and Supabase values are written into the bundle: never reuse a cached one.

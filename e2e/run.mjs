@@ -383,6 +383,8 @@ async function install(apk, id, key, fresh, keep) {
   adb('shell', 'settings', 'put', 'global', 'window_animation_scale', '0');
   adb('shell', 'settings', 'put', 'global', 'transition_animation_scale', '0');
   tryAdb('uninstall', id);
+  // The app under its old id (until Dec 2026) would answer the same links.
+  tryAdb('uninstall', 'com.caffeapp.staging');
   adb('install', apk);
   // The preview build holds arm64 libraries only. Android translates them, but the app's loader
   // looks for them unpacked, so they are unpacked by hand (needs root, which this image allows).

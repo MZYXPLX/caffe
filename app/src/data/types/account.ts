@@ -1,6 +1,8 @@
 // What Profile, Delete account, Notifications and Ask for notifications (7.3 to 7.8 and 18.3) ask
 // of the data. Name, show my name and hide from the leaderboard are the person's own row and stay
 // in lib/profile. A read answers null where its source cannot answer yet, and the screen says so.
+import type { SignInMethods } from '../../lib/signInMethods';
+import type { Provider, SignInReason } from '../../lib/signInProblem';
 import type { Notice } from './notifications';
 
 /** The five switches of 7.3, in its order. */
@@ -41,7 +43,18 @@ export type AccountLosses = {
 };
 
 export type DeleteResult =
-  { ok: true } | { ok: false; reason: 'wrong' | 'tooMany' | 'blocked' | 'unavailable' };
+  /** `appleLeft`: Apple still lists the app under the person's name, and only they can end that. */
+  | { ok: true; appleLeft?: boolean }
+  | {
+      ok: false;
+      /** `signIn`: the fresh sign-in is too old by now. `newSignIn`: it was added today. */
+      reason: 'wrong' | 'tooMany' | 'blocked' | 'unavailable' | 'signIn' | 'newSignIn';
+    };
+
+export type SignInAnswer = { ok: true } | { ok: false; reason: SignInReason };
+
+/** How somebody proves that it is them: Google or Apple, or the test login's password. */
+export type Proof = Provider | { password: string };
 
 export type AccountSource = {
   /** 7.8: the last 30 days, newest first. */
@@ -61,8 +74,17 @@ export type AccountSource = {
   /** 18.3 is on screen: it counts as asked. */
   markAsked(): Promise<void>;
   losses(): Promise<AccountLosses | null>;
-  /** Deletes the account if the code sent to its number is right, and signs out every phone. */
-  deleteAccount(code: string): Promise<DeleteResult>;
+  /** The person's own Google and Apple sign-ins. */
+  signIns(): Promise<SignInMethods | null>;
+  /** Adds the other one, with the phone's own sheet. */
+  addSignIn(provider: Provider): Promise<SignInAnswer>;
+  /** Delete account: a fresh sign-in, which has to be the same person. Good for a few minutes. */
+  confirmDelete(proof: Proof): Promise<SignInAnswer>;
+  /**
+   * Deletes the account after `confirmDelete`, and signs out every phone. With phone codes on, the
+   * code sent to its number confirms it instead.
+   */
+  deleteAccount(code?: string): Promise<DeleteResult>;
   /** Everything held about the person, as readable text. */
   exportData(): Promise<string | null>;
 };
@@ -81,6 +103,9 @@ export const emptyAccount: AccountSource = {
   askDue: async () => false,
   markAsked: async () => {},
   losses: async () => null,
+  signIns: async () => null,
+  addSignIn: async () => ({ ok: false, reason: 'notSetUp' }),
+  confirmDelete: async () => ({ ok: false, reason: 'notSetUp' }),
   deleteAccount: async () => ({ ok: false, reason: 'unavailable' }),
   exportData: async () => null,
 };

@@ -28,8 +28,18 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: app/.nvmrc
-          cache: npm
+          # Only main keeps npm's downloads (almost 0.5 GB); every branch reads them. One copy for
+          # each branch and pull request filled the repository's 10 GB and pushed the rest out.
+          cache: ${{ github.ref == 'refs/heads/main' && 'npm' || '' }}
+          package-manager-cache: false
           cache-dependency-path: app/package-lock.json
+      - uses: actions/cache/restore@v4
+        if: github.ref != 'refs/heads/main'
+        with:
+          # The folder and the key setup-node uses.
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-${{ hashFiles('app/package-lock.json') }}
+          restore-keys: node-cache-Linux-x64-npm-
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -74,8 +84,16 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: app/.nvmrc
-          cache: npm
+          # As in the job above: only main keeps npm's downloads.
+          cache: ${{ github.ref == 'refs/heads/main' && 'npm' || '' }}
+          package-manager-cache: false
           cache-dependency-path: app/package-lock.json
+      - uses: actions/cache/restore@v4
+        if: github.ref != 'refs/heads/main'
+        with:
+          path: /home/runner/.npm
+          key: node-cache-Linux-x64-npm-${{ hashFiles('app/package-lock.json') }}
+          restore-keys: node-cache-Linux-x64-npm-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
