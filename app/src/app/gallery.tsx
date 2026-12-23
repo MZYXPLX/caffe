@@ -4,9 +4,10 @@
 // All names and numbers here are invented examples.
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ScreenScroll } from '../components/ScreenScroll';
 import { Body, FilterChip, Heading, TextScalePreviewContext } from '../components/ui';
 import {
   CheckInCodes,
@@ -36,7 +37,7 @@ import { Borders, Radii, Spacing } from '../components/gallery/TokenSections';
 import { Colours, Icons, TypeScale } from '../components/gallery/TokenColourSections';
 import { Buttons, Cards, Chips, Inputs } from '../components/gallery/ControlSections';
 import { getAppEnv } from '../lib/appEnv';
-import { colors, screenGutter, space } from '../theme';
+import { screenGutter, space } from '../theme';
 
 export default function GalleryScreen() {
   if (getAppEnv() === 'prod') return <Redirect href="/" />;
@@ -58,8 +59,7 @@ function Gallery() {
 
   return (
     <TextScalePreviewContext.Provider value={textScale}>
-      <ScrollView
-        style={styles.screen}
+      <ScreenScroll
         contentContainerStyle={[
           styles.content,
           {
@@ -120,16 +120,12 @@ function Gallery() {
         <EmptyStates />
         <EventButtons />
         <StreetBackgrounds />
-      </ScrollView>
+      </ScreenScroll>
     </TextScalePreviewContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
   content: {
     gap: space[8],
     width: '100%',

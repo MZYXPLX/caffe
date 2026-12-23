@@ -3,12 +3,13 @@
 // over, only how many came. The name question (12.14) is the screen's, through `askName`.
 import { Calendar, Check, MapPin, Users } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { EventPage } from '../../data';
 import { clock } from '../../lib/dates';
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { ScreenScroll } from '../ScreenScroll';
 import { EventButton } from '../ui/EventButton';
 import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Sparkle, Text } from '../ui';
 import { ErrorLine } from '../ErrorLine';
@@ -64,9 +65,8 @@ export function EventPageView({
   const cafeRow = <InfoRow icon={MapPin} text={`${cafe.name}, ${where}`} divider />;
 
   return (
-    <ScrollView
+    <ScreenScroll
       testID="event-page"
-      style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
     >
       <ScreenTop close onBack={act.onClose} onShare={act.onShare} />
@@ -146,7 +146,7 @@ export function EventPageView({
           />
         ) : null}
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -341,10 +341,6 @@ function Action({
 const FACE = 32;
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
   content: {
     paddingBottom: space[8],
   },

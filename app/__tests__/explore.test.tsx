@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useEffect } from 'react';
 import * as Location from 'expo-location';
-import { AccessibilityInfo, BackHandler, Linking } from 'react-native';
+import { AccessibilityInfo, BackHandler, Linking, StyleSheet } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
@@ -870,5 +870,26 @@ describe('5.11 the map with the largest text', () => {
     expect(frontRow(450, 200, false, true)).toBe(450 - 256);
     expect(frontRow(800, 300, false, true)).toBe(800 - 330);
     expect(frontRow(800, 300, false)).toBe(800 - 400);
+  });
+
+  it('keeps the card clear of "Location is off" (5.9)', () => {
+    // Room for all three: the front café still stands between them.
+    expect(cardMaxHeight(700, true, 166)).toBe(cardMaxHeight(700 - 166, true));
+    // On a short map the card keeps the café's name in view, and never reaches the banner.
+    expect(cardMaxHeight(400, true, 166)).toBe(160);
+    expect(cardMaxHeight(330, true, 166)).toBe(330 - 166 - 24);
+    // At the usual size the banner is far from it.
+    expect(cardMaxHeight(560, false, 74)).toBe(cardMaxHeight(560));
+  });
+
+  it('puts Turn on under the words of the banner, and the card under both', async () => {
+    mockWindow = { ...mockWindow, width: 360, fontScale: 2 };
+    await renderExplore('5.9 Explore, location off', 360);
+    const banner = screen.getByTestId('location-off');
+    expect(banner).not.toHaveStyle({ flexDirection: 'row' });
+    await fireEvent(banner, 'layout', { nativeEvent: { layout: { width: 328, height: 158 } } });
+    const { maxHeight } = StyleSheet.flatten(styleOf('map-card')) as { maxHeight: number };
+    expect(8 + 158 + maxHeight + 16).toBeLessThan(560);
+    expect(maxHeight).toBe(cardMaxHeight(560, true, 166));
   });
 });
