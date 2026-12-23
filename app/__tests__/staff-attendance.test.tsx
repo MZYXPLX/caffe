@@ -250,6 +250,30 @@ describe('a scan on the server during an event', () => {
     expect(await screen.findByTestId('scan-redeem')).toBeOnTheScreen();
   });
 
+  it('does not name an event for women over someone not on its list, and adds a normal visit', async () => {
+    const calls = await scanned(
+      scanAnswer([
+        event({ title: null, community_name: null, has_room: false, reason: 'not_on_list' }),
+      ]),
+      recorded(1),
+    );
+    expect(await screen.findByText('An event is on now')).toBeOnTheScreen();
+    expect(screen.getByText('Not on the list · Larkspur card 3 of 6')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Not on the list for this event\. Add their drinks/)).toBeTruthy();
+    expect(screen.queryByText(/Margin Notes|December read|full/)).toBeNull();
+    expect(screen.queryByTestId('event-check-in-only')).toBeNull();
+    await press('event-add');
+    expect(await screen.findByText('1 punch added for Ayesha Rana')).toBeOnTheScreen();
+    expect(calls()).toEqual([PLAIN]);
+  });
+
+  it('names every other event, with the same words for whoever is not on its list', async () => {
+    await scanned(scanAnswer([event({ has_room: false, reason: 'not_on_list' })]), recorded(1));
+    expect(await screen.findByText('Margin Notes is on now')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Not on the list for this event\./)).toBeTruthy();
+    expect(screen.queryByText(/Event is full/)).toBeNull();
+  });
+
   it('lets the barista pick between two events, opening on the one they are going to', async () => {
     const other = event({ id: 'e2', title: 'Chess night', community_name: 'Knight Shift' });
     const calls = await scanned(

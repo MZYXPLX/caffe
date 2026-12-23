@@ -10,6 +10,13 @@ appId: com.caffeapp.staging
 - evalScript: ${output.barista = maestro.copiedText.match(/, ([A-Za-z]+) [A-Za-z]+ ([0-9]{4})/)}
 - evalScript: ${output.name = output.barista[1]}
 - evalScript: ${output.pin = output.barista[2]}
+# The names are under the counters: with them in the middle, the button can be half under the clock at the
+# top, where a tap misses it. So it is brought to the middle itself.
+- runFlow: preview-top.yaml
+- runFlow:
+    file: preview-find.yaml
+    env:
+      TEXT: 'Counter at Grove Coffee'
 - tapOn: 'Counter at Grove Coffee'
 - extendedWaitUntil:
     visible: {id: counter-names}

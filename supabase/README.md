@@ -580,7 +580,7 @@ Tables: `communities`, `community_roles`, `community_members`, `events`, `event_
 | `community_members` | your own row | you, for yourself: join (insert) and leave (delete). An organiser or co-host cannot leave: the delete changes no row. |
 | `events`, `event_rsvps`, `event_attendance` | admins. A row says which café it is, so everyone else asks a function | admins for `events`, and the event functions below |
 
-A community has at most three rows in `community_roles`. Counts are computed fields, selected beside the row: `communities?select=*,member_count` and `events?select=*,going_count,places_left`.
+A community has at most three rows in `community_roles`. The count of members is a computed field, selected beside the row: `communities?select=*,member_count`. `going_count` and `places_left` of an event are for server functions only; the app has them in `event_page`.
 
 **Showing your name** is one answer per person, on their own `users` row, and counts for every community and event.
 

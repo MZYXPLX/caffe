@@ -182,7 +182,7 @@ Both answer as `report_person`. The reasons are the same; 21.19 shows all but th
 
 ### Notices
 
-Kind `hangout`, channel `events`, no switch. Targets: `{"screen": "hangout", "hangoutId"}` and `{"screen": "hangoutRequests", "hangoutId"}`. Add the kind and the two screens in the app (`pushes.md`, "A new kind").
+Kind `hangout`, channel `events`, no switch. Targets: `{"screen": "hangout", "hangoutId"}` and `{"screen": "hangoutRequests", "hangoutId"}`. The app knows the kind; until the two screens are in it, such a notice shows its words and opens nothing (`pushes.md`, "A new kind").
 
 | When | Who | In the list | On a locked screen |
 |---|---|---|---|

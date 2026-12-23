@@ -1,5 +1,6 @@
 -- The server jobs of 23 Dec 2026 as one (20270104100000_joined.sql, 20270104110000_joined_chat_events.sql,
--- 20270104120000_notice_keys.sql, 20270104130000_joined_hangouts.sql):
+-- 20270104120000_notice_keys.sql, 20270104130000_joined_hangouts.sql,
+-- 20270104140000_event_gaps.sql):
 -- rules that hold for every table and function, whichever job made them, and the gaps the jobs left
 -- between them. Names are invented.
 begin;
@@ -112,13 +113,17 @@ insert into public.communities (id, name, slug, kind, tag, area, often) values
   (pg_temp.uid(600), 'Joined Circle', 'joined-circle', 'Book circle', 'Books', 'Joined Area', 'Every Thursday');
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status) values
   (pg_temp.uid(601), pg_temp.uid(600), pg_temp.uid(201), 'Books at Joined Café', now() + interval '1 day', now() + interval '26 hours', 10, 'confirmed');
+-- And one for women, which 1 may not know of any more.
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience) values
+  (pg_temp.uid(602), pg_temp.uid(600), pg_temp.uid(201), 'Quiet evening', now() + interval '2 days', now() + interval '50 hours', 10, 'confirmed', 'women');
 insert into public.event_rsvps (event_id, user_id, status) values
-  (pg_temp.uid(601), pg_temp.uid(1), 'going'), (pg_temp.uid(601), pg_temp.uid(2), 'going');
+  (pg_temp.uid(601), pg_temp.uid(1), 'going'), (pg_temp.uid(601), pg_temp.uid(2), 'going'),
+  (pg_temp.uid(602), pg_temp.uid(1), 'going'), (pg_temp.uid(602), pg_temp.uid(2), 'going');
 insert into private.hangouts (id, starter_id, title, starts_at, people, area, city)
 values (pg_temp.uid(701), pg_temp.uid(1), 'Example walk', now() + interval '1 day', 3, 'Test area', 'Test city');
 insert into private.hangout_people (hangout_id, user_id) values (pg_temp.uid(701), pg_temp.uid(2));
 create temp table exported as select pg_temp.act(n, 'select public.my_data()')::jsonb as d, n from generate_series(1, 2) n;
-delete from public.event_rsvps where event_id = pg_temp.uid(601);
+delete from public.event_rsvps where event_id in (pg_temp.uid(601), pg_temp.uid(602));
 delete from private.hangouts where id = pg_temp.uid(701);
 select is((select string_agg(concat_ws(' ', n, d #>> '{hangouts,started,0,title}', d #>> '{hangouts,asked,0,area}'), ', ' order by n) from exported),
   '1 Example walk, 2 Test area', 'export: the hangouts they started, and only the area of the ones they asked for');
@@ -132,7 +137,24 @@ select ok(d ? 'page' and d ? 'visits' and d ? 'community_requests' and d ? 'susp
 select is(jsonb_typeof(d #> '{chat,chats}') || ' ' || jsonb_typeof(d #> '{chat,reactions}') || ' ' || (d -> 'chat' ? 'show_read'), 'array array true', 'export: their chats, messages and reactions') from exported where n = 1;
 select is((select string_agg(d #>> '{events,0,title}', ' | ' order by n) from exported), 'Joined Circle | Books at Joined Café',
   'export: an event''s title does not say where it is to somebody who is not verified');
+select is((select string_agg(k, ' ' order by k) from jsonb_object_keys(d #> '{events,1}') k), case n when 1 then 'answered_at' else 'answer answered_at attended starts_at title' end,
+  'export: ' || case n when 1 then 'of an event that is not available to them any more, only that they answered it, and when' else 'and all of it for a verified woman' end)
+  from exported order by n;
 select ok(d::text !~ 'example\.com|google-140|b1400000|P7', 'export: no address, no id, and not who judged') from exported;
+
+-- Numbers of an event and its perk (20270104140000) ---------------------------------------------------------
+-- They took a row anybody could make up from an id. One answer for every event, there or not.
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience) values
+  (pg_temp.uid(603), pg_temp.uid(600), pg_temp.uid(201), 'Women''s evening', now() + interval '1 day', now() + interval '26 hours', 10, 'confirmed', 'women');
+select is(pg_temp.act(p.n, format('select public.%I(jsonb_populate_record(null::public.events, %L))', f, jsonb_build_object('id', pg_temp.uid(e.id), 'capacity', 10))), '42501',
+    f || ': no answer about ' || e.what || ' for ' || p.who)
+  from unnest(array['going_count', 'places_left', 'perk']) f,
+       (values (601, 'an event open to all'), (603, 'one for women'), (999, 'one that does not exist')) e(id, what),
+       (values (4, 'somebody not verified'), (2, 'a verified woman'), (0, 'somebody signed out')) p(n, who);
+select ok(not has_function_privilege('authenticated', f, 'execute') and has_function_privilege('service_role', f, 'execute'), f || ' is the server''s')
+  from unnest(array['public.going_count(public.events)', 'public.places_left(public.events)', 'public.perk(public.events)']) f;
+select is(pg_temp.act(2, format('select concat_ws('' '', x ->> ''going'', x ->> ''places_left'', x ->> ''perk'') from public.event_page(%L) x', pg_temp.uid(603))), '0 10 none', 'the event''s own page still says it to who may see it');
+select is(pg_temp.act(4, format('select public.event_page(%L)', pg_temp.uid(603))), null, 'and is not there for who may not');
 
 -- A push about a verification -----------------------------------------------------------------------------
 insert into public.devices (id, user_id, platform, push_token) values (pg_temp.uid(401), pg_temp.uid(1), 'android', 'ExponentPushToken[joined140]');
