@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (D9: the server read once more)
+
+- Done: branch `d9-server-review`, stacked on `j2-people-list` (pull request 187). The server code was read again by somebody who had not written it; the findings went to the PM.
+- Tightened: the counter has limits on wrong tries, kept on the server. The answers keep their shape, so the app needs no change. Migration `20261224130000`, tests `43_review_fixes`.
+- Left: the PM decides on the other findings. The migration is on no hosted database yet.
+
 ## 23 Dec 2026, helper (J2: the people list, and the perk at the counter)
 
 - Done: branch `j2-people-list`, stacked on `d-first-version-all` (pull request 183).
