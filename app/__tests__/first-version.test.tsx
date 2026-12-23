@@ -145,6 +145,7 @@ const NOTICES: Record<NoticeTarget['screen'], NoticeTarget> = {
   joinRequests: { screen: 'joinRequests', communityId: 'x1', eventId: 'x1' },
   ownerRequest: { screen: 'ownerRequest', cafeId: 'x1', eventId: 'x1' },
   ownerReviews: { screen: 'ownerReviews', cafeId: 'x1' },
+  chat: { screen: 'chat', chatId: 'x1' },
 };
 
 beforeEach(() => {

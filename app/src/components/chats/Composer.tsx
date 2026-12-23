@@ -1,7 +1,7 @@
 // The bottom of a chat (21.14): the message being answered, the photo that goes with it, the text
 // field and Send. Or, where nobody can write, why not (21.15).
 import { Camera, ImagePlus, Images, Send, X } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -40,7 +40,7 @@ export function Composer({
   onSend: (written: Written) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const input = useRef<TextInput>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [text, setText] = useState(() => chatEngine.draft(chatId));
   const [attached, setAttached] = useState<Attached | null>(null);
   const [adding, setAdding] = useState(false);

@@ -493,7 +493,7 @@ function Top({
         accessibilityLabel={under ? `${title}. ${under}` : title}
         accessibilityLiveRegion="polite"
         disabled={!onTitle}
-        onPress={onTitle}
+        onPress={onTitle ?? undefined}
         style={styles.title}
         testID="chat-title"
       >
