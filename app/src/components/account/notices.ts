@@ -66,6 +66,8 @@ export function noticeHref(target: NoticeTarget): string | null {
       return `/communities/${id(target.communityId)}`;
     case 'communityRequest':
       return '/communities/request';
+    case 'verification':
+      return '/verify';
     case 'organiser':
       return `/organiser/${id(target.communityId)}`;
     case 'joinRequests':

@@ -96,6 +96,7 @@ function NoticeList({ notices }: { notices: Notice[] }) {
           {...noticeLook(notice.kind)}
           title={notice.title}
           body={notice.body}
+          picture={notice.picture}
           time={noticeTime(notice.at, now)}
           unread={!notice.read}
           onPress={() => open(notice)}

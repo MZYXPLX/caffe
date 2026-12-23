@@ -110,10 +110,7 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
 
   describe('the next event offers Going only to a member who can simply go', () => {
     /** Changes Margin Notes' next event in the world, then shows the board again. */
-    async function withEvent(
-      label: string,
-      change: { capacity?: number; audience?: 'open' | 'women' },
-    ) {
+    async function withEvent(label: string, change: { capacity?: number; approval?: boolean }) {
       const route = await openBoard(label);
       updateWorld((w) => ({
         communities: {
@@ -144,7 +141,7 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
       });
 
       it(`${label}: an approval event shows See the event`, async () => {
-        await withEvent(label, { audience: 'women' });
+        await withEvent(label, { approval: true });
         expect(screen.queryByTestId('welcome-going')).toBeNull();
         expect(screen.getByTestId('see-event')).toBeOnTheScreen();
       });
@@ -171,6 +168,7 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
       const base = {
         mine: { status: 'none' },
         audience: 'open',
+        approval: false,
         phase: 'upcoming',
         placesLeft: 3,
       } as never as Parameters<typeof offersGoing>[0];
@@ -274,7 +272,7 @@ describe('12.6 and 12.7 the event page and its button', () => {
 
   it('an approval event: Request to join, then Request sent', async () => {
     await show('12.7 Event button: request to join', EventScreen);
-    expect(screen.getByText(/women-only, so the organisers approve/)).toBeOnTheScreen();
+    expect(screen.getByText(/This event is for women\. The organisers approve/)).toBeOnTheScreen();
     await show('12.7 Event button: request sent', EventScreen);
     expect(screen.getByText('Request sent')).toBeOnTheScreen();
     expect(screen.getByText(/Zara or Omar will answer before the event/)).toBeOnTheScreen();
@@ -384,17 +382,16 @@ describe('signed out: sign in, then back to the page (6.9)', () => {
     expect(String(signInHref('/communities/margin-notes', 'join'))).toContain('why=join');
   });
 
-  it('Going asks to sign in to say you are going and comes back to the event', async () => {
+  it('an event says to sign in, without its café, and comes back to the event', async () => {
     await openBoard('12.6 Event page');
     await playSignedOut();
     mockParams = { id: 'margin-notes' };
     await render(<EventScreen />);
     await act(async () => {});
-    await press('Going');
-    expect(mockRouter.push).toHaveBeenCalledWith(
-      signInHref('/communities/event/margin-notes', 'going'),
-    );
-    expect(String(signInHref('/communities/event/margin-notes', 'going'))).toContain(
+    expect(screen.queryByText(/Juniper/)).toBeNull();
+    await press('Sign in');
+    expect(mockRouter.push).toHaveBeenCalledWith(signInHref('/communities/event/margin-notes'));
+    expect(String(signInHref('/communities/event/margin-notes'))).toContain(
       encodeURIComponent('/communities/event/margin-notes'),
     );
   });

@@ -118,6 +118,7 @@ export function withConnection(world: DataSource): DataSource {
     account: switched(world.account),
     roleLinks: switched(world.roleLinks),
     people: switched(world.people),
+    verification: switched(world.verification, ['refresh', 'camera']),
     watch(topics, onChange) {
       // A world left offline is still offline when the app starts again.
       void loadWorld()

@@ -107,7 +107,7 @@ describe('event scan words', () => {
     expect(eventCustomerLine({ ...EVENT, kind: 'walkIn', placesLeft: 1 }, CARD)).toBe(
       'Walk-in · 1 place left',
     );
-    expect(eventCustomerLine({ ...EVENT, kind: 'full' }, CARD)).toBe(
+    expect(eventCustomerLine({ ...EVENT, kind: 'notOnList' }, CARD)).toBe(
       'Not on the list · Juniper card 3 of 8',
     );
   });
@@ -121,7 +121,13 @@ describe('event scan words', () => {
     });
     expect(eventAddLabel(EVENT, 1)).toBe('Check in, add 2 punches');
 
-    const full: EventScanView = { ...EVENT, kind: 'full', checksIn: false, perk: 'none', xp: 0 };
+    const full: EventScanView = {
+      ...EVENT,
+      kind: 'notOnList',
+      checksIn: false,
+      perk: 'none',
+      xp: 0,
+    };
     expect(eventPunches(full, 1)).toBe(1);
     expect(eventSummary(full, 'Hira Javed', 1, 3, false)).toEqual({
       lead: 'A normal visit. Hira is not checked in to the event.',
@@ -129,7 +135,7 @@ describe('event scan words', () => {
       xp: '+10 XP',
     });
     expect(eventAddLabel(full, 1)).toBe('Add 1 punch');
-    expect(eventNote(full)?.lead).toBe('Event is full.');
+    expect(eventNote(full)?.lead).toBe('Not on the list for this event.');
     expect(eventNote(EVENT)).toBeNull();
   });
 
@@ -177,6 +183,7 @@ describe('the counter during an event', () => {
       '17.2',
       '17.3',
       '17.4',
+      '17.4',
     ]);
   });
 
@@ -213,15 +220,21 @@ describe('the counter during an event', () => {
     expect(attended('hira')).toEqual([expect.objectContaining({ walkIn: true })]);
   });
 
-  it('adds a normal visit when the event is full, with no check-in (17.4)', async () => {
-    await openEventBoard('17.4 Event scan, event full');
-    expect(screen.getByText('Event is full.', { exact: false })).toBeOnTheScreen();
-    expect(screen.queryByTestId('event-check-in-only')).toBeNull();
-    expect(screen.getByTestId('event-add')).toHaveTextContent('Add 1 punch');
-    await press('event-add');
-    expect(await screen.findByText('1 punch added for Hira Javed')).toBeOnTheScreen();
-    expect(attended('hira')).toHaveLength(0);
-  });
+  it.each(['17.4 Event scan, event full', '17.4 Event scan, a person who is not verified'])(
+    'adds a normal visit, with no check-in and the same words: %s',
+    async (label) => {
+      await openEventBoard(label);
+      expect(
+        screen.getByText('Not on the list for this event.', { exact: false }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(/full|verif/i)).toBeNull();
+      expect(screen.queryByTestId('event-check-in-only')).toBeNull();
+      expect(screen.getByTestId('event-add')).toHaveTextContent('Add 1 punch');
+      await press('event-add');
+      expect(await screen.findByText('1 punch added for Hira Javed')).toBeOnTheScreen();
+      expect(attended('hira')).toHaveLength(0);
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------

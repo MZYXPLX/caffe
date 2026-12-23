@@ -23,6 +23,10 @@ export function whenText(event: { startsAt: string; endsAt: string }, now: numbe
   return `${shortDay(event.startsAt)}, ${range}`;
 }
 
+/** The café's name, or "the café" for an organiser who is not verified: `cafe` is only an area then. */
+export const hostName = (event: Pick<OrganiserEvent, 'cafe' | 'verification'>): string =>
+  event.verification ? 'the café' : event.cafe.name;
+
 export type Tone = 'text' | 'caution' | 'danger' | 'textMuted';
 
 /** The first line under an event in Your events (13.6): its day, and the café. */
@@ -34,7 +38,7 @@ export function eventMeta(event: OrganiserEvent, now: number): string {
 
 /** Its state (13.6): amber is waiting on the café, red is declined. */
 export function eventStatus(event: OrganiserEvent): { text: string; tone: Tone } {
-  const cafe = event.cafe.name;
+  const cafe = hostName(event);
   switch (event.state) {
     case 'requested':
       return { text: `Waiting for ${cafe}, until ${shortDay(event.answerBy)}`, tone: 'caution' };
@@ -51,7 +55,10 @@ export function eventStatus(event: OrganiserEvent): { text: string; tone: Tone }
       return { text: `Done · ${event.attended} came`, tone: 'textMuted' };
     case 'confirmed':
       if (event.change) {
-        return { text: `New time waiting for ${event.change.cafe.name}`, tone: 'caution' };
+        return {
+          text: `New time waiting for ${event.verification ? cafe : event.change.cafe.name}`,
+          tone: 'caution',
+        };
       }
       if (event.pending > 0) {
         const people = event.pending === 1 ? '1 person wants' : `${event.pending} people want`;
@@ -65,7 +72,7 @@ export function eventStatus(event: OrganiserEvent): { text: string; tone: Tone }
 export function requestChip(event: OrganiserEvent): { text: string; tone: Tone } {
   switch (event.state) {
     case 'requested':
-      return { text: `Waiting for ${event.cafe.name}`, tone: 'caution' };
+      return { text: `Waiting for ${hostName(event)}`, tone: 'caution' };
     case 'declined':
       return { text: 'Declined', tone: 'danger' };
     case 'lapsed':
@@ -106,6 +113,8 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
       return 'Up to 6 photos.';
     case 'whatsapp':
       return 'This is not a WhatsApp group link. It starts with https://chat.whatsapp.com/';
+    case 'verify':
+      return 'Verify it is you first.';
     case 'one_a_day':
       return 'One announcement a day. You can post again tomorrow.';
     case 'length':

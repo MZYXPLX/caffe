@@ -17,6 +17,7 @@ import type {
   CommunitySettings,
   EventCheckIn,
   EventPage,
+  LockedEvent,
   EventRequest,
   JoinRequest,
   ManagedNeed,
@@ -26,7 +27,7 @@ import type {
 } from './types';
 import { useData, type Loaded } from './useData';
 
-const TOPICS: Topic[] = ['account', 'events', 'cards', 'clock', 'location'];
+const TOPICS: Topic[] = ['account', 'events', 'cards', 'clock', 'location', 'verification'];
 
 export const communitiesData = () => dataSource().communities;
 
@@ -81,7 +82,7 @@ export const useCommunityRequest = (on = true): Loaded<CommunityRequest | null> 
 export const useManagedNeeds = (ids: string[]): Loaded<Record<string, ManagedNeed> | null> =>
   useRead(() => (ids.length ? communitiesData().managedNeeds(ids) : none()), ids);
 
-export const useEventPage = (id: string | undefined): Loaded<EventPage | null> =>
+export const useEventPage = (id: string | undefined): Loaded<EventPage | LockedEvent | null> =>
   useRead(() => (id ? communitiesData().event(id) : none()), [id]);
 
 export const useCommunitySettings = (id: string | undefined): Loaded<CommunitySettings | null> =>

@@ -18,6 +18,7 @@ import type {
   WalletCard,
 } from './types';
 import type { MyPage, PersonPage } from './types/people';
+import { dayOnlyCafe, dayOf, endOfDay, namesPlace } from './eventDay';
 
 /** Every read with a copy. The last three have one for each id: `cafe:<id>`. */
 export type Kept = {
@@ -64,6 +65,62 @@ type Hidden = (typeof NEVER_FROM_A_COPY)[number] | (typeof ONLY_WITH_ITS_AGE)[nu
 const never: ReadonlySet<string> = new Set(NEVER_FROM_A_COPY);
 const withAge: ReadonlySet<string> = new Set(ONLY_WITH_ITS_AGE);
 
+/**
+ * Where and when an event is: never from a copy. Who may know it can change while the phone is away
+ * (they are no longer verified, an event became one for women), so a copy says the day and the city.
+ * An event for women is not in a copy at all. `undefined`: this is not an event.
+ */
+function eventInCopy(all: Record<string, unknown>): Record<string, unknown> | null | undefined {
+  const { title, startsAt, cafe, community } = all;
+  if (typeof title !== 'string' || typeof startsAt !== 'string') return undefined;
+  if (!cafe || typeof cafe !== 'object') return undefined;
+  if (all.audience === 'women') return null;
+  // Read by a person who was told no more than this.
+  if (all.dayOnly === true) return all;
+  const { name, shortName, city } = cafe as Record<'name' | 'shortName' | 'city', string>;
+  const by = typeof community === 'string' ? community : (community as { name?: string })?.name;
+  return {
+    ...all,
+    title: namesPlace(title, [name, shortName]) ? (by ?? '') : title,
+    cafe: dayOnlyCafe(city),
+    startsAt: dayOf(startsAt),
+    ...(typeof all.endsAt === 'string' ? { endsAt: endOfDay(startsAt) } : {}),
+    dayOnly: true,
+  };
+}
+
+/** Lists that are about where events are: the map's and a café's events, past ones, usual cafés. */
+const LISTS_OF_PLACES: ReadonlySet<string> = new Set([
+  'events',
+  'past',
+  'meetsAt',
+  'announcements',
+]);
+
+/** Such a list, or the names of the cafés a community met at on the board. */
+const saysWhere = (name: string, value: unknown): boolean =>
+  Array.isArray(value) &&
+  (LISTS_OF_PLACES.has(name) || (name === 'cafes' && typeof value[0] === 'string'));
+
+/** A read as the phone may keep it: nothing in it says when or where an event is. */
+export function withoutPlaces<T>(copy: T): T {
+  if (Array.isArray(copy)) {
+    return copy
+      .map((item) => withoutPlaces(item as unknown))
+      .filter((item, i) => item !== null || copy[i] === null) as T;
+  }
+  if (!copy || typeof copy !== 'object') return copy;
+  const event = eventInCopy(copy as Record<string, unknown>);
+  if (event === null) return null as T;
+  const out: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(event ?? copy)) {
+    out[name] = saysWhere(name, value) ? [] : withoutPlaces(value as unknown);
+  }
+  // The café a community usually meets at, on its row of the Communities tab.
+  if ('meetsAt' in out && !Array.isArray(out.meetsAt)) out.meetsAt = null;
+  return out as T;
+}
+
 /** An empty list and a plain no promise nothing: they stay, so nothing is held open for them. */
 const saysNothing = (value: unknown) =>
   value === false || (Array.isArray(value) && value.length === 0);
@@ -73,13 +130,18 @@ const saysNothing = (value: unknown) =>
  * how old it is; else while the fresh answer is on its way.
  */
 export function fromCopy<T>(copy: T, old: boolean): T {
-  if (Array.isArray(copy)) return copy.map((item) => fromCopy(item as unknown, old)) as T;
+  // Copies written before `withoutPlaces` was there still have times and cafés in them.
+  return hidden(withoutPlaces(copy), old);
+}
+
+function hidden<T>(copy: T, old: boolean): T {
+  if (Array.isArray(copy)) return copy.map((item) => hidden(item as unknown, old)) as T;
   if (!copy || typeof copy !== 'object') return copy;
   const all = copy as Record<string, unknown>;
   const out: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(all)) {
     const hide = never.has(name) || (!old && withAge.has(name) && !saysNothing(value));
-    out[name] = hide ? null : fromCopy(value, old);
+    out[name] = hide ? null : hidden(value, old);
   }
   // A full card is a reward that waits, said in cups (PunchCard). On the map null means no card at
   // all (MapCafe), so there it is the empty card behind the reward: the café keeps its pink ring.

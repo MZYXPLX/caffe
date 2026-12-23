@@ -16,6 +16,7 @@ import { liveSource } from '../src/data/live/source';
 import { insideHours } from '../src/lib/eventHours';
 import { selected, type InnerFilter } from '../testing/embeds';
 import { eventItem, lockedItem } from '../testing/eventItems';
+import { wholeEvent } from '../testing/wholeEvent';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const mockMe = '11111111-1111-4111-8111-111111111111';
@@ -204,6 +205,7 @@ beforeEach(() => {
     my_events: () => ok([]),
     // One answer, or null. mockRpc gives a list for the rest.
     event_check_in: () => ok(null),
+    my_verification: () => ok({ state: 'approved', verified: true }),
     organiser_events: () => ok([item(), item({ id: WAITING, state: 'requested', pending: 0 })]),
     explore_cafes: () =>
       ok([
@@ -255,7 +257,7 @@ describe('the button', () => {
       tables.events![0]!.status = 'cancelled';
       button.cancelled = { by: null, at: hours(-1), reason: 'The café has no power.' };
     }
-    expect((await data().event(EVENT))!.button!.kind).toBe(kind);
+    expect(wholeEvent(await data().event(EVENT)).button!.kind).toBe(kind);
     await show(EventScreen, { id: EVENT });
     expect(screen.getAllByText(words).length).toBeGreaterThan(0);
     if (kind === 'cancelled') expect(screen.getByText('The café has no power.')).toBeOnTheScreen();
@@ -265,7 +267,7 @@ describe('the button', () => {
     Object.assign(tables.events![0]!, { audience: 'women' });
     button = { audience: 'women', mine: { status: 'none' }, button: { kind: 'request' } };
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText('1 of 4 going · women-only, approval needed')).toBeOnTheScreen();
+    expect(screen.getByText('1 of 4 going · women only, approval needed')).toBeOnTheScreen();
   });
 
   it('puts someone who taps Going on a full event on the waitlist, and says so', async () => {
@@ -296,6 +298,34 @@ describe('the button', () => {
     expect(screen.getByText('The organisers could not give you a place.')).toBeOnTheScreen();
     answers.rsvp_going = () => no('XX000', 'declined');
     expect(await data().rsvp(EVENT)).toEqual({ ok: false, reason: 'not_saved' });
+  });
+});
+
+describe('walking in', () => {
+  it('takes a place at once, and gives it back', async () => {
+    Object.assign(tables.events![0]!, { starts_at: hours(-1), ends_at: hours(1) });
+    button = { walk_ins: true, walk_in_open: true, button: { kind: 'walkIn', places_left: 2 } };
+    answers.walk_in = () => {
+      button = { mine: { status: 'going', walk_in: true }, button: { kind: 'walkedIn' } };
+      return ok({ status: 'going' });
+    };
+    await show(EventScreen, { id: EVENT });
+    expect(screen.getByText(/^2 places left/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Walk in' }));
+    await settle();
+    expect(called('walk_in')).toEqual([{ p_event_id: EVENT }]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Give the place back' }));
+    await settle();
+    expect(called('rsvp_cancel')).toEqual([{ p_event_id: EVENT }]);
+  });
+
+  it.each([
+    ['CF164', 'verify'],
+    ['CF170', 'no_walk_ins'],
+    ['CF171', 'not_on'],
+  ])('has the word for %s', async (code, reason) => {
+    answers.walk_in = () => no(code);
+    expect(await data().walkIn(EVENT)).toEqual({ ok: false, reason });
   });
 });
 
@@ -363,8 +393,13 @@ describe('somebody who is not verified', () => {
     expect(JSON.stringify(card)).not.toMatch(/Grove/);
   });
 
-  it('gets no event page yet, and the word of a refusal', async () => {
-    expect(await data().event(EVENT)).toBeNull();
+  it('gets the locked event, and the word of a refusal', async () => {
+    const page = await data().event(EVENT);
+    expect(page).toMatchObject({ locked: true, signedIn: true, card: { title: 'First chapters' } });
+    expect(JSON.stringify(page)).not.toMatch(/Grove/);
+    await show(EventScreen, { id: EVENT });
+    expect(screen.getByRole('button', { name: 'Verify to see where' })).toBeOnTheScreen();
+    expect(screen.queryByText(/Grove| pm/)).toBeNull();
     answers.rsvp_going = () => no('CF164', 'verify');
     expect(await data().rsvp(EVENT)).toEqual({ ok: false, reason: 'verify' });
   });
@@ -447,6 +482,8 @@ describe('the organiser', () => {
       endsAt: Date.parse('2027-01-04T16:00:00Z'),
       capacity: 12,
       audience: 'open' as const,
+      approval: true,
+      walkIns: false,
       repeat: 'weekly' as const,
       note: '',
     };
@@ -455,6 +492,8 @@ describe('the organiser', () => {
     expect(called('propose_event')[0]).toMatchObject({
       p_starts_at: '2027-01-04T14:00:00.000Z',
       p_capacity: 12,
+      p_approval: true,
+      p_walk_ins: false,
       p_repeat: 'weekly',
     });
     answers.propose_event = () => no('22023', 'cafe_closed');

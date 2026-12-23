@@ -22,6 +22,7 @@ import { emptyAccount, type AccountSource } from './types/account';
 import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
 import { emptyPeople, type PeopleSource } from './types/people';
 import { emptySeason } from './types/season';
+import { emptyVerification, type VerificationSource } from './types/verification';
 
 /**
  * What a read depends on, so it can run again when that changes: the signed-in person, their
@@ -39,7 +40,9 @@ export type Topic =
   | 'reviews'
   | 'season'
   /** The person pages, and who is blocked. */
-  | 'people';
+  | 'people'
+  /** Whether the person was checked by the team. */
+  | 'verification';
 
 /**
  * Where screen data comes from. Every read is asynchronous, so a screen written for the simulated
@@ -122,6 +125,8 @@ export type DataSource = {
   roleLinks: RoleLinkSource;
   /** The person page, blocking and reporting people: 7.12 to 7.32. */
   people: PeopleSource;
+  /** "Verify it's you": the picture, the live video and the team's answer. */
+  verification: VerificationSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -152,4 +157,5 @@ export const emptySource: DataSource = {
   account: emptyAccount,
   roleLinks: emptyRoleLinks,
   people: emptyPeople,
+  verification: emptyVerification,
 };

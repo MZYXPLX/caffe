@@ -353,7 +353,7 @@ function WeekRow({
   divider: boolean;
   onPress: () => void;
 }) {
-  const when = `${shortWhen(new Date(event.startsAt), now)} · ${event.cafe.shortName}`;
+  const when = `${shortWhen(new Date(event.startsAt), now, event.dayOnly)} · ${event.cafe.shortName}${event.audience === 'women' ? ' · women only' : ''}`;
   const status = weekStatus(event);
   // With large text the name wraps in full and the count goes under it.
   const below = useLargeText();
@@ -391,7 +391,9 @@ function WeekRow({
 function MineCard({ row, now, onPress }: { row: CommunityRow; now: Date; onPress: () => void }) {
   // With large text the card widens so a name breaks between words, not inside one.
   const large = useLargeText();
-  const next = row.next ? nextLine(new Date(row.next.startsAt), now) : 'No event planned yet';
+  const next = row.next
+    ? nextLine(new Date(row.next.startsAt), now, row.next.dayOnly)
+    : 'No event planned yet';
   return (
     <PressableScale
       accessibilityRole="button"

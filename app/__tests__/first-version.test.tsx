@@ -126,6 +126,7 @@ const OPEN = [
   'sign-in/invite',
   'sign-in/name',
   'sign-in/terms',
+  'verify',
   'write-review/[id]',
 ];
 const HIDDEN = ROUTES.filter((route) => !OPEN.includes(route));
@@ -145,6 +146,7 @@ const NOTICES: Record<NoticeTarget['screen'], NoticeTarget> = {
   joinRequests: { screen: 'joinRequests', communityId: 'x1', eventId: 'x1' },
   ownerRequest: { screen: 'ownerRequest', cafeId: 'x1', eventId: 'x1' },
   ownerReviews: { screen: 'ownerReviews', cafeId: 'x1' },
+  verification: { screen: 'verification' },
 };
 
 beforeEach(() => {

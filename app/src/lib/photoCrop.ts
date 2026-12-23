@@ -22,12 +22,21 @@ export function coverSize(photo: Size, frame: Size): Size {
   return { width: photo.width * by, height: photo.height * by };
 }
 
-export const largeEnough = (photo: Size): boolean =>
-  photo.width >= MIN_CROP_WIDTH && photo.height >= MIN_CROP_WIDTH / PHOTO_SHAPE;
+/** The profile picture people are checked against: a square. */
+export const SQUARE = 1;
+
+export const largeEnough = (photo: Size, shape = PHOTO_SHAPE): boolean =>
+  photo.width >= MIN_CROP_WIDTH && photo.height >= MIN_CROP_WIDTH / shape;
 
 /** How far a photo can be enlarged before too few pixels are in the frame. */
-export const maxScale = (photo: Size): number =>
-  Math.max(1, Math.min(photo.width, photo.height * PHOTO_SHAPE) / MIN_CROP_WIDTH);
+export const maxScale = (photo: Size, shape = PHOTO_SHAPE): number =>
+  Math.max(1, Math.min(photo.width, photo.height * shape) / MIN_CROP_WIDTH);
+
+/** The middle of a photo, for when it was not moved. */
+export function middleOf(photo: Size, shape = PHOTO_SHAPE): Crop {
+  const frame = { width: shape, height: 1 };
+  return cropOf(CENTRED, coverSize(photo, frame), frame);
+}
 
 /** The nearest placement that leaves no gap in the frame. */
 export function keepFilled(

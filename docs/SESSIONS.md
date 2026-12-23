@@ -2,6 +2,7 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026: who sees an event, women-only events and walk-ins (branch `job7-events-app`)
 ## 24 Dec 2026: the chosen logo brought into the app (branch `logo-into-app`)
 
 - Done: merged `claude/commotion-logo-design-78d479` into a branch from `main`. All seven pictures in `app/assets/` are the chosen logo, including the notification icon (the mark replaces the cup from the sign-in job). The logo decision is D137, since `main` uses D135 and D136.
@@ -41,10 +42,9 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
 
-- **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
-- **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
-- **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
-- **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+- Done: the app side of `docs/contracts/events-access.md`. Somebody who is not verified reads an event's title, community, day and area, with "Verify to see where"; no times or cafés are kept on the phone; women-only events; approval and walk-ins when proposing; a warning when the words name the café; "Walk in" on the café's page and the event; the organiser's notice; "Not on the list" at the counter. The simulated world plays all of it: boards A1 to A15 and "How you stand" on the preview page. New flow `19-event-access`.
+- Left: nobody has seen it on a phone. The server side is on `job7-events-server`.
+- Results of the checks are on the pull request.
 ## 23 Dec 2026, helper (an outline for each screen)
 
 - **Done:** branch `job2-skeletons`, stacked on `job2-speed`. Every screen that waits for data has its own grey outline instead of one shared list: it shows after 150 ms, is drawn from the screen's own styles, and is heard once. How to make one is in `docs/contracts/outlines.md`.
@@ -152,6 +152,24 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **To look at it:** two boards on `/preview`, Connection "Slow" and "Slow, first open".
 - **Left:** the server functions that would save more requests are listed in the pull request. No migration was written. Nobody has looked at it on a phone.
 
+## 23 Dec 2026, helper (job 6: verifying people, the app)
+
+- **Done:** branch `job6-verification-app`. The screen `/verify` with the offer, the picture, the private question, the live video with its turns, sending and the answers; one gate for other screens (`app/src/lib/verify/gate.ts`); a row on Profile; the offer once after signing in. 28 boards, V1 to V28 on `/preview`, as these screens are not on the design sheet. New flow `15-verify`.
+- **Not tried on a phone:** filming while the phone reads the face, playing the video back, and which way an iPhone counts a turn. A test build shows the angle under the picture.
+- **Next:** events and hangouts call the gate.
+
+## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
+
+- **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
+- **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
+- **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
+- **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+## 23 Dec 2026, helper (job 6: verifying people, the server and the admin page)
+
+- **Done:** branch `job6-verification-server`. The contract `docs/contracts/verification.md`, migrations `20261229100000` to `20261229140000`, tests 100 to 103, and the page Verification in the admin with a role of its own, the reviewer.
+- **Files:** the video goes with the decision. The database keeps a list of what has to go, asks storage for it in the same transaction with the vault secrets of the erase job (PR 215), and a row leaves the list only when storage no longer has the file.
+- **Not checked:** the admin page in a browser, and a real upload and a real delete in storage, which need a hosted project.
+- **Left:** the app's screens, the set-up in `supabase/README.md` under "Verifying people", and `my_data()`, which should add `private.verification_data`. There is no button to take an approval back.
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.

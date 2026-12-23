@@ -14,9 +14,10 @@ import type {
 } from '../../data';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { Button, Heading, Icon, Text, useLargeText } from '../ui';
-import { requestChip, shortDay } from './copy';
+import { hostName, requestChip, shortDay } from './copy';
 import { CafeChoice, Field, Input, OrganiserScreen, Segments, WhenFields } from './parts';
 import { fitTimes, firstTimes, midnight, timesOpen } from './when';
+import { useWhereWarning } from './WhereWarning';
 
 export const TITLE_MAX = 60;
 export const DESCRIPTION_MAX = 400;
@@ -91,7 +92,36 @@ export function PlacesStepper({
   );
 }
 
-type Who = 'open' | 'approval';
+/** Walk-ins on or off (13.5, 13.8), and what that means. */
+export function WalkInsChoice({
+  value,
+  onChange,
+  testID,
+}: {
+  value: boolean;
+  onChange: (on: boolean) => void;
+  testID: string;
+}) {
+  return (
+    <View style={styles.group}>
+      <Segments
+        label="Walk-ins"
+        value={value ? 'yes' : 'no'}
+        onChange={(v) => onChange(v === 'yes')}
+        options={[
+          { value: 'no', label: 'No' },
+          { value: 'yes', label: 'Yes' },
+        ]}
+        testID={testID}
+      />
+      <Text variant="label" color="textMuted">
+        {value
+          ? 'From 30 minutes before the start, verified people can take a free place without asking. You hear who it is.'
+          : 'Only people who have a place before the start can be counted.'}
+      </Text>
+    </View>
+  );
+}
 
 export function ProposeEventView({
   view,
@@ -126,10 +156,10 @@ export function ProposeEventView({
   const [cafeId, setCafeId] = useState(firstCafe?.id ?? '');
   const [allCafes, setAllCafes] = useState(false);
   const [capacity, setCapacity] = useState(from?.capacity ?? 20);
-  const [who, setWho] = useState<Who>(from && from.audience !== 'open' ? 'approval' : 'open');
-  const [audience, setAudience] = useState<Exclude<EventAudience, 'open'>>(
-    from?.audience === 'adults' ? 'adults' : 'women',
-  );
+  const [audience, setAudience] = useState<EventAudience>(from?.audience ?? 'open');
+  const [approval, setApproval] = useState(from?.approval ?? false);
+  const [walkIns, setWalkIns] = useState(from?.walkIns ?? false);
+  const where = useWhereWarning(view.community.id, view.community.name);
   const [repeat, setRepeat] = useState<ProposeInput['repeat']>('none');
   const cafe = cafes.find((c) => c.id === cafeId) ?? firstCafe;
   const [times, setTimes] = useState(() => {
@@ -153,7 +183,7 @@ export function ProposeEventView({
   };
   const open = timesOpen(cafe, times.start, times.end) && times.start > now;
   const ready = title.trim().length > 0 && open && !sending;
-  const send = () =>
+  const propose = () =>
     onSend(
       {
         communityId: view.community.id,
@@ -163,12 +193,15 @@ export function ProposeEventView({
         startsAt: times.start,
         endsAt: times.end,
         capacity,
-        audience: who === 'open' ? 'open' : audience,
+        audience,
+        approval,
+        walkIns,
         repeat,
         note: note.trim(),
       },
       cafe.name,
     );
+  const send = () => void where.check({ title, description }, { cafeId: cafe.id }, propose);
   const requests = view.events
     .filter((e) => e.state !== 'done')
     .slice()
@@ -239,28 +272,39 @@ export function ProposeEventView({
 
       <PlacesStepper value={capacity} onChange={setCapacity} />
 
-      <Segments
-        label="Who can come"
-        value={who}
-        onChange={setWho}
-        options={[
-          { value: 'open', label: 'Open to all' },
-          { value: 'approval', label: 'Approval needed' },
-        ]}
-        testID="propose-who"
-      />
-      {who === 'approval' ? (
+      <View style={styles.group}>
         <Segments
-          label="Who it is for"
+          label="Who can come"
           value={audience}
           onChange={setAudience}
           options={[
+            { value: 'open', label: 'Open to all' },
             { value: 'women', label: 'Women only' },
-            { value: 'adults', label: '18 and over' },
           ]}
-          testID="propose-audience"
+          testID="propose-who"
         />
-      ) : null}
+        {audience === 'women' ? (
+          <Text variant="label" color="textMuted">
+            Only women our team has verified see it. Nobody else is told that there is an event.
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.group}>
+        <Segments
+          label="You approve each person"
+          value={approval ? 'yes' : 'no'}
+          onChange={(v) => setApproval(v === 'yes')}
+          options={[
+            { value: 'no', label: 'No' },
+            { value: 'yes', label: 'Yes' },
+          ]}
+          testID="propose-approval"
+        />
+        <Text variant="label" color="textMuted">
+          This cannot be changed after you send it.
+        </Text>
+      </View>
+      <WalkInsChoice value={walkIns} onChange={setWalkIns} testID="propose-walk-ins" />
 
       <View style={styles.group}>
         <Segments
@@ -324,12 +368,12 @@ export function ProposeEventView({
                     i > 0 ? styles.divider : null,
                   ]}
                   accessible
-                  accessibilityLabel={`${e.title}, ${e.cafe.name}, ${shortDay(e.startsAt)}, ${chip.text}`}
+                  accessibilityLabel={`${e.title}, ${hostName(e)}, ${shortDay(e.startsAt)}, ${chip.text}`}
                 >
                   <View style={large ? null : styles.requestTitle}>
                     <Text weight="semibold">{e.title}</Text>
                     <Text variant="small" color="textMuted">
-                      {`${e.cafe.name} · ${shortDay(e.startsAt)}`}
+                      {`${hostName(e)} · ${shortDay(e.startsAt)}`}
                     </Text>
                   </View>
                   <View style={styles.chip}>
@@ -343,6 +387,7 @@ export function ProposeEventView({
           </View>
         </View>
       ) : null}
+      {where.sheet}
     </OrganiserScreen>
   );
 }

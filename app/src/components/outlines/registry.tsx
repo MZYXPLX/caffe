@@ -59,6 +59,7 @@ import {
   SeasonResultOutline,
 } from './season';
 import { RoleLinkOutline } from './signIn';
+import { VerifyOutline } from './verify';
 import { CardOutline, RewardOutline, WalletOutline } from './wallet';
 
 const back = () => {};
@@ -131,6 +132,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   notifications: { 'your notifications': () => <NotificationsOutline /> },
   'person/[id]/index': { 'the page': () => <PersonOutline /> },
   'person/[id]/report': { 'the report': () => <ReportPersonOutline /> },
+  verify: { 'your check': () => <VerifyOutline /> },
   'write-review/[id]': { 'your review': () => <WriteReviewOutline onClose={back} /> },
   'report-review/[id]': { 'the review to report': () => <ReportReviewOutline onClose={back} /> },
   'l/[code]': { 'your link': () => <RoleLinkOutline /> },

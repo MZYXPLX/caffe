@@ -3,6 +3,8 @@
 // on the server is taken out in ../copies.
 import { readSaved, savedRound, writeSaved } from '../../lib/savedReads';
 import { storedUserId } from '../../lib/savedSession';
+import { withoutPlaces } from '../copies';
+import { endOfDay } from '../eventDay';
 import type { DataSource } from '../source';
 import type { CommunitiesTab, CommunityRow, Explore, Home, Wallet, WalletCard } from '../types';
 import { lahoreDays, lahoreTime } from './explore';
@@ -38,11 +40,13 @@ const SINCE: Record<string, (data: never, at: number, now: Date) => unknown> = {
       ...(data.managed ? { managed: rows(data.managed) } : {}),
     };
   },
-  // Home knows only when it starts.
-  home: (data: Home, _at, now): Home =>
-    data.nextEvent && Date.parse(data.nextEvent.startsAt) <= now.getTime()
-      ? { ...data, nextEvent: null }
-      : data,
+  // Home knows only when it starts, or only the day.
+  home(data: Home, _at, now): Home {
+    const next = data.nextEvent;
+    if (!next) return data;
+    const gone = Date.parse(next.dayOnly ? endOfDay(next.startsAt) : next.startsAt);
+    return gone <= now.getTime() ? { ...data, nextEvent: null } : data;
+  },
 };
 
 export const liveSaved: NonNullable<DataSource['saved']> = {
@@ -67,6 +71,7 @@ export const liveSaved: NonNullable<DataSource['saved']> = {
     const [asked, who] = ticket.split(' ');
     // The wallet's copy holds each card.
     if (key.startsWith('card:') || who !== (await storedUserId())) return;
-    if (Number(asked) === savedRound()) await writeSaved(key, who!, data);
+    // Where and when an event is never reaches the phone's storage.
+    if (Number(asked) === savedRound()) await writeSaved(key, who!, withoutPlaces(data));
   },
 };
