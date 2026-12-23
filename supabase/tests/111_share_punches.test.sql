@@ -70,7 +70,8 @@ create function pg_temp.can_share(n integer, v uuid) returns integer language sq
 $$;
 create function pg_temp.redeem(n integer) returns void language sql as $$
   update public.rewards set redeemed_at = now(), redeemed_cafe_id = cafe_id, redeemed_staff_id = pg_temp.uid(301)
-   where id = (select id from public.rewards where user_id = pg_temp.uid(n) and redeemed_at is null and voided_at is null order by id limit 1)
+   where id = (select r.id from public.rewards r join public.punch_ledger l on l.reward_id = r.id and l.reason = 'card_full'
+              where r.user_id = pg_temp.uid(n) and r.redeemed_at is null and r.voided_at is null order by l.id limit 1)
 $$;
 create function pg_temp.befriend(a integer, b integer) returns void language sql as $$
   insert into private.friends (person_a, person_b) values (least(pg_temp.uid(a), pg_temp.uid(b)), greatest(pg_temp.uid(a), pg_temp.uid(b)))
@@ -92,6 +93,8 @@ select pg_temp.uid(200 + n), pg_temp.uid(case n when 3 then 102 else 101 end), '
        extensions.st_point(74.34, 31.51, 4326)::extensions.geography, 'Share Area', 'Shareville', 'live' from generate_series(1, 3) n;
 insert into public.cafe_staff (id, cafe_id, display_name, role)
 select pg_temp.uid(300 + n), pg_temp.uid(200 + n), 'Barista', 'barista' from generate_series(1, 3) n;
+insert into public.devices (id, user_id, platform, push_token)
+select pg_temp.uid(2000 + n), pg_temp.uid(n), 'android', 'ExponentPushToken[share' || n || ']' from generate_series(1, 40) n;
 -- 2, 3 and 4 are friends of 1. Person 9 works at café 2.
 select pg_temp.befriend(1, n) from generate_series(2, 4) n;
 select pg_temp.befriend(1, 9);
@@ -124,7 +127,9 @@ select results_eq(format('select reason, delta, visit_id is not null, share_id i
 select is((select string_agg(concat_ws(' ', right(from_user::text, 1), right(to_user::text, 1), punches, visit_id = pg_temp.v('a'), created_at = now()), ', ' order by to_user)
              from private.punch_shares), '1 2 1 t t, 1 3 2 t t', 'and every share is recorded: who, to whom, which order, when');
 select is((select title || ' | ' || body || ' | ' || (target ->> 'screen') from public.notifications where user_id = pg_temp.uid(3)),
-  '2 punches from a friend at Share Café 1 | 4 more for your reward. | card', 'the friend gets a notice, without a name');
+  'P01 shared 2 punches with you | At Share Café 1. 4 more for your reward. | card', 'the list says who shared them');
+select is((select string_agg(title || ' | ' || body, ', ') from private.push_outbox where user_id = pg_temp.uid(3)),
+  '2 punches from a friend at Share Café 1 | 4 more for your reward.', 'and the push, on a locked screen, names nobody');
 
 -- The same request again shares nothing again ----------------------------------------------------------------
 select is((pg_temp.act(1, format('select public.share_punches(%L, %L, %L, %L)', pg_temp.v('a'), pg_temp.to_people('2:1 3:2'), '{}', pg_temp.uid(900)))::jsonb) - 'repeat',
@@ -212,7 +217,7 @@ select is(pg_temp.card(17), '1/6 +2', 'two rewards and 1 punch');
 select is((select string_agg(concat_ws(' ', visit_id is null, reward_text, expires_at = now() + interval '90 days', cafe_id = pg_temp.uid(202)), ', ') from public.rewards where user_id = pg_temp.uid(17)),
   't 6 punches = 1 free drink t t, t 6 punches = 1 free drink t t', 'like any reward, with no visit of theirs');
 select is((select title || ' | ' || body || ' | ' || (target ->> 'screen') from public.notifications where user_id = pg_temp.uid(17) and source_key like 'share:%'),
-  '8 punches from a friend at Share Café 2 | Your card is full. A free drink is ready. | reward', 'and they are told');
+  'P16 shared 8 punches with you | At Share Café 2. Your card is full. A free drink is ready. | reward', 'and they are told');
 select is((select count(*)::int from public.notifications where user_id = pg_temp.uid(17) and kind = 'reward_ready'), 2, 'and they are told of both');
 -- A card started when the brand had 6 slots keeps them; the next one has 8.
 update public.brands set card_slots = 8 where id = pg_temp.uid(101);
@@ -259,6 +264,27 @@ select is(pg_temp.share(1, pg_temp.v('m'), '3:1'), 'CF113 not_friends', 'and the
 select pg_temp.act(4, format('select public.block_person(%L)', pg_temp.uid(1)));
 select is((select string_agg(coalesce(s -> 'person' ->> 'name', '-'), ' ' order by s ->> 'punches', s -> 'person' ->> 'name') from jsonb_array_elements(pg_temp.act(1, format('select public.my_punch_shares(%L)', pg_temp.uid(101)))::jsonb) s),
   'P02 - P03', 'after a block the share stays in the list without the name');
+create function pg_temp.titles(n integer) returns text language sql as $$
+  select string_agg(title, ', ' order by id) from public.notifications where user_id = pg_temp.uid(n) and source_key like 'share:%'
+$$;
+select is(pg_temp.titles(4), 'A friend shared 1 punch with you', 'and so does the notice');
+select is(pg_temp.titles(3), 'P01 shared 2 punches with you', 'removing a friend changes no notice');
+
+-- The payer hid by the friend, without a name, and gone --------------------------------------------------------
+select pg_temp.befriend(20, n) from generate_series(21, 22) n;
+insert into v values ('n', pg_temp.visit(20, 1, 5));
+select pg_temp.act(21, format('select public.hide_person(%L)', pg_temp.uid(20)));
+select pg_temp.share(20, pg_temp.v('n'), '21:1 22:1');
+select is(pg_temp.titles(21) || ' | ' || pg_temp.titles(22), 'A friend shared 1 punch with you | P20 shared 1 punch with you', 'somebody the friend hid is not named');
+select set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.uid(20), 'role', 'authenticated', 'amr',
+  jsonb_build_array(jsonb_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+select lives_ok('select public.delete_my_account()', 'the payer leaves');
+select is(pg_temp.titles(22), 'A friend shared 1 punch with you', 'and their name goes from the notice');
+select is(private.restore_account(a.id), '[]'::jsonb, 'the account comes back') from private.archived_accounts a where a.user_id = pg_temp.uid(20);
+select is(pg_temp.titles(22), 'P20 shared 1 punch with you', 'and with it the name');
+update public.users set display_name = null where id = pg_temp.uid(20);
+select pg_temp.share(20, pg_temp.v('n'), '22:1');
+select is(pg_temp.titles(22), 'P20 shared 1 punch with you, A friend shared 1 punch with you', 'somebody without a name is a friend');
 
 -- Who can call and read what ----------------------------------------------------------------------------------
 select is(pg_temp.act(0, q), '42501', 'signed out: ' || q)

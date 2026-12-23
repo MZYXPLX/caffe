@@ -446,3 +446,8 @@ verify_jwt = false
 # checks it before anything is created.
 [functions.staff-add-customer]
 verify_jwt = false
+
+# The database calls this, not a person, with the service role key in `apikey`. That key may be of the
+# newer kind, which is not a JWT; the function works with it, and any other key can do nothing.
+[functions.send-pushes]
+verify_jwt = false

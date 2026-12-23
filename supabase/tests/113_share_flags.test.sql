@@ -70,7 +70,7 @@ select ok((select pg_get_constraintdef(oid) from pg_constraint where conname = '
   ~ 'large_order.*organiser_staff.*review_burst.*same_customer.*share_kept.*share_receiver.*share_ring', 'the kinds there were are still allowed');
 
 -- The job ------------------------------------------------------------------------------------------------------
-select is((select schedule || ' ' || command from cron.job where jobname = 'commotion-share-flags'), '36 19 * * * select private.share_flags_job()', 'once a night');
+select is((select schedule || ' ' || command from cron.job where jobname = 'commotion-share-flags'), '42 19 * * * select private.share_flags_job()', 'once a night');
 select is((select step || coalesce(error, '') from private.share_flags_job()), 'find_share_flags', 'its run is in the log');
 select ok(not has_function_privilege(r, f, 'execute'), r || ' cannot call ' || f)
   from unnest(array['anon', 'authenticated']) r,

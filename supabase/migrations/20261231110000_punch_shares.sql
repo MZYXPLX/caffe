@@ -230,6 +230,51 @@ begin
 end;
 $$;
 
+-- What the friend reads in the list of 7.8. The two are friends, so it names the payer, unless they gave no
+-- name, left, or one of the two hid or blocked the other.
+create function private.share_title(p_share private.punch_shares)
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select coalesce((
+           select private.first_name(u.id) from public.users u
+            where u.id = p_share.from_user and u.display_name is not null
+              and not private.kept_apart(p_share.from_user, p_share.to_user)), 'A friend')
+         || ' shared ' || private.punches_text(p_share.punches) || ' with you'
+$$;
+
+-- A notice stays for 30 days, and the name in it must not outlast the account (D114) or a block (D117).
+-- The payer's id goes when they leave and comes back when the account is restored; a block tells here too.
+create function private.rename_share_notices()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_table_name = 'punch_shares' then
+    update public.notifications n set title = private.share_title(new)
+     where n.user_id = new.to_user and n.source_key = 'share:' || new.id;
+  else
+    update public.notifications n set title = private.share_title(s)
+      from private.punch_shares s
+     where s.from_user in (new.user_id, new.blocked_user_id) and s.to_user in (new.user_id, new.blocked_user_id)
+       and n.user_id = s.to_user and n.source_key = 'share:' || s.id;
+  end if;
+  return null;
+end;
+$$;
+
+create trigger punch_shares_rename_notice
+  after update of from_user on private.punch_shares
+  for each row when (old.from_user is distinct from new.from_user)
+  execute function private.rename_share_notices();
+create trigger person_blocks_rename_notices
+  after insert on private.person_blocks
+  for each row execute function private.rename_share_notices();
+
 -- A friend's punches onto a card, as private.punch_card does it for drinks: a full card becomes a
 -- reward and the rest go on a new one. The caller holds the person's lock.
 create function private.receive_share(p_share private.punch_shares)
@@ -247,6 +292,7 @@ declare
   v_reward_id uuid;
   v_rewards uuid[] := '{}';
   v_item text;
+  v_line text;
 begin
   select b.* into v_brand from public.brands b where b.id = p_share.brand_id;
   select c.name into v_cafe from public.cafes c where c.id = p_share.cafe_id;
@@ -276,19 +322,21 @@ begin
      set punches = v_punches, slots = case when v_punches > 0 then v_slots end, updated_at = now()
    where c.user_id = p_share.to_user and c.brand_id = v_brand.id;
 
-  -- As private.tell_visit says it. A notice names no person.
+  -- The end as private.tell_visit says it. The list names the friend; the push, which anybody can read on
+  -- a locked screen, names nobody (docs/contracts/pushes.md).
   v_item := private.reward_item(v_brand.reward_text);
-  perform private.tell(p_share.to_user, 'punches',
-    private.punches_text(p_share.punches) || ' from a friend at ' || v_cafe,
-    case
-      when cardinality(v_rewards) = 0 then v_slots - v_punches || ' more for your reward.'
-      when v_item ~ '^1 [aeiouAEIOU]' then 'Your card is full. An ' || substr(v_item, 3) || ' is ready.'
-      when v_item ~ '^1 ' then 'Your card is full. A ' || substr(v_item, 3) || ' is ready.'
-      else 'Your card is full. Your reward is ready.'
-    end,
+  v_line := case
+    when cardinality(v_rewards) = 0 then v_slots - v_punches || ' more for your reward.'
+    when v_item ~ '^1 [aeiouAEIOU]' then 'Your card is full. An ' || substr(v_item, 3) || ' is ready.'
+    when v_item ~ '^1 ' then 'Your card is full. A ' || substr(v_item, 3) || ' is ready.'
+    else 'Your card is full. Your reward is ready.'
+  end;
+  perform private.tell(p_share.to_user, 'punches', private.share_title(p_share), 'At ' || v_cafe || '. ' || v_line,
     jsonb_build_object('screen', case when cardinality(v_rewards) > 0 then 'reward' else 'card' end,
                        'cafeId', p_share.cafe_id),
-    'share:' || p_share.id);
+    'share:' || p_share.id,
+    p_push_title => private.punches_text(p_share.punches) || ' from a friend at ' || v_cafe,
+    p_push_body => v_line);
   foreach v_reward_id in array v_rewards loop
     perform private.tell(p_share.to_user, 'reward_ready', 'Reward ready at ' || v_cafe,
       v_item || '. Redeem at the counter.',
@@ -300,5 +348,6 @@ $$;
 revoke all on function
   private.lock_punches(uuid[]), private.lock_shares(uuid), private.punch_sources(uuid, uuid),
   private.punches_to_share(public.visits, uuid), private.plan_take(uuid, uuid, integer),
-  private.take_from_card(uuid, uuid, integer, text, uuid, uuid), private.receive_share(private.punch_shares)
+  private.take_from_card(uuid, uuid, integer, text, uuid, uuid), private.receive_share(private.punch_shares),
+  private.share_title(private.punch_shares), private.rename_share_notices()
   from public, anon, authenticated;

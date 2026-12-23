@@ -165,7 +165,10 @@ What sharing would do. It writes nothing. `p_shares` is `[{"person_id": "uuid", 
 
 `card` is the payer's card now. What the friend's card looks like is never in an answer.
 
-The friend gets a notice of the kind `punches`: "2 punches from a friend at Example Coffee", with the target `{"screen": "card" | "reward", "cafeId"}`, and `reward_ready` when it filled the card. It names no person, like every notice.
+The friend gets a notice of the kind `punches`, with the target `{"screen": "card" | "reward", "cafeId"}`, and `reward_ready` when it filled the card.
+
+- In the list: "Sara shared 2 punches with you", and under it "At Example Coffee. 4 more for your reward." It says "A friend" when the payer gave no name, when either hid or blocked the other, and once the payer has left.
+- The push names nobody: "2 punches from a friend at Example Coffee", "4 more for your reward."
 
 ### `my_punch_shares(p_brand_id uuid default null)`
 
