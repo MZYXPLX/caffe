@@ -1119,6 +1119,7 @@ export type Database = {
           reason: string
           reverses: number | null
           reward_id: string | null
+          share_id: string | null
           staff_id: string | null
           user_id: string
           visit_id: string | null
@@ -1132,6 +1133,7 @@ export type Database = {
           reason: string
           reverses?: number | null
           reward_id?: string | null
+          share_id?: string | null
           staff_id?: string | null
           user_id: string
           visit_id?: string | null
@@ -1145,6 +1147,7 @@ export type Database = {
           reason?: string
           reverses?: number | null
           reward_id?: string | null
+          share_id?: string | null
           staff_id?: string | null
           user_id?: string
           visit_id?: string | null
@@ -1815,6 +1818,7 @@ export type Database = {
       }
       accept_review_terms: { Args: { p_version: string }; Returns: undefined }
       account_losses: { Args: never; Returns: Json }
+      add_friend: { Args: { p_code: string }; Returns: Json }
       add_page_photo: { Args: { p_path: string }; Returns: Json }
       announcement_reach: { Args: { p_community_id: string }; Returns: Json }
       answer_join_request: {
@@ -2012,8 +2016,11 @@ export type Database = {
       my_challenges: { Args: { p_city: string }; Returns: Json }
       my_community_request: { Args: never; Returns: Json }
       my_data: { Args: never; Returns: Json }
+      my_friend_code: { Args: never; Returns: Json }
+      my_friends: { Args: never; Returns: Json }
       my_page: { Args: never; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
+      my_punch_shares: { Args: { p_brand_id?: string }; Returns: Json }
       my_rsvps: {
         Args: never
         Returns: {
@@ -2023,6 +2030,7 @@ export type Database = {
         }[]
       }
       my_settings: { Args: never; Returns: Json }
+      my_shareable_orders: { Args: never; Returns: Json }
       notice_ask_due: { Args: never; Returns: boolean }
       order_page_photos: { Args: { p_photo_ids: string[] }; Returns: Json }
       organiser_events: { Args: { p_community_id: string }; Returns: Json }
@@ -2142,6 +2150,7 @@ export type Database = {
           totp_secret: string
         }[]
       }
+      remove_friend: { Args: { p_person_id: string }; Returns: undefined }
       remove_page_photo: { Args: { p_photo_id: string }; Returns: Json }
       remove_page_prompt: { Args: { p_prompt: string }; Returns: Json }
       report_page_photo: {
@@ -2196,6 +2205,20 @@ export type Database = {
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
+      }
+      share_options: { Args: { p_visit_id: string }; Returns: Json }
+      share_preview: {
+        Args: { p_shares: Json; p_visit_id: string }
+        Returns: Json
+      }
+      share_punches: {
+        Args: {
+          p_loses: string[]
+          p_request_id: string
+          p_shares: Json
+          p_visit_id: string
+        }
+        Returns: Json
       }
       staff_add_customer: {
         Args: {

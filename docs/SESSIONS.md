@@ -8,6 +8,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
 - **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
 - **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+## 23 Dec 2026, helper (friends and shared punches, the server)
+
+- **Done:** branch `job10-friends-server`, migrations `20261231100000` to `20261231140000`, tests 110 to 114, contract `docs/contracts/friends.md`. Friends by a code that lasts 5 minutes, with limits on wrong tries and new friends; sharing an order's punches with friends, with a preview that names the reward that goes away; the barista's undo takes shared punches back; three new flags for the team, with their words in the admin.
+- **Checked:** a test that runs 400 random visits, shares, undos and redeems and counts every punch after each, and one that runs pairs of them at once in two sessions (`dblink`), which is the first test here of a lock.
+- **Worth knowing:** the migrations and pgTAP also run in PGlite, a Postgres inside Node, on a machine where local Supabase does not start: stubs for `auth` and `cron`, and the real PostGIS and pgTAP. A file takes a few seconds.
+- **Left:** the app's screens; `private.my_friends_data` has to be added to `my_data()`; the pages under `/f/` on the domain.
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.
