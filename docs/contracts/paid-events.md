@@ -1,0 +1,272 @@
+# Contract: paid events
+
+The server half of the owner's direction of 23 Dec 2026, section 5, the paid lines (D127). Migrations `20270105100000` to `20270105190000`, tests 141 to 146, the edge function `payment-proof`. It stands on `docs/contracts/events-access.md`, `verification.md`, `pushes.md` and `erase-and-ban.md`.
+
+**The one rule.** Commotion never holds, moves or promises money. It shows the host's details to the person who is taking a place, keeps a picture of the payment, and records what the host and the person say. No screen, notice or push may say that Commotion received, guarantees or returns a payment. Write "The host says it arrived", "The host says it was refunded", never "Paid" or "Refunded" on Commotion's own word.
+
+"The host" here is the community's organisers and co-hosts, never the café. The host café and its staff see no price, no proof and no payment details anywhere.
+
+## How it goes
+
+1. An organiser the team approved for it puts a price on an event, with a refund rule and where to pay.
+2. A verified person taps Going. The place is **held** for 10 minutes. They see the details, pay the host outside the app and send one picture as proof.
+3. The place stays held while the host has not answered. The host taps "Received" or "Not received".
+4. Received: the person is going. Not received: one more proof can be sent, then the place goes.
+
+A held place is the status `held` in `event_rsvps`. It counts in `places_left` and nowhere else: not in `going`, not in the names shown, not at the scan.
+
+### How long a place is held
+
+Time runs on the server. Every answer that has a time also has `now`, the server's clock, so the app counts down from the difference.
+
+| Hold | Length | When |
+|---|---|---|
+| `tap` | 10 minutes | The person tapped Going and got a place. |
+| `early` | 24 hours | The yes came before the person could pay. See "Going early". |
+| `waitlist` | 12 hours | A place came free and they were first on the waitlist. |
+| one more proof | 12 hours | The host said "Not received" for the first time. |
+
+The three long ones end at the start of the event if that is sooner, and never last less than 10 minutes. When a hold runs out with no proof, the place goes back and the waitlist moves. A job on the server looks every minute; a hold that ran out counts as a free place at once, also before the job has seen it.
+
+**Going early: how the owner's line is read.** "Going early on a paid event gives 24 hours to pay" is read as: the person said yes before they could pay, so the place reached them while they were away from the phone. Two cases. (1) They were Going before the event had a price: when the price is set, their place becomes a held one for 24 hours and they are told. (2) The organisers approve their request to join at an event with approval. Tapping Going on an event that already has a price is not early, however long before the event it is: that is the 10 minutes.
+
+### The answers that are decided here
+
+Each is listed again in the pull request under "Choices the owner can change".
+
+- **The same place again and again.** After three holds of the kind `tap` at one event that ended without a proof (run out or given back), `rsvp_going` refuses that event with `CF192`. Walking in still works.
+- **The host never answers.** The organisers are told at once, again after 12 hours, and 2 hours before the start. From 1 hour before the start a proof that is not answered counts as a place: the person is going and is scanned in as anyone. The payment stays open on the host's list and can still be answered. The person never loses a place they sent a proof for because the host was silent.
+- **Not received.** The first time, the person is told the reason and can send one more proof within 12 hours; the place stays held. A second "Not received", or no new proof in time, and the place goes.
+- **Two "Not received" answers stop a person** from holding places at paid events (`CF193`), whether both are at one event or at two. An answer that the host later changed to "Received" does not count. The team can lift it, and sees who gave each answer and how often that host says it.
+- **A host can change "Not received" to "Received"**, at any time, because a transfer can arrive late. If the place is gone and there is room before the start, the person gets it back; otherwise a refund is owed. "Received" cannot be changed.
+- **Organisers do not pay at their own events.** An organiser or co-host of the community who taps Going is going.
+- **Walk-ins pay the host there.** `walk_in` works as at a free event: no hold, no proof, no payment row. The barista never handles or sees it. Somebody stopped by two "Not received" answers can still walk in, because at the door the host sees the money. Attendance, XP and punches do not change with a price.
+- **A proof is deleted 90 days after the event ends**, and with the account when it is erased.
+
+## Refund rules
+
+The host chooses one, and can add up to 200 characters of their own. Both are shown before paying and kept for each person as they were when their place was held.
+
+| `refund_rule` | Say |
+|---|---|
+| `none` | No refund if you cancel. |
+| `until_48h` | Full refund if you cancel at least 48 hours before the start. |
+| `until_24h` | Full refund if you cancel at least 24 hours before the start. |
+| `until_start` | Full refund if you cancel before the start. |
+
+Whatever the rule says, a refund is owed when the organisers cancel the event or the team ends it, and when the person cancels after the time or the café changed since their place was held.
+
+`refund` on a payment is null, or:
+
+| `state` | Meaning | Say |
+|---|---|---|
+| `owed` | The host has to refund. `why` is `rule`, `event_cancelled`, `event_changed` or `no_place`. | "The host owes you a refund" |
+| `not_owed` | The person cancelled outside the rule they accepted. | "No refund under the rule you accepted" |
+| `marked` | The host says they refunded, `marked_at`. | "The host says it was refunded" |
+| `confirmed` | The person says it arrived. | |
+| `reported` | The person says it did not arrive. A report is open. | |
+
+## For the app: a person
+
+### What an event says
+
+The full shape of an event (`events-access.md`) has two more keys. The locked shape has neither.
+
+```json
+"price": { "rs": 1500, "refund_rule": "until_24h", "refund_text": "Half back until the day.", "taking": true },
+"payment": { "id": "uuid", "state": "holding", "place": "held", "until": "2027-01-10T14:10:00+00:00", "now": "2027-01-10T14:00:04+00:00", "rs": 1500 }
+```
+
+- `price` is null for a free event. `taking` false: the event takes no new paid places right now (see "An organiser who leaves").
+- `payment` is the person's own newest payment at this event, or null. `rs` is the price that was fixed for them.
+- `mine.status` can be `held`. `my_events` lists held places too.
+- The payment details are never in an event.
+
+`button.kind`, beside the ones there are:
+
+| `kind` | When | Tap |
+|---|---|---|
+| `going`, `request`, `joinWaitlist` | As before. On an event with a price, show the price and the refund rule first. | `rsvp_going` |
+| `pay`, with `until` and `now` | The place is held and no proof is with the host. Also after a first "Not received". | The pay screen: `my_payment` |
+| `paymentSent` | The proof is with the host. | The pay screen, read only |
+
+`youAreGoing` once the host said "Received", or from 1 hour before the start with a proof that is not answered.
+
+### Functions
+
+| Function | Who | |
+|---|---|---|
+| `rsvp_going(p_event_id uuid)` | verified | As before. On an event with a price and a place free it answers `"status": "held"` and `"payment"` as in an event. With approval it is still `pending`, full is still `waitlist`. |
+| `rsvp_cancel(p_event_id uuid)` | signed in | As before, for a held place too. With a payment it also answers `"refund"`: null when no proof was sent, or the refund as above. Ask "Cancel and lose your place?" with the rule first. |
+| `my_payment(p_event_id uuid)` | signed in | The pay screen in one request, or null when the person has no payment at this event. Not a read-only function: each answer that has `details` is recorded. |
+| `start_payment_proof(p_event_id uuid)` | signed in | For the edge function only. `{"id", "path"}` while a proof can be sent. |
+| `confirm_refund(p_payment_id uuid)` | signed in | The refund arrived. From `marked` or `owed`. Answers the payment as `my_payment`. |
+| `report_payment(p_payment_id uuid, p_problem text, p_note text default '')` | the person, or an organiser of the event | A report in the team's queue: `{"id", "status", "answer_by"}`. |
+| `my_payments()` | signed in | Every payment of the person that had a proof or is open, the newest first, each as in `my_payment` without `details`, with `"event": {"id", "title", "day", "status"}`. |
+
+`my_payment`:
+
+```json
+{
+  "id": "uuid", "event_id": "uuid", "state": "holding", "place": "held",
+  "until": "2027-01-10T14:10:00+00:00", "now": "2027-01-10T14:00:04+00:00",
+  "rs": 1500, "refund_rule": "until_24h", "refund_text": "Half back until the day.",
+  "details": { "method": "jazzcash", "bank": null, "name": "Sana Example", "number": "03001234567" },
+  "taking": true, "changed": false,
+  "proof": "0500…/0a1b…-1.jpg", "proof_at": null,
+  "answers": [ { "received": false, "reason": "cannot_read", "note": "", "at": "…" } ],
+  "ended": null, "refund": null
+}
+```
+
+| `state` | Meaning |
+|---|---|
+| `holding` | The place is held until `until`. No proof yet. |
+| `sent` | The proof is with the host. `until` is null. |
+| `again` | The host said "Not received" once. One more proof until `until`. |
+| `received` | The host said "Received". |
+| `not_received` | The host said "Not received" and the place went. |
+| `lapsed` | Time ran out before a proof. |
+| `released` | The place was given back or lost before a proof. |
+
+- `place` is `held`, `going` or `gone`. `ended` says why it is gone: `cancelled` (the person), `event_cancelled`, `removed` (the person may not come any more), `not_received`, `lapsed`, or `walked_in` (they walked in instead and pay there).
+- `details` are there while the person holds or has the place and the event is not over; null otherwise, and null while `taking` is false and no proof was sent. `method` is `jazzcash`, `easypaisa` or `bank`; `bank` is the bank's name for `bank`. Show them on the pay screen only. Never put them in a share sheet, a link, a notice or a log, and do not keep them on the phone.
+- `changed` true: the time or the café changed since the place was held. Cancelling then gives a refund whatever the rule says.
+- `proof` is a path in the bucket `payment-proofs`. The person reads their own with a signed link.
+- `reason` of a "Not received": `nothing_arrived`, `wrong_amount`, `cannot_read`, `other_account`, `other`. `note` is the host's own words, up to 200 characters.
+- `p_problem` of `report_payment`: `paid_not_received` (I paid and the host says no), `no_refund`, `wrong_details`, `false_proof` (organisers), `other`. `p_note` up to 300 characters.
+
+### Sending the proof
+
+`POST /functions/v1/payment-proof?event=<event id>` with the person's token, `Content-Type: image/jpeg` and the file as the body. 5 MB and 4,096 pixels a side at most. One picture; the app turns a screenshot into a JPEG first. The function takes the hidden details out (where and when it was taken, the phone) and stores what is left. No client can write to the bucket.
+
+Answer: `200 {"id", "state": "sent"}`, `400` with the database's refusal (`code`, `details`), `401` not signed in, `405`, `413` too big, `415` not a JPEG, `500` try again. A proof that arrives after `until` is refused with `CF195`.
+
+### Refusals
+
+| Code | `details` | Meaning |
+|---|---|---|
+| `CF190` | `not_approved` | The team has not approved this organiser for paid events. |
+| `CF191` | `too_late` | A first price cannot be put on an event that starts within 24 hours when people already have places. |
+| `CF192` | `hold_limit` | Three holds at this event ended without a proof. |
+| `CF193` | `stopped` | Two "Not received" answers. "You cannot take places at paid events right now. Write to us." |
+| `CF194` | `paused` | The event takes no new paid places right now. |
+| `CF195` | `no_hold` | No place is held for this person to pay for, or the time ran out. |
+| `CF196` | `no_proof`, `received`, `same` | `answer_payment`: there is no proof to answer, it was answered "Received", or that is the answer already. |
+| `CF197` | `no_refund` | `mark_refunded`, `confirm_refund`: there is nothing to mark or confirm. |
+| `22023` | `price`, `refund_rule`, `refund_text`, `method`, `account_name`, `account_number`, `bank`, `reason`, `note`, `problem` | An argument is not right. |
+| `P0002` | `not_found` | No such event or payment, or not this person's. |
+| `42501` | `not_organiser`, `signed_out` | As before. |
+
+`CF164 verify` and the refusals of `rsvp_going` are as before.
+
+## For the app: an organiser
+
+| Function | Who | |
+|---|---|---|
+| `may_set_prices()` | signed in | True when the team approved the caller for paid events. |
+| `set_event_price(p_event_id uuid, p_price integer, p_refund_rule text, p_refund_text text, p_method text, p_account_name text, p_account_number text, p_bank text default null, p_whole_run boolean default false)` | an approved, verified organiser or co-host of the event's community | Sets or changes the price, the rule and the details. Answers `{"events": n, "held": n}`: how many events it changed, and how many people who were Going now have 24 hours to pay. |
+| `clear_event_price(p_event_id uuid, p_whole_run boolean default false)` | an organiser of the community | The event is free again. People who hold a place without a proof are going. |
+| `event_payments(p_event_id uuid)` | organisers of the community, and whoever set the details people paid to | The host's list, below. |
+| `payments_to_answer()` | signed in | `[{"event_id", "title", "starts_at", "status", "waiting", "refunds_owed"}]` for the caller's events that have either, the soonest first. For a badge. |
+| `answer_payment(p_payment_id uuid, p_received boolean, p_reason text default null, p_note text default '')` | as `event_payments` | "Received" or "Not received". A reason is needed for "Not received", and a note with `other`. Answers the payment as in the list. |
+| `mark_refunded(p_payment_id uuid)` | as `event_payments` | The host says they refunded this person. From `owed` or `not_owed`. |
+
+- **Price:** whole rupees, 100 to 25,000. **Details:** `p_method` `jazzcash` or `easypaisa` with an 11-digit mobile number that starts with 03, or `bank` with `p_bank` (2 to 40 characters) and an account number or IBAN of 8 to 34 letters and digits. `p_account_name` 2 to 60 characters. `p_refund_text` up to 200 characters, may be empty.
+- A price can be set while the event is requested or confirmed and has not started.
+- **Changing anything applies to new places only.** Whoever holds a place or paid keeps the price, the rule and the details they were shown. Every organiser of the community is told when the details change, the one who changed them too, because a changed number is how a stolen account would be misused.
+- `organiser_events` does not change. Read prices and payments with `event_payments`.
+
+`event_payments`:
+
+```json
+{
+  "event": { "id": "uuid", "title": "December read", "starts_at": "…", "status": "confirmed" },
+  "terms": { "rs": 1500, "refund_rule": "until_24h", "refund_text": "", "method": "jazzcash", "bank": null,
+             "name": "Sana Example", "number": "03001234567", "set_by": "Sana", "set_at": "…", "taking": true },
+  "counts": { "holding": 1, "waiting": 2, "received": 9, "refunds_owed": 0 },
+  "payments": [ {
+    "id": "uuid", "person": { "id": "uuid", "name": "Bilal", "picture": null },
+    "state": "sent", "place": "held", "rs": 1500, "hold": "tap", "held_at": "…", "until": null,
+    "proof": "0500…/0a1b…-1.jpg", "proof_at": "…", "old_proof": null,
+    "answers": [ { "received": false, "reason": "cannot_read", "note": "", "by": "Sana", "at": "…" } ],
+    "ended": null, "ended_at": null, "refund": null, "checked_in": false
+  } ],
+  "walk_ins": [ { "name": "Hira", "picture": null, "at": "…", "checked_in": true } ]
+}
+```
+
+- `terms` is what a new place gets now, or null for a free event. `payments` has every payment that ever had a proof and every place held now, those waiting for an answer first, then the newest. **A payment with a proof never leaves this list**, whatever happens to the person, the event or the organiser.
+- `person` is null when the person deleted their account. The proof stays readable until the account is erased. After that the row stays, with the amount, the answers and the refund, and without the picture or the host's notes.
+- `walk_ins`: who took a walk-in place at an event with a price. They pay the host there.
+- An organiser reads a proof with a signed link, for payments of their own events only.
+
+## What happens when something changes
+
+| What | Answer |
+|---|---|
+| The price, the rule or the details change after people paid | Nothing changes for whoever holds a place or paid. New places get the new ones. |
+| The event becomes free | Places held without a proof become going. Payments with a proof stay on the list as they are. |
+| The time or the café changes after a place was held | The payment gets `changed`. The person can cancel until the start and a refund is owed, whatever the rule. They are told. |
+| The organisers cancel, the team hides the community | Every payment with a proof gets a refund `owed`, `why` `event_cancelled`. Holds without a proof are released. The organisers get the list and are told how many to refund; each person is told. |
+| The person cancels | A held place without a proof is released. With a proof: the refund is `owed` or `not_owed` by the rule they accepted, at that moment. |
+| The person is banned, deletes their account, or is no longer verified | The place goes, as at a free event. A payment with a proof stays on the list, `ended` `removed`, with the refund the rule gives at that moment. A deleted person has no name there. |
+| The person is suspended | Nothing: a suspension is from hangouts, photos and messages. |
+| The organiser who set the details leaves the community or loses the approval | The event takes no new paid places (`taking` false, `CF194`), the waitlist waits, and nobody is shown the details again. Holds without a proof do not run out meanwhile. When another approved organiser sets the details, those holds get the new ones and 24 hours. Who paid stays on the list of the organisers who remain, and the one who left still reads the list of payments made to them and can mark refunds. |
+| The host says "Received" after the place went | The place comes back if there is room before the start, otherwise a refund is `owed`, `why` `no_place`. |
+
+## Who reads what
+
+| | Price, rule | Details | A proof | The list |
+|---|---|---|---|---|
+| Signed out, or not verified | no | no | no | no |
+| Verified, no place | yes | no | no | no |
+| Verified, holding or having the place | yes | yes, each reading recorded | their own | their own payment |
+| Organiser or co-host of the event's community | yes | yes | of their events | yes |
+| Another community's organiser | as a verified person | no | no | no |
+| The host café's owner and staff | no | no | no | no |
+| The team | in a report | in a report | in a report | the payments of that event, in a report |
+
+## Notices
+
+A new kind, `payment`: no switch, channel `events`, urgent, lasts 12 hours. Target `{"screen": "payment", "eventId": "…"}` for the person, `{"screen": "eventPayments", "communityId": "…", "eventId": "…"}` for an organiser (kind `organiser`). The app adds `payment` to `NoticeKind` and both screens to `NoticeTarget`.
+
+A push never says a price, a name, a number or the word payment: on a locked screen it reads "About your place at an event" and "Open Commotion to read it.", or for a host "Something is waiting for your answer".
+
+| Key | To | Says |
+|---|---|---|
+| `pay_hold:` | the person | A place is held for them, until when. (Waitlist, approval, a new price.) |
+| `pay_lapsed:` | the person | The time ran out and the place went back. |
+| `pay_answer:` | the person | The host's answer, with the reason. |
+| `pay_refund:` | the person | A refund is owed, or the host says it was refunded. |
+| `pay_changed:` | the person | The time or café changed; they can cancel for a refund. |
+| `pay_proof:`, `pay_wait:` | the organisers | A proof waits for their answer. |
+| `pay_refunds:` | the organisers | The event was cancelled: how many to refund. |
+| `pay_details:` | the organisers | The payment details of an event were changed, by whom. |
+
+## For the team
+
+| Function | |
+|---|---|
+| `team_paid_organisers(p_search text default '')` | `[{"person_id", "name", "communities": ["…"], "allowed", "since", "by", "note", "answered", "not_received"}]`: everyone who runs a community, the allowed first. `answered` and `not_received` count their answers to payments. |
+| `team_allow_paid_events(p_person_id uuid, p_allowed boolean, p_note text)` | The switch. Who and when is kept. `p_note` 1 to 300 characters. `55000 no_change`. |
+| `team_paid_stops()` | `[{"person_id", "name", "since", "answers": [{"event", "community", "by_id", "by", "reason", "note", "at", "host_not_received", "host_answered"}]}]`: people stopped now, with each "Not received" that counted, who said it and how often that host says it. |
+| `team_lift_paid_stop(p_person_id uuid, p_note text)` | The person can hold paid places again. Answers given before do not count any more. |
+| `team_payment(p_payment_id uuid)` | For a payment somebody reported, and only then: the payment with its proofs, both sides' answers, the terms with the details, how often the details were read, the reports, and `history`: the other payments of that event, without proofs. `P0002` when nobody reported it. |
+
+A payment report is a row of the existing queue (`team_people_reports`), kind `payment`, `thing` the payment's id, with a snapshot of the event's title, the amount, the state and the problem. `team_dismiss_people_reports` closes it. The team reads a proof with a signed link while a report on that payment exists.
+
+## For other jobs
+
+- `private.my_payments_data(p_user uuid) returns jsonb` is the person's export: `{"payments": [...], "detail_reads": n, "stops": [...]}`. `my_data()` should add it as `payments`. It has the person's own payments with their answers, and never the host's payment details: those are another person's.
+- `private.is_paid(p_event public.events) returns boolean`, `private.paid_stopped(p_user uuid) returns boolean`.
+- Replaced here, from their newest versions in `20261230110000` and `20261230120000`: `places_left`, `private.move_up_waitlist`, `rsvp_going`, `rsvp_cancel`, `private.give_up_places`, `answer_join_request`, `private.event_item`, `private.event_button_kind`, `my_events`. A job that changes one of them after this one has to start from the version here.
+- Files are in `payment-proofs` under `<user id>/`, so the erase of an account takes them.
+
+## Known limits
+
+- The app cannot know whether money moved. Every state is what one side said.
+- A host who answers nothing lets people in from 1 hour before the start with a proof nobody checked. The host sees who that is on the list and at the door.
+- The rules are all or nothing. A part refund is the host's own text and is not worked out by the app.
+- The method and the number are fixed for a person when their place is held. If the host's account closes in those minutes, the host has to answer by hand.
+- An account that is deleted and put back within the 30 days gets its places back as the events job decides. A payment that ended with the deletion stays ended (`removed`) on the host's list; the host and the person sort out the place between them, or the person reports it.
