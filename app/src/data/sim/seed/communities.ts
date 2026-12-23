@@ -46,6 +46,8 @@ export function eventFrom(plan: EventPlan, start: number): SimCommunityEvent {
     endsAt: iso(endsAt),
     capacity: plan.capacity,
     audience: plan.audience ?? 'open',
+    approval: plan.approval ?? plan.audience === 'women',
+    walkIns: plan.walkIns ?? plan.audience !== 'women',
     repeat: 'none',
     seriesId: null,
     status,

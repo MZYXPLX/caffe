@@ -12,16 +12,20 @@ import type {
   Explore,
   Home,
   ListScope,
+  PrintedCardResult,
   RankedCafes,
   RedeemPass,
   SeasonSource,
+  SimulatedCard,
   Wallet,
   WalletCard,
 } from './types';
 import { emptyAccount, type AccountSource } from './types/account';
-import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
+import { emptyFriends, type FriendsSource } from './types/friends';
 import { emptyPeople, type PeopleSource } from './types/people';
+import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
 import { emptySeason } from './types/season';
+import { emptyVerification, type VerificationSource } from './types/verification';
 
 /**
  * What a read depends on, so it can run again when that changes: the signed-in person, their
@@ -39,7 +43,9 @@ export type Topic =
   | 'reviews'
   | 'season'
   /** The person pages, and who is blocked. */
-  | 'people';
+  | 'people'
+  /** Whether the person was checked by the team. */
+  | 'verification';
 
 /**
  * Where screen data comes from. Every read is asynchronous, so a screen written for the simulated
@@ -71,6 +77,13 @@ export type DataSource = {
    * records. Returns a function that stops following.
    */
   watchCheckIns(cafeId: string, onScan: (visit: CheckInVisit) => void): () => void;
+  /**
+   * Uses a printed card (docs/contracts/one-time-cards.md). Always asks the server, never a kept copy.
+   * Throws when no answer comes: the same code again is safe, and gives the first answer again.
+   */
+  takePrintedCard(code: string): Promise<PrintedCardResult>;
+  /** The printed cards to scan with no camera. Only the simulated world has any. */
+  simulatedCards?(): SimulatedCard[];
   /** Every punch card the customer holds. */
   wallet(): Promise<Wallet | null>;
   /** The customer's card at the brand a café belongs to, or null if they hold none there. */
@@ -122,6 +135,10 @@ export type DataSource = {
   roleLinks: RoleLinkSource;
   /** The person page, blocking and reporting people: 7.12 to 7.32. */
   people: PeopleSource;
+  /** "Verify it's you": the picture, the live video and the team's answer. */
+  verification: VerificationSource;
+  /** Friends, and sharing punches with them (D128). */
+  friends: FriendsSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -134,6 +151,9 @@ export const emptySource: DataSource = {
   cafePage: async () => null,
   checkInPass: async () => null,
   watchCheckIns: () => () => {},
+  takePrintedCard: async () => {
+    throw new Error('No server to ask');
+  },
   wallet: async () => null,
   walletCard: async () => null,
   cardCheckIn: async () => null,
@@ -152,4 +172,6 @@ export const emptySource: DataSource = {
   account: emptyAccount,
   roleLinks: emptyRoleLinks,
   people: emptyPeople,
+  verification: emptyVerification,
+  friends: emptyFriends,
 };

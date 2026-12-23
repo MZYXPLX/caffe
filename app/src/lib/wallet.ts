@@ -202,9 +202,10 @@ export function filledText(earnedAt: Date, now: Date): string {
 
 const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 
-/** A history row's title: "2 punches", "1 punch · joined at the counter" (canvas 8b). */
+/** A history row's title: "2 punches", "1 punch · joined at the counter" (canvas 8b), "3 punches · from a printed card". */
 export function visitTitle(visit: CardVisit): string {
   const punches = `${visit.punches} ${punchWord(visit.punches)}`;
+  if (visit.printed) return `${punches} · from a printed card`;
   return visit.joined ? `${punches} · joined at the counter` : punches;
 }
 

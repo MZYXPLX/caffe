@@ -11,6 +11,7 @@ import {
   FlashlightOff,
   LogOut,
   ScanLine,
+  Tickets,
   Undo2,
   UserPlus,
 } from 'lucide-react-native';
@@ -55,6 +56,8 @@ export type ScannerProps = StaffScreen & {
   /** Called once with the text of the code read. */
   onScanned: (payload: string) => void;
   onAddCustomer: () => void;
+  /** The printed cards that are on or were used. */
+  onPrintedCards?: () => void;
   onOpenUndo: () => void;
   onEndShift: () => void;
   /** Opens the codes to scan without a camera. On the simulated world only. */
@@ -74,6 +77,7 @@ export function Scanner({
   cameraOff = false,
   onScanned,
   onAddCustomer,
+  onPrintedCards,
   onOpenUndo,
   onEndShift,
   onSimulate,
@@ -153,11 +157,21 @@ export function Scanner({
               onPress={onAddCustomer}
             />
           ) : null}
+          {/* Above the printed cards: it is only there for ten minutes, so it is never below the fold. */}
           {minutesLeft > 0 ? (
             <UndoLink
               what={lastVisit && checkInOnly(lastVisit) ? 'check-in' : 'punch'}
               minutesLeft={minutesLeft}
               onPress={onOpenUndo}
+            />
+          ) : null}
+          {onPrintedCards ? (
+            <Button
+              testID="scanner-printed"
+              variant="secondary"
+              icon={Tickets}
+              label="Printed cards"
+              onPress={onPrintedCards}
             />
           ) : null}
           <Button
@@ -225,7 +239,8 @@ function LiveCamera({
             {"Scan the customer's code"}
           </Heading>
           <Body small color="textMuted" style={styles.centre}>
-            It is on their Check in screen and changes every 30 seconds.
+            It is on their Check in screen and changes every 30 seconds. Printed cards scan here
+            too.
           </Body>
         </View>
       </>

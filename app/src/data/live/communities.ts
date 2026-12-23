@@ -4,6 +4,7 @@
 // and the community board in ./communityNews. Everything else in CommunitiesSource stays empty, and
 // the screens hide what leads to it (`whole` is false). What the server does not know is null or
 // left out, never made up.
+import { isHere } from '../../lib/cafe';
 import { daysBetween } from '../../lib/dates';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
@@ -19,6 +20,7 @@ import type {
   CommunityRow,
   EventCard,
   EventPage,
+  LockedEvent,
   ManagedNeed,
   MyMembership,
   MyRsvp,
@@ -279,16 +281,24 @@ export function liveCommunities({
       return needs;
     },
 
-    async event(id): Promise<EventPage | null> {
-      const me = await signedIn();
-      if (!me || !UUID.test(id)) return null;
-      // The whole screen in one request.
-      const { data, error } = await me.db.rpc('event_page', { p_event_id: id });
+    async event(id): Promise<EventPage | LockedEvent | null> {
+      const db = client();
+      if (!db || !UUID.test(id)) return null;
+      const userId = await signedInUser(db);
+      // The whole screen in one request. It answers signed out too: a shared link.
+      const { data, error } = await db.rpc('event_page', { p_event_id: id });
       if (error) throw error;
       const event = data as EventPageJson | null;
-      // Not available, or only once they are verified: "Verify to see where" has no screen here yet.
-      if (!event || event.verify) return null;
+      if (!event) return null;
+      if (event.verify) {
+        return { locked: true, card: eventCardOf(event, new Date()), signedIn: userId !== null };
+      }
+      const me = { userId };
       const card = knownEventOf(event, new Date());
+      const button = buttonOf(event.button);
+      // Only a person who walks in is told here to check in or how to get there.
+      const place =
+        button?.kind === 'walkIn' || button?.kind === 'walkedIn' ? await position() : null;
       const shown = [
         ...event.shown.filter((p) => p.user_id === me.userId),
         ...event.shown.filter((p) => p.user_id !== me.userId),
@@ -303,14 +313,13 @@ export function liveCommunities({
           punches: event.cafe.punches,
         },
         walkMinutes: null,
-        near: false,
-        button: buttonOf(event.button),
+        near: isHere(place, event.cafe),
+        button,
         shown,
         hiddenGoing: Math.max(0, card.going - shown.length),
         myNameShown: event.show_name.show,
         askName: !event.show_name.asked,
         checkedIn: false,
-        walkIn: false,
         attended: null,
         myAttendance: null,
         missed: false,

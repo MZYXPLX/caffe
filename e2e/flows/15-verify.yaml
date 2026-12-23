@@ -1,0 +1,92 @@
+# "Verify it's you" on the simulated camera, a drawn face: the picture, the private question, the turns,
+# a look, sending, the reviewer's answer, and the ways on when something goes wrong. The phone's own
+# camera and photo picker are not opened.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- openLink: caffe://preview?board=V1
+- extendedWaitUntil:
+    visible: {id: verify-offer}
+    timeout: 60000
+- assertVisible: "Verify it's you"
+- tapOn: {id: verify-start}
+- extendedWaitUntil:
+    visible: {id: verify-take-picture}
+    timeout: 15000
+- tapOn: {id: verify-take-picture}
+- extendedWaitUntil:
+    visible: {id: verify-use-picture}
+    timeout: 15000
+- tapOn: {id: verify-use-picture}
+- extendedWaitUntil:
+    visible: {id: verify-woman-yes}
+    timeout: 15000
+- tapOn: {id: verify-woman-yes}
+- tapOn: {id: verify-woman-next}
+- extendedWaitUntil:
+    visible: {id: verify-record, enabled: true}
+    timeout: 15000
+- tapOn: {id: verify-record}
+# The face does each turn as it is asked, and the phone follows it.
+- extendedWaitUntil:
+    visible: {id: verify-look}
+    timeout: 40000
+- assertVisible: {id: verify-player}
+- tapOn: {id: verify-send}
+- extendedWaitUntil:
+    visible: {id: verify-waiting}
+    timeout: 20000
+- assertVisible: 'We check every day from 12 to 10 pm\..*'
+- tapOn: {id: verify-done}
+- openLink: caffe://profile
+- extendedWaitUntil:
+    visible: {id: profile-verify}
+    timeout: 30000
+- assertVisible: 'Waiting for our team.*'
+# The reviewer says yes: the row on Profile follows.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Approve the video'
+- tapOn: 'Approve the video'
+- openLink: caffe://profile
+- extendedWaitUntil:
+    visible: 'Verified.*'
+    timeout: 30000
+- tapOn: {id: profile-verify}
+- extendedWaitUntil:
+    visible: {id: verify-approved}
+    timeout: 15000
+# A new picture says that it needs a new video.
+- tapOn: {id: verify-change-picture}
+- extendedWaitUntil:
+    visible: {id: verify-change}
+    timeout: 15000
+- tapOn: {id: verify-not-now}
+# A face that never turns: the time runs out, and the timer is the way on.
+- openLink: caffe://preview?board=V9
+- extendedWaitUntil:
+    visible: {id: verify-timer}
+    timeout: 60000
+- tapOn: {id: verify-timer}
+- extendedWaitUntil:
+    visible: {id: verify-record, enabled: true}
+    timeout: 15000
+- tapOn: {id: verify-record}
+- extendedWaitUntil:
+    visible: {id: verify-look}
+    timeout: 40000
+- tapOn: {id: verify-take-again}
+- extendedWaitUntil:
+    visible: {id: verify-record}
+    timeout: 15000
+# The connection breaks half-way: sending again goes on with the same video.
+- openLink: caffe://preview?board=V15
+- extendedWaitUntil:
+    visible: {id: verify-send-again}
+    timeout: 60000
+- tapOn: {id: verify-send-again}
+- extendedWaitUntil:
+    visible: {id: verify-waiting}
+    timeout: 20000

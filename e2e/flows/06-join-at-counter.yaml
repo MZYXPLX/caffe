@@ -9,6 +9,7 @@ appId: app.thecommotion.staging
     visible: {id: continue-google}
     timeout: 15000
 - tapOn: {id: continue-google}
+- runFlow: common/verify-not-now.yaml
 - extendedWaitUntil:
     visible: '.*, Mina\.'
     timeout: 15000

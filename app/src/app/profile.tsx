@@ -1,7 +1,6 @@
 // Profile and settings (7.3), and the café owner's variant (7.4). A switch changes at once; the
 // name has its own Save. The first version (D110, D111) keeps the name, the sign-ins, the two privacy
 // switches, Your café, Delete account and Sign out. Your page and People you blocked come with hangouts.
-import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
   Ban,
@@ -17,6 +16,7 @@ import {
   Smartphone,
   Store,
   Trash2,
+  Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, Share, StyleSheet, View } from 'react-native';
@@ -46,6 +46,7 @@ import {
   TextField,
   ToggleRow,
 } from '../components/ui';
+import { VerifyRow } from '../components/verify/VerifyRow';
 import {
   accountData,
   NOTICE_SWITCHES,
@@ -53,13 +54,16 @@ import {
   useCounterCafes,
   useOwnedCafes,
   useSignIns,
+  useVerification,
   type AccountSettings,
   type NoticeSwitch,
   type Retryable,
 } from '../data';
 import { useAuth } from '../lib/auth';
 import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
+import { FRIENDS_PATH } from '../lib/friends';
 import { forgetPageChanges } from '../lib/pageChanges';
+import { WORDS_REFUSED } from '../lib/pageRefusal';
 import { formatE164 } from '../lib/phone';
 import {
   cleanDisplayName,
@@ -67,9 +71,11 @@ import {
   useProfile,
   type Profile,
   type ProfilePatch,
+  type ProfileSaved,
 } from '../lib/profile';
 import { missingProviders } from '../lib/signInMethods';
 import { initials } from '../lib/staffCopy';
+import { CHANGE_PICTURE } from '../lib/verify/gate';
 import { borderWidth, circle, colors, radii, space, tapTarget } from '../theme';
 
 export default function ProfileScreen() {
@@ -112,7 +118,7 @@ function ProfileEditor({
   save,
 }: {
   profile: Profile;
-  save: (patch: ProfilePatch) => Promise<boolean>;
+  save: (patch: ProfilePatch) => Promise<ProfileSaved>;
 }) {
   const router = useRouter();
   const { phone } = useAuth();
@@ -120,6 +126,8 @@ function ProfileEditor({
   const firstVersion = useFirstVersion();
   // One read for the photo, the neighbourhood and the notification switches.
   const account = useAccountSettings(!firstVersion || PUSHES_WORK);
+  // One read for the picture and the row about the check.
+  const checked = useVerification();
   const settings = !firstVersion && account.loaded.status === 'ready' ? account.loaded.data : null;
   const [draftName, setDraftName] = useState(profile.display_name ?? '');
   const [saving, setSaving] = useState(false);
@@ -131,14 +139,24 @@ function ProfileEditor({
   async function saveName() {
     setSaving(true);
     setMessage(null);
-    const ok = await save({ display_name: name });
+    const done = await save({ display_name: name });
     setSaving(false);
-    setMessage(ok ? { kind: 'saved', text: 'Saved.' } : { kind: 'error', text: NOT_SAVED });
+    if (done.ok) setMessage({ kind: 'saved', text: 'Saved.' });
+    else {
+      setMessage({ kind: 'error', text: done.reason === 'words' ? WORDS_REFUSED : NOT_SAVED });
+    }
   }
 
   return (
     <View style={styles.section}>
-      {firstVersion ? null : <PhotoAndName name={profile.display_name} settings={settings} />}
+      {firstVersion ? null : (
+        <PhotoAndName
+          name={profile.display_name}
+          settings={settings}
+          approved={checked.status === 'ready' ? (checked.data?.picture ?? null) : null}
+        />
+      )}
+      <VerifyRow loaded={checked} />
       {firstVersion ? null : <YourPageRow />}
       <View style={styles.fields}>
         <TextField
@@ -193,6 +211,13 @@ function ProfileEditor({
       {firstVersion ? null : (
         <Group title="People">
           <LinkRow
+            icon={Users}
+            label="Friends"
+            onPress={() => router.push(FRIENDS_PATH as Href)}
+            divider
+            testID="profile-friends"
+          />
+          <LinkRow
             icon={Ban}
             label="People you blocked"
             onPress={() => router.push('/profile/blocked' as Href)}
@@ -206,38 +231,26 @@ function ProfileEditor({
   );
 }
 
-/** The person's photo or initials, large, and their name. */
+/** The person's approved picture or initials, large, and their name. A new one needs a new video. */
 function PhotoAndName({
   name,
   settings,
+  approved,
 }: {
   name: string | null;
   settings: AccountSettings | null;
+  /** The picture our team approved. */
+  approved: string | null;
 }) {
-  const [failed, setFailed] = useState(false);
-
-  async function change() {
-    setFailed(false);
-    try {
-      const picked = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      const uri = picked.canceled ? null : picked.assets[0]?.uri;
-      if (uri) await accountData().setPhoto(uri);
-    } catch {
-      setFailed(true);
-    }
-  }
+  const router = useRouter();
+  const photo = approved ?? settings?.photo ?? null;
 
   return (
     <View style={styles.field}>
       <View style={styles.person}>
         <View style={styles.photo} importantForAccessibility="no-hide-descendants">
-          {settings?.photo ? (
-            <Image source={{ uri: settings.photo }} style={styles.picture} testID="profile-photo" />
+          {photo ? (
+            <Image source={{ uri: photo }} style={styles.picture} testID="profile-photo" />
           ) : (
             <Text variant="code">{initials(name ?? '')}</Text>
           )}
@@ -246,21 +259,20 @@ function PhotoAndName({
           <Heading level="cafeName" accessibilityRole="header">
             {name ?? 'Your name'}
           </Heading>
-          {settings?.canChangePhoto ? (
+          {settings ? (
             <Pressable
               accessibilityRole="button"
-              onPress={() => void change()}
+              onPress={() => router.push(CHANGE_PICTURE)}
               style={styles.link}
               testID="profile-change-photo"
             >
               <Text variant="small" weight="semibold" style={styles.underline}>
-                {settings.photo ? 'Change photo' : 'Add a photo'}
+                {photo ? 'Change photo' : 'Add a photo'}
               </Text>
             </Pressable>
           ) : null}
         </View>
       </View>
-      {failed ? <ErrorLine text="Could not change your photo. Try again." /> : null}
     </View>
   );
 }
@@ -349,7 +361,7 @@ function Privacy({
   save,
 }: {
   profile: Profile;
-  save: (patch: ProfilePatch) => Promise<boolean>;
+  save: (patch: ProfilePatch) => Promise<ProfileSaved>;
 }) {
   const [sending, setSending] = useState<ProfilePatch>({});
   const [failed, setFailed] = useState(false);
@@ -358,7 +370,7 @@ function Privacy({
   const change = async (patch: ProfilePatch) => {
     setFailed(false);
     setSending((was) => ({ ...was, ...patch }));
-    const ok = await save(patch);
+    const { ok } = await save(patch);
     setSending((was) => Object.fromEntries(Object.entries(was).filter(([key]) => !(key in patch))));
     if (!ok) setFailed(true);
   };

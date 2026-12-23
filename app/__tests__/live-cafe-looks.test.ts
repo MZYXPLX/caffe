@@ -8,6 +8,7 @@ import { cafeOf, type CafeRow } from '../src/data/live/map';
 import type { Cafe } from '../src/data/types';
 import { cafeLook } from '../src/lib/cafeIcon';
 import { selected } from '../testing/embeds';
+import { wholeEvent } from '../testing/wholeEvent';
 import { eventItem } from '../testing/eventItems';
 
 const USER = '11111111-1111-4111-8111-111111111111';
@@ -166,7 +167,7 @@ it('shows a café with the same building and colour on every screen', async () =
   const wallet = await liveSource.wallet();
   const tab = await liveSource.communities.tab();
   const community = await liveSource.communities.community(COMMUNITY);
-  const event = await liveSource.communities.event(EVENT);
+  const event = wholeEvent(await liveSource.communities.event(EVENT));
   const pass = await liveSource.checkInPass(CAFE);
   const redeem = await liveSource.redeemPass(CAFE, REWARD);
   const shown: Record<string, Cafe | null | undefined> = {
@@ -185,8 +186,8 @@ it('shows a café with the same building and colour on every screen', async () =
     communitiesThisWeek: tab?.week[0]?.cafe,
     communitiesMine: tab?.mine[0]?.next?.cafe,
     communityNextEvent: community?.nextEvent?.cafe,
-    event: event?.cafe,
-    eventCafe: event?.cafeDetails,
+    event: event.cafe,
+    eventCafe: event.cafeDetails,
   };
   const looks = Object.entries(shown).map(([screen, c]) => [screen, c && cafeLook(c)]);
   expect(Object.fromEntries(looks)).toEqual(

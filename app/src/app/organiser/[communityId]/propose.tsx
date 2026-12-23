@@ -9,6 +9,7 @@ import { ProposeEventView } from '../../../components/organiser/ProposeEventView
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
 import { ProposeEventOutline } from '../../../components/outlines/organiser';
 import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../data';
+import { needsVerification, useVerifyGate } from '../../../lib/verify/gate';
 
 export default function ProposeEventScreen() {
   const { view, loaded, now, params, communityId, swap, back } = useOrganiserRoute<{
@@ -22,6 +23,7 @@ export default function ProposeEventScreen() {
   const [error, setError] = useState<string | null>(null);
   // The first version sends no pushes and has no invite links, whatever the source can do.
   const pushes = useCommunityPushes();
+  const verify = useVerifyGate();
 
   if (!view || page.status !== 'ready') {
     return (
@@ -46,20 +48,25 @@ export default function ProposeEventScreen() {
         note: params.note,
         from: view.events.find((e) => e.id === params.from) ?? null,
       }}
-      sending={sending}
-      error={error}
+      sending={sending || verify.checking}
+      error={error ?? verify.error}
       pushes={pushes}
       onBack={() => back()}
-      onSend={async (input, cafeName) => {
-        setSending(true);
-        setError(null);
-        try {
-          const result = await communitiesData().propose(input);
-          if (!result.ok) return setError(refusalText(result.reason, { cafe: cafeName }));
-          swap('/organiser/[communityId]');
-        } finally {
-          setSending(false);
-        }
+      // Verified first, and then it goes out as it was written: the form stays open underneath.
+      onSend={(input, cafeName) => {
+        const send = async () => {
+          setSending(true);
+          setError(null);
+          try {
+            const result = await communitiesData().propose(input);
+            if (needsVerification(result)) return verify.open(() => void send());
+            if (!result.ok) return setError(refusalText(result.reason, { cafe: cafeName }));
+            swap('/organiser/[communityId]');
+          } finally {
+            setSending(false);
+          }
+        };
+        void verify.run(() => void send());
       }}
     />
   );

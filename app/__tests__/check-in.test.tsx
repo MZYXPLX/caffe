@@ -6,6 +6,7 @@ import { AccessibilityInfo, AppState } from 'react-native';
 
 import CheckInScreen from '../src/app/check-in';
 import { dataSource } from '../src/data';
+import { HIRA } from '../src/data/invented';
 import { currentWorld, setCounter } from '../src/data/sim';
 import { xpLimitLine } from '../src/components/checkIn/SuccessView';
 import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
@@ -463,6 +464,21 @@ describe('7b: success', () => {
     expect(growing).toBeLessThan(1);
     await pass(1_000);
     expect(size()).toBeCloseTo(1, 2);
+  });
+
+  it('offers to share the punches, and gives way to the card once that is done (D128)', async () => {
+    await scanned('punch');
+    await pass(landingMs(1));
+    await fireEvent.press(screen.getByTestId('success-share'));
+    const visitId = currentWorld()!.loyalty.visits.at(-1)!.id;
+    expect(mockRouter.push).toHaveBeenCalledWith(`/share-punches/${visitId}`);
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+    await act(async () => {
+      const shares = [{ personId: HIRA.id, punches: 1 }];
+      await dataSource().friends.share(visitId, shares, [], 'one');
+    });
+    await pass(0);
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/wallet/grove-coffee');
   });
 
   it('leads "See my reward" to the reward in Wallet, closing the pass', async () => {

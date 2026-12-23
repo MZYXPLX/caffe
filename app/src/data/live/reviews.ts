@@ -178,6 +178,7 @@ const REFUSALS: Record<string, string> = {
   '42501': 'not_owner',
   P0002: 'not_found',
   '22023': 'length',
+  CF073: 'words',
 };
 
 /** What the live source already has, handed over so the two files do not import each other. */
@@ -298,7 +299,7 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
     },
 
     async postReview(cafeId, { stars, parts, tags, text }, accept) {
-      const { ok } = await write(cafeId, async ({ db }) => {
+      return write(cafeId, async ({ db }) => {
         if (accept) {
           const accepted = await db.rpc('accept_review_terms', { p_version: accept });
           if (accepted.error) return accepted;
@@ -313,7 +314,6 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
           p_text: text,
         });
       });
-      return { ok };
     },
 
     async reviewToReport(reviewId) {

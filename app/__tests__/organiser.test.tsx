@@ -173,7 +173,12 @@ describe('13.3 and 13.4 announcements', () => {
     expect(screen.getByTestId('announce-event')).toBeOnTheScreen();
     expect(screen.getByText(/Goes to 86 members and \d+ followers/)).toBeOnTheScreen();
     await tap('announce-post');
-    const posted = part().announcements.filter((a) => a.authorId === 'p:zara' && !a.deletedAt);
+    // It names the café: a warning first, and nothing is posted until "Send anyway".
+    const mine = () => part().announcements.filter((a) => a.authorId === 'p:zara' && !a.deletedAt);
+    expect(screen.getByTestId('where-warning')).toBeOnTheScreen();
+    expect(mine()).toHaveLength(1);
+    await tap('where-send');
+    const posted = mine();
     expect(posted).toHaveLength(2);
     expect(mockRouter.replace).toHaveBeenCalledWith({
       pathname: '/organiser/[communityId]/posted',

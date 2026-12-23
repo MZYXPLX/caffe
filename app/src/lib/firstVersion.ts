@@ -39,12 +39,15 @@ export const switchedOff = (route: string): boolean =>
 
 /**
  * The root screens the first version opens. Any other route goes to Home instead: hangouts, the
- * person page, invite links, reports of a community and Help. The owner's and the
+ * person page, community invites, reports of a community and Help. The owner's and the
  * organiser's screens refuse anyone without the role themselves.
  */
 const ROOT_SCREENS = [
   '(tabs)',
   'check-in',
+  // A printed one-time card: its link, and the app's own scanner for it.
+  'c/[code]',
+  'scan-card',
   'ask-location',
   'redeem',
   'profile',
@@ -53,6 +56,7 @@ const ROOT_SCREENS = [
   'profile/delete/done',
   'profile/sign-ins',
   'notifications',
+  'verify',
   ...(PUSHES_WORK ? ['ask-notifications'] : []),
   'counter',
   'counter-setup',

@@ -164,6 +164,16 @@ A reason has 1 to 300 characters. The person reads it as written.
 
 The words the filter refuses are in `private.blocked_words`; `supabase/README.md` says how the team fills it.
 
+Since `20270112100000_words_everywhere.sql` the same list and the same refusal, `CF073` `words`, cover every text that strangers read:
+
+- a person's name in their own row (`public.users.display_name`). A refused name from Google or Apple is left empty instead (`sign-in.md`);
+- `post_review` and `owner_reply_review`;
+- `submit_community_request`, `edit_community_page`, `post_announcement`;
+- `propose_event` (title, description, note to the café), `change_event`, `cancel_event`, and the reason in `owner_answer_event` and `counter_answer_event`;
+- `set_event_price` (`p_refund_text`, not the account's name or the bank) and the note in `answer_payment`.
+
+Text that is saved already stays, and is not looked at again when something beside it changes. Notes with a report and what the team writes are not looked at. The app says: "A word here is not allowed on Commotion. Change it and try again."
+
 ## For the hangouts job
 
 Replace these two with `create or replace`, with the same arguments and `security definer`. Nothing else has to change for pages to open. `hangout_tie` already says `together` for two friends (`docs/contracts/friends.md`): keep that when you replace it.
@@ -187,7 +197,8 @@ To use as they are:
 |---|---|
 | `private.require_meeting(p_user uuid)` | Before a hangout, a request to join or a message: raises `CF070` or `CF071`. |
 | `private.blocked_between(a uuid, b uuid) returns boolean` | True when either blocked the other. Leave out hangouts, requests, people and messages with it. |
-| `private.check_words(p_text text)` | Titles and messages: raises `CF073`. |
+| `private.check_words(p_text text)` | Any text that strangers read: raises `CF073`. |
+| `private.has_blocked_word(p_text text) returns boolean` | The same question without a refusal. |
 | `private.check_contact(p_text text)` | Raises `CF074` for a phone number or a link. For prompts now; whether a message may have one is for that job. |
 | `private.person_tag(p_viewer uuid, p_person uuid) returns jsonb` | A row or a name in the chat: `{"id", "name", "initials", "photo"}`. The first name, and the path of the main photo, or null when the viewer may not open the page. null for a person who left. |
 | `private.write_people_report(p_kind text, p_thing text, p_person uuid, p_reason text, p_note text, p_snapshot jsonb) returns jsonb` | For the kinds `hangout` and `message`. `p_thing` is the id as text, `p_person` the starter or the writer. Check first that the caller sees the thing, and put its words and a `name` in the snapshot. |

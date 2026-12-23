@@ -7,6 +7,8 @@ import type { UserRow } from './supabase';
 
 export type Profile = Pick<UserRow, 'display_name' | 'show_name' | 'hidden_from_boards'>;
 export type ProfilePatch = Partial<Profile>;
+/** `words`: the name has a word that is not allowed. */
+export type ProfileSaved = { ok: true } | { ok: false; reason: 'words' | 'not_saved' };
 
 export const DISPLAY_NAME_MAX = 60;
 
@@ -15,6 +17,8 @@ export function cleanDisplayName(raw: string): string | null {
   const trimmed = raw.trim().replace(/\s+/g, ' ');
   return trimmed ? trimmed.slice(0, DISPLAY_NAME_MAX) : null;
 }
+
+const NOT_SAVED: ProfileSaved = { ok: false, reason: 'not_saved' };
 
 type State = { status: 'loading' } | { status: 'ready'; profile: Profile } | { status: 'error' };
 
@@ -61,15 +65,15 @@ export function useProfile() {
     setState(await fetchProfile());
   }, [fetchProfile]);
 
-  /** Saves the changes. Resolves true when the server accepted them. */
+  /** Saves the changes, or says why the server did not take them. */
   const save = useCallback(
-    async (patch: ProfilePatch): Promise<boolean> => {
+    async (patch: ProfilePatch): Promise<ProfileSaved> => {
       if (simulated && userId) {
         const profile = await simSaveProfile(userId, patch).catch(() => null);
         if (profile) setState({ status: 'ready', profile });
-        return profile !== null;
+        return profile ? { ok: true } : NOT_SAVED;
       }
-      if (!userId || !client) return false;
+      if (!userId || !client) return NOT_SAVED;
       try {
         const { data, error } = await client
           .from('users')
@@ -77,13 +81,14 @@ export function useProfile() {
           .eq('id', userId)
           .select('display_name, show_name, hidden_from_boards')
           .single();
-        if (error || !data) return false;
+        if (error?.code === 'CF073') return { ok: false, reason: 'words' };
+        if (error || !data) return NOT_SAVED;
         setState({ status: 'ready', profile: data });
         // Home greets by name, and the leaderboard places a person by whether they hide.
         personChanged();
-        return true;
+        return { ok: true };
       } catch {
-        return false;
+        return NOT_SAVED;
       }
     },
     [userId, client, simulated],

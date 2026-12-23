@@ -10,6 +10,10 @@ import { View } from 'react-native';
 import { EnvStatus } from '../components/EnvStatus';
 import { FormScreen } from '../components/FormScreen';
 import { Body, Button, FilterChip, Heading, PhoneField, Text, ToggleRow } from '../components/ui';
+import {
+  LiveVerificationControls,
+  VerificationControls,
+} from '../components/verify/VerificationControls';
 import { liveCafes } from '../data/live/source';
 import { realDataOn, setRealData } from '../data/realData';
 import {
@@ -317,6 +321,7 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
           onPress={() => onCheckIn(cafe.id)}
         />
       ))}
+      {on ? <LiveVerificationControls /> : null}
     </Part>
   );
 }
@@ -591,6 +596,8 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
         ) : null}
         {line ? <Body small>{line}</Body> : null}
       </Part>
+
+      <VerificationControls />
 
       <Part title="Messages and notifications">
         {sent.length === 0 ? (

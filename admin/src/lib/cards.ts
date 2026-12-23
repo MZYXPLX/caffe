@@ -3,9 +3,6 @@
 
 import { text, wholeNumber, type FormSource, type Parsed } from './validation/form';
 
-/** What the plain code on tables and the counter opens: the right store. */
-export const GET_LINK = 'https://thecommotion.app/get';
-
 export const cardLink = (code: string) => `https://thecommotion.app/c/${code}`;
 
 export type CardBatch = {
@@ -35,7 +32,6 @@ export type MadeCards = {
 };
 
 export const CARDS_PER_PAGE = 8;
-export const TABLE_CODES_PER_PAGE = 4;
 export const CARDS_MAX = 200;
 
 export function parseCardCount(form: FormSource): Parsed<{ count: number }> {
