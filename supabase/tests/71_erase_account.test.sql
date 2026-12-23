@@ -107,16 +107,16 @@ select is((select count(distinct v.user_id) || ' ' || bool_and(v.device_id is nu
   'on an empty account, with no phone');
 select is((select concat_ws(' ', a.phone is null, a.email is null, a.raw_app_meta_data, u.display_name is null, u.phone is null, u.hidden_from_boards)
              from archives x join auth.users a on a.id = x.stand_in join public.users u on u.id = a.id where x.user_id = pg_temp.uid(1)),
-  'true true {"stands_in": true} true true true', 'which says nothing');
+  't t {"stands_in": true} t t t', 'which says nothing');
 select ok(not exists (select 1 from pg_temp.world() w join archives a on a.user_id = pg_temp.uid(1) and w.line like '%' || a.stand_in || '%'
                        where w.tab not in ('auth.users', 'public.users', 'public.visits', 'public.rewards', 'public.punch_ledger', 'public.event_attendance')),
   'and nothing points at it');
 select is((select concat_ws(' ', a.erased_at = now(), a.user_id is null, a.phone is null, a.stand_in is null, a.data, a.links)
-             from private.archived_accounts a join archives x using (id) where x.user_id = pg_temp.uid(1)), 'true true true true {} []', 'of the archive only its date is left');
+             from private.archived_accounts a join archives x using (id) where x.user_id = pg_temp.uid(1)), 't t t t {} []', 'of the archive only its date is left');
 select is((select string_agg(right(r.id::text, 1) || ' ' || r.note, ', ' order by r.id) from private.people_reports r), '2 , 3 Shouted',
   'a report about them is gone; one they sent stays without their words, and others stay whole');
 select is((select string_agg(r.note, ',' order by r.note) from public.review_reports r), ',Not a guest', 'also on a review');
-select is((select concat_ws(' ', f.detail, f.note is null) from public.flags f where f.cafe_id = pg_temp.id('c1', 1)), '{"drinks": 12} true', 'a flag keeps its number');
+select is((select concat_ws(' ', f.detail, f.note is null) from public.flags f where f.cafe_id = pg_temp.id('c1', 1)), '{"drinks": 12} t', 'a flag keeps its number');
 select is((select count(*) from auth.audit_log_entries e where e.payload ->> 'actor_id' = pg_temp.uid(2)::text), 1::bigint, 'the log of the sign-in keeps other people''s lines');
 select throws_ok(format('select private.restore_account(%L)', (select id from archives where user_id = pg_temp.uid(1))), 'CF054', null, 'it cannot be put back');
 select matches((select pg_temp.step()), '^erase_accounts$', 'the step runs again');

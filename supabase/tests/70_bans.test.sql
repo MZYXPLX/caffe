@@ -63,9 +63,12 @@ insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at,
   (pg_temp.id('e1', 2), pg_temp.id('a1', 1), pg_temp.id('c1', 1), 'Over', now() - interval '3 days', now() - interval '70 hours', 4, 'confirmed');
 insert into public.event_rsvps (event_id, user_id, status) values
   (pg_temp.id('e1', 1), pg_temp.uid(1), 'going'), (pg_temp.id('e1', 1), pg_temp.uid(3), 'going'), (pg_temp.id('e1', 1), pg_temp.uid(4), 'going'),
-  (pg_temp.id('e1', 1), pg_temp.uid(5), 'going'), (pg_temp.id('e1', 1), pg_temp.uid(6), 'waitlist'), (pg_temp.id('e1', 2), pg_temp.uid(1), 'going');
+  (pg_temp.id('e1', 1), pg_temp.uid(5), 'going'), (pg_temp.id('e1', 2), pg_temp.uid(1), 'going');
 insert into private.people_reports (id, kind, thing, person_id, reporter_id, reason, snapshot) values
   (pg_temp.id('4e', 1), 'person', pg_temp.uid(1)::text, pg_temp.uid(1), pg_temp.uid(4), 'Asks for money or sells something', '{"name": "Person 1"}');
+
+-- The event is full, so 6 waits.
+select pg_temp.act(6, format('select public.rsvp_going(%L)', pg_temp.id('e1', 1)));
 
 -- Who may, and what is refused --------------------------------------------------------------------------
 select is(pg_temp.ban(4, 1), '42501', 'a person cannot ban');
@@ -87,7 +90,7 @@ select is(pg_temp.ban(9, 1), '55000 already_banned', 'once');
 select ok((select u.banned_until > now() + interval '50 years' and isfinite(u.banned_until) from auth.users u where u.id = pg_temp.uid(1)), 'the sign-in service refuses them');
 select is((select string_agg(right(s.user_id::text, 1), '') from auth.sessions s where s.user_id in (pg_temp.uid(1), pg_temp.uid(2))), '2', 'every phone is signed out');
 select is((select concat_ws(' ', d.revoked_at is not null, d.push_token is null, exists (select 1 from private.device_secrets s where s.device_id = d.id))
-             from public.devices d where d.id = pg_temp.id('d1', 1)), 'true true false', 'the check-in code is over and no push goes there');
+             from public.devices d where d.id = pg_temp.id('d1', 1)), 't t f', 'the check-in code is over and no push goes there');
 select is((select string_agg(right(r.user_id::text, 1), '' order by r.user_id) from public.event_rsvps r where r.event_id = pg_temp.id('e1', 1) and r.status = 'going'), '3456',
   'their place goes to who waited');
 select is((select count(*) from public.event_rsvps r where r.event_id = pg_temp.id('e1', 2)), 1::bigint, 'an event that was stays as it was');
@@ -101,9 +104,9 @@ select ok(exists (select 1 from pg_roles r where r.rolname = 'authenticator' and
   'the API asks before each request');
 
 -- The same sign-in ------------------------------------------------------------------------------------------
-select is((select string_agg(concat_ws(' ', p, i, private.is_banned_identity(p, i)), ', ' order by p, i) from (values ('google', 'google-70-1'), ('apple', 'google-70-1'),
+select is((select string_agg(concat_ws(' ', p, i, private.is_banned_identity(p, i)), ', ' order by p collate "C", i collate "C") from (values ('google', 'google-70-1'), ('apple', 'google-70-1'),
     ('google', 'google-70-2'), ('phone', '923007000001'), ('phone', '+923007000001'), ('phone', '923007000003')) t(p, i)),
-  'apple google-70-1 false, google google-70-1 true, google google-70-2 false, phone +923007000001 true, phone 923007000001 true, phone 923007000003 false',
+  'apple google-70-1 f, google google-70-1 t, google google-70-2 f, phone +923007000001 t, phone 923007000001 t, phone 923007000003 f',
   'their Google account and number are refused, and no others');
 select ok(private.is_banned_identity(null, null) is false and private.is_banned_identity('google', null) is false, 'and nothing is no match');
 select ok(not exists (select 1 from private.banned_identities b where b.hash in (
@@ -115,7 +118,7 @@ select is((select string_agg(a.attname, ', ') from pg_attribute a where a.attrel
 -- Lifted ------------------------------------------------------------------------------------------------------
 select is(pg_temp.lift(8, 1), '', 'another of the team lifts it');
 select is(pg_temp.bans(), null, 'nobody is banned');
-select is((select concat_ws(' ', b.lifted_at is not null, b.lifted_by = pg_temp.uid(8)) from private.account_bans b), 'true true', 'the note stays, with who lifted it');
+select is((select concat_ws(' ', b.lifted_at is not null, b.lifted_by = pg_temp.uid(8)) from private.account_bans b), 't t', 'the note stays, with who lifted it');
 select is((select u.banned_until from auth.users u where u.id = pg_temp.uid(1)), null, 'they can sign in');
 select is(pg_temp.act(1, 'select public.my_settings() is not null'), 'true', 'and use the app');
 select is((select count(*) from private.banned_identities), 0::bigint, 'and no hash is left');
