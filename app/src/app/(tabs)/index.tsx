@@ -4,7 +4,7 @@
 // In the first version the wallet is the ticket in the top bar, and there is no bell.
 import { useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CrashReport } from '../../components/CrashReport';
@@ -22,6 +22,7 @@ import { BlockTop } from '../../components/map/BlockTop';
 import { HomeOutline } from '../../components/outlines/home';
 import { ReadFailed, SavedLine } from '../../components/states';
 import { WalletEmpty } from '../../components/wallet/WalletEmpty';
+import { ScreenScroll } from '../../components/ScreenScroll';
 import { signInHref } from '../../components/SignInGate';
 import { dataNow, useHome, type Home } from '../../data';
 import { startsAfresh } from '../../lib/afresh';
@@ -29,7 +30,7 @@ import { getAppEnv } from '../../lib/appEnv';
 import { useAuthIfAny } from '../../lib/auth';
 import { useFirstVersion } from '../../lib/firstVersion';
 import { setRewardReady } from '../../lib/rewardDot';
-import { colors, screenGutter, space } from '../../theme';
+import { screenGutter, space } from '../../theme';
 
 function HomeScreen() {
   const appEnv = getAppEnv();
@@ -55,9 +56,8 @@ function HomeScreen() {
   }, [known, ready]);
 
   return (
-    <ScrollView
+    <ScreenScroll
       testID="home"
-      style={styles.screen}
       contentContainerStyle={[
         styles.content,
         { paddingTop: insets.top + space[2], paddingHorizontal: screenGutter(width) },
@@ -107,7 +107,7 @@ function HomeScreen() {
       )}
       {/* Dev and staging: the way into the preview page; its status lines are there. */}
       <PreviewLink appEnv={appEnv} onPress={open('/preview')} />
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -159,10 +159,6 @@ function Sections({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
   content: {
     gap: space[6],
     paddingBottom: space[8],

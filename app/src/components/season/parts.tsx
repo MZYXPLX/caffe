@@ -4,7 +4,6 @@
 import { Bell, Check, ChevronLeft, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import {
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -14,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { ScreenScroll } from '../ScreenScroll';
 import { ReadFailed } from '../states';
 import { BlockTop } from '../map/BlockTop';
 import { Icon, PressableScale, Text } from '../ui';
@@ -48,8 +48,7 @@ export function SeasonPage({
   const gutter = screenGutter(width);
   return (
     <View style={styles.screen} testID={testID}>
-      <ScrollView
-        style={styles.screen}
+      <ScreenScroll
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + space[2], paddingHorizontal: gutter },
@@ -57,7 +56,7 @@ export function SeasonPage({
       >
         {street ? <BlockTop /> : null}
         {children}
-      </ScrollView>
+      </ScreenScroll>
       {footer ? (
         <View
           style={[

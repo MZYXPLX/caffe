@@ -6,21 +6,20 @@ import { useState, type ReactNode } from 'react';
 import {
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { OpenPage, PagePhoto, PagePrompt } from '../../data';
 import { monthName } from '../../lib/dates';
 import { PHOTO_SHAPE } from '../../lib/photoCrop';
-import { borderWidth, colors, duration, radii, screenGutter, space, tapTarget } from '../../theme';
+import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Heading, Icon, Text } from '../ui';
 
 export const firstNameOf = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
@@ -106,7 +105,7 @@ export function PeopleScreen({
         return false;
       }}
     >
-      <ScrollView
+      <ScreenScroll
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
@@ -116,7 +115,7 @@ export function PeopleScreen({
         <BlockTop />
         {top}
         <View style={[styles.body, pad, { gap }]}>{children}</View>
-      </ScrollView>
+      </ScreenScroll>
       {bottom ? (
         <View style={[pad, { paddingBottom: insets.bottom + space[4] }]}>{bottom}</View>
       ) : null}
@@ -264,7 +263,7 @@ export function MessageScreen({
   const { width } = useWindowDimensions();
   return (
     <View style={styles.screen} testID={testID}>
-      <ScrollView contentContainerStyle={[styles.message, { paddingTop: insets.top }]}>
+      <ScreenScroll contentContainerStyle={[styles.message, { paddingTop: insets.top }]}>
         <BlockTop />
         {top}
         <View
@@ -276,7 +275,7 @@ export function MessageScreen({
           <View style={styles.fill}>{children}</View>
           {bottom}
         </View>
-      </ScrollView>
+      </ScreenScroll>
     </View>
   );
 }

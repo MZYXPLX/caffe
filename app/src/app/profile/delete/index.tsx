@@ -127,8 +127,12 @@ function WhatGoes() {
   return (
     <>
       <Body small>
-        This closes your account and removes you from Commotion and from every café. You cannot undo
-        it yourself. We keep a copy that only the Commotion team can open.
+        You are signed out on every phone and out of sight at once. After 30 days your account is
+        erased for good. You cannot undo this.
+      </Body>
+      <Body small>
+        Café totals still count your visits, without your name. If your account was banned, we keep
+        a scrambled sign-in id so that the same sign-in cannot come back.
       </Body>
       <Card bordered style={styles.card}>
         <Heading level="section">You lose</Heading>

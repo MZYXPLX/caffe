@@ -18,6 +18,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **To look at it:** two boards on `/preview`, Connection "Slow" and "Slow, first open".
 - **Left:** the server functions that would save more requests are listed in the pull request. No migration was written. Nobody has looked at it on a phone.
 
+## 23 Dec 2026, helper (deleted accounts erased after 30 days, and bans)
+
+- **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
+- **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
+- **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
+- **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.
@@ -26,6 +32,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - Done: D119 to D134 in `DECISIONS.md`; the rules in `CLAUDE.md` and `spec/index.html`; the fourteen jobs in `MILESTONES.md`; `ACCOUNTS.md` rewritten without Meta, which is in `archive/meta-whatsapp-setup-2026-12.md`; `STATUS.md` for the jobs now running.
 - Left: `docs/SETUP-KEYS.md` comes from another helper. The design sheet still draws phone sign-in. Clashes with older rules that the owner did not name are in the pull request.
+## 23 Dec 2026, helper (three screen faults from the sweep on PR 207)
+
+- **Done:** branch `job1-screens`. `components/ScreenScroll.tsx` is the scroll container of a whole screen: a strip of bg as tall as the top inset covers what slides behind the phone's clock. Every page that scrolled under the clock uses it, and a test fails if a new one does not. The café page, a card's page and the check-in success keep their picture whole at the top.
+- **Also:** "Location is off" (5.9) puts Turn on under its words with large text, and the card stays clear of it; the leaderboard switch (11.2) gives each word its own width once text is larger than usual.
+- **Worth knowing:** in the banner words stop growing at 150%, as the rest of the top of the map does. With the "Sample data" band on, the band stands behind the clock and the strip is not drawn.
+- **Left:** a look on a phone. Nothing was looked at on a screen.
 
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
