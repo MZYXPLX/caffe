@@ -36,14 +36,15 @@ create function pg_temp.rec(tok text, n integer, drinks integer, step integer, e
   select public.staff_record_visit(tok, pg_temp.pass(n, step), drinks, pg_temp.id('e1', e))
 $$;
 
--- Every row of every table of ours and of sign-in, as text.
+-- Every row of every table of ours and of sign-in, as text, but the archive: it holds what goes, on
+-- purpose, and nobody reads it through the app (test 46).
 create function pg_temp.world() returns table (tab text, line text) language plpgsql as $$
 declare
   t record;
 begin
   for t in select n.nspname as s, c.relname as r from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname in ('public', 'private', 'auth') and c.relkind = 'r'
-              and has_table_privilege(c.oid, 'select') order by 1, 2 loop
+              and c.relname <> 'archived_accounts' and has_table_privilege(c.oid, 'select') order by 1, 2 loop
     return query execute format('select %L::text, x::text from %I.%I x', t.s || '.' || t.r, t.s, t.r);
   end loop;
 end $$;

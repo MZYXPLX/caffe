@@ -454,7 +454,7 @@ footer{color:var(--mute);font-size:14px}
 <li>Score = (C × m + Σ w·r) ÷ (C + Σ w), with m the city average, C = 10, w a weight that halves every 12 months.</li>
 <li>Ranked once a café has 5 reviews; "New" before that. Rank is never paid for.</li>
 <li>Cafés can reply (up to 300 characters) and report; a report is answered within 3 days. Only the Commotion team removes reviews.</li>
-<li>A customer can report a review, and hide one person's reviews and name for themselves only. Deleting an account deletes its reviews.</li>
+<li>A customer can report a review, and hide one person's reviews and name for themselves only. Deleting an account takes its reviews out of the app and out of the café's score; they are archived with the account (D114).</li>
 </ul></div>
 <div class="card"><h3 style="color:#ff9a7d">Check-in and trust</h3><ul class="rules small">
 <li>The pass is a TOTP-style code from a per-device secret, 30-second window, works offline.</li>
@@ -484,6 +484,7 @@ footer{color:var(--mute);font-size:14px}
 <div class="card"><h3>Navigation: wallet</h3><ul class="rules small"><li>The wallet is not a tab: it is the ticket icon in the top bar beside the bell, on Home, the Explore map and list, Communities, Hangouts and the three Leaderboard views, with a pink dot while a reward is ready. On the Explore map the list button sits on the map, top right, not in the bar.</li></ul></div>
 <div class="card"><h3>Account and notifications</h3><ul class="rules small">
 <li>Signing in on a new phone stops the old phone's code.</li>
+<li>Deleting an account archives it: it is out of everyone's sight at once, the Commotion team can restore it, and nothing is erased (D114).</li>
 <li>Notifications are kept for 30 days. Permission is asked for at most twice: the second time after the first full card.</li>
 <li>Help is answered on WhatsApp, 12 to 8 pm every day, within a day.</li>
 </ul></div>
