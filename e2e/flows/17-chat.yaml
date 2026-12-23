@@ -5,8 +5,11 @@ appId: app.thecommotion.staging
 - runFlow: common/start.yaml
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
-    visible: {id: profile-friends}
+    visible: {id: profile}
     timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
 - tapOn: {id: profile-friends}
 - extendedWaitUntil:
     visible: {id: friends-messages}
@@ -17,7 +20,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: chat-row-chat-omar}
 - extendedWaitUntil:
-    visible: 'I can keep a table by the window.*'
+    visible: '.*I can keep a table by the window.*'
     timeout: 15000
 - tapOn: {id: composer-text}
 - inputText: 'Five is good'
@@ -51,23 +54,13 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: chat-menu-close}
 # A chat that is closed can be read and not written in.
-- runFlow: common/preview.yaml
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: '21.15 Chat closed, no longer friends'
-- tapOn: '21.15 Chat closed, no longer friends'
+- openLink: 'caffe://preview?board=21.15'
 - extendedWaitUntil:
     visible: {id: chat-closed}
     timeout: 15000
 - assertNotVisible: {id: composer-text}
 # Without internet a message waits on the phone.
-- runFlow: common/preview.yaml
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: '21.25 Chat, no internet and a message waiting'
-- tapOn: '21.25 Chat, no internet and a message waiting'
+- openLink: 'caffe://preview?board=21.25'
 - extendedWaitUntil:
     visible: {id: chat-offline}
     timeout: 15000
