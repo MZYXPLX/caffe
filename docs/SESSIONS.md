@@ -6,7 +6,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - **Done:** branch `web-site`, pull request 213, with `main` merged in. New folder `web/print/`: a table card (A6) and a counter sign (A5) for a print shop, with a QR of `https://thecommotion.app/get`, bleed and cut marks, everything as shapes. Nothing is live.
 - **The QR reads:** each finished PDF was turned into pictures at five sizes, one of them out of focus, and read by two libraries that had no part in making it. The logo's icon looks like the corner square of a QR: near that size it stopped one of the two from reading, so it is well smaller here. Keep that in mind wherever the icon stands beside a QR.
-- **Privacy and terms:** compared with the migrations, the app and the contracts, and corrected; the list is in the pull request. Four gaps are answered by the code: how long chats, payment screenshots and reports are kept, and hidden photo details. The logo is in place of the stand-in cup.
+- **Privacy and terms:** compared with the migrations, the app and the contracts, and corrected; the list is in the pull request. Four gaps are answered by the code: how long chats, payment screenshots and reports are kept, and hidden photo details. Read again the same day after paid events (234), deleted accounts out of sight (246) and the store listings (247) were merged: Google's ML Kit is named now. The logo is in place of the stand-in cup.
 - **Left:** 12 gaps in the words, the store addresses and the app link values, all in `web/site/config.json`; what the owner has to decide is in `web/site/README.md`, "Compared with the code". Nothing was tried on a real phone or on paper.
 
 ## 23 Dec 2026, helper (the website: home, privacy, terms, child safety and the store page)

@@ -71,18 +71,16 @@ Everything is in `config.json`: put the words in `value`. The sentence around ea
 
 ### Compared with the code
 
-On 24 Dec 2026 the privacy page and the terms were compared, statement by statement, with the migrations on `main` (up to `20270104140000`), the app, and the contracts in `docs/contracts/`. Paid events were compared with `docs/contracts/paid-events.md` on `job8-paid-events-server` (pull request 234), and the verification camera with `job6-verification-app` (226), because neither is merged. Read these again before publishing:
+On 24 Dec 2026 the privacy page and the terms were compared, statement by statement, with the migrations on `main` (up to `20270111120000`), the app, the contracts in `docs/contracts/`, and the points T1 to T15 in `docs/STORE-LISTINGS.md`. The verification camera was read on `job6-verification-app` (pull request 226), which is not merged. Read these again before publishing:
 
-- **Paid events, 90 days:** if 234 changes before it is merged, so do four places on the privacy page and "Paid events" in the terms.
-- **A deleted account for 30 days.** Messages stay in their chats as from "Deleted account", and the host can still open a payment screenshot. The owner's rule is "out of everyone's sight at once" (D121). The page says what the code does; the owner decides which of the two changes.
 - **Child safety: "We keep what the law asks us to keep for an investigation".** Nothing in the code holds evidence back. A removed message is erased after 7 days, the copy in a report 30 days after the answer, and all reports about a person with their account. Until there is a way, the team has to copy it by hand in time.
-- **Export my data** is built, and hidden in the first version of the app. The page says to ask for a copy. When the row shows, name it there.
-- **The notification switches** show only once pushes work (`PUSHES_WORK`).
+- **ML Kit** is in the Android app only: `expo-camera` reads QR codes with it, and `react-native-vision-camera-face-detector` finds the face for the video. What it sends is from Google's page, https://developers.google.com/ml-kit/android-data-disclosure, read on 24 Dec 2026. iPhones have neither (`app/react-native.config.js`).
+- **The word filter** holds only a placeholder word until the team fills `private.blocked_words` (T11). It does not look at reviews, names, community pages or events, and the pages do not say that it does.
+- **What the first version leaves out** (`app/src/lib/firstVersion.ts`): hangouts, the person page, blocking, the reports of a person and a community (T10), Export my data and the notification switches. The pages speak of the whole app, so they go live with it, or the parts that are not there come out first. For a copy of their data the page tells people to write; when the Export row shows, name it there.
 - **Photos of a community's page** are not uploaded yet. When they are, their hidden details have to go too, as the page says of all others.
-- **Location** stays on the phone. If any job sends it to the server, the page is wrong.
-- **Sentry and PostHog** are planned and not in the app. The page says no other company tracks people; add them first if they go in.
+- **Location** stays on the phone. If any job sends it to the server, or a hangout offers "where I am" as its place (T3), the page is wrong.
+- **Sentry and PostHog** are planned and not in the app. Name them on the page before they go in.
 - If an outside company ever does the verification, the page must name it before it starts.
-- **The deletion page** (`../delete-account/`) says nothing yet of messages, hangouts and payment screenshots, and that only the team can open what is kept for 30 days.
 
 ## Publish
 
