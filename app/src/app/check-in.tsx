@@ -3,7 +3,7 @@
 // Done go back to where the customer came from. Until the server takes over (M5), the pass and
 // the barista's scan run on the simulated world, through src/data (D51, D63).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { EventSuccessView } from '../components/checkIn/EventSuccessView';
@@ -12,9 +12,19 @@ import { PassView } from '../components/checkIn/PassView';
 import { FormScreen } from '../components/FormScreen';
 import { MY_CODE, ReadFailed } from '../components/states';
 import { SuccessView } from '../components/checkIn/SuccessView';
-import { useCheckInPass, useCheckInScans, useEventCheckIn, type CheckInVisit } from '../data';
+import {
+  dataNow,
+  useCheckInPass,
+  useCheckInScans,
+  useEventCheckIn,
+  useShareOrders,
+  type CheckInVisit,
+} from '../data';
 import { useAskNotifications } from '../lib/askNotifications';
 import { useAccountMoved } from '../lib/device';
+import { useFirstVersion } from '../lib/firstVersion';
+import { canShareNow, sharePath } from '../lib/friends';
+import { OnScreen } from '../lib/onScreen';
 import { haptics } from '../lib/haptics';
 import { previewExpired } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
@@ -37,6 +47,23 @@ export default function CheckInScreen() {
   const clock = usePassWindow({ startExpired, showing: visit === null });
   // What being there at an event added to the visit (9.4); null for an ordinary visit.
   const atEvent = useEventCheckIn(visit?.visitId);
+  // Sharing this order's punches (D128), asked once it is recorded.
+  const firstVersion = useFirstVersion();
+  const orders = useShareOrders(visit !== null && !firstVersion);
+  const order = orders.find((o) => o.visitId === visit?.visitId);
+  const onShare =
+    order && canShareNow(order, dataNow())
+      ? () => router.push(sharePath(order.visitId) as Href)
+      : undefined;
+  // Back here after sharing: the cups that landed are no longer true, so the card shows instead.
+  const sharedAt = order && order.shared > 0 ? order.cafe.id : null;
+  const screen = useContext(OnScreen);
+  useEffect(() => {
+    if (!sharedAt) return;
+    const toCard = () => router.dismissTo(cardHref(sharedAt) as Href);
+    if (screen && !screen.isFocused()) return screen.onFocus(toCard);
+    toCard();
+  }, [sharedAt, screen, router]);
 
   useCheckInScans(
     cafe ?? (own ? '' : undefined),
@@ -85,6 +112,7 @@ export default function CheckInScreen() {
         onSeeCard={() => router.dismissTo(cardHref(visit.cafe.id) as Href)}
         onSeeReward={() => router.dismissTo(rewardHref(visit.cafe.id) as Href)}
         onBackToEvent={() => router.dismissTo(`/communities/event/${eventId}` as Href)}
+        onShare={onShare}
       />
     );
   }
@@ -99,6 +127,7 @@ export default function CheckInScreen() {
         }}
         // The reward in Wallet (8c), the pass closed behind it.
         onSeeReward={() => router.dismissTo(rewardHref(visit.cafe.id) as Href)}
+        onShare={onShare}
       />
     );
   }

@@ -43,10 +43,10 @@ export type Fresh<T> = { status: 'loading' } | { status: 'error' } | { status: '
 export function useFresh<T>(
   load: () => Promise<T>,
   topics: readonly Topic[] = CARDS,
-): { loaded: Fresh<T>; retry: () => void } {
+): { loaded: Fresh<T>; retry: () => void; refresh: () => void } {
   const [state, setState] = useState<{ load: () => Promise<T>; result: Fresh<T> } | null>(null);
   const screen = useContext(OnScreen);
-  const again = useRef(() => {});
+  const again = useRef((_clear: boolean) => {});
   const watched = topics.join(' ');
 
   useEffect(() => {
@@ -63,8 +63,8 @@ export function useFresh<T>(
         () => show({ status: 'error' }),
       );
     };
-    again.current = () => {
-      setState(null);
+    again.current = (clear) => {
+      if (clear) setState(null);
       read();
     };
     read();
@@ -80,7 +80,13 @@ export function useFresh<T>(
   }, [load, watched, screen]);
 
   const loaded: Fresh<T> = state?.load === load ? state.result : { status: 'loading' };
-  return { loaded, retry: useCallback(() => again.current(), []) };
+  return {
+    loaded,
+    /** After a failure: loading shows, so the tap is seen to do something. */
+    retry: useCallback(() => again.current(true), []),
+    /** Something moved: what shows stays until the new answer is in. */
+    refresh: useCallback(() => again.current(false), []),
+  };
 }
 
 const NO_ORDERS: ShareOrder[] = [];
@@ -96,6 +102,7 @@ export function useShareOrders(on = true): ShareOrder[] {
 export function useShareOptions(visitId: string): {
   loaded: Fresh<ShareOptions | null>;
   retry: () => void;
+  refresh: () => void;
 } {
   const load = useCallback(() => friendsData().options(visitId), [visitId]);
   return useFresh(load, [...CARDS, 'people']);

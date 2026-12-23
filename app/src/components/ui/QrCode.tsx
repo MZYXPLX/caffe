@@ -87,6 +87,8 @@ export type CodeTimerProps = {
    * seconds. Without it the bar follows `secondsLeft`.
    */
   progress?: SharedValue<number>;
+  /** Pink is the check-in pass's. 'text' is for any other code. */
+  tone?: 'pink' | 'text';
   /** The code has expired: an empty bar, "Expired" in danger and 0:00 (canvas 7c). */
   expired?: boolean;
   testID?: string;
@@ -106,6 +108,7 @@ export function CodeTimer({
   secondsLeft,
   period = 30,
   progress,
+  tone = 'pink',
   expired = false,
   testID,
 }: CodeTimerProps) {
@@ -124,9 +127,15 @@ export function CodeTimer({
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       >
         {expired ? null : progress ? (
-          <RunningFill progress={progress} width={width} testID={fillId} />
+          <RunningFill progress={progress} width={width} tone={tone} testID={fillId} />
         ) : (
-          <View testID={fillId} style={[styles.fill, { width: `${fraction * 100}%` }]} />
+          <View
+            testID={fillId}
+            style={[
+              styles.fill,
+              { width: `${fraction * 100}%`, backgroundColor: colors[tone] },
+            ]}
+          />
         )}
       </View>
       <View style={styles.timerRow}>
@@ -161,10 +170,12 @@ export function CheckInCode({ secondsLeft, period, testID, ...qr }: CheckInCodeP
 function RunningFill({
   progress,
   width,
+  tone,
   testID,
 }: {
   progress: SharedValue<number>;
   width: number;
+  tone: 'pink' | 'text';
   testID?: string;
 }) {
   const look = useAnimatedStyle(() => ({
@@ -172,7 +183,8 @@ function RunningFill({
     opacity: width > 0 ? 1 : 0,
     transform: [{ translateX: (progress.value - 1) * width }],
   }));
-  return <Animated.View testID={testID} style={[styles.fill, { width: '100%' }, look]} />;
+  const fill = [styles.fill, { width: '100%' as const, backgroundColor: colors[tone] }, look];
+  return <Animated.View testID={testID} style={fill} />;
 }
 
 const styles = StyleSheet.create({
@@ -200,7 +212,6 @@ const styles = StyleSheet.create({
   fill: {
     height: '100%',
     borderRadius: timerBar.radius,
-    backgroundColor: colors.pink,
   },
   timerRow: {
     flexDirection: 'row',

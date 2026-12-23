@@ -1,6 +1,7 @@
 // Friends and shared punches, from the server (docs/contracts/friends.md). Every rule is the
 // server's: this file only words the question and reads the answer.
 import type { TypedSupabaseClient } from '../../lib/supabase';
+import { rewardItemOf } from './map';
 import type {
   AddFriendResult,
   Friend,
@@ -249,7 +250,7 @@ export function liveFriends({
           punches: json.punches,
           canShareAfter: json.can_share_after,
           card: json.card,
-          loses: json.loses.map((r) => ({ id: r.id, rewardText: r.reward_text })),
+          loses: json.loses.map((r) => ({ id: r.id, item: rewardItemOf(r.reward_text) })),
         }),
       ),
     async share(visitId, wishes, loses, requestId) {

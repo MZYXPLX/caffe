@@ -48,7 +48,8 @@ export type ShareOptions = ShareOrder & {
 };
 
 export type ShareWish = { personId: string; punches: number };
-export type LostReward = { id: string; rewardText: string };
+/** `item` is what it gives, in the café's words: "1 standard drink". */
+export type LostReward = { id: string; item: string };
 
 /** What sharing would do to the payer's own card. */
 export type SharePreview = {

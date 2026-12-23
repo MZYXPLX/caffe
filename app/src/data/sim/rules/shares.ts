@@ -4,7 +4,7 @@
 //   A punch in a card whose reward was collected stays.
 // - Only the punch moves: the visit and the XP stay with the payer.
 // - A barista's undo takes the order's shared punches back from the friends.
-import { CITY_CAFES, rewardTextOf, type BrandTerms } from '../../invented';
+import { CITY_CAFES, type BrandTerms } from '../../invented';
 import type {
   LostReward,
   PunchShare,
@@ -205,10 +205,7 @@ function planShare(
   const left = leftToShare(loyalty, visit, brand, now) - punches;
   if (left < 0) return no('not_enough');
   const plan = planTake(loyalty, me, brand, punches, now);
-  const loses: LostReward[] = plan.opens.map((r) => ({
-    id: r.id,
-    rewardText: rewardTextOf(brand),
-  }));
+  const loses: LostReward[] = plan.opens.map(({ id, item }) => ({ id, item }));
   const card = { slots: brand.slots, punches: plan.punches };
   return {
     ok: true,

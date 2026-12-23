@@ -2,19 +2,23 @@
 // reward is used (D48), the rewards ready, every visit that punched it, and Route, which opens
 // Google Maps with the walk to the nearest of its cafés (CLAUDE.md, Check-in).
 import { Navigation, ScanLine } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { CardVisit, WalletCard, WalletReward } from '../../data';
+import type { CardVisit, PunchShare, WalletCard, WalletReward } from '../../data';
+import { clock, dayMonth } from '../../lib/dates';
 import {
   cardRouteLabel,
   DIRECTIONS_ERROR,
   routeSpokenLabel,
   useWalkingDirections,
 } from '../../lib/directions';
+import { historyWith, shareWords } from '../../lib/friends';
 import {
   brandAreas,
   cardFace,
+  isChain,
   rewardName,
   rewardPlace,
   sinceText,
@@ -38,6 +42,8 @@ export function CardDetail({
   onBack,
   onReward,
   checkIn,
+  offer,
+  shares = [],
 }: {
   /** The card with only its ready rewards. */
   card: WalletCard;
@@ -46,6 +52,10 @@ export function CardDetail({
   onReward: (reward: WalletReward) => void;
   /** The way to the check-in code (8.5, odd cases). It takes Route's place: one main button. */
   checkIn?: { cafeName: string; onPress: () => void };
+  /** The way to share the punches of a recent order (D128). */
+  offer?: ReactNode;
+  /** Punches shared from this card and to it. */
+  shares?: readonly PunchShare[];
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -55,6 +65,7 @@ export function CardDetail({
   const nearest = brand.cafes[0]!;
   const directions = useWalkingDirections();
   const { place } = card;
+  const history = historyWith(card.history, shares);
 
   return (
     <View style={styles.screen} testID="card-detail">
@@ -110,6 +121,8 @@ export function CardDetail({
           </View>
         </Arrive>
 
+        {offer}
+
         <View style={styles.section}>
           <Heading level="section">{`${brand.shortName}'s rules`}</Heading>
           <View style={styles.rules} testID="card-rules">
@@ -144,14 +157,23 @@ export function CardDetail({
         <View style={styles.section}>
           <Heading level="section">History</Heading>
           <View style={styles.history} testID="card-history">
-            {card.history.map((visit, i) => (
-              <HistoryRow
-                key={visit.id}
-                visit={visit}
-                card={card}
-                last={i === card.history.length - 1}
-              />
-            ))}
+            {history.map((entry, i) =>
+              entry.kind === 'visit' ? (
+                <HistoryRow
+                  key={entry.visit.id}
+                  visit={entry.visit}
+                  card={card}
+                  last={i === history.length - 1}
+                />
+              ) : (
+                <ShareRow
+                  key={entry.share.id}
+                  share={entry.share}
+                  card={card}
+                  last={i === history.length - 1}
+                />
+              ),
+            )}
           </View>
         </View>
       </ScrollView>
@@ -208,6 +230,41 @@ function HistoryRow({ visit, card, last }: { visit: CardVisit; card: WalletCard;
       </View>
       <Text variant="small" color={undone ? 'textMuted' : 'pink'} tabular style={struck}>
         {`+${visit.punches}`}
+      </Text>
+    </View>
+  );
+}
+
+/** Punches a friend gave, or that went to one. No visit and no XP comes with them. */
+function ShareRow({ share, card, last }: { share: PunchShare; card: WalletCard; last: boolean }) {
+  const { title, count, undone, struck } = shareWords(share);
+  const at = new Date(share.at);
+  const when = `${dayMonth(at)}, ${clock(at)}`;
+  const detail = isChain(card.brand) ? `${when} · ${share.cafe.name}` : when;
+  const crossed = struck ? styles.struck : null;
+  const quiet = struck || share.way === 'given';
+  return (
+    <View
+      style={[styles.visit, last ? null : styles.divider]}
+      accessible
+      accessibilityLabel={`${title}, ${detail}${undone ? `, ${undone}` : ''}`}
+      testID={`card-share-${share.way}`}
+    >
+      <View style={styles.shrink}>
+        <Text variant="small" color={struck ? 'textMuted' : 'text'} style={crossed}>
+          {title}
+        </Text>
+        <Text variant="label" color="textMuted" tabular>
+          {detail}
+        </Text>
+        {undone ? (
+          <Text variant="label" color="textMuted" testID="card-share-undone">
+            {undone}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="small" color={quiet ? 'textMuted' : 'pink'} tabular style={crossed}>
+        {count}
       </Text>
     </View>
   );
