@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, screenGutter, space } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { useLargeText } from '../ui/textScale';
 
 export function BoardPage({
@@ -30,11 +31,11 @@ export function BoardPage({
   if (large && !ownScroll) {
     return (
       <View style={styles.screen} testID={testID}>
-        <ScrollView style={styles.screen} contentContainerStyle={styles.end}>
+        <ScreenScroll contentContainerStyle={styles.end}>
           <BlockTop />
           <View style={head}>{top}</View>
           <View style={gutter}>{children}</View>
-        </ScrollView>
+        </ScreenScroll>
       </View>
     );
   }
