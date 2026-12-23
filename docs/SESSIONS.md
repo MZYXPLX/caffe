@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper of PM 11 (the owner's new direction in the records)
+
+- Done: D119 to D134 in `DECISIONS.md`; the rules in `CLAUDE.md` and `spec/index.html`; the fourteen jobs in `MILESTONES.md`; `ACCOUNTS.md` rewritten without Meta, which is in `archive/meta-whatsapp-setup-2026-12.md`; `STATUS.md` for the jobs now running.
+- Left: `docs/SETUP-KEYS.md` comes from another helper. The design sheet still draws phone sign-in. Clashes with older rules that the owner did not name are in the pull request.
+
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
 - **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.
