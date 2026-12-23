@@ -114,6 +114,9 @@ end $$;
 create function pg_temp.short(r text) returns text language sql immutable as $$
   select case when r like '{%' then 'ok' else coalesce(r, 'null') end
 $$;
+-- The chats and hangouts of this test, by a word.
+create table private.test_ids (k text primary key, id uuid);
+create function pg_temp.x(k text) returns uuid language sql as $$ select i.id from private.test_ids i where i.k = $1 $$;
 -- Every notice of person n, as it reads.
 create function pg_temp.notices(n integer) returns text language sql as $$
   select string_agg(x.title || ' / ' || x.body, ' + ' order by x.title, x.body, x.id) from public.notifications x where x.user_id = pg_temp.uid(n)
@@ -148,8 +151,6 @@ select pg_temp.verify(n) from generate_series(1, 9) n;
 
 -- 1 is a friend of 2 and 3 and has a hangout with both. 2 has a hangout that 1 goes to.
 select pg_temp.befriend(1, 2), pg_temp.befriend(1, 3);
-create table private.test_ids (k text primary key, id uuid);
-create function pg_temp.x(k text) returns uuid language sql as $$ select i.id from private.test_ids i where i.k = $1 $$;
 insert into private.test_ids values ('two', pg_temp.chat(1, 2)), ('silent', pg_temp.chat(1, 3));
 select is(pg_temp.short(pg_temp.start(1, 'Dinner, Sat 2 Jan, for my birthday')), 'ok', 'a hangout of 1');
 select is(pg_temp.short(pg_temp.start(2, 'Board games')), 'ok', 'and one of 2');
