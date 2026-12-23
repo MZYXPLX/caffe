@@ -120,12 +120,11 @@ select is(pg_temp.opens(9, 6)::jsonb #>> '{messages,5,text}', 'secret 6', 'the c
 select ok(pg_temp.opens(9, 6) not like '%secret 12%', 'and nothing comes to it');
 
 -- No other way in. A new function that reads a chat belongs on neither list ------------------------
-select results_eq($$
-  select p.proname::text collate "C" from pg_proc p
+select is((
+  select string_agg(p.proname, ', ' order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace
      and p.prosrc ~ 'private\.(chats|chat_members|chat_messages|chat_page|chat_view|chat_visible|chat_message_view|chat_report_messages|my_message|my_chat_member|my_chat_data)\M'
-     and p.prosrc !~ 'private\.chat_me\(\)'
-   order by 1 $$, array['team_open_chat_report', 'team_remove_chat_message'], 'every function that touches a chat asks who is in it, but the two for a report');
+     and p.prosrc !~ 'private\.chat_me\(\)'), 'team_open_chat_report, team_remove_chat_message', 'every function that touches a chat asks who is in it, but the two for a report');
 select is_empty($$ select p.proname from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
   and p.prosrc ~ 'private\.chat_(messages|visible|message_view)\M' and p.prosrc ~ '(require_team|is_admin)' and p.proname not in ('team_open_chat_report', 'team_remove_chat_message', 'may_read_chat_photo') $$,
   'and none of them asks for the team instead');

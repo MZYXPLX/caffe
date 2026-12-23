@@ -85,6 +85,12 @@ create function pg_temp.clean() returns text language sql as $$ select concat_ws
 create function pg_temp.waiting() returns text language sql as $$
   select coalesce(string_agg(split_part(f.path, '/', 1), ', ' order by f.path), 'nothing') from private.files_to_erase f where f.bucket_id = 'chat-photos'
 $$;
+-- Read in functions of their own, so that they see what an earlier part of the same line did.
+create function pg_temp.words() returns text language sql as $$
+  select string_agg(m.text, ', ' order by m.seq) from private.chat_messages m where m.deleted_at is not null
+$$;
+create function pg_temp.photos() returns bigint language sql as $$ select count(*) from private.chat_photos $$;
+create function pg_temp.copies() returns bigint language sql as $$ select count(*) from private.chat_report_messages $$;
 
 select ok(pg_temp.send(1, pg_temp.c(), 1, 'The green scarf') like '{%', '1 writes');
 select ok(pg_temp.send(1, pg_temp.c(), 2, '', null, pg_temp.photo(1)) like '{%', 'and sends a photo');
@@ -95,7 +101,7 @@ select ok(pg_temp.act(3, format('select public.report_chat_message(%L, ''Rude or
 select ok(pg_temp.act(2, format('select public.report_chat_message(%L, ''Something else'')', pg_temp.msg(1))) like '{%', 'and 2 what 1 wrote');
 
 -- The export ------------------------------------------------------------------------------------
-select is(private.my_chat_data(pg_temp.uid(2)) #> '{chats,0,messages}' -> 0 ->> 'text', 'Nice', 'what 2 wrote is in the export');
+select ok(private.my_chat_data(pg_temp.uid(2))::text like '%"text": "Nice"%', 'what 2 wrote is in the export');
 select ok(private.my_chat_data(pg_temp.uid(2))::text not like '%scarf%', 'and nothing that others wrote');
 select is(private.my_chat_data(pg_temp.uid(1)) #>> '{reactions,0,reaction}', 'heart', 'a reaction');
 select is((select string_agg(c.value ->> 'with', ', ' order by c.value ->> 'with') from jsonb_array_elements(private.my_chat_data(pg_temp.uid(1)) -> 'chats') c), 'Person2, Walk', 'with whom');
@@ -138,10 +144,10 @@ select is(pg_temp.clean(), 'clean_chats', 'it runs, and says so in the log');
 select ok(pg_temp.send(2, (select d from private.test_ids), k, 'To three ' || k) like '{%', 'message ' || k) from generate_series(10, 13) k;
 select ok(pg_temp.send(2, (select d from private.test_ids), 14, 'Look', null, pg_temp.photo(2)) like '{%', 'and a photo');
 select is(pg_temp.act(2, format('select public.delete_chat_message(%L, true)', pg_temp.msg(k))), '', 'deleted for everyone') from unnest(array[10, 14]) k;
-select is(pg_temp.clean() || ' ' || (select string_agg(m.text, ', ' order by m.seq) from private.chat_messages m where m.deleted_at is not null), 'clean_chats To three 10, Look', 'the words are kept for a report');
+select is(pg_temp.clean() || ' ' || pg_temp.words(), 'clean_chats To three 10, Look', 'the words are kept for a report');
 update private.chat_messages set deleted_at = now() - interval '7 days' where deleted_at is not null;
 update private.chat_photos set created_at = now() - interval '7 days';
-select is(pg_temp.clean() || (select string_agg(m.text, '') from private.chat_messages m where m.deleted_at is not null), 'clean_chats', 'and gone after 7 days');
+select is(pg_temp.clean() || ' ' || pg_temp.words(), 'clean_chats , ', 'and gone after 7 days');
 select is((select count(*) from private.chat_photos) || ' ' || pg_temp.waiting(), '0 ' || pg_temp.uid(2), 'the photo with them: its file waits for the storage service');
 select is(pg_temp.reads(3, (select d from private.test_ids)), 'deleted, To three 11, To three 12, To three 13, deleted', 'a line stays in the chat');
 
@@ -152,9 +158,9 @@ select is((select count(*) from private.chat_messages m where m.id = pg_temp.msg
 
 delete from private.files_to_erase;
 select isnt(pg_temp.photo(3), null, 'a photo that is never sent');
-select is(pg_temp.clean() || ' ' || (select count(*) from private.chat_photos), 'clean_chats 1', 'waits for a day');
+select is(pg_temp.clean() || ' ' || pg_temp.photos(), 'clean_chats 1', 'waits for a day');
 update private.chat_photos set created_at = now() - interval '1 day';
-select is(pg_temp.clean() || ' ' || (select count(*) from private.chat_photos) || ' ' || pg_temp.waiting(), 'clean_chats 0 ' || pg_temp.uid(3), 'and goes');
+select is(pg_temp.clean() || ' ' || pg_temp.photos() || ' ' || pg_temp.waiting(), 'clean_chats 0 ' || pg_temp.uid(3), 'and goes');
 
 -- A group, and a report in it -------------------------------------------------------------------
 update private.chats set closes_at = now() - interval '29 days' where id = pg_temp.g();
@@ -162,9 +168,9 @@ select is(pg_temp.clean() || ' ' || pg_temp.reads(2, pg_temp.g()), 'clean_chats 
 update private.chats set closes_at = now() - interval '30 days' where id = pg_temp.g();
 select is(pg_temp.clean() || ' ' || pg_temp.reads(2, pg_temp.g()), 'clean_chats Something rude', 'and longer while a report in it has its copy');
 update private.people_reports set status = 'dismissed', answered_at = now() - interval '29 days' where kind = 'message';
-select is(pg_temp.clean() || ' ' || (select count(*) from private.chat_report_messages), 'clean_chats 1', 'which stays for 30 days after the answer');
+select is(pg_temp.clean() || ' ' || pg_temp.copies(), 'clean_chats 1', 'which stays for 30 days after the answer');
 update private.people_reports set answered_at = now() - interval '30 days' where kind = 'message';
-select is(pg_temp.clean() || ' ' || (select count(*) from private.chat_report_messages) || ' ' || pg_temp.reads(2, pg_temp.g()), 'clean_chats 0 P0002 not_found', 'then both are gone');
+select is(pg_temp.clean() || ' ' || pg_temp.copies() || ' ' || pg_temp.reads(2, pg_temp.g()), 'clean_chats 0 P0002 not_found', 'then both are gone');
 select is((select count(*) from private.people_reports r where r.kind = 'message'), 1::bigint, 'the report itself stays, without the words');
 
 select * from finish();

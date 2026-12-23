@@ -23,7 +23,7 @@ const REFUSAL_COPY: Record<string, string> = {
   flag_answered: 'Somebody on the team answered this flag in the meantime. Reload the page.',
   last_one:
     'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
-  removed: 'This photo was removed before. Reload the page.',
+  removed: 'This was removed before. Reload the page.',
   already_suspended: 'This person is suspended already. Reload the page.',
   not_suspended: 'This suspension was lifted in the meantime. Reload the page.',
   already_banned: 'This person is banned already. Reload the page.',

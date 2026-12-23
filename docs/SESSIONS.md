@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 11: chat, server)
+
+- **Done:** the server half of the chat (D129), on branch `job11-chat-server`, which stands on `job10-friends-server` with `job5-pushes` merged in. Contract: `docs/contracts/chat.md`. One to one between friends and groups for the hangouts job; messages, photos, answers, reactions, sent, delivered and read with a switch, typing, unread counts, mute, deleting, paging, limits; one push per chat without words. Live over one private line for each person, sent by the database without any text. An edge function takes the hidden details out of every photo. Reports copy the message and up to 5 around it; the team opens the copy, which is logged, and nothing else. The admin page People reports shows it.
+- **Checked:** pgTAP tests 120 to 124 and the function's tests in CI. Not checked: Realtime between two real phones, and the photo function on the hosted project.
+- **Left:** the chat screens; `private.my_chat_data` into `my_data()`; the kind `message` in the app's push code; deploying `chat-photo` and switching off public access in Realtime (`supabase/README.md`, "Chat").
+
 ## 23 Dec 2026, helper (friends and shared punches, the server)
 
 - **Done:** branch `job10-friends-server`, migrations `20261231100000` to `20261231140000`, tests 110 to 114, contract `docs/contracts/friends.md`. Friends by a code that lasts 5 minutes, with limits on wrong tries and new friends; sharing an order's punches with friends, with a preview that names the reward that goes away; the barista's undo takes shared punches back; three new flags for the team, with their words in the admin.
