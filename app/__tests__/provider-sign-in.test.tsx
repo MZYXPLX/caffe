@@ -26,16 +26,12 @@ import { fakeSession, fakeSupabase, TEST_USER_ID, type FakeOptions } from '../te
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'staging') }));
 jest.mock('../src/lib/updates', () => ({ reloadApp: jest.fn(async () => {}) }));
-const mockSheets = { apple: true };
-jest.mock('../src/lib/nativeSheets', () => {
-  const real = jest.requireActual('../src/lib/nativeSheets');
-  return {
-    ...real,
-    get HAS_APPLE_SHEET() {
-      return mockSheets.apple;
-    },
-  };
-});
+jest.mock('../src/lib/nativeSheets', () => ({
+  ...jest.requireActual('../src/lib/nativeSheets'),
+  HAS_APPLE_SHEET: true,
+}));
+/** Whether this phone has Apple's own sheet: iPhones do, Android does not. */
+const sheets = jest.requireMock<{ HAS_APPLE_SHEET: boolean }>('../src/lib/nativeSheets');
 const mockBans: (() => void)[] = [];
 jest.mock('../src/lib/supabase', () => ({
   ...jest.requireActual('../src/lib/supabase'),
@@ -79,7 +75,7 @@ beforeEach(() => {
   (SecureStore as unknown as { __reset: () => void }).__reset();
   env.mockReturnValue('staging');
   setIds(IDS);
-  mockSheets.apple = true;
+  sheets.HAS_APPLE_SHEET = true;
   mockParams = {};
   mockBans.length = 0;
   forgetFresh();
@@ -162,7 +158,7 @@ describe('the sheets', () => {
 
 describe('Apple on Android, in the browser', () => {
   beforeEach(() => {
-    mockSheets.apple = false;
+    sheets.HAS_APPLE_SHEET = false;
   });
   const browser = jest.mocked(WebBrowser.openAuthSessionAsync);
   const back = (query: string) =>

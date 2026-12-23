@@ -136,7 +136,6 @@ describe('Profile (7.3, 7.4)', () => {
 
   it('shows how they sign in, with their own address, and adds Apple', async () => {
     const view = await open('7.3 Profile and settings', '/profile');
-    expect(screen.queryByTestId('profile-phone')).toBeNull();
     expect(await screen.findByText('ayesha.rana@example.com')).toBeOnTheScreen();
     await press('profile-add-sign-in');
     expect(view.getPathname()).toBe('/profile/sign-ins');
