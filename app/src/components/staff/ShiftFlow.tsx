@@ -241,7 +241,7 @@ export function ShiftFlow({
         shift.displayName,
         lastVisit,
         source.now(),
-        checkIn?.community.name,
+        checkIn?.community.name ?? undefined,
       );
       // Kept even if the barista has moved on: it happened, and it can be undone.
       onLastVisit(visit);

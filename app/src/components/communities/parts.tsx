@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
-import { LoadingList, ReadFailed } from '../states';
+import { ReadFailed } from '../states';
+import { PageOutline } from '../states/outlines';
 import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
 
 /** Back or Close on the left, a title, and Share on the right. */
@@ -123,7 +124,7 @@ export function PageMessage({
       <ScreenTop onBack={onBack} />
       <View style={styles.message}>
         {status === 'loading' ? (
-          <LoadingList />
+          <PageOutline />
         ) : status === 'error' ? (
           <ReadFailed />
         ) : onSignIn ? (

@@ -104,13 +104,17 @@ export function hutTone({ punches, challenge }: Pick<MapCafe, 'punches' | 'chall
   return challenge ? 'cyan' : 'white';
 }
 
-/** The server's word where there is one; in the simulated world a waiting reward is a full card. */
-export const rewardReady = ({
-  punches,
-  slots,
-  rewardReady: said,
-}: Pick<MapCafe, 'punches' | 'slots' | 'rewardReady'>) =>
-  said ?? (punches !== null && punches >= slots);
+type Card = Pick<MapCafe, 'punches' | 'slots' | 'rewardReady'>;
+/**
+ * What the read says where it does; else a waiting reward is a full card. Not from a kept copy,
+ * which cannot say (data/copies.ts): then no reward is spoken of.
+ */
+export const rewardReady = ({ punches, slots, rewardReady: said }: Card): boolean =>
+  said === undefined ? punches !== null && punches >= slots : said === true;
+
+/** The person's card here as its cups show it; null while a kept copy cannot say. */
+export const knownPunches = ({ punches, rewardReady: said }: Card): number | null =>
+  said === null ? null : punches;
 
 /** A café where a challenge counts gets the small cyan diamond on its label (5.12). */
 export const hasDiamond = (cafe: Pick<MapCafe, 'challenge'>) => cafe.challenge;
@@ -172,6 +176,7 @@ export function focusMeta(cafe: MapCafe, now: number, place: number, count: numb
 export function focusNote(cafe: MapCafe): { text: string; tone: Tone } {
   const tone = hutTone(cafe);
   if (tone === 'pink') {
+    if (knownPunches(cafe) === null) return { tone, text: 'Your card' };
     const left = cafe.slots - (cafe.punches ?? 0);
     return { tone, text: rewardReady(cafe) ? 'Reward ready' : `${left} more for your reward` };
   }
@@ -263,8 +268,12 @@ export function eventListWhen(event: MapEvent, today: Date): string {
 /** A few places left: a list row then counts against the capacity (canvas C1b, "9 of 12"). */
 export const FEW_PLACES = 3;
 
-/** An event's row in a list: "9 of 12" when few places are left, else "11 going". */
-export function goingText({ going, capacity }: Pick<MapEvent, 'going' | 'capacity'>): string {
+/**
+ * An event's row in a list: "9 of 12" when few places are left, else "11 going". Null in a kept copy,
+ * which cannot say.
+ */
+export function goingText({ going, capacity }: Pick<MapEvent, 'going' | 'capacity'>) {
+  if (going === null) return null;
   return capacity - going <= FEW_PLACES ? `${going} of ${capacity}` : `${going} going`;
 }
 

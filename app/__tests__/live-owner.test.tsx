@@ -121,6 +121,10 @@ function answer(name: string, args: Args) {
     case 'owner_answer_event':
       answered = { by: 'Hina', at: '2026-12-22T09:00:00Z', accepted: args.p_accept };
       return ok({ already: null, state: 'confirmed' });
+    case 'owner_event_run':
+      return ok(owns ? run : null);
+    case 'my_events':
+      return ok([]);
     case 'owner_set_event_perk':
       return refuse !== null ? fail(refuse) : ok(args.p_perk);
   }
@@ -130,7 +134,6 @@ function answer(name: string, args: Args) {
 const table = (name: string): unknown[] =>
   ({
     users: [{ display_name: 'Hina' }],
-    events: run.map((event) => ({ id: event, series_id: run.length > 1 ? 'run' : null })),
     cafes: [
       {
         ...cafeRow(),

@@ -162,10 +162,13 @@ export function cityAt(moment: Moment): InventedCity {
   const cafes = withRanks(
     all.map((cafe) => {
       const title = moment.challenges.get(cafe.id);
+      const punches = moment.punches.get(cafe.id) ?? null;
       return {
         ...cafe,
         ...(!only && moment.newCafes.includes(cafe.id) ? NEW_CAFE : null),
-        punches: moment.punches.get(cafe.id) ?? null,
+        punches,
+        // A full card says it here (`facePunches`).
+        rewardReady: punches !== null && punches >= cafe.slots,
         challenge: title !== undefined,
         ...(title !== undefined ? { challengeTitle: title } : null),
         walkMinutes: position ? walkMinutesTo(position, cafe) : null,

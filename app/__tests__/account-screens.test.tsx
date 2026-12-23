@@ -254,6 +254,32 @@ describe('Notifications (7.8)', () => {
     expect(list.filter((n) => !n.read)).toHaveLength(unread - 1);
   });
 
+  it.each([
+    ['a kind nobody has heard of', 'later', 'later'],
+    ['a hangout, before its screens are here', 'hangout', 'hangoutRequests'],
+  ])('shows the words of %s and opens nothing', async (_, kind, target) => {
+    await openBoard('7.8 Notifications');
+    const { account } = dataSource();
+    const notice = {
+      id: 'n-new',
+      kind,
+      title: 'Something new',
+      body: 'Its own words.',
+      at: dataSource().now().toISOString(),
+      read: false,
+      target: { screen: target, hangoutId: 'h1' },
+    } as unknown as Notice;
+    jest.spyOn(account, 'notices').mockResolvedValue([notice]);
+    const read = jest.spyOn(account, 'markNoticeRead').mockResolvedValue(undefined);
+    const view = await renderRouter(app, { initialUrl: '/notifications' });
+    await settle();
+    expect(screen.getByText('Something new')).toBeOnTheScreen();
+    expect(screen.getByText('Its own words.')).toBeOnTheScreen();
+    await press('notice-n-new');
+    expect(read).toHaveBeenCalledWith('n-new');
+    expect(view.getPathname()).toBe('/notifications');
+  });
+
   it('marks all as read, and the button goes', async () => {
     await open('7.8 Notifications', '/notifications');
     await press('mark-all-read');

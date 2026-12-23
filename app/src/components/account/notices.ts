@@ -2,10 +2,12 @@
 // about, and the groups by day.
 import type { LucideIcon } from 'lucide-react-native';
 import {
+  Bell,
   Calendar,
   CircleDot,
   Clock,
   MessageSquare,
+  MessagesSquare,
   Sparkle,
   Store,
   Target,
@@ -32,12 +34,19 @@ export const NOTICE_LOOK: Record<NoticeKind, Look> = {
   event: { icon: Calendar, tone: 'white' },
   community: { icon: Users, tone: 'white' },
   organiser: { icon: Users, tone: 'white' },
+  walk_in: { icon: Users, tone: 'white' },
+  hangout: { icon: MessagesSquare, tone: 'white' },
   owner: { icon: Store, tone: 'white' },
+  team: { icon: Bell, tone: 'white' },
 };
+
+/** A bell for a kind the server has and this version of the app does not know yet. */
+export const noticeLook = (kind: NoticeKind): Look => NOTICE_LOOK[kind] ?? NOTICE_LOOK.team;
 
 const id = encodeURIComponent;
 
-export function noticeHref(target: NoticeTarget): string {
+/** Null for a screen this version of the app does not have. */
+export function noticeHref(target: NoticeTarget): string | null {
   switch (target.screen) {
     case 'card':
       return cardHref(target.cafeId);
@@ -65,6 +74,8 @@ export function noticeHref(target: NoticeTarget): string {
       return `/owner/${id(target.cafeId)}/request/${id(target.eventId)}`;
     case 'ownerReviews':
       return `/owner/${id(target.cafeId)}/reviews`;
+    default:
+      return null;
   }
 }
 

@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafePageView } from '../../../../components/cafe/CafePageView';
 import { useExploreState } from '../../../../components/explore/selection';
-import { LoadingList, ReadFailed } from '../../../../components/states';
+import { ReadFailed } from '../../../../components/states';
+import { PageOutline } from '../../../../components/states/outlines';
 import { Body, Icon } from '../../../../components/ui';
 import { useCafePage } from '../../../../data';
 import { useTurnOnLocation } from '../../../../lib/askLocation';
@@ -39,7 +40,7 @@ export default function CafeScreen() {
         </Pressable>
         <View style={styles.message}>
           {loaded.status === 'loading' ? (
-            <LoadingList />
+            <PageOutline />
           ) : loaded.status === 'error' ? (
             <ReadFailed />
           ) : (
