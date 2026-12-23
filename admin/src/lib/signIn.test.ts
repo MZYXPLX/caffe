@@ -12,7 +12,7 @@ describe('accessOf', () => {
 
   it('tells a banned account from a server that did not answer', () => {
     expect(accessOf(null, { code: 'CF100', details: 'banned' })).toBe('banned');
-    expect(accessOf(null, { code: 'CF100', details: 'phone_off' })).toBe('unknown');
+    expect(accessOf(null, { code: 'CF104', details: 'phone_off' })).toBe('unknown');
     expect(accessOf(true, { code: '' })).toBe('unknown');
   });
 });

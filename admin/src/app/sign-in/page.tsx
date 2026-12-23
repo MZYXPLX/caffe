@@ -4,17 +4,22 @@ import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { whyCopy } from '@/lib/signIn';
 
-import { phoneCodesOn } from './phone';
 import { GoogleForm } from './GoogleForm';
+import { landingOf, REVIEWER_PAGE } from './landing';
+import { phoneCodesOn } from './phone';
 import { SignInForm } from './SignInForm';
 
 export const metadata: Metadata = { title: 'Sign in · Commotion admin' };
 
 export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
   const { supabase, user, access } = await getSession();
-  // Someone whose access could not be checked stays here, so that the two pages do not loop.
-  if (user && access === 'team') redirect('/cafes');
-  if (user && access !== 'unknown') redirect('/not-on-team');
+  if (user) {
+    const landing = await landingOf(supabase, access);
+    if (landing === 'team') redirect('/cafes');
+    if (landing === 'reviewer') redirect(REVIEWER_PAGE);
+    // Someone who could not be checked stays here, so that the two addresses do not loop.
+    if (landing !== 'unknown') redirect('/not-on-team');
+  }
 
   const [{ why }, withPhone] = await Promise.all([searchParams, phoneCodesOn(supabase)]);
   const reason = whyCopy(why);

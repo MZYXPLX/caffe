@@ -6,9 +6,7 @@ import { cache } from 'react';
 import { accessOf, type Access } from './signIn';
 import { createSupabase, type AdminSupabase } from './supabase/server';
 
-type Session = { supabase: AdminSupabase } & (
-  { user: User; access: Access } | { user: null; access: 'not_on_team' }
-);
+type Session = { supabase: AdminSupabase; user: User | null; access: Access; isAdmin: boolean };
 
 /** Whether the signed-in person is on the Commotion team, by public.is_admin(). */
 export async function teamAccess(supabase: AdminSupabase): Promise<Access> {
@@ -22,9 +20,20 @@ export const getSession = cache(async (): Promise<Session> => {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { supabase, user: null, access: 'not_on_team' };
-  return { supabase, user, access: await teamAccess(supabase) };
+  if (!user) return { supabase, user: null, access: 'not_on_team', isAdmin: false };
+  const access = await teamAccess(supabase);
+  return { supabase, user, access, isAdmin: access === 'team' };
 });
+
+/** Signs this browser out of the admin only, not the person's phones. Actions and routes only. */
+export async function endSession(supabase: AdminSupabase): Promise<void> {
+  await supabase.auth.signOut({ scope: 'local' });
+  // When Supabase could not be reached the session is still here. It must not stay.
+  const jar = await cookies();
+  for (const { name } of jar.getAll()) {
+    if (/^sb-.+-auth-token/.test(name)) jar.delete(name);
+  }
+}
 
 /**
  * For every admin page and action: the signed-in Commotion team member's client, or a redirect.
@@ -36,14 +45,4 @@ export async function requireAdmin(): Promise<{ supabase: AdminSupabase; user: U
   if (access === 'unknown') redirect('/sign-in?why=unreachable');
   if (access !== 'team') redirect('/not-on-team');
   return { supabase, user };
-}
-
-/** Signs this browser out of the admin only, not the person's phones. Actions and routes only. */
-export async function endSession(supabase: AdminSupabase): Promise<void> {
-  await supabase.auth.signOut({ scope: 'local' });
-  // When Supabase could not be reached the session is still here. It must not stay.
-  const jar = await cookies();
-  for (const { name } of jar.getAll()) {
-    if (/^sb-.+-auth-token/.test(name)) jar.delete(name);
-  }
 }

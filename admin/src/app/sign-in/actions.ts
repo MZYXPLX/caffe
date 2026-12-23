@@ -18,6 +18,7 @@ import {
 import { createSupabase } from '@/lib/supabase/server';
 import { formValues, text, type FormState } from '@/lib/validation/form';
 
+import { landingOf, REVIEWER_PAGE } from './landing';
 import { phoneCodesOn } from './phone';
 
 const NOT_ON_TEAM = 'This account is not on the Commotion team.';
@@ -142,7 +143,9 @@ async function verifyCode(prev: SignInState, code: string): Promise<SignInState>
   const { error } = await supabase.auth.verifyOtp({ phone, token: code, type: 'sms' });
   if (error) return { ...next, step: 'code', phone, error: verifyCodeError(error) };
 
-  if ((await teamAccess(supabase)) !== 'team') {
+  const landing = await landingOf(supabase, await teamAccess(supabase));
+  if (landing === 'reviewer') redirect(REVIEWER_PAGE);
+  if (landing !== 'team') {
     // Not on the team: leave no session behind in the admin.
     await endSession(supabase);
     return { ...next, step: 'phone', error: NOT_ON_TEAM };

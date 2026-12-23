@@ -96,6 +96,38 @@ describe('coming back from Google', () => {
   });
 });
 
+describe('a reviewer, who is not on the team', () => {
+  beforeEach(() => {
+    jar.set('sb-x-auth-token', 'session');
+    answers.is_verification_reviewer = { data: true };
+  });
+
+  it('gets to their own page only, and stays signed in', async () => {
+    await expect(callback(request('code=a'))).rejects.toThrow('to /verification');
+    // What requireAdmin does with them on any other page.
+    await expect(notOnTeam(request(''))).rejects.toThrow('to /verification');
+    expect(jar.has('sb-x-auth-token')).toBe(true);
+    expect(called).not.toContain('leave_sign_up');
+  });
+
+  it('is signed out with the reason when a code did not work, and keeps the account', async () => {
+    await expect(notOnTeam(request('why=code_used'))).rejects.toThrow('to /sign-in?why=code_used');
+    expect(called).not.toContain('leave_sign_up');
+  });
+
+  it('is left alone when the server does not say', async () => {
+    answers.is_verification_reviewer = { error: { code: '' } };
+    await expect(notOnTeam(request(''))).rejects.toThrow('to /sign-in?why=unreachable');
+    expect(jar.has('sb-x-auth-token')).toBe(true);
+    expect(called).not.toContain('leave_sign_up');
+  });
+
+  it('is nobody on a database without verification', async () => {
+    answers.is_verification_reviewer = { error: { code: 'PGRST202' } };
+    await expect(notOnTeam(request(''))).rejects.toThrow('to /sign-in?why=not_on_team');
+  });
+});
+
 describe('googleSignIn', () => {
   it('asks Google for an account and comes back to this address', async () => {
     jar.set(JOIN_COOKIE, 'an older code');

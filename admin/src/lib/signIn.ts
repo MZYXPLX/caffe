@@ -42,7 +42,8 @@ export function whyCopy(value: unknown): string | undefined {
 export type Access = 'team' | 'not_on_team' | 'banned' | 'unknown';
 
 export function accessOf(isAdmin: unknown, error: ErrorLike): Access {
-  if (error) return error.code === 'CF100' && error.details === 'banned' ? 'banned' : 'unknown';
+  // CF100 means banned, from any call.
+  if (error) return error.code === 'CF100' ? 'banned' : 'unknown';
   if (isAdmin === true) return 'team';
   return isAdmin === false ? 'not_on_team' : 'unknown';
 }
