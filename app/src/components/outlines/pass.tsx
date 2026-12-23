@@ -8,20 +8,26 @@ import { FormScreen } from '../FormScreen';
 import { Body, Button, Heading } from '../ui';
 import { styles as code } from '../ui/QrCode';
 import { styles as redeem } from '../wallet/RedeemView';
-import { Block, ChipPlace, Line, Outline } from './parts';
+import { Block, ChipPlace, Line, Outline, useLineHeight } from './parts';
+
+/** Room for "Your screen is bright", which comes over the button as soon as the code shows. */
+const BrightPlace = () => <View style={{ height: useLineHeight('label') }} />;
 
 /** Your check-in code (3.1): the code, its timer, and what a drink adds. */
 export const PassOutline = ({ own, onClose }: { own: boolean; onClose: () => void }) => (
   <FormScreen
     testID="check-in-loading"
     footer={
-      <Button
-        variant="secondary"
-        size="compact"
-        label="Done"
-        onPress={onClose}
-        testID="pass-done"
-      />
+      <>
+        <BrightPlace />
+        <Button
+          variant="secondary"
+          size="compact"
+          label="Done"
+          onPress={onClose}
+          testID="pass-done"
+        />
+      </>
     }
   >
     <View style={pass.page}>
@@ -66,13 +72,16 @@ export const RedeemOutline = ({ onClose }: { onClose: () => void }) => (
   <FormScreen
     testID="redeem-loading"
     footer={
-      <Button
-        variant="secondary"
-        size="compact"
-        label="Not now, keep my reward"
-        onPress={onClose}
-        testID="keep-reward"
-      />
+      <>
+        <BrightPlace />
+        <Button
+          variant="secondary"
+          size="compact"
+          label="Not now, keep my reward"
+          onPress={onClose}
+          testID="keep-reward"
+        />
+      </>
     }
   >
     <View style={redeem.page}>

@@ -6,7 +6,7 @@ import { columnAt, columns, ROW, rowGround, rowStrength } from '../../lib/map/sc
 import { colors, explore, punchCup } from '../../theme';
 import { styles as card } from '../explore/MapCard';
 import { ROW_ICON, styles as row } from '../explore/RankedRows';
-import { SEARCH_ICON, styles as search } from '../explore/SearchPanel';
+import { styles as search } from '../explore/SearchPanel';
 import { Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
 import { Building, BuildingShape, CupRow, IconPlace, Line, Outline, useLineHeight } from './parts';
@@ -108,7 +108,7 @@ export const RankedListOutline = () => (
         <View style={row.words}>
           <View style={row.nameLine}>
             <Line variant="small" width={18} />
-            <Line variant="section" width={150} style={row.name} />
+            <Line variant="section" width={86} style={row.name} />
           </View>
           <Line variant="small" width="46%" />
           <Line variant="small" width="82%" large={2} />
@@ -121,33 +121,20 @@ export const RankedListOutline = () => (
   </Outline>
 );
 
-/** Search (6.3): the neighbourhoods, then the cafés. The field over it is already the real one. */
+/** Search (6.3) as it opens: the neighbourhoods. The field over it is already the real one. */
 export const SearchOutline = () => (
   <Outline name="what you can search" style={search.results}>
     <View style={search.section}>
       <Text variant="label" weight="semibold" color="textMuted">
         Neighbourhoods
       </Text>
-      {[0, 1, 2, 3, 4].map((i) => (
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
         <View key={i} style={search.hood}>
           <IconPlace />
           <View style={search.grow}>
             <Line width="58%" />
           </View>
           <Line variant="small" width={48} />
-        </View>
-      ))}
-    </View>
-    <View style={search.section}>
-      <Line variant="label" width={130} />
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={search.cafe}>
-          <Building width={SEARCH_ICON} />
-          <View style={search.grow}>
-            <Line width="54%" />
-            <Line variant="small" width="78%" large={2} />
-          </View>
-          <Line variant="small" width={20} />
         </View>
       ))}
     </View>

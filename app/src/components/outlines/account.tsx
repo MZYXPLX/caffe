@@ -55,9 +55,17 @@ export const NotificationsOutline = () => (
             <View style={notice.tile} />
             <View style={notice.words}>
               <Line variant="small" width="58%" />
-              <Line variant="small" width="92%" large={2} />
+              <Line variant="small" width="92%" lines={2} large={3} />
               <Line variant="label" width={64} />
             </View>
+            {group + i ? null : (
+              <Block
+                width={notice.dot.width}
+                height={notice.dot.height}
+                radius={notice.dot.borderRadius}
+                style={{ marginTop: notice.dot.marginTop }}
+              />
+            )}
           </View>
         ))}
       </View>
@@ -87,6 +95,29 @@ const FieldPlace = ({
   </View>
 );
 
+/** The neighbourhood you picked, with its real words. */
+const HomeAreaPlace = () => (
+  <View style={profile.field}>
+    <Text variant="label">Home neighbourhood</Text>
+    <View style={[profile.box, profile.input]}>
+      <View style={profile.flex}>
+        <Line width={96} />
+      </View>
+      <IconPlace />
+    </View>
+    <Text variant="label" color="textMuted">
+      Used for rankings near you when location is off.
+    </Text>
+  </View>
+);
+
+/** The same on the profile itself, while the neighbourhood is still on its way. */
+export const HomeAreaOutline = () => (
+  <Outline name="your neighbourhood" quiet hold>
+    <HomeAreaPlace />
+  </Outline>
+);
+
 /** Your profile (15.3), as far down as a screen shows. */
 export function ProfileOutline() {
   const firstVersion = useFirstVersion();
@@ -98,9 +129,6 @@ export function ProfileOutline() {
             <Round size={profile.photo.width} />
             <View style={profile.flex}>
               <Line variant="cafeName" width="72%" />
-              <View style={profile.link}>
-                <Line variant="small" width={92} />
-              </View>
             </View>
           </View>
         </View>
@@ -132,6 +160,7 @@ export function ProfileOutline() {
             <Line variant="label" width={48} />
           </View>
         </View>
+        {firstVersion ? null : <HomeAreaPlace />}
       </View>
       <Group title="Leaderboard">
         <TogglePlace

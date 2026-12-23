@@ -122,6 +122,11 @@ export const CAFE_SECTIONS: BoardSection[] = [
         () => list({ area: 'Gulberg II' }),
       ),
       board(
+        '8.8 Search, nothing typed yet',
+        () => setLocation(SPOT),
+        () => list({ search: '' }),
+      ),
+      board(
         '8.8 Search, a neighbourhood ("Gulb")',
         () => setLocation(SPOT),
         () => list({ search: 'Gulb' }),

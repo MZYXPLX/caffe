@@ -17,7 +17,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   ],
   '(tabs)/explore/list': [
     pair('Ranked list', 'the cafés', '8.7 Ranked list, Gulberg III'),
-    pair('Search', 'what you can search', '8.8 Search, a neighbourhood ("Gulb")'),
+    pair('Search', 'what you can search', '8.8 Search, nothing typed yet'),
   ],
   '(tabs)/explore/cafe/[id]': [pair('Café page', 'the café', '8.6 Full café page')],
   '(tabs)/explore/reviews/[id]': [

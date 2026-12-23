@@ -94,7 +94,8 @@ function CommunityRow({
     </Text>
   ) : null;
   const names = (
-    <View style={styles.names}>
+    // In a column `flex` would leave the names no height, and they would lie over the next row.
+    <View style={large ? null : styles.names}>
       <Text variant="small" weight="semibold">
         {name}
       </Text>

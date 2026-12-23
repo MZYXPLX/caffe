@@ -33,6 +33,16 @@ export default function NotificationsScreen() {
             onPress={() => void accountData().markAllNoticesRead()}
             testID="mark-all-read"
           />
+        ) : loaded.status === 'loading' ? (
+          // Keeps its room: with large text it makes the bar taller.
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.unseen}
+          >
+            <Button variant="quiet" label="Mark all as read" onPress={() => {}} />
+          </View>
         ) : null
       }
     >
@@ -96,6 +106,9 @@ function NoticeList({ notices }: { notices: Notice[] }) {
 }
 
 export const styles = StyleSheet.create({
+  unseen: {
+    opacity: 0,
+  },
   group: {
     gap: space[2],
   },

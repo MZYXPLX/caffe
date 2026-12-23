@@ -23,7 +23,11 @@ import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
 import { ErrorLine } from '../components/ErrorLine';
 import { FormScreen } from '../components/FormScreen';
-import { NoticeSwitchesOutline, ProfileOutline } from '../components/outlines/account';
+import {
+  HomeAreaOutline,
+  NoticeSwitchesOutline,
+  ProfileOutline,
+} from '../components/outlines/account';
 import { SignInGate } from '../components/SignInGate';
 import { ReadFailed } from '../components/states';
 import {
@@ -168,6 +172,7 @@ function ProfileEditor({
           </View>
         </View>
         {settings ? <HomeArea settings={settings} /> : null}
+        {!firstVersion && account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       </View>
       <YourCafeCard />
       <Privacy profile={profile} save={save} />

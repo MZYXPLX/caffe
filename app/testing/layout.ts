@@ -203,6 +203,7 @@ function dress(node: YogaNode, style: Style) {
   if (style.position === 'absolute') node.setPositionType(PositionType.Absolute);
   if (style.display === 'none') node.setDisplay(Display.None);
   if (style.overflow === 'hidden') node.setOverflow(Overflow.Hidden);
+  if (style.overflow === 'scroll') node.setOverflow(Overflow.Scroll);
   for (const [name, edge] of EDGES) {
     size(`padding${name}`, (v: number) => node.setPadding(edge, v));
     size(`margin${name}`, (v: Size) => node.setMargin(edge, v));
@@ -223,6 +224,13 @@ const words = (json: Json | string): string =>
 
 const styleOf = (value: unknown): Style => (StyleSheet.flatten(value as never) ?? {}) as Style;
 
+/** What is laid out inside: a part that is `display: contents`, as a gesture's is, is not there. */
+const partsOf = (one: Json): Json[] =>
+  (one.children ?? []).flatMap((child) => {
+    if (typeof child === 'string') return [];
+    return styleOf(child.props.style).display === 'contents' ? partsOf(child) : [child];
+  });
+
 /** Lays `json` out as a page as large as the phone, and lists its boxes from the outside in. */
 export function layOut(json: Json, phone: Phone): Box[] {
   const drawn: { node: YogaNode; json: Json; style: Style; parent: number }[] = [];
@@ -237,7 +245,7 @@ export function layOut(json: Json, phone: Phone): Box[] {
             flexGrow: 1,
             flexShrink: 1,
             flexDirection: props.horizontal ? 'row' : 'column',
-            overflow: 'hidden',
+            overflow: 'scroll',
           }
         : {}),
       ...styleOf(props.style),
@@ -266,8 +274,7 @@ export function layOut(json: Json, phone: Phone): Box[] {
           ...styleOf(props.contentContainerStyle),
         }
       : {};
-    (one.children ?? []).forEach((child, i, all) => {
-      if (typeof child === 'string') return;
+    partsOf(one).forEach((child, i, all) => {
       // What is inside a drawing (an icon, the map) has no place of its own.
       if (/^(RNSVG|Skia|Canvas)/.test(one.type)) return;
       if (scrolls && i === all.length - 1) {
