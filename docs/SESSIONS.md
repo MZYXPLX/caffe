@@ -2,6 +2,15 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
+
+- **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.
+- **Fixed:** on Android 14 and later every Lora section title lost the bottom of its g and y with large text (`app/src/lib/androidTextSize.ts`); the café sheet had no room for the café's name when you are there; broken or squeezed words on Home's challenge, Approve people, Propose an event and the Communities bar; wrapped report reasons and host cafés touched their lines; the success headline ran over the café. Web page: one focus ring, and a wrong code puts you back in the field.
+- **Boards 10.3 and 10.4 (D117):** the first version already draws them without the tab bar. The whole app still shows it there, as it does on 10.1 and 10.2, where the wallet is still a tab.
+- **Flows:** 14 of 14 passed at the first try on `27964b6` (2200 s with the build). Only documents changed after it.
+- **Left, not fixed (building is paused, D118):** in PR 207.
+- **Worth knowing:** `community_shown_members` in the last migration keeps both changes (hidden communities and blocked people); tests 52 and 62 cover them. Saving the emulator's snapshot timed out once, so its folder is set aside as `e2e-aside-20261223-pm`.
+
 ## 23 Dec 2026, helper (the account deletion web page, and the words after D114)
 
 - **Done:** `web/delete-account/`: the page Google Play asks for, so a person can delete without the app (number, code, what goes, tick, delete, signed out, nothing stored), with its README and 8 `node --test` tests, not in CI. The app no longer says that deleting erases the data.
