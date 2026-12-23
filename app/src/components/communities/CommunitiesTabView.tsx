@@ -15,7 +15,7 @@ import {
   type Loaded,
   type ManagedNeed,
 } from '../../data';
-import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { borderWidth, colors, explore, radii, screenGutter, space, tapTarget } from '../../theme';
 import { LoadingList, ReadFailed, SavedLine } from '../states';
 import { BlockTop } from '../map/BlockTop';
 import { useLargeText } from '../ui/textScale';
@@ -97,7 +97,12 @@ export function CommunitiesTabView({
       <BlockTop />
       <View style={[styles.topBar, { paddingHorizontal: gutter }]}>
         <Icon icon={Users} />
-        <Text variant="topBar" weight="semibold" style={styles.flex} numberOfLines={1}>
+        <Text
+          variant="topBar"
+          weight="semibold"
+          style={styles.flex}
+          maxFontSizeMultiplier={explore.maxLabelScale}
+        >
           Communities
         </Text>
         <View style={styles.icons}>

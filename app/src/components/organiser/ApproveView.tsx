@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { JoinRequest, OrganiserEvent } from '../../data';
 import { borderWidth, circle, colors, radii, space } from '../../theme';
-import { Button, Heading, Text } from '../ui';
+import { Button, Heading, Text, useLargeText } from '../ui';
 import { shortDay } from './copy';
 import { Notice, OrganiserScreen, PlacesTaken } from './parts';
 
@@ -36,6 +36,7 @@ export function ApproveView({
 }) {
   const full = event.placesLeft === 0;
   const none = requests.length === 0;
+  const large = useLargeText();
   return (
     <OrganiserScreen
       testID="approve-people"
@@ -109,7 +110,7 @@ export function ApproveView({
                     </Text>
                   </View>
                 </View>
-                <View style={styles.buttons}>
+                <View style={large ? styles.stacked : styles.buttons}>
                   <Button
                     label={full ? 'Waitlist' : 'Approve'}
                     variant="secondary"
@@ -117,7 +118,7 @@ export function ApproveView({
                     disabled={working}
                     accessibilityLabel={`${full ? 'Waitlist' : 'Approve'} ${person.name}`}
                     onPress={() => onAnswer(person, yes)}
-                    style={styles.flex}
+                    style={large ? null : styles.flex}
                     testID={`${yes}-${person.userId}`}
                   />
                   <Button
@@ -127,7 +128,7 @@ export function ApproveView({
                     disabled={working}
                     accessibilityLabel={`Decline ${person.name}`}
                     onPress={() => onAnswer(person, 'decline')}
-                    style={styles.flex}
+                    style={large ? null : styles.flex}
                     testID={`decline-${person.userId}`}
                   />
                 </View>
@@ -197,6 +198,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceInner,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // Side by side, large text would break the words.
+  stacked: {
+    gap: space[2],
   },
   buttons: {
     flexDirection: 'row',

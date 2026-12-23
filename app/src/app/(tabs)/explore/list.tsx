@@ -209,7 +209,7 @@ function CafeList({ params }: { params: Params }) {
         style={({ pressed }) => [styles.searchBox, pressed ? styles.pressed : null]}
       >
         <Icon icon={Search} size="inline" color="textMuted" />
-        <Body color="textMuted" numberOfLines={1} style={styles.grow}>
+        <Body color="textMuted" style={styles.grow}>
           {SEARCH_LABEL}
         </Body>
       </Pressable>
@@ -455,6 +455,7 @@ const styles = StyleSheet.create({
   },
   searchBox: {
     minHeight: tapTarget.regular,
+    paddingVertical: space[1],
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

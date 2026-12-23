@@ -238,6 +238,7 @@ const styles = StyleSheet.create({
   },
   reason: {
     minHeight: 56,
+    paddingVertical: space[2],
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],

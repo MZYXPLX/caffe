@@ -40,6 +40,7 @@ import {
 } from '../../theme';
 import { FormScreen } from '../FormScreen';
 import { BlockTop } from '../map/BlockTop';
+import { useLargeText } from '../ui/textScale';
 import {
   Body,
   Button,
@@ -170,10 +171,12 @@ export function SuccessLayout({
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const large = useLargeText();
   // The board leaves 44 for the status bar; a phone with less still keeps the status clear of the café.
   const top = {
     height: Math.round((width * 220) / 390),
-    pageTop: Math.max(insets.top, 44) + 48,
+    // Large text makes the headline reach under the café: it then starts below it.
+    pageTop: Math.max(insets.top, 44) + 48 + (large ? space[8] : 0),
   };
   return (
     <FormScreen footer={footer}>
