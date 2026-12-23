@@ -34,6 +34,23 @@ export function joinedLines(past: PastSeasons): { title: string; body: string } 
   };
 }
 
+/** The title and the switch: they wait for nothing, so they show while the seasons load. */
+export function PastSeasonsTop({ onLink }: { onLink: (to: PastLink) => void }) {
+  return (
+    <>
+      <PageTitle
+        title="Past seasons"
+        line="Each season runs for one calendar month. XP starts again at 0."
+      />
+      <View style={styles.switch} accessibilityRole="tablist">
+        <SwitchLink label="Leaderboard" onPress={() => onLink('leaderboard')} />
+        <SwitchLink label="Challenges" onPress={() => onLink('challenges')} />
+        <SwitchLink label="Past seasons" chosen />
+      </View>
+    </>
+  );
+}
+
 export function PastSeasonsView({
   past,
   onSeason,
@@ -46,15 +63,7 @@ export function PastSeasonsView({
   const joined = joinedLines(past);
   return (
     <>
-      <PageTitle
-        title="Past seasons"
-        line="Each season runs for one calendar month. XP starts again at 0."
-      />
-      <View style={styles.switch} accessibilityRole="tablist">
-        <SwitchLink label="Leaderboard" onPress={() => onLink('leaderboard')} />
-        <SwitchLink label="Challenges" onPress={() => onLink('challenges')} />
-        <SwitchLink label="Past seasons" chosen />
-      </View>
+      <PastSeasonsTop onLink={onLink} />
 
       {past.seasons.length ? (
         <View style={styles.best} accessible testID="past-best">
@@ -148,7 +157,7 @@ function SwitchLink({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   switch: {
     flexDirection: 'row',
     padding: 3,

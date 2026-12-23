@@ -7,6 +7,7 @@ import { Linking, Share } from 'react-native';
 
 import { CommunityPageView } from './CommunityPageView';
 import { FreshCommunityView } from './FreshCommunityView';
+import { CommunityOutline } from '../outlines/communities';
 import { PageMessage } from './parts';
 import { useFirstSteps } from './useFirstSteps';
 import { signInHref } from '../SignInGate';
@@ -67,6 +68,7 @@ export function CommunityPageScreen({
     return (
       <PageMessage
         testID="community-page"
+        outline={<CommunityOutline />}
         status={steps === 'loading' ? 'loading' : loaded.status}
         missing="This community is not available."
         onBack={back}

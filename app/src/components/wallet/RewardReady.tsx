@@ -20,7 +20,8 @@ import { Arrive, Button, Heading, PunchCups, Text } from '../ui';
 import { ActionBar, BackToWallet, CafeScene, RewardRow } from './parts';
 
 /** The street inside the reward's card, as board 10.4 draws it. */
-const SCENE_HEIGHT = 128;
+export const SCENE_HEIGHT = 128;
+export const SCENE_ICON_TOP = 10;
 
 export function RewardReady({
   card,
@@ -71,7 +72,7 @@ export function RewardReady({
               cafe={brand.cafes[0] ?? brand}
               width={width - 2 * gutter - 2 * borderWidth.hairline}
               height={SCENE_HEIGHT}
-              iconTop={10}
+              iconTop={SCENE_ICON_TOP}
               rewardReady
             />
             <View style={styles.readyWords}>
@@ -148,7 +149,7 @@ export function RewardReady({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

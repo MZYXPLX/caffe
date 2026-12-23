@@ -55,6 +55,8 @@ export type OutlineProps = {
   fill?: boolean;
   /** Keeps its room from the first frame: for a part in the middle of a page. */
   hold?: boolean;
+  /** Lies over its parent, for a card or a sheet that stands at the foot of the map. */
+  over?: boolean;
   /** A second outline on the same screen: it says nothing, the first one speaks for both. */
   quiet?: boolean;
   children: ReactNode;
@@ -66,6 +68,7 @@ export function Outline({
   style,
   fill = false,
   hold = false,
+  over = false,
   quiet = false,
   children,
 }: OutlineProps) {
@@ -99,7 +102,7 @@ export function Outline({
             accessibilityLabel: `Loading ${name}`,
             accessibilityState: { busy: true },
           })}
-      style={fill ? styles.fill : null}
+      style={over ? StyleSheet.absoluteFill : fill ? styles.fill : null}
     >
       {shown || hold ? (
         <Animated.View
@@ -117,9 +120,11 @@ export function Outline({
 }
 
 /** How tall one line of text is drawn, at the phone's text size. */
-export function useLineHeight(variant: TypeVariant): number {
+export function useLineHeight(
+  variant: TypeVariant,
+  lineHeight: number = typeScale[variant].lineHeight,
+): number {
   const { fontScale } = useWindowDimensions();
-  const { lineHeight } = typeScale[variant];
   return Math.min(
     drawnSize(lineHeight, fontScale),
     lineHeight * (maxTextScale(variant) ?? Infinity),
@@ -135,20 +140,22 @@ export function Line({
   width = '100%',
   lines = 1,
   large = lines,
+  lineHeight = typeScale[variant].lineHeight,
   on = 'surface',
   style,
 }: {
   variant?: TypeVariant;
+  /** For the few numbers that are taller than their variant. */
+  lineHeight?: number;
   width?: DimensionValue;
   lines?: number;
   large?: number;
   on?: On;
   style?: StyleProp<ViewStyle>;
 }) {
-  const height = useLineHeight(variant);
+  const height = useLineHeight(variant, lineHeight);
   const count = useLargeText() ? large : lines;
-  const wide =
-    typeof width === 'number' ? (width * height) / typeScale[variant].lineHeight : width;
+  const wide = typeof width === 'number' ? (width * height) / lineHeight : width;
   return (
     <View style={[{ width: wide }, styles.line, style]}>
       {Array.from({ length: count }, (_, i) => (
@@ -157,7 +164,10 @@ export function Line({
             style={[
               styles.bar,
               tone(on),
-              { height: Math.round(height * 0.6), width: count > 1 && i === count - 1 ? '64%' : '100%' },
+              {
+                height: Math.round(height * 0.6),
+                width: count > 1 && i === count - 1 ? '64%' : '100%',
+              },
             ]}
           />
         </View>
@@ -240,13 +250,7 @@ const WALLS = 'M24 42 50 54.5 76 42V73.5L50 86.5 24 73.5Z';
 const ROOF = 'M50 28 78 41.5 50 55.5 22 41.5Z';
 
 /** A café that is not known yet: a dark building with no lights, as wide as `CafeIcon`. */
-export function Building({
-  width = 96,
-  style,
-}: {
-  width?: number;
-  style?: StyleProp<ViewStyle>;
-}) {
+export function Building({ width = 96, style }: { width?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={style}>
       <Svg
@@ -267,6 +271,24 @@ export const BuildingShape = () => (
     <Path d={WALLS} fill={colors.surfaceInner} />
     <Path d={ROOF} fill={colors.line} />
   </>
+);
+
+/** A café in its street scene: `at` is where the scene itself puts it. */
+export const BuildingAt = ({ at }: { at: { width: number; left: number; top: number } }) => (
+  <Building width={at.width} style={[styles.at, { left: at.left, top: at.top }]} />
+);
+
+/** The part of a page that scrolls once it has loaded: what does not fit is cut off. */
+export const Page = ({
+  style,
+  children,
+}: {
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) => (
+  <View style={styles.page}>
+    <View style={style}>{children}</View>
+  </View>
 );
 
 /** Where a button goes. A primary one is a filled block: burgundy would say it can be pressed. */
@@ -296,6 +318,13 @@ export function ButtonPlace({
   );
 }
 
+/** The button in a page's own footer, in the room it will take. */
+export const FooterOutline = ({ name, words }: { name: string; words?: number }) => (
+  <Outline name={name} quiet hold>
+    <ButtonPlace words={words} />
+  </Outline>
+);
+
 /** A chip that depends on the data, such as "Open" or "+40 XP". */
 export const ChipPlace = ({ words = 32 }: { words?: number }) => (
   <View style={styles.chip}>
@@ -305,6 +334,8 @@ export const ChipPlace = ({ words = 32 }: { words?: number }) => (
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  page: { flex: 1, overflow: 'hidden' },
+  at: { position: 'absolute' },
   unseen: { opacity: 0 },
   line: { maxWidth: '100%', flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },

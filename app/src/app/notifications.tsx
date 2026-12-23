@@ -12,6 +12,7 @@ import { Button, EmptyState, Heading, NotificationRow, Text } from '../component
 import { accountData, dataNow, useNotices, type Notice } from '../data';
 import { useAuth } from '../lib/auth';
 import { space } from '../theme';
+import { NotificationsOutline } from '../components/outlines/account';
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -36,9 +37,13 @@ export default function NotificationsScreen() {
       }
     >
       <Heading accessibilityRole="header">Notifications</Heading>
-      <SignInGate title="Sign in to see your notifications" next="/notifications">
+      <SignInGate
+        title="Sign in to see your notifications"
+        next="/notifications"
+        outline={<NotificationsOutline />}
+      >
         {loaded.status !== 'ready' ? (
-          <ReadState status={loaded.status} loading="Loading your notifications" onRetry={retry} />
+          <ReadState status={loaded.status} outline={<NotificationsOutline />} onRetry={retry} />
         ) : loaded.data === null ? (
           <EmptyState
             icon={Bell}
@@ -90,7 +95,7 @@ function NoticeList({ notices }: { notices: Notice[] }) {
   ));
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   group: {
     gap: space[2],
   },

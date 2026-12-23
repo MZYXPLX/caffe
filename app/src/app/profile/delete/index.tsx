@@ -15,6 +15,7 @@ import { useAccountLosses, type AccountLosses } from '../../../data';
 import { useAuth } from '../../../lib/auth';
 import { useFirstVersion } from '../../../lib/firstVersion';
 import { colors, space } from '../../../theme';
+import { DeleteAccountOutline } from '../../../components/outlines/account';
 
 const some = (n: number, one: string, many: string) =>
   `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
@@ -53,7 +54,11 @@ export default function DeleteAccountScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Delete your account</Heading>
-      <SignInGate title="Sign in to delete your account" next="/profile/delete">
+      <SignInGate
+        title="Sign in to delete your account"
+        next="/profile/delete"
+        outline={<DeleteAccountOutline />}
+      >
         <WhatGoes />
       </SignInGate>
     </FormScreen>
@@ -74,7 +79,7 @@ function WhatGoes() {
     return (
       <ReadState
         status={loaded.status}
-        loading="Loading what you have"
+        outline={<DeleteAccountOutline />}
         note="Nothing was deleted."
         onRetry={retry}
       />
@@ -183,7 +188,7 @@ function WhatGoes() {
 
 const BOX = 26;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   card: {
     gap: space[3],
   },

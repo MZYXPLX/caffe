@@ -8,6 +8,7 @@ import { refusalText } from '../../../components/organiser/copy';
 import { ProposeEventView } from '../../../components/organiser/ProposeEventView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
 import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../data';
+import { ProposeEventOutline } from '../../../components/outlines/organiser';
 
 export default function ProposeEventScreen() {
   const { view, loaded, now, params, communityId, swap, back } = useOrganiserRoute<{
@@ -26,6 +27,7 @@ export default function ProposeEventScreen() {
     return (
       <PageMessage
         testID="propose-event"
+        outline={<ProposeEventOutline />}
         status={loaded.status === 'ready' ? page.status : loaded.status}
         missing={NOT_ORGANISER}
         onBack={() => back()}

@@ -11,6 +11,7 @@ import {
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
 import { communitiesData, useJoinRequests, useCommunityPushes } from '../../../../../data';
+import { ApproveOutline } from '../../../../../components/outlines/organiser';
 
 export default function ApproveScreen() {
   const { view, loaded, params, back } = useOrganiserRoute<{ eventId: string }>();
@@ -26,6 +27,8 @@ export default function ApproveScreen() {
     return (
       <PageMessage
         testID="approve-people"
+        title="Your events"
+        outline={<ApproveOutline />}
         status={loaded.status === 'ready' ? requests.status : loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
         onBack={() => back()}

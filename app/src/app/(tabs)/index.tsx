@@ -4,7 +4,7 @@
 // In the first version the wallet is the ticket in the top bar, and there is no bell.
 import { useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CrashReport } from '../../components/CrashReport';
@@ -13,14 +13,14 @@ import { CardsSection } from '../../components/home/CardsSection';
 import { ChallengeSection, SuggestionSection } from '../../components/home/ChallengeSection';
 import { CheckInSection } from '../../components/home/CheckInSection';
 import { EventSection } from '../../components/home/EventSection';
-import { HomeHeader } from '../../components/home/HomeHeader';
+import { HomeBar, HomeHeader, styles as headerStyles } from '../../components/home/HomeHeader';
 import { HOME_PATHS, homeLinks, type HomeLinks } from '../../components/home/links';
 import { FirstReward, RewardsSection } from '../../components/home/RewardsSection';
 import { SeasonSection } from '../../components/home/SeasonSection';
 import { SignedOutSection } from '../../components/home/SignedOutSection';
 import { BlockTop } from '../../components/map/BlockTop';
 import { ReadFailed, SavedLine } from '../../components/states';
-import { HomeOutline } from '../../components/states/outlines';
+import { HomeOutline } from '../../components/outlines/home';
 import { WalletEmpty } from '../../components/wallet/WalletEmpty';
 import { signInHref } from '../../components/SignInGate';
 import { dataNow, useHome, type Home } from '../../data';
@@ -29,8 +29,9 @@ import { useAuthIfAny } from '../../lib/auth';
 import { useFirstVersion } from '../../lib/firstVersion';
 import { setRewardReady } from '../../lib/rewardDot';
 import { colors, screenGutter, space } from '../../theme';
+import { startsAfresh } from '../../lib/afresh';
 
-export default function HomeScreen() {
+function HomeScreen() {
   const appEnv = getAppEnv();
   const router = useRouter();
   // Unknown outside the provider (tests of Home alone): treated as signed in.
@@ -65,7 +66,15 @@ export default function HomeScreen() {
       {/* The night street behind the greeting (3.10). */}
       <BlockTop width={width} />
       {loaded.status === 'loading' || status === 'loading' ? (
-        <HomeOutline />
+        <View style={headerStyles.block}>
+          <HomeBar
+            customer={null}
+            onProfile={open('/profile')}
+            onNotifications={open('/notifications')}
+            onWallet={firstVersion ? open(HOME_PATHS.wallet) : undefined}
+          />
+          <HomeOutline />
+        </View>
       ) : (
         <>
           {appEnv === 'prod' ? null : <CrashReport />}
@@ -159,3 +168,5 @@ const styles = StyleSheet.create({
     paddingBottom: space[8],
   },
 });
+
+export default startsAfresh(HomeScreen);

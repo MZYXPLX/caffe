@@ -8,7 +8,8 @@ import type { Loaded, Wallet, WalletCard } from '../../data';
 import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
-import { LoadingList, MyCodeButton, ReadFailed, SavedLine, useOffline } from '../states';
+import { WalletOutline, WalletSummaryOutline } from '../outlines/wallet';
+import { MyCodeButton, ReadFailed, SavedLine, useOffline } from '../states';
 import { CafeIcon } from '../ui/CafeIcon';
 import {
   Arrive,
@@ -27,7 +28,7 @@ import { WalletEmpty } from './WalletEmpty';
 
 /** Above the cards, under the count: the board's own words. */
 /** The café on each card, as board 10.1 draws it. */
-const CARD_HUT = 56;
+export const CARD_HUT = 56;
 
 export const PUNCHES_STAY = 'Punches stay with the café that gave them.';
 
@@ -98,11 +99,13 @@ export function WalletList({
               ? `${walletSummary(cards)} ${PUNCHES_STAY}`
               : 'Each café keeps its own card for you.'}
           </Body>
+        ) : loaded.status === 'loading' ? (
+          <WalletSummaryOutline />
         ) : null}
       </View>
 
       {loaded.status === 'loading' ? (
-        <LoadingList label="Loading your punch cards" />
+        <WalletOutline />
       ) : loaded.status === 'error' ? (
         <ReadFailed needs="Your cards need" />
       ) : cards.length === 0 ? (
@@ -191,7 +194,7 @@ function XpLine({ onPress }: { onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

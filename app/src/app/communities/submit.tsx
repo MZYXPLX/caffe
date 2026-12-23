@@ -10,6 +10,7 @@ import {
 } from '../../components/communities/SubmitCommunityView';
 import { communitiesData, type CommunityRequestInput } from '../../data';
 import { keepCommunityDraft, keptCommunityDraft } from '../../lib/keptCommunityDraft';
+import { SubmitCommunityOutline } from '../../components/outlines/communityForms';
 
 /** Typing is written to the phone once it pauses. */
 const KEEP_AFTER_MS = 400;
@@ -79,7 +80,15 @@ export default function SubmitCommunityScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/communities' as Href));
   if (!start) {
     return (
-      <PageMessage testID="submit-community-form" status="loading" missing="" onBack={close} />
+      <PageMessage
+        testID="submit-community-form"
+        close
+        title="Submit your community"
+        outline={<SubmitCommunityOutline />}
+        status="loading"
+        missing=""
+        onBack={close}
+      />
     );
   }
 

@@ -8,6 +8,7 @@ import { ReplyView } from '../../../../../components/owner/ReplyView';
 import { ownerData, useOwnerReview } from '../../../../../data';
 import { useAuth } from '../../../../../lib/auth';
 import { haptics } from '../../../../../lib/haptics';
+import { ReplyOutline } from '../../../../../components/outlines/owner';
 
 export default function ReplyScreen() {
   const router = useRouter();
@@ -37,10 +38,12 @@ export default function ReplyScreen() {
     return (
       <OwnerMessage
         status={loaded.status}
-        label="Reviews"
+        label="Reply"
+        close
         missing="This review is no longer here."
         onBack={back}
         testID="owner-reply-message"
+        outline={<ReplyOutline />}
       />
     );
   }

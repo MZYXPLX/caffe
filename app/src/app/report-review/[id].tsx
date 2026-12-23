@@ -3,7 +3,7 @@
 // is asked to sign in first.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ReportSentView, ReportView } from '../../components/cafe/ReportViews';
 import { Body } from '../../components/ui';
@@ -12,6 +12,7 @@ import { useAuth } from '../../lib/auth';
 import { failedText } from '../../lib/connection';
 import { haptics } from '../../lib/haptics';
 import { colors, space } from '../../theme';
+import { ReportReviewOutline } from '../../components/outlines/reviewForms';
 
 export default function ReportReviewScreen() {
   const router = useRouter();
@@ -36,14 +37,11 @@ export default function ReportReviewScreen() {
 
   if (auth.status === 'signedOut') return <Redirect href={'/sign-in' as Href} />;
 
+  if (loaded.status === 'loading') return <ReportReviewOutline onClose={back} />;
   if (!review) {
     return (
       <View style={styles.screen}>
-        {loaded.status === 'loading' ? (
-          <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
-        ) : (
-          <Body color="textMuted">This review is no longer on Commotion.</Body>
-        )}
+        <Body color="textMuted">This review is no longer on Commotion.</Body>
       </View>
     );
   }

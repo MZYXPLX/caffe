@@ -13,6 +13,7 @@ import { useManageCafe } from '../../../data';
 import { getAppEnv } from '../../../lib/appEnv';
 import { useAuth } from '../../../lib/auth';
 import { screenGutter, space } from '../../../theme';
+import { ManageCafeOutline } from '../../../components/outlines/owner';
 
 /** Until there is a real number, dev and staging say what would happen (as Help does, 7.10). */
 const SIMULATED_MESSAGE = 'Simulated: this opens WhatsApp with the Commotion team.';
@@ -37,6 +38,7 @@ export default function ManageCafeScreen() {
   if (auth.status === 'signedOut') return <OwnerSignIn />;
 
   const manage = loaded.status === 'ready' ? loaded.data : null;
+  if (loaded.status === 'loading') return <ManageCafeOutline onBack={back} />;
   if (!manage) {
     return (
       <OwnerMessage
@@ -45,6 +47,7 @@ export default function ManageCafeScreen() {
         missing="Only the café's owner can open Manage café."
         onBack={back}
         testID="manage-cafe-message"
+        outline={null}
       />
     );
   }

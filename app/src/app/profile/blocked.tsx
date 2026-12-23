@@ -11,6 +11,7 @@ import { Button, Text } from '../../components/ui';
 import { peopleData, readAgain, useBlockedPeople, type BlockedPerson } from '../../data';
 import { failedText } from '../../lib/connection';
 import { borderWidth, circle, colors, space } from '../../theme';
+import { BlockedOutline } from '../../components/outlines/account';
 
 export default function BlockedScreen() {
   const router = useRouter();
@@ -24,7 +25,11 @@ export default function BlockedScreen() {
         />
       }
     >
-      <SignInGate title="Sign in to see who you blocked" next="/profile/blocked">
+      <SignInGate
+        title="Sign in to see who you blocked"
+        next="/profile/blocked"
+        outline={<BlockedOutline />}
+      >
         <Blocked />
       </SignInGate>
     </PeopleScreen>
@@ -36,9 +41,7 @@ function Blocked() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (loaded.status !== 'ready') {
-    return (
-      <ReadState status={loaded.status} loading="Loading who you blocked" onRetry={readAgain} />
-    );
+    return <ReadState status={loaded.status} outline={<BlockedOutline />} onRetry={readAgain} />;
   }
   const people = loaded.data ?? [];
   if (people.length === 0) {
@@ -90,7 +93,7 @@ function Blocked() {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   list: { gap: space[3] },
   row: {
     minHeight: 64,

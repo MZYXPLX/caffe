@@ -11,6 +11,7 @@ import { dataNow, useWallet, type WalletCard } from '../../../data';
 import { useFirstVersion } from '../../../lib/firstVersion';
 import { setRewardReady } from '../../../lib/rewardDot';
 import { cardHref, rewardHref, sortCards, withReadyRewards } from '../../../lib/wallet';
+import { startsAfresh } from '../../../lib/afresh';
 
 /** The screens with a ticket in their top bar, besides Home. */
 const TICKET_SCREENS = [
@@ -21,7 +22,7 @@ const TICKET_SCREENS = [
   '/leaderboard/seasons',
 ];
 
-export default function WalletScreen() {
+function WalletScreen() {
   const router = useRouter();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const firstVersion = useFirstVersion();
@@ -77,3 +78,5 @@ export default function WalletScreen() {
     />
   );
 }
+
+export default startsAfresh(WalletScreen);

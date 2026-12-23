@@ -30,7 +30,7 @@ import { ActionBar, BackToWallet, CafeScene, RewardRow } from './parts';
 export const TITLE_HUT = 72;
 
 /** The street at the top of a card's page, as board 10.3 draws it. */
-const HEADER_HEIGHT = 290;
+export const HEADER_HEIGHT = 290;
 
 export function CardDetail({
   card,
@@ -226,7 +226,7 @@ function HistoryRow({ visit, card, last }: { visit: CardVisit; card: WalletCard;
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   notYet: {
     borderRadius: radii.card,
     backgroundColor: colors.surface,

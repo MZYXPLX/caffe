@@ -16,6 +16,7 @@ import {
 } from '../../../../data';
 import { haptics } from '../../../../lib/haptics';
 import { useAuth } from '../../../../lib/auth';
+import { EventRequestOutline } from '../../../../components/outlines/owner';
 
 const REFUSED: Record<string, string> = {
   lapsed: 'This request lapsed: nobody answered within 48 hours.',
@@ -71,6 +72,7 @@ export default function OwnerEventRequestScreen() {
         }
         onBack={back}
         testID="owner-request-message"
+        outline={<EventRequestOutline />}
       />
     );
   }

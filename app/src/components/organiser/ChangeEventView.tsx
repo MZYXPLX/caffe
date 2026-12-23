@@ -217,7 +217,7 @@ export function ChangeEventView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   group: {
     gap: space[3],
   },

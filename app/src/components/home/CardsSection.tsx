@@ -110,7 +110,7 @@ function CardTile({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   row: {
     gap: space[3],
   },

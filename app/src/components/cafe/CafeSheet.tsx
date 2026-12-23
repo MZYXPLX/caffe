@@ -348,7 +348,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   );
 });
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   sheet: {
     position: 'absolute',
     left: space[4],

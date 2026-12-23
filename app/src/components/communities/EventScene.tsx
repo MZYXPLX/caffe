@@ -10,10 +10,17 @@ import { StreetCanvasLoader } from '../map/StreetCanvasLoader';
 import { CafeIcon, CommunityMark } from '../ui';
 
 const ICON = 96;
-const HEIGHT = 172;
+export const HEIGHT = 172;
 const STEM = 14;
 /** Board 3.11's streets are drawn 390 wide with the café in focus standing here. */
 const BOARD = { width: 390, height: 576, ground: { x: 147, y: 242 } };
+
+/** Where the café stands in it, for the drawing and for its outline. */
+export const eventIconAt = (width: number) => ({
+  width: ICON,
+  left: (width - ICON) / 2,
+  top: HEIGHT - cafeIconHeight(ICON) - 6,
+});
 
 export function EventScene({
   cafe,
@@ -32,8 +39,7 @@ export function EventScene({
   const drawn = width * 1.5;
   const scale = drawn / BOARD.width;
   const iconHeight = cafeIconHeight(ICON);
-  const iconTop = HEIGHT - iconHeight - 6;
-  const iconLeft = (width - ICON) / 2;
+  const { left: iconLeft, top: iconTop } = eventIconAt(width);
   const mark = communityMarkSize.map;
   const markTop = Math.max(8, iconTop - mark - STEM + 12);
   return (
@@ -70,7 +76,7 @@ export function EventScene({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   scene: {
     overflow: 'hidden',
     backgroundColor: colors.bg,

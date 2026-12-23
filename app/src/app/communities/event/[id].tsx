@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 
 import { EventPageView } from '../../../components/communities/EventPageView';
+import { EventOutline } from '../../../components/outlines/communities';
 import { AskSheet, PageMessage } from '../../../components/communities/parts';
 import { signInHref } from '../../../components/SignInGate';
 import { Body, Button, Text } from '../../../components/ui';
@@ -38,6 +39,8 @@ export default function EventScreen() {
     return (
       <PageMessage
         testID="event-page"
+        close
+        outline={<EventOutline />}
         status={loaded.status}
         missing="This event is not on Commotion."
         onBack={close}

@@ -86,7 +86,8 @@ export function PassView({
 }
 
 /** Close at the left, the title in the middle (canvas 7a header). */
-function PassHeader({ title, onClose }: { title: string; onClose: () => void }) {
+/** The close button and the title of a pass: the outline of one uses it too. */
+export function PassHeader({ title, onClose }: { title: string; onClose: () => void }) {
   return (
     <View style={styles.header}>
       <PressableScale
@@ -174,7 +175,7 @@ function WhatItAdds({ pass }: { pass: CheckInPass }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   page: {
     gap: space[5],
   },

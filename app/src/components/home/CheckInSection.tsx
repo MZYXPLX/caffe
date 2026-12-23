@@ -81,7 +81,7 @@ export function CheckInSection({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   section: {
     overflow: 'hidden',
     borderRadius: radii.card,
