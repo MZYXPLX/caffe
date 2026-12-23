@@ -1,6 +1,6 @@
 # Contract: erasing deleted accounts, and bans
 
-By the owner's direction of 23 Dec 2026: a deleted account is erased for good after 30 days, and of a banned person only a scrambled sign-in id is kept. Migrations `20261226100000_bans.sql` and `20261226110000_erase_accounts.sql`, tests 70 to 72. The sign-in job builds on "For the sign-in job", every job that stores files on "For a job that stores files".
+By D121 (23 Dec 2026): a deleted account is erased for good after 30 days, and of a banned person only a scrambled sign-in id is kept. Migrations `20261226100000_bans.sql` and `20261226110000_erase_accounts.sql`, tests 70 to 72. The sign-in job builds on "For the sign-in job", every job that stores files on "For a job that stores files".
 
 ## Refusals
 
