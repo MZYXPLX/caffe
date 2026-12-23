@@ -30,6 +30,9 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# Firebase's settings for Android pushes: kept on EAS, docs/PREVIEWS.md
+/google-services.json
+
 # local env files
 .env*
 !.env.example

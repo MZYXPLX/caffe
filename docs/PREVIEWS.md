@@ -68,21 +68,20 @@ The fingerprint changes, and a new build is needed, when you:
 
 - add, remove or upgrade a package with native code (most things `npx expo install` adds), or upgrade the Expo SDK;
 - change the app config: name, icons, splash screen, plugins, permissions, app id, `extra` or update settings;
-- change the `scripts` in `app/package.json` or `app/.gitignore` (the fingerprint includes both);
-- change `google-services.json` (Android only).
+- change `app/eas.json`, `app/.gitignore` or the `scripts` in `app/package.json` (the fingerprint includes all three).
 
 `npm run publish:preview -- --check` tells you which case you are in. What the current build already holds, so that no new build is needed for it, is in `docs/contracts/native.md`.
 
 ## Before a build
 
-A person installs each of these builds by hand, so have everything in it first. A staging or production build stops at its first step on the EAS machine if one of the first three is missing.
+A person installs each of these builds by hand, so have everything in it first. Without the client ids a staging or production build stops at its first step on the EAS machine. Without `google-services.json` it goes on with a warning in its log, and that build takes no pushes on Android.
 
 | What | Where it goes |
 |---|---|
 | The Google **web client id** | `GOOGLE_WEB_CLIENT_ID` in `app/app.config.ts` |
 | The Google **iPhone client ids**, one for staging and one for prod | `GOOGLE_IOS_CLIENT_IDS` in `app/app.config.ts` |
-| Firebase's **`google-services.json`** | `app/google-services.json`, committed. Google does not treat it as a secret, and everyone who publishes an update needs the same file, since the fingerprint includes it. The other way is an EAS file variable named `GOOGLE_SERVICES_JSON` plus the same variable, pointing at a copy, on every machine that publishes |
-| The **app icon, splash and Android icon shape** | `app/assets/`. Still Expo's template on 23 Dec 2026. The Android notification icon is made from `android-icon-monochrome.png` |
+| Firebase's **`google-services.json`** | on EAS, never in this repo: see below |
+| The **app icon and splash** | `app/assets/`. Still Expo's template on 23 Dec 2026 |
 
 To see whether anything is missing, from `app/`:
 
@@ -91,6 +90,15 @@ EAS_BUILD=true APP_ENV=staging npx expo config --type public
 ```
 
 It prints the config, or "Not ready to build" with what is missing. The owner's steps for the Google and Firebase values are in `docs/SETUP-KEYS.md`.
+
+**To add `google-services.json`** (once, when the owner has handed it over; one file covers staging and prod). Keep it outside the repo and, from `app/`, logged in to EAS:
+
+```sh
+npx -y eas-cli env:create --scope project --environment preview --environment production --name GOOGLE_SERVICES_JSON --type file --visibility sensitive --value <path to the file> --non-interactive
+npx -y eas-cli env:list --environment preview      # GOOGLE_SERVICES_JSON must be in the list
+```
+
+Add `--force` to replace it later. EAS then gives it to every build by itself. It is left out of the fingerprint, so nobody needs a copy to publish an update, and an update reaches builds with and without it. For a build on your own computer, put a copy at `app/google-services.json`, which git ignores.
 
 ## Make a build
 
