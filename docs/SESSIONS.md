@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 7: who sees an event and who may come, the server)
+
+- **Done:** branch `job7-events-server`. The contract `docs/contracts/events-access.md`, migrations `20261230100000` to `20261230150000`, tests 104 to 109. The server says where an event is to verified people only. Women-only events do not exist for anybody else, "18 and over" is gone, walk-ins and approval are switches of their own, and the scan checks in only who may come.
+- **Admin:** Verification has a list of verified people, where the team takes an approval back or corrects whether somebody is a woman, with a note.
+- **For other jobs:** nobody but the team reads `events`, `event_rsvps` and `event_attendance` directly any more. Ask `private.event_access` and `private.may_attend`.
+- **Not checked:** the admin page in a browser, and anything on a hosted project.
+- **Left:** the app's screens: "Verify to see where", the walk-in button, approval and walk-ins when proposing, the warning about a café's name, and "Not on the list for this event" at the counter. Paid events are the next job.
+
 ## 23 Dec 2026, helper (job 6: verifying people, the server and the admin page)
 
 - **Done:** branch `job6-verification-server`. The contract `docs/contracts/verification.md`, migrations `20261229100000` to `20261229140000`, tests 100 to 103, and the page Verification in the admin with a role of its own, the reviewer.

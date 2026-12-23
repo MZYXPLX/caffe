@@ -134,8 +134,8 @@ insert into private.event_perks (event_id, cafe_id, perk) values
 
 -- Who reads it ------------------------------------------------------------------------
 select pg_temp.login(1);
-select results_eq($$ select e.title, public.perk(e) from public.events e
-    where e.community_id = 'a2900000-0000-4000-8000-000000000099' order by e.title $$,
+select results_eq($$ select e ->> 'title', e ->> 'perk'
+    from jsonb_array_elements(public.community_events('a2900000-0000-4000-8000-000000000099')) e order by 1 $$,
   $$ values ('Evening 1', 'double_punch'), ('Evening 2', 'none'), ('Evening 3', 'none'), ('Evening 4', 'none') $$,
   'a customer reads the perk; one set by a café the event has left is none');
 select pg_temp.login(21);

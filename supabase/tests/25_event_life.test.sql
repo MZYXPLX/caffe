@@ -240,7 +240,7 @@ select is(pg_temp.pick(public.organiser_events(pg_temp.com(1)), pg_temp.ev('Decl
 select is(pg_temp.refusal($$ select public.change_event(pg_temp.ev('Declined'), p_capacity => 10) $$), 'CF011 not_open',
   'a declined event cannot change');
 select is(pg_temp.refusal($$ select public.cancel_event(pg_temp.ev('Declined')) $$), 'CF011 not_open', 'or be cancelled');
-select is((select array_agg(title) from public.events where community_id = pg_temp.com(1)), array['One'], 'people read the accepted event only');
+select is((select array_agg(e ->> 'title') from jsonb_array_elements(public.community_events(pg_temp.com(1))) e), array['One'], 'people read the accepted event only');
 
 -- The waitlist ---------------------------------------------------------------------------------
 select pg_temp.login(4);
@@ -262,7 +262,7 @@ select pg_temp.login(13);
 select is(pg_temp.go('One'), pg_temp.answer('waitlist', 4, 0, 3), 'then third');
 select pg_temp.login(9);
 select is(pg_temp.go('One'), pg_temp.answer('waitlist', 4, 0, 2), 'tapping again keeps the same spot');
-select is(public.event_button(pg_temp.ev('One')) - 'status' - 'audience', jsonb_build_object('going', 4, 'capacity', 4,
+select is(public.event_button(pg_temp.ev('One')) - 'status' - 'audience' - array['approval', 'walk_ins', 'walk_in_open', 'verify'], jsonb_build_object('going', 4, 'capacity', 4,
   'places_left', 0, 'mine', '{"status": "waitlist", "position": 2}'::jsonb,
   'button', '{"kind": "onWaitlist", "position": 2}'::jsonb, 'cancelled', null), 'button: You are 2nd');
 select results_eq($$ select * from public.my_rsvps() $$,

@@ -83,7 +83,7 @@ values (private.secret_digest('tok-07'), pg_temp.id('7', 1), pg_temp.id('c', 1),
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience, approval, walk_ins)
 select pg_temp.id('e', n), pg_temp.id('a', 1), pg_temp.id('c', 1), 'Evening ' || n, now() - interval '1 hour', now() + interval '1 hour', 4, 'confirmed', au, false, wi
   from (values (1, 'open', false), (2, 'open', true), (3, 'women', true), (4, 'open', true)) x(n, au, wi);
-insert into public.event_perks (event_id, perk) select e.id, 'double' from public.events e where e.id = pg_temp.id('e', 1);
+insert into private.event_perks (event_id, cafe_id, perk) values (pg_temp.id('e', 1), pg_temp.id('c', 1), 'double_punch');
 insert into public.event_rsvps (event_id, user_id, status) values
   (pg_temp.id('e', 1), pg_temp.uid(1), 'going'), (pg_temp.id('e', 1), pg_temp.uid(2), 'going'), (pg_temp.id('e', 3), pg_temp.uid(12), 'going'),
   (pg_temp.id('e', 2), pg_temp.uid(13), 'declined'),
@@ -108,7 +108,7 @@ create function pg_temp.there(e integer) returns text language sql as $$
 $$;
 
 -- The barista's screen before the drinks -------------------------------------------------------------------
-select is(pg_temp.sees(2, 1), 'true - true true double false', 'a verified person with a place');
+select is(pg_temp.sees(2, 1), 'true - true true double_punch false', 'a verified person with a place');
 select is(pg_temp.sees(w.n, w.e), 'false not_on_list false false none false', 'one and the same line: ' || w.why)
   from (values (1, 1, 'a place, and not verified'), (3, 1, 'verified, no place, no walk-ins'), (1, 2, 'walk-ins, and not verified'), (11, 3, 'a man at one for women'),
                (12, 3, 'a man with a place from before'), (13, 2, 'declined'), (7, 2, 'banned'), (11, 4, 'full'), (5, 2, 'the co-host, not verified')) w(n, e, why);
@@ -118,7 +118,7 @@ select ok(public.staff_scan('tok-07', pg_temp.pass(1))::text !~* 'verif|woman|wo
 
 -- Recording ----------------------------------------------------------------------------------------------------
 select is(pg_temp.scan(2, 1, 2), 'recorded 4 true 30 2', 'a place: attendance, XP and the perk');
-select is(pg_temp.sees(2, 1), 'false - true true double true', 'then they are in');
+select is(pg_temp.sees(2, 1), 'false - true true double_punch true', 'then they are in');
 select is(pg_temp.scan(1, 1, 2), 'recorded 2 false 0 0 not_on_list', 'not verified: punches as usual and no attendance, perk or XP for it');
 select is((select sum(x.delta)::integer from public.xp_ledger x where x.user_id = pg_temp.uid(1)), 60, 'and the XP of the drinks and the first visit');
 select is(pg_temp.scan(11, 3, 1), 'recorded 1 false 0 0 not_on_list', 'a man at one for women: the same answer');

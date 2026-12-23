@@ -82,7 +82,7 @@ select throws_ok($$ select public.rsvp_cancel(pg_temp.event(1)) $$, 'CF014', nul
 select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 1, 3), 'Going takes a place');
 select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 1, 3),
   'Going twice gives the same result');
-select results_eq($$ select status::text from public.event_rsvps where event_id = pg_temp.event(1) $$,
+select results_eq($$ select status from public.my_rsvps() where event_id = pg_temp.event(1) $$,
   array['going'], 'they read their own RSVP');
 select is(public.rsvp_cancel(pg_temp.event(1)), pg_temp.answer('cancelled', 0, 4), 'Cancel frees the place');
 select is(public.rsvp_cancel(pg_temp.event(1)), pg_temp.answer('cancelled', 0, 4),
@@ -93,7 +93,7 @@ reset role;
 -- Full ----------------------------------------------------------------------------
 select pg_temp.login(2);
 select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 2, 2), 'the second person');
-select is((select count(*)::int from public.event_rsvps), 1, 'they see only their own RSVP');
+select is((select count(*)::int from public.my_rsvps()), 1, 'they see only their own RSVP');
 select pg_temp.login(3);
 select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 3, 1), 'the third person');
 select pg_temp.login(4);
@@ -103,8 +103,8 @@ select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('going', 4, 0),
 select pg_temp.login(5);
 select is(public.rsvp_going(pg_temp.event(1)), pg_temp.answer('waitlist', 4, 0) || '{"position": 1}',
   'a full event puts them on the waitlist');
-select results_eq($$ select e.going_count, e.places_left from public.events e where e.id = pg_temp.event(1) $$,
-  $$ values (4, 0) $$, 'which changed no count');
+select results_eq($$ select x ->> 'going', x ->> 'places_left' from public.event_page(pg_temp.event(1)) x $$,
+  $$ values ('4', '0') $$, 'which changed no count');
 
 -- A freed place goes to the first on the waitlist ------------------------------------------
 select pg_temp.login(2);
@@ -166,7 +166,7 @@ select is(pg_temp.lists_with(3), 4, 'they appear in every community and event at
 select results_eq($$ select * from public.event_shown_going(pg_temp.event(1)) $$,
   $$ values (pg_temp.uid(3), 'Person 3'::text), (pg_temp.uid(5), 'Person 5'::text) $$,
   'the names come in the order they joined, and the two hidden people are left out');
-select is((select e.going_count from public.events e where e.id = pg_temp.event(1)), 4,
+select is((public.event_page(pg_temp.event(1)) ->> 'going')::int, 4,
   'the hidden people are still in the number');
 select ok(not exists (select 1 from public.event_shown_going(pg_temp.event(1)) g where g::text like '%92300%')
     and not exists (select 1 from public.community_shown_members('a1200000-0000-4000-8000-000000000001') m
