@@ -8,6 +8,14 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Checked:** a test that runs 400 random visits, shares, undos and redeems and counts every punch after each, and one that runs pairs of them at once in two sessions (`dblink`), which is the first test here of a lock.
 - **Worth knowing:** the migrations and pgTAP also run in PGlite, a Postgres inside Node, on a machine where local Supabase does not start: stubs for `auth` and `cron`, and the real PostGIS and pgTAP. A file takes a few seconds.
 - **Left:** the app's screens; `private.my_friends_data` has to be added to `my_data()`; the pages under `/f/` on the domain.
+## 23 Dec 2026, helper (set-up keys guide)
+
+- **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.
+- **Left:** detail part C; screen names to be confirmed on the owner's first run.
+## 23 Dec 2026, helper of PM 11 (the owner's new direction in the records)
+
+- Done: D119 to D134 in `DECISIONS.md`; the rules in `CLAUDE.md` and `spec/index.html`; the fourteen jobs in `MILESTONES.md`; `ACCOUNTS.md` rewritten without Meta, which is in `archive/meta-whatsapp-setup-2026-12.md`; `STATUS.md` for the jobs now running.
+- Left: `docs/SETUP-KEYS.md` comes from another helper. The design sheet still draws phone sign-in. Clashes with older rules that the owner did not name are in the pull request.
 
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
