@@ -8,7 +8,8 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **To look at it:** on `/preview`, "Outlines while a screen loads" has every screen as its outline and loaded.
 - **The rule:** a new page goes in `app/src/components/outlines/registry.tsx`, with its outline or the reason it needs none, or a test fails.
 - **New for tests only:** `yoga-layout`, to compare where an outline and its screen land at 360 wide and at 200% text.
-- **Left:** the steps of signing in keep their spinner until the sign-in job draws theirs. Nobody has looked at the outlines on a phone.
+- **Found by measuring:** lines came out 0 high beside a baseline, a page longer than the phone squeezed its lines, and all reviews, search, the pass, the profile and one challenge moved as they loaded. Fixed, and so are the names on the community board at 200% text, which had no height.
+- **Left:** the steps of signing in keep their spinner until the sign-in job draws theirs. Nobody has looked at the outlines on a phone. What a person or an event may or may not have (a perk, a community you share, a long name) still moves what is under it.
 
 ## 23 Dec 2026, helper (speed of screens, D122)
 

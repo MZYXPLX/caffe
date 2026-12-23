@@ -148,10 +148,18 @@ const HIGH_WHEN_LARGE = new Map<string, string>(
     'app/profile fields': 'as the text box in it',
   }),
 );
+/** Parts that only some people or events have: no outline can know, and what is under them moves down. */
+const ONLY_SOMETIMES = new Map<string, string>(
+  Object.entries({
+    'components/communities/EventPageView perk': 'the café gives a perk',
+    'components/people/PersonPageView shared': 'you are both in a community',
+  }),
+);
 /** Boxes that are not in the same place by themselves. */
 const NOT_COMPARED = new Map<string, string>(
   Object.entries({
     'components/FormScreen spacer': 'what is left over at the foot',
+    'components/cafe/ReviewsView content': 'its bar is over the outline, and scrolls once loaded',
     'components/home/HomeHeader block': 'the whole outline stands in it, under the real bar',
     'components/season/ChallengeView segment': 'as many as the challenge asks for, sharing the row',
     'components/communities/CommunitiesTabView icons': 'the plus comes only for who may submit one',
@@ -214,20 +222,26 @@ function differences([before, after]: [Box[], Box[]], phone: Phone): string[] {
       const other = loaded.get(name)![i]!;
       // A line round your own row is a point wider on each side.
       const high = Math.abs(one.high - other.high) <= 2;
-      const asData =
-        HIGH_AS_DATA.has(name) ||
-        (large && HIGH_WHEN_LARGE.has(name)) ||
-        countsDiffer(one.inside, other.inside);
-      return { name: `${name} ${i + 1}`, box: one.box, real: other.box, high, asData };
+      const listed = HIGH_AS_DATA.has(name) || (large && HIGH_WHEN_LARGE.has(name));
+      const asData = listed || countsDiffer(one.inside, other.inside);
+      // From where on the data has moved things: inside a listed box already, under any other.
+      const from = Math.min(...[one.box, other.box].map((b) => (listed ? b.y : foot(b))));
+      return { name: `${name} ${i + 1}`, box: one.box, real: other.box, high, asData, from };
     }),
   );
-  const moved = pairs.filter(({ high, asData }) => asData && !high);
-  const sure = Math.min(phone.height, ...moved.map((p) => Math.min(foot(p.box), foot(p.real))));
+  const moved = pairs.filter(({ high, asData }) => asData && !high).map(({ from }) => from);
+  const extra = [...ONLY_SOMETIMES.keys()]
+    .filter((name) => !outline.has(name))
+    .flatMap((name) => (loaded.get(name) ?? []).map(({ box }) => box.y));
+  const sure = Math.min(phone.height, ...moved, ...extra);
   return pairs.flatMap(({ name, box, real, high, asData }) => {
     const same =
       Math.abs(box.x - real.x) <= far &&
       Math.abs(box.width - real.width) <= far &&
-      (Math.min(box.y, real.y) >= sure || Math.abs(box.y - real.y) <= 4) &&
+      (Math.min(box.y, real.y) > sure ||
+        Math.abs(box.y - real.y) <= 4 ||
+        // A bar of the chart, or a band over a photo, grows up from its foot.
+        (asData && Math.abs(foot(box) - foot(real)) <= 4)) &&
       (high || asData || (foot(box) === phone.height && foot(real) === phone.height));
     return same ? [] : [`${name}: ${at(box)} -> ${at(real)}`];
   });
