@@ -26,6 +26,8 @@ export type HandlerDeps = {
   now?: () => number;
   /** Overrides the senders built from env. Tests use this. */
   senders?: CodeSender[];
+  /** Whether phone codes are switched on (private.sign_in_settings). index.ts asks the database. */
+  phoneCodesOn?: () => Promise<boolean>;
 };
 
 function toE164(phone: string): string {
@@ -77,6 +79,12 @@ export async function handleSendSms(request: Request, deps: HandlerDeps): Promis
     const reason = error instanceof SignatureError ? error.message : 'Signature check failed';
     logger.error(`send-sms: rejected unsigned or badly signed request: ${reason}`);
     return hookError(401, 'Invalid signature');
+  }
+
+  // Switched off, or no answer: no code goes out.
+  if (deps.phoneCodesOn && !(await deps.phoneCodesOn().catch(() => false))) {
+    logger.info('send-sms: phone codes are switched off; nothing sent');
+    return hookError(403, 'phone_off');
   }
 
   let phone: string;
