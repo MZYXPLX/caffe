@@ -106,6 +106,9 @@ select is(pg_temp.state('read') || ', ' || pg_temp.state('gone') || ', ' || pg_t
   'dropped read already, dropped taken back, dropped too late', 'read in the app, taken back, too late');
 select is(pg_temp.state('off') || ', ' || pg_temp.state('out'), 'dropped switched off, dropped no phone', 'switched off, signed out');
 
+select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(4), 'role', 'authenticated')::text, true);
+select is(public.my_badge_count(), 1, 'the number on the icon: not read, and still there');
+
 -- Receipts ----------------------------------------------------------------------------------
 select is(public.pushes_to_check(), '[]'::jsonb, 'not before 15 minutes');
 update private.push_outbox set sent_at = now() - interval '16 minutes' where ticket = 'ticket-1';

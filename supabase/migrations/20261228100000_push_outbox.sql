@@ -17,6 +17,8 @@
 --   pushes_to_check    tickets whose receipts are due, 15 minutes after sending
 --   check_pushes       what the receipts say; a phone that is gone loses its token
 --
+-- For the app: my_badge_count, the number on the icon.
+--
 -- Replaced: private.tell, with four more arguments that can be left out; my_settings and
 -- set_notice_switch, which now take their switches from private.notice_switches.
 --
@@ -150,12 +152,12 @@ $$;
 -- The outbox
 -- ---------------------------------------------------------------------------
 
--- No foreign keys on purpose: archiving an account and putting it back follows them, and must not
--- bring back a push. A person or a notification that is gone is checked when the row is claimed, and
--- every row goes after 3 days.
+-- A person's rows go with their account, and every row goes after 3 days. An account that is put back
+-- brings its rows with it and none is sent: its phones have no token then. A notification that is gone
+-- is seen when the row is claimed.
 create table private.push_outbox (
   id bigint generated always as identity primary key,
-  user_id uuid not null,
+  user_id uuid not null references public.users (id) on delete cascade,
   -- The row of 7.8 it speaks for. Null for private.push_only.
   notification_id bigint,
   kind text not null,
@@ -163,7 +165,7 @@ create table private.push_outbox (
   body text not null,
   target jsonb,
   -- The person it is about or from.
-  about_id uuid,
+  about_id uuid references public.users (id) on delete cascade,
   -- A newer push with the same one takes its place.
   collapse text not null check (octet_length(collapse) <= 64),
   urgent boolean not null,
@@ -190,6 +192,8 @@ create index push_outbox_collapse_idx on private.push_outbox (user_id, collapse)
 create index push_outbox_sending_idx on private.push_outbox (run_at) where status = 'sending';
 create index push_outbox_ticket_idx on private.push_outbox (ticket) where status = 'sent';
 create index push_outbox_created_at_idx on private.push_outbox (created_at);
+create index push_outbox_user_id_idx on private.push_outbox (user_id);
+create index push_outbox_about_id_idx on private.push_outbox (about_id) where about_id is not null;
 comment on table private.push_outbox is
   'Pushes on their way. Written by private.queue_push, claim_pushes, private.settle_push and private.push_job only.';
 alter table private.push_outbox enable row level security;
@@ -235,6 +239,19 @@ set search_path = ''
 as $$
   select count(*)::integer from public.notifications n
    where n.user_id = p_user_id and n.read_at is null and n.created_at > now() - interval '30 days'
+$$;
+
+-- The same for the app, which sets the number again when something was read.
+create function public.my_badge_count()
+returns integer
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  return private.badge_count(private.require_signed_in());
+end;
 $$;
 
 -- One line, short enough for a locked screen.
@@ -649,6 +666,8 @@ revoke all on function private.push_only(uuid, text, text, text, jsonb, text, uu
 revoke all on function private.settle_push(bigint, text, text, text) from public, anon, authenticated;
 revoke all on function private.push_job() from public, anon, authenticated;
 
+revoke all on function public.my_badge_count() from public, anon, authenticated;
+grant execute on function public.my_badge_count() to authenticated, service_role;
 revoke all on function public.claim_pushes(integer) from public, anon, authenticated;
 revoke all on function public.report_pushes(uuid, jsonb) from public, anon, authenticated;
 revoke all on function public.pushes_to_check(integer) from public, anon, authenticated;

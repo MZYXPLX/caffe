@@ -2001,6 +2001,7 @@ export type Database = {
           error: true
         } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      my_badge_count: { Args: never; Returns: number }
       my_blocked_people: { Args: never; Returns: Json }
       my_challenge_cafes: {
         Args: { p_city: string }
