@@ -34,8 +34,17 @@ export {
   type BoardSection,
 } from './boards';
 export { counterAddCustomer, counterUndoLast, refusalText, worldNow } from './counter';
+export { setConnection, setOldVersion } from './connection';
 export { phoneSession, simCounterSource } from './counterPhone';
 export { nextBanner, sessionAccount, type BannerItem } from './read';
 export { simSource } from './source';
-export { currentWorld, flushWorld, loadWorld, resetWorld, watchWorld, worldAllowed } from './store';
-export type { JsonObject, Location, Services, Side, SimAccount, World } from './types';
+export {
+  currentWorld,
+  flushWorld,
+  loadWorld,
+  resetWorld,
+  startLaunchDay,
+  watchWorld,
+  worldAllowed,
+} from './store';
+export type { Connection, JsonObject, Location, Services, Side, SimAccount, World } from './types';

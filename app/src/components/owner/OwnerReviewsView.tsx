@@ -116,19 +116,22 @@ export function OwnerReviewsView({
           {summary}
         </Text>
       </View>
-      <View style={styles.filters} accessibilityRole="tablist">
-        {OWNER_REVIEW_FILTERS.map(({ key, label }) => (
-          <FilterChip
-            key={key}
-            label={label}
-            selected={key === filter}
-            onPress={() => onFilter(key)}
-            testID={`filter-${key}`}
-          />
-        ))}
-      </View>
+      {/* Nothing to filter before the first review. */}
+      {reviews.count > 0 ? (
+        <View style={styles.filters} accessibilityRole="tablist">
+          {OWNER_REVIEW_FILTERS.map(({ key, label }) => (
+            <FilterChip
+              key={key}
+              label={label}
+              selected={key === filter}
+              onPress={() => onFilter(key)}
+              testID={`filter-${key}`}
+            />
+          ))}
+        </View>
+      ) : null}
       {reviews.reviews.length === 0 ? (
-        <Body color="textMuted">{EMPTY[filter]}</Body>
+        <Body color="textMuted">{EMPTY[reviews.count > 0 ? filter : 'all']}</Body>
       ) : (
         <View style={styles.list}>
           {reviews.reviews.map((review) => (

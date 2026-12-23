@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPage, EventCard } from '../../data';
+import { isRanked, walkText } from '../../lib/cafe';
 import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
@@ -32,6 +33,11 @@ export type CommunityPageActions = {
 };
 
 /** "Zara Iqbal and Omar Siddiqui"; "A, B and C". */
+/** What the server calls someone who no longer organises the community. */
+const FORMER = 'An organiser';
+const authorOf = ({ author, role }: { author: string; role: string }) =>
+  author === FORMER ? author : `${author}, ${role === 'organiser' ? 'organiser' : 'co-host'}`;
+
 const andList = (names: string[]) =>
   names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
@@ -39,15 +45,18 @@ export function CommunityPageView({
   page,
   busy = false,
   whole = true,
+  pushes = whole,
   eventTools = whole,
   error = null,
   ...act
 }: {
   page: CommunityPage;
   busy?: boolean;
-  /** False leaves out Follow, alerts, Report, café pages, Edit page and Announce (not built yet). */
+  /** False leaves out Follow and Report. */
   whole?: boolean;
-  /** Whether an organiser can propose and manage events here. */
+  /** False leaves out the event alerts and any words about hearing of an event. */
+  pushes?: boolean;
+  /** Whether an organiser has their tools here. */
   eventTools?: boolean;
   /** Why the last Join was refused. */
   error?: string | null;
@@ -59,7 +68,10 @@ export function CommunityPageView({
   const large = useLargeText();
   const pair = large ? styles.stack : styles.pair;
   const { community, me } = page;
-  const hosted = `Hosted by ${andList(page.organisers.map((o) => o.name))} · ${page.members} members`;
+  const members = `${page.members} ${page.members === 1 ? 'member' : 'members'}`;
+  const hosted = page.organisers.length
+    ? `Hosted by ${andList(page.organisers.map((o) => o.name))} · ${members}`
+    : members;
 
   return (
     <ScrollView
@@ -99,7 +111,7 @@ export function CommunityPageView({
 
         <Body>{community.about}</Body>
 
-        <Actions page={page} busy={busy} whole={whole} {...act} />
+        <Actions page={page} busy={busy} whole={whole} pushes={pushes} {...act} />
         {error ? <ErrorLine text={error} testID="community-error" /> : null}
 
         {eventTools && me.organiser ? (
@@ -111,22 +123,20 @@ export function CommunityPageView({
               label="Propose an event"
               onPress={() => act.onOrganiser('propose')}
             />
-            {whole ? (
-              <View style={pair}>
-                <Button
-                  variant="secondary"
-                  label="Edit page"
-                  style={styles.flex}
-                  onPress={() => act.onOrganiser('edit')}
-                />
-                <Button
-                  variant="secondary"
-                  label="Announce"
-                  style={styles.flex}
-                  onPress={() => act.onOrganiser('announce')}
-                />
-              </View>
-            ) : null}
+            <View style={pair}>
+              <Button
+                variant="secondary"
+                label="Edit page"
+                style={styles.flex}
+                onPress={() => act.onOrganiser('edit')}
+              />
+              <Button
+                variant="secondary"
+                label="Announce"
+                style={styles.flex}
+                onPress={() => act.onOrganiser('announce')}
+              />
+            </View>
             <Button
               variant="secondary"
               label="Manage your events"
@@ -150,7 +160,7 @@ export function CommunityPageView({
           ) : (
             <View style={styles.card} testID="no-event">
               <Body small color="textMuted">
-                {!whole
+                {!pushes
                   ? 'No event planned yet.'
                   : me.kind === 'member'
                     ? 'No event planned yet. You will hear first.'
@@ -160,18 +170,19 @@ export function CommunityPageView({
           )}
         </View>
 
-        {whole && page.meetsAt.length ? (
+        {page.meetsAt.length ? (
           <View>
             <SectionTitle>Meets at</SectionTitle>
             <View style={styles.list}>
               {page.meetsAt.map(({ cafe, walkMinutes }, i) => {
-                const where =
-                  walkMinutes === null ? cafe.area : `${cafe.area} · ${walkMinutes} min walk`;
+                const where = [cafe.area, walkText(walkMinutes)].filter(Boolean).join(' · ');
+                // No stars before the café is ranked (Ranking: "New" under 5 reviews).
+                const rating = isRanked(cafe) ? cafe.rating : null;
                 return (
                   <PressableScale
                     key={cafe.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`${cafe.name}, ${where}${cafe.rating ? `, rated ${cafe.rating.toFixed(1)}` : ''}`}
+                    accessibilityLabel={`${cafe.name}, ${where}${rating ? `, rated ${rating.toFixed(1)}` : ''}`}
                     onPress={() => act.onCafe(cafe.id)}
                     style={[styles.row, i > 0 ? styles.divider : null]}
                     testID={`meets-${cafe.id}`}
@@ -187,9 +198,9 @@ export function CommunityPageView({
                         {where}
                       </Text>
                     </View>
-                    {cafe.rating ? (
+                    {rating ? (
                       <Text weight="semibold" color="white" tabular>
-                        {cafe.rating.toFixed(1)}
+                        {rating.toFixed(1)}
                       </Text>
                     ) : null}
                   </PressableScale>
@@ -241,7 +252,7 @@ export function CommunityPageView({
               {page.announcements.map((a) => (
                 <View key={a.id} style={styles.card} testID="announcement">
                   <Text variant="label" color="textMuted">
-                    {`${a.author}, ${a.role === 'organiser' ? 'organiser' : 'co-host'} · ${dayMonth(new Date(a.at))}`}
+                    {`${authorOf(a)} · ${dayMonth(new Date(a.at))}`}
                   </Text>
                   <Body>{a.text}</Body>
                 </View>
@@ -266,11 +277,17 @@ function Actions({
   page,
   busy,
   whole,
+  pushes,
   onJoin,
   onFollow,
   onSettings,
   onWhatsApp,
-}: { page: CommunityPage; busy: boolean; whole: boolean } & CommunityPageActions) {
+}: {
+  page: CommunityPage;
+  busy: boolean;
+  whole: boolean;
+  pushes: boolean;
+} & CommunityPageActions) {
   const { me, community } = page;
   const large = useLargeText();
   const pair = large ? styles.stack : styles.pair;
@@ -304,7 +321,7 @@ function Actions({
           />
           {whatsapp}
         </View>
-        {whole ? <AlertsLine on={me.alerts.events} onChange={onSettings} /> : null}
+        {pushes ? <AlertsLine on={me.alerts.events} onChange={onSettings} /> : null}
       </View>
     );
   }
@@ -345,11 +362,11 @@ function Actions({
       </View>
       {whatsapp}
       <Text variant="small" color="textMuted">
-        {whole
+        {pushes
           ? 'Join to count as a member. Follow to hear about events only.'
           : 'Join to count as a member.'}
       </Text>
-      {whole && me.kind === 'follower' ? (
+      {pushes && me.kind === 'follower' ? (
         <AlertsLine on={me.alerts.events} onChange={onSettings} />
       ) : null}
     </View>

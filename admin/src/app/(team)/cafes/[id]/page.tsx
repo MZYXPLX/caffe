@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { RowAction } from '@/components/RowAction';
 import { StatusChip } from '@/components/StatusChip';
 import { requireAdmin } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
@@ -14,7 +15,7 @@ import { saveCafe } from '../actions';
 import { CafeForm } from '../CafeForm';
 import { revokeCounter } from './counter/actions';
 import { addStaff, removeStaff, restoreStaff, setPin } from './staff/actions';
-import { PinForm, RowAction, StaffForm } from './staff/StaffForms';
+import { PinForm, StaffForm } from './staff/StaffForms';
 
 export const metadata: Metadata = { title: 'Café · Commotion admin' };
 

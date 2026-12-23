@@ -1,0 +1,129 @@
+// Ask for notifications (18.3): right after the first punch or the first Going, once more after the
+// first full card since, then never. Opened by useAskNotifications, never at launch. While pushes do
+// not work (D111) nothing opens it, and a link to it goes to Home.
+import { Redirect, useRouter, type Href } from 'expo-router';
+import { Bell, Coffee, Gift, type LucideIcon } from 'lucide-react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { FormScreen } from '../components/FormScreen';
+import { Body, Button, CommunityMark, Heading, Icon, Text } from '../components/ui';
+import { accountData } from '../data';
+import { PUSHES_WORK } from '../lib/firstVersion';
+import { borderWidth, colors, radii, space } from '../theme';
+
+function Example({ mark, title, line }: { mark: ReactNode; title: string; line: string }) {
+  return (
+    <View style={styles.example}>
+      {mark}
+      <View style={styles.flex}>
+        <Text weight="semibold">{title}</Text>
+        <Text variant="label" color="textMuted">
+          {line}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const pink = (icon: LucideIcon) => <Icon icon={icon} color="pink" />;
+
+export default function AskNotificationsScreen() {
+  return PUSHES_WORK ? <AskNotifications /> : <Redirect href={'/' as Href} />;
+}
+
+function AskNotifications() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void accountData()
+      .markAsked()
+      .catch(() => {});
+  }, []);
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
+  const turnOn = async () => {
+    setBusy(true);
+    await accountData()
+      .turnOnNotifications()
+      .catch(() => {});
+    leave();
+  };
+
+  return (
+    <FormScreen
+      testID="ask-notifications"
+      footer={
+        <>
+          <Button
+            label="Turn on notifications"
+            onPress={() => void turnOn()}
+            disabled={busy}
+            testID="ask-turn-on"
+          />
+          <Button variant="secondary" label="Not now" onPress={leave} testID="ask-not-now" />
+        </>
+      }
+    >
+      {/* Pictures of what a push looks like: a screen reader goes straight to the question. */}
+      <View
+        style={styles.examples}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Example
+          mark={pink(Gift)}
+          title="Reward ready at Lantern"
+          line="Your free drink is waiting."
+        />
+        <Example
+          mark={<CommunityMark name="Margin Notes" />}
+          title="Margin Notes at Juniper, 9 pm"
+          line="Show your code at the counter."
+        />
+        <Example
+          mark={pink(Coffee)}
+          title="2 punches added at Grove Coffee"
+          line="Two more for your reward."
+        />
+      </View>
+      <Heading accessibilityRole="header">Know when a reward is ready</Heading>
+      <Body color="textMuted">
+        We send a push for your punches, rewards, and events you said you are going to. You choose
+        which ones in Profile.
+      </Body>
+      <View style={styles.promise}>
+        <Icon icon={Bell} size="inline" />
+        <Text style={styles.flex}>No adverts, ever.</Text>
+      </View>
+    </FormScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  examples: {
+    paddingTop: space[8],
+    gap: 10,
+  },
+  example: {
+    paddingVertical: 14,
+    paddingHorizontal: space[4],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    borderRadius: radii.inner,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  flex: {
+    flex: 1,
+    minWidth: 0,
+  },
+  promise: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+});

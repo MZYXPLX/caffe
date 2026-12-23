@@ -58,7 +58,8 @@ const punchWord = (n: number) => (n === 1 ? 'punch' : 'punches');
 
 /** The headline: "2 punches added at Grove Coffee". */
 export function successHeadline(visit: CheckInVisit): string {
-  return `${visit.punches} ${punchWord(visit.punches)} added at ${visit.cafe.name}`;
+  const punches = visit.punches + (visit.perkPunches ?? 0);
+  return `${punches} ${punchWord(punches)} added at ${visit.cafe.name}`;
 }
 
 /**
@@ -212,7 +213,7 @@ export function SuccessView({
   const land = landPunches(
     visit.card.punchesBefore,
     visit.card.slots,
-    visit.punches,
+    visit.punches + (visit.perkPunches ?? 0),
     visit.card.nextSlots,
   );
   const motion = useSuccessMotion(land.landed, land.rewards);

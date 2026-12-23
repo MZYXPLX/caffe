@@ -34,7 +34,8 @@ export type ReadyReward = {
  * supabase/README.md), without the screen changing.
  */
 export type CheckInPass = {
-  cafe: Cafe;
+  /** Null when the code was opened with no café in mind: it is the same at each. */
+  cafe: Cafe | null;
   /** The customer's name, as the barista sees it. */
   customerName: string;
   /** The customer's card at this café's brand; null before their first punch here. */
@@ -57,8 +58,10 @@ export type CheckInVisit = {
   confirmedBy: string;
   /** When the barista confirmed it (ISO). */
   at: string;
-  /** Punches the visit added. Past a full card they go on a new card. */
+  /** Punches the visit added, one per drink. Past a full card they go on a new card. */
   punches: number;
+  /** Punches on top of those from an event's perk, on real data. Left out when there are none. */
+  perkPunches?: number;
   /**
    * The card before the visit. `nextSlots`: the slots of the new card after a full one, when the
    * café has changed them since this card was started.
@@ -73,6 +76,8 @@ export type CheckInVisit = {
     drinksCounted?: number;
     /** The XP those drinks added, apart from an event's or a first visit's (9.4). */
     fromDrinks?: number;
+    /** The XP of challenges the visit completed, on real data. Left out when there is none. */
+    fromChallenges?: number;
     /** The season's XP after the visit. */
     seasonTotal: number;
     /** The place above and how much XP it is ahead; null at the top or hidden from boards. */

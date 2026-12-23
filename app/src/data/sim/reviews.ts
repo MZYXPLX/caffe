@@ -65,6 +65,8 @@ export type ReviewsPart = {
   hiddenAuthors: Record<string, string[]>;
   /** By customer: reviews they reported, which they no longer see. */
   hiddenReviews: Record<string, string[]>;
+  /** By customer: the version of the review terms they accepted last. */
+  acceptedTerms: Record<string, string>;
   seq: number;
 };
 
@@ -202,7 +204,7 @@ export function seedReviews(start: number): ReviewsPart {
       reviews.push(seedOne(cafe.id, { ...plain, daysAgo: 3 + 7 * k + (c % 5), stars }, start, k));
     }
   });
-  return { reviews, reports: [], hiddenAuthors: {}, hiddenReviews: {}, seq: 0 };
+  return { reviews, reports: [], hiddenAuthors: {}, hiddenReviews: {}, acceptedTerms: {}, seq: 0 };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -245,6 +247,22 @@ export function reviewAccess(
   return visitedAt ? { kind: 'open', visitedAt } : { kind: 'noVisit' };
 }
 
+/** The invented server's version of the review terms. */
+export const SIM_TERMS = 'invented-1';
+
+/** The version this person has to accept before a review; null once accepted, or with a review up. */
+export function termsToAccept(part: ReviewsPart, userId: string): string | null {
+  const asked =
+    part.acceptedTerms[userId] === SIM_TERMS || part.reviews.some((r) => r.authorId === userId);
+  return asked ? null : SIM_TERMS;
+}
+
+/** Keeps that a person accepted the terms, if it is the current version they were shown. */
+export const acceptTerms = (part: ReviewsPart, userId: string, version: string): ReviewsPart =>
+  version === SIM_TERMS
+    ? { ...part, acceptedTerms: { ...part.acceptedTerms, [userId]: version } }
+    : part;
+
 /** Overall stars are required; the rest has limits. */
 export function validReview(input: ReviewInput): boolean {
   const star = (n: number | undefined) =>
@@ -268,7 +286,7 @@ const nameOf = (world: World, userId: string) =>
 
 /**
  * Writes the customer's review of a café, or edits the one they wrote: one per person per café.
- * Null when it is refused (no access, or the review breaks a limit).
+ * Null when it is refused (no access, the review breaks a limit, or the terms are not accepted).
  */
 export function writeReview(
   world: World,
@@ -280,6 +298,7 @@ export function writeReview(
   const access = reviewAccess(world, userId, cafeId, now);
   if (access.kind !== 'open' || !validReview(input)) return null;
   const part = world.reviews;
+  if (termsToAccept(part, userId)) return null;
   const before = part.reviews.find((r) => r.cafeId === cafeId && r.authorId === userId);
   const review: SimReview = {
     id: before?.id ?? `rv-own-${part.seq + 1}`,
@@ -566,6 +585,7 @@ export function reviewDraftFrom(
     cafe: page.cafe,
     access: reviewAccess(world, userId, page.cafe.id, now),
     mine: own ? { stars: own.stars, parts: own.parts, tags: own.tags, text: own.text } : null,
+    terms: userId ? termsToAccept(world.reviews, userId) : null,
   };
 }
 

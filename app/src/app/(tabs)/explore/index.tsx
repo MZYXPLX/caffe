@@ -4,27 +4,37 @@
 // with the walk: the app's own map never draws a route.
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  BackHandler,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
-import { ErrorLine } from '../../../components/ErrorLine';
 import { ExploreTop } from '../../../components/explore/ExploreTop';
 import { useLargeText } from '../../../components/ui/textScale';
 import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
 import { useExploreState, type Selection } from '../../../components/explore/selection';
 import { cafeLook } from '../../../lib/cafeIcon';
 import { ScrollMap, type MapRow, type ScrollMapHandle } from '../../../components/map/ScrollMap';
+import { LoadingMapCard, ReadFailed, SavedLine } from '../../../components/states';
 import { Button, Text } from '../../../components/ui';
 import {
   dataNow,
-  turnOnLocation,
   useExplore,
+  useCommunityPushes,
   type Explore,
   type MapCafe,
   type MapEvent,
 } from '../../../data';
+import { useAskLocationOnce, useTurnOnLocation } from '../../../lib/askLocation';
 import type { MainAction } from '../../../lib/cafe';
+import { isRanked } from '../../../lib/cafe';
+import { useFirstVersion } from '../../../lib/firstVersion';
 import { haptics } from '../../../lib/haptics';
 import {
   closedNearby,
@@ -67,6 +77,10 @@ import {
 const PREVIEW_CAFE = 'grove-coffee';
 /** The 360px phone of canvas 3f. */
 const NARROW = 360;
+
+const FINDING = 'Finding cafés near you';
+const NO_ROWS: MapRow[] = [];
+const nothing = () => {};
 
 type Start = {
   selection: Selection | null;
@@ -133,7 +147,12 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
+  const firstVersion = useFirstVersion();
+  // Following a community tells of its events by a push.
+  const follow = useCommunityPushes();
   const loaded = useExplore();
+  const loading = loaded.status === 'loading';
+  useAskLocationOnce();
   const data = loaded.status === 'ready' ? loaded.data : null;
 
   const [focusId, setFocusId] = useState<string | null>(start.focus);
@@ -168,7 +187,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   // The sheet is about 40% of the screen; large text grows it, up to most of the map.
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
   const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
-  const card = data && !sheetUp ? cardFor(data, filters, shownList, focus, today) : null;
+  const card = data && !sheetUp ? cardFor(data, filters, shownList, focus, today, follow) : null;
   const cardHeight = card && cardSize.kind === card.kind ? cardSize.height : 0;
   const covered = sheetUp
     ? (sheetHeight ?? sheetPeek) + size.sheetGap
@@ -177,9 +196,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       : 0;
   const front = view ? frontRow(view.height, covered, sheetUp, largeText) : 0;
 
-  function turnOn() {
-    void turnOnLocation();
-  }
+  const turnOn = useTurnOnLocation();
 
   function changeFilters(next: Filters) {
     haptics.light();
@@ -201,11 +218,6 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     openPage();
   }, [state, picked, openPage]);
 
-  const notBuilt = useCallback(
-    (title: string) =>
-      router.push({ pathname: '/not-built', params: { title } } as unknown as Href),
-    [router],
-  );
   // 12.6, the event page: N7's route (docs/BUILD-BRIEFS.md, Routes).
   const openEvent = useCallback(
     (event: MapEvent) =>
@@ -254,12 +266,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   );
 
   function openList() {
-    // With Events on the button shows events as a list: Communities builds that (S3).
-    if (filters.events) {
-      notBuilt('Events as a list');
-      return;
-    }
-    router.navigate('/explore/list' as Href);
+    // With Events on the button shows events as a list, by community: the Communities tab.
+    router.navigate((filters.events ? '/communities' : '/explore/list') as Href);
   }
 
   // Android back puts the sheet away before it leaves Explore.
@@ -285,7 +293,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       ]}
     >
       <ExploreTop
-        sub={data ? subLine(data, filters, shownList.length) : null}
+        sub={data ? subLine(data, filters, shownList.length) : loading ? FINDING : null}
         gutter={screenGutter(width)}
         filters={filters}
         located={data ? data.position !== null : true}
@@ -294,11 +302,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
         onNotifications={() => router.navigate('/notifications' as Href)}
       />
-      {loaded.status === 'error' ? (
-        <View style={{ paddingHorizontal: screenGutter(width) }}>
-          <ErrorLine text="Could not load the map. Check your connection and try again." />
-        </View>
-      ) : null}
+      <View style={{ paddingHorizontal: screenGutter(width) }}>
+        <SavedLine loaded={loaded} what="the map" />
+      </View>
       <View
         testID="map-area"
         style={styles.map}
@@ -307,6 +313,31 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           if (w > 0 && height > 0) setView({ width: w, height });
         }}
       >
+        {loaded.status === 'error' ? (
+          <ScrollView
+            contentContainerStyle={[styles.failed, { paddingHorizontal: screenGutter(width) }]}
+          >
+            <ReadFailed needs="The map needs" />
+          </ScrollView>
+        ) : null}
+        {loading && view ? (
+          <>
+            {/* The streets are there before the cafés are (18.8). */}
+            <ScrollMap
+              rows={NO_ROWS}
+              width={view.width}
+              height={view.height}
+              front={view.height / 2}
+              startId={null}
+              reduceMotion
+              onFocus={nothing}
+              onOpen={nothing}
+              onMark={nothing}
+              onMore={nothing}
+            />
+            <LoadingMapCard />
+          </>
+        ) : null}
         {data && view ? (
           <ScrollMap
             key={standing}
@@ -330,7 +361,8 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
               <Text variant="small" weight="semibold">
                 Location is off.
               </Text>{' '}
-              Best ranked first, no walk times.
+              {/* No ranking to speak of before a café has its reviews. */}
+              {data.cafes.some(isRanked) ? 'Best ranked first, no walk times.' : 'No walk times.'}
             </Text>
             <Button label="Turn on" size="compact" onPress={turnOn} />
           </View>
@@ -352,7 +384,13 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             onShowClosed={() => changeFilters({ ...filters, openNow: false })}
             onEvent={openEvent}
             onCommunities={() => router.navigate('/communities' as Href)}
-            onNoCards={() => router.navigate('/wallet' as Href)}
+            onNoCards={() =>
+              router.navigate(
+                (firstVersion
+                  ? { pathname: '/wallet', params: { from: '/explore' } }
+                  : '/wallet') as unknown as Href,
+              )
+            }
           />
         ) : null}
 
@@ -425,9 +463,10 @@ function cardFor(
   shown: MapCafe[],
   focus: MapCafe | null,
   today: Date,
+  follow: boolean,
 ): CardContent {
   if (filters.events) {
-    if (!focus) return { kind: 'noEvents' };
+    if (!focus) return { kind: 'noEvents', follow };
     const events = eventsAt(data, focus.id);
     return events.length === 1
       ? { kind: 'event', cafe: focus, event: events[0]!, today }
@@ -462,6 +501,9 @@ const styles = StyleSheet.create({
   map: {
     flex: 1,
     overflow: 'hidden',
+  },
+  failed: {
+    flexGrow: 1,
   },
   banner: {
     position: 'absolute',

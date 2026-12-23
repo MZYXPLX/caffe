@@ -1,8 +1,9 @@
 // Communities and events from the server (B3, on B1's tables and functions): the tab, a community,
 // an event, joining and leaving, and the one answer about showing your name. Places at events, the
-// organiser's events and the café's requests are in ./eventLife (C6). Everything else in
-// CommunitiesSource stays empty, and the screens hide what leads to it (`whole` is false). What the
-// server does not know is null or left out, never made up.
+// organiser's events and the café's requests are in ./eventLife (C6); announcements, editing a page
+// and the community board in ./communityNews. Everything else in CommunitiesSource stays empty, and
+// the screens hide what leads to it (`whole` is false). What the server does not know is null or
+// left out, never made up.
 import { daysBetween } from '../../lib/dates';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
@@ -19,7 +20,17 @@ import type {
   MyRsvp,
   Place,
 } from '../types';
-import { buttonOf, liveEventLife, myRsvpOf, myRsvps, refusal, type ButtonJson } from './eventLife';
+import { announcementsOf, liveCommunityNews } from './communityNews';
+import { liveEventCheckIn } from './eventCheckIn';
+import {
+  buttonOf,
+  liveEventLife,
+  myRsvpOf,
+  myRsvps,
+  perkOf,
+  refusal,
+  type ButtonJson,
+} from './eventLife';
 import { CAFE_COLUMNS, cafeOf, placeOf, type CafeRow } from './map';
 
 type Tables = Database['public']['Tables'];
@@ -37,12 +48,13 @@ export type EventRecord = Pick<
   | 'status'
   | 'going_count'
   | 'places_left'
+  | 'perk'
   | 'audience'
 >;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EVENT_COLUMNS =
-  'id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, going_count, places_left, audience';
+  'id, community_id, cafe_id, title, description, starts_at, ends_at, capacity, status, going_count, places_left, perk, audience';
 
 const markOf = (c: CommunityRecord): CommunityMark => ({
   id: c.id,
@@ -80,8 +92,7 @@ export function eventCardOf(
     capacity: event.capacity,
     placesLeft: event.places_left ?? Math.max(0, event.capacity - count),
     audience: event.audience as EventAudience,
-    // The server has no perks yet.
-    perk: 'none',
+    perk: perkOf(event.perk),
     phase: phaseOf(event, now),
     mine,
   };
@@ -230,6 +241,8 @@ export function liveCommunities({
   return {
     ...emptyCommunities,
     ...liveEventLife({ client, position, signedIn, write, changed }),
+    ...liveCommunityNews({ signedIn, write }),
+    eventCheckIn: liveEventCheckIn(signedIn, eventCardOf),
     whole: false,
     eventLife: true,
 
@@ -271,7 +284,7 @@ export function liveCommunities({
     async community(id) {
       const me = await signedIn();
       if (!me || !UUID.test(id)) return null;
-      const [community, upcoming, name] = await Promise.all([
+      const [community, upcoming, name, announcements] = await Promise.all([
         me.db
           .from('communities')
           .select('id, name, kind, area, often, about, whatsapp, photos, member_count')
@@ -279,6 +292,7 @@ export function liveCommunities({
           .maybeSingle(),
         liveEvents(me, new Date(), id),
         showsName(me),
+        announcementsOf(me.db, id),
       ]);
       if (community.error) throw community.error;
       if (!community.data) return null;
@@ -302,7 +316,7 @@ export function liveCommunities({
         upcoming,
         meetsAt: [],
         past: [],
-        announcements: [],
+        announcements,
         signedIn: true,
       };
     },

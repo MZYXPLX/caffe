@@ -73,8 +73,8 @@ function whenSpoken(startsAt: string, now: number): string {
 }
 
 /** What 13.9 says will happen. */
-export function cancelText(event: OrganiserEvent, now: number, whole = true): string {
-  if (!whole) {
+export function cancelText(event: OrganiserEvent, now: number, pushes = true): string {
+  if (!pushes) {
     return `${event.title}, ${whenSpoken(event.startsAt, now)}. The event page will say it is cancelled. You cannot bring it back.`;
   }
   const going = event.going;
@@ -93,6 +93,7 @@ export function ManageEventView({
   inviteLink,
   community,
   whole = true,
+  pushes = whole,
   showCancel,
   cancelling,
   error,
@@ -110,8 +111,10 @@ export function ManageEventView({
   now: number;
   inviteLink: string | null;
   community: string;
-  /** False leaves out perks, pushes, Announce and the door QR (not on the server yet). */
+  /** False leaves out the door QR (not on the server yet). */
   whole?: boolean;
+  /** Whether an announcement and a cancelled event go out as a push. */
+  pushes?: boolean;
   showCancel: boolean;
   cancelling: boolean;
   error: string | null;
@@ -220,27 +223,27 @@ export function ManageEventView({
             testID="manage-requests"
           />
         ) : null}
-        {whole ? (
-          <>
-            <ToolRow
-              first={false}
-              icon={Megaphone}
-              title="Announce it"
-              line="A push to members and followers"
-              onPress={onAnnounce}
-              testID="manage-announce"
-            />
-            <ToolRow
-              first={false}
-              icon={QrIcon}
-              title="Door QR"
-              line="Opens your community page, ready to join"
-              onPress={() => setQr(true)}
-              testID="manage-qr"
-            />
-          </>
+        {/* On the server an event is not shown or announced until the café says yes. */}
+        {whole || accepted ? (
+          <ToolRow
+            first={false}
+            icon={Megaphone}
+            title="Announce it"
+            line={pushes ? 'A push to members and followers' : 'An announcement on your page'}
+            onPress={onAnnounce}
+            testID="manage-announce"
+          />
         ) : null}
-        {/* On the server an event has no page until the café says yes. */}
+        {whole ? (
+          <ToolRow
+            first={false}
+            icon={QrIcon}
+            title="Door QR"
+            line="Opens your community page, ready to join"
+            onPress={() => setQr(true)}
+            testID="manage-qr"
+          />
+        ) : null}
         {whole || accepted ? (
           <ToolRow
             first={false}
@@ -259,7 +262,7 @@ export function ManageEventView({
         onClose={onCancelClose}
         testID="cancel-sheet"
       >
-        <Text variant="small">{cancelText(event, now, whole)}</Text>
+        <Text variant="small">{cancelText(event, now, pushes)}</Text>
         {event.repeat && event.repeat !== 'none' ? (
           <Segments
             label="Which events"
@@ -280,7 +283,7 @@ export function ManageEventView({
             value={reason}
             onChange={setReason}
             label="Reason, optional"
-            placeholder={whole ? 'Goes in the push' : 'Shows on the event page'}
+            placeholder={pushes ? 'Goes in the push' : 'Shows on the event page'}
             max={200}
             lines={2}
             testID="cancel-reason"

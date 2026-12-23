@@ -26,14 +26,17 @@ appId: com.caffeapp.staging
     timeout: 15000
 - runFlow: common/community-is-going.yaml
 - runFlow: common/community-cancel.yaml
-# Going a second time does not ask again.
+# Going a second time does not ask for her name again.
 - scrollUntilVisible:
     element: 'Going'
 - tapOn: 'Going'
+# The notifications question (18.3) would come here. It stays away while pushes do not work (D111,
+# PUSHES_WORK in app/src/lib/firstVersion.ts); the day they do, this answers it with ask-not-now.
 - runFlow: common/community-is-going.yaml
+- assertNotVisible: {id: ask-notifications}
 - runFlow: common/community-cancel.yaml
 - runFlow: common/community-leave.yaml
-# The first version: Communities is the second of two tabs, and the same path works.
+# The first version: Communities is the third of four tabs, and the same path works.
 - runFlow: common/preview.yaml
 - runFlow:
     file: common/preview-find.yaml
@@ -45,8 +48,9 @@ appId: com.caffeapp.staging
     visible: {id: communities}
     timeout: 15000
 - assertVisible: {id: tab-bar}
-- assertNotVisible: 'Explore'
-- assertNotVisible: 'Leaderboard'
+- assertVisible: 'Explore'
+- assertVisible: 'Leaderboard'
+- assertNotVisible: 'Hangouts'
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: home-ticket}

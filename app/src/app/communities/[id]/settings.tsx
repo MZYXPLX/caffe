@@ -9,6 +9,7 @@ import { signInHref } from '../../../components/SignInGate';
 import {
   communitiesData,
   useCommunitySettings,
+  useCommunityPushes,
   useWholeCommunities,
   type CommunityResult,
 } from '../../../data';
@@ -23,6 +24,7 @@ export default function CommunitySettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const whole = useWholeCommunities();
+  const pushes = useCommunityPushes();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const settings = loaded.status === 'ready' ? loaded.data : null;
 
@@ -38,7 +40,6 @@ export default function CommunitySettingsScreen() {
         testID="community-settings"
         status={loaded.status}
         missing="You are not in this community."
-        failed="Could not load your settings. Check your connection and try again."
         onBack={back}
         onSignIn={
           !whole && signedOut && id
@@ -71,6 +72,7 @@ export default function CommunitySettingsScreen() {
       leaving={leaving}
       busy={busy}
       whole={whole}
+      pushes={pushes}
       error={error}
       onAskLeave={() => setLeaving(true)}
       onStay={() => setLeaving(false)}

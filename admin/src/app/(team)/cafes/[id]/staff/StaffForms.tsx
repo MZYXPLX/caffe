@@ -111,30 +111,3 @@ export function PinForm({
     </form>
   );
 }
-
-/** A one-button action on a staff row, such as Remove or Add back, with a confirm step. */
-export function RowAction({
-  action,
-  label,
-  confirm,
-  variant = 'secondary',
-}: {
-  action: () => Promise<FormState>;
-  label: string;
-  confirm: string;
-  variant?: 'secondary' | 'danger';
-}) {
-  const [state, formAction] = useActionState(() => action(), initialFormState);
-  return (
-    <form action={formAction}>
-      <SubmitButton variant={variant} compact confirm={confirm} pendingLabel="One moment">
-        {label}
-      </SubmitButton>
-      {state.message ? (
-        <p className="error" role="alert">
-          {state.message}
-        </p>
-      ) : null}
-    </form>
-  );
-}

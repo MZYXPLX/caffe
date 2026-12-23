@@ -1,9 +1,10 @@
 // Sign-in and Home (pages 6 and 7).
 import { distanceMetres } from '../../../lib/cafe';
-import { CITY, CITY_CAFES, endOfMonth, rewardTextOf, SUGGESTION } from '../../invented';
-import type { CounterInvite, Home, ReadyReward } from '../../types';
+import { dayMonth } from '../../../lib/dates';
+import { CITY, endOfMonth, rewardTextOf, SUGGESTION } from '../../invented';
+import type { ChallengeSuggestion, CounterInvite, Home, ReadyReward } from '../../types';
 import { brandById, cardOf, readyRewardsOf, standingOf } from '../rules/loyalty';
-import { challengesUnderWay, homeChallengeOf } from './challenges';
+import { challengesFor, challengesUnderWay, homeChallengeOf } from './challenges';
 import type { World } from '../types';
 import { nextEventOf } from './communities';
 import {
@@ -28,6 +29,18 @@ function nameParts(name: string | null): { firstName: string; initials: string }
       .map((word) => word[0]!.toUpperCase())
       .join(''),
   };
+}
+
+/**
+ * The challenge to start (7.2). The board's names two cafés; on launch day it is the one running,
+ * with when it ends, as the server's is, or none.
+ */
+function suggestionOf(world: World, userId: string, now: number): ChallengeSuggestion | null {
+  if (!world.loyalty.challenges) return SUGGESTION;
+  const c = challengesFor(world, userId, now).find((one) => !one.completedAt);
+  return c
+    ? { id: c.id, title: c.title, note: `Ends ${dayMonth(new Date(c.endsAt))}`, xp: c.xp }
+    : null;
 }
 
 /** Everything Home shows (canvas 2 and 2b); null when nobody is signed in. */
@@ -59,7 +72,7 @@ export function homeOf(view: View): Home | null {
 
   let nearby: Home['nearby'] = null;
   if (position) {
-    const closest = [...CITY_CAFES].sort(
+    const closest = [...city.cafes].sort(
       (a, b) => distanceMetres(position, a) - distanceMetres(position, b),
     )[0];
     if (closest) {
@@ -114,7 +127,7 @@ export function homeOf(view: View): Home | null {
         : null,
     challenge,
     challengeCount: challengesUnderWay(world, userId, now),
-    suggestion: challenge ? null : SUGGESTION,
+    suggestion: challenge ? null : suggestionOf(world, userId, now),
     season: {
       city: CITY,
       endsAt: endOfMonth(today),

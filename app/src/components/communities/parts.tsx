@@ -3,20 +3,12 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
-import { ErrorLine } from '../ErrorLine';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
+import { LoadingList, ReadFailed } from '../states';
 import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
 
 /** Back or Close on the left, a title, and Share on the right. */
@@ -106,14 +98,12 @@ export function LinkLine({
 export function PageMessage({
   status,
   missing,
-  failed,
   onBack,
   onSignIn,
   testID,
 }: {
   status: 'loading' | 'error' | 'ready';
   missing: string;
-  failed: string;
   onBack: () => void;
   /** Nobody is signed in and the page needs it: a way to sign in, in place of `missing`. */
   onSignIn?: () => void;
@@ -125,9 +115,9 @@ export function PageMessage({
       <ScreenTop onBack={onBack} />
       <View style={styles.message}>
         {status === 'loading' ? (
-          <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+          <LoadingList />
         ) : status === 'error' ? (
-          <ErrorLine text={failed} />
+          <ReadFailed />
         ) : onSignIn ? (
           <View style={styles.signIn}>
             <Body color="textMuted">Sign in to see this page.</Body>

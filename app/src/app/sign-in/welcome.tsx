@@ -25,7 +25,6 @@ import {
   Text,
 } from '../../components/ui';
 import { useCounterInvite, type PunchCard } from '../../data';
-import { useFirstVersion } from '../../lib/firstVersion';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { cardHref } from '../../lib/wallet';
 import { borderWidth, colors, radii, space } from '../../theme';
@@ -82,7 +81,6 @@ export default function SignInWelcomeScreen() {
   const router = useRouter();
   const { invite } = useLocalSearchParams<{ invite?: string }>();
   const invited = useCounterInvite(invite);
-  const firstVersion = useFirstVersion();
 
   if (invited.status === 'loading') {
     return (
@@ -103,14 +101,12 @@ export default function SignInWelcomeScreen() {
       footer={
         <View style={styles.actions}>
           <Button label="Open my card" onPress={toCard} testID="open-card" />
-          {firstVersion ? null : (
-            <Button
-              variant="quiet"
-              label="Explore cafés nearby"
-              onPress={toExplore}
-              testID="explore-cafes"
-            />
-          )}
+          <Button
+            variant="quiet"
+            label="Explore cafés nearby"
+            onPress={toExplore}
+            testID="explore-cafes"
+          />
         </View>
       }
     >

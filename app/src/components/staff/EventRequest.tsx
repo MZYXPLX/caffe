@@ -19,7 +19,7 @@ import {
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { useCounterBack } from '../counter/useCounterBack';
 import { ErrorLine } from '../ErrorLine';
-import { Body, Button, Card, CommunityMark, Heading, Label, Text } from '../ui';
+import { Body, Button, Card, CommunityMark, Heading, Label, Text, useLargeText } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { StaffPage, type StaffScreen } from './StaffFrame';
 
@@ -35,8 +35,6 @@ export type EventRequestProps = StaffScreen & {
   startDeclining?: boolean;
   /** The card the perk punches, for the line under it: "the Juniper card". */
   brandName: string;
-  /** False where the café cannot set a perk yet: the choice is left out. */
-  perks?: boolean;
   /** Sends the answer. Returns something only when this screen should say more. */
   onAnswer: (answer: EventAnswer) => Promise<AnswerOutcome | undefined>;
   onClose: () => void;
@@ -51,18 +49,19 @@ export function EventRequest({
   request,
   startDeclining = false,
   brandName,
-  perks = true,
   onAnswer,
   onClose,
   ...screen
 }: EventRequestProps) {
-  const [perk, setPerk] = useState<EventPerk>(perks ? 'double_punch' : 'none');
+  const [perk, setPerk] = useState<EventPerk>('double_punch');
   const [declining, setDeclining] = useState(startDeclining);
   const [reason, setReason] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [answered, setAnswered] = useState(request.answered);
   const busy = useRef(false);
+  // Large text: None and Double punch go one above the other.
+  const large = useLargeText();
 
   // Back leaves the reasons for the request first; nothing while an answer is on its way.
   useCounterBack(working ? () => {} : declining ? () => setDeclining(false) : null);
@@ -187,10 +186,13 @@ export function EventRequest({
             />
           ))}
         </View>
-      ) : !perks ? null : (
+      ) : (
         <View style={styles.group}>
           <Text weight="semibold">Event perk for attendees (optional)</Text>
-          <View style={styles.perks} accessibilityRole="radiogroup">
+          <View
+            style={[styles.perks, large ? styles.stacked : null]}
+            accessibilityRole="radiogroup"
+          >
             {PERKS.map(({ value, label }) => (
               <Choice
                 key={value}
@@ -199,7 +201,7 @@ export function EventRequest({
                 tone={value === 'double_punch' ? 'pink' : 'text'}
                 onPress={() => setPerk(value)}
                 testID={`request-perk-${value}`}
-                half
+                half={!large}
               />
             ))}
           </View>
@@ -290,6 +292,9 @@ const styles = StyleSheet.create({
   perks: {
     flexDirection: 'row',
     gap: space[2],
+  },
+  stacked: {
+    flexDirection: 'column',
   },
   choice: {
     minHeight: tapTarget.staff,

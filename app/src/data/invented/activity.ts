@@ -24,9 +24,10 @@ const JUST_JOINED = 3;
 export function activityOf(
   cafe: Pick<MapCafe, 'id' | 'area' | 'opens' | 'closes'>,
   city: readonly Pick<MapCafe, 'area'>[],
-  moment: { newCafes: readonly string[] },
+  moment: { newCafes: readonly string[]; only?: unknown },
 ): CafeActivity {
-  const [lastHour, thisMonth] = CHECK_INS[cafe.id] ?? [0, 0];
+  // On launch day nobody has queued anywhere yet.
+  const [lastHour, thisMonth] = (moment.only ? null : CHECK_INS[cafe.id]) ?? [0, 0];
   return {
     checkInsLastHour: lastHour,
     checkInsThisMonth: thisMonth,

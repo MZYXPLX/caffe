@@ -41,6 +41,7 @@ jest.mock('expo-router', () => {
     useRouter: () => mockRouter,
     useLocalSearchParams: () => mockParams,
     // The screen is always in front here.
+    usePathname: () => '/explore',
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
     Redirect: () => null,
   };
@@ -324,12 +325,9 @@ describe('C1a to C1c Events on', () => {
       screen.getByRole('button', { name: 'Margin Notes at Juniper, tonight' }),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Show events as a list' })).toBeOnTheScreen();
-    // Communities builds events as a list (S3): a marked stand-in until then.
+    // The Communities tab lists them, by community.
     await press('Show events as a list');
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: '/not-built',
-      params: { title: 'Events as a list' },
-    });
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/communities');
   });
 
   it('shows the one event at the café in focus, with Going', async () => {
@@ -470,16 +468,15 @@ describe('3e location off', () => {
     });
   });
 
-  it('sends you to settings once the phone will not ask again', async () => {
-    const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+  it('says where the setting is once the phone will not ask again (18.2)', async () => {
     jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue(refused);
     await renderOnThePhonesLocation();
     jest
-      .mocked(Location.requestForegroundPermissionsAsync)
+      .mocked(Location.getForegroundPermissionsAsync)
       .mockResolvedValue({ status: 'denied', granted: false, canAskAgain: false } as never);
     await press('Turn on');
     await act(async () => {});
-    expect(settings).toHaveBeenCalledTimes(1);
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/ask-location?blocked=1');
     expect(screen.getByTestId('location-off')).toBeOnTheScreen();
   });
 });

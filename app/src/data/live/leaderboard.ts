@@ -1,11 +1,13 @@
 // The people leaderboard, past seasons and the season result from the server (C4; boards 11.1, 11.5
 // and 11.6), and the person's own place for Home and the punch landing. The server decides who is on
-// a board and at which place; people are shown exactly as it returns them. It has no community board
-// (11.2) yet.
+// a board and at which place; people are shown exactly as it returns them. The community board (11.2)
+// is read in ./communityNews and put in the screen's words here.
 import { daysBetween, monthName } from '../../lib/dates';
+import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type {
   BoardPlace,
+  CommunityBoard,
   PastSeasons,
   Season,
   SeasonId,
@@ -62,8 +64,22 @@ export type ChallengeXpRow = {
   seasons: { city: string; starts_at: string } | null;
 };
 
+/** `community_board`: only communities somebody was scanned at an event of. */
+export type CommunityBoardJson = {
+  season: SeasonId;
+  rows: {
+    rank: number;
+    community: { id: string; name: string; kind: string };
+    events: number;
+    /** Null when none of its cafés is left. */
+    cafes: string[] | null;
+    attended: number;
+    yours: boolean;
+  }[];
+};
+
 /** Phase 1 is Lahore only. */
-const CITY = 'Lahore';
+export const CITY = 'Lahore';
 
 /**
  * The first moment of a season's month, or of one `after` months on, in the phone's own time, as the
@@ -92,14 +108,11 @@ const placeOf = ({ rank, name, xp, you, hidden }: PlaceJson): BoardPlace => ({
   xp,
 });
 
-/** 11.1. As the screen is built, it shows the person with the place above and the place below. */
+/** 11.1, of this month or a past one. The list is the server's, as it is (D99). */
 export function seasonPeopleOf(json: BoardJson, now: Date): SeasonPeople {
   const { rank, xp, name, ahead } = json.you;
   const endsAt = lastMinute(json.season);
-  const around =
-    rank === null || rank <= 3
-      ? []
-      : json.list.filter((p) => Math.abs(p.rank - rank) <= 1).map(placeOf);
+  const over = Date.parse(endsAt) < now.getTime();
   return {
     id: json.season,
     city: json.city,
@@ -107,33 +120,47 @@ export function seasonPeopleOf(json: BoardJson, now: Date): SeasonPeople {
     endsAt,
     daysLeft: Math.max(0, daysBetween(now, new Date(endsAt))),
     top: json.top.map(placeOf),
-    gap: around.length
-      ? Math.max(0, around[0]!.rank - 4)
-      : rank === null
-        ? Math.max(0, json.people - 3)
-        : 0,
-    around,
+    list: json.list.map(placeOf),
     you:
-      rank === null
-        ? { kind: 'notYet', name }
-        : { kind: 'ranked', place: { rank, name, hidden: false, you: true, xp }, ahead },
+      rank !== null
+        ? { kind: 'ranked', place: { rank, name, hidden: false, you: true, xp }, ahead }
+        : over
+          ? null
+          : { kind: 'notYet', name },
     people: json.people,
   };
 }
 
-/** The server has no season for the city: this month with nobody on it. */
-export function noSeasonYet(now: Date): SeasonPeople {
-  const id = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const seasonAt = (now: Date): SeasonId =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+/** 11.2. A city with no such season is that month with nobody on it. */
+export function communityBoardOf(
+  json: CommunityBoardJson | null,
+  season: SeasonId | undefined,
+  now: Date,
+): CommunityBoard {
+  return {
+    season: monthOf(json?.season ?? season ?? seasonAt(now)),
+    rows: (json?.rows ?? []).map((row) => ({
+      ...row,
+      community: { ...row.community, initials: initials(row.community.name) },
+      cafes: row.cafes ?? [],
+    })),
+  };
+}
+
+/** The server has no such season for the city: that month with nobody on it. */
+export function noSeasonYet(now: Date, id: SeasonId = seasonAt(now)): SeasonPeople {
   const endsAt = lastMinute(id);
   return {
     id,
     city: CITY,
-    month: monthName(now),
+    month: monthOf(id),
     endsAt,
-    daysLeft: daysBetween(now, new Date(endsAt)),
+    daysLeft: Math.max(0, daysBetween(now, new Date(endsAt))),
     top: [],
-    gap: 0,
-    around: [],
+    list: [],
     you: null,
     people: 0,
   };
@@ -198,8 +225,10 @@ function read<T>({ data, error }: { data: unknown; error: unknown }): T | null {
   return data as T | null;
 }
 
-const boardNow = async (db: TypedSupabaseClient) =>
-  read<BoardJson>(await db.rpc('season_board', { p_city: CITY }));
+const boardOf = async (db: TypedSupabaseClient, season?: SeasonId) =>
+  read<BoardJson>(
+    await db.rpc('season_board', { p_city: CITY, ...(season ? { p_season: season } : {}) }),
+  );
 
 /** What the live source already has, handed over so the two files do not import each other. */
 export type LeaderboardTools = {
@@ -238,12 +267,12 @@ export function liveLeaderboard({ client, signedInUser }: LeaderboardTools): {
 
   return {
     season: {
-      async people() {
+      async people(season) {
         const me = await signedIn();
         if (!me) return null;
-        const board = await boardNow(me.db);
+        const board = await boardOf(me.db, season);
         const now = new Date();
-        return board ? seasonPeopleOf(board, now) : noSeasonYet(now);
+        return board ? seasonPeopleOf(board, now) : noSeasonYet(now, season);
       },
       pastSeasons,
       result: async (id) => (await pastSeasons())?.seasons.find((s) => s.id === id) ?? null,
@@ -262,7 +291,7 @@ export function liveLeaderboard({ client, signedInUser }: LeaderboardTools): {
     },
     async forOthers(db) {
       try {
-        return await boardNow(db);
+        return await boardOf(db);
       } catch {
         return null;
       }

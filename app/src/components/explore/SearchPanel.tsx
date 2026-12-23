@@ -277,8 +277,8 @@ function NoResults({ query, onClear }: { query: string; onClear: () => void }) {
         {`No cafés match "${query.trim()}"`}
       </Heading>
       <Body color="textMuted" style={styles.centred}>
-        Check the spelling, or search by neighbourhood, like Model Town or DHA Phase 5. Commotion
-        adds partner cafés one at a time, so yours may not be here yet.
+        Check the spelling, or search by neighbourhood. Commotion adds partner cafés one at a time,
+        so yours may not be here yet.
       </Body>
       <Pressable
         accessibilityRole="button"

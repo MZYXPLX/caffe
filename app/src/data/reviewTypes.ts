@@ -50,6 +50,8 @@ export type ReviewDraft = {
   cafe: MapCafe;
   access: ReviewAccess;
   mine: ReviewInput | null;
+  /** The version of the review terms to accept before this review can go out; null for none. */
+  terms: string | null;
 };
 
 /** What a review sends. Only `stars` is required. */
@@ -100,8 +102,11 @@ export const REVIEW_VISIT_DAYS = 30;
 export type ReviewsSource = {
   cafeReviews(cafeId: string, sort: ReviewSort): Promise<CafeReviews | null>;
   reviewDraft(cafeId: string): Promise<ReviewDraft | null>;
-  /** Writes the customer's review, or edits it. Refused without access. */
-  postReview(cafeId: string, input: ReviewInput): Promise<{ ok: boolean }>;
+  /**
+   * Writes the customer's review, or edits it. Refused without access, or while there are terms to
+   * accept. `accept` is the version they just accepted, kept before the review is written.
+   */
+  postReview(cafeId: string, input: ReviewInput, accept?: string): Promise<{ ok: boolean }>;
   reviewToReport(reviewId: string): Promise<ReviewToReport | null>;
   /** Reports a review; the reporter no longer sees it. */
   reportReview(reviewId: string, reason: ReportReason, note: string): Promise<{ ok: boolean }>;

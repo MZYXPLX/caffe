@@ -64,14 +64,14 @@ describe('11.1 the board', () => {
     expect(board).toMatchObject({ id: '2026-12', city: 'Lahore', month: 'December', daysLeft: 16 });
   });
 
-  it('shows the top three, then the others, then the people around you', () => {
+  it('shows the top three, then the people above and below you', () => {
     expect(board.top.map((p) => [p.rank, p.name, p.xp])).toEqual([
       [1, 'Hamza Butt', 2480],
       [2, 'Mahnoor Sheikh', 2315],
       [3, 'Usman Tariq', 2190],
     ]);
-    expect(board.gap).toBe(42);
-    expect(board.around.map((p) => [p.rank, p.name, p.xp, p.you])).toEqual([
+    expect(board.list[0]!.rank).toBe(4);
+    expect(board.list.slice(42, 45).map((p) => [p.rank, p.name, p.xp, p.you])).toEqual([
       [46, 'Fatima Malik', 920, false],
       [47, 'Ayesha Rana', 890, true],
       [48, 'Saad Chaudhry', 875, false],
@@ -96,7 +96,7 @@ describe('11.1 the board', () => {
   it('says "Check in once to join" to someone with no XP yet', () => {
     const hina = seasonPeopleOf(view(as(seeded, 'hina')));
     expect(hina.you).toEqual({ kind: 'notYet', name: 'Hina Saleem' });
-    expect(hina.around).toEqual([]);
+    expect(hina.list.some((p) => p.you)).toBe(false);
   });
 
   it('keeps the place and XP of people who hide, without their names', () => {

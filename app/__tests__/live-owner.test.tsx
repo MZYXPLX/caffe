@@ -262,7 +262,7 @@ describe('the way in, on Profile (7.4)', () => {
   it('is not there for a customer, nor when the server cannot be reached', async () => {
     asCustomer();
     await show(ProfileScreen);
-    expect(asked()).toEqual(['owner_cafes']);
+    expect(asked()).toEqual(['my_settings', 'owner_cafes']);
     expect(screen.queryByText(/^Manage /)).toBeNull();
     owned = [{ id: CAFE, name: 'Grove Coffee' }];
     offline = true;
@@ -270,11 +270,10 @@ describe('the way in, on Profile (7.4)', () => {
     expect(screen.queryByText(/^Manage /)).toBeNull();
   });
 
-  it('is not there in the first version, which does not open Manage café', async () => {
+  it('is there in the first version too', async () => {
     mockFirstVersion = true;
     await show(ProfileScreen);
-    expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
-    expect(screen.queryByText(/^Manage /)).toBeNull();
+    expect(screen.getAllByText(/^Manage /).length).toBeGreaterThan(0);
   });
 
   it('costs Home nothing', async () => {

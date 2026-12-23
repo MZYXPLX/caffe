@@ -7,4 +7,5 @@ export * from './wallet';
 export * from './season';
 export * from './communities';
 export * from './reviews';
-// notifications.ts has no shapes yet: add `export * from './notifications';` with the first.
+export * from './notifications';
+export * from './account';

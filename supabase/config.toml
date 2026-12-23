@@ -217,8 +217,8 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Allow/disallow new user signups via email to your project.
-enable_signup = true
+# Nobody signs in with an email address: customers, owners and the team all use a phone number.
+enable_signup = false
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
@@ -257,20 +257,21 @@ otp_expiry = 3600
 [auth.sms]
 # Phone sign-in is how customers sign in (M2b). New numbers sign up on first sign-in.
 enable_signup = true
-# If enabled, users need to confirm their phone number before signing in.
-enable_confirmations = false
+# A number counts only once its code has been entered.
+enable_confirmations = true
 # Not used while the send_sms hook is on: the hook builds the WhatsApp or SMS message itself.
 template = "Your Commotion code is {{ .Code }}"
 # Resend interval for a sign-in code. The app counts down the same 60 seconds.
 max_frequency = "60s"
 # The code is 6 digits (Auth's default; GOTRUE_SMS_OTP_LENGTH on hosted projects).
 
-# Invented test numbers with fixed codes. Auth accepts them without calling the send_sms hook,
+# Invented test numbers with fixed codes, for the local stack only: a hosted project has its own
+# codes, which are never written down in this repo. Auth accepts them without calling the send_sms hook,
 # so sign-in works without WhatsApp or an SMS gateway. Keys are E.164 without the plus.
 [auth.sms.test_otp]
-923000000001 = "123456"
-923000000002 = "234567"
-923000000003 = "345678"
+923000000001 = "604218"
+923000000002 = "731950"
+923000000003 = "295846"
 
 # Configure logged in session timeouts.
 # [auth.sessions]

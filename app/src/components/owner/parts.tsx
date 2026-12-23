@@ -4,14 +4,7 @@
 import { Redirect, usePathname } from 'expo-router';
 import { ChevronLeft, Star, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { WeekFigure } from '../../data';
@@ -28,6 +21,7 @@ import {
 } from '../../theme';
 import { signInHref } from '../SignInGate';
 import { BlockTop } from '../map/BlockTop';
+import { LoadingList, ReadFailed } from '../states';
 import { Body, Icon, Text } from '../ui';
 
 // ---------------------------------------------------------------------------------------------
@@ -164,12 +158,12 @@ export function OwnerMessage({
       <OwnerBar label={label} onBack={onBack} />
       <View style={styles.message}>
         {status === 'loading' ? (
-          <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+          <LoadingList />
+        ) : status === 'error' ? (
+          <ReadFailed code={false} />
         ) : (
           <Body color="textMuted" style={styles.centre}>
-            {status === 'error'
-              ? 'Could not load this. Check your connection and try again.'
-              : missing}
+            {missing}
           </Body>
         )}
       </View>

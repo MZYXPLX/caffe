@@ -291,6 +291,8 @@ export type OrganiserView = {
   reach: { members: number; followers: number };
   /** When the next announcement may go out; null when it may now. */
   nextAnnouncementAt: string | null;
+  /** Events with a message due that does not count as the day's announcement. Real data only. */
+  messagesDue?: { eventId: string; what: 'cancelled' | 'changed' }[];
   inviteCode: string | null;
   /** The invite link the door QR opens (13.7): the community, ready to join. */
   inviteLink?: string | null;

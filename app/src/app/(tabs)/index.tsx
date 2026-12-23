@@ -1,15 +1,14 @@
 // Home (7.1), and 7.2 on the first day: what matters today. A section with nothing in it is left
 // out, not shown empty. Nobody signed in: the way in (6.9). Opened on its own with nobody signed
 // in, the app starts on the map (6.1, odd cases; StartOnMap); Home is still a tab away.
-// In the first version only what it has shows: the café, rewards and cards, with the wallet as the
-// ticket in the top bar.
+// In the first version the wallet is the ticket in the top bar, and there is no bell.
 import { useRouter, type Href } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { useEffect } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CrashReport } from '../../components/CrashReport';
 import { PreviewLink } from '../../components/EnvStatus';
-import { ErrorLine } from '../../components/ErrorLine';
 import { CardsSection } from '../../components/home/CardsSection';
 import { ChallengeSection, SuggestionSection } from '../../components/home/ChallengeSection';
 import { CheckInSection } from '../../components/home/CheckInSection';
@@ -20,12 +19,14 @@ import { FirstReward, RewardsSection } from '../../components/home/RewardsSectio
 import { SeasonSection } from '../../components/home/SeasonSection';
 import { SignedOutSection } from '../../components/home/SignedOutSection';
 import { BlockTop } from '../../components/map/BlockTop';
+import { LoadingList, ReadFailed, SavedLine } from '../../components/states';
 import { WalletEmpty } from '../../components/wallet/WalletEmpty';
 import { signInHref } from '../../components/SignInGate';
 import { dataNow, useHome, type Home } from '../../data';
 import { getAppEnv } from '../../lib/appEnv';
 import { useAuthIfAny } from '../../lib/auth';
 import { useFirstVersion } from '../../lib/firstVersion';
+import { setRewardReady } from '../../lib/rewardDot';
 import { colors, screenGutter, space } from '../../theme';
 
 export default function HomeScreen() {
@@ -42,6 +43,12 @@ export default function HomeScreen() {
   const open = (path: string) => () => router.navigate(path as Href);
   const data = loaded.status === 'ready' ? loaded.data : null;
   const signedOut = status === 'signedOut';
+  const ready = Boolean(data?.rewards.length);
+
+  // For the ticket on the other tabs (3.13).
+  useEffect(() => {
+    if (loaded.status === 'ready') setRewardReady(ready);
+  }, [loaded.status, ready]);
 
   return (
     <ScrollView
@@ -55,7 +62,7 @@ export default function HomeScreen() {
       {/* The night street behind the greeting (3.10). */}
       <BlockTop width={width} />
       {loaded.status === 'loading' || status === 'loading' ? (
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+        <LoadingList />
       ) : (
         <>
           {appEnv === 'prod' ? null : <CrashReport />}
@@ -63,23 +70,25 @@ export default function HomeScreen() {
             customer={data?.customer ?? null}
             now={now}
             onProfile={open('/profile')}
-            onNotifications={firstVersion ? undefined : open('/notifications')}
+            onNotifications={open('/notifications')}
             onWallet={firstVersion ? open(HOME_PATHS.wallet) : undefined}
-            rewardReady={Boolean(data?.rewards.length)}
+            rewardReady={ready}
           />
+          {signedOut ? null : <SavedLine loaded={loaded} what="Home" />}
           {signedOut ? (
             <SignedOutSection
               onSignIn={() => router.push(signInHref())}
-              onExplore={firstVersion ? undefined : open('/explore')}
+              onExplore={open('/explore')}
             />
           ) : loaded.status === 'error' ? (
-            <ErrorLine text="Could not load Home. Check your connection and try again." />
+            <ReadFailed needs="Home needs" />
           ) : data ? (
             <Sections
-              data={firstVersion ? firstVersionHome(data) : data}
+              data={data}
               now={now}
               links={homeLinks(router)}
-              firstVersion={firstVersion}
+              // The first version has no wallet tab to say what a card is.
+              onFindCafe={firstVersion ? open('/explore') : undefined}
             />
           ) : null}
         </>
@@ -90,33 +99,23 @@ export default function HomeScreen() {
   );
 }
 
-/** Home without the parts whose screens the first version leaves out. */
-const firstVersionHome = (data: Home): Home => ({
-  ...data,
-  nextEvent: null,
-  challenge: null,
-  challengeCount: 0,
-  suggestion: null,
-  season: null,
-});
-
 function Sections({
   data,
   now,
   links,
-  firstVersion,
+  onFindCafe,
 }: {
   data: Home;
   now: Date;
   links: HomeLinks;
-  firstVersion: boolean;
+  onFindCafe?: () => void;
 }) {
   const { nearby, rewards, nextEvent, cards, firstReward, challenge, suggestion, season } = data;
   // Nothing yet and no café known nearby: what a card is (10.2), so Home is not blank.
-  const bare = firstVersion && !nearby && !rewards.length && !cards.length;
+  const bare = onFindCafe && !nearby && !rewards.length && !cards.length;
   return (
     <>
-      {bare ? <WalletEmpty /> : null}
+      {bare ? <WalletEmpty onFindCafe={onFindCafe} /> : null}
       {nearby ? (
         <CheckInSection nearby={nearby} now={now} onCheckIn={() => links.checkIn(nearby.cafe.id)} />
       ) : null}

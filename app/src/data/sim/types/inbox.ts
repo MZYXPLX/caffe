@@ -21,6 +21,10 @@ export type PushKind =
   | 'expiring'
   | 'redeemed'
   | 'undone'
+  | 'challenge'
+  | 'season'
+  /** A place, a change or an answer about an event the person asked to be at. */
+  | 'event'
   | 'community'
   /** A café replied to the customer's review (14.5). */
   | 'review';

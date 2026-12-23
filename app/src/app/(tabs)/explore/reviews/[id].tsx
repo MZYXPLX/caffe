@@ -1,11 +1,11 @@
 // All reviews of one café (board 8.10), opened from "See all reviews" on its page.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ReviewsView } from '../../../../components/cafe/ReviewsView';
-import { ErrorLine } from '../../../../components/ErrorLine';
+import { LoadingList, ReadFailed } from '../../../../components/states';
 import { Body, TopBar } from '../../../../components/ui';
 import { useCafeReviews, type ReviewSort } from '../../../../data';
 import { colors, space } from '../../../../theme';
@@ -29,9 +29,9 @@ export default function ReviewsScreen() {
         <TopBar kind="pushed" title="Reviews" onBack={back} />
         <View style={styles.message}>
           {loaded.status === 'loading' ? (
-            <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+            <LoadingList />
           ) : loaded.status === 'error' ? (
-            <ErrorLine text="Could not load the reviews. Check your connection and try again." />
+            <ReadFailed />
           ) : (
             <Body color="textMuted">This café is not on Commotion.</Body>
           )}
@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   message: {
+    flexGrow: 1,
     padding: space[5],
   },
 });

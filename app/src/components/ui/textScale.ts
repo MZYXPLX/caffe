@@ -17,7 +17,12 @@ export const LARGE_TEXT = 1.5;
 
 /** Whether text is drawn large, by the phone's font size or the web's 200% preview. */
 export function useLargeText(): boolean {
+  return useTextScale() >= LARGE_TEXT;
+}
+
+/** How large text is drawn, by the phone's font size or the web's preview: 1 as designed. */
+export function useTextScale(): number {
   const { fontScale } = useWindowDimensions();
   const preview = useTextScalePreview();
-  return Math.max(fontScale, preview) >= LARGE_TEXT;
+  return Math.max(fontScale, preview);
 }

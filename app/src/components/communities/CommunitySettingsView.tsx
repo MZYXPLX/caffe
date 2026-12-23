@@ -26,6 +26,7 @@ export function CommunitySettingsView({
   onStay,
   busy = false,
   whole = true,
+  pushes = whole,
   error = null,
   ...act
 }: {
@@ -35,8 +36,10 @@ export function CommunitySettingsView({
   onAskLeave: () => void;
   onStay: () => void;
   busy?: boolean;
-  /** False leaves out the alerts, and the name is one answer for every community. */
+  /** False: the name is one answer for every community. */
   whole?: boolean;
+  /** False leaves out the alerts. */
+  pushes?: boolean;
   /** Why the last change was refused. */
   error?: string | null;
 } & CommunitySettingsActions) {
@@ -78,7 +81,7 @@ export function CommunitySettingsView({
             </View>
           </View>
 
-          {whole ? (
+          {pushes ? (
             <View style={styles.group}>
               <Heading level="section">Alerts</Heading>
               <View style={styles.card}>
@@ -150,7 +153,7 @@ export function CommunitySettingsView({
         testID="leave-sheet"
       >
         <Body small>
-          {`${whole ? 'Alerts stop and you' : 'You'} no longer count as a member. You keep your punches, rewards and XP. You can join again at any time.`}
+          {`${pushes ? 'Alerts stop and you' : 'You'} no longer count as a member. You keep your punches, rewards and XP. You can join again at any time.`}
         </Body>
         {still ? (
           <View style={styles.still} testID="still-going">

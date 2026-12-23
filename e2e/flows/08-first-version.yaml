@@ -1,5 +1,6 @@
-# The first version (D100, D101): Home and Communities, the wallet as the ticket in Home's top bar,
-# and nothing unfinished within reach. Then the switch goes off and the five tabs are back.
+# The first version (D100, D101, D110): Home, Explore, Communities and Leaderboard, the wallet as the
+# ticket in the top bar, and nothing unfinished within reach. A customer who is no owner and no
+# organiser sees neither area. Then the switch goes off and the five tabs are back.
 appId: com.caffeapp.staging
 ---
 - runFlow: common/start.yaml
@@ -17,32 +18,125 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
-# Two tabs, Home and Communities, and no bell.
+# Four tabs, the ticket and the bell.
 - assertVisible: {id: home-ticket}
 - assertVisible: {id: tab-bar}
 - assertVisible: 'Home'
+- assertVisible: 'Explore'
 - assertVisible: 'Communities'
-- assertNotVisible: 'Explore'
+- assertVisible: 'Leaderboard'
 - assertNotVisible: 'Wallet'
-- assertNotVisible: 'Leaderboard'
-- assertNotVisible: 'Notifications.*'
-# A link to a hidden screen lands on Home.
-- runFlow:
-    file: common/hidden-link.yaml
-    env: {LINK: caffe://explore}
-# Communities is not hidden: its link opens it.
-- openLink: caffe://communities
+- assertNotVisible: 'Hangouts'
+- assertVisible: 'Notifications.*'
+# Each tab opens, with the ticket and the bell in its bar.
+- tapOn: 'Explore'
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+- assertVisible: {id: top-ticket}
+- assertVisible: {id: tab-bar}
+- assertVisible: 'Notifications'
+- tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
-- assertVisible: {id: tab-bar}
-- assertNotVisible: {id: home-ticket}
+- assertVisible: {id: top-ticket}
+- assertVisible: 'Notifications'
+- tapOn: 'Leaderboard'
+- extendedWaitUntil:
+    visible: {id: leaderboard}
+    timeout: 15000
+- assertVisible: {id: top-ticket}
+- assertVisible: 'Notifications'
+# The ticket opens the wallet, and Back returns to the tab it was on.
+- tapOn: {id: top-ticket}
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: {id: leaderboard}
+    timeout: 15000
+# The bell opens the list (D111), and an entry in it opens what it is about.
+- tapOn: 'Notifications'
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- scrollUntilVisible:
+    element: '.*Your reward at Lantern expires soon.*'
+    centerElement: true
+- tapOn: '.*Your reward at Lantern expires soon.*'
+- extendedWaitUntil:
+    visible: {id: reward-ready}
+    timeout: 15000
+# Back from there shows Home first, then the list, then the tab it was opened on. The stop at Home is the
+# tabs' own rule as it is today, not one from the design sheet: change this step if the app changes.
+- back
+- extendedWaitUntil:
+    visible: {id: home-check-in}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: {id: leaderboard}
+    timeout: 15000
+# Their links open them too.
+- openLink: caffe://explore
+- extendedWaitUntil:
+    visible: {id: map-card}
+    timeout: 15000
+# Ayesha runs no community and owns no café: she sees no way to either area.
+- openLink: caffe://communities/margin-notes
+- extendedWaitUntil:
+    visible: {id: community-page}
+    timeout: 15000
+- assertNotVisible: {id: organiser-tools}
+- assertNotVisible: {id: organiser-chip}
+# Back to the list: a tab keeps the page that was open in it, and the last check looks for the list.
+- back
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000
+- openLink: caffe://profile
+- extendedWaitUntil:
+    visible: {id: profile}
+    timeout: 15000
+- assertNotVisible: 'Manage.*'
+# Profile has her name, the two privacy switches, Delete account (D111) and Sign out. No push switches
+# and no Help. Delete account opens; flow 11 goes through it.
+- assertVisible: {id: profile-name}
+- scrollUntilVisible:
+    element: {id: toggle-hide-boards}
+- scrollUntilVisible:
+    element: {id: profile-delete}
+    centerElement: true
+- assertNotVisible: {id: toggle-punches}
+- assertNotVisible: {id: phone-settings}
+- assertNotVisible: 'Notifications.*'
+- assertNotVisible: {id: profile-help}
+- tapOn: {id: profile-delete}
+- extendedWaitUntil:
+    visible: {id: delete-account}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: {id: profile}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: sign-out}
+- assertNotVisible: 'Manage.*'
+- assertNotVisible: 'Notifications.*'
+- assertNotVisible: {id: profile-help}
+# A link to a hidden screen lands on Home: the question about notifications (18.3) and Help.
 - runFlow:
     file: common/hidden-link.yaml
-    env: {LINK: caffe://leaderboard}
+    env: {LINK: caffe://ask-notifications}
 - runFlow:
     file: common/hidden-link.yaml
-    env: {LINK: caffe://notifications}
+    env: {LINK: caffe://profile/help}
 # The ticket, the card, its code.
 - tapOn: {id: home-ticket}
 - extendedWaitUntil:

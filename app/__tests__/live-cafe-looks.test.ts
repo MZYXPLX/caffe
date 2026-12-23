@@ -24,6 +24,7 @@ let mockDb: unknown;
 jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockDb }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'prod' }));
 jest.mock('../src/lib/device', () => ({
+  accountMoved: async () => false,
   ensureDeviceRegistered: jest.fn(),
   getStoredDevice: async () => ({ id: 'd-1', userId: '11111111-1111-4111-8111-111111111111' }),
   getDeviceSecret: async () => 'JBSWY3DPEHPK3PXP',
@@ -124,6 +125,7 @@ const functions: Record<string, unknown> = {
   season_board: null,
   event_shown_going: [],
   my_rsvps: [],
+  community_announcements: [],
   event_button: { mine: { status: 'none' }, button: { kind: 'going', places_left: 17 } },
 };
 

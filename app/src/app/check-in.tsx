@@ -4,13 +4,17 @@
 // the barista's scan run on the simulated world, through src/data (D51, D63).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { EventSuccessView } from '../components/checkIn/EventSuccessView';
+import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { PassView } from '../components/checkIn/PassView';
+import { FormScreen } from '../components/FormScreen';
+import { MY_CODE, ReadFailed } from '../components/states';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import { useCheckInPass, useCheckInScans, useEventCheckIn, type CheckInVisit } from '../data';
-import { useFirstVersion } from '../lib/firstVersion';
+import { useAskNotifications } from '../lib/askNotifications';
+import { useAccountMoved } from '../lib/device';
 import { haptics } from '../lib/haptics';
 import { previewExpired } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
@@ -19,41 +23,58 @@ import { colors } from '../theme';
 
 export default function CheckInScreen() {
   const router = useRouter();
-  const { cafe, preview } = useLocalSearchParams<{ cafe?: string; preview?: string }>();
+  const { cafe, preview, own } = useLocalSearchParams<{
+    cafe?: string;
+    preview?: string;
+    /** The code with no café in mind ("Show my check-in code"). */
+    own?: string;
+  }>();
   // How this pass opened stays fixed for as long as it is showing.
   const [startExpired] = useState(() => previewExpired(preview));
-  const pass = useCheckInPass(cafe);
+  const pass = useCheckInPass(cafe, Boolean(own));
+  const moved = useAccountMoved();
   const [visit, setVisit] = useState<CheckInVisit | null>(null);
   const clock = usePassWindow({ startExpired, showing: visit === null });
   // What being there at an event added to the visit (9.4); null for an ordinary visit.
-  const firstVersion = useFirstVersion();
   const atEvent = useEventCheckIn(visit?.visitId);
 
-  useCheckInScans(cafe, pass.status === 'ready' && visit === null, setVisit);
+  useCheckInScans(
+    cafe ?? (own ? '' : undefined),
+    pass.status === 'ready' && visit === null,
+    setVisit,
+  );
 
   // An expired pass is a warning (canvas Motion, "Haptics"), and screen readers hear it.
   useEffect(() => {
-    if (!clock.expired || visit) return;
+    if (!clock.expired || visit || moved) return;
     haptics.warning();
     AccessibilityInfo.announceForAccessibility(
       'This code has expired. Nothing was added to your card.',
     );
-  }, [clock.expired, visit]);
+  }, [clock.expired, visit, moved]);
 
+  const askNotifications = useAskNotifications();
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
 
-  if (pass.status === 'loading') {
+  if (moved && !visit) {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
-      </View>
+      <AnotherPhoneView next={own ? MY_CODE : `/check-in?cafe=${cafe ?? ''}`} onClose={leave} />
     );
   }
-  if (pass.status === 'error' || !pass.data) return <Redirect href={'/' as Href} />;
+  if (pass.status === 'loading') {
+    return <View style={styles.loading} accessible accessibilityLabel="Loading" />;
+  }
+  if (pass.status === 'error') {
+    return (
+      <FormScreen testID="check-in-failed" onBack={leave}>
+        <ReadFailed needs="Your code needs" code={false} />
+      </FormScreen>
+    );
+  }
+  if (!pass.data) return <Redirect href={'/' as Href} />;
 
   if (visit && atEvent.status === 'loading') return <View style={styles.loading} />;
-  // The first version has no events: an ordinary success, with no way to an event page.
-  const check = atEvent.status === 'ready' && !firstVersion ? atEvent.data : null;
+  const check = atEvent.status === 'ready' ? atEvent.data : null;
   if (visit && check) {
     const eventId = check.event.id;
     return (
@@ -71,7 +92,11 @@ export default function CheckInScreen() {
     return (
       <SuccessView
         visit={visit}
-        onDone={leave}
+        onDone={() => {
+          leave();
+          // The first punch, or a full card since: 18.3 asks now, never at launch.
+          askNotifications();
+        }}
         // The reward in Wallet (8c), the pass closed behind it.
         onSeeReward={() => router.dismissTo(rewardHref(visit.cafe.id) as Href)}
       />

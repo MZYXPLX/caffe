@@ -121,19 +121,39 @@ export function checkInPassOf(input: {
   customerName: string | null;
   codeFor: (window: number) => string;
 }): CheckInPass {
-  return {
+  return checkInPassWith({
     cafe: cafeOf(input.cafe),
-    customerName: input.customerName?.trim() || 'Commotion member',
     card: punchCardOf(input.cafe, input.brand, input.card),
-    xpPerDrink: XP_PER_DRINK,
+    customerName: input.customerName,
     codeFor: input.codeFor,
+  });
+}
+
+/** The same from what the phone knows; the server is not needed for it. */
+export function checkInPassWith({
+  customerName,
+  ...pass
+}: Pick<CheckInPass, 'cafe' | 'card' | 'codeFor'> & {
+  customerName: string | null;
+}): CheckInPass {
+  return {
+    ...pass,
+    customerName: customerName?.trim() || 'Commotion member',
+    xpPerDrink: XP_PER_DRINK,
   };
 }
 
-/** The punches a visit added: its 'visit' rows in the ledger, not the rewards it made. */
-export function visitPunches(visitId: string, ledger: readonly LedgerRow[]): number {
+/** The ledger's rows that add punches: one per drink, and those of an event's perk. */
+export const PUNCH_REASONS = ['visit', 'event_perk'];
+
+/** The punches a visit added, not the rewards it made. */
+export function visitPunches(
+  visitId: string,
+  ledger: readonly LedgerRow[],
+  reasons: readonly string[] = PUNCH_REASONS,
+): number {
   return ledger
-    .filter((l) => l.visit_id === visitId && l.reason === 'visit')
+    .filter((l) => l.visit_id === visitId && reasons.includes(l.reason))
     .reduce((sum, l) => sum + l.delta, 0);
 }
 
@@ -249,7 +269,7 @@ export function checkInVisitOf(input: {
 }): CheckInVisit {
   const { visit, brand } = input;
   const mine = input.ledger.filter((l) => l.visit_id === visit.id && l.reason !== 'undo');
-  const punches = visitPunches(visit.id, mine);
+  const perkPunches = visitPunches(visit.id, mine, ['event_perk']);
   const moved = mine.reduce((sum, l) => sum + l.delta, 0);
   const after = input.card?.punches ?? 0;
   const filled = mine.find((l) => l.reason === 'card_full');
@@ -261,13 +281,17 @@ export function checkInVisitOf(input: {
   // Set only when the daily limit held drinks back, so the screen says so; staff earn no XP at
   // all and get no such line.
   const counted = Math.round(fromDrinks / XP_PER_DRINK);
+  const fromChallenges = input.xp
+    .filter((x) => x.source === 'challenge')
+    .reduce((sum, x) => sum + x.delta, 0);
   const limited = input.xp.length > 0 && counted < visit.drinks;
   return {
     visitId: visit.id,
     cafe: cafeOf(input.cafe),
     confirmedBy: UNNAMED_BARISTA,
     at: visit.created_at,
-    punches,
+    punches: visitPunches(visit.id, mine, ['visit']),
+    ...(perkPunches > 0 ? { perkPunches } : {}),
     card: {
       slots,
       punchesBefore: Math.max(0, after - moved),
@@ -278,6 +302,7 @@ export function checkInVisitOf(input: {
       added: input.xp.reduce((sum, x) => sum + x.delta, 0),
       ...(limited ? { drinksCounted: counted } : {}),
       fromDrinks,
+      ...(fromChallenges > 0 ? { fromChallenges } : {}),
       seasonTotal: input.seasonTotal,
       ahead: input.ahead ?? null,
     },

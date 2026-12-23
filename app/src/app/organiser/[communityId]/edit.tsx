@@ -5,12 +5,8 @@ import { useState } from 'react';
 import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { EditPageView } from '../../../components/organiser/EditPageView';
-import {
-  FAILED,
-  NOT_ORGANISER,
-  useOrganiserRoute,
-} from '../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPage } from '../../../data';
+import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
+import { communitiesData, useCommunityPage, useWholeCommunities } from '../../../data';
 
 /** The phone's own photo picker: no storage permission is needed for it. */
 async function pickImage(square: boolean): Promise<string | null> {
@@ -26,6 +22,7 @@ async function pickImage(square: boolean): Promise<string | null> {
 export default function EditPageScreen() {
   const { view, loaded, communityId, back } = useOrganiserRoute();
   const page = useCommunityPage(communityId);
+  const whole = useWholeCommunities();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +32,6 @@ export default function EditPageScreen() {
         testID="edit-page"
         status={loaded.status === 'ready' ? page.status : loaded.status}
         missing={NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back('page')}
       />
     );
@@ -46,6 +42,7 @@ export default function EditPageScreen() {
       organisers={page.data.organisers}
       saving={saving}
       error={error}
+      uploads={whole}
       pickImage={pickImage}
       onClose={() => back('page')}
       onSave={async (input) => {

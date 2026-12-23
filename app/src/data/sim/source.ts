@@ -5,7 +5,8 @@ import { AppState } from 'react-native';
 
 import { cardCheckInAt } from '../../lib/cafe';
 import { brandOfCafe } from '../invented/people';
-import { phonePosition, positionIfAllowed, turnOnLocation } from '../location';
+import { phoneLocationState, phonePosition, positionIfAllowed, turnOnLocation } from '../location';
+import { withConnection } from './connection';
 import type { DataSource, Topic } from '../source';
 import type { Place } from '../types';
 import {
@@ -30,6 +31,7 @@ import {
   walletOf,
   type View,
 } from './read';
+import { simAccount } from './accountSource';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
 import { simReviews } from './reviewSource';
@@ -42,13 +44,14 @@ import { cafeById } from './read/view';
 
 /** The parts of the world each topic reads. */
 const PARTS: Record<Topic, PartName[]> = {
-  account: ['auth'],
+  account: ['auth', 'person'],
   cards: ['loyalty'],
   location: ['place'],
   clock: ['clock'],
   // A café's saved look (14.8) is in the owner part: the map and lists read it again.
   events: ['catalogue', 'communities', 'owner'],
   inbox: ['inbox'],
+  notices: ['inbox', 'auth', 'person'],
   reviews: ['reviews'],
   season: ['season'],
 };
@@ -98,7 +101,7 @@ function later(run: () => void, ms = COUNTER_DELAY_MS): () => void {
   return () => clearTimeout(timer);
 }
 
-export const simSource: DataSource = withSavedLooks({
+const world: DataSource = withSavedLooks({
   counterInvite: async (id) => counterInviteOf(await loadWorld(), id),
   home: async () => homeOf(await viewNow()),
   explore: async () => exploreOf(await viewNow()),
@@ -111,7 +114,12 @@ export const simSource: DataSource = withSavedLooks({
     const placed = cafes.map((cafe) => ({ cafe, place: cafeById(cafe.id) ?? null }));
     return cardCheckInAt(placed, view.position)?.cafe ?? null;
   },
-  checkInPass: async (cafeId) => checkInPassOf(await viewNow(), cafeId, passCodeFor),
+  async checkInPass(cafeId) {
+    if (cafeId) return checkInPassOf(await viewNow(), cafeId, passCodeFor);
+    // The code with no café named.
+    const any = checkInPassOf(await viewNow(), 'grove-coffee', passCodeFor);
+    return any && { ...any, cafe: null, card: null };
+  },
 
   watchCheckIns(cafeId, onScan) {
     let stopped = false;
@@ -188,6 +196,11 @@ export const simSource: DataSource = withSavedLooks({
     };
   },
 
+  async locationState() {
+    const { location } = (await loadWorld()).place;
+    return location.kind === 'phone' ? phoneLocationState() : 'allowed';
+  },
+
   async turnOnLocation() {
     const { location } = (await loadWorld()).place;
     if (location.kind === 'off') {
@@ -206,9 +219,12 @@ export const simSource: DataSource = withSavedLooks({
   communities: simCommunities,
   season: simSeason,
   owner: simOwner,
+  account: simAccount,
 
   now: () => {
     const world = currentWorld();
     return new Date(world ? worldNow(world) : Date.now());
   },
 });
+
+export const simSource: DataSource = withConnection(world);

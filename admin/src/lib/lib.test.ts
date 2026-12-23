@@ -68,6 +68,24 @@ describe('dbErrorMessage', () => {
     ).toMatch(/already has that name/);
   });
 
+  it('explains why an organiser was not added or removed', () => {
+    const copy = (code: string, details: string) =>
+      dbErrorMessage({ code, message: 'for the logs', details });
+    expect(copy('P0002', 'no_account')).toMatch(/sign in to the Commotion app once/);
+    expect(copy('23514', 'three_already')).toMatch(/the most it can have/);
+    expect(copy('23514', 'last_one')).toMatch(/only person running this community/);
+    expect(copy('P0002', 'not_found')).toMatch(/no longer exists/);
+  });
+
+  it('explains a link name that is taken', () => {
+    expect(
+      dbErrorMessage({
+        code: '23505',
+        message: 'duplicate key value violates unique constraint "communities_slug_key"',
+      }),
+    ).toMatch(/already uses this link name/);
+  });
+
   it('explains a refusal by row-level security', () => {
     expect(
       dbErrorMessage({ code: '42501', message: 'new row violates row-level security policy' }),

@@ -1,5 +1,40 @@
-// Boards of page 18 (Permissions, offline and errors). None yet: the worker who builds these pages adds them here, one section per
-// page, each board labelled by its number on the sheet (design/BOARDS.md).
-import type { BoardSection } from './kit';
+// Boards of page 18 (Permissions, offline and errors). 18.3 stays out until pushes work (D111).
+import { setConnection, setOldVersion } from '../connection';
+import { AT_GROVE, board, explore, fresh, none, type BoardSection } from './kit';
+import { setLocation } from '../actions';
 
-export const STATES_SECTIONS: BoardSection[] = [];
+const home = () => ({ pathname: '/', params: { at: fresh() }, tab: true });
+
+export const STATES_SECTIONS: BoardSection[] = [
+  {
+    title: 'Permissions, offline and errors',
+    note: 'The Connection switch above goes back to Online with every board.',
+    boards: [
+      board('18.1 Ask for location', none, () => ({ pathname: '/ask-location' })),
+      board('18.2 Location blocked', none, () => ({
+        pathname: '/ask-location',
+        params: { blocked: '1' },
+      })),
+      board(
+        '18.4 Saved cards still show',
+        () => setConnection('offline'),
+        () => ({ pathname: '/wallet', params: { at: fresh() } }),
+      ),
+      board(
+        '18.5 The code still works',
+        async () => {
+          await setLocation(AT_GROVE);
+          await setConnection('offline');
+        },
+        () => ({ pathname: '/check-in', params: { cafe: 'grove-coffee' } }),
+      ),
+      board(
+        '18.6 Nothing saved to show',
+        () => setConnection('nothingSaved'),
+        () => explore(),
+      ),
+      board('18.9 Something broke', () => setConnection('down'), home),
+      board('18.10 Update Commotion', () => setOldVersion(true), home),
+    ],
+  },
+];

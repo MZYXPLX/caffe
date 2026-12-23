@@ -38,6 +38,8 @@ const PARTS: { key: keyof ReviewParts; label: string }[] = [
 
 export type WriteReviewViewProps = {
   draft: ReviewDraft;
+  /** What was typed before and could not post: it starts from there. */
+  kept?: ReviewInput | null;
   onClose: () => void;
   onPost: (input: ReviewInput) => void;
   posting?: boolean;
@@ -83,7 +85,14 @@ function Stars({
   );
 }
 
-export function WriteReviewView({ draft, onClose, onPost, posting, error }: WriteReviewViewProps) {
+export function WriteReviewView({
+  draft,
+  kept,
+  onClose,
+  onPost,
+  posting,
+  error,
+}: WriteReviewViewProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = screenGutter(width);
@@ -92,10 +101,10 @@ export function WriteReviewView({ draft, onClose, onPost, posting, error }: Writ
     () => draft.mine ?? { stars: 0, parts: {}, tags: [], text: '' },
     [draft.mine],
   );
-  const [stars, setStars] = useState(start.stars);
-  const [parts, setParts] = useState<Partial<ReviewParts>>(start.parts);
-  const [tags, setTags] = useState<string[]>(start.tags);
-  const [text, setText] = useState(start.text);
+  const [stars, setStars] = useState((kept ?? start).stars);
+  const [parts, setParts] = useState<Partial<ReviewParts>>((kept ?? start).parts);
+  const [tags, setTags] = useState<string[]>((kept ?? start).tags);
+  const [text, setText] = useState((kept ?? start).text);
   const [asking, setAsking] = useState(false);
   const { cafe, access } = draft;
 

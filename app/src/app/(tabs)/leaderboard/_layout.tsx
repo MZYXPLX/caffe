@@ -3,6 +3,8 @@
 // the board under it.
 import { Stack } from 'expo-router';
 
+import { trackScreen } from '../../../components/states';
+
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { colors } from '../../../theme';
 
@@ -12,6 +14,7 @@ export default function LeaderboardLayout() {
   const reduceMotion = useReduceMotion();
   return (
     <Stack
+      screenLayout={trackScreen}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.bg },

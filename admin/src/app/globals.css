@@ -111,6 +111,7 @@ a {
 
 .top-bar nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   flex: 1;
 }
@@ -274,7 +275,8 @@ fieldset {
 }
 
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: var(--text);
   background: var(--surface-inner);
@@ -285,8 +287,14 @@ select {
   width: 100%;
 }
 
+textarea {
+  padding: 12px 14px;
+  resize: vertical;
+}
+
 input[aria-invalid='true'],
-select[aria-invalid='true'] {
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
   border-color: var(--danger);
 }
 
@@ -423,6 +431,38 @@ select[aria-invalid='true'] {
 .chip.warn {
   color: var(--caution);
   border-color: var(--caution);
+}
+
+/* Review reports and challenges ---------------------------------------------- */
+
+.review-text {
+  background: var(--surface-inner);
+  border-radius: var(--radius-inner);
+  padding: 12px 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.report-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.form-hints {
+  margin: 0;
+  padding: 12px 16px 12px 32px;
+  border: 1px solid var(--caution);
+  border-radius: var(--radius-inner);
+  color: var(--caution);
+}
+
+.form-hints:empty {
+  display: none;
 }
 
 /* Staff rows ----------------------------------------------------------------- */

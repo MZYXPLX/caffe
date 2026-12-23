@@ -1,0 +1,103 @@
+# A first review in the first version (D110): Ayesha has a visit to Oakline nine days ago and no review
+# yet. Post asks her to accept the review terms. Not now keeps what she wrote; Accept and post puts the
+# review on the page, first in the list. Editing it does not ask again.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'First version'
+- tapOn: 'First version'
+- back
+- extendedWaitUntil:
+    visible: {id: home-ticket}
+    timeout: 15000
+# From the café page to all its reviews.
+- openLink: caffe://explore/cafe/oakline
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'See all 203 reviews'
+    centerElement: true
+- tapOn: 'See all 203 reviews'
+- extendedWaitUntil:
+    visible: {id: reviews-screen}
+    timeout: 15000
+- assertVisible: '203 reviews · .*'
+- assertNotVisible: 'Ayesha Rana \(you\)'
+- tapOn: {id: reviews-write}
+- extendedWaitUntil:
+    visible: {id: write-review}
+    timeout: 15000
+- tapOn: {id: overall-star-4}
+- assertVisible: '4 of 5 · Very good'
+- scrollUntilVisible:
+    element: {id: review-text}
+    centerElement: true
+- tapOn: {id: review-text}
+- inputText: 'Quiet upstairs in the afternoon'
+- hideKeyboard
+# Not now: nothing is posted, and the words are still there.
+- tapOn: {id: review-post}
+- extendedWaitUntil:
+    visible: {id: review-terms}
+    timeout: 15000
+- assertVisible: 'Before you post'
+- tapOn: {id: review-terms-not-now}
+- extendedWaitUntil:
+    notVisible: {id: review-terms}
+    timeout: 15000
+# The words still had the cursor, so the phone brings the keyboard back over the button.
+- waitForAnimationToEnd:
+    timeout: 5000
+- hideKeyboard
+- assertVisible: {id: write-review}
+- scrollUntilVisible:
+    element: {id: review-text}
+    centerElement: true
+- assertVisible: {id: review-text, text: 'Quiet upstairs in the afternoon'}
+# Accept and post: back on the reviews, one more than before, her own first.
+- tapOn: {id: review-post}
+- extendedWaitUntil:
+    visible: {id: review-terms}
+    timeout: 15000
+- tapOn: {id: review-terms-accept}
+- extendedWaitUntil:
+    visible: {id: reviews-screen}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: '204 reviews · .*'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: review-edit}
+    centerElement: true
+- assertVisible: 'Ayesha Rana \(you\)'
+- assertVisible: 'Quiet upstairs in the afternoon'
+# Editing it posts at once.
+- tapOn: {id: review-edit}
+- extendedWaitUntil:
+    visible: {id: write-review}
+    timeout: 15000
+- assertVisible: '4 of 5 · Very good'
+- tapOn: {id: overall-star-5}
+- assertVisible: '5 of 5 · Excellent'
+- assertVisible: 'Save review'
+- tapOn: {id: review-post}
+- extendedWaitUntil:
+    visible: {id: reviews-screen}
+    timeout: 15000
+- assertNotVisible: {id: review-terms}
+# Still one review of hers, now with 5 stars.
+- scrollUntilVisible:
+    element: '204 reviews · .*'
+    direction: UP
+- scrollUntilVisible:
+    element: {id: review-edit}
+    centerElement: true
+- tapOn: {id: review-edit}
+- extendedWaitUntil:
+    visible: '5 of 5 · Excellent'
+    timeout: 15000

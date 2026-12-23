@@ -3,6 +3,8 @@
 // share are kept here, so back from the page finds them as they were.
 import { Stack } from 'expo-router';
 
+import { trackScreen } from '../../../components/states';
+
 import { ExploreStateProvider } from '../../../components/explore/selection';
 import { colors, duration } from '../../../theme';
 
@@ -12,7 +14,10 @@ export const unstable_settings = { initialRouteName: 'index' };
 export default function ExploreLayout() {
   return (
     <ExploreStateProvider>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack
+        screenLayout={trackScreen}
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
+      >
         <Stack.Screen name="index" />
         {/* Map and List cross-fade (canvas Motion, "Map and List": fast). */}
         <Stack.Screen

@@ -7,11 +7,10 @@ import { ChangeEventView } from '../../../../../components/organiser/ChangeEvent
 import { refusalText } from '../../../../../components/organiser/copy';
 import { cafeOrder } from '../../../../../components/organiser/ProposeEventView';
 import {
-  FAILED,
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPage } from '../../../../../data';
+import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../../../data';
 
 export default function ChangeEventScreen() {
   const { view, loaded, now, params, communityId, back } = useOrganiserRoute<{
@@ -22,6 +21,8 @@ export default function ChangeEventScreen() {
   const page = useCommunityPage(communityId);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The first version sends no pushes and has no invite links, whatever the source can do.
+  const pushes = useCommunityPushes();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
 
   if (!view || !event) {
@@ -30,7 +31,6 @@ export default function ChangeEventScreen() {
         testID="change-event"
         status={loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back()}
       />
     );
@@ -49,7 +49,7 @@ export default function ChangeEventScreen() {
       initial={initial}
       sending={sending}
       error={error}
-      pushes={communitiesData().whole}
+      pushes={pushes}
       onClose={() => back()}
       onSave={async (edit, sendsTo) => {
         setSending(true);

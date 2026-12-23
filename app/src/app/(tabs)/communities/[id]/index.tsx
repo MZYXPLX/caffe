@@ -12,11 +12,11 @@ import {
   communitiesData,
   useCommunityPage,
   useEventLife,
+  useCommunityPushes,
   useWholeCommunities,
   type CommunityResult,
 } from '../../../../data';
 import { useAuthIfAny } from '../../../../lib/auth';
-import { useFirstVersion } from '../../../../lib/firstVersion';
 
 export default function CommunityScreen() {
   const router = useRouter();
@@ -25,9 +25,8 @@ export default function CommunityScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const whole = useWholeCommunities();
-  const eventLife = useEventLife();
-  // The first version does not open the organiser's area (lib/firstVersion).
-  const eventTools = !useFirstVersion() && eventLife;
+  const pushes = useCommunityPushes();
+  const eventTools = useEventLife();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const page = loaded.status === 'ready' ? loaded.data : null;
   const welcome = page?.welcome ?? false;
@@ -47,7 +46,6 @@ export default function CommunityScreen() {
         testID="community-page"
         status={loaded.status}
         missing="This community is not on Commotion."
-        failed="Could not load this community. Check your connection and try again."
         onBack={back}
         onSignIn={
           !whole && signedOut && id
@@ -67,6 +65,8 @@ export default function CommunityScreen() {
     try {
       const done = await write();
       if (!done.ok && !whole) setError(refusedText(done.reason));
+    } catch {
+      setError(refusedText('not_saved'));
     } finally {
       setBusy(false);
     }
@@ -79,6 +79,7 @@ export default function CommunityScreen() {
       page={page}
       busy={busy}
       whole={whole}
+      pushes={pushes}
       eventTools={eventTools}
       error={error}
       onBack={back}

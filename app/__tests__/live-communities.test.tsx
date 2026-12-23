@@ -121,6 +121,7 @@ function buttonAnswer(eventId: string) {
 async function mockRpc(name: string, args: { p_event_id: string }) {
   if (offline) return { data: null, error: { message: 'Network request failed' } };
   if (name === 'event_button') return { data: buttonAnswer(args.p_event_id), error: null };
+  if (name === 'community_announcements') return { data: [], error: null };
   if (name === 'my_rsvps') {
     const mine = tables.event_rsvps!.filter((r) => r.user_id === ME && r.status !== 'cancelled');
     return { data: mine.map((r) => ({ ...r, queue_position: null })), error: null };
@@ -169,6 +170,7 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
+  usePathname: () => '/communities',
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -395,9 +397,9 @@ describe('the writes', () => {
 });
 
 describe('the screens', () => {
-  it('the tab opens a community, with no bell', async () => {
+  it('the tab opens a community, with the bell in its bar', async () => {
     await show(CommunitiesScreen);
-    expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeOnTheScreen();
     expect(screen.queryByText(/map/)).toBeNull();
     await tap('chip-Running');
     expect(screen.queryByTestId(`discover-${ROOM}`)).toBeNull();
@@ -432,11 +434,11 @@ describe('the screens', () => {
     expect(screen.getByText(/2 members/)).toBeOnTheScreen();
   });
 
-  it('an organiser sees the chip without the tools', async () => {
+  it('an organiser sees the chip and the tools, in the first version too', async () => {
     mockUser = OTHER;
     await show(CommunityScreen, { id: ROOM });
     expect(screen.getByTestId('organiser-chip')).toBeOnTheScreen();
-    expect(screen.queryByTestId('organiser-tools')).toBeNull();
+    expect(screen.getByTestId('organiser-tools')).toBeOnTheScreen();
   });
 
   it('settings have the name and Leave, with no alerts', async () => {
@@ -454,7 +456,7 @@ describe('the screens', () => {
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText('1 of 4 going · open to all')).toBeOnTheScreen();
     expect(screen.queryByTestId('report-event')).toBeNull();
-    expect(screen.queryByTestId('event-cafe')).toBeNull();
+    expect(screen.getByTestId('event-cafe')).toBeOnTheScreen();
     await tapButton('Going');
     expect(screen.getByTestId('name-ask')).toBeOnTheScreen();
     await tap('name-hide');

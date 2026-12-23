@@ -117,6 +117,7 @@ There are two ways in.
 
 ### Reviews
 - One per customer per café, editable.
+- Before a first review a person accepts the review terms: the server refuses a first review without it, and a new version of the terms asks everyone again (D110).
 - Overall 1 to 5 stars, plus coffee, atmosphere and service, up to 3 tags and up to 600 characters.
 - Cafés can reply (up to 300 characters) and report; a report is answered within 3 days. Only the Commotion team removes reviews.
 - A customer can report a review, and hide one person's reviews and name for themselves only.
@@ -134,7 +135,7 @@ There are two ways in.
 - The community board ranks communities each season by verified attendances at their events, never by member count. Ties go to whoever reached the total first.
 
 ### Events
-- Only at partner cafés. The organiser proposes; the host café accepts or declines in staff mode within 48 hours, or the request lapses.
+- Only at partner cafés. The organiser proposes; the host café accepts or declines in staff mode within 48 hours, or the request lapses. When a request lapses, the organisers and co-hosts are told.
 - Capacity is required, 4 to 60 people. When full, RSVPs join a waitlist that moves up automatically, with a push.
 - RSVP is open or needs organiser approval (used for women-only or 18+ events). Events can repeat weekly or monthly.
 - Attendance counts only from a barista scan at the host café, from 30 minutes before the start to the end. The scan may have 0 drinks. Walk-ins count if there is room.

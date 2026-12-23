@@ -6,12 +6,8 @@ import { useState } from 'react';
 import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { ProposeEventView } from '../../../components/organiser/ProposeEventView';
-import {
-  FAILED,
-  NOT_ORGANISER,
-  useOrganiserRoute,
-} from '../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPage } from '../../../data';
+import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
+import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../data';
 
 export default function ProposeEventScreen() {
   const { view, loaded, now, params, communityId, swap, back } = useOrganiserRoute<{
@@ -23,6 +19,8 @@ export default function ProposeEventScreen() {
   const page = useCommunityPage(communityId);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The first version sends no pushes and has no invite links, whatever the source can do.
+  const pushes = useCommunityPushes();
 
   if (!view || page.status !== 'ready') {
     return (
@@ -30,7 +28,6 @@ export default function ProposeEventScreen() {
         testID="propose-event"
         status={loaded.status === 'ready' ? page.status : loaded.status}
         missing={NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back()}
       />
     );
@@ -49,7 +46,7 @@ export default function ProposeEventScreen() {
       }}
       sending={sending}
       error={error}
-      pushes={communitiesData().whole}
+      pushes={pushes}
       onBack={() => back()}
       onSend={async (input, cafeName) => {
         setSending(true);

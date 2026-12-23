@@ -18,14 +18,15 @@ const SEASON_TOPICS: Topic[] = ['account', 'cards', 'clock', 'season'];
 
 export const seasonData = () => dataSource().season;
 
-export function useSeasonPeople(): Loaded<SeasonPeople | null> {
-  const load = useCallback(() => seasonData().people(), []);
-  return useData(load, SEASON_TOPICS);
+/** 11.1. This season's, or a past month's, which the phone keeps no copy of. */
+export function useSeasonPeople(season?: SeasonId): Loaded<SeasonPeople | null> {
+  const load = useCallback(() => seasonData().people(season), [season]);
+  return useData(load, SEASON_TOPICS, season ? undefined : 'people');
 }
 
 export function useSeasonChallenges(): Loaded<SeasonChallenges | null> {
   const load = useCallback(() => seasonData().challenges(), []);
-  return useData(load, SEASON_TOPICS);
+  return useData(load, SEASON_TOPICS, 'challenges');
 }
 
 export function useChallenge(id: string | undefined): Loaded<ChallengeDetail | null> {
@@ -43,8 +44,8 @@ export function useSeasonResult(id: SeasonId | undefined): Loaded<SeasonResult |
   return useData(load, SEASON_TOPICS);
 }
 
-/** The result to open by itself, once; null when there is none, or while `on` is false. */
-export function useResultToOpen(on = true): Loaded<SeasonId | null> {
-  const load = useCallback(() => (on ? seasonData().resultToOpen() : Promise.resolve(null)), [on]);
+/** The result to open by itself, once; null when there is none. */
+export function useResultToOpen(): Loaded<SeasonId | null> {
+  const load = useCallback(() => seasonData().resultToOpen(), []);
   return useData(load, SEASON_TOPICS);
 }

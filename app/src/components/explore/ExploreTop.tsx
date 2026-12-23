@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { Filters } from '../../lib/map/cafes';
 import { colors, explore, radii, space, tapTarget } from '../../theme';
 import { FilterChip, Icon, Text } from '../ui';
+import { WalletTicket } from '../WalletTicket';
 
 export function ExploreTop({
   sub,
@@ -26,7 +27,8 @@ export function ExploreTop({
   onFilters: (filters: Filters) => void;
   onList: () => void;
   onLocate: () => void;
-  onNotifications: () => void;
+  /** The bell. Left out: no bell. */
+  onNotifications?: () => void;
 }) {
   const chip = (label: string, key: keyof Filters) => (
     <FilterChip
@@ -52,9 +54,12 @@ export function ExploreTop({
           >
             <Icon icon={List} />
           </IconButton>
-          <IconButton label="Notifications" onPress={onNotifications}>
-            <Icon icon={Bell} />
-          </IconButton>
+          <WalletTicket />
+          {onNotifications ? (
+            <IconButton label="Notifications" onPress={onNotifications}>
+              <Icon icon={Bell} />
+            </IconButton>
+          ) : null}
         </View>
       </View>
 

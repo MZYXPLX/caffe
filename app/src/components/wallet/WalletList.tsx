@@ -1,14 +1,14 @@
 // Wallet, all punch cards (canvas 8a): the cards in the board's order, each with its cups and what
 // it gives, and a line that points to the leaderboard for the XP the same visits earned.
 import { Bell } from 'lucide-react-native';
-import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Loaded, Wallet, WalletCard } from '../../data';
 import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
+import { LoadingList, MyCodeButton, ReadFailed, SavedLine, useOffline } from '../states';
 import { CafeIcon } from '../ui/CafeIcon';
 import {
   Arrive,
@@ -46,8 +46,8 @@ export function WalletList({
   cards: WalletCard[];
   now: Date;
   onOpen: (card: WalletCard) => void;
-  /** The first version leaves these three out, and what they open with them. */
   onLeaderboard?: () => void;
+  /** The bell. Left out in the first version, where the wallet is a page with Back. */
   onNotifications?: () => void;
   /** No cards yet (board 10.2): to the map, nearest café in focus. */
   onFindCafe?: () => void;
@@ -56,6 +56,7 @@ export function WalletList({
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const offline = useOffline();
 
   return (
     <ScrollView
@@ -87,6 +88,8 @@ export function WalletList({
         </View>
       )}
 
+      <SavedLine loaded={loaded} what="your cards" />
+
       <View style={styles.intro}>
         <Heading>Your punch cards</Heading>
         {loaded.status === 'ready' ? (
@@ -99,9 +102,9 @@ export function WalletList({
       </View>
 
       {loaded.status === 'loading' ? (
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+        <LoadingList label="Loading your punch cards" />
       ) : loaded.status === 'error' ? (
-        <ErrorLine text="Could not load your cards. Check your connection and try again." />
+        <ReadFailed needs="Your cards need" />
       ) : cards.length === 0 ? (
         <WalletEmpty onFindCafe={onFindCafe} />
       ) : (
@@ -115,6 +118,7 @@ export function WalletList({
       )}
 
       {cards.length && onLeaderboard ? <XpLine onPress={onLeaderboard} /> : null}
+      {offline && loaded.status === 'ready' && cards.length ? <MyCodeButton primary /> : null}
     </ScrollView>
   );
 }

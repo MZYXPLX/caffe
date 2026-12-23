@@ -26,6 +26,8 @@ export type FormScreenProps = {
   onBack?: () => void;
   /** Top bar title, for screens such as Profile that show one beside the back button. */
   title?: string;
+  /** A quiet action at the right of the top bar, such as Mark all as read. */
+  action?: ReactNode;
   /** Room under the footer, on top of the system bar. */
   bottomSpace?: number;
   /** A faded piece of the night map behind the top (board 3.10), as the sign-in boards draw. */
@@ -42,6 +44,7 @@ export function FormScreen({
   footer,
   onBack,
   title,
+  action,
   bottomSpace = space[8],
   street = false,
   testID,
@@ -86,6 +89,7 @@ export function FormScreen({
                 {title}
               </Text>
             ) : null}
+            {action ? <View style={styles.action}>{action}</View> : null}
           </View>
         ) : null}
         <View style={styles.body}>{children}</View>
@@ -117,6 +121,10 @@ const styles = StyleSheet.create({
     height: tapTarget.regular,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  action: {
+    flex: 1,
+    alignItems: 'flex-end',
   },
   body: {
     gap: space[6],

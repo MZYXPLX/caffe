@@ -2,18 +2,21 @@
 // Communities (11.2) and Challenges (11.3). The switch swaps the content in place, with no page
 // movement: the new content fades in over 120 ms, and cuts with less motion (board 19.1).
 // `?show=challenges` opens on a part, as Home's "All 3" and Past seasons' own switch do.
+// `?show=communities&season=2026-11` is the communities' board of a past month; with
+// `show=people` it is that month's people.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { BoardPage } from '../../../components/season/BoardPage';
 import { ChallengeList } from '../../../components/season/ChallengeList';
 import { CommunitiesBoard, NoCommunityBoard } from '../../../components/season/CommunitiesBoard';
-import { SeasonPage, SeasonTopBar, Waiting } from '../../../components/season/parts';
+import { SeasonTopBar, Waiting } from '../../../components/season/parts';
 import { PeopleBoard } from '../../../components/season/PeopleBoard';
+import { SavedLine } from '../../../components/states';
 import { Body, Button, LeaderboardSwitch, type LeaderboardView } from '../../../components/ui';
 import { dataNow, useCommunityBoard, useSeasonChallenges, useSeasonPeople } from '../../../data';
-import { monthName } from '../../../lib/dates';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { duration, space } from '../../../theme';
 
@@ -23,32 +26,47 @@ const viewOf = (param: string | undefined): LeaderboardView =>
 
 export default function LeaderboardScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ show?: string; at?: string }>();
+  const params = useLocalSearchParams<{ show?: string; at?: string; season?: string }>();
   const [view, setView] = useState<LeaderboardView>(() => viewOf(params.show));
   // A link with a view (Past seasons' switch, a board on the preview page) shows that part.
-  const asked = `${params.show ?? ''} ${params.at ?? ''}`;
+  const asked = `${params.show ?? ''} ${params.at ?? ''} ${params.season ?? ''}`;
   const [seen, setSeen] = useState(asked);
+  const [season, setSeason] = useState(params.season);
   if (seen !== asked) {
     setSeen(asked);
+    setSeason(params.season);
     if (params.show) setView(viewOf(params.show));
   }
   const reduceMotion = useReduceMotion();
   // Try again: the part starts over, loading first.
   const [tries, setTries] = useState(0);
   const retry = () => setTries((n) => n + 1);
+  // The switch is about this season: it leaves a past month behind.
+  const change = (next: LeaderboardView) => {
+    setView(next);
+    setSeason(undefined);
+  };
 
   return (
-    <SeasonPage testID="leaderboard">
-      <SeasonTopBar onNotifications={() => router.push('/notifications' as Href)} />
-      <LeaderboardSwitch value={view} onChange={setView} testID="leaderboard-switch" />
+    <BoardPage
+      testID="leaderboard"
+      ownScroll={view === 'people'}
+      top={
+        <>
+          <SeasonTopBar onNotifications={() => router.push('/notifications' as Href)} />
+          <LeaderboardSwitch value={view} onChange={change} testID="leaderboard-switch" />
+        </>
+      }
+    >
       <Animated.View
         key={`${view} ${tries}`}
         entering={reduceMotion === false ? FadeIn.duration(duration.fast) : undefined}
-        style={styles.part}
+        style={view === 'people' ? styles.fill : styles.part}
         testID={`leaderboard-${view}`}
       >
         {view === 'people' ? (
           <People
+            season={season}
             onPastSeasons={() => router.push('/leaderboard/seasons' as Href)}
             onRetry={retry}
           />
@@ -64,6 +82,7 @@ export default function LeaderboardScreen() {
           />
         ) : (
           <Communities
+            season={season}
             onRetry={retry}
             onOpen={(id) =>
               router.push({ pathname: '/communities/[id]', params: { id } } as unknown as Href)
@@ -71,43 +90,77 @@ export default function LeaderboardScreen() {
           />
         )}
       </Animated.View>
-    </SeasonPage>
+    </BoardPage>
   );
 }
 
 // Each part tells loading, a read that failed and nothing to show yet apart.
 
-function People({ onPastSeasons, onRetry }: { onPastSeasons: () => void; onRetry: () => void }) {
-  const loaded = useSeasonPeople();
-  if (loaded.status !== 'ready') {
-    return <Waiting failed={loaded.status === 'error'} what="the leaderboard" onRetry={onRetry} />;
+function People({
+  season,
+  onPastSeasons,
+  onRetry,
+}: {
+  season?: string;
+  onPastSeasons: () => void;
+  onRetry: () => void;
+}) {
+  const loaded = useSeasonPeople(season);
+  if (loaded.status === 'ready' && loaded.data) {
+    return (
+      <>
+        <SavedLine loaded={loaded} what="the leaderboard" />
+        <PeopleBoard
+          key={loaded.data.id}
+          people={loaded.data}
+          now={dataNow()}
+          onPastSeasons={onPastSeasons}
+        />
+      </>
+    );
   }
-  if (!loaded.data) return <SignInFirst text="Sign in to see the leaderboard." />;
-  return <PeopleBoard people={loaded.data} now={dataNow()} onPastSeasons={onPastSeasons} />;
+  return (
+    <ScrollView contentContainerStyle={styles.message}>
+      {loaded.status === 'ready' ? (
+        <SignInFirst text="Sign in to see the leaderboard." />
+      ) : (
+        <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />
+      )}
+    </ScrollView>
+  );
 }
 
 type PartProps = { onOpen: (id: string) => void; onRetry: () => void };
 
-function Communities({ onOpen, onRetry }: PartProps) {
-  const loaded = useCommunityBoard();
+function Communities({ season, onOpen, onRetry }: PartProps & { season?: string }) {
+  const loaded = useCommunityBoard(season);
   if (loaded.status !== 'ready') {
-    return (
-      <Waiting failed={loaded.status === 'error'} what="the community board" onRetry={onRetry} />
-    );
+    return <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />;
   }
-  if (!loaded.data) return <NoCommunityBoard month={monthName(dataNow())} />;
-  return <CommunitiesBoard board={loaded.data} onOpen={onOpen} />;
+  if (!loaded.data) return <SignInFirst text="Sign in to see the community board." />;
+  if (loaded.data.rows.length === 0) return <NoCommunityBoard month={loaded.data.season} />;
+  return (
+    <>
+      <SavedLine loaded={loaded} what="the leaderboard" />
+      <CommunitiesBoard board={loaded.data} onOpen={onOpen} />
+    </>
+  );
 }
 
 function Challenges({ onOpen, onRetry }: PartProps) {
   const loaded = useSeasonChallenges();
   if (loaded.status !== 'ready') {
-    return <Waiting failed={loaded.status === 'error'} what="your challenges" onRetry={onRetry} />;
+    return <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />;
   }
   if (!loaded.data) {
     return <SignInFirst text="Sign in to take part in this month's challenges." />;
   }
-  return <ChallengeList list={loaded.data} onOpen={onOpen} />;
+  return (
+    <>
+      <SavedLine loaded={loaded} what="your challenges" />
+      <ChallengeList list={loaded.data} onOpen={onOpen} />
+    </>
+  );
 }
 
 function SignInFirst({ text }: { text: string }) {
@@ -123,5 +176,15 @@ function SignInFirst({ text }: { text: string }) {
 const styles = StyleSheet.create({
   part: {
     gap: space[4],
+  },
+  fill: {
+    flex: 1,
+    // Between the line for old data and the board.
+    gap: space[4],
+  },
+  message: {
+    flexGrow: 1,
+    gap: space[4],
+    paddingBottom: space[8],
   },
 });

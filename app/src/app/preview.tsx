@@ -29,12 +29,16 @@ import {
   refusalText,
   resetWorld,
   sessionAccount,
+  setConnection,
   setCounter,
+  setOldVersion,
+  type Connection,
   setLocation,
   setServices,
   setTimeOfDay,
   skipAhead,
   skipToNextMonth,
+  startLaunchDay,
   turnOffCounterAsCommotion,
   watchWorld,
   worldAllowed,
@@ -312,7 +316,7 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
   );
 }
 
-/** The first version real cafés use, seen in this build: Home alone, with the wallet as a ticket. */
+/** The first version real cafés use, seen in this build: four tabs, with the wallet as a ticket. */
 function FirstVersionControls() {
   const on = useFirstVersion();
   return (
@@ -322,12 +326,20 @@ function FirstVersionControls() {
         <FilterChip label="First version" selected={on} onPress={() => setFirstVersion(true)} />
       </Row>
       <Body small color="textMuted">
-        The first version is what a production build shows: Home, cards and the check-in code only.
-        It works on real data and on the simulated world.
+        The first version is what a production build shows: Home, Explore, Communities and
+        Leaderboard, with Manage café and the organiser&apos;s tools for those who have them. It
+        works on real data and on the simulated world.
       </Body>
     </Part>
   );
 }
+
+const CONNECTIONS: { label: string; connection: Connection }[] = [
+  { label: 'Online', connection: 'online' },
+  { label: 'No internet', connection: 'offline' },
+  { label: 'Never opened', connection: 'nothingSaved' },
+  { label: 'Server down', connection: 'down' },
+];
 
 function WorldControls({ onCounter }: { onCounter: () => void }) {
   const world = useWorld();
@@ -363,6 +375,31 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
     <View style={{ gap: space[5] }}>
       <Heading level="section">The world</Heading>
 
+      <Part title="How full">
+        <Row>
+          <FilterChip
+            label="Every café"
+            selected={!world.catalogue.only}
+            onPress={() => {
+              setLine(null);
+              void resetWorld();
+            }}
+          />
+          <FilterChip
+            label="Launch day"
+            selected={Boolean(world.catalogue.only)}
+            onPress={() => {
+              setLine(null);
+              void startLaunchDay();
+            }}
+          />
+        </Row>
+        <Body small color="textMuted">
+          Launch day starts the world again with 4 cafés, none ranked, 5 people with XP, one
+          challenge and one community. Hina owns Grove Coffee and Hira runs Margin Notes.
+        </Body>
+      </Part>
+
       <Part title="Services">
         <Row>
           <FilterChip
@@ -380,6 +417,28 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
           {services === 'server'
             ? `Sign-in uses the caffe-dev test server. The screens still read the world's person: ${personLine}`
             : 'Sign-in is simulated: any +92 number works, and the code comes on the banner as a WhatsApp message.'}
+        </Body>
+      </Part>
+
+      <Part title="Connection">
+        <Row>
+          {CONNECTIONS.map(({ label, connection }) => (
+            <FilterChip
+              key={connection}
+              label={label}
+              selected={(world.settings.connection ?? 'online') === connection}
+              onPress={() => void setConnection(connection)}
+            />
+          ))}
+          <FilterChip
+            label="Old version"
+            selected={Boolean(world.settings.oldVersion)}
+            onPress={() => void setOldVersion(!world.settings.oldVersion)}
+          />
+        </Row>
+        <Body small color="textMuted">
+          No internet keeps what the app had. Never opened has nothing kept. Server down does not
+          answer.
         </Body>
       </Part>
 

@@ -2,11 +2,7 @@
 // opens Approve people (13.10), a declined or lapsed one opens Propose an event filled in (13.5).
 import { PageMessage } from '../../../components/communities/parts';
 import { OrganiserEventsView } from '../../../components/organiser/OrganiserEventsView';
-import {
-  FAILED,
-  NOT_ORGANISER,
-  useOrganiserRoute,
-} from '../../../components/organiser/useOrganiserRoute';
+import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
 
 export default function OrganiserEventsScreen() {
   const { view, loaded, now, go, back } = useOrganiserRoute();
@@ -16,7 +12,6 @@ export default function OrganiserEventsScreen() {
         testID="organiser-events"
         status={loaded.status}
         missing={NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back('page')}
       />
     );

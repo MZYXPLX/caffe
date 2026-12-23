@@ -8,6 +8,12 @@ import type { LoyaltyPart, XpRow } from '../types';
 
 const msOf = (at: string) => Date.parse(at);
 
+/** The challenges running: every one, or on launch day those it names. */
+export const runningChallenges = ({
+  challenges,
+}: Pick<LoyaltyPart, 'challenges'>): readonly ChallengeTemplate[] =>
+  challenges ? CHALLENGES.filter((c) => challenges.includes(c.id)) : CHALLENGES;
+
 /** A visit as challenges count it: a live visit, or one from before the world began. */
 export type CountedVisit = { userId: string; cafeId: string; at: number };
 
@@ -99,7 +105,7 @@ export function payChallenges(
   const season = seasonKey(visit.city, now);
   let next = loyalty;
   let xp = 0;
-  for (const template of CHALLENGES) {
+  for (const template of runningChallenges(loyalty)) {
     if (paidRow(next, userId, season, template.id)) continue;
     if (stepsOf(next, userId, season, template).length < template.goal) continue;
     const seq = next.seq + 1;

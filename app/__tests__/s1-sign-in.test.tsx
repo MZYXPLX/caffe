@@ -225,7 +225,7 @@ describe('1c code', () => {
   it('from an invite, signing in asks the name, carrying the invite to the new card', async () => {
     mockParams = { phone: TEST_PHONE, sentAt: sentAgo(1), invite: HIRA_INVITE };
     await withAuth(<SignInCodeScreen />);
-    await fireEvent.changeText(screen.getByTestId('code-input'), '123456');
+    await fireEvent.changeText(screen.getByTestId('code-input'), '482913');
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
     expect(mockRouter.push).toHaveBeenCalledWith({
       pathname: '/sign-in/name',

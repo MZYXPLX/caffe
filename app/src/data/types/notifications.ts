@@ -1,2 +1,50 @@
-// Notifications (page 7.8). None yet: the worker who builds that page adds the shapes here.
-export {};
+// Notifications (7.8), as the push list on 7.9 has them. The server answers one list; the screen
+// groups it by day, picks the icon from the kind and opens the target.
+
+/** What happened: picks the icon, its colour and the switch on Profile that speaks for it. */
+export type NoticeKind =
+  | 'punches'
+  | 'reward_ready'
+  | 'reward_ending'
+  | 'reward_used'
+  | 'visit_undone'
+  | 'challenge'
+  | 'season'
+  | 'review_reply'
+  /** Reminders, changes, waitlist places and answers to a request to join. */
+  | 'event'
+  /** A new event or an announcement, and what a café answered an organiser. */
+  | 'community'
+  /** Someone wants to join an approval event. */
+  | 'organiser'
+  /** An event request is waiting, or the team checked a report. */
+  | 'owner';
+
+/** The screen it is about, as ids: the app knows its own routes, the server does not. */
+export type NoticeTarget =
+  | { screen: 'card' | 'reward' | 'reviews'; cafeId: string }
+  | { screen: 'leaderboard' | 'challenges' }
+  /** A finished season, "2026-11". */
+  | { screen: 'season'; seasonId: string }
+  | { screen: 'event'; eventId: string }
+  | { screen: 'community'; communityId: string }
+  /** The organiser's own events, or who is asking to join one of them. */
+  | { screen: 'organiser'; communityId: string }
+  | { screen: 'joinRequests'; communityId: string; eventId: string }
+  | { screen: 'ownerRequest'; cafeId: string; eventId: string }
+  | { screen: 'ownerReviews'; cafeId: string };
+
+export type Notice = {
+  id: string;
+  kind: NoticeKind;
+  title: string;
+  body: string;
+  /** When it was sent (ISO). */
+  at: string;
+  read: boolean;
+  /** Null when there is no screen for it: tapping it only marks it as read. */
+  target: NoticeTarget | null;
+};
+
+/** Notifications are kept this long (CLAUDE.md, Account and notifications). */
+export const NOTICE_DAYS = 30;

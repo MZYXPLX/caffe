@@ -1,13 +1,7 @@
 // Leaderboard and challenges (page 11): the season boards, challenges, past seasons and results
 // as the screens read them. Pure: each takes the view of the world.
 import { clock, dayMonth, daysBetween, longDay, monthName } from '../../../lib/dates';
-import {
-  CITY,
-  CITY_CAFES,
-  challengeTemplate,
-  ON_MAP,
-  type ChallengeTemplate,
-} from '../../invented';
+import { CITY, CITY_CAFES, ON_MAP, type ChallengeTemplate } from '../../invented';
 import type {
   BoardPlace,
   ChallengeDetail,
@@ -18,7 +12,7 @@ import type {
   SeasonPeople,
   SeasonResult,
 } from '../../types';
-import { stepsOf } from '../rules/challenges';
+import { runningChallenges, stepsOf } from '../rules/challenges';
 import { cafesNeeded, challengeOf, challengesFor, lastMinute } from './challenges';
 import {
   boardAt,
@@ -47,8 +41,13 @@ const userOf = (world: World) => world.auth.session?.userId ?? null;
 // 11.1 People.
 // ---------------------------------------------------------------------------
 
-export function seasonPeopleOf({ world, now }: View): SeasonPeople {
-  const season = seasonKey(CITY, now);
+/** D99: how far the list under the top three reaches above you and below you. */
+const LIST_ABOVE = 49;
+const LIST_BELOW = 50;
+
+export function seasonPeopleOf({ world, now }: View, id?: string): SeasonPeople {
+  const running = seasonKey(CITY, now);
+  const season = id && isSeasonId(id) ? seasonFromId(CITY, id) : running;
   const viewer = userOf(world);
   const board = boardAt(world.loyalty, season, now);
   const placeAt = (i: number): BoardPlace => {
@@ -59,12 +58,8 @@ export function seasonPeopleOf({ world, now }: View): SeasonPeople {
   const top = board.slice(0, 3).map((_, i) => placeAt(i));
   const mine = viewer ? board.findIndex((t) => t.userId === viewer) : -1;
 
-  let around: BoardPlace[] = [];
   let you: SeasonPeople['you'] = null;
-  if (viewer && mine >= 0) {
-    for (let i = Math.max(3, mine - 1); i <= mine + 1 && i < board.length; i++) {
-      around.push(placeAt(i));
-    }
+  if (mine >= 0) {
     let ahead: { rank: number; xp: number } | null = null;
     for (let i = mine - 1; i >= 0; i--) {
       if (board[i]!.xp > board[mine]!.xp) {
@@ -73,15 +68,15 @@ export function seasonPeopleOf({ world, now }: View): SeasonPeople {
       }
     }
     you = { kind: 'ranked', place: placeAt(mine), ahead };
-  } else if (viewer) {
+  } else if (viewer && season === running) {
     you = { kind: 'notYet', name: sessionAccount(world)?.name ?? 'You' };
   }
-  if (mine >= 0 && mine < 3) around = [];
-  const gap = around.length
-    ? around[0]!.rank - 4
-    : you?.kind === 'notYet'
-      ? Math.max(0, board.length - 3)
-      : 0;
+  // Without XP you are below everyone, as on the server.
+  const at = mine >= 0 ? mine : board.length;
+  const list: BoardPlace[] = [];
+  for (let i = Math.max(3, at - LIST_ABOVE); i <= at + LIST_BELOW && i < board.length; i++) {
+    list.push(placeAt(i));
+  }
 
   const end = lastMinute(season);
   return {
@@ -91,8 +86,7 @@ export function seasonPeopleOf({ world, now }: View): SeasonPeople {
     endsAt: iso(end),
     daysLeft: Math.max(0, daysBetween(new Date(now), new Date(end))),
     top,
-    gap,
-    around,
+    list,
     you,
     people: board.length,
   };
@@ -151,7 +145,7 @@ function stepsFor(
 export function challengeDetailOf(view: View, id: string): ChallengeDetail | null {
   const { world, now } = view;
   const userId = userOf(world);
-  const template = challengeTemplate(id);
+  const template = runningChallenges(world.loyalty).find((c) => c.id === id);
   if (!userId || !template) return null;
   const season = seasonKey(CITY, now);
   const challenge = challengeOf(world.loyalty, userId, season, template);
@@ -162,7 +156,7 @@ export function challengeDetailOf(view: View, id: string): ChallengeDetail | nul
   const cafes: CountingCafe[] = needed.map((cafe) => ({
     cafe,
     walkMinutes: cafe.walkMinutes,
-    onMap: ON_MAP.has(cafe.id),
+    onMap: world.catalogue.only !== undefined || ON_MAP.has(cafe.id),
   }));
   return {
     challenge,

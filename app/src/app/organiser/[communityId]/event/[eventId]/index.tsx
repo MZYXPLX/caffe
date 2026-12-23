@@ -7,11 +7,10 @@ import { PageMessage } from '../../../../../components/communities/parts';
 import { refusalText } from '../../../../../components/organiser/copy';
 import { ManageEventView } from '../../../../../components/organiser/ManageEventView';
 import {
-  FAILED,
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
-import { communitiesData } from '../../../../../data';
+import { communitiesData, useCommunityPushes, useWholeCommunities } from '../../../../../data';
 
 export default function ManageEventScreen() {
   const { view, loaded, now, params, go, swap, back } = useOrganiserRoute<{
@@ -21,6 +20,9 @@ export default function ManageEventScreen() {
   const [asking, setAsking] = useState(params.cancel === '1');
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The first version has no invite links, whatever the source can do.
+  const whole = useWholeCommunities();
+  const pushes = useCommunityPushes();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
 
   if (!view || !event) {
@@ -29,7 +31,6 @@ export default function ManageEventScreen() {
         testID="manage-event"
         status={loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back()}
       />
     );
@@ -40,7 +41,8 @@ export default function ManageEventScreen() {
       event={event}
       now={now}
       community={view.community.name}
-      whole={communitiesData().whole}
+      whole={whole}
+      pushes={pushes}
       inviteLink={view.inviteLink ?? null}
       showCancel={asking}
       cancelling={cancelling}

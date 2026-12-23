@@ -80,7 +80,7 @@ export function fakeSupabase(options: FakeOptions = {}) {
       const { data = null, error = null } = await answer(args);
       return { data, error };
     }
-    if (name === 'register_device') {
+    if (name === 'register_device' || name === 'register_device_on_sign_in') {
       return {
         data: [
           { device_id: 'd0000000-0000-4000-8000-000000000001', totp_secret: 'JBSWY3DPEHPK3PXP' },

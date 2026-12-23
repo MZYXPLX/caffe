@@ -6,6 +6,7 @@ import type { CounterPart } from './counter';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
 import type { OwnerPart } from '../owner';
+import type { PersonPart } from './person';
 import type { ReviewsPart } from '../reviews';
 import type { SeasonPart } from './season';
 
@@ -18,8 +19,20 @@ export type Services = 'simulated' | 'server';
  */
 export type Side = 'customer' | 'counter';
 
+/**
+ * The preview page's Connection switch. offline: the app was open before, so what it kept shows.
+ * nothingSaved: offline, and never opened before. down: the server does not answer.
+ */
+export type Connection = 'online' | 'offline' | 'nothingSaved' | 'down';
+
 export type SettingsPart = {
   services: Services;
+  /** Left out: online. */
+  connection?: Connection;
+  /** When the connection last changed, on the world's clock. */
+  connectionAt?: number;
+  /** This version is too old for the server (18.10). */
+  oldVersion?: boolean;
   /** 'counter' only while a counter phone is set up (`CounterPart.phone`). */
   side: Side;
   /** What the simulated barista does while a customer is played. */
@@ -67,6 +80,7 @@ export type World = {
   communities: CommunitiesPart;
   season: SeasonPart;
   owner: OwnerPart;
+  person: PersonPart;
 };
 
 export type PartName = keyof World;
@@ -84,6 +98,7 @@ export const PART_NAMES: readonly PartName[] = [
   'communities',
   'season',
   'owner',
+  'person',
 ];
 
 /**
@@ -101,10 +116,12 @@ export const PART_VERSIONS: Record<PartName, number> = {
   loyalty: 3,
   inbox: 2,
   catalogue: 3,
-  reviews: 1,
+  // 2: who accepted the review terms.
+  reviews: 2,
   communities: 1,
   season: 1,
   owner: 1,
+  person: 1,
 };
 
 /** JSON, as the server's functions answer. */

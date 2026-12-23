@@ -4,6 +4,8 @@
 beforeEach(() => {
   require('expo-secure-store').__reset();
   require('./src/data/sim/store').forgetWorldForTests();
+  require('./src/lib/savedReads').forgetSavedForTests();
+  require('./src/lib/connection').forgetConnectionForTests();
 });
 
 // Nothing is left waiting to be saved once a file's tests are over.

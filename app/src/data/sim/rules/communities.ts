@@ -400,7 +400,7 @@ export type RsvpResult = { status: SimRsvp['status']; position: number | null };
 function pushAll(
   inbox: InboxPart,
   userIds: readonly string[],
-  push: { title: string; body: string; link: string | null; about?: string },
+  push: { title: string; body: string; link: string | null; about?: string; kind?: 'event' },
   now: number,
 ): InboxPart {
   return userIds.reduce(
@@ -498,6 +498,7 @@ function moveUp(
         body: `A place opened at ${event.title}. You are going.`,
         link: eventLink(event.id),
         about: event.id,
+        kind: 'event',
       },
       now,
     );
@@ -564,7 +565,12 @@ export function answerRequest(
         : `The organisers could not give you a place at ${event.title}.`;
   return {
     part: next,
-    inbox: pushAll(inbox, [personId], { title: event.title, body, link: eventLink(eventId) }, now),
+    inbox: pushAll(
+      inbox,
+      [personId],
+      { title: event.title, body, link: eventLink(eventId), kind: 'event' },
+      now,
+    ),
     result: { ok: true },
   };
 }
@@ -797,6 +803,7 @@ export function cancelEvent(
         title: `${target.title} is cancelled`,
         body: reason.trim() || 'The organisers cancelled this event.',
         link: eventLink(target.id),
+        kind: 'event',
         about: target.id,
       },
       now,
@@ -901,7 +908,12 @@ export function answerEvent(
       box = pushAll(
         box,
         peopleWaitingOn(part, eventId),
-        { title: event.title, body: 'The time or café changed.', link: eventLink(eventId) },
+        {
+          title: event.title,
+          body: 'The time or café changed.',
+          link: eventLink(eventId),
+          kind: 'event',
+        },
         now,
       );
     }

@@ -6,6 +6,7 @@ import { phonePosition, positionIfAllowed } from '../src/data/location';
 import * as realData from '../src/data/realData';
 import { simSource } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
+import { getStoredDevice } from '../src/lib/device';
 import { setSecureItem } from '../src/lib/secureStorage';
 import { passCode } from '../src/lib/totp';
 
@@ -99,6 +100,7 @@ beforeEach(async () => {
     punch_ledger: [{ user_id: USER, visit_id: 'v-1', delta: 1, reason: 'visit' }],
     xp_ledger: [],
     season_totals: [],
+    devices: [{ id: DEVICE, revoked_at: null }],
   };
   await setSecureItem('caffe.device', JSON.stringify({ id: DEVICE, userId: USER }));
   await setSecureItem('caffe.device.secret', SECRET);
@@ -120,8 +122,8 @@ describe('Home', () => {
     }));
   });
 
-  it('reads the person, their card and the café they are at; it asks for location once', async () => {
-    jest.mocked(phonePosition).mockResolvedValueOnce(place);
+  it('reads the person, their card and the café they are at, and never asks for location', async () => {
+    jest.mocked(positionIfAllowed).mockResolvedValueOnce(place);
     expect(await liveSource.home()).toMatchObject({
       customer: { firstName: 'Ayesha', initials: 'A' },
       nearby: { cafe: { id: CAFE }, distanceMetres: 0, card: { punches: 1 } },
@@ -133,19 +135,20 @@ describe('Home', () => {
     });
     // The position is still good for the next read; a minute later it is taken again.
     expect(await liveSource.home()).toMatchObject({ nearby: { cafe: { id: CAFE } } });
-    expect(positionIfAllowed).not.toHaveBeenCalled();
+    expect(positionIfAllowed).toHaveBeenCalledTimes(1);
     const now = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + POSITION_KEPT_MS);
     expect(await liveSource.home()).toMatchObject({ nearby: null, cards: [{ punches: 1 }] });
     now.mockRestore();
-    expect(phonePosition).toHaveBeenCalledTimes(1);
-    expect(positionIfAllowed).toHaveBeenCalledTimes(1);
+    // Explore asks, with our own screen first (18.1).
+    expect(phonePosition).not.toHaveBeenCalled();
+    expect(positionIfAllowed).toHaveBeenCalledTimes(2);
     expect(await liveSource.cardCheckIn(CAFE)).toMatchObject({ id: CAFE });
   });
 
   it('knows a reward earned and used, and shows a café on hold on its card only', async () => {
     tables.rewards!.push(reward({ redeemed_at: '2026-12-21T10:00:00Z' }));
     tables.cafes![0]!.status = 'paused';
-    jest.mocked(phonePosition).mockResolvedValueOnce(place);
+    jest.mocked(positionIfAllowed).mockResolvedValueOnce(place);
     expect(await liveSource.home()).toMatchObject({
       nearby: null,
       rewards: [],
@@ -156,7 +159,9 @@ describe('Home', () => {
 
   it('does not wait long for the position, and reads again once when it comes', async () => {
     let answer: (at: typeof place) => void = () => {};
-    jest.mocked(phonePosition).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    jest
+      .mocked(positionIfAllowed)
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     const onChange = jest.fn();
     const stop = liveSource.watch(['cards'], onChange);
     expect(await Promise.all([liveSource.home(), liveSource.home()])).toMatchObject([
@@ -168,8 +173,7 @@ describe('Home', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(await liveSource.home()).toMatchObject({ nearby: { cafe: { id: CAFE } } });
-    expect(phonePosition).toHaveBeenCalledTimes(1);
-    expect(positionIfAllowed).not.toHaveBeenCalled();
+    expect(positionIfAllowed).toHaveBeenCalledTimes(1);
     stop();
   });
 });
@@ -184,6 +188,16 @@ it('gives the real pass from this phone secret', async () => {
   });
   expect(pass!.codeFor(1)).toBe(`caffe1:${DEVICE}:287082`);
   expect(pass!.codeFor(57_000_000)).toBe(`caffe1:${DEVICE}:${passCode(SECRET, 57_000_000)}`);
+});
+
+it('gives no code once the account is on another phone, and does not take it back', async () => {
+  mockRpc.mockClear();
+  tables.rewards!.push(reward({}));
+  tables.devices = [{ id: DEVICE, revoked_at: '2026-12-20T09:00:00Z' }];
+  expect(await liveSource.checkInPass(CAFE)).toBeNull();
+  expect(await liveSource.redeemPass(CAFE, REWARD)).toBeNull();
+  expect(mockRpc).not.toHaveBeenCalled();
+  expect(await getStoredDevice()).toMatchObject({ id: DEVICE });
 });
 
 it('gives no pass at a café id that is not the server kind', async () => {

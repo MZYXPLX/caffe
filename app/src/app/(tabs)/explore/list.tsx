@@ -4,10 +4,9 @@
 // Change opens the same, listing every neighbourhood. A row opens the café's full page, where
 // Check in and Route are. Rank is never paid for: it comes from verified visitors' reviews.
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { Bell, Coffee, Search } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Bell, CircleAlert, Coffee, Search, WifiOff } from 'lucide-react-native';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   BackHandler,
   Pressable,
   ScrollView,
@@ -18,10 +17,9 @@ import {
 import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ErrorLine } from '../../../components/ErrorLine';
 import { rowEntering } from '../../../components/explore/listMotion';
 import { MiniMap } from '../../../components/explore/MiniMap';
-import { ListHeading, NoneShown, RankedRow } from '../../../components/explore/RankedRows';
+import { ListHeading, NewLine, NoneShown, RankedRow } from '../../../components/explore/RankedRows';
 import {
   SEARCH_LABEL,
   SearchField,
@@ -30,8 +28,17 @@ import {
 } from '../../../components/explore/SearchPanel';
 import { useExploreState } from '../../../components/explore/selection';
 import { ViewSwitch } from '../../../components/explore/ViewSwitch';
+import { LoadingList, NoticeBox, ReadFailed } from '../../../components/states';
 import { Body, FilterChip, Icon, Text } from '../../../components/ui';
-import { useCafeSearch, useRankedCafes, type ListScope, type MapCafe } from '../../../data';
+import {
+  dataNow,
+  useCafeSearch,
+  useRankedCafes,
+  type ListScope,
+  type MapCafe,
+} from '../../../data';
+import { WalletTicket } from '../../../components/WalletTicket';
+import { useNoInternet } from '../../../lib/connection';
 import { haptics } from '../../../lib/haptics';
 import { NO_FILTERS, type Filters } from '../../../lib/map/cafes';
 import { previewOpenNow } from '../../../lib/preview';
@@ -109,6 +116,8 @@ function CafeList({ params }: { params: Params }) {
   const list = loaded.status === 'ready' ? loaded.data : null;
   const shown = useMemo(() => (list ? shownInList(list, filters) : []), [list, filters]);
   const scale = list ? scaleOf(list) : 'area';
+  // 8.7, odd case: with some cafés ranked, the new ones go on under a line.
+  const firstNew = shown.findIndex((cafe) => placeIn(cafe, scale) === null);
 
   const changeFilters = useCallback(
     (next: Filters) => {
@@ -183,6 +192,7 @@ function CafeList({ params }: { params: Params }) {
             onPick={pick}
             onCafe={openCafe}
             onClear={() => setQuery('')}
+            lastList={shown}
           />
         </Animated.View>
       </View>
@@ -248,9 +258,9 @@ function CafeList({ params }: { params: Params }) {
 
   const rows: ReactNode =
     loaded.status === 'loading' ? (
-      <ActivityIndicator color={colors.text} accessibilityLabel="Loading" style={styles.loading} />
+      <LoadingList />
     ) : loaded.status === 'error' ? (
-      <ErrorLine text="Could not load the cafés. Check your connection and try again." />
+      <ReadFailed />
     ) : !list ? (
       <Body color="textMuted">No partner cafés here yet.</Body>
     ) : shown.length === 0 ? (
@@ -259,15 +269,17 @@ function CafeList({ params }: { params: Params }) {
       // A new list arrives as it is; only a filter moves rows.
       <LayoutAnimationConfig skipEntering key={`${list.area ?? ''} ${list.city}`}>
         <View testID="ranked-list" accessibilityRole="list" style={styles.rows}>
-          {shown.map((cafe) => (
-            <RankedRow
-              key={cafe.id}
-              cafe={cafe}
-              now={list.clock}
-              scale={scale}
-              reduceMotion={reduceMotion}
-              onOpen={openCafe}
-            />
+          {shown.map((cafe, i) => (
+            <Fragment key={cafe.id}>
+              {i > 0 && i === firstNew ? <NewLine /> : null}
+              <RankedRow
+                cafe={cafe}
+                now={list.clock}
+                scale={scale}
+                reduceMotion={reduceMotion}
+                onOpen={openCafe}
+              />
+            </Fragment>
           ))}
         </View>
       </LayoutAnimationConfig>
@@ -318,6 +330,7 @@ function SearchBody({
   onPick,
   onCafe,
   onClear,
+  lastList,
 }: {
   query: string;
   picked: Picked;
@@ -325,11 +338,39 @@ function SearchBody({
   onPick: (area: string | null) => void;
   onCafe: (cafe: MapCafe) => void;
   onClear: () => void;
+  /** The ranked list that was open, for a search that cannot run (8.8). */
+  lastList: MapCafe[];
 }) {
   const found = useCafeSearch(query);
+  const offline = useNoInternet();
+  const now = dataNow();
   if (found.status === 'loading') return null;
   if (found.status === 'error') {
-    return <ErrorLine text="Could not search. Check your connection and try again." />;
+    return (
+      <ScrollView testID="search-failed" keyboardShouldPersistTaps="handled">
+        <View style={styles.rows}>
+          {offline ? (
+            <NoticeBox icon={WifiOff} strong="No internet." text="Search needs the internet." />
+          ) : (
+            <NoticeBox
+              icon={CircleAlert}
+              strong="Search did not load."
+              text="The problem is on our side."
+            />
+          )}
+          {lastList.map((cafe) => (
+            <RankedRow
+              key={cafe.id}
+              cafe={cafe}
+              now={now.getHours() * 60 + now.getMinutes()}
+              scale="area"
+              reduceMotion={reduceMotion}
+              onOpen={onCafe}
+            />
+          ))}
+        </View>
+      </ScrollView>
+    );
   }
   if (!found.data) return <Body color="textMuted">No partner cafés here yet.</Body>;
   return (
@@ -346,8 +387,8 @@ function SearchBody({
   );
 }
 
-/** The bar at the top, as on the map: "Explore cafés" and notifications. */
-function TopBar({ gutter, onNotifications }: { gutter: number; onNotifications: () => void }) {
+/** The bar at the top, as on the map: "Explore cafés", the first version's ticket, notifications. */
+function TopBar({ gutter, onNotifications }: { gutter: number; onNotifications?: () => void }) {
   return (
     <View style={[styles.bar, { paddingLeft: gutter }]}>
       <View style={styles.title}>
@@ -356,14 +397,17 @@ function TopBar({ gutter, onNotifications }: { gutter: number; onNotifications: 
           Explore cafés
         </Text>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Notifications"
-        onPress={onNotifications}
-        style={({ pressed }) => [styles.icon, pressed ? styles.iconPressed : null]}
-      >
-        <Icon icon={Bell} />
-      </Pressable>
+      <WalletTicket />
+      {onNotifications ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          onPress={onNotifications}
+          style={({ pressed }) => [styles.icon, pressed ? styles.iconPressed : null]}
+        >
+          <Icon icon={Bell} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -437,8 +481,5 @@ const styles = StyleSheet.create({
   },
   rows: {
     gap: 10,
-  },
-  loading: {
-    paddingVertical: space[6],
   },
 });

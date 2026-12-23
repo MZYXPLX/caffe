@@ -26,6 +26,11 @@ import { parseRecord, type CardState } from '../src/lib/staffVisits';
 import { openBoard, punchesOf } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
+// The words and switches about pushes as they are built, for the day pushes work (D111).
+jest.mock('../src/lib/firstVersion', () => ({
+  ...jest.requireActual('../src/lib/firstVersion'),
+  PUSHES_WORK: true,
+}));
 const mockEnv = jest.mocked(getAppEnv);
 
 let mockParams: Record<string, string> = {};

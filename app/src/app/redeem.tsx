@@ -4,10 +4,14 @@
 // Once it is redeemed, the reward leaves the card and the screen goes back.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
+import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
+import { FormScreen } from '../components/FormScreen';
+import { ReadFailed } from '../components/states';
 import { RedeemView } from '../components/wallet/RedeemView';
 import { dataNow, useRedeemPass, useRedeemScans } from '../data';
+import { useAccountMoved } from '../lib/device';
 import { haptics } from '../lib/haptics';
 import { usePassWindow } from '../lib/usePassWindow';
 import { colors } from '../theme';
@@ -16,6 +20,7 @@ export default function RedeemScreen() {
   const router = useRouter();
   const { cafe, reward } = useLocalSearchParams<{ cafe?: string; reward?: string }>();
   const loaded = useRedeemPass(cafe, reward);
+  const moved = useAccountMoved();
   const clock = usePassWindow();
   const showing = loaded.status === 'ready' && loaded.data !== null;
   useRedeemScans(cafe, reward, showing);
@@ -23,7 +28,7 @@ export default function RedeemScreen() {
   // Shown, then gone from the card: the barista redeemed it.
   const [shown, setShown] = useState(false);
   if (showing && !shown) setShown(true);
-  const used = shown && loaded.status === 'ready' && !loaded.data;
+  const used = shown && !moved && loaded.status === 'ready' && !loaded.data;
   useEffect(() => {
     if (!used) return;
     if (router.canGoBack()) router.back();
@@ -32,21 +37,28 @@ export default function RedeemScreen() {
 
   // An expired code is a warning, as on the check-in pass (canvas Motion, "Haptics").
   useEffect(() => {
-    if (!clock.expired) return;
+    if (!clock.expired || moved) return;
     haptics.warning();
     AccessibilityInfo.announceForAccessibility('This code has expired. Your reward is kept.');
-  }, [clock.expired]);
+  }, [clock.expired, moved]);
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/wallet' as Href));
 
+  if (moved) {
+    const next = `/redeem?cafe=${cafe ?? ''}&reward=${reward ?? ''}`;
+    return <AnotherPhoneView next={next} onClose={leave} />;
+  }
   if (loaded.status === 'loading' || used) {
+    return <View style={styles.loading} accessible accessibilityLabel="Loading" />;
+  }
+  if (loaded.status === 'error') {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
-      </View>
+      <FormScreen testID="redeem-failed" onBack={leave}>
+        <ReadFailed needs="Your reward needs" code={false} />
+      </FormScreen>
     );
   }
-  if (loaded.status === 'error' || !loaded.data) return <Redirect href={'/wallet' as Href} />;
+  if (!loaded.data) return <Redirect href={'/wallet' as Href} />;
 
   return <RedeemView pass={loaded.data} clock={clock} now={dataNow()} onClose={leave} />;
 }

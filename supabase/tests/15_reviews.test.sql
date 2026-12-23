@@ -75,6 +75,9 @@ select pg_temp.staff(22), pg_temp.cafe(1), 'Left', 'barista', pg_temp.uid(22), n
 union all
 select pg_temp.staff(23), pg_temp.cafe(3), 'Owner', 'owner', pg_temp.uid(23), now(), null;
 insert into public.admins (user_id) values (pg_temp.uid(24));
+-- The terms step has its own tests (32): here everyone has accepted.
+insert into public.review_terms_acceptances (user_id, version)
+select pg_temp.uid(n), private.review_terms_version() from generate_series(1, 30) n;
 
 -- Customers 1 to 5 visited café 1 on different days, 1 the most recently.
 select pg_temp.visit(n, 1, make_interval(days => n)) from generate_series(1, 5) n;

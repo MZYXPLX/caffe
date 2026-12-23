@@ -6,7 +6,7 @@ import { AppState } from 'react-native';
 
 import { getAppEnv } from '../../lib/appEnv';
 import { getSecureItem, setSecureItem } from '../../lib/secureStorage';
-import { seedWorld, startOffset } from './seed';
+import { launchWorld, seedWorld, startOffset, type LaunchOptions } from './seed';
 import { forgetMeanwhile } from './meanwhile';
 import { PART_NAMES, PART_VERSIONS, type PartName, type World } from './types';
 
@@ -179,11 +179,19 @@ export function flushWorld(): Promise<void> {
  * Puts every part back to the start, with the clock at 5 pm today. The services switch is a
  * setting of the phone, not of the world, so it is kept.
  */
-export async function resetWorld(): Promise<World> {
+export const resetWorld = (): Promise<World> => startWorld(seedWorld);
+
+/** The same with the app nearly empty: a few cafés, a handful of people, nothing ranked. */
+export const startLaunchDay = (options?: LaunchOptions): Promise<World> =>
+  startWorld((start, offsetMs, services) => launchWorld(start, offsetMs, services, options));
+
+async function startWorld(
+  seed: (start: number, offsetMs: number, services: World['settings']['services']) => World,
+): Promise<World> {
   refuseInProduction();
   const services = world?.settings.services ?? (await loadWorld()).settings.services;
   const offsetMs = startOffset(Date.now());
-  world = seedWorld(Date.now() + offsetMs, offsetMs, services);
+  world = seed(Date.now() + offsetMs, offsetMs, services);
   forgetMeanwhile();
   for (const part of PART_NAMES) unsaved.add(part);
   await flushWorld();

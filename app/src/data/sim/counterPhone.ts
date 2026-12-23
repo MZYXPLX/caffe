@@ -2,6 +2,7 @@
 // the same names and with the same answers, so the counter's screens cannot tell them apart. It
 // also keeps what the phone keeps: its set-up, and who signed in on it to turn counter mode off.
 // Dev and staging only: the store refuses every call in a production build.
+import { counterWithConnection } from './connection';
 import type { CounterConfig } from '../../lib/counter';
 import type {
   CounterFunction,
@@ -198,7 +199,7 @@ const addCustomer: CounterSource['addCustomer'] = async (request) => {
 const setUpOf = (world: World | null): CounterConfig | null =>
   world?.settings.side === 'counter' ? world.counter.phone : null;
 
-export const simCounterSource: CounterSource = {
+export const simCounterSource: CounterSource = counterWithConnection({
   rpc,
   addCustomer,
   simulatedCodes,
@@ -241,4 +242,4 @@ export const simCounterSource: CounterSource = {
       };
     });
   },
-};
+});

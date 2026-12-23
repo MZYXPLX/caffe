@@ -106,7 +106,7 @@ export function ReviewsView({
                     key={i}
                     style={styles.barRow}
                     accessible
-                    accessibilityLabel={`${5 - i} stars, ${n} reviews`}
+                    accessibilityLabel={`${5 - i} ${i === 4 ? 'star' : 'stars'}, ${n} ${n === 1 ? 'review' : 'reviews'}`}
                   >
                     <Text variant="label" color="textMuted" tabular style={styles.barKey}>
                       {String(5 - i)}
@@ -124,22 +124,25 @@ export function ReviewsView({
           </View>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.sorts, pad]}
-          accessibilityRole="tablist"
-        >
-          {SORTS.map((s) => (
-            <FilterChip
-              key={s.sort}
-              label={s.label}
-              selected={sort === s.sort}
-              onPress={() => onSort(s.sort)}
-              testID={`sort-${s.sort}`}
-            />
-          ))}
-        </ScrollView>
+        {/* Nothing to sort before there are two. */}
+        {cafe.reviews > 1 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[styles.sorts, pad]}
+            accessibilityRole="tablist"
+          >
+            {SORTS.map((s) => (
+              <FilterChip
+                key={s.sort}
+                label={s.label}
+                selected={sort === s.sort}
+                onPress={() => onSort(s.sort)}
+                testID={`sort-${s.sort}`}
+              />
+            ))}
+          </ScrollView>
+        ) : null}
 
         <View style={[styles.list, pad]}>
           {reviews.map((review) => (

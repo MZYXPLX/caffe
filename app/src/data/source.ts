@@ -1,4 +1,4 @@
-import { turnOnLocation } from './location';
+import { phoneLocationState, turnOnLocation, type LocationState } from './location';
 import { emptyCommunities, type CommunitiesSource } from './communityTypes';
 import { emptyOwner, type OwnerSource } from './ownerTypes';
 import { emptyReviews, type ReviewsSource } from './reviewTypes';
@@ -18,6 +18,7 @@ import type {
   Wallet,
   WalletCard,
 } from './types';
+import { emptyAccount, type AccountSource } from './types/account';
 import { emptySeason } from './types/season';
 
 /**
@@ -25,7 +26,16 @@ import { emptySeason } from './types/season';
  * cards and rewards, where they are, the time, events, and what was sent to them.
  */
 export type Topic =
-  'account' | 'cards' | 'location' | 'clock' | 'events' | 'inbox' | 'reviews' | 'season';
+  | 'account'
+  | 'cards'
+  | 'location'
+  | 'clock'
+  | 'events'
+  | 'inbox'
+  /** Read or not, the switches and the home neighbourhood: Home shows none of them. */
+  | 'notices'
+  | 'reviews'
+  | 'season';
 
 /**
  * Where screen data comes from. Every read is asynchronous, so a screen written for the simulated
@@ -47,7 +57,10 @@ export type DataSource = {
   searchCafes(query: string): Promise<CafeSearch | null>;
   /** One café's full page, or null when there is no such café. */
   cafePage(id: string): Promise<CafePage | null>;
-  /** The check-in pass at a café, or null when there is no such café or nobody signed in. */
+  /**
+   * The check-in pass at a café, or null when there is no such café or nobody signed in. With '' for
+   * the café, the same code with no café named ("Show my check-in code"). Works with no internet.
+   */
   checkInPass(cafeId: string): Promise<CheckInPass | null>;
   /**
    * Follows scans of this phone's pass at a café, or at another branch of its chain, and calls `onScan` with each visit a barista
@@ -74,6 +87,13 @@ export type DataSource = {
   watch(topics: readonly Topic[], onChange: () => void): () => void;
   /** The customer allows location (Explore's "Turn on"). */
   turnOnLocation(): Promise<void>;
+  /** Whether the phone may still be asked for location (18.1), or no longer asks (18.2). */
+  locationState(): Promise<LocationState>;
+  /** The last answers kept on the phone, for a start with no internet (18.4). */
+  saved?: {
+    read(key: string): Promise<{ data: unknown; at: number } | null>;
+    write(key: string, data: unknown): Promise<void>;
+  };
   /** Now, as the data has it. */
   now(): Date;
   /** Reviews: reading, writing, reporting and hiding (boards 8.10 to 8.13). */
@@ -84,6 +104,8 @@ export type DataSource = {
   season: SeasonSource;
   /** The café owner's own area: page 14. */
   owner: OwnerSource;
+  /** Profile, notifications and deleting the account: 7.3 to 7.8 and 18.3. */
+  account: AccountSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -105,9 +127,11 @@ export const emptySource: DataSource = {
   turnOnLocation: async () => {
     await turnOnLocation();
   },
+  locationState: phoneLocationState,
   now: () => new Date(),
   reviews: emptyReviews,
   communities: emptyCommunities,
   season: emptySeason,
   owner: emptyOwner,
+  account: emptyAccount,
 };

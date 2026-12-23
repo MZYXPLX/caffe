@@ -10,6 +10,7 @@ import { signInHref } from '../../../components/SignInGate';
 import { Body, Button, Text } from '../../../components/ui';
 import { refusedText } from '../../../components/communities/format';
 import { communitiesData, useEventLife, useEventPage, useWholeCommunities } from '../../../data';
+import { useAskNotifications } from '../../../lib/askNotifications';
 import { useAuthIfAny } from '../../../lib/auth';
 import { openWalkingDirections } from '../../../lib/directions';
 import { space } from '../../../theme';
@@ -24,6 +25,7 @@ export default function EventScreen() {
   const whole = useWholeCommunities();
   const waitlist = useEventLife();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
+  const askNotifications = useAskNotifications();
   const [ask, setAsk] = useState<'going' | 'request' | null>(asked ?? null);
   const page = loaded.status === 'ready' ? loaded.data : null;
 
@@ -38,7 +40,6 @@ export default function EventScreen() {
         testID="event-page"
         status={loaded.status}
         missing="This event is not on Commotion."
-        failed="Could not load this event. Check your connection and try again."
         onBack={close}
         onSignIn={
           !whole && signedOut && id
@@ -71,8 +72,10 @@ export default function EventScreen() {
         // Full by the time they tapped: they are on the waitlist, and the page says so.
         else if (page.askName && (whole || done.status !== 'waitlist')) {
           setAsk(kind === 'request' ? 'request' : 'going');
-        }
+        } else if (done.status === 'going') askNotifications();
       }
+    } catch {
+      setError(refusedText('not_saved'));
     } finally {
       setBusy(false);
     }
@@ -84,7 +87,8 @@ export default function EventScreen() {
       .answerNameAsk(show)
       .then((done) => {
         if (!done.ok) refused(done.reason);
-      });
+      })
+      .catch(() => setError(refusedText('not_saved')));
   };
 
   return (
@@ -117,7 +121,7 @@ export default function EventScreen() {
             ? go('/communities/[id]/settings', { id: page.community.id })
             : router.push(signInHref(`/communities/event/${page.id}`))
         }
-        onHelp={() => go('/not-built', { title: 'Help' })}
+        onHelp={() => go('/profile/help')}
         onReport={() => go('/communities/report', { kind: 'event', id: page.id })}
       />
       <AskSheet

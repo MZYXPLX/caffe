@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import * as SecureStore from 'expo-secure-store';
 
 import CounterScreen from '../src/app/counter';
+import { UpdateGate } from '../src/components/states/UpdateGate';
 import { HINA } from '../src/data/invented';
 import {
   BOARD_SECTIONS,
@@ -13,7 +14,10 @@ import {
   nextBanner,
   playAsCounter,
   playAsCustomer,
+  setConnection,
+  setOldVersion,
   simCounterSource,
+  simSource,
 } from '../src/data/sim';
 import { homeOf, walletCardAt, type View } from '../src/data/sim/read';
 import { readyRewardsOf } from '../src/data/sim/rules/loyalty';
@@ -28,6 +32,17 @@ import { openBoard, punchesOf } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 const mockEnv = jest.mocked(getAppEnv);
+
+// The version comes from the installed app.
+jest.mock('expo-constants', () => {
+  const actual = jest.requireActual('expo-constants');
+  const expoConfig = { ...actual.default.expoConfig, version: '1.0.0' };
+  return {
+    ...actual,
+    __esModule: true,
+    default: Object.create(actual.default, { expoConfig: { value: expoConfig } }),
+  };
+});
 
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
@@ -60,6 +75,7 @@ const App = () => (
   <AuthProvider>
     <CounterProvider>
       <CounterScreen />
+      <UpdateGate />
     </CounterProvider>
   </AuthProvider>
 );
@@ -98,6 +114,27 @@ async function simulate(label: string) {
 }
 
 // ---------------------------------------------------------------------------
+describe('a version the server no longer accepts (18.10)', () => {
+  const TITLE = 'Update Commotion to carry on';
+
+  it('never covers an open shift, and shows once the phone is back on the name list', async () => {
+    await onShift();
+    await act(() => setOldVersion(true));
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await simulate('Ayesha Rana');
+    await screen.findByTestId('scan-result');
+    await press('scan-add');
+    expect(await screen.findByText('1 punch added for Ayesha Rana')).toBeOnTheScreen();
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await press('added-next');
+    await fireEvent.press(await screen.findByRole('button', { name: 'End shift' }));
+    expect(await screen.findByText(TITLE)).toBeOnTheScreen();
+    await act(() => setOldVersion(false));
+    expect(screen.queryByText(TITLE)).toBeNull();
+    expect(screen.getByText('Bilal Ahmed')).toBeOnTheScreen();
+  });
+});
+
 describe('a shift with one phone', () => {
   it('goes from scan to done in two taps', async () => {
     await onShift();
@@ -228,6 +265,31 @@ describe('a shift with one phone', () => {
     await press('undo-yes');
     expect(await screen.findByText('Undone. The card is back to 2 of 6.')).toBeOnTheScreen();
     expect(punchesOf(live(), account.id, 'grove')).toBe(2);
+  });
+
+  it('takes no scan without an answer as done, and counts it once when tried again', async () => {
+    await onShift();
+    const window = Math.floor(Date.now() / 30_000);
+    const args = {
+      p_shift_token: live().counter.shifts[0]!.token,
+      p_payload: (await simSource.checkInPass(GROVE))!.codeFor(window),
+      p_drinks: 2,
+    };
+    const record = () => act(() => simCounterSource.rpc('staff_record_visit', args));
+    const before = ayeshas().length;
+    await act(() => setConnection('offline'));
+    expect(await record()).toEqual({ data: null, error: { code: '' } });
+    expect(ayeshas()).toHaveLength(before);
+
+    await act(() => setConnection('online'));
+    const first = await record();
+    expect(first.error).toBeNull();
+    expect(ayeshas()).toHaveLength(before + 1);
+    // Taken, but the answer was lost on the way: the same code again is the same visit.
+    expect((await record()).data).toMatchObject({
+      visit_id: (first.data as { visit_id: string }).visit_id,
+    });
+    expect(ayeshas()).toHaveLength(before + 1);
   });
 
   it("answers staff-add-customer in the server's own shapes", async () => {

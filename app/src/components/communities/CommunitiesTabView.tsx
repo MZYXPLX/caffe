@@ -3,7 +3,7 @@
 // Parts with nothing in them are left out.
 import { Bell, ChevronRight, Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -14,7 +14,7 @@ import {
   type Loaded,
 } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { ErrorLine } from '../ErrorLine';
+import { LoadingList, ReadFailed, SavedLine } from '../states';
 import { BlockTop } from '../map/BlockTop';
 import { useLargeText } from '../ui/textScale';
 import {
@@ -29,6 +29,7 @@ import {
 } from '../ui';
 import { nextLine, shortWhen, weekStatus } from './format';
 import { SectionTitle } from './parts';
+import { WalletTicket } from '../WalletTicket';
 
 const ALL = 'All';
 const CHIPS = [ALL, ...COMMUNITY_TAGS] as const;
@@ -38,7 +39,7 @@ export type CommunitiesTabViewProps = {
   now: Date;
   onEvent: (id: string) => void;
   onCommunity: (id: string) => void;
-  /** Left out in the first version, which has no notifications. */
+  /** The bell. Left out: no bell. */
   onNotifications?: () => void;
   /** Nobody is signed in and the communities need it: the way to sign in. */
   onSignIn?: () => void;
@@ -75,6 +76,7 @@ export function CommunitiesTabView({
         <Text variant="topBar" weight="semibold" style={styles.flex}>
           Communities
         </Text>
+        <WalletTicket />
         {onNotifications ? (
           <PressableScale
             accessibilityRole="button"
@@ -94,29 +96,33 @@ export function CommunitiesTabView({
         </Body>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}
-        accessibilityRole="tablist"
-        accessibilityLabel="Kinds of community"
-      >
-        {CHIPS.map((label) => (
-          <FilterChip
-            key={label}
-            label={label}
-            selected={tag === label}
-            onPress={() => setTag(label)}
-            testID={`chip-${label}`}
-          />
-        ))}
-      </ScrollView>
+      {/* No kinds to choose from before there are two to discover. */}
+      {tab && tab.discover.length < 2 && tag === ALL ? null : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[styles.chips, { paddingHorizontal: gutter }]}
+          accessibilityRole="tablist"
+          accessibilityLabel="Kinds of community"
+        >
+          {CHIPS.map((label) => (
+            <FilterChip
+              key={label}
+              label={label}
+              selected={tag === label}
+              onPress={() => setTag(label)}
+              testID={`chip-${label}`}
+            />
+          ))}
+        </ScrollView>
+      )}
 
       <View style={[styles.body, { paddingHorizontal: gutter }]}>
+        <SavedLine loaded={loaded} what="communities" />
         {loaded.status === 'loading' ? (
-          <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+          <LoadingList />
         ) : loaded.status === 'error' ? (
-          <ErrorLine text="Could not load communities. Check your connection and try again." />
+          <ReadFailed />
         ) : null}
 
         {loaded.status === 'ready' && !tab && onSignIn ? (
@@ -129,7 +135,9 @@ export function CommunitiesTabView({
         {joinedNone ? (
           <View style={styles.note} testID="communities-none">
             <Body>
-              {`You have not joined a community yet. Join one below and its events will show here${whole ? ' and on the map' : ''}.`}
+              {tab.discover.length
+                ? `You have not joined a community yet. Join one below and its events will show here${whole ? ' and on the map' : ''}.`
+                : 'There are no communities yet. New ones show here.'}
             </Body>
           </View>
         ) : null}
@@ -172,6 +180,14 @@ export function CommunitiesTabView({
               />
             ))}
           </ScrollView>
+        </View>
+      ) : null}
+
+      {tab && tag !== ALL && discover.length === 0 ? (
+        <View style={{ paddingHorizontal: gutter }}>
+          <Body color="textMuted" testID="communities-no-kind">
+            No other communities of this kind yet.
+          </Body>
         </View>
       ) : null}
 
