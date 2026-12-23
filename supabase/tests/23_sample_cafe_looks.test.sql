@@ -1,7 +1,8 @@
 -- C2: the look and the opening date of the sample cafés. The refusals; the spread of buildings and
 -- paints; that no café opened after its first visit; that a loaded world can be dressed later, twice,
 -- with nothing else changing. Every name here is invented.
-begin;
+-- One snapshot for the whole test, as in test 24: the scheduled jobs run in this database too.
+begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 

@@ -1,8 +1,10 @@
 name: Database CI
 
 on:
+  # Once per change: the pull request, joined with main as GitHub joins them; after a merge, main.
+  # A pull request that clashes with main gets no run until main is brought in.
   push:
-    branches: ['**']
+    branches: [main]
     paths:
       - 'supabase/**'
       - 'app/src/lib/database.types.ts'
@@ -53,6 +55,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.5.x
-      - run: deno lint _shared/ chat-photo/ delete-account/ send-pushes/ send-sms/ staff-add-customer/
-      - run: deno check chat-photo/index.ts delete-account/index.ts send-pushes/index.ts send-sms/index.ts staff-add-customer/index.ts
-      - run: deno test chat-photo/ delete-account/ send-pushes/ send-sms/ staff-add-customer/
+      - run: deno lint _shared/ chat-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
+      - run: deno check chat-photo/index.ts delete-account/index.ts payment-proof/index.ts send-pushes/index.ts send-sms/index.ts staff-add-customer/index.ts
+      - run: deno test chat-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
