@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { RowAction } from '@/components/RowAction';
 import { requireAdmin } from '@/lib/auth';
@@ -70,7 +71,7 @@ function ReportCard({
     <article className="card">
       <div className="page-head">
         <div>
-          <h2>{person?.name ?? item.name}</h2>
+          <h2>{person?.name ?? item.name ?? 'Somebody who left'}</h2>
           <p className="muted small">
             {REPORT_KINDS[item.kind]}
             {person
@@ -127,6 +128,12 @@ function ReportCard({
             askAnswers={false}
           />
         </section>
+      ) : null}
+
+      {item.kind === 'payment' ? (
+        <p>
+          <Link href={`/paid-events/${item.thing}`}>Look at the payment</Link>
+        </p>
       ) : null}
 
       {reported?.path ? (
@@ -248,8 +255,8 @@ export default async function PeopleReportsPage() {
         <div>
           <h1>People reports</h1>
           <p className="muted">
-            Reports about a person, a photo, a hangout or a message. Each is answered within 24
-            hours. Late ones are first, then those from somebody who feels unsafe.
+            Reports about a person, a photo, a hangout, a message or a payment. Each is answered
+            within 24 hours. Late ones are first, then those from somebody who feels unsafe.
           </p>
         </div>
       </div>

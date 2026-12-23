@@ -479,3 +479,7 @@ verify_jwt = false
 # The database checks the person's token (start_chat_photo).
 [functions.chat-photo]
 verify_jwt = false
+
+# The database checks the person's token (start_payment_proof).
+[functions.payment-proof]
+verify_jwt = false

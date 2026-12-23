@@ -1,7 +1,8 @@
 -- C1: the sample world. The mark that must be there first; that every generated visit, punch,
 -- reward, XP row and RSVP obeys the rules; that loading twice is loading once; and that unloading
 -- leaves the database as it was. Every name here is invented.
-begin;
+-- One snapshot for the whole test, as in test 24: the scheduled jobs run in this database too.
+begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 

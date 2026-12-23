@@ -1109,3 +1109,15 @@ Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety
 **Where a hangout is** is in `private.hangout_places` and nowhere else, and `private.hangout_place(hangout, person)` is the only function that gives it to somebody. A new function, notice, export or page asks that one, and never the table. Tests 125 and 126 look for the place in everything a person who is not going can call.
 
 **When the team needs the place**, for example because somebody is in danger, it is in the SQL editor and not in the admin: `select h.title, h.starts_at, p.name, p.lat, p.lon, c.name as cafe from private.hangouts h join private.hangout_places p on p.hangout_id = h.id left join public.cafes c on c.id = p.cafe_id where h.id = '<id>'`. The id is in the report: `select thing, snapshot from private.people_reports where kind = 'hangout'`. It is deleted 30 days after the start.
+
+## Paid events
+
+Migrations `20270105100000_held_places.sql` to `20270105190000_payments_forgotten.sql`, the edge function `payment-proof`, tests 141 to 146. The contract is `docs/contracts/paid-events.md`. Commotion never holds money: the tables keep what the host and the person said.
+
+**Setting it up on a hosted project**
+
+1. Push the migrations. The private bucket `payment-proofs`, its one policy and two scheduled jobs come with them: `paid-events` every minute and `paid-events-forget` every night.
+2. `npx supabase functions deploy payment-proof --no-verify-jwt`. It needs no secret. It uses `chat-photo/jpeg.ts` to take the hidden details out of a picture.
+3. Nobody can set a price until the team allows it, one organiser at a time, on the admin page Paid events.
+
+**Who reads what.** The host's account: only a verified person with a place at that event. A proof: its owner, the event's organisers, and the team while there is a report on that payment. The host café's staff read neither.
