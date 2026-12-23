@@ -111,10 +111,8 @@ select is(private.my_chat_data(pg_temp.uid(4)), '{"show_read": true, "chats": []
 select private.archive_account(pg_temp.uid(1));
 select is(pg_temp.page(2, pg_temp.c()) #> '{chat,person}', 'null', 'the name is gone at once');
 select is(pg_temp.page(2, pg_temp.c()) #>> '{chat,state}', 'closed', 'the chat is closed');
-select is(pg_temp.reads(2, pg_temp.c()), 'The green scarf, , Nice', 'the messages are there, from nobody');
-select is(pg_temp.seen(2, pg_temp.c(), 1) -> 'from', 'null', 'not even an id');
-select is(pg_temp.seen(2, pg_temp.c(), 2) #>> '{photo,state}', 'gone', 'the photo does not open');
-select is(pg_temp.seen(2, pg_temp.c(), 3) #> '{reactions,0,people}', '[]', 'the reaction is from nobody');
+select is(pg_temp.reads(2, pg_temp.c()), 'Nice', 'their messages and photos are out of sight, and 2 keeps their own (150 has the rest)');
+select is(pg_temp.seen(2, pg_temp.c(), 3) -> 'reactions', '[]', 'the reaction too');
 select is(pg_temp.send(2, pg_temp.c(), 6, 'Are you there'), 'CF121 closed', 'nobody can be written to who is not there');
 select ok(pg_temp.page(2, pg_temp.c())::text not like '%Person1%' and pg_temp.page(3, pg_temp.g())::text not like '%Person1%', 'no name anywhere, in the group either');
 select is(pg_temp.page(3, pg_temp.g()) #>> '{chat,count}', '2', 'where two are left');
