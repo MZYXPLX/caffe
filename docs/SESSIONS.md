@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (the website: home, privacy, terms, child safety and the store page)
+
+- **Done:** branch `web-site`, new folder `web/site/`. Drafts of the home page, `/privacy`, `/terms`, `/child-safety` and `/get` for thecommotion.app, as static files for Cloudflare Pages, with `web/delete-account/` published beside them. Nothing is live.
+- **How it works:** every gap and both store addresses are in `web/site/config.json`. `build.mjs --draft` shows the gaps as TO FILL; without `--draft` it refuses to build while one is left or the deletion page is not set up.
+- **Checked:** `node --test web/site/site.test.mjs` (8 tests; CI does not run it), and every page in Chrome at 360 and 1280 wide and at 200% text. The policy was written against the migrations and the app's code, the child safety page against Google Play's policy page as read today.
+- **Left:** 16 gaps for the owner, a lawyer and the PM, and the things to check against the app once sign-in, verification, chat, paid events and erasing are merged. Both lists are in `web/site/README.md`.
+
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
 - **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.
