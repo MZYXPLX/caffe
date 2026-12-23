@@ -86,7 +86,7 @@ function ReportCard({
         <p>Two people reported this photo. Others do not see it until you answer.</p>
       ) : null}
       {item.kind === 'message' && item.reports.some(({ snapshot }) => snapshot.photo) ? (
-        <p>It has a photo, which nobody in the chat sees until you answer.</p>
+        <p>It has a photo. Until you answer, only the person who sent it sees it.</p>
       ) : null}
       <ul className="report-list">
         {item.reports.map((report) => (

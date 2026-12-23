@@ -180,21 +180,56 @@ select is(pg_temp.files(20, array[1, 2, 3, 4, 8, 9, 0]), '1100000', 'the two ope
 select set_config('storage.operation', 'storage.object.list', true);
 select is(pg_temp.files(20, array[1, 2]), '00', 'nobody lists a folder');
 select set_config('storage.operation', '', true);
-create table private.test_rev as select c.rev from private.chats c where c.id = pg_temp.c();
+-- Everything the sender's phone can ask, and who hears something on the live line.
+create function pg_temp.sender() returns jsonb language sql as $$
+  select jsonb_build_array(pg_temp.page(2, pg_temp.c()), pg_temp.act(2, format('select public.chat_changes(%L, 0)', pg_temp.c()))::jsonb,
+    pg_temp.act(2, 'select public.my_chats()')::jsonb, pg_temp.files(20, array[2]), (select count(*) from public.notifications n where n.user_id = pg_temp.uid(2)))
+$$;
+create function pg_temp.new_for(n integer) returns text language sql as $$
+  select coalesce((select string_agg(coalesce(m.value #>> '{photo,state}', 'no photo'), ', ') from jsonb_array_elements(
+    pg_temp.act(n, format('select public.chat_changes(%L, %s)', pg_temp.c(), (select t.rev from private.test_rev t)))::jsonb -> 'messages') m), 'nothing')
+$$;
+create table private.test_line (who uuid, payload jsonb);
+create or replace function private.chat_line(p_to uuid, p_payload jsonb) returns void language sql security definer set search_path = '' as $$
+  insert into private.test_line (who, payload) values (p_to, p_payload)
+$$;
+create function pg_temp.heard() returns text language sql as $$
+  select coalesce(string_agg(right(l.who::text, 1) || ' ' || (l.payload ->> 'what'), ', '), 'nothing') from private.test_line l
+$$;
+select pg_temp.reads(n, pg_temp.c()) from generate_series(1, 2) n;
+create table private.test_rev as select c.rev, pg_temp.sender() as sender from private.chats c where c.id = pg_temp.c();
+delete from private.test_line;
 select is(pg_temp.report(1, 20)::jsonb ->> 'status', 'open', '1 reports it');
-select is(pg_temp.files(20, array[1, 2]), '00', 'one report, and nobody opens it');
-select is(pg_temp.seen(n, pg_temp.c(), 20) -> 'photo' ->> 'state' || coalesce(pg_temp.seen(n, pg_temp.c(), 20) #>> '{photo,path}', ' without a path'), 'hidden without a path', 'it is hidden for ' || n) from generate_series(1, 2) n;
-select is(jsonb_array_length(pg_temp.act(2, format('select public.chat_changes(%L, %s)', pg_temp.c(), (select rev from private.test_rev)))::jsonb -> 'messages'), 1, 'and a phone that has it is told');
+select is(pg_temp.heard(), '1 messages', 'the line tells everybody but the sender');
+select is(pg_temp.files(20, array[1]), '0', 'one report, and the other does not open it');
+select is(pg_temp.seen(1, pg_temp.c(), 20) #>> '{photo,state}' || coalesce(pg_temp.seen(1, pg_temp.c(), 20) #>> '{photo,path}', ' without a path'), 'hidden without a path', 'it is hidden for 1');
+select is(pg_temp.new_for(1), 'hidden', 'and a phone that has it is told');
+select is(pg_temp.files(20, array[2]), '1', 'the sender still opens it');
+select is(pg_temp.new_for(2), 'nothing', 'has nothing new');
+select is(pg_temp.sender(), (select t.sender from private.test_rev t), 'and sees no difference anywhere');
 select is(pg_temp.files(20, array[8, 9]), '00', 'the team does not see it from the queue');
 select is(pg_temp.opens(9, 20)::jsonb #>> '{messages,5,photo,path}', pg_temp.path(20), '9 opens the report');
 select is(pg_temp.files(20, array[8, 9]), '01', 'and sees the photo; 8 did not');
+delete from private.test_line;
 select is(pg_temp.act(9, format('select public.team_dismiss_people_reports(array[%L]::uuid[])', pg_temp.report_of(20))), '1', 'it can stay');
-select is(pg_temp.seen(2, pg_temp.c(), 20) #>> '{photo,state}' || ' ' || pg_temp.files(20, array[1, 2]), 'ok 11', 'and is there again');
+select is(pg_temp.heard(), '1 messages', 'the others look again');
+select is(pg_temp.new_for(1) || ' ' || pg_temp.files(20, array[1, 2]), 'ok 11', 'and it is there again');
+select is(pg_temp.sender(), (select t.sender from private.test_rev t), 'the sender never knew');
 select is(pg_temp.report(1, 20)::jsonb ->> 'status', 'dismissed', 'the same person does not hide it again');
 update private.test_rev set rev = (select c.rev from private.chats c where c.id = pg_temp.c());
 select is(pg_temp.report(1, 10)::jsonb ->> 'status', 'open', 'a report of words');
 select is((select c.rev from private.chats c where c.id = pg_temp.c()), (select rev from private.test_rev), 'shows on no phone');
 select is(pg_temp.act(2, format('select public.delete_chat_message(%L, true)', pg_temp.msg(20))) || pg_temp.files(20, array[1, 2, 8, 9]), '0001', 'deleted, it opens for nobody but whoever judges it');
+
+-- A photo that the team removes ------------------------------------------------------------------
+select ok(pg_temp.send(2, pg_temp.c(), 22, '', null, pg_temp.photo(2)) like '{%' and pg_temp.report(1, 22, 'Makes me feel unsafe') like '{%', 'another photo is reported');
+select is(pg_temp.files(22, array[1, 2]), '01', 'hidden for 1 only');
+delete from public.notifications;
+select is(pg_temp.act(9, format('select public.team_remove_chat_message(%L, ''Not a photo for here'')', pg_temp.msg(22))), '', 'the team removes it');
+select is(pg_temp.files(22, array[1, 2]), '00', 'now nobody opens it');
+select is(pg_temp.seen(2, pg_temp.c(), 22) ->> 'state', 'removed', 'the sender sees that it was removed');
+select is((select string_agg(n.title || ' | ' || n.body, ', ') from public.notifications n where n.user_id = pg_temp.uid(2)), 'The Commotion team removed a message you sent | Not a photo for here', 'and reads the reason, and nothing about who reported it');
+select ok(not exists (select 1 from public.notifications n where to_jsonb(n)::text like '%' || pg_temp.uid(1) || '%' or to_jsonb(n)::text like '%Person1%' or to_jsonb(n)::text like '%unsafe%'), 'nor what they said');
 
 -- After the end ---------------------------------------------------------------------------------
 select is(pg_temp.act(2, format('select public.block_person(%L)', pg_temp.uid(1))), '', '2 blocks 1');

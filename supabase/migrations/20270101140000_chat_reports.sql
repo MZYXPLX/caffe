@@ -67,8 +67,10 @@ begin
 end;
 $$;
 
--- A reported photo goes from every phone at once, and comes back when the team keeps it. Only for a
--- photo: that a message was reported is nobody's to know.
+-- A reported photo goes from every phone at once, and comes back when the team keeps it. Everybody is
+-- told to look again but the person who sent it, and the numbers of the chat stay as they are, so
+-- nothing on their phone changes until the team removes it. Only for a photo: that a message was
+-- reported is nobody's to know.
 create function private.chat_report_changed()
 returns trigger
 language plpgsql
@@ -77,6 +79,7 @@ set search_path = ''
 as $$
 declare
   v_message private.chat_messages;
+  v_writer private.chat_members;
 begin
   if tg_op = 'UPDATE' and old.status = new.status then
     return null;
@@ -85,9 +88,9 @@ begin
    where m.id = case when new.thing ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then new.thing::uuid end
      and m.photo_id is not null and m.deleted_at is null;
   if found then
-    v_message.rev := private.next_chat_rev(v_message.chat_id);
-    update private.chat_messages m set rev = v_message.rev where m.id = v_message.id;
-    perform private.chat_ping_all(v_message.chat_id, null, 'messages', jsonb_build_object('rev', v_message.rev));
+    select w.* into v_writer from private.chat_members w where w.id = v_message.member_id;
+    perform private.chat_ping_all(v_message.chat_id, v_writer, 'messages',
+      jsonb_build_object('rev', (select c.rev from private.chats c where c.id = v_message.chat_id)));
   end if;
   return null;
 end;

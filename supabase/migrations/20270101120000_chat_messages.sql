@@ -12,7 +12,9 @@
 -- What an answer looks like
 -- ---------------------------------------------------------------------------
 
--- Somebody reported the message, and the team has not looked yet. One report is enough (D129).
+-- Somebody reported the message, and the team has not looked yet. One report is enough (D129). Its
+-- photo is then hidden for everybody but the person who sent it, who sees no difference: in a chat of
+-- two it would tell them who reported it (D117, as on the person page). Whoever asks this looks at that.
 create function private.chat_photo_held(p_message_id uuid)
 returns boolean
 language sql
@@ -44,7 +46,8 @@ as $$
                'width', p.width, 'height', p.height)
         from private.chat_photos p
        cross join lateral (select case when p.user_id is null then 'gone'
-                                       when private.chat_photo_held(p_message.id) then 'hidden' else 'ok' end) s(state)
+                                       when p_message.member_id <> p_me.id and private.chat_photo_held(p_message.id) then 'hidden'
+                                       else 'ok' end) s(state)
        where p.id = p_message.photo_id) end,
     'reply', case when p_message.deleted_at is null then (
       select case when r.deleted_at is null and private.chat_sees(p_me, r)
