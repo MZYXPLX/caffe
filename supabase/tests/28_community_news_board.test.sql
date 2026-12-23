@@ -1,6 +1,7 @@
 -- What organisers write (13.2 to 13.4), the community board (11.2), and both in the sample world.
 -- Every name is invented.
-begin;
+-- One snapshot for the whole test, as in test 24: the scheduled jobs run in this database too.
+begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 

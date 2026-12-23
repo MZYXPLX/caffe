@@ -1,7 +1,9 @@
 -- The last parts of the sample world: a finished season, challenges, reviews and PINs. Each is called
 -- on a world that was loaded without them and where a test account already has a history, then
 -- called again; then a history given and taken away afterwards; then unload. Every name is invented.
-begin;
+-- It compares every table with what it was. The scheduled jobs run in this database too and log what they did:
+-- with one snapshot for the whole test it sees its own changes only, all of them, at any time of day.
+begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
