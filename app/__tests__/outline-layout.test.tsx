@@ -232,7 +232,7 @@ function differences([before, after]: [Box[], Box[]], phone: Phone): string[] {
   const moved = pairs.filter(({ high, asData }) => asData && !high).map(({ from }) => from);
   const extra = [...ONLY_SOMETIMES.keys()]
     .filter((name) => !outline.has(name))
-    .flatMap((name) => (loaded.get(name) ?? []).map(({ box }) => box.y));
+    .flatMap((name) => (loaded.get(name) ?? []).map(({ box }) => box.y - 1));
   const sure = Math.min(phone.height, ...moved, ...extra);
   return pairs.flatMap(({ name, box, real, high, asData }) => {
     const same =
