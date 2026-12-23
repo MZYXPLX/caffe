@@ -40,7 +40,15 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 | [#206](https://github.com/MZYXPLX/caffe/pull/206) | Person page screens, switched off in the first version |
 | #207 itself | Every screen at 360px and with the largest text, and the fixes |
 
-**Its test round was running when this was written** (a helper in PM 10's session: all checks, then the fourteen flows, about 45 minutes). The result is in the text of pull request 207 and at the top of `docs/SESSIONS.md` on its branch. If neither has it, the round did not finish: run it again from a checkout of that branch with a real copy of `app/node_modules` (`node e2e/run.mjs`), after checking that no `qemu-system` process is running and PM 10's session is closed.
+**Its test round is done (23 Dec): 14 of 14 flows passed first try** on `27964b6` in 2,200 s, from a cold start, with the app, admin and database tests green. The head is now `7e2505c`, which adds notes only. PM 10's session is finished and the emulator is stopped.
+
+**Found and left alone, because of the pause (all at the largest text unless it says otherwise)**
+- 5.9: the banner for location off is partly behind the café card. 11.2: the switch cuts "Communities". 16.12: the number wraps. 6.1: the terms line wraps unevenly.
+- At any text size: scrolled content runs under the phone's clock.
+- 10.3 and 10.4 have no tab bar in the first version, but still show it in the whole app (D117).
+- The deletion web page, for an only owner or organiser, gives no number to contact.
+
+**Not checked:** at the largest text, 18.4 to 18.10, the season result, five of the seven event button states, "No more numbers today", "This community is not available.", the person page, and the lower half of the pass and the redeem code; the last fixes to the Communities bar and Propose an event were not looked at again. At normal text there was no screen-by-screen look, only the flows. Nothing ran on a real phone. The deletion page was tried in Chrome against a stand-in server only.
 
 Already tried: the seven database changes `20261225100000` to `20261225230000` together on `caffe-dev`, saving nothing. They apply, an account archived and restored gives the same totals, the daily jobs run without errors, and the photo store is private.
 
