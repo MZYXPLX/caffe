@@ -51,13 +51,13 @@ import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../peop
 import { Button, Icon, Text } from '../ui';
 import { ChatMenu, type ChatMenuStep } from './ChatMenu';
 import { ClosedBar, Composer, type Written } from './Composer';
+import { HoldPlace, type MessageList } from './HoldPlace';
 import { MessageMenu, Notice } from './MessageMenu';
 import { MessageRow, type RowActions } from './MessageRow';
 import { Unread } from './parts';
 
 const FAILED = 'Could not do that. Try again.';
 
-type MessageList = NonNullable<Parameters<typeof Chat<ChatRow>>[0]['messagesContainerRef']>;
 /** A new row is in the list by then. */
 const ROW_DRAWN_MS = 50;
 /** Its round button is not drawn: ours, `toNewest`, is square like every other one. */
@@ -386,6 +386,7 @@ function Ready({
           enableGestureHandlerRootView={false}
           renderInputToolbar={
             <View style={{ paddingHorizontal: gutter }}>
+              <HoldPlace list={messageList} onNewest={toNewest} />
               {notice ? <Notice text={notice} /> : null}
               {gate.error ? <Notice text={gate.error} /> : null}
               {!online ? (
