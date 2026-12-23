@@ -232,7 +232,7 @@ Nothing of this comes back when a suspension or a ban is lifted or an account is
 |---|---|
 | The place | Its own table, `private.hangout_places`. Deleted 30 days after the start or the cancelling, and at once when the starter deletes the account. |
 | The chat | `chat.md`: closed 24 hours after the start, or at once when cancelled; deleted 30 days later. |
-| The hangout and who was in it | Kept, for the number on the person page. The rows lose the name of who deleted the account, and the title goes when the starter's account is erased. |
+| The hangout and who was in it | Kept, for the number on the person page. The rows lose the name of who deleted the account, and the title is "A hangout" for everybody else as soon as the starter deletes the account, in the chat and in notices too. It goes for good when the account is erased. |
 
 `private.my_hangouts_data(p_user uuid) returns jsonb`, for `my_data()` as `hangouts`: `{"started": [{"title", "starts_at", "people", "women_only", "area", "city", "place", "lat", "lon", "created_at", "cancelled_at"}], "asked": [{"day", "area", "city", "state", "asked_at", "accepted_at", "ended_at"}]}`. Of other people's hangouts it has no title and no place, and a removal is `declined`.
 

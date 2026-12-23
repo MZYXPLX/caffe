@@ -38,8 +38,13 @@ const EAS_PROJECT_ID = 'fedb606a-eb6a-480b-a343-263047b62a05';
 
 // Google sign-in: the client ids the owner makes in Google Cloud. Public labels, not secrets. The
 // iPhone one is also written into the native app, so a change needs a new build.
-const GOOGLE_WEB_CLIENT_ID = '';
-const GOOGLE_IOS_CLIENT_IDS: Record<AppEnv, string> = { dev: '', staging: '', prod: '' };
+const GOOGLE_WEB_CLIENT_ID =
+  '390362680810-ncl9sg6vq06siv4g7kqhdunac41ja3pf.apps.googleusercontent.com';
+const GOOGLE_IOS_CLIENT_IDS: Record<AppEnv, string> = {
+  dev: '',
+  staging: '390362680810-7lvhadi2m832000i46oeqj6e8ngbo6bd.apps.googleusercontent.com',
+  prod: '390362680810-20lnpd5kklnba1j9ncfl9fgpncpoo5p1.apps.googleusercontent.com',
+};
 const googleIosClientId = GOOGLE_IOS_CLIENT_IDS[appEnv];
 // 123-abc.apps.googleusercontent.com becomes com.googleusercontent.apps.123-abc.
 const googleIosUrlScheme = `com.googleusercontent.apps.${

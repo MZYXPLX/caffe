@@ -1,0 +1,17 @@
+-- A place that is held while somebody pays the host (the owner's direction of 23 Dec 2026, section 5; D127).
+-- The contract is docs/contracts/paid-events.md. A new value of a type can only be used once it is there
+-- for good, so it has a migration of its own.
+--
+--   20270105100000  the status
+--   20270105110000  the tables, the bucket and the words of the notices
+--   20270105120000  the rules everything else asks
+--   20270105130000  the team's switch, and a price
+--   20270105140000  taking and giving up a place
+--   20270105150000  the pay screen and the proof
+--   20270105160000  the host's list, answers and refunds
+--   20270105170000  what follows from a change elsewhere, and the job of every minute
+--   20270105180000  reports, and what the team reads
+--   20270105190000  what is deleted after 90 days, and the person's own copy
+--
+-- Commotion never holds, moves or promises money. Every row here is what one side said.
+alter type public.rsvp_status add value 'held';
