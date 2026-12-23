@@ -28,12 +28,14 @@ Commotion
 3. **Audience:** choose **External**. Click **Next**.
 4. **Contact Information:** type the email address you read. Google sends warnings there. Do not use hello@thecommotion.app yet, because it cannot receive mail. Click **Next**.
 5. **Finish:** tick the box agreeing to the Google API Services User Data Policy, click **Continue**, then **Create**.
-6. In the left menu click **Audience**. Under **Publishing status** click **Publish app**, then **Confirm**. The status should read **In production**. Without this, only people you list as testers are meant to use it.
+6. Leave **Audience**, **Publishing status** on **Testing** for now. Since autumn 2026 Google opens **Publish app** only when the **Branding** page is complete, and that needs web pages which are not up. It does not hold anything back: Google's limits for Testing (a list of testers, a warning, signing in again after 7 days) do not apply to an app that asks only for name, email and profile, as ours does. Publishing is part of "Later: brand verification" below, and must be done before the launch.
 7. In the left menu click **Data Access**, then **Add or remove scopes** (a scope is one thing the app may see). Tick the three ending in `userinfo.email`, `userinfo.profile` and `openid`. Click **Update**, then **Save**. Add nothing else.
 
 **Do not add a logo yet.** A logo starts a Google review that needs web pages which are not up.
 
 **Changing the support email later:** once mail to hello@thecommotion.app reaches you, make a Google account using that address, add it to this project as an owner (menu **IAM & Admin**, **IAM**, **Grant access**), sign in as it, then choose it under **Branding**, **User support email**, and **Save**.
+
+**In A3, A4 and E1**, a new client shows the box **Use this client for an AI-powered agent**. Leave it **unticked**. It is for programs that act for a person by themselves; ours only lets people sign in.
 
 ### A3. Make the web client
 1. In the left menu click **Clients**, then **Create client**.
@@ -82,10 +84,11 @@ This is Google checking your name and logo. Until it passes, Google's sign-in sc
 1. Prove you own the domain at `https://search.google.com/search-console`, with the same Google account.
 2. In **Branding**, add the logo, **Application home page**, **Application privacy policy link** and, under **Authorized domains**, `thecommotion.app`. Click **Save**.
 3. Click **Verify Branding**, and when it passes, **Publish branding** (within 7 days).
+4. In **Audience**, click **Publish app**, then **Confirm**. The status should read **In production**.
 
 Ask the PM before this step: the Supabase address in the web client may make Google ask for more.
 
-**Part A is done when** Audience says **In production**, Google in Supabase is on and saved, and the PM has the three client IDs.
+**Part A is done when** Google in Supabase is on and saved, and the PM has the three client IDs. Audience still says **Testing**, which is right until the website is up.
 
 ## B. Firebase (notifications on Android)
 
@@ -294,9 +297,15 @@ If Expo's page does not offer this, tell the PM. There is another way, run from 
 
 ## E. Later
 
-### E1. Android sign-in clients (later, when I send you two values)
-The PM sends two SHA-1 values (fingerprints of the key that signs the Android app), saying which app each belongs to.
-1. Google Cloud, **Clients**, **Create client**, **Android**: enter the package name and its SHA-1. One client for each pair.
+### E1. Android sign-in clients
+A SHA-1 is the fingerprint of the key that signs an Android app. It is in every copy of the app, so it is not a secret. The keys themselves are in the owner's Expo account.
+
+| Name | Package name | SHA-1 |
+|---|---|---|
+| Commotion Android test | `app.thecommotion.staging` | `95:45:E5:18:AB:18:B6:68:14:37:DE:4B:F0:B7:78:FC:8A:15:74:1E` |
+| Commotion Android | `app.thecommotion` | `53:59:AA:10:55:B4:0E:42:0C:EF:5F:14:E3:B0:DB:64:1B:A1:2D:44` |
+
+1. Google Cloud, **Clients**, **Create client**, **Android**: enter the name, the package name and its SHA-1. One client for each row. Skip **Verify ownership**, which is optional.
 2. Add the new client IDs to the end of **Client IDs** in Supabase (A5), with commas. **Save**.
 3. Google Play signs the store version with its own key, so there will be one more SHA-1 and client after E3.
 
