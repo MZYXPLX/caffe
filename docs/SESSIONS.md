@@ -7,6 +7,14 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Done, on `security-review`:** the last version of every function people can call, with the checks they use, every table and storage rule and every edge function was read, and the admin's sign-in and actions and the app's links and stored secrets. Migration `20270113100000_security_review.sql` closes gaps in who reads visits and organisers, keeps the test login away from checking people, keeps sign-ins with Google and Apple only, and sets limits a day. The size check of a picture reads one picture in a file.
 - **Checked:** test 170 and the edge function tests, on GitHub. Two calls at the same moment were judged by reading the locks and unique keys, not by running them.
 - **Left:** `chat-photo` and `payment-proof` need deploying again. What the owner sets before launch went to the PM.
+## 24 Dec 2026, PM 11 (night of 23 to 24 Dec: the screens joined)
+
+- **Merged:** the client ids and corrected set-up steps (#242), the logo (#241), paid events on the server (#234), checks once per change (#243), one shared test phone (#250), deleted accounts out of sight at once (#246), store listing drafts (#247), and in one joined version (#244) verification, events, friends, printed cards, the café owner's side and the word filter (#226, #230, #237, #238, #245, #248). 21 of 21 flows and every check passed on `9570f54`.
+- **Test database:** 14 migrations more, up to `20270112100000`, and the function `payment-proof`. Every count was the same before and after; no open table, no private function a stranger can call.
+- **Why the flows kept stopping:** GitHub keeps 10 GB, one prepared phone is 4.3 GB, and each pull request kept its own. Only `main` keeps it now. A pull request that clashes with `main` gets no checks at all, which must never count as green.
+- **Found on the way:** a perk that failed to save could never be set again; only the first of two event requests could be opened; the verification video could hang on "Getting ready"; a rare crash at start on Android 14 (see Known issues in `STATUS.md`).
+- **Running when this was written:** paid event screens (#249), chat (#240), hangouts, the last native parts, the security review.
+- **Waits for the owner:** Firebase (morning of 24 Dec), then the new test app.
 
 ## 23 Dec 2026: who sees an event, women-only events and walk-ins (branch `job7-events-app`)
 ## 24 Dec 2026, helper (friends and shared punches, joined with main)
