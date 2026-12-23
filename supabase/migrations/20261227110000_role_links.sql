@@ -37,6 +37,22 @@ create table private.role_links (
     and (staff_id is null or cafe_id is not null)),
   constraint role_links_one_end check (used_at is null or withdrawn_at is null)
 );
+
+-- The name is of whoever used it. When their account is deleted it goes at once, so that the erase
+-- after 30 days (20261226110000_erase_accounts.sql) has nothing to clear here.
+create function private.forget_role_link_name()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.name := 'Deleted account';
+  return new;
+end;
+$$;
+revoke all on function private.forget_role_link_name() from public, anon, authenticated;
+create trigger role_links_forget_name before update of used_by on private.role_links
+  for each row when (old.used_by is not null and new.used_by is null) execute function private.forget_role_link_name();
 create index role_links_cafe_idx on private.role_links (cafe_id) where cafe_id is not null;
 create index role_links_community_idx on private.role_links (community_id) where community_id is not null;
 alter table private.role_links enable row level security;

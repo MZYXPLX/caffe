@@ -101,9 +101,10 @@ create function pg_temp.not_covered() returns text language sql as $$
             or a.attname ~ '(^|_)phone$')
        and not exists (select 1 from pg_constraint c where c.contype = 'f' and c.conrelid = r.oid and a.attnum = any (c.conkey))
        and format('%s.%s.%s', r.relnamespace::regnamespace, r.relname, a.attname) not in (
-         -- The person themself, a café's own number, the invites (archived by number), the archive.
+         -- The person themself, a café's own number, the invites (archived by number), the archive, and the
+         -- bans, which outlast the account and go with the archive (test 71).
          'public.users.phone', 'public.cafes.phone', 'private.card_invites.phone',
-         'private.archived_accounts.user_id', 'private.archived_accounts.phone')
+         'private.archived_accounts.user_id', 'private.archived_accounts.phone', 'private.account_bans.user_id')
   ) t
 $$;
 select is(pg_temp.not_covered(), null, 'every table that points at a person goes into the archive; any named here does not');

@@ -1849,6 +1849,7 @@ export type Database = {
         }
         Returns: Json
       }
+      check_request: { Args: never; Returns: undefined }
       close_ended_seasons: { Args: never; Returns: number }
       community_announcements: {
         Args: { p_community_id: string }
@@ -2304,6 +2305,11 @@ export type Database = {
         }
         Returns: string
       }
+      team_ban_person: {
+        Args: { p_person_id: string; p_reason: string; p_report_ids?: string[] }
+        Returns: undefined
+      }
+      team_bans: { Args: never; Returns: Json }
       team_challenges: { Args: never; Returns: Json }
       team_clear_page_prompt: {
         Args: {
@@ -2334,6 +2340,7 @@ export type Database = {
       }
       team_flags: { Args: never; Returns: Json }
       team_hide_community: { Args: { p_community_id: string }; Returns: number }
+      team_lift_ban: { Args: { p_person_id: string }; Returns: undefined }
       team_lift_suspension: {
         Args: { p_person_id: string }
         Returns: undefined

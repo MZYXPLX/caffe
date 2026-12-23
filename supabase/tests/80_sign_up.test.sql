@@ -104,10 +104,26 @@ select is(pg_temp.hook('phone'), '403 sign_up_phone_off', 'a number, switched of
 update private.sign_in_settings set phone_codes = true, test_logins = 'staff';
 select is(pg_temp.hook('phone'), '{}', 'and switched on');
 select is(pg_temp.hook('email'), '403 sign_up_closed', 'an address signs nobody up, also where test logins are');
-create or replace function private.is_banned_identity(p_provider text, p_provider_id text) returns boolean language sql stable security definer set search_path = '' as $$
-  select p_provider = 'google' and p_provider_id = 'sub-banned'
-$$;
-select is(pg_temp.hook('google', 'sub-banned') || ' ' || pg_temp.hook('apple', 'sub-banned'), '403 sign_up_banned {}', 'the bans job says who');
+insert into private.banned_identities (hash) values (private.identity_hash('google', 'sub-banned')), (private.identity_hash('phone', '923008000099'));
+select is(pg_temp.hook('google', 'sub-banned') || ' ' || pg_temp.hook('apple', 'sub-banned'), '403 sign_up_banned {}', 'a banned Google account');
+select is(private.before_user_created('{"user": {"phone": "923008000099", "app_metadata": {"provider": "phone"}}}') #>> '{error,message}', 'sign_up_banned', 'and a banned number');
+
+-- A sign-in that is added to an account
+create function pg_temp.link(n integer, provider text, sub text) returns text language plpgsql as $$
+declare
+  v_detail text;
+begin
+  insert into auth.identities (provider_id, user_id, identity_data, provider) values (sub, pg_temp.uid(n), '{}', provider);
+  return 'linked';
+exception when others then
+  get stacked diagnostics v_detail = pg_exception_detail;
+  return sqlstate || ' ' || sqlerrm || ' ' || v_detail;
+end $$;
+select is(pg_temp.link(1, 'google', 'sub-banned'), 'PT403 sign_up_banned banned', 'a banned one cannot be added to somebody else''s account');
+select is(pg_temp.link(1, 'apple', 'sub-banned') || ' ' || pg_temp.link(1, 'google', 'sub-fine'), 'linked linked', 'any other can');
+insert into private.account_bans (user_id, reason) values (pg_temp.uid(6), 'Eighty');
+select is(pg_temp.link(6, 'google', 'sub-banned'), 'linked', 'the banned account itself can be put back with its own');
+select ok(not has_function_privilege('authenticated', 'private.refuse_banned_identity()', 'execute'), 'nobody calls the trigger');
 
 -- Who may ask what -----------------------------------------------------------------------------------------
 select ok(has_schema_privilege('supabase_auth_admin', 'private', 'usage')
