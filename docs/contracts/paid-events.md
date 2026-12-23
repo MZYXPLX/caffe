@@ -9,7 +9,7 @@ The server half of the owner's direction of 23 Dec 2026, section 5, the paid lin
 ## How it goes
 
 1. An organiser the team approved for it puts a price on an event, with a refund rule and where to pay.
-2. A verified person taps Going. The place is **held** for 10 minutes. They see the details, pay the host outside the app and send one picture as proof.
+2. A verified person taps Going. The place is **held**, for 24 hours before the event and for 10 minutes while it is on. They see the details, pay the host outside the app and send one picture as proof.
 3. The place stays held while the host has not answered. The host taps "Received" or "Not received".
 4. Received: the person is going. Not received: one more proof can be sent, then the place goes.
 
@@ -21,26 +21,29 @@ Time runs on the server. Every answer that has a time also has `now`, the server
 
 | Hold | Length | When |
 |---|---|---|
-| `tap` | 10 minutes | The person tapped Going and got a place. |
-| `early` | 24 hours | The yes came before the person could pay. See "Going early". |
+| `tap` | 24 hours | The person tapped Going before the event is on. |
+| `tap` | 10 minutes | The same, from 30 minutes before the start. |
+| `walk_in` | 10 minutes | A walk-in place taken from home, from 30 minutes before the start to the end. |
+| `early` | 24 hours | The organisers approved a request, or an event people were going to got a price. |
 | `waitlist` | 12 hours | A place came free and they were first on the waitlist. |
 | one more proof | 12 hours | The host said "Not received" for the first time. |
 
-The three long ones end at the start of the event if that is sooner, and never last less than 10 minutes. When a hold runs out with no proof, the place goes back and the waitlist moves. A job on the server looks every minute; a hold that ran out counts as a free place at once, also before the job has seen it. An upload that began in time gets up to two minutes more, once for each picture.
+The long ones end at the start of the event if that is sooner, and never last less than 10 minutes. When a hold runs out with no proof, the place goes back and the waitlist moves; after the start nobody moves up, as at a free event, and the place is free for the next walk-in. A job on the server looks every minute; a hold that ran out counts as a free place at once, also before the job has seen it. An upload that began in time gets up to two minutes more, once for each picture.
 
-**Going early: how the owner's line is read.** "Going early on a paid event gives 24 hours to pay" is read as: the person said yes before they could pay, so the place reached them while they were away from the phone. Two cases. (1) They were Going before the event had a price: when the price is set, their place becomes a held one for 24 hours and they are told. (2) The organisers approve their request to join at an event with approval. Tapping Going on an event that already has a price is not early, however long before the event it is: that is the 10 minutes.
+**The owner's rule** (D127): "Going early gives 24 hours to pay. A place taken from home while the event is on is held for 10 minutes to pay and upload the proof, then goes back." The event is on from 30 minutes before the start, when walk-ins begin, to its end. There is no reminder before a hold runs out: the button and the pay screen show the time, and `pay_lapsed` says that it ran out.
 
 ### The answers that are decided here
 
 Each is listed again in the pull request under "Choices the owner can change".
 
-- **The same place again and again.** After three holds of the kind `tap` at one event that ended without a proof (run out or given back), `rsvp_going` refuses that event with `CF192`. Walking in still works.
+- **The same place again and again.** After three holds that the person took themselves (`tap`, `walk_in`) at one event and that ended without a proof (run out or given back), `rsvp_going` and `walk_in` refuse that event with `CF192`.
+- **Three unpaid places at once.** A person holds at most three places without a proof, over all events. A fourth tap, or walk-in, is refused with `CF198`; asking to join and waiting are not. The waitlist passes somebody who holds three, and they keep their turn. A yes from an organiser and a new price are not refused, and count.
 - **The host never answers.** The organisers are told at once, again after 12 hours, and 2 hours before the start. From 1 hour before the start a proof that is not answered counts as a place: the person is going and is scanned in as anyone. The payment stays open on the host's list and can still be answered. The person never loses a place they sent a proof for because the host was silent.
 - **Not received.** The first time, the person is told the reason and can send one more proof within 12 hours; the place stays held. A second "Not received", or no new proof in time, and the place goes. After the start, once the person was scanned in, or when the event has become free, "Not received" is only written down: it takes no place, and it still counts as an answer.
 - **Two "Not received" answers stop a person** from holding places at paid events (`CF193`), whether both are at one event or at two. An answer that the host later changed to "Received" does not count. The team can lift it, and sees who gave each answer and how often that host says it.
 - **A host can change "Not received" to "Received"**, at any time, because a transfer can arrive late. If the place is gone and there is room before the start, the person gets it back; otherwise a refund is owed. "Received" cannot be changed.
 - **Organisers do not pay at their own events.** An organiser or co-host of the community who taps Going is going.
-- **Walk-ins pay the host there.** `walk_in` works as at a free event: no hold, no proof, no payment row. The barista never handles or sees it. Somebody stopped by two "Not received" answers can still walk in, because at the door the host sees the money. Attendance, XP and punches do not change with a price.
+- **Walking in from home is paid in the app.** On an event with a price `walk_in` answers `"status": "held"` with `payment`. Once the proof is sent the person is going, `walk_in` is true and the organisers are told who walks in. They can give the place back until the scan. Somebody who just comes to the door is scanned in if walk-ins are on and there is room, and pays the host there, with no payment in the app: also somebody stopped by two "Not received" answers, because at the door the host sees the money. The barista never handles or sees any of it. Attendance, XP and punches do not change with a price.
 - **A proof is deleted 90 days after the event ends**, and with the account when it is erased. The host's payment details, the host's notes and the record of who read the details go at the same time. While a report on a payment is open, they wait. The amounts, the answers and the refunds stay.
 
 ## Refund rules
@@ -99,7 +102,8 @@ The full shape of an event (`events-access.md`) has two more keys. The locked sh
 | Function | Who | |
 |---|---|---|
 | `rsvp_going(p_event_id uuid)` | verified | As before. On an event with a price and a place free it answers `"status": "held"` and `"payment"` as in an event. With approval it is still `pending`, full is still `waitlist`. |
-| `rsvp_cancel(p_event_id uuid)` | signed in | As before, for a held place too. With a payment it also answers `"refund"`: null when no proof was sent, or the refund as above. Ask "Cancel and lose your place?" with the rule first. |
+| `walk_in(p_event_id uuid)` | verified | As before. On an event with a price it answers `"status": "held"` and `"payment"`. Show the price and the refund rule before the tap. |
+| `rsvp_cancel(p_event_id uuid)` | signed in | As before, for a held place too, a walk-in one also after the start. With a payment it also answers `"refund"`: null when no proof was sent, or the refund as above. Ask "Cancel and lose your place?" with the rule first. |
 | `my_payment(p_event_id uuid)` | signed in | The pay screen in one request, or null when the person has no payment at this event. Not a read-only function: each answer that has `details` is recorded. |
 | `start_payment_proof(p_event_id uuid)` | signed in | For the edge function only. `{"id", "path"}` while a proof can be sent. `finish_payment_proof(p_payment_id, p_path)` is for the server's key alone. |
 | `confirm_refund(p_payment_id uuid)` | signed in | The refund arrived. From `owed`, `marked` or `reported`. Answers the payment as `my_payment` does, without `details`. |
@@ -132,7 +136,7 @@ The full shape of an event (`events-access.md`) has two more keys. The locked sh
 | `released` | The place was given back or lost before a proof. |
 
 - A place that was held when the event became free is no payment: `my_payment` and `payment` are null for it.
-- `place` is `held`, `going` or `gone`. `ended` says why it is gone: `cancelled` (the person), `event_cancelled`, `removed` (the person may not come any more), `not_received`, `lapsed`, or `walked_in` (they walked in instead and pay there).
+- `place` is `held`, `going` or `gone`. `ended` says why it is gone: `cancelled` (the person), `event_cancelled`, `removed` (the person may not come any more), `not_received`, `lapsed`, or `walked_in` (they were scanned in without a proof and pay there).
 - `details` are there while the person holds or has the place and the event is not over; null otherwise, and null when no proof was sent and the host they would pay may not take payments now. `method` is `jazzcash`, `easypaisa` or `bank`; `bank` is the bank's name for `bank`. Show them on the pay screen only. Never put them in a share sheet, a link, a notice or a log, and do not keep them on the phone.
 - `changed` true: the time or the café changed since the place was held. Cancelling then gives a refund whatever the rule says.
 - `proof` is a path in the bucket `payment-proofs`. The person reads their own with a signed link.
@@ -152,6 +156,7 @@ Answer: `200 {"id", "state": "sent"}`, `400` with the database's refusal (`code`
 | `CF190` | `not_approved` | The team has not approved this organiser for paid events. |
 | `CF191` | `too_late` | A first price cannot be put on an event that starts within 24 hours when people already have places. |
 | `CF192` | `hold_limit` | Three holds at this event ended without a proof. |
+| `CF198` | `too_many_held` | The person holds three places they have not paid for. "You have three places to pay for. Pay for one or give it back first." |
 | `CF193` | `stopped` | Two "Not received" answers. "You cannot take places at paid events right now. Write to us." |
 | `CF194` | `paused` | The event takes no new paid places right now. |
 | `CF195` | `no_hold` | No place is held for this person to pay for, or the time ran out. |
@@ -202,7 +207,7 @@ Answer: `200 {"id", "state": "sent"}`, `400` with the database's refusal (`code`
 - Each payment also has `refund_rule`, `refund_text` and `changed`, as they are for that person.
 - `terms` is what a new place gets now, or null for a free event. Somebody who left the community reads only the payments with a proof made to them: `terms` is null and `walk_ins` empty. `payments` has every payment that ever had a proof and every place held now, those waiting for an answer first, then the newest. **A payment with a proof never leaves this list**, whatever happens to the person, the event or the organiser.
 - `person` is null when the person deleted their account. The proof stays readable until the account is erased. After that the row stays, with the amount, the answers and the refund, and without the picture or the host's notes.
-- `walk_ins`: who took a walk-in place at an event with a price. They pay the host there.
+- `walk_ins`: who was scanned in without a proof, the organisers left out. They pay the host at the door. Somebody who walked in from home and sent a proof is in `payments`, `hold` `walk_in`.
 - An organiser reads a proof with a signed link, for payments of their own events only.
 
 ## What happens when something changes
@@ -265,14 +270,14 @@ A payment report is a row of the existing queue (`team_people_reports`), kind `p
 
 - `private.my_payments_data(p_user uuid) returns jsonb` is the person's export: `{"payments": [...], "own_accounts": [{"set_at", "rs", "method", "bank", "name", "number"}], "detail_reads": n, "stopped": false, "stops": [{"lifted_at"}]}`. `my_data()` has it as `payments` (replaced here from `20270104140000`). It has the person's own payments with their answers, and the accounts they gave as a host. It never has the details of a host they paid: those are another person's. An event that is not available to them any more has no title and no day there; `my_payments` still names it, because a refund may be open.
 - `private.is_paid(p_event public.events) returns boolean`, `private.paid_stopped(p_user uuid) returns boolean`.
-- Replaced here, from their newest versions in `20261230110000` and `20261230120000`: `places_left`, `private.move_up_waitlist`, `rsvp_going`, `rsvp_cancel`, `private.give_up_places`, `answer_join_request`, `private.event_item`, `private.event_button_kind`, `my_events`, and `my_data` from `20270104140000`. A job that changes one of them after this one has to start from the version here.
+- Replaced here, from their newest versions in `20261230110000` and `20261230120000`: `places_left`, `private.move_up_waitlist`, `rsvp_going`, `rsvp_cancel`, `private.give_up_places`, `answer_join_request`, `private.event_item`, `private.event_button_kind`, `my_events`, `walk_in`, and `my_data` from `20270104140000`. A job that changes one of them after this one has to start from the version here.
 - Files are in `payment-proofs` under `<user id>/`, so the erase of an account takes them.
 
 ## Known limits
 
 - The app cannot know whether money moved. Every state is what one side said.
 - A host who answers nothing lets people in from 1 hour before the start with a proof nobody checked. The host sees who that is on the list and at the door.
-- Somebody who holds a place and then taps "Walk in" needs one more free place for a moment, so at a full event they send a proof instead. In the last hour a proof is a place at once.
+- Somebody who holds a place without a proof and comes to the door of a full event is not scanned in: their hold is no place yet. They send the proof, and from 1 hour before the start it is a place at once.
 - A stop goes with the account. Somebody who deletes theirs and signs up again starts without one.
 - The rules are all or nothing. A part refund is the host's own text and is not worked out by the app.
 - The method and the number are fixed for a person when their place is held. If the host's account closes in those minutes, the host has to answer by hand.

@@ -87,7 +87,7 @@ create trigger event_rsvps_held_needs_payment
   execute function private.held_needs_payment();
 
 -- The functions for paid places end the payment before they change this row, so what is still open here was
--- changed by something else: walk_in, a ban or the archive of an account.
+-- changed by something else: a ban or the archive of an account.
 create function private.place_changed_payments()
 returns trigger
 language plpgsql

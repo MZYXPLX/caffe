@@ -159,7 +159,7 @@ begin
     'A payment for ' || private.payment_title(v_event) || ' is waiting for you',
     'Somebody sent a picture of their payment. Look in your account, then say if it arrived.',
     (select t.set_by from private.event_terms t where t.id = p.terms_id));
-  -- In the last hour, and in the ten minutes after the start, they are going at once.
+  -- In the last hour and while the event is on they are going at once.
   perform private.settle_paid_event(v_event.id);
   return true;
 end;

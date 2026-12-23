@@ -1,4 +1,4 @@
--- Holding a place at a paid event: ten minutes, the last place, the waitlist, and the limits.
+-- Holding a place at a paid event: a day before it, ten minutes while it is on, the last place, the waitlist, and the limits.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -72,9 +72,9 @@ grant execute on all functions in schema pg_temp to anon, authenticated, service
 
 -- People: 1 not verified, 2 and 11 to 16 verified men, 3 a verified woman, 4 the organiser and 5 a co-host, 6 a
 -- barista of the host café, not verified, 8 its owner, verified, 9 an admin, 10 another community's organiser.
-insert into auth.users (id, phone) select pg_temp.uid(n), '923001420' || lpad(n::text, 3, '0') from generate_series(1, 16) n;
+insert into auth.users (id, phone) select pg_temp.uid(n), '923001420' || lpad(n::text, 3, '0') from generate_series(1, 45) n;
 update public.users set display_name = 'Person' || right(id::text, 2) || ' Example' where id::text like '14200000-%';
-select pg_temp.verify(n, n = 3) from unnest(array[2, 3, 4, 5, 8, 10, 11, 12, 13, 14, 15, 16]) n;
+select pg_temp.verify(n, n = 3) from unnest(array[2, 3, 4, 5, 8, 10, 11, 12, 13, 14, 15, 16] || array(select generate_series(20, 45))) n;
 insert into public.admins (user_id) values (pg_temp.uid(9));
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b', 1), 'Lantern Roasters', 8, '8 punches = 1 free drink');
 insert into public.cafes (id, brand_id, name, short_name, location, area, address, status)
@@ -99,7 +99,7 @@ select is(pg_temp.price(4, e), '{"held": 0, "events": 1}', 'a price') from unnes
 
 select is(pg_temp.go(n, 1), got, 'a place: ' || who) from (values (0, '42501 permission denied for function rsvp_going', 'signed out'), (1, 'CF164 verify', 'not verified'),
   (6, 'CF164 verify', 'the café''s barista, not verified'), (2, 'held', 'verified'), (4, 'going', 'the organiser'), (5, 'going', 'the co-host'), (10, 'held', 'another organiser')) x(n, got, who);
-select is((select concat_ws(' ', p.hold, p.until between now() + interval '9 minutes' and now() + interval '11 minutes') from private.payments p where p.id = pg_temp.pay(2, 1)), 'tap t', 'held for ten minutes');
+select is((select concat_ws(' ', p.hold, p.until between now() + interval '23 hours' and now() + interval '25 hours') from private.payments p where p.id = pg_temp.pay(2, 1)), 'tap t', 'held for a day');
 select is(pg_temp.go(2, 1) || ' ' || (select count(*) from private.payments p where p.user_id = pg_temp.uid(2)), 'held 1', 'a second tap finds the first');
 select is(pg_temp.go(11, 1), 'waitlist', 'held places are taken places');
 select is((select public.going_count(e) || ' ' || public.places_left(e) from public.events e where e.id = pg_temp.id('e', 1)), '2 0', 'but nobody counts as going');
@@ -158,13 +158,73 @@ select is((select p.until > now() + interval '23 hours' from private.payments p 
 -- The long holds end at the start, and never last under ten minutes ----------------------------------------------------------------
 select is(private.long_until(e, interval '12 hours') = e.starts_at, true, 'an event in ten hours') from public.events e where e.id = pg_temp.id('e', 3);
 
--- Walking in: they pay the host there ----------------------------------------------------------------------------------------------
+-- Going is a day to pay, while the event is on it is ten minutes --------------------------------------------------------------------
+create function pg_temp.walk(n integer, e integer) returns text language sql as $$
+  select pg_temp.as_person(n, format('select concat_ws('' '', x ->> ''status'', x -> ''payment'' ->> ''state'') from public.walk_in(%L) x', pg_temp.id('e', e)))
+$$;
+-- 21 a week ahead, 22 three hours, 23 and 24 on either side of when it opens, 25 after the start. One place left in each.
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, walk_ins)
+select pg_temp.id('e', n), pg_temp.id('a', 1), pg_temp.id('c', 1), 'Evening ' || n, now() + interval '9 days', now() + interval '9 days 2 hours',
+       4, 'confirmed', n = 25 from generate_series(21, 25) n;
+select pg_temp.price(4, e) from generate_series(21, 25) e;
+insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e', e), pg_temp.uid(n), 'going' from generate_series(21, 25) e, unnest(array[43, 44, 45]) n;
+update public.events e set starts_at = now() + x.away, ends_at = now() + x.away + interval '2 hours'
+  from (values (21, interval '7 days'), (22, interval '3 hours'), (23, interval '31 minutes'), (24, interval '29 minutes'), (25, interval '-5 minutes')) x(n, away)
+ where e.id = pg_temp.id('e', x.n);
+select is(case when e = 25 then pg_temp.walk(e, e) else pg_temp.go(e, e) || ' holding' end, 'held holding', 'the last place is held: ' || e) from generate_series(21, 25) e;
+select is((select p.hold || ' ' || (abs(extract(epoch from p.until - x.till)) < 60) from private.payments p where p.id = pg_temp.pay(x.e, x.e)), x.got, 'until then: ' || x.what)
+  from (values (21, 'tap true', now() + interval '24 hours', 'a week ahead, a day'), (22, 'tap true', now() + interval '3 hours', 'three hours ahead, the start'),
+    (23, 'tap true', now() + interval '31 minutes', '31 minutes ahead, the start'), (24, 'tap true', now() + interval '10 minutes', '29 minutes ahead, ten minutes'),
+    (25, 'walk_in true', now() + interval '10 minutes', 'after the start, ten minutes')) x(e, got, till, what);
+select is(case when e = 25 then pg_temp.walk(e + 5, e) else pg_temp.go(e + 5, e) end, case when e = 25 then 'CF013 full' else 'waitlist' end, 'the next one: ' || e) from generate_series(21, 25) e;
+select pg_temp.late(e, e) from generate_series(21, 25) e;
+select is(pg_temp.at(e, e) || ', ' || pg_temp.is_now(e, e), 'cancelled, lapsed gone lapsed', 'the time ran out and the place went back: ' || e) from generate_series(21, 25) e;
+select is(pg_temp.at(e + 5, e), 'held', 'the waitlist moves: ' || e) from generate_series(21, 24) e;
+select is((select public.places_left(e) from public.events e where e.id = pg_temp.id('e', 25)), 1, 'after the start the place is free for the next one who walks in');
+
+-- Walking in from home ---------------------------------------------------------------------------------------------------------------
+create function pg_temp.button(n integer, e integer) returns text language sql as $$
+  select pg_temp.as_person(n, format('select public.event_button(%L) -> ''button'' ->> ''kind''', pg_temp.id('e', e)))
+$$;
+create function pg_temp.walk_told(e integer) returns bigint language sql as $$
+  select count(*) from public.notifications x where x.user_id = pg_temp.uid(4) and x.source_key like 'walk_in:' || pg_temp.id('e', e) || ':%'
+$$;
+select is(pg_temp.walk(1, 25) || ' ' || pg_temp.walk(0, 25), 'CF164 verify 42501 permission denied for function walk_in', 'not for somebody who is not verified or signed in');
+select is(pg_temp.walk(30, 25) || ', ' || pg_temp.leave(30, 25) || ', ' || pg_temp.walk(30, 25), 'held holding, cancelled, held holding', 'a held place can be given back after the start');
+select is(pg_temp.button(30, 25) || ' ' || pg_temp.walk(30, 25), 'pay held holding', 'a second tap finds the first');
+select is((select private.may_check_in(pg_temp.uid(30), e) from public.events e where e.id = pg_temp.id('e', 25)), false, 'a held place is not a place yet');
+select is(pg_temp.walk_told(25), 0::bigint, 'the organisers do not hear that somebody walks in before the proof');
+select is(pg_temp.send(30, 25) || ', ' || pg_temp.is_now(30, 25) || ', ' || pg_temp.at(30, 25), 'true, sent going, going', 'with the proof the place is theirs');
+select is(pg_temp.walk_told(25) || ' ' || pg_temp.button(30, 25), '1 walkedIn', 'and the organisers hear it');
+select is((select private.may_check_in(pg_temp.uid(30), e) from public.events e where e.id = pg_temp.id('e', 25)), true, 'and they are scanned in');
+
+-- At the door: a scan needs no payment in the app, they pay the host there.
 select is(pg_temp.go(16, 6), 'held', 'a hold');
 update public.events set starts_at = now() + interval '10 minutes', ends_at = now() + interval '2 hours' where id = pg_temp.id('e', 6);
-select is(pg_temp.as_person(n, format('select public.walk_in(%L) ->> ''status''', pg_temp.id('e', 6))), 'going', 'walking in with no payment: ' || n) from unnest(array[14, 16]) n;
-select is(pg_temp.is_now(16, 6), 'released gone walked_in', 'a hold ends when they walk in');
-select is((select count(*) from private.payments p where p.event_id = pg_temp.id('e', 6) and p.place <> 'gone'), 0::bigint, 'and nothing is left to pay in the app');
-select is(pg_temp.as_person(4, format('select jsonb_array_length(public.event_payments(%L) -> ''walk_ins'')::text', pg_temp.id('e', 6))), '2', 'the host sees who walked in');
+select is(pg_temp.walk(16, 6), 'held holding', 'walking in keeps the place they hold');
+select is(pg_temp.walk(14, 6), 'CF192 hold_limit', 'no fourth hold by walking in either');
+select is(pg_temp.walk(4, 6), 'going', 'the organiser does not pay');
+insert into public.visits (id, user_id, cafe_id, staff_id, code_window, drinks, event_id, created_at)
+select pg_temp.id('9', n), pg_temp.uid(n), pg_temp.id('c', 1), pg_temp.id('f', 2), 142000 + n, 1, pg_temp.id('e', 6), now() from unnest(array[14, 16]) n;
+insert into public.event_attendance (event_id, user_id, visit_id) select pg_temp.id('e', 6), pg_temp.uid(n), pg_temp.id('9', n) from unnest(array[14, 16]) n;
+select private.paid_events_job();
+select is(pg_temp.is_now(16, 6), 'released gone walked_in', 'a hold ends when they are scanned in');
+select is(pg_temp.as_person(4, format('select jsonb_array_length(x -> ''walk_ins'') || '' '' || (x -> ''walk_ins'' -> 0 ->> ''checked_in'') from public.event_payments(%L) x', pg_temp.id('e', 6))), '2 true', 'the host sees who pays at the door');
+select is(pg_temp.as_person(4, format('select jsonb_array_length(x -> ''walk_ins'') || '' '' || jsonb_array_length(x -> ''payments'') from public.event_payments(%L) x', pg_temp.id('e', 25))), '0 1', 'and not who sent a proof');
+
+-- Three unpaid places at once ------------------------------------------------------------------------------------------------------------
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
+select pg_temp.id('e', n), pg_temp.id('a', 1), pg_temp.id('c', 1), 'Evening ' || n, now() + interval '9 days', now() + interval '9 days 2 hours', 4, 'confirmed' from generate_series(31, 35) n;
+select pg_temp.price(4, e) from generate_series(31, 35) e;
+insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e', 35), pg_temp.uid(n), 'going' from unnest(array[42, 43, 44, 45]) n;
+select is(string_agg(pg_temp.go(40, e), ', ' order by e), 'held, held, held, CF198 too_many_held', 'no fourth place that is not paid for') from generate_series(31, 34) e;
+select is(pg_temp.at(40, 34), null, 'and nothing is written');
+select is(pg_temp.go(40, 35) || ' ' || pg_temp.go(41, 35), 'waitlist waitlist', 'waiting is allowed');
+select is(pg_temp.leave(42, 35) || ' ' || pg_temp.at(40, 35) || ' ' || pg_temp.at(41, 35), 'cancelled waitlist held', 'a place that comes free passes them, and they keep their turn');
+select is(pg_temp.send(40, 31) || ' ' || pg_temp.go(40, 34), 'true held', 'a proof makes room for another');
+select pg_temp.leave(40, 32);
+select is(pg_temp.leave(43, 35) || ' ' || pg_temp.at(40, 35), 'cancelled held', 'and then it is their turn');
+
 select is(left(pg_temp.as_person(n, format('insert into public.event_rsvps (event_id, user_id, status) values (%L, %L, ''going'')', pg_temp.id('e', 1), pg_temp.uid(n))), 5), '42501', 'nobody writes a place directly') from unnest(array[2]) n;
 insert into public.event_rsvps (event_id, user_id, status) values (pg_temp.id('e', 4), pg_temp.uid(2), 'held');
 select is(pg_temp.at(2, 4), 'cancelled', 'a held place without a payment, from an account that came back, is none');

@@ -9,6 +9,7 @@
 --   CF195  no_hold                   no place is held for this person to pay for, or the time ran out
 --   CF196  no_proof, received, same  the host's answer does not fit
 --   CF197  no_refund                 there is nothing to mark or confirm
+--   CF198  too_many_held             this person holds three places they have not paid for
 
 -- The switch of each organiser. The newest row counts, so who and when is always there.
 create table private.paid_organiser_changes (
@@ -55,7 +56,7 @@ create table private.payments (
   refund_rule text not null,
   refund_text text not null,
   -- tap: they tapped Going. early: the yes came before they could pay. waitlist: a place came free.
-  hold text not null check (hold in ('tap', 'early', 'waitlist')),
+  hold text not null check (hold in ('tap', 'walk_in', 'early', 'waitlist')),
   held_at timestamptz not null default clock_timestamp(),
   until timestamptz,
   -- An upload that began in time gets up to two minutes more, once for each proof.

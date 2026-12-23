@@ -2,7 +2,7 @@
 --
 -- Replaced, otherwise as they were in 20261222180000, 20261230110000 and 20261230120000: places_left,
 -- private.move_up_waitlist, rsvp_going, rsvp_cancel, private.give_up_places, answer_join_request,
--- private.event_item, private.event_button_kind and my_events. A free event goes the way it did.
+-- private.event_item, private.event_button_kind, walk_in and my_events. A free event goes the way it did.
 
 -- A held place is taken too, until its time runs out. A proof that waits for the host has no time.
 create or replace function public.places_left(public.events)
@@ -68,7 +68,7 @@ begin
        where x.event_id = p_event_id and x.user_id = v_next;
       continue;
     end if;
-    continue when not v_taking or private.paid_stopped(v_next);
+    continue when not v_taking or private.paid_stopped(v_next) or private.unpaid_places(v_next) >= 3;
     -- Somebody whose account is changing at this moment has their turn a minute later.
     perform 1 from public.users u where u.id = v_next for key share skip locked;
     continue when not found;
@@ -278,17 +278,7 @@ begin
 
   if v_status is null or v_status = 'cancelled' then
     if v_pays then
-      if private.paid_stopped(v_user) then
-        perform private.refuse_event('CF193', 'stopped', 'you cannot take places at paid events right now');
-      end if;
-      if (select count(*) from private.payments p
-           where p.event_id = p_event_id and p.user_id = v_user and p.hold = 'tap' and p.proof_at is null
-             and p.ended in ('lapsed', 'cancelled')) >= 3 then
-        perform private.refuse_event('CF192', 'hold_limit', 'a place was held for you three times without a payment');
-      end if;
-      if not private.paid_taking(p_event_id) then
-        perform private.refuse_event('CF194', 'paused', 'this event takes no new paid places right now');
-      end if;
+      perform private.require_may_hold(p_event_id, v_user);
     end if;
     -- Nobody passes the people already waiting.
     perform private.move_up_waitlist(p_event_id);
@@ -300,7 +290,7 @@ begin
       v_status := 'waitlist';
     end if;
     if v_status = 'held' then
-      perform private.hold_place(v_event, v_user, 'tap');
+      perform private.hold_tapped_place(v_event, v_user, 'tap');
     else
       -- The time after the lock, so the order people joined is the order they got their places.
       insert into public.event_rsvps (event_id, user_id, status, updated_at, queued_at)
@@ -318,7 +308,107 @@ begin
 end;
 $$;
 
--- Before the start as ever. A walk-in place can also be given back while the event is on, until the scan.
+-- From 30 minutes before the start to the end, while there is room. The event is locked, as in rsvp_going and
+-- staff_record_visit, so the last place goes to one person. Free: tap and you are in. With a price: the place is
+-- held for ten minutes, and theirs once the proof is there.
+-- Once they have the place: at a free event at the tap, with a price when their proof is there.
+create function private.tell_walk_in(p_event public.events, p_user uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  -- The organisers hear it even from somebody they blocked, without saying who.
+  perform private.tell(r.user_id, 'walk_in',
+    case when private.kept_apart(r.user_id, p_user) then 'Someone' else private.first_name(p_user) end || ' is walking in',
+    private.shown_title(p_event, private.event_access(r.user_id, p_event)) || '.',
+    jsonb_build_object('screen', 'event', 'eventId', p_event.id,
+      'picture', private.profile_picture(r.user_id, p_user)),
+    'walk_in:' || p_event.id || ':' || md5(p_event.id::text || p_user::text))
+    from public.community_roles r
+   where r.community_id = p_event.community_id and r.user_id <> p_user;
+end;
+$$;
+
+create or replace function public.walk_in(p_event_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := (select auth.uid());
+  v_event public.events;
+  v_status public.rsvp_status;
+  v_paid boolean;
+  v_pays boolean;
+  v_in boolean;
+begin
+  if v_user is null then
+    perform private.refuse_event('42501', 'signed_out', 'Sign in to walk in');
+  end if;
+  perform 1 from public.users u where u.id = v_user for key share;
+  v_event := private.lock_event_run(p_event_id, false);
+  if private.event_access(v_user, v_event) = 'none' then
+    perform private.refuse_event('P0002', 'not_found', 'no such event');
+  end if;
+  if v_event.status <> 'confirmed' then
+    perform private.refuse_event('CF011', 'not_open', 'this event is not open');
+  end if;
+  perform private.require_may_attend(v_user, v_event);
+  v_paid := private.is_paid(v_event);
+  v_pays := v_paid and not private.is_host(v_user, p_event_id);
+  if v_paid then
+    perform private.settle_paid_event(p_event_id);
+  end if;
+
+  select r.status into v_status from public.event_rsvps r where r.event_id = p_event_id and r.user_id = v_user;
+  if v_status = 'declined' then
+    perform private.refuse_event('CF015', 'declined', 'the organisers could not give you a place');
+  end if;
+  if v_status is null or v_status not in ('going', 'held') then
+    if not v_event.walk_ins then
+      perform private.refuse_event('CF170', 'no_walk_ins', 'this event takes no walk-ins');
+    end if;
+    if clock_timestamp() < private.event_opens_at(v_event) or clock_timestamp() > v_event.ends_at then
+      perform private.refuse_event('CF171', 'not_on', 'walk-ins open 30 minutes before the start');
+    end if;
+    -- Nobody passes the people already waiting. It may be this person's turn.
+    perform private.move_up_waitlist(p_event_id);
+    select r.status into v_status from public.event_rsvps r where r.event_id = p_event_id and r.user_id = v_user;
+  end if;
+
+  if v_status is null or v_status not in ('going', 'held') then
+    v_in := exists (select 1 from public.event_attendance a where a.event_id = p_event_id and a.user_id = v_user);
+    if public.places_left(v_event) = 0 and not v_in then
+      perform private.refuse_event('CF013', 'full', 'this event is full');
+    end if;
+    -- With a price: ten minutes to pay and send the proof. Who was scanned in already paid at the door.
+    if v_pays and not v_in then
+      perform private.require_may_hold(p_event_id, v_user);
+      perform private.hold_tapped_place(v_event, v_user, 'walk_in');
+      v_status := 'held';
+    else
+      insert into public.event_rsvps (event_id, user_id, status, updated_at, walk_in_at)
+      values (p_event_id, v_user, 'going', clock_timestamp(), clock_timestamp())
+      on conflict (event_id, user_id)
+        do update set status = excluded.status, updated_at = excluded.updated_at, queued_at = null,
+                      walk_in_at = excluded.walk_in_at;
+      perform private.tell_walk_in(v_event, v_user);
+    end if;
+  end if;
+
+  return private.rsvp_answer(v_event, v_user) || jsonb_build_object('walk_in', exists (
+    select 1 from public.event_rsvps r where r.event_id = p_event_id and r.user_id = v_user and r.walk_in_at is not null))
+    || case when v_status = 'held' then jsonb_build_object('payment', private.payment_short(p_event_id, v_user))
+            else '{}'::jsonb end;
+end;
+$$;
+
+-- Before the start as ever. A walk-in place, held or not, can also be given back while the event is on, until
+-- the scan.
 create or replace function public.rsvp_cancel(p_event_id uuid)
 returns jsonb
 language plpgsql
@@ -341,7 +431,7 @@ begin
     perform private.refuse_event('P0002', 'not_found', 'no such event');
   end if;
   if clock_timestamp() >= v_event.starts_at and (
-       v_mine.walk_in_at is null or clock_timestamp() > v_event.ends_at
+       (v_mine.walk_in_at is null and v_mine.status is distinct from 'held') or clock_timestamp() > v_event.ends_at
        or exists (select 1 from public.event_attendance a where a.event_id = p_event_id and a.user_id = v_user)) then
     perform private.refuse_event('CF012', 'started', 'this event has started');
   end if;
@@ -468,5 +558,5 @@ $$;
 
 revoke all on function
   private.price_of(public.events), private.last_payment(uuid, uuid), private.payment_short(uuid, uuid),
-  private.refund_of(private.payments)
+  private.refund_of(private.payments), private.tell_walk_in(public.events, uuid)
   from public, anon, authenticated;

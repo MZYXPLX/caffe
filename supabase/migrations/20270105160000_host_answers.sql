@@ -110,12 +110,20 @@ begin
         'refunds_owed', count(*) filter (where m.refund in ('owed', 'reported'))),
       'payments', coalesce(jsonb_agg(private.host_payment_item(m.pay, v_user)
         order by m.state = 'sent' desc, coalesce(m.proof_at, m.held_at) desc, m.id), '[]'::jsonb),
+      -- Who is there or walked in and sent no proof: they pay at the door.
       'walk_ins', case when v_host and exists (select 1 from private.event_terms x where x.event_id = p_event_id) then (
-        select coalesce(jsonb_agg(jsonb_build_object('name', private.first_name(r.user_id),
-                 'picture', private.profile_picture(v_user, r.user_id), 'at', r.walk_in_at,
-                 'checked_in', exists (select 1 from public.event_attendance a where a.event_id = r.event_id and a.user_id = r.user_id))
-                 order by r.walk_in_at, r.user_id), '[]'::jsonb)
-          from public.event_rsvps r where r.event_id = p_event_id and r.walk_in_at is not null) else '[]'::jsonb end)
+        select coalesce(jsonb_agg(jsonb_build_object('name', private.first_name(w.user_id),
+                 'picture', private.profile_picture(v_user, w.user_id), 'at', w.at, 'checked_in', w.checked_in)
+                 order by w.at, w.user_id), '[]'::jsonb)
+          from (select a.user_id, a.created_at as at, true as checked_in
+                  from public.event_attendance a where a.event_id = p_event_id
+                union all
+                select r.user_id, r.walk_in_at, false
+                  from public.event_rsvps r where r.event_id = p_event_id and r.walk_in_at is not null
+                   and not exists (select 1 from public.event_attendance a where a.event_id = r.event_id and a.user_id = r.user_id)) w
+         where not private.is_host(w.user_id, p_event_id)
+           and not exists (select 1 from private.payments p
+                            where p.event_id = p_event_id and p.user_id = w.user_id and p.proof_at is not null)) else '[]'::jsonb end)
       from mine m);
 end;
 $$;

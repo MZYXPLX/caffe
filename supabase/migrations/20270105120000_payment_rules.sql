@@ -262,15 +262,18 @@ declare
 begin
   insert into private.payments (event_id, user_id, terms_id, rs, refund_rule, refund_text, hold, until)
   values (p_event.id, p_user, t.id, t.rs, t.refund_rule, t.refund_text, p_hold,
-          case p_hold when 'tap' then clock_timestamp() + interval '10 minutes'
-                      when 'early' then private.long_until(p_event, interval '24 hours')
-                      else private.long_until(p_event, interval '12 hours') end)
+          case when p_hold = 'waitlist' then private.long_until(p_event, interval '12 hours')
+               -- Taken while the event is on.
+               when p_hold = 'walk_in' or (p_hold = 'tap' and clock_timestamp() >= private.event_opens_at(p_event))
+                 then clock_timestamp() + interval '10 minutes'
+               else private.long_until(p_event, interval '24 hours') end)
   returning * into p;
   insert into public.event_rsvps (event_id, user_id, status, updated_at)
   values (p_event.id, p_user, 'held', clock_timestamp())
   on conflict (event_id, user_id)
     do update set status = excluded.status, updated_at = excluded.updated_at, queued_at = null, walk_in_at = null;
-  if p_hold <> 'tap' then
+  -- Who tapped has it in front of them.
+  if p_hold not in ('tap', 'walk_in') then
     perform private.tell_payer(p, 'pay_hold',
       coalesce(p_title, 'A place is held for you at ' || private.payment_title(p_event)),
       'Pay the host and send a picture of the payment by ' || private.when_text(p.until) || ', or the place goes back.');
@@ -307,6 +310,58 @@ begin
     end if;
   end if;
   return p;
+end;
+$$;
+
+-- The places this person holds now, at any event, without a proof with the host.
+create function private.unpaid_places(p_user uuid)
+returns bigint
+language sql
+volatile
+security definer
+set search_path = ''
+as $$
+  select count(*) from private.payments p
+   where p.user_id = p_user and p.place = 'held' and p.state in ('holding', 'again') and p.until > clock_timestamp()
+$$;
+
+-- For somebody who takes a place themselves. The caller holds the event.
+create function private.require_may_hold(p_event_id uuid, p_user uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  if private.paid_stopped(p_user) then
+    perform private.refuse_event('CF193', 'stopped', 'you cannot take places at paid events right now');
+  end if;
+  if (select count(*) from private.payments p
+       where p.event_id = p_event_id and p.user_id = p_user and p.hold in ('tap', 'walk_in') and p.proof_at is null
+         and p.ended in ('lapsed', 'cancelled')) >= 3 then
+    perform private.refuse_event('CF192', 'hold_limit', 'a place was held for you three times without a payment');
+  end if;
+  if not private.paid_taking(p_event_id) then
+    perform private.refuse_event('CF194', 'paused', 'this event takes no new paid places right now');
+  end if;
+end;
+$$;
+
+-- A place for somebody who tapped. Two taps at two events do not both become the third.
+create function private.hold_tapped_place(p_event public.events, p_user uuid, p_hold text)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('paid places ' || p_user::text, 0));
+  if private.unpaid_places(p_user) >= 3 then
+    perform private.refuse_event('CF198', 'too_many_held', 'you already hold three places to pay for');
+  end if;
+  perform private.hold_place(p_event, p_user, p_hold);
 end;
 $$;
 
@@ -358,14 +413,18 @@ begin
       -- The host was silent. Nobody loses a place they sent a proof for because of that.
       p.place := 'going';
       perform private.save_payment(p);
-      update public.event_rsvps r set status = 'going', updated_at = clock_timestamp()
+      update public.event_rsvps r set status = 'going', updated_at = clock_timestamp(),
+             walk_in_at = case when p.hold = 'walk_in' then clock_timestamp() end
        where r.event_id = p_event_id and r.user_id = p.user_id;
+      if p.hold = 'walk_in' then
+        perform private.tell_walk_in(v_event, p.user_id);
+      end if;
       perform private.tell_payer(p, 'pay_answer', 'You are going to ' || private.payment_title(v_event),
         'The host has not answered about your payment yet, and your place is yours.');
     elsif p.state in ('holding', 'again') and v_now < v_event.starts_at and t.id is not null and not v_taking then
       -- Nobody is shown where to pay, so no time runs.
-      if p.until < v_now + interval '23 hours' then
-        update private.payments x set until = v_now + interval '24 hours' where x.id = p.id;
+      if p.until < least(v_now + interval '23 hours', v_event.starts_at) then
+        update private.payments x set until = private.long_until(v_event, interval '24 hours') where x.id = p.id;
       end if;
     elsif p.state = 'holding' and v_taking and p.terms_id <> t.id and not private.may_collect(
          (select o.set_by from private.event_terms o where o.id = p.terms_id), p_event_id) then
@@ -397,5 +456,7 @@ revoke all on function
   private.tell_payer(private.payments, text, text, text),
   private.tell_hosts(public.events, text, text, text, uuid), private.payment_title(public.events),
   private.refusal_text(text, text), private.hold_place(public.events, uuid, text, text),
+  private.unpaid_places(uuid), private.require_may_hold(uuid, uuid),
+  private.hold_tapped_place(public.events, uuid, text),
   private.end_payment(uuid, text), private.open_payment(uuid, uuid), private.settle_paid_event(uuid)
   from public, anon, authenticated;
