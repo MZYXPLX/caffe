@@ -1,6 +1,7 @@
 // The communities part: communities, who runs and follows them, their events, RSVPs, attendance,
 // announcements, invites and reports (pages 12, 13 and 17). Its rules are in ../rules/communities.
 import type { CommunityReportReason } from '../../communityTypes';
+import type { CommunityRequest } from '../../types';
 
 /** What kind of group, for the Communities tab's chips (12.2). */
 export type CommunityTag = 'Books' | 'Running' | 'Games' | 'Writing' | 'Poetry' | 'Drawing';
@@ -21,6 +22,8 @@ export type SimCommunity = {
   whatsapp: string | null;
   /** Placeholder photos the community has supplied, 0 to 6. */
   photos: number;
+  /** The organiser picked a mark (13.2). */
+  mark?: boolean;
   /** Until a community supplies its mark, its initials show in Lora (CLAUDE.md, Communities). */
   initials: string;
   /** Its partner cafés, most used first ("Meets at"). */
@@ -164,6 +167,9 @@ export type SeasonAttendance = {
   reachedAt: number;
 };
 
+/** Someone asking the Commotion team for a community (12.17). */
+export type SimCommunityRequest = CommunityRequest & { userId: string };
+
 export type CommunitiesPart = {
   communities: SimCommunity[];
   roles: SimCommunityRole[];
@@ -185,6 +191,8 @@ export type CommunitiesPart = {
   /** By person: communities whose welcome line (12.5) is still to show. */
   welcome: Record<string, string[]>;
   reports: SimCommunityReport[];
+  /** In the order they were sent. Absent in a world kept from before there were any. */
+  requests?: SimCommunityRequest[];
   /** When the world began: events before it are counted in seasonBefore, not again. */
   startedAt: string;
   /** Attendances this season from before the world began, by season key. */

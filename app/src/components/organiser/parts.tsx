@@ -2,7 +2,7 @@
 // text field with its count, a two- or three-way switch, the host café list, the date and times,
 // a notice line, places taken, and the sheet that asks before closing with changes.
 import type { LucideIcon } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -51,12 +51,14 @@ export function OrganiserScreen({
   bottom,
   testID,
   scroll = true,
+  scrollRef,
 }: {
   top: { onBack: () => void; close?: boolean; title?: string };
   children: ReactNode;
   bottom?: ReactNode;
   testID?: string;
   scroll?: boolean;
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -66,6 +68,7 @@ export function OrganiserScreen({
     <View style={styles.screen} testID={testID}>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
           keyboardShouldPersistTaps="handled"
         >
@@ -140,6 +143,7 @@ export function Input({
   editable = true,
   tabular = false,
   keyboard,
+  invalid = false,
   testID,
 }: {
   value: string;
@@ -151,6 +155,8 @@ export function Input({
   editable?: boolean;
   tabular?: boolean;
   keyboard?: 'number-pad' | 'url';
+  /** Drawn in red, with the reason in the field's `error`. */
+  invalid?: boolean;
   testID?: string;
 }) {
   const [focused, setFocused] = useState(false);
@@ -177,6 +183,7 @@ export function Input({
         lines > 1 ? { minHeight: height } : null,
         tabular ? styles.tabular : null,
         focused ? styles.inputFocus : null,
+        invalid ? styles.inputInvalid : null,
         editable ? null : styles.inputLocked,
       ]}
       testID={testID}
@@ -572,6 +579,9 @@ const styles = StyleSheet.create({
   },
   inputFocus: {
     borderColor: colors.text,
+  },
+  inputInvalid: {
+    borderColor: colors.danger,
   },
   inputLocked: {
     opacity: 0.6,

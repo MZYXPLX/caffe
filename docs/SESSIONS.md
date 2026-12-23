@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (J3: asking for a community, the app)
+
+- **Done:** boards 12.1 and 12.2 (the + and the line), 12.15 to 12.21, 13.1 (landing and "View all communities") and 13.13, on simulated and real data, in the first version too. The draft is kept on the phone. Boards for every state on `/preview`; flow `13-ask-community.yaml` is written and not run. Stacked on `j3-community-requests-server`, whose migration must be on a server before the + shows there.
+- **Reads:** opening the Communities tab asks one thing more (`my_community_request`, beside the others). App start is unchanged: 13 and 26 requests.
+- **Left:** the emulator run of flows 07, 09 and 13. Differences from the boards are in the pull request.
+
 ## 23 Dec 2026: PM 10, the wider first version merged
 
 - **Done:** flow 08 run once more, unchanged, on the owner's word: passed (271 s). [PR #192](https://github.com/MZYXPLX/caffe/pull/192) merged as `dd7cd2b` with everything built since the last preview. The 14 database changes were tried on `caffe-dev` without saving, then applied; sample announcements and past community events loaded; one preview update sent.

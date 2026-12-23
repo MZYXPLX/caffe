@@ -9,7 +9,10 @@ import {
   WOMENS_READING_EVENT,
 } from '../../invented';
 import { setLocation, setTimeOfDay } from '../actions';
+import { simCommunities } from '../communitySource';
+import { answerAsTeam } from '../rules/communityRequests';
 import { loadWorld, updateWorld } from '../store';
+import { worldNow } from '../counter';
 import type { CommunitiesPart, SimRsvp } from '../types';
 import {
   board as anyBoard,
@@ -116,21 +119,61 @@ async function over(scanned: boolean) {
   });
 }
 
+/** Ayesha is in no community and has no place at an event (12.2). */
+const joinedNothing = () =>
+  change((p) => ({
+    memberships: p.memberships.filter((m) => m.userId !== ME),
+    rsvps: p.rsvps.filter((r) => r.userId !== ME),
+  }));
+
+/** What the boards of asking for a community have filled in. */
+const CHESS = {
+  name: 'Gulberg Chess Nights',
+  kind: 'Games',
+  about:
+    'A friendly chess night for all levels. We bring boards and clocks, play a few rounds and teach anyone who wants to learn.',
+  link: 'instagram.com/example',
+  people: '10 to 30',
+  often: 'Every week',
+};
+const form = (params: Record<string, string> = {}): BoardRoute => ({
+  pathname: '/communities/submit',
+  params: { ...CHESS, ...params, at: fresh() },
+});
+const request = (): BoardRoute => ({ pathname: '/communities/request', params: { at: fresh() } });
+const sent = () => simCommunities.sendCommunityRequest(CHESS);
+
+/** Ayesha sent it, and the Commotion team answered. */
+async function answered(answer: Parameters<typeof answerAsTeam>[3]) {
+  await sent();
+  await loadWorld();
+  updateWorld((world) => {
+    const { part, inbox } = answerAsTeam(
+      world.communities,
+      world.inbox,
+      ME,
+      answer,
+      worldNow(world),
+    );
+    return { communities: part, inbox };
+  });
+}
+const declined = (brokeRules = false) =>
+  answered({
+    approve: false,
+    brokeRules,
+    reason: brokeRules
+      ? 'The link shows a page that sells tickets, not a group that meets.'
+      : 'We could not open the Instagram link, so we could not see the group. Add a link that works and send it again.',
+  });
+
 export const COMMUNITIES_SECTIONS: BoardSection[] = [
   {
     title: 'Communities',
     note: 'Tuesday at 5 pm. Ayesha is in Margin Notes, Night Shift Runners and Open Verse, and going to the October read at Juniper tonight.',
     boards: [
       board('12.1 Communities tab', none, tab),
-      board(
-        '12.2 Communities tab: nothing joined',
-        () =>
-          change((p) => ({
-            memberships: p.memberships.filter((m) => m.userId !== ME),
-            rsvps: p.rsvps.filter((r) => r.userId !== ME),
-          })),
-        tab,
-      ),
+      board('12.2 Communities tab: nothing joined', joinedNothing, tab),
       board('12.3 Community page', notInMarginNotes, () => community()),
       board('12.4 Community page: joined', notGoingTonight, () => community()),
       board(
@@ -178,6 +221,41 @@ export const COMMUNITIES_SECTIONS: BoardSection[] = [
         pathname: '/communities/report',
         params: { kind: 'community', id: MARGIN_NOTES, at: fresh() },
       })),
+    ],
+  },
+  {
+    title: 'Asking for a community',
+    note: 'Ayesha organises nothing. Her request, and what the Commotion team answered. 12.15 and 12.16 are under Organiser.',
+    boards: [
+      board('12.17 Submit your community', none, () => form()),
+      board('12.17 Submit your community: empty, or your draft', none, () => ({
+        pathname: '/communities/submit',
+        params: { at: fresh() },
+      })),
+      board('12.17 Submit your community: name taken', none, () =>
+        form({ name: 'Margin Notes', refused: 'name_taken' }),
+      ),
+      board('12.17 Submit your community: wrong link', none, () =>
+        form({ link: 'example.com/chess', refused: 'bad_link' }),
+      ),
+      board('12.17 Submit your community: no internet', none, () => form({ refused: 'not_saved' })),
+      board('12.18 Community sent', sent, () => ({
+        pathname: '/communities/submitted',
+        params: { at: fresh() },
+      })),
+      board('12.19 Communities tab: request waiting', sent, tab),
+      board(
+        '12.19 Communities tab: request waiting, nothing joined',
+        async () => {
+          await joinedNothing();
+          await sent();
+        },
+        tab,
+      ),
+      board('12.20 Your request', sent, request),
+      board('12.21 Community not approved', () => declined(), request),
+      board('12.21 Community not approved: it broke the rules', () => declined(true), request),
+      board('13.13 Community page: just approved', () => answered({ approve: true }), tab),
     ],
   },
   {

@@ -1,7 +1,7 @@
 // How the community screens write events (CLAUDE.md "Formats"), and how an event page's state
 // becomes the shared event button (board 3.7, 12.7).
 import { failedText } from '../../lib/connection';
-import type { EventCard, EventPage } from '../../data';
+import type { EventCard, EventPage, ManagedNeed } from '../../data';
 import { clock, dayMonth, daysBetween, longDay } from '../../lib/dates';
 import type { EventButtonState as ButtonLook } from '../ui/EventButton';
 
@@ -30,6 +30,33 @@ export function nextLine(start: Date, now: Date): string {
   if (days === 0) return `Next: ${start.getHours() >= 17 ? 'tonight' : 'today'}, ${clock(start)}`;
   if (days === 1) return `Next: tomorrow, ${clock(start)}`;
   return `Next: ${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+}
+
+/** Whether someone waits in a community you organise: the line is then in the caution colour. */
+export const needsYou = (need: ManagedNeed | undefined): boolean => need !== undefined;
+
+/** The one thing a Managed by you row says (12.15): who waits, then the next event. */
+export function managedLine(
+  need: ManagedNeed | undefined,
+  next: Pick<EventCard, 'startsAt'> | null,
+  now: Date,
+): string {
+  if (need?.kind === 'people') {
+    return `${need.count} ${need.count === 1 ? 'person' : 'people'} waiting for your answer`;
+  }
+  if (need) return `${need.cafe} has not answered yet`;
+  if (!next) return 'No event planned';
+  const start = new Date(next.startsAt);
+  const days = daysBetween(now, start);
+  const day =
+    days === 0
+      ? start.getHours() >= 17
+        ? 'tonight'
+        : 'today'
+      : days === 1
+        ? 'tomorrow'
+        : `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+  return `Next event: ${day}, ${clock(start)}`;
 }
 
 /** "Thu 29 Oct · 9 to 11 pm" on cards; "Thursday 29 Oct · 9 to 11 pm" on the event page. */

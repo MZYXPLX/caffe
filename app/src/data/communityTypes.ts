@@ -6,6 +6,8 @@ import type {
   CommunityBoard,
   CommunityMark,
   CommunityPage,
+  CommunityRequest,
+  CommunityRequestInput,
   CommunitySettings,
   EventAudience,
   EventCheckIn,
@@ -14,6 +16,7 @@ import type {
   EventRequest,
   EventScanView,
   JoinRequest,
+  ManagedNeed,
   OrganiserView,
   ReportTarget,
   SeasonId,
@@ -60,6 +63,8 @@ export type PageInput = {
   about?: string;
   whatsapp?: string | null;
   photos?: number;
+  /** A mark was picked. Real data has nowhere to keep one yet. */
+  mark?: boolean;
 };
 
 export type CommunitiesSource = {
@@ -109,7 +114,16 @@ export type CommunitiesSource = {
   /** Signed in from an invite link: joins, with the welcome line to show. */
   joinFromInvite(code: string): Promise<CommunityResult<{ communityId: string }>>;
 
+  // Asking for a community (12.17 to 12.21). Refusals: name_taken, bad_link, already_waiting,
+  // already_organiser, not_allowed.
+  /** The person's latest request, or null when there is none or they took it back. */
+  communityRequest(): Promise<CommunityRequest | null>;
+  sendCommunityRequest(input: CommunityRequestInput): Promise<CommunityResult>;
+  withdrawCommunityRequest(): Promise<CommunityResult>;
+
   // Organisers (page 13)
+  /** What waits in each of these communities the person organises, by id (12.15). */
+  managedNeeds(communityIds: string[]): Promise<Record<string, ManagedNeed> | null>;
   organiser(communityId: string): Promise<OrganiserView | null>;
   joinRequests(eventId: string): Promise<JoinRequest[] | null>;
   propose(input: ProposeInput): Promise<CommunityResult<{ eventIds: string[] }>>;
@@ -170,6 +184,10 @@ export const emptyCommunities: CommunitiesSource = {
   report: refused,
   welcomeShown: async () => {},
   joinFromInvite: refused,
+  communityRequest: no,
+  sendCommunityRequest: refused,
+  withdrawCommunityRequest: refused,
+  managedNeeds: no,
   organiser: no,
   joinRequests: no,
   propose: refused,
@@ -184,3 +202,13 @@ export const emptyCommunities: CommunitiesSource = {
   answerEvent: refused,
   eventScan: no,
 };
+
+/** The one thing a Managed by you row says (12.15), or null when nobody waits. Soonest first. */
+export function managedNeedOf(
+  events: { state: string; pending: number; cafe: string; changeCafe: string | null }[],
+): ManagedNeed | null {
+  const count = events.reduce((n, e) => n + (e.state === 'confirmed' ? e.pending : 0), 0);
+  if (count > 0) return { kind: 'people', count };
+  const asked = events.find((e) => e.state === 'requested' || e.changeCafe !== null);
+  return asked ? { kind: 'cafe', cafe: asked.changeCafe ?? asked.cafe } : null;
+}

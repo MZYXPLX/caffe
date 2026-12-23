@@ -69,6 +69,7 @@ const tables: Record<string, Record<string, unknown>[]> = {
       kind: 'book',
       tag: 'Books',
       often: 'Weekly',
+      community_roles: [],
       area: 'Gulberg III',
       about: 'We read.',
       whatsapp: null,
@@ -133,7 +134,10 @@ const functions: Record<string, unknown> = {
 async function network(input: unknown): Promise<Response> {
   const url = new URL(String(input));
   const name = url.pathname.split('/v1/')[1]!;
-  const columns = (url.searchParams.get('select') ?? '').split(',').map((c) => c.trim());
+  // A joined table, "community_roles(user_id)", by its name.
+  const columns = (url.searchParams.get('select') ?? '')
+    .split(',')
+    .map((c) => c.trim().replace(/\(.*/, ''));
   const body = name.startsWith('rpc/')
     ? functions[name.slice(4)]
     : (tables[name] ?? []).map((row) => Object.fromEntries(columns.map((c) => [c, row[c]])));

@@ -1,7 +1,8 @@
-// The Communities tab (12.1, and 12.2 before you join one): this week's events from your
-// communities, yours with their next event, and every other one to discover, filtered by kind.
-// Parts with nothing in them are left out.
-import { Bell, ChevronRight, Users } from 'lucide-react-native';
+// The Communities tab (12.1, and 12.2 before you join one): the ones you organise (12.15, 12.16),
+// this week's events from your communities, yours with their next event, and every other one to
+// discover, filtered by kind. Parts with nothing in them are left out. Someone who organises none
+// has a + to submit theirs, and while that request waits a row in its place (12.19).
+import { Bell, ChevronRight, Plus, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +13,7 @@ import {
   type CommunityRow,
   type EventCard,
   type Loaded,
+  type ManagedNeed,
 } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { LoadingList, ReadFailed, SavedLine } from '../states';
@@ -27,7 +29,7 @@ import {
   PressableScale,
   Text,
 } from '../ui';
-import { nextLine, shortWhen, weekStatus } from './format';
+import { managedLine, needsYou, nextLine, shortWhen, weekStatus } from './format';
 import { SectionTitle } from './parts';
 import { WalletTicket } from '../WalletTicket';
 
@@ -39,6 +41,12 @@ export type CommunitiesTabViewProps = {
   now: Date;
   onEvent: (id: string) => void;
   onCommunity: (id: string) => void;
+  /** + and "Run a community? Submit it": 12.17. */
+  onSubmit?: () => void;
+  /** The waiting row: 12.20. */
+  onRequest?: () => void;
+  /** What waits in each community they organise, by id; null until it is read. */
+  needs?: Record<string, ManagedNeed> | null;
   /** The bell. Left out: no bell. */
   onNotifications?: () => void;
   /** Nobody is signed in and the communities need it: the way to sign in. */
@@ -52,6 +60,9 @@ export function CommunitiesTabView({
   now,
   onEvent,
   onCommunity,
+  onSubmit,
+  onRequest,
+  needs = null,
   onNotifications,
   onSignIn,
   whole = true,
@@ -62,7 +73,20 @@ export function CommunitiesTabView({
   const [tag, setTag] = useState<(typeof CHIPS)[number]>(ALL);
   const tab = loaded.status === 'ready' ? loaded.data : null;
   const discover = (tab?.discover ?? []).filter((r) => tag === ALL || r.tag === tag);
-  const joinedNone = tab !== null && tab.mine.length === 0;
+  // An older saved copy has neither the ones they organise nor their request.
+  const needed = (r: CommunityRow) => needsYou(needs?.[r.community.id]);
+  const managed = [...(tab?.managed ?? [])].sort((a, b) => Number(needed(b)) - Number(needed(a)));
+  const request = tab?.request;
+  const waiting = request?.status === 'waiting' ? request : null;
+  // One request at a time, a second community goes through the team, and nobody whose request broke
+  // the rules can ask again. A request that could not be read says nothing.
+  const canSubmit =
+    onSubmit !== undefined &&
+    tab !== null &&
+    tab.signedIn &&
+    managed.length === 0 &&
+    (request === null || (request?.status === 'declined' && request.canSendAgain));
+  const joinedNone = tab !== null && tab.mine.length === 0 && managed.length === 0;
 
   return (
     <ScrollView
@@ -73,20 +97,33 @@ export function CommunitiesTabView({
       <BlockTop />
       <View style={[styles.topBar, { paddingHorizontal: gutter }]}>
         <Icon icon={Users} />
-        <Text variant="topBar" weight="semibold" style={styles.flex}>
+        <Text variant="topBar" weight="semibold" style={styles.flex} numberOfLines={1}>
           Communities
         </Text>
-        <WalletTicket />
-        {onNotifications ? (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Notifications"
-            onPress={onNotifications}
-            style={styles.bell}
-          >
-            <Icon icon={Bell} />
-          </PressableScale>
-        ) : null}
+        <View style={styles.icons}>
+          {canSubmit ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Submit your community"
+              onPress={onSubmit}
+              style={styles.icon}
+              testID="submit-community"
+            >
+              <Icon icon={Plus} />
+            </PressableScale>
+          ) : null}
+          <WalletTicket />
+          {onNotifications ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Notifications"
+              onPress={onNotifications}
+              style={styles.icon}
+            >
+              <Icon icon={Bell} />
+            </PressableScale>
+          ) : null}
+        </View>
       </View>
 
       <View style={[styles.intro, { paddingHorizontal: gutter }]}>
@@ -132,13 +169,65 @@ export function CommunitiesTabView({
           </View>
         ) : null}
 
+        {waiting && onRequest ? (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={`Your request: ${waiting.name}. We are looking at it.`}
+            onPress={onRequest}
+            style={styles.waiting}
+            testID="community-waiting"
+          >
+            <CommunityMark name={waiting.name} size="list" />
+            <View style={styles.words}>
+              <Text weight="semibold">{waiting.name}</Text>
+              <Text variant="small" color="caution">
+                We are looking at it
+              </Text>
+            </View>
+            <Icon icon={ChevronRight} size="inline" color="textMuted" />
+          </PressableScale>
+        ) : null}
+
+        {managed.length > 0 ? (
+          <View>
+            <SectionTitle>Managed by you</SectionTitle>
+            <View style={styles.list} testID="managed">
+              {managed.map((row, i) => (
+                <ManagedRow
+                  key={row.community.id}
+                  row={row}
+                  need={needs?.[row.community.id]}
+                  read={needs !== null}
+                  now={now}
+                  divider={i > 0}
+                  onPress={() => onCommunity(row.community.id)}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         {joinedNone ? (
-          <View style={styles.note} testID="communities-none">
-            <Body>
-              {tab.discover.length
-                ? `You have not joined a community yet. Join one below and its events will show here${whole ? ' and on the map' : ''}.`
-                : 'There are no communities yet. New ones show here.'}
-            </Body>
+          <View>
+            <View style={styles.note} testID="communities-none">
+              <Body>
+                {tab.discover.length
+                  ? `You have not joined a community yet. Join one below and its events will show here${whole ? ' and on the map' : ''}.`
+                  : 'There are no communities yet. New ones show here.'}
+              </Body>
+            </View>
+            {canSubmit ? (
+              <PressableScale
+                accessibilityRole="button"
+                onPress={onSubmit}
+                style={styles.submitLine}
+                testID="submit-community-line"
+              >
+                <Text variant="small" weight="semibold">
+                  Run a community? Submit it
+                </Text>
+              </PressableScale>
+            ) : null}
           </View>
         ) : null}
 
@@ -206,6 +295,43 @@ export function CommunitiesTabView({
         </View>
       ) : null}
     </ScrollView>
+  );
+}
+
+function ManagedRow({
+  row,
+  need,
+  read,
+  now,
+  divider,
+  onPress,
+}: {
+  row: CommunityRow;
+  need: ManagedNeed | undefined;
+  /** Whether what waits is read: until then "No event planned" would be a guess. */
+  read: boolean;
+  now: Date;
+  divider: boolean;
+  onPress: () => void;
+}) {
+  const line = read || row.next ? managedLine(need, row.next, now) : '';
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={[row.community.name, line].filter(Boolean).join(', ')}
+      onPress={onPress}
+      style={[styles.weekRow, divider ? styles.divider : null]}
+      testID={`managed-${row.community.id}`}
+    >
+      <CommunityMark name={row.community.name} size="list" />
+      <View style={styles.words}>
+        <Text weight="semibold">{row.community.name}</Text>
+        <Text variant="small" color={needsYou(need) ? 'caution' : 'textMuted'} tabular>
+          {line}
+        </Text>
+      </View>
+      <Icon icon={ChevronRight} size="inline" color="textMuted" />
+    </PressableScale>
   );
 }
 
@@ -315,11 +441,30 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  bell: {
+  // Side by side with no gap, so the title keeps its room at 360.
+  icons: {
+    marginRight: -space[3],
+    flexDirection: 'row',
+  },
+  icon: {
     width: tapTarget.regular,
     height: tapTarget.regular,
-    marginRight: -space[3],
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  waiting: {
+    padding: space[4],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    borderRadius: radii.card,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.caution,
+    backgroundColor: colors.surface,
+  },
+  submitLine: {
+    minHeight: tapTarget.regular,
+    alignSelf: 'flex-start',
     justifyContent: 'center',
   },
   intro: {

@@ -24,6 +24,7 @@ export function EditPageView({
   saving,
   error,
   uploads = true,
+  aboutDraft = '',
   onClose,
   onSave,
   pickImage,
@@ -34,6 +35,8 @@ export function EditPageView({
   error: string | null;
   /** False leaves out the mark and the photos: real data has nowhere to keep them yet. */
   uploads?: boolean;
+  /** What they wrote in their request (12.17), while the page has no About. */
+  aboutDraft?: string;
   onClose: () => void;
   onSave: (input: PageInput) => void;
   /** Opens the phone's photo picker; the picked photo's address, or null. */
@@ -45,7 +48,7 @@ export function EditPageView({
   const tile = Math.floor((width - 2 * screenGutter(width) - 3 * space[2]) / 4);
   const tileSize = { width: tile, height: tile };
   const [kind, setKind] = useState(c.kind);
-  const [about, setAbout] = useState(c.about);
+  const [about, setAbout] = useState(c.about || aboutDraft);
   const [whatsapp, setWhatsapp] = useState(c.whatsapp ?? '');
   const [photos, setPhotos] = useState<Photo[]>(() =>
     Array.from({ length: c.photos }, (_, i) => ({ key: `had-${i}`, uri: null })),
@@ -213,7 +216,7 @@ export function EditPageView({
             kind: kind.trim(),
             about: about.trim(),
             whatsapp: whatsapp.trim() || null,
-            ...(uploads ? { photos: photos.length } : {}),
+            ...(uploads ? { photos: photos.length, mark: mark !== null } : {}),
           })
         }
         testID="edit-save"

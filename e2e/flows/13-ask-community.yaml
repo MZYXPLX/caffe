@@ -1,0 +1,107 @@
+# Asking for a community (12.17 to 12.20): the + on the Communities tab, fill in, close and find it
+# kept, send, the waiting row in place of the +, and withdraw, asked once. Hira is in no community and
+# organises none. Then the + again in the first version.
+appId: com.caffeapp.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Hira Javed'
+- tapOn: 'Hira Javed'
+- back
+- extendedWaitUntil:
+    visible: '.*, Hira\.'
+    timeout: 15000
+- tapOn: 'Communities'
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000
+- assertVisible: {id: submit-community-line}
+- assertNotVisible: {id: community-waiting}
+- tapOn: {id: submit-community}
+- extendedWaitUntil:
+    visible: {id: ask-name}
+    timeout: 15000
+- tapOn: {id: ask-name}
+- inputText: 'Gulberg Chess Nights'
+- hideKeyboard
+- scrollUntilVisible:
+    element: {id: ask-kind-Games}
+- tapOn: {id: ask-kind-Games}
+- scrollUntilVisible:
+    element: {id: ask-about}
+    centerElement: true
+- tapOn: {id: ask-about}
+- inputText: 'A friendly chess night for all levels.'
+- hideKeyboard
+# Closed before it is sent: what was typed is there again.
+- scrollUntilVisible:
+    element: {id: top-back}
+    direction: UP
+- tapOn: {id: top-back}
+- extendedWaitUntil:
+    visible: {id: communities}
+    timeout: 15000
+- tapOn: {id: submit-community}
+- extendedWaitUntil:
+    visible: {id: ask-name, text: 'Gulberg Chess Nights'}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: ask-link}
+    centerElement: true
+- tapOn: {id: ask-link}
+- inputText: 'instagram.com/example'
+- hideKeyboard
+- scrollUntilVisible:
+    element: {id: 'ask-people-10 to 30'}
+- tapOn: {id: 'ask-people-10 to 30'}
+- scrollUntilVisible:
+    element: {id: 'ask-often-Every week'}
+- tapOn: {id: 'ask-often-Every week'}
+- scrollUntilVisible:
+    element: {id: ask-send}
+- tapOn: {id: ask-send}
+- extendedWaitUntil:
+    visible: {id: community-sent}
+    timeout: 15000
+- assertVisible: 'Sent to the Commotion team'
+- scrollUntilVisible:
+    element: {id: sent-done}
+- tapOn: {id: sent-done}
+# The waiting row, and no way to send another.
+- extendedWaitUntil:
+    visible: {id: community-waiting}
+    timeout: 15000
+- assertNotVisible: {id: submit-community}
+- assertNotVisible: {id: submit-community-line}
+- tapOn: {id: community-waiting}
+- extendedWaitUntil:
+    visible: {id: community-request}
+    timeout: 15000
+- assertVisible: 'Your request'
+- scrollUntilVisible:
+    element: {id: withdraw}
+- tapOn: {id: withdraw}
+- extendedWaitUntil:
+    visible: 'Withdraw your request\?'
+    timeout: 15000
+- tapOn: {id: withdraw-confirm}
+- extendedWaitUntil:
+    visible: {id: submit-community}
+    timeout: 15000
+- assertNotVisible: {id: community-waiting}
+# The first version has it too.
+- tapOn: 'Home'
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'First version'
+- tapOn: 'First version'
+- back
+- tapOn: 'Communities'
+- extendedWaitUntil:
+    visible: {id: submit-community}
+    timeout: 15000

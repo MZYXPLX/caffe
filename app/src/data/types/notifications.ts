@@ -28,6 +28,8 @@ export type NoticeTarget =
   | { screen: 'season'; seasonId: string }
   | { screen: 'event'; eventId: string }
   | { screen: 'community'; communityId: string }
+  /** The team's answer to the person's request for a community (12.21). */
+  | { screen: 'communityRequest' }
   /** The organiser's own events, or who is asking to join one of them. */
   | { screen: 'organiser'; communityId: string }
   | { screen: 'joinRequests'; communityId: string; eventId: string }

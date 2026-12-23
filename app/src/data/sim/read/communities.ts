@@ -25,9 +25,11 @@ import type {
   MyMembership,
   MyRsvp,
   NextEvent,
+  ManagedNeed,
   OrganiserView,
   ReportTarget,
 } from '../../types';
+import { managedNeedOf } from '../../communityTypes';
 import {
   announcementReach,
   attendanceOfVisit,
@@ -57,6 +59,7 @@ import {
   waitlistOf,
   waitlistPosition,
 } from '../rules/communities';
+import { requestFor } from '../rules/communityRequests';
 import { DAY_MS, dayStart, MINUTE_MS, minutesOfDay } from '../time';
 import type { CommunitiesPart, SimCommunity, SimCommunityEvent, World } from '../types';
 import { asCafe, cafeById, cityOf, type View } from './view';
@@ -235,10 +238,14 @@ export function communitiesTabOf(view: View): CommunitiesTab {
   const userId = userOf(world);
   const rows = part.communities.map((c) => rowOf(world, c, now));
   const soonest = (r: CommunityRow) => (r.next ? msOf(r.next.startsAt) : Infinity);
-  const mine = rows
-    .filter((r) => r.me !== 'none')
-    .sort((a, b) => soonest(a) - soonest(b) || a.community.name.localeCompare(b.community.name));
-  const mineIds = new Set(mine.map((r) => r.community.id));
+  const byNext = (a: CommunityRow, b: CommunityRow) =>
+    soonest(a) === soonest(b)
+      ? a.community.name.localeCompare(b.community.name)
+      : soonest(a) - soonest(b);
+  const runs = (r: CommunityRow) => userId !== null && isOrganiser(part, r.community.id, userId);
+  const mine = rows.filter((r) => r.me !== 'none' && !runs(r)).sort(byNext);
+  const managed = rows.filter(runs).sort(byNext);
+  const mineIds = new Set([...mine, ...managed].map((r) => r.community.id));
   const weekEnd = dayStart(now) + 7 * DAY_MS;
   const week = liveEvents(part, now).filter(
     (e) =>
@@ -251,9 +258,29 @@ export function communitiesTabOf(view: View): CommunitiesTab {
   return {
     week: cards(world, week, now),
     mine,
-    discover: rows.filter((r) => r.me === 'none'),
+    discover: rows.filter((r) => r.me === 'none' && !runs(r)),
+    managed,
+    request: userId === null ? null : requestFor(part, userId),
     signedIn: userId !== null,
   };
+}
+
+/** What waits in each community the person organises, for its row on the tab (12.15). */
+export function managedNeedsOf(view: View, ids: string[]): Record<string, ManagedNeed> {
+  const needs: Record<string, ManagedNeed> = {};
+  for (const id of ids) {
+    const events = organiserViewOf(view, id)?.events ?? [];
+    const need = managedNeedOf(
+      events.map((e) => ({
+        state: e.state,
+        pending: e.pending,
+        cafe: e.cafe.name,
+        changeCafe: e.change?.cafe.name ?? null,
+      })),
+    );
+    if (need) needs[id] = need;
+  }
+  return needs;
 }
 
 export function communityPageOf(view: View, communityId: string): CommunityPage | null {
@@ -305,6 +332,7 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
       about: community.about,
       whatsapp: community.whatsapp,
       photos: community.photos,
+      mark: community.mark ?? false,
     },
     organisers: roles.map((r) => ({ name: personName(world, r.userId), role: r.role })),
     members: memberCount(part, communityId),

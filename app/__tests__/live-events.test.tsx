@@ -147,6 +147,7 @@ beforeEach(() => {
         kind: 'Book circle',
         area: 'Gulberg III',
         often: 'Every Thursday',
+        community_roles: [],
         about: 'We read together.',
         whatsapp: null,
         photos: [],
