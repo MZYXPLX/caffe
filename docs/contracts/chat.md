@@ -67,10 +67,9 @@ A message that was refused stays on the phone as not sent. Send it again after t
 - Order messages by `seq`, never by time. Two phones that send at once get two places, the same on every phone. There are gaps.
 - `rev` goes up when the message changes. Of two copies keep the one with the higher `rev`, and of two with the same `rev` the one that came last.
 - `client_id` only on the caller's own.
-- `from` is null when they deleted their account.
 - `state`: `ok`, `deleted` (its writer deleted it for everyone) or `removed` (the Commotion team did). In both cases `text` is empty and `photo` and `reply` are null. Draw one quiet line.
-- `photo` is null when there is none. Its `state` is `ok`, `hidden` (somebody reported it, and the team has not dismissed the report; never on the caller's own) or `gone` (its owner deleted their account). `path` is only there for `ok`.
-- `reply` is null when it is not an answer. Its `state` is `ok` or `unavailable`, with nothing else in it, when that message is deleted or not for the caller to see. `text` is cut at 120 characters.
+- `photo` is null when there is none. Its `state` is `ok`, `hidden` (somebody reported it, and the team has not dismissed the report; never on the caller's own) or `gone` (kept for older apps: a message of somebody who deleted their account does not come at all). `path` is only there for `ok`.
+- `reply` is null when it is not an answer. Its `state` is `ok` or `unavailable`, with nothing else in it, when that message is deleted or not for the caller to see, or its writer deleted their account. `text` is cut at 120 characters.
 - `reaction` is one of `heart`, `like`, `laugh`, `wow`, `sad`, `thanks`. Draw them as icons of the set, not as emoji. One per person and message.
 
 ### Reading
@@ -80,7 +79,7 @@ A message that was refused stays on the phone as not sent. Send it again after t
 | `my_chats()` | `{"unread", "show_read", "chats": [chat + "last"]}`, the last active first. `last` is the last message the caller can see, or null. `unread` is the total, without muted chats. A friend is in the list once there is a message. |
 | `friend_chat(p_person_id uuid)` | The chat with a friend, made if there was none. Use it for "Message" on a friend's page or row. With somebody who is no friend any more it gives the closed chat, if there was one. |
 | `chat_page(p_chat_id uuid, p_before bigint default null, p_limit integer default 50)` | `{"chat", "messages", "more"}`. The newest messages, or those before the `seq` given, at most 100, the newest first. `more`: there are older ones. |
-| `chat_changes(p_chat_id uuid, p_since bigint)` | `{"chat", "messages", "reload"}`: every message that is new or changed since that `rev`, by `seq`. A photo that was reported comes again each time while it is hidden, and for 7 days after the report was dismissed, with its `rev` as it was. `reload` true: too much happened, call `chat_page` and start again. |
+| `chat_changes(p_chat_id uuid, p_since bigint)` | `{"chat", "messages", "reload"}`: every message that is new or changed since that `rev`, by `seq`. A photo that was reported comes again each time while it is hidden, and for 7 days after the report was dismissed, with its `rev` as it was. `reload` true: too much happened, or somebody in the chat deleted their account or came back. Call `chat_page` and start again with nothing of what the phone kept. |
 
 Remember the `rev` of the last `chat` you got for each chat, and pass it as `p_since`.
 
@@ -163,7 +162,7 @@ A push of the kind `message`, channel `messages`, with no row in the list of 7.8
 - **In a group,** two people who blocked each other both stay. Neither sees the other's messages, reactions, name or typing, old or new, and an answer to such a message shows it as unavailable. The others see everything. `count` does not change.
 - **A group** closes 24 hours after the hangout starts, can be read for 30 days more and is then deleted for good.
 - **Removed from a group, or left:** the chat is gone for that person at once. What they wrote stays for the others.
-- **Deleting an account:** the messages lose the name at once ("Deleted account") and the photos do not open any more. After 30 days, with the account, the messages are deleted for good and are no longer in the chat. Restoring the account before that brings names and photos back.
+- **Deleting an account** (`20270111100000_deleted_chats.sql`): everything they wrote is out of sight at once, for everybody else in the chat: messages, photos, reactions, and the quote in an answer (`unavailable`). It is not in `last` and not in the unread count either. One to one, the chat is closed, `person` is null, and the other keeps their own messages; if they wrote nothing the chat leaves the list. A group whose hangout they started is called "A hangout". A phone that was off meanwhile gets `reload`. The team still opens a report that was made, and a message can still be reported by its id. Restoring the account within the 30 days brings all of it back as it was. After them the messages are deleted for good.
 
 ## What is kept
 
