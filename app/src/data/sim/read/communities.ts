@@ -123,11 +123,7 @@ const verifiedHere = (world: World) => {
 };
 
 /** An event as the person on the phone may know it; null when there is no such event for them. */
-export function eventCardOf(
-  world: World,
-  event: SimCommunityEvent,
-  now: number,
-): EventCard | null {
+export function eventCardOf(world: World, event: SimCommunityEvent, now: number): EventCard | null {
   const access = eventAccess(world, event, userOf(world));
   const card = access === 'none' ? null : knownCardOf(world, event, now);
   return card && access === 'locked' ? lockedCard(world, event, card) : card;
@@ -719,9 +715,7 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
           change:
             e.change && changeCafe
               ? {
-                  cafe: verified
-                    ? asCafe(changeCafe)
-                    : dayOnlyCafe(shownArea(changeCafe.id)),
+                  cafe: verified ? asCafe(changeCafe) : dayOnlyCafe(shownArea(changeCafe.id)),
                   startsAt: e.change.startsAt,
                   endsAt: e.change.endsAt,
                   answerBy: e.change.answerBy,
@@ -731,9 +725,10 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
           locked: isLocked(e, now),
           attended: attendedCount(part, e),
           repeat: e.seriesId ? e.repeat : 'none',
-          description: verified || !announcementSaysWhere(world, communityId, e.description)
-            ? e.description
-            : '',
+          description:
+            verified || !announcementSaysWhere(world, communityId, e.description)
+              ? e.description
+              : '',
         },
       ];
     });

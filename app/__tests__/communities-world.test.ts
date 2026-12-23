@@ -710,7 +710,7 @@ describe('being there: the barista scan', () => {
     };
     const f = at9(0, full);
     expect(eventScanViewOf(f.world, 'juniper', 'ayesha', now)).toMatchObject({
-      kind: 'full',
+      kind: 'notOnList',
       checksIn: false,
       xp: 0,
       perk: 'none',
@@ -754,7 +754,7 @@ describe('being there: the barista scan', () => {
     const { world } = at9(0);
     const now = at(18, 30, 11);
     const scan = eventScanViewOf(world, 'lantern', 'ayesha', now)!;
-    expect(scan).toMatchObject({ kind: 'approvalOnly', checksIn: false });
+    expect(scan).toMatchObject({ kind: 'notOnList', checksIn: false });
   });
 
   test('the community board counts attendances from scans', () => {

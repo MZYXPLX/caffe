@@ -8,14 +8,7 @@ import { rankOrder } from '../../lib/rankedList';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import { turnOnLocation } from '../location';
 import type { DataSource } from '../source';
-import type {
-  CafeDetails,
-  EventAudience,
-  MapCafe,
-  MapEvent,
-  Neighbourhood,
-  Place,
-} from '../types';
+import type { CafeDetails, EventAudience, MapCafe, MapEvent, Neighbourhood, Place } from '../types';
 import { myRsvpOf, type MineJson } from './myRsvp';
 
 type Functions = Database['public']['Functions'];

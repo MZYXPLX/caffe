@@ -58,9 +58,7 @@ export default function EventScreen() {
         missing="This event isn't available to you."
         onBack={close}
         onSignIn={
-          signedOut && id
-            ? () => router.push(signInHref(`/communities/event/${id}`))
-            : undefined
+          signedOut && id ? () => router.push(signInHref(`/communities/event/${id}`)) : undefined
         }
         signInText="This event isn't available to you."
       />

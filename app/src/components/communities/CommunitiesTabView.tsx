@@ -394,7 +394,9 @@ function WeekRow({
 function MineCard({ row, now, onPress }: { row: CommunityRow; now: Date; onPress: () => void }) {
   // With large text the card widens so a name breaks between words, not inside one.
   const large = useLargeText();
-  const next = row.next ? nextLine(new Date(row.next.startsAt), now, row.next.dayOnly) : 'No event planned yet';
+  const next = row.next
+    ? nextLine(new Date(row.next.startsAt), now, row.next.dayOnly)
+    : 'No event planned yet';
   return (
     <PressableScale
       accessibilityRole="button"

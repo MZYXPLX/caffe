@@ -107,7 +107,7 @@ describe('event scan words', () => {
     expect(eventCustomerLine({ ...EVENT, kind: 'walkIn', placesLeft: 1 }, CARD)).toBe(
       'Walk-in · 1 place left',
     );
-    expect(eventCustomerLine({ ...EVENT, kind: 'full' }, CARD)).toBe(
+    expect(eventCustomerLine({ ...EVENT, kind: 'notOnList' }, CARD)).toBe(
       'Not on the list · Juniper card 3 of 8',
     );
   });
@@ -121,7 +121,13 @@ describe('event scan words', () => {
     });
     expect(eventAddLabel(EVENT, 1)).toBe('Check in, add 2 punches');
 
-    const full: EventScanView = { ...EVENT, kind: 'full', checksIn: false, perk: 'none', xp: 0 };
+    const full: EventScanView = {
+      ...EVENT,
+      kind: 'notOnList',
+      checksIn: false,
+      perk: 'none',
+      xp: 0,
+    };
     expect(eventPunches(full, 1)).toBe(1);
     expect(eventSummary(full, 'Hira Javed', 1, 3, false)).toEqual({
       lead: 'A normal visit. Hira is not checked in to the event.',

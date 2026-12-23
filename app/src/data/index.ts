@@ -147,10 +147,7 @@ export function useHome(): Loaded<Home | null> {
 /** The cafés on the Explore map; null where there is no data. */
 export function useExplore(): Loaded<Explore | null> {
   const load = useCallback(() => dataSource().explore(), []);
-  return useNext(
-    'explore',
-    useData(load, [...PERSONAL, 'events', 'verification'], 'explore'),
-  );
+  return useNext('explore', useData(load, [...PERSONAL, 'events', 'verification'], 'explore'));
 }
 
 /**

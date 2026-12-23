@@ -477,8 +477,11 @@ export function rsvp(
     };
   }
   if (was?.status === 'declined') return refuse(part, 'declined');
-  const status: SimRsvp['status'] =
-    event.approval ? 'pending' : placesLeft(part, event) > 0 ? 'going' : 'waitlist';
+  const status: SimRsvp['status'] = event.approval
+    ? 'pending'
+    : placesLeft(part, event) > 0
+      ? 'going'
+      : 'waitlist';
   const next = setRsvp(part, eventId, userId, status, now);
   return {
     part: next,

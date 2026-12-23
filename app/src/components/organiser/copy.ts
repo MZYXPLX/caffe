@@ -55,7 +55,10 @@ export function eventStatus(event: OrganiserEvent): { text: string; tone: Tone }
       return { text: `Done · ${event.attended} came`, tone: 'textMuted' };
     case 'confirmed':
       if (event.change) {
-        return { text: `New time waiting for ${event.verification ? cafe : event.change.cafe.name}`, tone: 'caution' };
+        return {
+          text: `New time waiting for ${event.verification ? cafe : event.change.cafe.name}`,
+          tone: 'caution',
+        };
       }
       if (event.pending > 0) {
         const people = event.pending === 1 ? '1 person wants' : `${event.pending} people want`;

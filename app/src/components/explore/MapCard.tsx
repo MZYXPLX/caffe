@@ -403,10 +403,7 @@ function OneEvent({
           </View>
           {/* Going, or Join waitlist when full (12.7). Until N7's RSVP reaches the data layer, the
               event page takes the answer. */}
-          <EventButton
-            state={mapButton(event, going)}
-            onPress={() => onEvent(event)}
-          />
+          <EventButton state={mapButton(event, going)} onPress={() => onEvent(event)} />
         </>
       )}
     </>

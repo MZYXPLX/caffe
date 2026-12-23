@@ -112,7 +112,7 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
     /** Changes Margin Notes' next event in the world, then shows the board again. */
     async function withEvent(
       label: string,
-      change: { capacity?: number; audience?: 'open' | 'women' },
+      change: { capacity?: number; approval?: boolean },
     ) {
       const route = await openBoard(label);
       updateWorld((w) => ({
@@ -144,7 +144,7 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
       });
 
       it(`${label}: an approval event shows See the event`, async () => {
-        await withEvent(label, { audience: 'women' });
+        await withEvent(label, { approval: true });
         expect(screen.queryByTestId('welcome-going')).toBeNull();
         expect(screen.getByTestId('see-event')).toBeOnTheScreen();
       });
@@ -274,7 +274,7 @@ describe('12.6 and 12.7 the event page and its button', () => {
 
   it('an approval event: Request to join, then Request sent', async () => {
     await show('12.7 Event button: request to join', EventScreen);
-    expect(screen.getByText(/women-only, so the organisers approve/)).toBeOnTheScreen();
+    expect(screen.getByText(/This event is for women\. The organisers approve/)).toBeOnTheScreen();
     await show('12.7 Event button: request sent', EventScreen);
     expect(screen.getByText('Request sent')).toBeOnTheScreen();
     expect(screen.getByText(/Zara or Omar will answer before the event/)).toBeOnTheScreen();

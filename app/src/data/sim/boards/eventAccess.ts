@@ -13,26 +13,39 @@ import { simCommunities } from '../communitySource';
 import { loadWorld, updateWorld } from '../store';
 import type { SimVerification } from '../types';
 import { setMyVerification } from '../verificationSource';
-import { board, explore, fresh, minutes, none, SPOT, type BoardRoute, type BoardSection } from './kit';
+import {
+  board,
+  explore,
+  fresh,
+  minutes,
+  none,
+  SPOT,
+  type BoardRoute,
+  type BoardSection,
+} from './kit';
 import { ZARA } from './organiser';
 
 const JUNIPER = 'juniper';
 const VERIFIED: Partial<SimVerification> = { state: 'approved', verified: true, saysWoman: true };
 const WAITING: Partial<SimVerification> = { state: 'waiting', saysWoman: true };
 
-const event = (id = MARGIN_NOTES_EVENT) => (): BoardRoute => ({
-  pathname: '/communities/event/[id]',
-  params: { id, at: fresh() },
-});
+const event =
+  (id = MARGIN_NOTES_EVENT) =>
+  (): BoardRoute => ({
+    pathname: '/communities/event/[id]',
+    params: { id, at: fresh() },
+  });
 const cafe = (): BoardRoute => ({
   pathname: '/explore/cafe/[id]',
   params: { id: JUNIPER, at: fresh() },
   tab: true,
 });
-const manage = (path = '') => (): BoardRoute => ({
-  pathname: `/organiser/[communityId]/event/[eventId]${path}`,
-  params: { communityId: MARGIN_NOTES, eventId: MARGIN_NOTES_EVENT, at: fresh() },
-});
+const manage =
+  (path = '') =>
+  (): BoardRoute => ({
+    pathname: `/organiser/[communityId]/event/[eventId]${path}`,
+    params: { communityId: MARGIN_NOTES, eventId: MARGIN_NOTES_EVENT, at: fresh() },
+  });
 
 /** Ayesha has no place tonight: Kamran has hers, so the count stays. */
 async function noPlace() {
@@ -49,10 +62,12 @@ async function noPlace() {
   }));
 }
 
-const stands = (change: Partial<SimVerification>, place = false) => async () => {
-  if (!place) await noPlace();
-  await setMyVerification(change);
-};
+const stands =
+  (change: Partial<SimVerification>, place = false) =>
+  async () => {
+    if (!place) await noPlace();
+    await setMyVerification(change);
+  };
 
 /** At Juniper at 9:10 pm, with no place at the event that is on there. */
 async function atJuniper() {

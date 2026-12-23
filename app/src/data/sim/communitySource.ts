@@ -85,10 +85,7 @@ const asVerified = <T>(rule: (world: World, userId: string, now: number) => Act<
   );
 
 /** A place at an event: only for a person who may be there (./rules/eventAccess). */
-const atEvent = <T>(
-  eventId: string,
-  rule: (world: World, userId: string, now: number) => Act<T>,
-) =>
+const atEvent = <T>(eventId: string, rule: (world: World, userId: string, now: number) => Act<T>) =>
   act<T>((world, userId, now) => {
     const no = attendRefusal(world, eventOf(world.communities, eventId), userId);
     return no ? refused(world, no) : rule(world, userId, now);

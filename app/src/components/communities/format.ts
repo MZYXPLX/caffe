@@ -49,11 +49,7 @@ export function nextLine(start: Date, now: Date, dayOnly = false): string {
 export const needsYou = (need: ManagedNeed | undefined): boolean => need !== undefined;
 
 /** The one thing a Managed by you row says (12.15): who waits, then the next event. */
-export function managedLine(
-  need: ManagedNeed | undefined,
-  next: HasDay | null,
-  now: Date,
-): string {
+export function managedLine(need: ManagedNeed | undefined, next: HasDay | null, now: Date): string {
   if (need?.kind === 'people') {
     return `${need.count} ${need.count === 1 ? 'person' : 'people'} waiting for your answer`;
   }

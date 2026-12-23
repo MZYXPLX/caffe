@@ -49,7 +49,7 @@ const event = (over: object = {}) => ({
   ends_at: '2026-12-22T16:00:00+00:00',
   going: false,
   attended: false,
-  has_room: true,
+  can_check_in: true,
   ...over,
 });
 const scanAnswer = (events?: object[], over: object = {}) => ({
@@ -227,14 +227,14 @@ describe('a scan on the server during an event', () => {
   });
 
   it.each([
-    ['full', { has_room: false }, 'Event is full.'],
+    ['not theirs', { can_check_in: false, reason: 'not_on_list' }, 'Not on the list for this event.'],
     ['already checked in to', { going: true, attended: true }, 'Already checked in.'],
   ])('is a normal visit when the event is %s', async (_, over, note) => {
     const calls = await scanned(scanAnswer([event(over)]), recorded(1));
     expect(await screen.findByText(note, { exact: false })).toBeOnTheScreen();
     expect(screen.queryByTestId('event-check-in-only')).toBeNull();
     // Never says they are not checked in when they are.
-    const lead = 'has_room' in over ? 'is not checked in' : 'is checked in to the event already';
+    const lead = 'can_check_in' in over ? 'is not checked in' : 'is checked in to the event already';
     expect(screen.getByText(lead, { exact: false })).toBeOnTheScreen();
     await press('event-add');
     expect(await screen.findByText('1 punch added for Ayesha Rana')).toBeOnTheScreen();
@@ -269,13 +269,13 @@ describe('a scan on the server during an event', () => {
     expect(calls()).toEqual([{ ...PLAIN, p_event_id: 'e2' }]);
   });
 
-  it('says the event is full with the warning haptic when the last place went meanwhile', async () => {
+  it('says they are not on the list with the warning haptic when the last place went meanwhile', async () => {
     const warning = jest.spyOn(haptics, 'warning');
-    await scanned(scanAnswer([event()]), { status: 'event_full' });
+    await scanned(scanAnswer([event()]), { status: 'not_on_list' });
     await screen.findByTestId('event-scan');
     await press('event-add');
     expect(await screen.findByTestId('scan-problem')).toBeOnTheScreen();
-    expect(screen.getByText('Event is full')).toBeOnTheScreen();
+    expect(screen.getByText('Not on the list')).toBeOnTheScreen();
     expect(warning).toHaveBeenCalledTimes(1);
     await act(async () => {});
   });
@@ -297,7 +297,11 @@ describe('the server’s answers about events', () => {
   const outside = { status: 'event_outside_window', opens_at: at(18), ends_at: at(21) };
   const AGAIN = 'Nothing was added. Scan again to add their drinks.';
   it.each([
-    [{ status: 'event_full' }, 'Event is full', `There is no room for a walk-in. ${AGAIN}`],
+    [
+      { status: 'not_on_list' },
+      'Not on the list',
+      `They are not on the list for this event. ${AGAIN}`,
+    ],
     [{ status: 'event_not_here' }, 'Event is not at this café', `It may have moved. ${AGAIN}`],
     [{ status: 'event_not_confirmed' }, 'Event is not on', `It was cancelled or changed. ${AGAIN}`],
     [outside, 'Event has ended', `It ended at 9:00 pm. ${AGAIN}`],

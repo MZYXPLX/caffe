@@ -37,8 +37,7 @@ export const mayAttend = (
   world: World,
   event: Pick<SimCommunityEvent, 'audience'>,
   userId: string | null,
-): boolean =>
-  event.audience === 'women' ? verifiedWoman(world, userId) : verified(world, userId);
+): boolean => (event.audience === 'women' ? verifiedWoman(world, userId) : verified(world, userId));
 
 /** Why a place is refused, before the rules of the event itself; null when it is not. */
 export function attendRefusal(

@@ -265,7 +265,7 @@ describe('the button', () => {
     Object.assign(tables.events![0]!, { audience: 'women' });
     button = { audience: 'women', mine: { status: 'none' }, button: { kind: 'request' } };
     await show(EventScreen, { id: EVENT });
-    expect(screen.getByText('1 of 4 going · women-only, approval needed')).toBeOnTheScreen();
+    expect(screen.getByText('1 of 4 going · women only, approval needed')).toBeOnTheScreen();
   });
 
   it('puts someone who taps Going on a full event on the waitlist, and says so', async () => {
