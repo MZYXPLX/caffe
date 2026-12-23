@@ -23,6 +23,10 @@ export function isSignInWhy(value: string | undefined): value is SignInWhy {
   return value !== undefined && value in TITLES;
 }
 
+/** The web links that open the app: a one-time card, a friend's code, an invite, a team link. */
+const LINK_KINDS = ['/c/', '/f/', '/i/', '/l/'];
+export const isLinkPath = (path: string) => LINK_KINDS.some((kind) => path.startsWith(kind));
+
 /**
  * Why sign-in was asked for: the reason given, or else read from where the person was going, so
  * a screen that only passes `next` still gets the right title.
@@ -33,7 +37,7 @@ export function whyOf(why: string | undefined, next: string | undefined): SignIn
   if (path.startsWith('/check-in')) return 'checkIn';
   if (path.startsWith('/write-review')) return 'review';
   if (path.startsWith('/profile')) return 'profile';
-  if (path.startsWith('/l/')) return 'link';
+  if (isLinkPath(path)) return 'link';
   return 'plain';
 }
 

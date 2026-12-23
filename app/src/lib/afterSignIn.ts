@@ -47,22 +47,26 @@ export function useGoOn() {
   const router = useRouter();
   const state = useRootNavigationState() as NavState;
   return useCallback(
-    async (trip: SignInTrip, { needs, first }: SignUpStep) => {
-      let { community } = trip;
-      if (community && needs !== 'terms') {
-        // From a community's link the person is a member as soon as they are signed in (6.8).
+    async (from: SignInTrip, { needs, first }: SignUpStep) => {
+      let trip = from;
+      if (from.community && needs !== 'terms') {
+        // From a community's link the person is a member as soon as they are signed in (6.8). When
+        // the invite has stopped working by then, or nothing answered, its own screen says so.
         const joined = await communitiesData()
-          .joinFromInvite(community)
+          .joinFromInvite(from.community)
           .catch(() => null);
-        if (joined?.ok) community = joined.communityId;
+        const next = joined?.ok
+          ? `/communities/${joined.communityId}`
+          : `/i/${encodeURIComponent(from.community)}`;
+        trip = { ...from, community: undefined, next };
       }
       router.dismissTo('/' as Href);
       if (needs) {
-        const params = { ...tripParams({ ...trip, community }), ...(first ? { first: '1' } : {}) };
+        const params = { ...tripParams(trip), ...(first ? { first: '1' } : {}) };
         router.push({ pathname: `/sign-in/${needs}`, params } as unknown as Href);
         return;
       }
-      const next = onwardPath({ ...trip, community });
+      const next = onwardPath(trip);
       const check = first ? verifyStep(state, next) : null;
       if (check) router.push(check);
       else if (next) router.push(next as Href);

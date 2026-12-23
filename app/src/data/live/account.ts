@@ -282,13 +282,14 @@ export function liveAccount({
     async signIns() {
       const db = client();
       if (!db || !(await signedInUser(db))) return null;
-      const [methods, testLogin] = await Promise.all([
-        methodsOf(db),
-        mySignUp(db).then(
+      const methods = await methodsOf(db);
+      // Only an account with neither Google nor Apple can be the hidden test login.
+      const testLogin =
+        methods.length === 0 &&
+        (await mySignUp(db).then(
           (mine) => mine.testLogin,
           () => false,
-        ),
-      ]);
+        ));
       return { methods, testLogin };
     },
     async addSignIn(provider) {

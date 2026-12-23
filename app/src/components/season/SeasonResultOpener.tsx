@@ -8,7 +8,7 @@ import { seasonData, useResultToOpen } from '../../data';
 import { useCounterMode } from '../../lib/counterMode';
 
 /** Screens the result never opens over. */
-const WAIT_ON = ['/preview', '/counter', '/sign-in', '/l', '/i', '/gallery', '/leaderboard/result'];
+const WAIT_ON = ['/preview', '/counter', '/sign-in', '/c', '/f', '/i', '/l', '/gallery', '/leaderboard/result'];
 
 export const resultMayOpenOver = (pathname: string): boolean =>
   !WAIT_ON.some(

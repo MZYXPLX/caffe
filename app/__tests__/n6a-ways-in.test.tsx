@@ -128,7 +128,7 @@ describe('6.8 from a community invite link', () => {
     await waitFor(() =>
       expect(mockRouter.push).toHaveBeenCalledWith({
         pathname: '/sign-in/name',
-        params: { community: MARGIN_NOTES, first: '1' },
+        params: { next: `/communities/${MARGIN_NOTES}`, first: '1' },
       }),
     );
     expect(
@@ -138,7 +138,7 @@ describe('6.8 from a community invite link', () => {
     ).toBe(true);
 
     await screen.unmount();
-    mockParams = { community: MARGIN_NOTES, first: '1' };
+    mockParams = { next: `/communities/${MARGIN_NOTES}`, first: '1' };
     await withAuth(<SignInNameScreen />);
     const field = await screen.findByTestId('name-input');
     expect(screen.getByTestId('name-continue')).toBeDisabled();
@@ -163,10 +163,26 @@ describe('6.8 from a community invite link', () => {
     );
   });
 
-  it('a link with no community behind it signs in plainly', async () => {
+  it('says so when the invite does not work any more, and signs in plainly with no code', async () => {
     mockParams = { code: 'no-such-link' };
     await withAuth(<SignInInviteScreen />);
+    expect(await screen.findByText(/^It does not work any more/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('continue-google')).toBeNull();
+    await screen.unmount();
+    mockParams = {};
+    await withAuth(<SignInInviteScreen />);
     expect(await screen.findByTestId('redirect')).toHaveTextContent('"/sign-in"');
+  });
+
+  it('keeps the invite without a connection, and opens it on trying again', async () => {
+    await loadWorld();
+    await setConnection('offline');
+    mockParams = { code: MARGIN_NOTES };
+    await withAuth(<SignInInviteScreen />);
+    expect(await screen.findByText(/^Could not reach Commotion/)).toBeOnTheScreen();
+    await act(async () => void (await setConnection('online')));
+    await fireEvent.press(screen.getByTestId('invite-again'));
+    expect(await screen.findByText('Margin Notes invited you to Commotion')).toBeOnTheScreen();
   });
 });
 
