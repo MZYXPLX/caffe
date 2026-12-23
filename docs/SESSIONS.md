@@ -5,7 +5,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 ## 23 Dec 2026, helper (the server jobs as one)
 
 - **Done:** branch `server-joined`: 215, 216, 217, 219, 221, 222 and 223 on top of `job1-joined`. Migration `20270104100000` and test 140 close what the jobs left between them: the data export has verification, friends, terms and sign-ins; the Team page takes somebody off the team or off the verifications and keeps who did it; an account with only a friend's punches keeps the café's figures when it is erased; a push says nothing about a verification.
-- **Worth knowing:** `docs/contracts/README.md` lists the contracts and every error code. Test 140 also checks every table for row level security, every function for a fixed `search_path`, and the list of what somebody signed out can call.
+- **Worth knowing:** `docs/contracts/README.md` lists the contracts and every error code. The long test of shared punches (112) runs 30 seeds, one of 400 steps and the others of 120, and names the seed that fails. Test 140 also checks every table for row level security, every function for a fixed `search_path`, and the list of what somebody signed out can call.
 - **Left:** the migrations are on no hosted database. The order of steps and the findings of the review are in the pull request.
 
 ## 23 Dec 2026, helper (job 3: the admin's half of Google sign-in)
