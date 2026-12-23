@@ -1,5 +1,5 @@
-// A community's invite link, https://commotion.app/c/<code> (N7's inviteLink), opened in the app:
-// sign in from the invite (6.8), or join straight away when already signed in.
+// A community's invite link, https://thecommotion.app/i/<code>, opened in the app: sign in from the
+// invite (6.8), or join straight away when already signed in.
 import { Redirect, useLocalSearchParams, type Href } from 'expo-router';
 
 export default function CommunityInviteLink() {

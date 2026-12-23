@@ -6,14 +6,15 @@ import type { TypedSupabaseClient } from '../src/lib/supabase';
 export const TEST_PHONE = '+923000000001';
 export const TEST_USER_ID = 'a1111111-1111-4111-8111-111111111111';
 
-export function fakeSession(phone = TEST_PHONE): Session {
+/** Signed in with a number, as before Google and Apple; an empty one for them. */
+export function fakeSession(phone = TEST_PHONE, id = TEST_USER_ID): Session {
   return {
     access_token: 'access',
     refresh_token: 'refresh',
     expires_in: 3600,
     token_type: 'bearer',
     user: {
-      id: TEST_USER_ID,
+      id,
       phone: phone.replace(/^\+/, ''),
       app_metadata: {},
       user_metadata: {},
@@ -39,9 +40,22 @@ export type FakeOptions = {
    * supabase-js wraps one; with an empty code the request never reached it.
    */
   functions?: Record<string, (body: Record<string, unknown>) => RpcAnswer | Promise<RpcAnswer>>;
+  /** What signing in with Google or Apple answers; a session with no number when left out. */
+  providerSignIn?: { session?: Session; error?: AuthFailure };
+  /** The Google and Apple sign-ins on the account. */
+  identities?: { provider: string; email?: string; created_at: string }[];
+  linkError?: AuthFailure;
+  passwordError?: AuthFailure;
+  /** Rows of `counter_devices`. */
+  counterDevices?: object[];
 };
 
-export type RpcAnswer = { data?: unknown; error?: { code?: string; message?: string } | null };
+type AuthFailure = { message?: string; code?: string; status?: number; name?: string };
+
+export type RpcAnswer = {
+  data?: unknown;
+  error?: { code?: string; message?: string; details?: string } | null;
+};
 
 /** A stand-in for the Supabase client with just what the app's auth code calls. */
 export function fakeSupabase(options: FakeOptions = {}) {
@@ -53,8 +67,17 @@ export function fakeSupabase(options: FakeOptions = {}) {
   };
   const emit = (event: string, session: Session | null) => listener?.(event, session);
 
+  let session = options.session ?? null;
+  const providerAnswer = () => {
+    const { session: given = fakeSession(''), error } = options.providerSignIn ?? {};
+    if (error) return { data: { session: null }, error };
+    session = given;
+    emit('SIGNED_IN', given);
+    return { data: { session: given }, error: null };
+  };
+
   const auth = {
-    getSession: jest.fn(async () => ({ data: { session: options.session ?? null } })),
+    getSession: jest.fn(async () => ({ data: { session } })),
     onAuthStateChange: jest.fn((cb: Listener) => {
       listener = cb;
       return { data: { subscription: { unsubscribe: jest.fn() } } };
@@ -68,7 +91,36 @@ export function fakeSupabase(options: FakeOptions = {}) {
       emit('SIGNED_IN', session);
       return { data: { session }, error: null };
     }),
-    signOut: jest.fn(async () => {
+    signInWithIdToken: jest.fn(async (_given: object) => providerAnswer()),
+    signInWithOAuth: jest.fn(async (_given: object) => ({
+      data: { url: 'https://db.example/authorize' },
+      error: null,
+    })),
+    exchangeCodeForSession: jest.fn(async (_code: string) => providerAnswer()),
+    signInWithPassword: jest.fn(async (_given: object) =>
+      options.passwordError
+        ? { data: { session: null }, error: options.passwordError }
+        : providerAnswer(),
+    ),
+    linkIdentity: jest.fn(async (_given: object) =>
+      options.linkError
+        ? { data: { session: null }, error: options.linkError }
+        : {
+            data: { session: options.session ?? null, url: 'https://db.example/link' },
+            error: null,
+          },
+    ),
+    getUserIdentities: jest.fn(async () => ({
+      data: {
+        identities: (options.identities ?? []).map(({ email, ...rest }) => ({
+          ...rest,
+          identity_data: { email },
+        })),
+      },
+      error: null,
+    })),
+    signOut: jest.fn(async (_scope?: object) => {
+      session = null;
       emit('SIGNED_OUT', null);
       return { error: null };
     }),
@@ -79,6 +131,12 @@ export function fakeSupabase(options: FakeOptions = {}) {
     if (answer) {
       const { data = null, error = null } = await answer(args);
       return { data, error };
+    }
+    if (name === 'my_sign_up') {
+      return {
+        data: { terms: null, name: profile.display_name, finished: true, test_login: false },
+        error: null,
+      };
     }
     if (name === 'register_device' || name === 'register_device_on_sign_in') {
       return {
@@ -100,14 +158,17 @@ export function fakeSupabase(options: FakeOptions = {}) {
 
   const updates: unknown[] = [];
   const from = jest.fn((table: string) => {
-    if (table === 'cafe_staff') {
+    if (table === 'cafe_staff' || table === 'counter_devices') {
       // A list query, awaited directly: select().eq().eq().is().
+      const rows = table === 'cafe_staff' ? options.ownedCafes : options.counterDevices;
       const list = {
         select: () => list,
         eq: () => list,
         is: () => list,
+        order: () => list,
+        maybeSingle: async () => ({ data: rows?.[0] ?? null, error: null }),
         then: (resolve: (value: { data: unknown; error: null }) => unknown) =>
-          Promise.resolve({ data: options.ownedCafes ?? [], error: null }).then(resolve),
+          Promise.resolve({ data: rows ?? [], error: null }).then(resolve),
       };
       return list;
     }

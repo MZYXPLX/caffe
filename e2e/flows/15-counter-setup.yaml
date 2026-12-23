@@ -1,0 +1,43 @@
+# A counter phone is set up with a short code: the owner makes it in Manage café, and the phone takes it
+# with nobody signed in. A wrong code changes nothing. One phone plays both here.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Hina Saleem'
+- tapOn: 'Hina Saleem'
+- openLink: caffe://owner/grove-coffee/counter
+- extendedWaitUntil:
+    visible: {id: owner-counter-screen}
+    timeout: 15000
+- tapOn: {id: counter-make-code}
+- extendedWaitUntil:
+    visible: {id: counter-code}
+    timeout: 15000
+- assertVisible: 'Works for [0-9]+:[0-9]+'
+- copyTextFrom: {id: counter-code}
+- evalScript: ${output.code = maestro.copiedText.replace(/[^A-Z0-9]/g, '')}
+- runFlow: common/signed-out.yaml
+- openLink: caffe://counter-setup
+- extendedWaitUntil:
+    visible: {id: counter-setup-code}
+    timeout: 15000
+- tapOn: {id: counter-setup-code}
+- inputText: 'AAAAAAAA'
+- hideKeyboard
+- tapOn: {id: counter-setup-button}
+- extendedWaitUntil:
+    visible: '.*code is not right.*'
+    timeout: 15000
+- tapOn: {id: counter-setup-code}
+- eraseText: 10
+- inputText: ${output.code}
+- hideKeyboard
+- tapOn: {id: counter-setup-button}
+- extendedWaitUntil:
+    visible: {id: counter-names}
+    timeout: 15000
+- assertVisible: 'Bilal.*'

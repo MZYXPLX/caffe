@@ -26,9 +26,9 @@ Drawing a QR code needs nothing new: `src/components/ui/QrCode.tsx` does it. Sca
 ## Ids and links
 
 - App ids on both platforms: `app.thecommotion` (prod), `app.thecommotion.staging`, `app.thecommotion.dev`. The app's own link scheme is still `caffe://`.
-- Web links that open the app: `https://thecommotion.app/c/...` (a community's invite, route `src/app/c/[code].tsx`) and `https://thecommotion.app/go/...` for every later kind, for example `/go/friend/<code>`, `/go/card/<code>`, `/go/event/<id>`. Make the route `src/app/go/...` and no new build is needed. Any other page of the site stays in the browser.
+- Web links that open the app, all on `https://thecommotion.app`: `/i/...` (a community's invite, route `src/app/i/[code].tsx`), `/l/...` (a one-time link that gives a role, route `src/app/l/[code].tsx`), `/c/...` (a one-time card) and `/f/...` (a friend's code), which open Home until their jobs add a route, and `/go/...` for every later kind, for example `/go/event/<id>`. Make the route `src/app/go/...` and no new build is needed. Any other page of the site stays in the browser.
 - They work once the site serves two files over HTTPS, with no redirect:
-  - `/.well-known/apple-app-site-association` (JSON, no file ending): `{"applinks":{"details":[{"appIDs":["<team id>.app.thecommotion","<team id>.app.thecommotion.staging"],"components":[{"/":"/c/*"},{"/":"/go/*"}]}]}}`
+  - `/.well-known/apple-app-site-association` (JSON, no file ending): `{"applinks":{"details":[{"appIDs":["<team id>.app.thecommotion","<team id>.app.thecommotion.staging"],"components":[{"/":"/i/*"},{"/":"/l/*"},{"/":"/c/*"},{"/":"/f/*"},{"/":"/go/*"}]}]}}`
   - `/.well-known/assetlinks.json`: one entry for each Android id, with the SHA-256 of its signing certificate (`docs/PREVIEWS.md` shows where to read it; it is printed beside the SHA-1).
 
 ## Sign-in

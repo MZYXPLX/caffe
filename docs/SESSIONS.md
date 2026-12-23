@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 3: the app half of Google and Apple sign-in)
+
+- **Done:** branch `job3-signin-app`. The two buttons on both platforms in place of the number and the code, the terms and the name after them, "Add another sign-in", deleting with a fresh sign-in in the app and on `web/delete-account`, one-time links (`/l/<code>`, or typed in Profile), community invites on `/i/<code>`, the counter phone set up with a short code from Manage café, and the hidden test login. The number and code screens and "Add a customer" are still in the repo behind `app/src/lib/phoneCodes.ts`. The simulated world has a Google and an Apple button that need no account.
+- **Worth knowing:** every phone is registered at sign-in now, an owner's too, or no push would reach them. A new person goes to `/verify` once when that screen exists (`app/src/lib/afterSignIn.ts`).
+- **Left:** the client ids and the review database's two values (pull request). Nothing was tried with real Google or Apple keys, and the tap-through flows were rewritten but not run.
+
 ## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
 
 - **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.

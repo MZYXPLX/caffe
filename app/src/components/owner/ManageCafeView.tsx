@@ -3,7 +3,15 @@
 // Commotion team changes. Until the first scan there are no numbers and no chart: a card says
 // what will show and offers to set up the counter phone.
 import type { LucideIcon } from 'lucide-react-native';
-import { Calendar, ChevronRight, Coffee, PaintRoller, Star, Users } from 'lucide-react-native';
+import {
+  Calendar,
+  ChevronRight,
+  Coffee,
+  PaintRoller,
+  Smartphone,
+  Star,
+  Users,
+} from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { ManageCafe, WeekFigure } from '../../data';
@@ -334,6 +342,13 @@ export function ManageCafeView({
             line={lookLine}
             onPress={onLook}
             testID="owner-look"
+          />
+          <Row
+            icon={Smartphone}
+            title="Counter phone"
+            line="Set one up with a code, or turn one off"
+            onPress={onCounter}
+            testID="owner-counter-row"
           />
           <Row
             icon={Coffee}

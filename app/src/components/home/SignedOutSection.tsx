@@ -17,8 +17,7 @@ export function SignedOutSection({
       <View style={styles.words}>
         <Heading level="section">Your punch cards live here</Heading>
         <Body color="textMuted">
-          Sign in with your mobile number to see your cards, rewards, events and your place on the
-          leaderboard.
+          Sign in to see your cards, rewards, events and your place on the leaderboard.
         </Body>
       </View>
       <View style={styles.actions}>

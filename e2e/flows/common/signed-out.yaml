@@ -1,0 +1,13 @@
+# Signs whoever is on the phone out, from the preview page, and waits for Home as nobody sees it.
+appId: app.thecommotion.staging
+---
+- runFlow: preview.yaml
+- runFlow:
+    file: preview-find.yaml
+    env:
+      TEXT: 'Signed out'
+- tapOn: 'Signed out'
+- runFlow: back.yaml
+- extendedWaitUntil:
+    visible: {id: home-signed-out}
+    timeout: 15000

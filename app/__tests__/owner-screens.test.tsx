@@ -92,7 +92,10 @@ describe('14.1 and 14.2 Manage café', () => {
     expect(screen.getByText('No requests waiting')).toBeOnTheScreen();
     expect(screen.getByText('New · ranked from 5 reviews')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('owner-counter'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/counter-setup');
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/owner/[cafeId]/counter',
+      params: { cafeId: GROVE },
+    });
   });
 
   it('only the owner opens it', async () => {

@@ -100,6 +100,7 @@ export function withConnection(world: DataSource): DataSource {
     reviews: switched(world.reviews),
     owner: switched(world.owner),
     account: switched(world.account),
+    roleLinks: switched(world.roleLinks),
     people: switched(world.people),
     watch(topics, onChange) {
       // A world left offline is still offline when the app starts again.
@@ -132,9 +133,5 @@ export function counterWithConnection(source: CounterSource): CounterSource {
     rpc: (async (name, args) =>
       down() ? NO_ANSWER : source.rpc(name, args)) as CounterSource['rpc'],
     addCustomer: async (request) => (down() ? NO_ANSWER : source.addCustomer(request)),
-    ownedCafes: async (userId) => {
-      if (down()) throw new NoInternet();
-      return source.ownedCafes(userId);
-    },
   };
 }

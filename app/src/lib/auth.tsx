@@ -18,6 +18,7 @@ import {
   phoneSession,
   simCodeSentAt,
   simSendCode,
+  simSignInWith,
   simSignOut,
   simVerifyCode,
   watchWorld,
@@ -25,13 +26,18 @@ import {
   type Services,
   type World,
 } from '../data/sim';
-import { phoneConnected } from './connection';
+import { isOnline, phoneConnected } from './connection';
 import { authCopy, sendCodeError, sendCodeWait, verifyCodeError } from './authErrors';
 import { getCounterConfig } from './counter';
 import { ensureDeviceRegistered, revokeThisDevice } from './device';
 import { secondsLeft } from './otp';
+import { signInWithProvider } from './providerSignIn';
+import { onReviewServer } from './reviewServer';
 import { forgetStoredSession, storedSession } from './savedSession';
-import { getSupabase, type TypedSupabaseClient } from './supabase';
+import { problemText, reasonOf, type Provider, type SignInReason } from './signInProblem';
+import { keepAppleName, settleSignUp, type SignUpStep } from './signUp';
+import { getSupabase, watchBanned, type TypedSupabaseClient } from './supabase';
+import { startAgainOn } from './testLogin';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
 
@@ -39,6 +45,9 @@ export type AuthResult =
   | { ok: true }
   /** `waitSeconds` is set when a send was refused for asking too soon. */
   | { ok: false; message: string; waitSeconds?: number };
+
+export type ProviderResult =
+  ({ ok: true } & SignUpStep) | { ok: false; reason: SignInReason; message: string };
 
 export type AuthContextValue = {
   /** Null when Supabase is not configured in this build, or sign-in is simulated. */
@@ -48,8 +57,12 @@ export type AuthContextValue = {
   status: AuthStatus;
   session: Session | null;
   userId: string | null;
-  /** E.164, for example +923001234567. */
+  /** E.164, for example +923001234567. Null for accounts made with Google or Apple. */
   phone: string | null;
+  /** The server said that the account here was banned, and the phone was signed out for it. */
+  banned: boolean;
+  /** Signs in with Google or Apple; a new person becomes a new account. */
+  signInWith(provider: Provider): Promise<ProviderResult>;
   sendCode(phoneE164: string): Promise<AuthResult>;
   /** When a code last went to this number, if it is too soon to ask for another. */
   codeSentAt(phoneE164: string): number | null;
@@ -174,18 +187,41 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
         ? 'signedIn'
         : 'signedOut';
 
-  // First sign-in on this phone (or a restart after a failed attempt): register the device. Never
-  // on a café's counter phone, where someone signs in only to turn counter mode off.
+  // First sign-in on this phone (or a restart after a failed attempt): register the device, which
+  // stops the codes of the phone before it. Owners too, or no push would reach them. Never on a
+  // café's counter phone, where nobody signs in.
   const userId = session?.user.id ?? null;
   useEffect(() => {
     if (!client || !userId) return;
     getCounterConfig()
-      .then((counter) => (counter ? null : ensureDeviceRegistered(client, userId, 'signIn')))
+      .then((counter) => (counter ? null : ensureDeviceRegistered(client, userId)))
       .catch((error: unknown) => {
         // Retried at the next start, and before a code shows.
         console.warn('Device registration failed', error);
       });
   }, [client, userId]);
+
+  const [banned, setBanned] = useState(false);
+  const signInWith = useCallback(
+    async (provider: Provider): Promise<ProviderResult> => {
+      setBanned(false);
+      const fail = (reason: SignInReason): ProviderResult => ({
+        ok: false,
+        reason,
+        message: problemText(reason, provider),
+      });
+      if (!client) return fail('notSetUp');
+      try {
+        await signInWithProvider(client, provider, async ({ name }) => {
+          if (name) await keepAppleName(name);
+        });
+        return { ok: true, ...(await settleSignUp(client)) };
+      } catch (error) {
+        return fail(reasonOf(error));
+      }
+    },
+    [client],
+  );
 
   // When a code last went to each number, for as long as the app runs.
   const sentCodes = useRef(new Map<string, number>());
@@ -242,7 +278,18 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
       await client.auth.signOut({ scope: 'local' }).finally(forgetStoredSession);
       setState({ client, session: null, checked: true });
     }
+    // The end of a hidden test login: the app goes back to production.
+    if (onReviewServer()) await startAgainOn('production');
   }, [client]);
+
+  // Banned while signed in: any call can say so (docs/contracts/erase-and-ban.md).
+  useEffect(() => {
+    if (!client) return;
+    return watchBanned(() => {
+      setBanned(true);
+      signOut().catch(() => {});
+    });
+  }, [client, signOut]);
 
   return useMemo<AuthContextValue>(
     () => ({
@@ -252,12 +299,25 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
       session,
       userId,
       phone: phoneOf(session),
+      banned,
+      signInWith,
       sendCode,
       codeSentAt,
       verifyCode,
       signOut,
     }),
-    [client, status, session, userId, sendCode, codeSentAt, verifyCode, signOut],
+    [
+      client,
+      status,
+      session,
+      userId,
+      banned,
+      signInWith,
+      sendCode,
+      codeSentAt,
+      verifyCode,
+      signOut,
+    ],
   );
 }
 
@@ -270,8 +330,25 @@ function simSignIn(world: World | null): SimSignIn | null {
   return { userId, phone: world.auth.accounts.find((a) => a.id === userId)?.phone ?? null };
 }
 
+/** The simulated world's Google and Apple: invented accounts, and no sheet. */
+async function simProvider(provider: Provider): Promise<ProviderResult> {
+  const fail = (reason: SignInReason): ProviderResult => ({
+    ok: false,
+    reason,
+    message: problemText(reason, provider),
+  });
+  if (!isOnline()) return fail('network');
+  try {
+    const { named, created } = await simSignInWith(provider);
+    return { ok: true, needs: named ? null : 'name', first: created };
+  } catch {
+    return fail('failed');
+  }
+}
+
 /**
- * Sign-in on the simulated world, while `on` (D63): any +92 number works, and the code comes as a
+ * Sign-in on the simulated world, while `on` (D63): the Google and Apple buttons sign in invented
+ * accounts at once. With phone codes on, any +92 number works too, and the code comes as a
  * WhatsApp message on the in-app banner. Signing in registers the phone; signing out revokes it.
  */
 function useSimAuth(on: boolean): AuthContextValue {
@@ -330,6 +407,8 @@ function useSimAuth(on: boolean): AuthContextValue {
       session: null,
       userId,
       phone: signedIn?.phone ?? null,
+      banned: false,
+      signInWith: simProvider,
       sendCode,
       codeSentAt: simCodeSentAt,
       verifyCode,
@@ -345,6 +424,12 @@ const LOADING: AuthContextValue = {
   session: null,
   userId: null,
   phone: null,
+  banned: false,
+  signInWith: async (provider) => ({
+    ok: false,
+    reason: 'failed',
+    message: problemText('failed', provider),
+  }),
   sendCode: async () => ({ ok: false, message: authCopy.generic }),
   codeSentAt: () => null,
   verifyCode: async () => ({ ok: false, message: authCopy.generic }),

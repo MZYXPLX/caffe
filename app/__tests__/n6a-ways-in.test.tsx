@@ -1,25 +1,24 @@
-// N6a: both ways in, end to end on the simulated world. From a community's link (6.8): the number,
-// the code, a member at once, the name (6.10), then the community (12.5). From the counter (6.1):
-// the punch waiting, the code, the name, then the new card (6.7).
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+// The ways in, end to end on the simulated world, whose two buttons need no account. From the map
+// (6.9): Google, and back to what was tapped. From a community's link (6.8): Apple, a member at once,
+// the name (6.10), then the community (12.5). A new person is checked once where there is a check.
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
-import SignInCodeScreen from '../src/app/sign-in/code';
-import SignInPhoneScreen from '../src/app/sign-in/index';
+import { redirectSystemPath } from '../src/app/+native-intent';
+import SignInScreen from '../src/app/sign-in/index';
 import SignInInviteScreen from '../src/app/sign-in/invite';
 import SignInNameScreen from '../src/app/sign-in/name';
 import { MARGIN_NOTES } from '../src/data/invented';
 import {
   currentWorld,
   loadWorld,
-  nextBanner,
   resetWorld,
   sessionAccount,
+  setConnection,
   simSignOut,
 } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
 import { AuthProvider } from '../src/lib/auth';
-import { HIRA_INVITE } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 
@@ -32,10 +31,12 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 let mockParams: Record<string, string> = {};
+let mockRoutes: string[] = [];
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   return {
     useRouter: () => mockRouter,
+    useRootNavigationState: () => ({ routeNames: mockRoutes }),
     usePathname: () => '/sign-in',
     useLocalSearchParams: () => mockParams,
     Redirect: ({ href }: { href: unknown }) => (
@@ -55,67 +56,98 @@ beforeEach(async () => {
   secureStoreReset();
   jest.mocked(getAppEnv).mockReturnValue('staging');
   mockParams = {};
+  mockRoutes = [];
   await resetWorld();
   await simSignOut();
 });
 
 const withAuth = (element: React.ReactElement) => render(<AuthProvider>{element}</AuthProvider>);
-const lastPush = () => mockRouter.push.mock.calls.at(-1)?.[0];
+const pick = async (provider: 'google' | 'apple') => {
+  await fireEvent.press(await screen.findByTestId(`continue-${provider}`));
+  await act(async () => {});
+};
+const me = () => sessionAccount(currentWorld()!)!;
 
-/** Types the number, sends the code, and opens the code screen with what Send code passed on. */
-async function sendCodeTo(local: string) {
-  await fireEvent.changeText(await screen.findByTestId('phone-input'), local);
-  await fireEvent.press(screen.getByTestId('send-code'));
-  await waitFor(() => expect(lastPush()).toMatchObject({ pathname: '/sign-in/code' }));
-  return lastPush().params as Record<string, string>;
-}
+describe('6.9 from the map', () => {
+  it('says why, signs in with Google, and goes back to what was tapped', async () => {
+    mockParams = { why: 'checkIn', next: '/check-in?cafe=grove-coffee' };
+    await withAuth(<SignInScreen />);
+    expect(screen.getByText('Sign in to check in')).toBeOnTheScreen();
+    expect(screen.getByText(/you are 18 or over and agree to the/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('phone-input')).toBeNull();
+    await pick('google');
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith('/check-in?cafe=grove-coffee'),
+    );
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
+    expect(me()).toMatchObject({ name: 'Mina Farooqi', phone: null });
+    // Her phone is registered: it can show a code, and only it.
+    expect(
+      currentWorld()!.auth.devices.filter((d) => d.userId === me().id && !d.revokedAt),
+    ).toHaveLength(1);
+  });
 
-/** The code from the simulated WhatsApp message, typed in; returns where it went on to. */
-async function typeTheCode(params: Record<string, string>) {
-  const code = /^\d{6}/.exec(nextBanner(currentWorld()!)!.text)![0];
-  await screen.unmount();
-  mockParams = params;
-  await withAuth(<SignInCodeScreen />);
-  await fireEvent.changeText(await screen.findByTestId('code-input'), code);
-  await waitFor(() => expect(lastPush()).toMatchObject({ pathname: '/sign-in/name' }));
-  return lastPush().params as Record<string, string>;
-}
+  it('checks a new person once, where this version has a check, and nobody who comes back', async () => {
+    mockRoutes = ['(tabs)', 'verify/index'];
+    mockParams = { next: '/explore' };
+    await withAuth(<SignInScreen />);
+    await pick('google');
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: '/verify',
+        params: { next: '/explore' },
+      }),
+    );
+    await screen.unmount();
+    await simSignOut();
+    mockRouter.push.mockClear();
+    await withAuth(<SignInScreen />);
+    await pick('google');
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/explore'));
+  });
+
+  it('says so without a connection, and stays', async () => {
+    await loadWorld();
+    await setConnection('offline');
+    await withAuth(<SignInScreen />);
+    await pick('google');
+    expect(await screen.findByTestId('sign-in-error')).toHaveTextContent(/connection/i);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(currentWorld()!.auth.session).toBeNull();
+    await setConnection('online');
+  });
+});
 
 describe('6.8 from a community invite link', () => {
-  it('shows the community, then makes the person a member as soon as the code is right', async () => {
+  it('makes the person a member, asks the name Apple did not give, then opens the community', async () => {
     mockParams = { code: MARGIN_NOTES };
     await withAuth(<SignInInviteScreen />);
     expect(await screen.findByText('Margin Notes invited you to Commotion')).toBeOnTheScreen();
-    expect(screen.getByText('Sign in with your mobile number to join.')).toBeOnTheScreen();
-
-    const codeParams = await sendCodeTo('321 7654321');
-    expect(codeParams).toMatchObject({ phone: '+923217654321', community: MARGIN_NOTES });
-
-    const nameParams = await typeTheCode(codeParams);
-    const me = sessionAccount(currentWorld()!)!;
-    expect(me.phone).toBe('+923217654321');
+    expect(screen.getByText('Sign in to join.')).toBeOnTheScreen();
+    await pick('apple');
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: '/sign-in/name',
+        params: { community: MARGIN_NOTES, first: '1' },
+      }),
+    );
     expect(
       currentWorld()!.communities.memberships.some(
-        (m) => m.userId === me.id && m.communityId === MARGIN_NOTES && m.kind === 'member',
+        (m) => m.userId === me().id && m.communityId === MARGIN_NOTES && m.kind === 'member',
       ),
     ).toBe(true);
-    expect(nameParams).toEqual({ community: MARGIN_NOTES });
 
-    // A new number has no name: 6.10 asks, then opens the community with its welcome (12.5).
     await screen.unmount();
-    mockParams = nameParams;
+    mockParams = { community: MARGIN_NOTES, first: '1' };
     await withAuth(<SignInNameScreen />);
     const field = await screen.findByTestId('name-input');
     expect(screen.getByTestId('name-continue')).toBeDisabled();
     await fireEvent.changeText(field, '  Sana   Iqbal ');
     await fireEvent.press(screen.getByTestId('name-continue'));
     await waitFor(() =>
-      expect(mockRouter.replace).toHaveBeenCalledWith({
-        pathname: '/communities/[id]',
-        params: { id: MARGIN_NOTES },
-      }),
+      expect(mockRouter.push).toHaveBeenLastCalledWith(`/communities/${MARGIN_NOTES}`),
     );
-    expect(sessionAccount(currentWorld()!)!.name).toBe('Sana Iqbal');
+    expect(me().name).toBe('Sana Iqbal');
   });
 
   it('already signed in: joins and goes straight to the community', async () => {
@@ -138,24 +170,20 @@ describe('6.8 from a community invite link', () => {
   });
 });
 
-describe('6.1 from the counter, with a punch waiting', () => {
-  it('signs in with the number the barista added, then opens the new card', async () => {
-    const invite = currentWorld()!.loyalty.invites.find((i) => i.id === HIRA_INVITE)!;
-    mockParams = { invite: HIRA_INVITE };
-    await withAuth(<SignInPhoneScreen />);
-    expect(await screen.findByText(/Use the number you gave at Grove Coffee/)).toBeOnTheScreen();
-    const codeParams = await sendCodeTo(invite.phone.replace('+92', ''));
-    const nameParams = await typeTheCode(codeParams);
-    expect(nameParams).toEqual({ invite: HIRA_INVITE });
+it('6.10 somebody with a name is not asked again', async () => {
+  await resetWorld();
+  mockParams = { next: '/explore' };
+  await withAuth(<SignInNameScreen />);
+  expect(await screen.findByTestId('redirect')).toHaveTextContent('{"pathname":"/explore"}');
+  expect(screen.queryByTestId('name-input')).toBeNull();
+});
 
-    // Hira gave her name at the counter, so 6.10 is not asked again: on to the card (6.7).
-    await screen.unmount();
-    mockParams = nameParams;
-    await withAuth(<SignInNameScreen />);
-    expect(await screen.findByTestId('redirect')).toHaveTextContent(
-      JSON.stringify({ pathname: '/sign-in/welcome', params: { invite: HIRA_INVITE } }),
-    );
-    expect(screen.queryByTestId('name-input')).toBeNull();
-    expect(sessionAccount(currentWorld()!)!.phone).toBe(invite.phone);
-  });
+it('opens no screen for the way back from the browser, and every other link as it is', () => {
+  const back = 'caffe://sign-in/return?code=x';
+  expect(redirectSystemPath({ path: back, initial: false })).toBeNull();
+  // Nobody is waiting for it any more: the app was closed while the browser was open.
+  expect(redirectSystemPath({ path: back, initial: true })).toBe('/sign-in');
+  for (const path of ['/', '/i/margin-notes', 'https://thecommotion.app/l/K7P4-8QMX-2RTN']) {
+    expect(redirectSystemPath({ path, initial: true })).toBe(path);
+  }
 });

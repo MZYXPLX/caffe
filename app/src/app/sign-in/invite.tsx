@@ -1,18 +1,20 @@
-// Sign in from a community's invite link (6.8): the community's mark and name, one number field and
-// Send code. The right code makes the person a member, then 12.5 welcomes them. Already signed in,
-// the link joins and goes straight to the community. A link with no community behind it signs in
-// plainly (6.9).
+// Sign in from a community's invite link (6.8): the community's mark and name, and the two buttons.
+// Signing in makes the person a member, then 12.5 welcomes them. Already signed in, the link joins
+// and goes straight to the community. A link with no community behind it signs in plainly (6.9).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { ErrorLine } from '../../components/ErrorLine';
 import { FormScreen } from '../../components/FormScreen';
-import { ResendWait } from '../../components/ResendWait';
-import { Body, Button, CommunityMark, Heading, PhoneField } from '../../components/ui';
+import { LegalLine } from '../../components/LegalLine';
+import { ProviderButtons } from '../../components/signIn/ProviderButtons';
+import { useProviderSignIn } from '../../components/signIn/useProviderSignIn';
+import { Body, CommunityMark, Heading } from '../../components/ui';
 import { communitiesData, useInvite } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { onwardOf } from '../../lib/signIn';
-import { useSendCode } from '../../lib/useSendCode';
+import type { Provider } from '../../lib/signInProblem';
 import { colors, space } from '../../theme';
 
 export default function SignInInviteScreen() {
@@ -20,11 +22,13 @@ export default function SignInInviteScreen() {
   const { code } = useLocalSearchParams<{ code?: string }>();
   const { status } = useAuth();
   const invited = useInvite(code);
-  const form = useSendCode({ community: code });
+  const trip = useMemo(() => ({ community: code }), [code]);
+  const { pick, busy, error } = useProviderSignIn(trip);
   const joining = useRef(false);
 
   // Already signed in: join and open the community (6.8, odd cases).
-  const signedIn = status === 'signedIn';
+  // Signing in here does the rest itself, once the sign-up is finished.
+  const signedIn = status === 'signedIn' && !busy;
   const community = invited.status === 'ready' ? invited.data : undefined;
   useEffect(() => {
     if (!signedIn || !code || !community || joining.current) return;
@@ -44,21 +48,24 @@ export default function SignInInviteScreen() {
       </View>
     );
   }
-  if (!community) return <Redirect href={'/sign-in' as Href} />;
+  if (!community) return <Redirect href={(signedIn ? '/' : '/sign-in') as Href} />;
+
+  const start = (provider: Provider) => {
+    // From here on the sign-in joins by itself, also while the person is already signed in.
+    joining.current = true;
+    void pick(provider);
+  };
 
   return (
     <FormScreen
       testID="sign-in-invite"
       street
+      bottomSpace={space[4]}
       footer={
         <>
-          <Button
-            label={form.sending ? 'Sending code' : 'Send code'}
-            onPress={form.submit}
-            disabled={form.sending || form.waiting}
-            testID="send-code"
-          />
-          {form.waiting ? <ResendWait seconds={form.left} /> : null}
+          {error ? <ErrorLine text={error} testID="sign-in-error" /> : null}
+          <ProviderButtons onPick={start} disabled={busy} />
+          <LegalLine />
         </>
       }
     >
@@ -68,18 +75,8 @@ export default function SignInInviteScreen() {
           <CommunityMark name={community.name} size="page" />
         </View>
         <Heading>{`${community.name} invited you to Commotion`}</Heading>
-        <Body color="textMuted">Sign in with your mobile number to join.</Body>
+        <Body color="textMuted">Sign in to join.</Body>
       </View>
-      <PhoneField
-        testID="phone-input"
-        value={form.value}
-        onChangeText={form.change}
-        helper="10 digits, starting with 3. The +92 is added for you. We will send a 6-digit code by WhatsApp or SMS."
-        error={form.error}
-        autoFocus={!form.tooSoon}
-        returnKeyType="send"
-        onSubmitEditing={form.submit}
-      />
     </FormScreen>
   );
 }

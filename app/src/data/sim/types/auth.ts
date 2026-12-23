@@ -1,9 +1,12 @@
 // The auth part: accounts, devices and sign-in codes (page 6).
+import type { SignInMethod } from '../../../lib/signInMethods';
 
 export type SimAccount = {
   id: string;
-  /** E.164, +923001234567. */
-  phone: string;
+  /** E.164, +923001234567. Null for an account made with Google or Apple. */
+  phone: string | null;
+  /** How they sign in; the invented people, who have none written down, use Google. */
+  signIns?: SignInMethod[];
   name: string | null;
   /** The neighbourhood Home names. */
   area: string;

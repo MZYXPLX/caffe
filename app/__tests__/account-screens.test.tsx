@@ -2,22 +2,23 @@
 // and 18.3) in the real router, on the simulated world.
 import * as ImagePicker from 'expo-image-picker';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Share, Text } from 'react-native';
 
 import AskNotifications from '../src/app/ask-notifications';
 import Notifications from '../src/app/notifications';
 import Profile from '../src/app/profile';
-import DeleteCode from '../src/app/profile/delete/code';
+import DeleteConfirm from '../src/app/profile/delete/confirm';
 import DeleteDone from '../src/app/profile/delete/done';
 import DeleteAccount from '../src/app/profile/delete/index';
 import Help from '../src/app/profile/help';
+import SignIns from '../src/app/profile/sign-ins';
 import { groupNotices, noticeHref } from '../src/components/account/notices';
 import { TextScalePreviewContext } from '../src/components/ui/textScale';
 import { dataSource, type Notice } from '../src/data';
 import { HIRA } from '../src/data/invented';
-import { currentWorld, playAsCustomer } from '../src/data/sim';
+import { currentWorld, playAsCustomer, simSignInWith } from '../src/data/sim';
 import { targetOf } from '../src/data/sim/read/notifications';
 import { AuthProvider } from '../src/lib/auth';
 import { openBoard } from '../testing/world';
@@ -52,8 +53,9 @@ const app = {
   index: () => <Text>Home screen</Text>,
   profile: Profile,
   'profile/help': Help,
+  'profile/sign-ins': SignIns,
   'profile/delete/index': DeleteAccount,
-  'profile/delete/code': DeleteCode,
+  'profile/delete/confirm': DeleteConfirm,
   'profile/delete/done': DeleteDone,
   notifications: Notifications,
   'ask-notifications': AskNotifications,
@@ -132,6 +134,34 @@ describe('Profile (7.3, 7.4)', () => {
     expect(message).not.toContain('Hira');
   });
 
+  it('shows how they sign in, with their own address, and adds Apple', async () => {
+    const view = await open('7.3 Profile and settings', '/profile');
+    expect(screen.queryByTestId('profile-phone')).toBeNull();
+    expect(await screen.findByText('ayesha.rana@example.com')).toBeOnTheScreen();
+    await press('profile-add-sign-in');
+    expect(view.getPathname()).toBe('/profile/sign-ins');
+    expect(screen.queryByTestId('continue-google')).toBeNull();
+    await press('continue-apple');
+    expect(await screen.findByText('Apple is connected.')).toBeOnTheScreen();
+    expect(screen.getByText('Email hidden')).toBeOnTheScreen();
+    expect(screen.queryByTestId('continue-apple')).toBeNull();
+    // Both on: nothing is left to add.
+    await act(async () => router.back());
+    await settle();
+    expect(screen.queryByTestId('profile-add-sign-in')).toBeNull();
+  });
+
+  it('says so when that sign-in has an account of its own', async () => {
+    await openBoard('7.3 Profile and settings');
+    await simSignInWith('apple');
+    await playAsCustomer('ayesha');
+    await renderRouter(app, { initialUrl: '/profile/sign-ins' });
+    await settle();
+    await press('continue-apple');
+    expect(screen.getByTestId('sign-in-error')).toBeOnTheScreen();
+    expect(screen.queryByTestId('sign-in-added')).toBeNull();
+  });
+
   it('shows an owner their café, and opens it', async () => {
     const view = await open('7.4 Profile, a café owner', '/profile');
     await fireEvent.press(await screen.findByText('Manage Grove Coffee'));
@@ -167,7 +197,7 @@ describe('Profile (7.3, 7.4)', () => {
 });
 
 describe('Delete account (7.5 to 7.7)', () => {
-  it('lists what goes, waits for the tick, checks the code, then deletes', async () => {
+  it('lists what goes, waits for the tick and a fresh sign-in, then deletes', async () => {
     const view = await open('7.5 Delete account, what goes', '/profile/delete');
     expect(screen.getByText(/punch cards, with \d+ punch/)).toBeOnTheScreen();
     expect(screen.getByText(/ready at Lantern/)).toBeOnTheScreen();
@@ -175,21 +205,13 @@ describe('Delete account (7.5 to 7.7)', () => {
     expect(screen.getByTestId('delete-next')).toBeDisabled();
     await press('delete-understood');
     await press('delete-next');
-    await waitFor(() => expect(view.getPathname()).toBe('/profile/delete/code'));
+    await waitFor(() => expect(view.getPathname()).toBe('/profile/delete/confirm'));
 
-    await fireEvent.changeText(screen.getByTestId('delete-code'), '12');
-    await press('delete-confirm');
-    expect(screen.getByRole('alert')).toBeOnTheScreen();
-    const { code } = world().auth.codes[0]!;
-    await fireEvent.changeText(
-      screen.getByTestId('delete-code'),
-      code === '000000' ? '111111' : '000000',
-    );
-    await press('delete-confirm');
-    expect(view.getPathname()).toBe('/profile/delete/code');
+    // Signing in is not deleting: the button is off until then, and pressed after it.
+    expect(screen.getByTestId('delete-confirm')).toBeDisabled();
+    await press('continue-google');
+    expect(screen.getByTestId('delete-confirmed')).toBeOnTheScreen();
     expect(world().auth.accounts.some((a) => a.id === 'ayesha')).toBe(true);
-
-    await fireEvent.changeText(screen.getByTestId('delete-code'), code);
     await press('delete-confirm');
     await waitFor(() => expect(view.getPathname()).toBe('/profile/delete/done'));
     const { auth, loyalty, reviews, communities, inbox } = world();
@@ -225,12 +247,24 @@ describe('Delete account (7.5 to 7.7)', () => {
     expect(screen.queryByTestId('delete-understood')).toBeNull();
   });
 
-  it('says nothing was deleted when it fails', async () => {
-    await open('7.6 Delete account, confirm with a code', '/profile/delete/code');
-    jest.spyOn(dataSource().account, 'deleteAccount').mockRejectedValueOnce(new Error('offline'));
-    await fireEvent.changeText(screen.getByTestId('delete-code'), '123456');
+  it('says nothing was deleted when it fails, with the wrong account or without a connection', async () => {
+    await open('7.6 Delete account, make sure it is you', '/profile/delete/confirm');
+    const { account } = dataSource();
+    jest
+      .spyOn(account, 'confirmDelete')
+      .mockResolvedValueOnce({ ok: false, reason: 'otherAccount' });
+    await press('continue-google');
+    expect(screen.getByTestId('delete-error')).toBeOnTheScreen();
+    expect(screen.getByTestId('delete-confirm')).toBeDisabled();
+    await press('continue-google');
+    jest.spyOn(account, 'deleteAccount').mockRejectedValueOnce(new Error('offline'));
     await press('delete-confirm');
     expect(screen.getByText(/Nothing was deleted\. Check your connection/)).toBeOnTheScreen();
+    // Too long ago by now: the fresh sign-in is asked again.
+    jest.spyOn(account, 'deleteAccount').mockResolvedValueOnce({ ok: false, reason: 'signIn' });
+    await press('delete-confirm');
+    expect(screen.getByTestId('continue-google')).toBeOnTheScreen();
+    expect(world().auth.accounts.some((a) => a.id === 'ayesha')).toBe(true);
   });
 
   it('does not offer it where the server cannot do it yet', async () => {
@@ -365,7 +399,8 @@ describe('360px wide with the largest text', () => {
   it.each([
     ['7.3 Profile and settings', '/profile', 'Delete my account'],
     ['7.5 Delete account, what goes', '/profile/delete', 'Keep my account'],
-    ['7.6 Delete account, confirm with a code', '/profile/delete/code', 'Keep my account'],
+    ['7.6 Delete account, make sure it is you', '/profile/delete/confirm', 'Keep my account'],
+    ['7.3 Profile, add another sign-in', '/profile/sign-ins', 'Add another sign-in'],
     ['7.7 Delete account, done', '/profile/delete/done', 'Close'],
     ['7.8 Notifications', '/notifications', 'Mark all as read'],
     ['7.10 Help', '/profile/help', 'Message the Commotion team'],

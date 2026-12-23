@@ -114,13 +114,12 @@ export function knownMoved(device: StoredDevice): boolean {
  * Registers this phone for the signed-in user unless it already is. Web previews and other
  * platforms are skipped. Returns the device id, or null when nothing was registered.
  *
- * `signIn` is the call right after signing in. For an owner the server then registers nothing,
- * because the phone may be the café's counter: theirs registers when it first opens a code.
+ * Everyone's, owners included: the café's counter phone is set up with a code and nobody signs in
+ * on it, so a phone somebody signs in on is their own.
  */
 export async function ensureDeviceRegistered(
   client: TypedSupabaseClient,
   userId: string,
-  when: 'signIn' | 'code' = 'code',
 ): Promise<string | null> {
   const platform = devicePlatform();
   if (!platform) return null;
@@ -128,16 +127,10 @@ export async function ensureDeviceRegistered(
   const stored = await getStoredDevice();
   if (stored?.userId === userId && (await getDeviceSecret())) return stored.id;
 
-  const { data, error } = await client.rpc(
-    when === 'signIn' ? 'register_device_on_sign_in' : 'register_device',
-    { p_platform: platform },
-  );
+  const { data, error } = await client.rpc('register_device', { p_platform: platform });
   if (error) throw error;
   const row = data?.[0];
-  if (!row) {
-    if (when === 'signIn') return null;
-    throw new Error('register_device returned nothing');
-  }
+  if (!row) throw new Error('register_device returned nothing');
 
   // Secret first: a device id without its secret is retried next time, never the reverse.
   await setSecureItem(SECRET_KEY, row.totp_secret);

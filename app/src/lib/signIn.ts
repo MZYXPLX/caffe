@@ -1,7 +1,7 @@
-// Sign in (page 6): why the person is asked, and where they go once the code is right.
+// Sign in (page 6): why the person is asked, and where they go once they are signed in.
 
 /** What the person tapped that needs an account (6.9). The title names it. */
-export type SignInWhy = 'checkIn' | 'join' | 'going' | 'review' | 'profile' | 'plain';
+export type SignInWhy = 'checkIn' | 'join' | 'going' | 'review' | 'profile' | 'link' | 'plain';
 
 const TITLES: Record<SignInWhy, string> = {
   checkIn: 'Sign in to check in',
@@ -9,10 +9,14 @@ const TITLES: Record<SignInWhy, string> = {
   going: 'Sign in to say you are going',
   review: 'Sign in to write a review',
   profile: 'Sign in to see your profile',
+  link: 'Sign in to open your link',
   plain: 'Sign in',
 };
 
 const BODY_PLAIN =
+  'Your punches, rewards and XP are kept in your account. Use the same one on every phone.';
+/** The same, for signing in with a phone code (phoneCodes.ts). */
+export const PHONE_BODY =
   'Your punches and rewards are kept under your mobile number. We will send a 6-digit code by WhatsApp or SMS.';
 
 export function isSignInWhy(value: string | undefined): value is SignInWhy {
@@ -29,6 +33,7 @@ export function whyOf(why: string | undefined, next: string | undefined): SignIn
   if (path.startsWith('/check-in')) return 'checkIn';
   if (path.startsWith('/write-review')) return 'review';
   if (path.startsWith('/profile')) return 'profile';
+  if (path.startsWith('/l/')) return 'link';
   return 'plain';
 }
 

@@ -1,5 +1,5 @@
 // Manage café (14.1), or its first week (14.2) until the first scan. Opened from Profile (7.4)
-// by the café's owner on their own phone, signed in with their own number: no PIN here.
+// by the café's owner on their own phone, signed in as themselves: no PIN here.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { MessageCircle } from 'lucide-react-native';
 import { useState } from 'react';
@@ -67,7 +67,7 @@ export default function ManageCafeScreen() {
         }
         onReviews={() => go('/reviews')}
         onLook={() => go('/look')}
-        onCounter={() => router.push('/counter-setup' as Href)}
+        onCounter={() => go('/counter')}
         onMessage={onMessage}
       />
       {toast ? (

@@ -14,6 +14,7 @@ import { Body, Button, Card, EmptyState, Heading, Icon, Text } from '../../../co
 import { useAccountLosses, type AccountLosses } from '../../../data';
 import { useAuth } from '../../../lib/auth';
 import { useFirstVersion } from '../../../lib/firstVersion';
+import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { colors, space } from '../../../theme';
 
 const some = (n: number, one: string, many: string) =>
@@ -39,7 +40,7 @@ export function lossLines(losses: AccountLosses): string[] {
     events > 0
       ? `Your ${events === 1 ? 'place' : 'places'} at ${some(events, 'event', 'events')}, offered to the waitlist`
       : null,
-    'Your name, photo and mobile number',
+    'Your name and photo',
   ].filter((line): line is string => line !== null);
 }
 
@@ -97,7 +98,10 @@ function WhatGoes() {
   }
 
   async function onDelete() {
-    if (!phone) return;
+    if (!PHONE_CODES || !phone) {
+      router.push('/profile/delete/confirm' as Href);
+      return;
+    }
     setSending(true);
     setError(null);
     // A code from the last minute still works: no second one is sent.

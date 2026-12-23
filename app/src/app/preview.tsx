@@ -54,6 +54,7 @@ import { COUNTER_PATH, startAt, useCounterMode } from '../lib/counterMode';
 import { clock, longDay } from '../lib/dates';
 import { setFirstVersion, useFirstVersion } from '../lib/firstVersion';
 import { formatE164, normalisePkMobile, pkMobileError } from '../lib/phone';
+import { PHONE_CODES } from '../lib/phoneCodes';
 import { reloadApp } from '../lib/updates';
 import { space } from '../theme';
 
@@ -103,6 +104,10 @@ function useWorld(): World | null {
 
 const punchCount = (n: number) => (n === 1 ? '1 punch' : `${n} punches`);
 
+/** Someone's name in the world, or what there is instead. */
+const calledIn = ({ name, phone }: { name: string | null; phone: string | null }): string =>
+  name ?? (phone ? formatE164(phone) : 'No name yet');
+
 /** What the counter's answer means, in a line. */
 function counterLine(result: JsonObject | null): string {
   if (!result) return 'Nothing to do.';
@@ -122,7 +127,7 @@ function counterLine(result: JsonObject | null): string {
 function latestSent(world: World): { id: string; line: string }[] {
   const nameOf = (userId: string) => {
     const account = world.auth.accounts.find((a) => a.id === userId);
-    return account ? (account.name ?? formatE164(account.phone)) : 'Someone';
+    return account ? calledIn(account) : 'Someone';
   };
   return [
     ...world.inbox.messages.map((m) => ({
@@ -354,10 +359,11 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
   const sent = latestSent(world);
   const { services, side, counter } = world.settings;
   const personLine = person
-    ? `${person.name ?? 'No name yet'}, ${formatE164(person.phone)}`
+    ? [person.name ?? 'No name yet', ...(person.phone ? [formatE164(person.phone)] : [])].join(', ')
     : 'Nobody is signed in.';
   const { phone } = world.counter;
-  const pinsCafe = phone ?? PLAYABLE_COUNTERS[0];
+  const pinsCafe =
+    PLAYABLE_COUNTERS.find((c) => c.cafeId === phone?.cafeId) ?? PLAYABLE_COUNTERS[0];
   const owner = pinsCafe ? ownerAt(world, pinsCafe.cafeId) : null;
 
   async function add() {
@@ -448,7 +454,7 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
           {world.auth.accounts.map((account) => (
             <FilterChip
               key={account.id}
-              label={account.name ?? formatE164(account.phone)}
+              label={calledIn(account)}
               selected={side === 'customer' && person?.id === account.id}
               onPress={() => void playAsCustomer(account.id)}
             />
@@ -464,8 +470,8 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
       <Part title="Counter phone">
         {services === 'server' ? (
           <Body small color="textMuted">
-            On the test server a real counter phone is used: an owner sets this phone up from
-            Profile.
+            On the test server a real counter phone is used: an owner makes a code in Manage café,
+            and this phone takes it in Profile.
           </Body>
         ) : (
           <>
@@ -492,7 +498,7 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
             ) : null}
             {owner && pinsCafe ? (
               <Body small color="textMuted">
-                {`${owner.name} owns ${pinsCafe.cafeName}: to turn its counter off, sign in there with ${formatE164(owner.phone)}.`}
+                {`${owner} owns ${pinsCafe.cafeName}: play as them to make a code for its counter phone, or to turn it off.`}
               </Body>
             ) : null}
             {counterIsLive(world) ? (
@@ -565,17 +571,21 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
             void counterUndoLast().then((result) => setLine(counterLine(result)));
           }}
         />
-        <PhoneField
-          testID="add-customer-number"
-          value={number}
-          onChangeText={(text) => {
-            setNumber(text);
-            if (numberError) setNumberError(undefined);
-          }}
-          helper="Add a customer at Grove Coffee by number, with 1 drink."
-          error={numberError}
-        />
-        <Button variant="secondary" size="compact" label="Add the customer" onPress={add} />
+        {PHONE_CODES ? (
+          <>
+            <PhoneField
+              testID="add-customer-number"
+              value={number}
+              onChangeText={(text) => {
+                setNumber(text);
+                if (numberError) setNumberError(undefined);
+              }}
+              helper="Add a customer at Grove Coffee by number, with 1 drink."
+              error={numberError}
+            />
+            <Button variant="secondary" size="compact" label="Add the customer" onPress={add} />
+          </>
+        ) : null}
         {line ? <Body small>{line}</Body> : null}
       </Part>
 

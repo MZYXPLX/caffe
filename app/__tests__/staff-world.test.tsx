@@ -30,6 +30,8 @@ import { addCustomer } from '../src/lib/staffVisits';
 import { fakeSupabase } from '../testing/fakeSupabase';
 import { openBoard, punchesOf } from '../testing/world';
 
+// Adding a customer by number is switched off (lib/phoneCodes); it is tested for the day it is on.
+jest.mock('../src/lib/phoneCodes', () => ({ PHONE_CODES: true }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 const mockEnv = jest.mocked(getAppEnv);
 
