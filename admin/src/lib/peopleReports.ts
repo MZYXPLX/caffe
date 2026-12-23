@@ -10,7 +10,7 @@ import {
   type Parsed,
 } from './validation/form';
 
-export type ReportKind = 'person' | 'photo' | 'hangout' | 'message';
+export type ReportKind = 'person' | 'photo' | 'hangout' | 'message' | 'payment';
 
 export type PagePhoto = { id: string; path: string; held?: boolean };
 export type PagePrompt = { key: string; prompt: string; answer: string };
@@ -89,6 +89,7 @@ export const REPORT_KINDS = {
   photo: 'A photo',
   hangout: 'A hangout',
   message: 'A message',
+  payment: 'A payment',
 } as const;
 
 export const PEOPLE_ANSWERS = {

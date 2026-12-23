@@ -36,7 +36,7 @@ as $$
 declare
   v_event public.events;
   v_taking boolean;
-  r record;
+  v_next uuid;
 begin
   select e.* into v_event from public.events e where e.id = p_event_id;
   if not found or v_event.status <> 'confirmed' or clock_timestamp() >= v_event.starts_at then
@@ -59,20 +59,20 @@ begin
 
   -- With a price a free place is held for the first who waits. While the event takes no payments they wait on.
   v_taking := private.paid_taking(p_event_id);
-  for r in select w.user_id from public.event_rsvps w
+  for v_next in select w.user_id from public.event_rsvps w
             where w.event_id = p_event_id and w.status = 'waitlist' order by w.queued_at, w.user_id loop
     exit when public.places_left(v_event) = 0;
-    continue when not private.may_attend(r.user_id, v_event);
-    if private.is_host(r.user_id, p_event_id) then
+    continue when not private.may_attend(v_next, v_event);
+    if private.is_host(v_next, p_event_id) then
       update public.event_rsvps x set status = 'going', queued_at = null, updated_at = clock_timestamp()
-       where x.event_id = p_event_id and x.user_id = r.user_id;
+       where x.event_id = p_event_id and x.user_id = v_next;
       continue;
     end if;
-    continue when not v_taking or private.paid_stopped(r.user_id);
+    continue when not v_taking or private.paid_stopped(v_next);
     -- Somebody whose account is changing at this moment has their turn a minute later.
-    perform 1 from public.users u where u.id = r.user_id for key share skip locked;
+    perform 1 from public.users u where u.id = v_next for key share skip locked;
     continue when not found;
-    perform private.hold_place(v_event, r.user_id, 'waitlist');
+    perform private.hold_place(v_event, v_next, 'waitlist');
   end loop;
 end;
 $$;

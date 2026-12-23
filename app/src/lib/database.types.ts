@@ -1842,6 +1842,15 @@ export type Database = {
         Args: { p_answer: string; p_event_id: string; p_user_id: string }
         Returns: Json
       }
+      answer_payment: {
+        Args: {
+          p_note?: string
+          p_payment_id: string
+          p_reason?: string
+          p_received: boolean
+        }
+        Returns: Json
+      }
       app_start: { Args: never; Returns: Json }
       block_person: { Args: { p_person_id: string }; Returns: undefined }
       cafe_page: { Args: { p_cafe_id: string }; Returns: Json }
@@ -1874,6 +1883,10 @@ export type Database = {
       check_pushes: { Args: { p_receipts: Json }; Returns: number }
       check_request: { Args: never; Returns: undefined }
       claim_pushes: { Args: { p_limit?: number }; Returns: Json }
+      clear_event_price: {
+        Args: { p_event_id: string; p_whole_run?: boolean }
+        Returns: Json
+      }
       close_ended_seasons: { Args: never; Returns: number }
       community_announcements: {
         Args: { p_community_id: string }
@@ -1891,6 +1904,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      confirm_refund: { Args: { p_payment_id: string }; Returns: Json }
       correct_verified_woman: {
         Args: { p_note: string; p_person_id: string; p_woman: boolean }
         Returns: undefined
@@ -1976,6 +1990,7 @@ export type Database = {
       event_check_in: { Args: { p_visit_id: string }; Returns: Json }
       event_join_requests: { Args: { p_event_id: string }; Returns: Json }
       event_page: { Args: { p_event_id: string }; Returns: Json }
+      event_payments: { Args: { p_event_id: string }; Returns: Json }
       event_shown_going: {
         Args: { p_event_id: string }
         Returns: {
@@ -2023,6 +2038,10 @@ export type Database = {
           slots: number
         }[]
       }
+      finish_payment_proof: {
+        Args: { p_path: string; p_payment_id: string }
+        Returns: boolean
+      }
       going_count: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
@@ -2041,10 +2060,12 @@ export type Database = {
       mark_notice_asked: { Args: never; Returns: undefined }
       mark_notification_read: { Args: { p_id: number }; Returns: undefined }
       mark_photo_asked: { Args: never; Returns: undefined }
+      mark_refunded: { Args: { p_payment_id: string }; Returns: Json }
       mark_season_result_seen: {
         Args: { p_city: string; p_season: string }
         Returns: boolean
       }
+      may_set_prices: { Args: never; Returns: boolean }
       meeting_access: { Args: never; Returns: Json }
       member_count: {
         Args: { "": Database["public"]["Tables"]["communities"]["Row"] }
@@ -2069,6 +2090,8 @@ export type Database = {
       my_events: { Args: never; Returns: Json }
       my_page: { Args: never; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
+      my_payment: { Args: { p_event_id: string }; Returns: Json }
+      my_payments: { Args: never; Returns: Json }
       my_rsvps: {
         Args: never
         Returns: {
@@ -2131,6 +2154,7 @@ export type Database = {
         Args: { p_event_id: string; p_perk: string }
         Returns: string
       }
+      payments_to_answer: { Args: never; Returns: Json }
       perk: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
@@ -2209,6 +2233,10 @@ export type Database = {
         Args: { p_note?: string; p_photo_id: string; p_reason: string }
         Returns: Json
       }
+      report_payment: {
+        Args: { p_note?: string; p_payment_id: string; p_problem: string }
+        Returns: Json
+      }
       report_person: {
         Args: { p_note?: string; p_person_id: string; p_reason: string }
         Returns: Json
@@ -2246,6 +2274,20 @@ export type Database = {
       set_challenge_active: {
         Args: { p_active: boolean; p_challenge_id: string }
         Returns: undefined
+      }
+      set_event_price: {
+        Args: {
+          p_account_name: string
+          p_account_number: string
+          p_bank?: string
+          p_event_id: string
+          p_method: string
+          p_price: number
+          p_refund_rule: string
+          p_refund_text: string
+          p_whole_run?: boolean
+        }
+        Returns: Json
       }
       set_hidden_from_boards: { Args: { p_hidden: boolean }; Returns: boolean }
       set_home_area: { Args: { p_area: string }; Returns: undefined }
@@ -2322,6 +2364,7 @@ export type Database = {
         Args: { p_shift_token: string; p_visit_id: string }
         Returns: Json
       }
+      start_payment_proof: { Args: { p_event_id: string }; Returns: Json }
       start_verification: { Args: never; Returns: Json }
       submit_community_request: {
         Args: {
@@ -2349,6 +2392,10 @@ export type Database = {
       }
       team_allow_community_request: {
         Args: { p_request_id: string }
+        Returns: undefined
+      }
+      team_allow_paid_events: {
+        Args: { p_allowed: boolean; p_note: string; p_person_id: string }
         Returns: undefined
       }
       team_answer_flag: {
@@ -2405,10 +2452,17 @@ export type Database = {
       team_flags: { Args: never; Returns: Json }
       team_hide_community: { Args: { p_community_id: string }; Returns: number }
       team_lift_ban: { Args: { p_person_id: string }; Returns: undefined }
+      team_lift_paid_stop: {
+        Args: { p_note: string; p_person_id: string }
+        Returns: undefined
+      }
       team_lift_suspension: {
         Args: { p_person_id: string }
         Returns: undefined
       }
+      team_paid_organisers: { Args: { p_search?: string }; Returns: Json }
+      team_paid_stops: { Args: never; Returns: Json }
+      team_payment: { Args: { p_payment_id: string }; Returns: Json }
       team_people_reports: { Args: never; Returns: Json }
       team_remove_organiser: {
         Args: { p_community_id: string; p_last_ok: boolean; p_user_id: string }
@@ -2467,7 +2521,13 @@ export type Database = {
         | "lapsed"
         | "cancelled"
         | "done"
-      rsvp_status: "going" | "cancelled" | "waitlist" | "pending" | "declined"
+      rsvp_status:
+        | "going"
+        | "cancelled"
+        | "waitlist"
+        | "pending"
+        | "declined"
+        | "held"
       staff_role: "owner" | "barista"
     }
     CompositeTypes: {
@@ -2618,7 +2678,14 @@ export const Constants = {
         "cancelled",
         "done",
       ],
-      rsvp_status: ["going", "cancelled", "waitlist", "pending", "declined"],
+      rsvp_status: [
+        "going",
+        "cancelled",
+        "waitlist",
+        "pending",
+        "declined",
+        "held",
+      ],
       staff_role: ["owner", "barista"],
     },
   },
