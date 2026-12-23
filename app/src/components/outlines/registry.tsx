@@ -12,6 +12,7 @@ import {
   SignInsOutline,
 } from './account';
 import { CafePageOutline, CafeSheetOutline, ReviewsOutline } from './cafe';
+import { ChatOutline, ChatsOutline } from './chats';
 import { CommunitiesOutline, CommunityOutline, EventOutline } from './communities';
 import {
   CommunityRequestOutline,
@@ -136,6 +137,8 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   verify: { 'your check': () => <VerifyOutline /> },
   'friends/index': { 'your friends': () => <FriendsOutline /> },
   'friends/code': { 'your friend code': () => <FriendCodeOutline /> },
+  'chats/index': { 'your messages': () => <ChatsOutline /> },
+  'chats/[id]': { 'the chat': () => <ChatOutline /> },
   'f/[code]': { 'your friend': () => <AddFriendOutline /> },
   'share-punches/[visit]': { 'your order': () => <ShareOutline /> },
   'write-review/[id]': { 'your review': () => <WriteReviewOutline onClose={back} /> },
@@ -159,6 +162,7 @@ export const NO_OUTLINE: Record<string, string> = {
     'It opens on the camera. While a code is on its way it shows the outline of f/[code].',
   'i/[code]': 'A link that goes on to its invite.',
   'l/index': NOTHING_READ,
+  'chats/report/[message]': 'It shows the message the chat has already.',
   'communities/submitted': SENT,
   'organiser/[communityId]/posted': SENT,
   'profile/delete/code': 'The code was sent before it opens: it shows whole at once.',

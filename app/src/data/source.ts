@@ -21,6 +21,7 @@ import type {
   WalletCard,
 } from './types';
 import { emptyAccount, type AccountSource } from './types/account';
+import { emptyChats, type ChatsSource } from './types/chats';
 import { emptyFriends, type FriendsSource } from './types/friends';
 import { emptyPeople, type PeopleSource } from './types/people';
 import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
@@ -139,6 +140,8 @@ export type DataSource = {
   verification: VerificationSource;
   /** Friends, and sharing punches with them (D128). */
   friends: FriendsSource;
+  /** Chats with friends and in the group of a hangout (D129). Screens go through useChats.ts. */
+  chats: ChatsSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -174,4 +177,5 @@ export const emptySource: DataSource = {
   people: emptyPeople,
   verification: emptyVerification,
   friends: emptyFriends,
+  chats: emptyChats,
 };

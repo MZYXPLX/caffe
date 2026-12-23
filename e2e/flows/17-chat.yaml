@@ -1,0 +1,74 @@
+# The chats (D129) on one phone: the list, a chat with a friend who answers by himself, the rules before
+# a first message, an answer and a reaction, a chat that closed, and a message that waits.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: profile-friends}
+    timeout: 15000
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: friends-messages}
+    timeout: 15000
+- tapOn: {id: friends-messages}
+- extendedWaitUntil:
+    visible: {id: chat-row-chat-omar}
+    timeout: 15000
+- tapOn: {id: chat-row-chat-omar}
+- extendedWaitUntil:
+    visible: 'I can keep a table by the window.*'
+    timeout: 15000
+- tapOn: {id: composer-text}
+- inputText: 'Five is good'
+- tapOn: {id: composer-send}
+# The rules come before a first message (D117).
+- extendedWaitUntil:
+    visible: {id: meeting-terms-adult}
+    timeout: 15000
+- tapOn: {id: meeting-terms-adult}
+- tapOn: {id: meeting-terms-accept}
+- extendedWaitUntil:
+    visible: '.*Five is good.*'
+    timeout: 15000
+# Omar reads it, types and answers.
+- extendedWaitUntil:
+    visible: 'Omar.*(Good idea|on my way|Fine by me|Thank you|ask the others).*'
+    timeout: 20000
+# Hold his last message: a reaction, then an answer to it.
+- runFlow: common/hide-keyboard.yaml
+- longPressOn: 'Omar.*(Good idea|on my way|Fine by me|Thank you|ask the others).*'
+- extendedWaitUntil:
+    visible: {id: react-heart}
+    timeout: 15000
+- tapOn: {id: react-heart}
+- extendedWaitUntil:
+    visible: {id: reaction-heart-.*}
+    timeout: 15000
+- tapOn: {id: chat-more}
+- extendedWaitUntil:
+    visible: {id: chat-menu-mute}
+    timeout: 15000
+- tapOn: {id: chat-menu-close}
+# A chat that is closed can be read and not written in.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: '21.15 Chat closed, no longer friends'
+- tapOn: '21.15 Chat closed, no longer friends'
+- extendedWaitUntil:
+    visible: {id: chat-closed}
+    timeout: 15000
+- assertNotVisible: {id: composer-text}
+# Without internet a message waits on the phone.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: '21.25 Chat, no internet and a message waiting'
+- tapOn: '21.25 Chat, no internet and a message waiting'
+- extendedWaitUntil:
+    visible: {id: chat-offline}
+    timeout: 15000
+- assertVisible: '.*See you there at five.*'

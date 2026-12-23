@@ -33,6 +33,7 @@ import type {
 import { liveAccount } from './account';
 import { liveRoleLinks } from './roleLinks';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
+import { liveChats } from './chats';
 import { liveCommunities } from './communities';
 import { nextEventAt } from './eventLife';
 import { liveExplore } from './explore';
@@ -564,6 +565,7 @@ export const liveSource: DataSource = {
   people: livePeople({ client, signedInUser, peopleChanged }),
   verification: liveVerification({ client, signedInUser, changed, verificationChanged }),
   friends: liveFriends({ client, signedInUser, peopleChanged, changed }),
+  chats: liveChats({ client, configured, signedInUser }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

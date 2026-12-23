@@ -6,6 +6,7 @@ import {
   Calendar,
   CircleDot,
   Clock,
+  MessageCircle,
   MessageSquare,
   MessagesSquare,
   Sparkle,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react-native';
 
 import type { Notice, NoticeKind, NoticeTarget } from '../../data';
+import { chatPath } from '../../lib/chats';
 import { clock, dayMonth, daysBetween } from '../../lib/dates';
 import { cardHref, rewardHref } from '../../lib/wallet';
 
@@ -38,6 +40,7 @@ export const NOTICE_LOOK: Record<NoticeKind, Look> = {
   hangout: { icon: MessagesSquare, tone: 'white' },
   owner: { icon: Store, tone: 'white' },
   team: { icon: Bell, tone: 'white' },
+  message: { icon: MessageCircle, tone: 'white' },
 };
 
 /** A bell for a kind the server has and this version of the app does not know yet. */
@@ -74,6 +77,8 @@ export function noticeHref(target: NoticeTarget): string | null {
       return `/organiser/${id(target.communityId)}/event/${id(target.eventId)}/requests`;
     case 'ownerRequest':
       return `/owner/${id(target.cafeId)}/request/${id(target.eventId)}`;
+    case 'chat':
+      return chatPath(target.chatId);
     case 'ownerReviews':
       return `/owner/${id(target.cafeId)}/reviews`;
     default:

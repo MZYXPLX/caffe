@@ -1,6 +1,7 @@
 // The outline of every screen that waits for data, beside the same screen loaded, so the two can be
 // compared (18.7). A pair is one board of its own page: as it is, and on a first open that takes three
 // seconds, where what loads lands in its outline.
+import { chatEngine } from '../../chats/held';
 import { setConnection } from '../connection';
 import { board, fresh, none, type Board, type BoardSection } from './kit';
 
@@ -114,6 +115,8 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   verify: [pair("Verify it's you", 'your check', 'V1 The offer')],
   'friends/index': [pair('Friends', 'your friends', '7.3 Friends, the list')],
   'friends/code': [pair('My friend code', 'your friend code', '7.3 My friend code')],
+  'chats/index': [pair('Messages', 'your messages', '7.3 Messages, the list')],
+  'chats/[id]': [pair('Chat', 'the chat', '21.14 Chat with a friend')],
   'f/[code]': [pair("A friend's code opened", 'your friend', '7.3 A code opened: added')],
   'share-punches/[visit]': [
     pair('Share punches', 'your order', '9.3 Share punches, choose friends'),
@@ -140,7 +143,11 @@ export function outlineSections(sections: readonly BoardSection[]): BoardSection
       ...board(outlineLabel(one, !slow), none, () => ({ pathname: '/' })),
       open: async () => {
         const route = await of(one.of).open();
-        if (slow) await setConnection('slowFirst');
+        if (slow) {
+          await setConnection('slowFirst');
+          // The chats are held outside the screens: they are read again too.
+          chatEngine.restart();
+        }
         return { ...route, params: { ...route.params, afresh: fresh() } };
       },
     });

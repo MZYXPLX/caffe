@@ -1,11 +1,20 @@
 // Your friends (D128), from Profile: the two ways to add one, the list, and removing one quietly.
 // Nobody else sees the list or how long it is.
 import { useRouter, type Href } from 'expo-router';
-import { ChevronRight, EllipsisVertical, Lock, UserMinus, Users } from 'lucide-react-native';
+import {
+  ChevronRight,
+  EllipsisVertical,
+  Lock,
+  MessageCircle,
+  UserMinus,
+  Users,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ReadState } from '../../components/account/parts';
+import { Unread } from '../../components/chats/parts';
+import { MessageButton } from '../../components/chats/MessageButton';
 import { AskSheet } from '../../components/communities/parts';
 import { ErrorLine } from '../../components/ErrorLine';
 import { PersonCircle, WaysToAdd } from '../../components/friends/parts';
@@ -13,7 +22,8 @@ import { FriendsOutline } from '../../components/outlines/friends';
 import { PeopleScreen, PeopleTop, RowsCard, TopIcon } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
 import { Body, Button, EmptyState, Icon, PressableScale, Text } from '../../components/ui';
-import { friendsData, readAgain, useFriends, type Friend } from '../../data';
+import { friendsData, readAgain, useFriends, useUnreadChats, type Friend } from '../../data';
+import { CHATS_PATH, unreadText } from '../../lib/chats';
 import { failedText } from '../../lib/connection';
 import { dayMonth } from '../../lib/dates';
 import { FRIENDS_PATH } from '../../lib/friends';
@@ -36,6 +46,7 @@ export default function FriendsScreen() {
         next={FRIENDS_PATH}
         outline={<FriendsOutline />}
       >
+        <MessagesRow />
         <WaysToAdd />
         <FriendsList />
       </SignInGate>
@@ -43,10 +54,36 @@ export default function FriendsScreen() {
   );
 }
 
+/** All chats, with how many messages are not read. */
+function MessagesRow() {
+  const router = useRouter();
+  const unread = useUnreadChats();
+  const count = unread > 0 ? unreadText(unread) : null;
+  return (
+    <RowsCard>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={count ? `Messages, ${count} not read` : 'Messages'}
+        onPress={() => router.push(CHATS_PATH as Href)}
+        style={styles.messages}
+        testID="friends-messages"
+      >
+        <Icon icon={MessageCircle} />
+        <Text weight="semibold" style={styles.words}>
+          Messages
+        </Text>
+        {count ? <Unread text={count} /> : null}
+        <Icon icon={ChevronRight} size="inline" color="textMuted" />
+      </PressableScale>
+    </RowsCard>
+  );
+}
+
 function FriendsList() {
   const router = useRouter();
   const loaded = useFriends();
   const [leaving, setLeaving] = useState<Friend | null>(null);
+  const [error, setError] = useState<string | null>(null);
   if (loaded.status !== 'ready') {
     return <ReadState status={loaded.status} outline={<FriendsOutline />} onRetry={readAgain} />;
   }
@@ -86,8 +123,8 @@ function FriendsList() {
                   {`Friends since ${dayMonth(new Date(friend.since))}`}
                 </Text>
               </View>
-              <Icon icon={ChevronRight} size="inline" color="textMuted" />
             </PressableScale>
+            <MessageButton friend={friend} onError={setError} />
             <TopIcon
               icon={EllipsisVertical}
               label={`More about ${friend.name}`}
@@ -97,6 +134,7 @@ function FriendsList() {
           </View>
         ))}
       </RowsCard>
+      {error ? <ErrorLine text={error} testID="friends-error" /> : null}
       <RemoveSheet friend={leaving} onClose={() => setLeaving(null)} />
     </View>
   );
@@ -157,6 +195,7 @@ function RemoveSheet({ friend, onClose }: { friend: Friend | null; onClose: () =
 }
 
 export const styles = StyleSheet.create({
+  messages: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   list: { gap: space[3] },
   private: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center' },

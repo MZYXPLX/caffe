@@ -15,3 +15,4 @@ export * from './person';
 export * from './pages';
 export * from './verification';
 export * from './friends';
+export * from './chats';

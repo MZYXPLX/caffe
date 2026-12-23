@@ -5,6 +5,7 @@
 //
 // The keystore is slow (a value goes in as pieces of 1800 letters, one call each), so the newest of
 // each is in memory too, and the large ones are written at most once a minute.
+import { clearChatFiles } from './chatFiles';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
 
 const NAMES = [
@@ -21,11 +22,20 @@ const NAMES = [
   'review',
   // What was typed on 12.17 and not sent yet.
   'communityDraft',
+  // The chat messages that were not sent yet, with the chat's photos beside them (chatFiles.ts).
+  'chatWaiting',
 ] as const;
 export type SavedName = (typeof NAMES)[number];
 
 /** What changes with a scan is kept at once; the rest, some of it large, at most once a minute. */
-const AT_ONCE: readonly string[] = ['home', 'wallet', 'punchShares', 'review', 'communityDraft'];
+const AT_ONCE: readonly string[] = [
+  'home',
+  'wallet',
+  'punchShares',
+  'review',
+  'communityDraft',
+  'chatWaiting',
+];
 const EVERY_MS = 60_000;
 /** About 33 pieces. Anything longer stays in memory: the keystore is not made for it. */
 export const LONGEST = 60_000;
@@ -87,10 +97,19 @@ export async function readSaved<T>(
   }
 }
 
+/** One copy, once there is nothing left in it. */
+export function removeSaved(name: SavedName): Promise<void> {
+  memory.delete(name);
+  last.delete(name);
+  writing = writing.then(() => removeSecureItem(keyOf(name))).catch(() => {});
+  return writing;
+}
+
 export function clearSaved(): Promise<void> {
   round += 1;
   memory.clear();
   last.clear();
+  clearChatFiles();
   writing = writing.then(async () => {
     for (const name of NAMES) await removeSecureItem(keyOf(name)).catch(() => {});
   });

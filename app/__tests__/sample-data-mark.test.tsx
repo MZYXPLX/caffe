@@ -48,6 +48,7 @@ jest.mock('../src/components/season/SeasonResultOpener', () => ({
 }));
 jest.mock('../src/components/verify/VerifyOffer', () => ({ VerifyOffer: () => null }));
 jest.mock('../src/components/SimBanner', () => ({ SimBanner: () => null }));
+jest.mock('../src/components/chats/ChatLine', () => ({ ChatLine: () => null }));
 jest.mock('../src/components/states/UpdateGate', () => ({ UpdateGate: () => null }));
 jest.mock('../src/components/UpdateNotice', () => ({ UpdateNotice: () => null }));
 jest.mock('../src/lib/counterMode', () => ({
