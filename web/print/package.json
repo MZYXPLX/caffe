@@ -1,0 +1,21 @@
+{
+  "name": "commotion-print",
+  "private": true,
+  "type": "module",
+  "description": "The printed QR for tables and the counter. Used by these scripts only, never by the app or the site.",
+  "scripts": {
+    "make": "node make.mjs",
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "opentype.js": "^1.3.4",
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^0.1.100",
+    "@zxing/library": "^0.23.0",
+    "jsqr": "^1.4.0",
+    "pdfjs-dist": "^5.7.284"
+  }
+}

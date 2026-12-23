@@ -1,0 +1,16 @@
+# Each page carries its own strict policy in a meta tag. This one is only what a meta tag cannot say,
+# or what is true for every page, the deletion page included: two policies both apply.
+/*
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# The app link files. Apple's has no ending, so its type has to be said.
+/.well-known/*
+  ! Content-Type
+  Content-Type: application/json
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

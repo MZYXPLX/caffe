@@ -1,0 +1,6 @@
+# Links the app opens. On a phone without the app each shows one page that says what the link is for.
+# 200 keeps the address as it is, so that the same link opens the app once it is installed.
+/c/* /c 200
+/f/* /f 200
+/l/* /l 200
+/i/* /i 200
