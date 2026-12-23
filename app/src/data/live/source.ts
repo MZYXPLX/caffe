@@ -14,7 +14,6 @@ import {
   knownMoved,
 } from '../../lib/device';
 import { getSupabase, type TypedSupabaseClient } from '../../lib/supabase';
-import { readSaved, writeSaved } from '../../lib/savedReads';
 import { storedUserId } from '../../lib/savedSession';
 import { passCode } from '../../lib/totp';
 import { emptySource, type DataSource, type Topic } from '../source';
@@ -28,16 +27,15 @@ import type {
   Place,
   RedeemPass,
   Wallet,
-  WalletCard,
 } from '../types';
 import { liveAccount } from './account';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveCommunities } from './communities';
 import { nextEventAt } from './eventLife';
-import { lahoreTime, liveExplore } from './explore';
+import { liveExplore } from './explore';
+import { cardIn, liveSaved, savedFor } from './keptCopies';
 import { homeSeasonOf, liveLeaderboard } from './leaderboard';
 import {
-  brandIdsOf,
   CAFE_COLUMNS,
   cardCheckInOf,
   checkInPassOf,
@@ -51,7 +49,6 @@ import {
   type CardRow,
   type VisitRow,
   type WalletRows,
-  PUNCH_REASONS,
 } from './map';
 import { livePeople } from './people';
 import { liveReviews, withReviews } from './reviews';
@@ -62,6 +59,8 @@ export const SCAN_POLL_MS = 2000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PLACED_CAFE_COLUMNS = `${CAFE_COLUMNS}, location` as const;
 const BRAND_COLUMNS = 'id, name, card_slots, reward_text';
+/** A row's brand and that brand's cafés, inside the row: no request waits for the ids of another. */
+const WITH_BRAND = `brands(${BRAND_COLUMNS}, cafes(${CAFE_COLUMNS}))` as const;
 const CARD_COLUMNS = 'brand_id, punches, slots, created_at';
 const VISIT_COLUMNS = 'id, cafe_id, created_at, drinks, method, undone_at';
 const HISTORY_LIMIT = 200;
@@ -118,21 +117,35 @@ const peopleChanged = () =>
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
 
+type CafePlace = {
+  cafe: CafeRow;
+  brand: BrandRow;
+  /** Every café of the brand, this one too. */
+  cafes: (CafeRow & { location: unknown; status: string })[];
+  /** The person's card there. */
+  card: CardRow | null;
+};
+
+/** A café with its brand, the brand's cafés and the person's card, in one request. */
 async function cafeAndBrand(
   db: TypedSupabaseClient,
+  userId: string,
   cafeId: string,
-): Promise<{ cafe: CafeRow; brand: BrandRow } | null> {
+): Promise<CafePlace | null> {
   if (!UUID.test(cafeId)) return null;
-  const cafe = await db.from('cafes').select(CAFE_COLUMNS).eq('id', cafeId).maybeSingle();
-  if (cafe.error) throw cafe.error;
-  if (!cafe.data) return null;
-  const brand = await db
-    .from('brands')
-    .select(BRAND_COLUMNS)
-    .eq('id', cafe.data.brand_id)
+  const { data, error } = await db
+    .from('cafes')
+    .select(
+      `${CAFE_COLUMNS}, brands(${BRAND_COLUMNS}, cafes(${PLACED_CAFE_COLUMNS}, status), cards(${CARD_COLUMNS}))`,
+    )
+    .eq('id', cafeId)
+    .eq('brands.cards.user_id', userId)
     .maybeSingle();
-  if (brand.error) throw brand.error;
-  return brand.data ? { cafe: cafe.data, brand: brand.data } : null;
+  if (error) throw error;
+  if (!data?.brands) return null;
+  const { brands, ...cafe } = data;
+  const { cafes, cards, ...brand } = brands;
+  return { cafe, brand, cafes, card: cards[0] ?? null };
 }
 
 async function cardAt(
@@ -170,56 +183,46 @@ async function thisDevice(
   return stored && stored.userId === userId && secret ? { id: stored.id, secret } : null;
 }
 
-/**
- * The person's cards and all that is on them, in two waves. `allCafes`, where the caller reads the
- * cafés anyway, saves reading the brands' own.
- */
+/** Each once, by id. */
+const once = <T extends { id: string }>(list: readonly T[]): T[] => [
+  ...new Map(list.map((item) => [item.id, item])).values(),
+];
+
+/** The person's cards and all that is on them: three requests side by side. */
 async function walletRows(
   db: TypedSupabaseClient,
   userId: string,
-  allCafes?: Promise<CafeRow[]>,
 ): Promise<WalletRows & { everRewarded: boolean }> {
   const [cards, earned, visits] = await Promise.all([
-    db.from('cards').select(CARD_COLUMNS).eq('user_id', userId),
+    db.from('cards').select(`${CARD_COLUMNS}, ${WITH_BRAND}`).eq('user_id', userId).then(rows),
     db
       .from('rewards')
-      .select('id, brand_id, cafe_id, created_at, expires_at, reward_text, redeemed_at')
+      .select(
+        `id, brand_id, cafe_id, created_at, expires_at, reward_text, redeemed_at, ${WITH_BRAND}`,
+      )
       .eq('user_id', userId)
-      .is('voided_at', null),
+      .is('voided_at', null)
+      .then(rows),
     db
       .from('visits')
-      .select(VISIT_COLUMNS)
+      .select(`${VISIT_COLUMNS}, punch_ledger(visit_id, delta, reason)`)
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
-      .limit(HISTORY_LIMIT),
+      .limit(HISTORY_LIMIT)
+      .then(rows),
   ]);
-  const rewards = rows(earned);
-  const base = {
-    cards: rows(cards),
-    rewards: rewards.filter((reward) => !reward.redeemed_at),
-    everRewarded: rewards.length > 0,
+  const rewards = earned.filter((reward) => !reward.redeemed_at);
+  // The person may not read a brand with no live café any more: its card is left out.
+  const brands = once([...cards, ...rewards].flatMap((row) => row.brands ?? []));
+  return {
+    cards,
+    rewards,
+    everRewarded: earned.length > 0,
+    brands,
+    cafes: once(brands.flatMap((brand) => brand.cafes)),
+    visits,
+    ledger: visits.flatMap((visit) => visit.punch_ledger),
   };
-  const visitRows = rows(visits);
-  const brandIds = brandIdsOf(base);
-  if (brandIds.length === 0) return { ...base, brands: [], cafes: [], visits: [], ledger: [] };
-
-  const [brands, cafes, ledger] = await Promise.all([
-    db.from('brands').select(BRAND_COLUMNS).in('id', brandIds),
-    allCafes ?? db.from('cafes').select(CAFE_COLUMNS).in('brand_id', brandIds).then(rows),
-    visitRows.length === 0
-      ? []
-      : db
-          .from('punch_ledger')
-          .select('visit_id, delta, reason')
-          .eq('user_id', userId)
-          .in('reason', PUNCH_REASONS)
-          .in(
-            'visit_id',
-            visitRows.map((v) => v.id),
-          )
-          .then(rows),
-  ]);
-  return { ...base, brands: rows(brands), cafes, visits: visitRows, ledger };
 }
 
 /** How long a code waits for the server before the phone makes it from what it keeps. */
@@ -249,12 +252,6 @@ async function orKept<T>(
     asked.catch(() => {});
   }
 }
-
-const savedFor = async <T>(name: string): Promise<T | null> =>
-  (await readSaved<T>(name, (await storedUserId()) ?? ''))?.data ?? null;
-
-const cardIn = (wallet: Wallet | null, cafeId: string): WalletCard | null =>
-  wallet?.cards.find((card) => card.brand.cafes.some((cafe) => cafe.id === cafeId)) ?? null;
 
 /**
  * The code from this phone's own secret, for the person signed in on it; null for anyone else, and
@@ -448,34 +445,39 @@ async function livePass(cafeId: string): Promise<CheckInPass | null> {
       })
     );
   }
-  const place = await cafeAndBrand(db, cafeId);
-  if (!place) return null;
-  const [device, card, user] = await Promise.all([
+  const [place, device, user] = await Promise.all([
+    cafeAndBrand(db, userId, cafeId),
     thisDevice(db, userId),
-    cardAt(db, userId, place.brand.id),
     db.from('users').select('display_name').eq('id', userId).maybeSingle(),
   ]);
-  if (!device) return null;
+  if (!place || !device) return null;
   return checkInPassOf({
-    ...place,
-    card,
+    cafe: place.cafe,
+    brand: place.brand,
+    card: place.card,
     customerName: user.data?.display_name ?? null,
     codeFor: (window) => passPayload(device.id, device.secret, window),
   });
 }
 
+/** The person's card at a café's brand, with whether they hold one there at all. */
+async function cardAtCafe(db: TypedSupabaseClient, userId: string, cafeId: string) {
+  const held = await walletRows(db, userId);
+  const brandId = held.cafes.find((cafe) => cafe.id === cafeId)?.brand_id;
+  return brandId ? walletCardOf(brandId, held, new Date()) : null;
+}
+
 async function liveRedeemPass(cafeId: string, rewardId: string): Promise<RedeemPass | null> {
   const db = client();
   const userId = db && (await signedInUser(db));
-  if (!db || !userId) return null;
-  const place = await cafeAndBrand(db, cafeId);
-  if (!place) return null;
+  if (!db || !userId || !UUID.test(cafeId)) return null;
   // The wallet's own reads: only a ready reward of this person at this brand is on the card.
-  const card = walletCardOf(place.brand.id, await walletRows(db, userId), new Date());
+  const [card, device] = await Promise.all([
+    cardAtCafe(db, userId, cafeId),
+    thisDevice(db, userId),
+  ]);
   const reward = card?.rewards.find((r) => r.id === rewardId);
-  if (!card || !reward) return null;
-  const device = await thisDevice(db, userId);
-  if (!device) return null;
+  if (!card || !reward || !device) return null;
   // The check-in pass's text: staff_redeem_reward verifies it the same way.
   return { card, reward, codeFor: (window) => passPayload(device.id, device.secret, window) };
 }
@@ -483,18 +485,14 @@ async function liveRedeemPass(cafeId: string, rewardId: string): Promise<RedeemP
 async function liveCardCheckIn(cafeId: string): Promise<Cafe | null> {
   const db = client();
   const userId = db && (await signedInUser(db));
-  const brand = db && userId ? await cafeAndBrand(db, cafeId) : null;
-  if (!db || !brand) return null;
-  const [cafes, place] = await Promise.all([
-    db
-      .from('cafes')
-      .select(PLACED_CAFE_COLUMNS)
-      .eq('brand_id', brand.brand.id)
-      .eq('status', 'live')
-      .order('name', { ascending: true }),
-    position(),
-  ]);
-  return cardCheckInOf(rows(cafes), place);
+  if (!db || !userId) return null;
+  const [brand, place] = await Promise.all([cafeAndBrand(db, userId, cafeId), position()]);
+  if (!brand) return null;
+  const live = brand.cafes.filter((cafe) => cafe.status === 'live');
+  return cardCheckInOf(
+    live.sort((a, b) => a.name.localeCompare(b.name)),
+    place,
+  );
 }
 
 export const liveSource: DataSource = {
@@ -516,7 +514,7 @@ export const liveSource: DataSource = {
   watchCheckIns(cafeId, onScan) {
     let seen: Set<string> | null = null;
     // A chain's branches share one card, so a scan at any of them lands (D48).
-    let shared: { brand: BrandRow; cafes: CafeRow[] } | null = null;
+    let shared: CafePlace | null = null;
     // Opened with no internet, the first answer comes later: a scan since then still lands.
     const openedAt = Date.now();
     const openedOffline = !isOnline();
@@ -526,12 +524,8 @@ export const liveSource: DataSource = {
       const userId = db && (await signedInUser(db));
       if (!db || !userId || (cafeId && !UUID.test(cafeId))) return;
       if (cafeId && !shared) {
-        const place = await cafeAndBrand(db, cafeId);
-        if (!place) return;
-        const cafes = rows(
-          await db.from('cafes').select(CAFE_COLUMNS).eq('brand_id', place.brand.id),
-        );
-        shared = { brand: place.brand, cafes };
+        shared = await cafeAndBrand(db, userId, cafeId);
+        if (!shared) return;
       }
       const device = await getStoredDevice();
       let query = db
@@ -561,7 +555,9 @@ export const liveSource: DataSource = {
         const cafe = shared?.cafes.find((c) => c.id === v.cafe_id);
         // The code with no café named lands at whichever scanned it.
         const place =
-          shared && cafe ? { cafe, brand: shared.brand } : await cafeAndBrand(db, v.cafe_id);
+          shared && cafe
+            ? { cafe, brand: shared.brand }
+            : await cafeAndBrand(db, userId, v.cafe_id);
         if (!place) continue;
         const visit = await checkInVisit(db, userId, v, place);
         if (stopped()) return;
@@ -579,10 +575,11 @@ export const liveSource: DataSource = {
           await keptCode(),
           cardIn(await savedFor<Wallet>('wallet'), cafeId),
         ];
-        const reward = card?.rewards.find(
+        const rewards = card?.rewards ?? [];
+        const reward = rewards.find(
           (r) => r.id === rewardId && Date.parse(r.expiresAt) > Date.now(),
         );
-        return codeFor && card && reward ? { card, reward, codeFor } : null;
+        return codeFor && card && reward ? { card: { ...card, rewards }, reward, codeFor } : null;
       },
     ),
 
@@ -617,13 +614,13 @@ export const liveSource: DataSource = {
     const db = client();
     const userId = db && (await signedInUser(db));
     if (!db || !userId) return null;
-    // Every café the person may read: the live ones for the nearest, and any for their cards.
+    // Every café the person may read: the live ones for the nearest, and any for their next event.
     const allCafes = Promise.resolve(
       db.from('cafes').select(`${PLACED_CAFE_COLUMNS}, status`).then(rows),
     );
     const [user, cards, cafes, place, board, mine, nextEvent] = await Promise.all([
       db.from('users').select('display_name').eq('id', userId).maybeSingle(),
-      walletRows(db, userId, allCafes),
+      walletRows(db, userId),
       allCafes,
       position(),
       leaderboard.forOthers(db),
@@ -657,10 +654,7 @@ export const liveSource: DataSource = {
   async walletCard(cafeId) {
     const db = client();
     const userId = db && (await signedInUser(db));
-    if (!db || !userId) return null;
-    const place = await cafeAndBrand(db, cafeId);
-    if (!place) return null;
-    return walletCardOf(place.brand.id, await walletRows(db, userId), new Date());
+    return db && userId && UUID.test(cafeId) ? cardAtCafe(db, userId, cafeId) : null;
   },
 
   watch(topics, onChange) {
@@ -696,25 +690,7 @@ export const liveSource: DataSource = {
     };
   },
 
-  saved: {
-    async read(key) {
-      const who = (await storedUserId()) ?? '';
-      const [name, id] = key.split(':') as [string, string?];
-      if (name === 'card') {
-        const wallet = await readSaved<Wallet>('wallet', who);
-        const card = cardIn(wallet?.data ?? null, id!);
-        return wallet && card ? { data: card, at: wallet.at } : null;
-      }
-      const copy = await readSaved<unknown>(name, who);
-      // The cafés of last time, open or closed as of now.
-      return copy && name === 'explore'
-        ? { at: copy.at, data: { ...(copy.data as Explore), clock: lahoreTime(new Date()).minute } }
-        : copy;
-    },
-    async write(key, data) {
-      if (!key.includes(':')) await writeSaved(key, (await storedUserId()) ?? '', data);
-    },
-  },
+  saved: liveSaved,
 
   now: () => new Date(),
 };
