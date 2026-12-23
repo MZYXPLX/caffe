@@ -124,23 +124,23 @@ select is((select v - 'turns' from kept where k = 'b'), jsonb_build_object(
     'types', '["image/jpeg", "image/png", "image/webp"]'::jsonb)), 'where the files go, and for how long');
 select is((select t.turns from private.verification_tries t where t.id = pg_temp.try_in(1, 'open')),
   (select array(select jsonb_array_elements_text(v -> 'turns')) from kept where k = 'b'), 'the order is kept for the reviewer');
-select is(pg_temp.send(1, (select (v ->> 'id')::uuid from kept where k = 'a')), 'CF102 expired', 'a new start ends the one before');
+select is(pg_temp.send(1, (select (v ->> 'id')::uuid from kept where k = 'a')), 'CF162 expired', 'a new start ends the one before');
 
 -- Sending ------------------------------------------------------------------------
 select is(pg_temp.send(2, pg_temp.try_in(1, 'open')), 'P0002 not_found', 'not the try of another person');
 select is(pg_temp.send(1, pg_temp.try_in(1, 'open'), null), '22023 woman', 'the question has to be answered');
 select is(pg_temp.send(1, pg_temp.try_in(1, 'open'), true, 1.9) || ', ' || pg_temp.send(1, pg_temp.try_in(1, 'open'), true, 20.1) || ', ' || pg_temp.send(1, pg_temp.try_in(1, 'open'), true, null),
   '22023 seconds, 22023 seconds, 22023 seconds', '2 to 20 seconds');
-select is(pg_temp.send(1, pg_temp.try_in(1, 'open')), 'CF103 no_video', 'not without a video');
+select is(pg_temp.send(1, pg_temp.try_in(1, 'open')), 'CF163 no_video', 'not without a video');
 select pg_temp.put(pg_temp.try_in(1, 'open'), 'video');
-select is(pg_temp.send(1, pg_temp.try_in(1, 'open')), 'CF103 no_picture', 'nor without a picture');
+select is(pg_temp.send(1, pg_temp.try_in(1, 'open')), 'CF163 no_picture', 'nor without a picture');
 select pg_temp.put(pg_temp.try_in(1, 'open'), 'picture');
 select is(pg_temp.send(1, pg_temp.try_in(1, 'open'))::jsonb ->> 'state', 'waiting', 'then it waits');
 select is(pg_temp.my(1) - 'answer_hours' - 'declined' - 'picture' - 'again_at', jsonb_build_object('verified', false, 'woman', false, 'state', 'waiting',
   'says_woman', true, 'sent_at', now(), 'new_picture', pg_temp.path(pg_temp.try_in(1, 'waiting'), 'picture'), 'can_start', false, 'blocked_by', 'waiting'),
   'sent is not verified');
 select is(pg_temp.send(1, pg_temp.try_in(1, 'waiting'))::jsonb ->> 'state', 'waiting', 'sending it again after a lost answer is safe');
-select is(pg_temp.start(1), 'CF100 waiting', 'one at a time');
+select is(pg_temp.start(1), 'CF160 waiting', 'one at a time');
 select is(pg_temp.told(8, 'Somebody new to verify') || ' ' || pg_temp.told(7, 'Somebody new to verify') || ' ' || pg_temp.told(6, 'Somebody new to verify'),
   '1 1 0', 'the reviewers whose scope it is are told, once');
 select is((select count(*) from public.notifications x where x.user_id = pg_temp.uid(8) and x.title || x.body like '%Example%'), 0::bigint, 'without a name');
@@ -148,11 +148,11 @@ select is((select count(*) from public.notifications x where x.user_id = pg_temp
 select pg_temp.start(2);
 update private.verification_tries set expires_at = now() where id = pg_temp.try_in(2, 'open');
 select pg_temp.put(pg_temp.try_in(2, 'open'), 'video'), pg_temp.put(pg_temp.try_in(2, 'open'), 'picture');
-select is(pg_temp.send(2, pg_temp.try_in(2, 'open')), 'CF102 expired', 'the turns run out');
+select is(pg_temp.send(2, pg_temp.try_in(2, 'open')), 'CF162 expired', 'the turns run out');
 
 -- What verified means --------------------------------------------------------------
 select ok(not private.is_verified(pg_temp.uid(1)) and not private.is_verified(null) and not private.is_verified_woman(pg_temp.uid(1)), 'not while it waits');
-select throws_ok(format('select private.require_verified(%L)', pg_temp.uid(1)), 'CF104', null, 'and other jobs refuse with CF104');
+select throws_ok(format('select private.require_verified(%L)', pg_temp.uid(1)), 'CF164', null, 'and other jobs refuse with CF164');
 select is(pg_temp.record(pg_temp.try_in(1, 'waiting'), true, true), 'approved', 'a reviewer approves');
 select ok(private.is_verified(pg_temp.uid(1)) and private.is_verified_woman(pg_temp.uid(1)), 'verified, and as a woman');
 select lives_ok(format('select private.require_verified(%L)', pg_temp.uid(1)), 'and let in');
@@ -189,12 +189,12 @@ select is(pg_temp.start(1), '42501', 'and cannot start');
 
 -- Limits ------------------------------------------------------------------------
 select pg_temp.record(pg_temp.request(3), false, null, 'turns') from generate_series(1, 3);
-select is(pg_temp.start(3), 'CF101 limit', 'three requests in 24 hours');
+select is(pg_temp.start(3), 'CF161 limit', 'three requests in 24 hours');
 select is((pg_temp.my(3) ->> 'again_at')::timestamptz, now() + interval '1 day', 'and when it is open again');
 select pg_temp.age(3, '24 hours');
 select ok((pg_temp.my(3) ->> 'can_start')::boolean, 'a day later there is another try');
 select pg_temp.start(4) from generate_series(1, 10);
-select is(pg_temp.start(4), 'CF101 limit', 'ten starts in 24 hours');
+select is(pg_temp.start(4), 'CF161 limit', 'ten starts in 24 hours');
 
 -- Counts ------------------------------------------------------------------------
 select pg_temp.act(5, $$ select public.count_verification_step('seen') $$) from generate_series(1, 2);

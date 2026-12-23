@@ -8,7 +8,7 @@ A person gives a profile picture and a short live video, once. A reviewer compar
 
 | Function | Exactly |
 |---|---|
-| `private.is_verified(p_user uuid) returns boolean` | The person has an account now, sign-in has not banned them (`auth.users.banned_until`), and a request of theirs was approved. It stays true while a new picture waits, and when a new picture is declined. False for null, for a person who left, and for the empty accounts that hold the visits of people who left. |
+| `private.is_verified(p_user uuid) returns boolean` | The person has an account now, they are not banned (`auth.users.banned_until`, which a ban by the team sets too, `docs/contracts/erase-and-ban.md`), and a request of theirs was approved. It stays true while a new picture waits, and when a new picture is declined. False for null, for a person who left, and for the empty accounts that hold the visits of people who left. |
 | `private.is_verified_woman(p_user uuid) returns boolean` | `is_verified`, and the reviewer said yes to "Is this person a woman?" on the approved request that is in use. What the person said themselves is not enough. |
 
 - **These two are the only way to ask.** No other job reads `private.verification_tries`, `my_verification` or anything else here to decide who may do what.
@@ -20,10 +20,10 @@ A person gives a profile picture and a short live video, once. A reviewer compar
 | Function | |
 |---|---|
 | `private.is_verified(uuid)`, `private.is_verified_woman(uuid)` | As above. |
-| `private.require_verified(p_user uuid)` | Returns nothing. Raises `CF104 verify` for a person who is not verified. Before a place at an event, a request to join, starting an event or a hangout. The app answers it with the screen "Verify it's you". |
+| `private.require_verified(p_user uuid)` | Returns nothing. Raises `CF164 verify` for a person who is not verified. Before a place at an event, a request to join, starting an event or a hangout. The app answers it with the screen "Verify it's you". |
 | `private.profile_picture(p_viewer uuid, p_person uuid) returns text` | The path of the person's approved picture in the bucket `verification-pictures`, or null: none, the person left, or either of the two blocked or hid the other. Your own always. **Give the path only to somebody your job lets see this person:** whoever is signed in and has the path can make a link to the file until the picture changes. |
 
-For women-only events and hangouts, ask `is_verified_woman` and leave the thing out, or answer as if it is not available. Do not raise `CF104`: it would say why.
+For women-only events and hangouts, ask `is_verified_woman` and leave the thing out, or answer as if it is not available. Do not raise `CF164`: it would say why.
 
 ## Refusals
 
@@ -31,11 +31,11 @@ A refusal is an error. Decide by the code and by `details`, which holds the word
 
 | Code | `details` | Meaning |
 |---|---|---|
-| `CF100` | `waiting` | A request is waiting for its answer. A new one can start after that. |
-| `CF101` | `limit` | Too many tries. `my_verification()` gives `again_at`. |
-| `CF102` | `expired` | The turns ran out, were used, or a newer try took their place. Start again with new turns. |
-| `CF103` | `no_video`, `no_picture` | This file was not uploaded. |
-| `CF104` | `verify` | Not verified. Only from `private.require_verified`. |
+| `CF160` | `waiting` | A request is waiting for its answer. A new one can start after that. |
+| `CF161` | `limit` | Too many tries. `my_verification()` gives `again_at`. |
+| `CF162` | `expired` | The turns ran out, were used, or a newer try took their place. Start again with new turns. |
+| `CF163` | `no_video`, `no_picture` | This file was not uploaded. |
+| `CF164` | `verify` | Not verified. Only from `private.require_verified`. |
 | `CF071` | `suspended` | The team suspended this person. |
 | `22023` | `woman`, `seconds`, `step`, `reason`, `note`, `state` | A value that should not have been sent. |
 | `P0002` | `not_found` | No such try, or not the caller's. |
@@ -86,13 +86,13 @@ What the person may know about themselves. Never show it from a saved copy as if
    }
    ```
 
-   `turns` is `straight` first, then `left` and `right` in an order the server picks for each try. `left` is the person's own left. Show them one at a time, in this order. Never make up an order or use one again. Refusals: `CF100`, `CF101`, `CF071`.
+   `turns` is `straight` first, then `left` and `right` in an order the server picks for each try. `left` is the person's own left. Show them one at a time, in this order. Never make up an order or use one again. Refusals: `CF160`, `CF161`, `CF071`.
 
 2. **Record** in the app, live. The gallery is not offered for the video. Stop at `max_seconds`. Record **without sound**, so no microphone permission is asked for. Record at 480p and in H.264 on both platforms (on iPhone `codec: 'avc1'`), so every browser plays it and it stays far under the limit. Do not mirror the file (the preview may be mirrored): the reviewer is told that the person's left is on the right side of the video.
 
 3. **Upload** both files to exactly these paths, with the right `contentType` and without `upsert`: `supabase.storage.from(video.bucket).upload(video.path, file, { contentType: 'video/mp4' })`. There is no file ending in the path. Each path takes one file, once, while the try is open: an upload that broke off can be sent again, a finished one cannot be replaced, so let the person look at the picture and the recording before the upload. `403` from storage means the try is no longer open. Nobody can read, list or delete a video, not even the person.
 
-4. **`send_verification(p_try_id uuid, p_woman boolean, p_seconds numeric)`** sends the request and returns `my_verification()`. `p_woman`: the person's answer to whether they are a woman, and one of the two has to be chosen (`22023 woman`). `p_seconds`: how long the recording is, 2 to 20 (`22023 seconds`). Refusals: `CF102`, `CF103`, `CF071`, `P0002`. Sending the same try twice is safe: after a lost answer the second call says how it stands.
+4. **`send_verification(p_try_id uuid, p_woman boolean, p_seconds numeric)`** sends the request and returns `my_verification()`. `p_woman`: the person's answer to whether they are a woman, and one of the two has to be chosen (`22023 woman`). `p_seconds`: how long the recording is, 2 to 20 (`22023 seconds`). Refusals: `CF162`, `CF163`, `CF071`, `P0002`. Sending the same try twice is safe: after a lost answer the second call says how it stands.
 
 A change of picture is the same four steps. The approved picture stays in use, and the person stays verified, until the new one is approved.
 
@@ -126,8 +126,8 @@ A reviewer is not the same as an admin. The team gives the role in the SQL edito
 | `verification_request(p_try_id uuid)` | reviewer | One request, see below. |
 | `open_verification_video(p_try_id uuid)` | reviewer | Writes down who looked and when, and gives `{"bucket", "path"}`. Storage makes a link for that reviewer only in the two minutes after this call. `55000 no_video`. |
 | `decide_verification(p_try_id uuid, p_approve boolean, p_woman boolean default null, p_reason text default null, p_note text default '')` | reviewer | Approve needs `p_woman`, decline needs `p_reason`, and `p_note` too when the reason is `other`. Returns `{"state", "delete": [{"id", "bucket", "path"}]}`: the files to delete now. `55000 answered`, `55000 no_video`. |
-| `verification_files_to_delete()` | reviewer, admin, service role | `[{"id", "bucket", "path"}]`: every file that has to go and is still there. |
-| `verification_files_checked(p_ids bigint[], p_error text default null)` | reviewer, admin, service role | Call it after trying. The server looks for itself whether each file is gone, and gives how many are still there. |
+| `verification_files_to_delete()` | reviewer or admin | `[{"id", "bucket", "path"}]`: every file that has to go and is still there. |
+| `verification_files_checked(p_ids bigint[], p_error text default null)` | reviewer or admin | Call it after trying. The server looks for itself whether each file is gone, and gives how many are still there. |
 
 `verification_request`:
 
@@ -161,14 +161,15 @@ The reasons are in `private.verification_reasons`: `face_not_clear`, `turns`, `p
 
 - Nobody can list a folder, change a file, or make a signed upload link. The only files a reviewer or an admin can delete are the ones that have to go.
 - **What has to go:** the video once a request is decided; the picture too when it is declined; the old picture once a new one is approved; everything of a try that ran out or was replaced; the video and an unapproved picture of an account that is deleted. The row for it is written in the same transaction, in `private.verification_deletions`.
-- **Who deletes:** the admin page at once, as part of the decision. For everything that is left, every 10 minutes, the job `verification-cleanup` (`pg_cron`) and the edge function of the same name, until the file is gone. A row leaves the list only when storage no longer has the file. After an hour the reviewers get a notice, and the admin page shows each one with the last error and a button to try again.
+- **Who deletes:** the database asks the storage service in the same transaction, over HTTP (`pg_net`) with `project_url` and `service_role_key` from the vault, the same two secrets and the same way as the erase of deleted accounts. The admin page also deletes right after a decision, so that a video goes even where the vault is not set up.
+- **For certain:** a row leaves the list only when storage no longer has the file. The job `verification-cleanup` (`pg_cron`, every 10 minutes) asks again for what is still there. After an hour the reviewers get a notice, and the admin page shows each file with the last error and a button to try again.
 - The job also looks through both buckets for files that belong to no open, waiting or approved try. A try that was abandoned part-way is gone within half an hour.
 
-### For the job that erases accounts
+### When an account is deleted, and when it is erased
 
-- **When an account is deleted (archived)**, nothing has to be called. Its video and its unapproved pictures go at once. The approved picture stays, readable by nobody, so that the account can be put back whole.
-- **When an account is erased for good**, call `private.erase_verification_files(p_user uuid)`, in the same transaction that removes the archive. It returns how many files it put on the list. Should it be forgotten, the job above finds the picture within 10 minutes once the row in `private.archived_accounts` is gone.
-- The rows themselves cascade from `public.users`, and are in the archive like every other table.
+- **Deleted (archived):** the video and any picture that was not approved are asked away at once, in the transaction that deletes the account. The approved picture stays, readable by nobody, so that the account can be put back whole.
+- **Erased for good, 30 days later:** nothing has to be called. Every file here is `<person>/<try>/video` or `<person>/<try>/picture`, in the person's own folder, so `private.erase_archive` finds it in any bucket. The job above would find the picture as well, because by then it belongs to nothing.
+- The rows cascade from `public.users`, and are in the archive like every other table. No row that outlives the person says anything about them.
 - `private.verification_data(p_user uuid) returns jsonb` is for `my_data()`: the person's requests, without files and without who decided.
 
 ## Where an outside provider plugs in

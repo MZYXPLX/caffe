@@ -4,10 +4,10 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 ## 23 Dec 2026, helper (job 6: verifying people, the server and the admin page)
 
-- **Done:** branch `job6-verification-server`. The contract `docs/contracts/verification.md`, migrations `20261229100000` to `20261229140000`, tests 100 to 103, the edge function `verification-cleanup`, and the page Verification in the admin with a role of its own, the reviewer.
-- **Files:** the video goes with the decision. The database keeps a list of what has to go, and a row leaves it only when storage no longer has the file.
-- **Not checked:** the admin page in a browser, a real upload or a real delete in storage, and the call from the database to the edge function. All of that needs a hosted project.
-- **Left:** the app's screens, the set-up in `supabase/README.md` under "Verifying people", and what other jobs have to call (the erase job, `my_data()`). There is no button to take an approval back.
+- **Done:** branch `job6-verification-server`. The contract `docs/contracts/verification.md`, migrations `20261229100000` to `20261229140000`, tests 100 to 103, and the page Verification in the admin with a role of its own, the reviewer.
+- **Files:** the video goes with the decision. The database keeps a list of what has to go, asks storage for it in the same transaction with the vault secrets of the erase job (PR 215), and a row leaves the list only when storage no longer has the file.
+- **Not checked:** the admin page in a browser, and a real upload and a real delete in storage, which need a hosted project.
+- **Left:** the app's screens, the set-up in `supabase/README.md` under "Verifying people", and `my_data()`, which should add `private.verification_data`. There is no button to take an approval back.
 
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 

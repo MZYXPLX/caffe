@@ -85,8 +85,9 @@ function NotDeleted({ files }: { files: UndeletedFile[] }) {
             </p>
             <p className="muted small">
               {file.tries === 0
-                ? 'Not tried yet.'
-                : `Tried ${file.tries} ${file.tries === 1 ? 'time' : 'times'}. ${file.last_error ?? ''}`}
+                ? 'Storage was not asked yet.'
+                : `Storage was asked ${file.tries === 1 ? 'once' : `${file.tries} times`}.`}{' '}
+              {file.last_error ? `The last error: ${file.last_error}.` : ''}
             </p>
           </li>
         ))}

@@ -3,7 +3,7 @@
 --
 --   20261229110000  for the app: start_verification, send_verification, my_verification
 --   20261229120000  for the reviewers: the queue, a video, a decision, the numbers
---   20261229130000  files that have to go: the list, the job every 10 minutes, erasing an account
+--   20261229130000  files that have to go: the list, and the job every 10 minutes
 --   20261229140000  verified and unverified people on a test database
 --
 -- For other jobs, and the only way to ask:
@@ -13,11 +13,20 @@
 -- to null, so the archive of a deleted account covers these tables (D114).
 --
 -- Refusals raise. DETAIL holds the word. New, by SQLSTATE:
---   CF100  waiting               a request is waiting for its answer
---   CF101  limit                 too many tries
---   CF102  expired               the turns ran out, were used, or a newer try took their place
---   CF103  no_video, no_picture  this file was not uploaded
---   CF104  verify                not verified
+--   CF160  waiting               a request is waiting for its answer
+--   CF161  limit                 too many tries
+--   CF162  expired               the turns ran out, were used, or a newer try took their place
+--   CF163  no_video, no_picture  this file was not uploaded
+--   CF164  verify                not verified
+
+-- Requests out of the database, for deleting files. A bare Postgres does not have it and still migrates.
+do $$
+begin
+  if exists (select 1 from pg_catalog.pg_available_extensions e where e.name = 'pg_net') then
+    execute 'create extension if not exists pg_net with schema extensions';
+  end if;
+end;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Tables
@@ -100,7 +109,8 @@ create table private.verification_views (
 create index verification_views_try_idx on private.verification_views (try_id, viewed_at);
 
 -- Files that have to go. A row is written in the transaction that makes a file useless, and leaves only
--- when storage no longer has the file. No key to a person: it has to outlive the account.
+-- when storage no longer has the file. No key to a person: it has to outlive the account. tries counts
+-- how often storage was asked; last_error says why the file is still there.
 create table private.verification_deletions (
   id bigint generated always as identity primary key,
   bucket text not null check (bucket in ('verification-videos', 'verification-pictures')),
@@ -183,7 +193,7 @@ set search_path = ''
 as $$
 begin
   if not private.is_verified(p_user) then
-    perform private.refuse_event('CF104', 'verify', 'only for people who are verified');
+    perform private.refuse_event('CF164', 'verify', 'only for people who are verified');
   end if;
 end;
 $$;
@@ -246,22 +256,65 @@ begin
 end;
 $$;
 
+-- Asks the storage service to delete one file, the way private.erase_files does it for erased accounts:
+-- over HTTP (pg_net), with project_url and service_role_key from the vault (supabase/README.md). The
+-- request leaves when the transaction commits. Nobody hears the answer, so private.verification_cleanup
+-- looks later. Null when it was asked, or why not: a decision or a deletion never fails because of this.
+create function private.ask_to_delete_verification_file(p_bucket text, p_path text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_url text;
+  v_key text;
+begin
+  select rtrim(s.decrypted_secret, '/') into v_url from vault.decrypted_secrets s where s.name = 'project_url';
+  select s.decrypted_secret into v_key from vault.decrypted_secrets s where s.name = 'service_role_key';
+  if v_url is null or v_key is null then
+    return 'the vault needs project_url and service_role_key';
+  end if;
+  perform net.http_delete(
+    url := v_url || '/storage/v1/object/' || p_bucket || '/' || p_path,
+    headers := jsonb_build_object('apikey', v_key, 'Authorization', 'Bearer ' || v_key),
+    timeout_milliseconds := 20000);
+  return null;
+exception when others then
+  return 'the database could not ask storage: ' || sqlstate;
+end;
+$$;
+
+-- Puts a file on the list, and asks for it at once.
 create function private.queue_verification_file(p_bucket text, p_path text)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_id bigint;
+  v_error text;
 begin
-  if private.verification_file_there(p_bucket, p_path) then
-    insert into private.verification_deletions (bucket, path) values (p_bucket, p_path)
-    on conflict (bucket, path) do nothing;
+  if not private.verification_file_there(p_bucket, p_path) then
+    return;
   end if;
+  insert into private.verification_deletions (bucket, path) values (p_bucket, p_path)
+  on conflict (bucket, path) do nothing
+  returning id into v_id;
+  if v_id is null then
+    return;
+  end if;
+  v_error := private.ask_to_delete_verification_file(p_bucket, p_path);
+  update private.verification_deletions d
+     set tries = (v_error is null)::integer, last_try_at = now(), last_error = v_error
+   where d.id = v_id;
 end;
 $$;
 
 -- The video goes with every decision, the picture with every one but an approval. When an account is
--- deleted its approved picture stays, readable by nobody, until the archive is erased.
+-- deleted the video goes at once, and so does a picture nobody approved. The approved picture stays,
+-- readable by nobody, so that the account can be put back; it goes when the account is erased.
 create function private.verification_try_files()
 returns trigger
 language plpgsql
@@ -393,7 +446,7 @@ $$;
 revoke all on function
   private.may_have_verification(uuid), private.is_verified(uuid), private.is_verified_woman(uuid),
   private.require_verified(uuid), private.profile_picture(uuid, uuid), private.may_review(uuid, boolean),
-  private.verification_try_of(text), private.verification_file_there(text, text), private.queue_verification_file(text, text),
+  private.verification_try_of(text), private.verification_file_there(text, text), private.ask_to_delete_verification_file(text, text), private.queue_verification_file(text, text),
   private.verification_try_files(), private.verification_sample_guard(),
   private.may_add_verification_file(text, text), private.may_delete_verification_file(text, text),
   private.may_read_verification_file(text, text)

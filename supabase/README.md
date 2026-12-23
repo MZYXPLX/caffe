@@ -137,7 +137,7 @@ If `supabase start` fails pulling `postgrest:v17.1`, the CLI is reading the host
 
 ```
 cd supabase/functions
-deno test send-sms/ staff-add-customer/ verification-cleanup/
+deno test send-sms/ staff-add-customer/
 ```
 
 Without Deno installed: `npx deno@2.5 test send-sms/ staff-add-customer/`, or `docker run --rm -v "$PWD:/fns" -w /fns denoland/deno:2.5.6 deno test send-sms/ staff-add-customer/`.
@@ -770,18 +770,18 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 
 ## Verifying people
 
-Migrations `20261229100000` to `20261229140000`, tests 100 to 103, the edge function `verification-cleanup`. What every function answers is in `docs/contracts/verification.md`.
+Migrations `20261229100000` to `20261229140000`, tests 100 to 103. What every function answers is in `docs/contracts/verification.md`.
 
 ### Set up once per hosted project
 
 1. **Push the migrations:** `npx supabase db push`. They also make the two private buckets.
-2. **Deploy the function:** `npx supabase functions deploy verification-cleanup --no-verify-jwt`. It needs no secrets.
-3. **Tell the database where the project is,** in the SQL editor, so that the job every 10 minutes can call the function:
+2. **Put two secrets in the vault,** once, in the SQL editor, so that the database can ask storage to delete files. They are the same two that the erase of deleted accounts uses; skip this when they are there (`select name from vault.secrets;`):
    ```sql
    select vault.create_secret('https://<project ref>.supabase.co', 'project_url');
+   select vault.create_secret('<secret key, from Project settings, API keys>', 'service_role_key');
    ```
-   Without steps 2 and 3 the admin page still deletes each video with the decision. Only what that missed, tries that were abandoned and deleted accounts wait, and the admin page lists them.
-4. **Add the reviewers.** Being an admin is not enough, and a reviewer does not have to be an admin. The person signs in to the app once first. `scope` is `all`, `women` (only people who say they are a woman) or `others`:
+   Without them the admin page still deletes each video with the decision. What that missed, tries that were abandoned and deleted accounts wait, and the admin page lists them with the reason.
+3. **Add the reviewers.** Being an admin is not enough, and a reviewer does not have to be an admin. The person signs in to the app once first. `scope` is `all`, `women` (only people who say they are a woman) or `others`:
    ```sql
    insert into private.verification_reviewers (user_id, scope)
    values ('<user id>', 'all')
@@ -792,7 +792,7 @@ Migrations `20261229100000` to `20261229140000`, tests 100 to 103, the edge func
    delete from private.verification_reviewers where user_id = '<user id>';
    ```
 
-To see that it works: `select private.verification_cleanup();`, then `select * from private.verification_deletions;` a minute later. Rows that stay have the last error with them, or none when the function was never reached: `select status_code, error_msg from net._http_response order by created desc limit 5;`.
+To see that it works: `select * from private.verification_deletions;` a minute after a decision. Empty is good; a row that stays has the last error with it. `select private.verification_cleanup();` runs the job by hand, and `select status_code, error_msg from net._http_response order by created desc limit 5;` shows what storage answered.
 
 ### By hand
 

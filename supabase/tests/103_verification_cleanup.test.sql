@@ -1,4 +1,4 @@
--- Files that have to go, accounts that are deleted, put back or erased, and the people of a test database.
+-- Files that have to go, how storage is asked, accounts that are deleted, put back or erased, and the people of a test database.
 begin;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
@@ -89,6 +89,13 @@ create function pg_temp.files(n integer) returns text language sql as $$
   select coalesce(string_agg(split_part(o.name, '/', 3), ' ' order by split_part(o.name, '/', 3)), '') from storage.objects o
    where o.bucket_id like 'verification%' and o.name like pg_temp.uid(n) || '/%'
 $$;
+-- What storage was asked to delete, since the requests of before this test.
+create function pg_temp.asked() returns bigint language sql as $$ select count(*) from net.http_request_queue q where q.url like 'https://example.test/%' $$;
+create function pg_temp.asked_for(p_path text) returns text language sql as $$
+  select string_agg(q.method || ' ' || (q.headers ->> 'Authorization'), ', ') from net.http_request_queue q
+   where q.url = 'https://example.test/storage/v1/object/verification-' || split_part(p_path, '/', 3) || 's/' || p_path
+$$;
+delete from vault.secrets s where s.name in ('project_url', 'service_role_key');
 create function pg_temp.archive(n integer) returns uuid language sql as $$
   insert into private.archived_accounts (user_id, phone, data, links)
   select u.id, u.phone, a.data, a.links from public.users u cross join lateral private.account_rows(u.id) a where u.id = pg_temp.uid(n);
@@ -113,6 +120,9 @@ insert into storage.objects (bucket_id, name) values ('verification-videos', pg_
 select private.verification_cleanup();
 select is((select count(*) from private.verification_deletions), 4::bigint, 'files that belong to nothing are found');
 
+select results_eq($$ select distinct d.tries, d.last_error from private.verification_deletions d $$,
+  $$ values (0, 'the vault needs project_url and service_role_key') $$, 'and it says why they are still there');
+
 -- Until they are gone -------------------------------------------------------------------
 create temp table ids as select d.id, d.path from private.verification_deletions d;
 select is(pg_temp.act(9, format('select public.verification_files_checked(%L, ''storage did not answer'')', (select array_agg(id) from ids))), '4', 'a delete that failed leaves the file on the list');
@@ -127,28 +137,41 @@ select is((pg_temp.act(9, 'select public.verification_numbers()')::jsonb -> 'not
 select pg_temp.gone(path) from ids where path <> 'stray';
 select is(pg_temp.act(8, format('select public.verification_files_checked(%L)', (select array_agg(id) from ids))), '1', 'the server looks for itself what is gone');
 select is(jsonb_array_length(pg_temp.act(8, 'select public.verification_files_to_delete()')::jsonb), 1, 'one is left');
-select set_config('request.jwt.claims', '{"role": "service_role"}', true);
-select is(jsonb_array_length(public.verification_files_to_delete()), 1, 'the edge function gets the same list');
-select ok(has_function_privilege('service_role', 'public.verification_files_to_delete()', 'execute')
-  and has_function_privilege('service_role', 'public.verification_files_checked(bigint[], text)', 'execute'), 'and may ask for it');
-select set_config('request.jwt.claims', '', true);
 select pg_temp.gone('stray');
 select private.verification_cleanup();
 select is((select count(*) from private.verification_deletions), 0::bigint, 'and then none');
-select is(private.call_verification_cleanup(), false, 'without the address of the project nothing is called');
+
+-- Storage is asked at once ---------------------------------------------------------------------
+select vault.create_secret('https://example.test/', 'project_url'), vault.create_secret('not-a-real-key', 'service_role_key');
+create temp table asked as select pg_temp.path(pg_temp.request(2), 'video') as video;
+select is(pg_temp.asked(), 0::bigint, 'not while a request waits');
+select pg_temp.decide(pg_temp.try_in(2, 'waiting'), true);
+select is(pg_temp.asked_for((select video from asked)) || ' ' || pg_temp.asked(), 'DELETE Bearer not-a-real-key 1', 'a decision asks storage to delete the video, in the same transaction');
+select is((select d.tries || ' ' || (d.last_error is null) from private.verification_deletions d), '1 true', 'and that is written down');
+select private.verification_cleanup();
+select is(pg_temp.asked(), 1::bigint, 'not again right away');
+update private.verification_deletions set last_try_at = now() - interval '10 minutes';
+select private.verification_cleanup();
+select is(pg_temp.asked() || ' ' || (select d.tries || ' ' || d.last_error from private.verification_deletions d), '2 2 storage was asked before, and the file is still there', 'but 10 minutes later');
+select pg_temp.gone((select video from asked));
+select private.verification_cleanup();
+select is((select count(*) from private.verification_deletions), 0::bigint, 'until it is gone');
 
 -- An account that is deleted ---------------------------------------------------------------
 select pg_temp.decide(pg_temp.request(3), true);
 select pg_temp.gone(d.path) from private.verification_deletions d;
 select pg_temp.age(3, '1 hour');
 select pg_temp.request(3);
+create temp table own as select pg_temp.path(pg_temp.try_in(3, 'waiting'), 'video') as video, pg_temp.path(pg_temp.try_in(3, 'waiting'), 'picture') as picture,
+  pg_temp.path(pg_temp.try_in(3, 'approved'), 'picture') as in_use;
 create temp table archived as select pg_temp.archive(3) as id;
+select ok(pg_temp.asked_for(o.video) is not null and pg_temp.asked_for(o.picture) is not null and pg_temp.asked_for(o.in_use) is null,
+  'deleting an account asks for the video at once, not after 30 days') from own o;
 select private.verification_cleanup();
 select is(pg_temp.files(3) || ', ' || pg_temp.listed(), 'picture picture video, picture 3, video 3', 'the video and the new picture go, the approved picture waits');
 select ok(not private.is_verified(pg_temp.uid(3)), 'nobody is verified without an account');
 select private.restore_account(id) from archived;
 select ok(private.is_verified(pg_temp.uid(3)) and private.profile_picture(pg_temp.uid(4), pg_temp.uid(3)) is not null, 'put back, the person is verified again');
-select throws_ok(format('select private.erase_verification_files(%L)', pg_temp.uid(3)), '55000', null, 'the files of somebody with an account are not erased');
 
 select pg_temp.decide(pg_temp.request(5), true);
 select pg_temp.gone(d.path) from private.verification_deletions d;
@@ -156,10 +179,8 @@ create temp table erased as select pg_temp.archive(5) as id;
 select private.verification_cleanup();
 select is(pg_temp.files(5) || '|' || pg_temp.listed(), 'picture|', 'an archived account keeps its picture');
 delete from private.archived_accounts where id = (select id from erased);
-select is(private.erase_verification_files(pg_temp.uid(5)), 1, 'erasing it puts the picture on the list');
-delete from private.verification_deletions;
 select private.verification_cleanup();
-select is(pg_temp.listed(), 'picture 5', 'and if that was forgotten, the job finds it');
+select is(pg_temp.listed(), 'picture 5', 'once the archive is erased the picture belongs to nothing, and goes too');
 
 -- The people of a test database ----------------------------------------------------------------
 delete from private.test_database;

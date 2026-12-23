@@ -446,8 +446,3 @@ verify_jwt = false
 # checks it before anything is created.
 [functions.staff-add-customer]
 verify_jwt = false
-
-# The database calls it every 10 minutes, with no user. It takes nothing and tells nothing: it only
-# deletes the files that private.verification_deletions says have to go.
-[functions.verification-cleanup]
-verify_jwt = false

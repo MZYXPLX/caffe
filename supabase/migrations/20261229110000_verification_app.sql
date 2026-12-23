@@ -112,9 +112,9 @@ begin
   perform private.require_may_verify(v_user);
   select * into v_limit from private.verification_limits(v_user);
   if v_limit.blocked_by = 'waiting' then
-    perform private.refuse_event('CF100', 'waiting', 'the last request is not answered yet');
+    perform private.refuse_event('CF160', 'waiting', 'the last request is not answered yet');
   elsif v_limit.blocked_by is not null then
-    perform private.refuse_event('CF101', 'limit', 'too many tries, wait until ' || v_limit.again_at);
+    perform private.refuse_event('CF161', 'limit', 'too many tries, wait until ' || v_limit.again_at);
   end if;
 
   v_first := not exists (select 1 from private.verification_tries x
@@ -187,7 +187,7 @@ begin
     return public.my_verification();
   end if;
   if t.state <> 'open' or t.expires_at <= now() then
-    perform private.refuse_event('CF102', 'expired', 'these turns no longer count');
+    perform private.refuse_event('CF162', 'expired', 'these turns no longer count');
   end if;
   if p_woman is null then
     perform private.refuse_event('22023', 'woman', 'say whether you are a woman');
@@ -196,10 +196,10 @@ begin
     perform private.refuse_event('22023', 'seconds', 'a video is 2 to 20 seconds long');
   end if;
   if not private.verification_file_there('verification-videos', t.video_path) then
-    perform private.refuse_event('CF103', 'no_video', 'the video was not uploaded');
+    perform private.refuse_event('CF163', 'no_video', 'the video was not uploaded');
   end if;
   if not private.verification_file_there('verification-pictures', t.picture_path) then
-    perform private.refuse_event('CF103', 'no_picture', 'the picture was not uploaded');
+    perform private.refuse_event('CF163', 'no_picture', 'the picture was not uploaded');
   end if;
 
   v_first := not exists (select 1 from private.verification_tries x
