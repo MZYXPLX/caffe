@@ -10,3 +10,4 @@ Superseded material kept for history. **Do not build from anything here.** Where
 | `status-2026-12-17.md` | `docs/STATUS.md` as it stood before the redesign, with each task up to S2, its branch and its pull request. | Too long to steer by, and it tracked screens in the old look. |
 | `prompts-old-canvas/` | Five prompts sent to Claude Design for the old canvas: coffee cup punch slots, communities, counter phone, sign-in countdown, street and motion. | They describe glass huts and lime. Superseded by the approved sheet (D64). |
 | `screenshots-m1-m2/` | 72 screenshots of the old look from M1 and M2. | The look was replaced by the approved sheet (D64). `docs/SESSIONS.md` still mentions them by name. |
+| `status-2026-12-23.md` | `docs/STATUS.md` as it was before the handover of 23 Dec 2026, with every job of 21 to 23 Dec. | Too long to steer by; replaced by a short handover. |
