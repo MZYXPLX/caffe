@@ -125,12 +125,14 @@ export const PART_VERSIONS: Record<PartName, number> = {
   catalogue: 3,
   // 2: who accepted the review terms.
   reviews: 2,
-  communities: 1,
+  // 2: approval and walk-ins on every event.
+  communities: 2,
   season: 1,
   owner: 1,
   person: 1,
   pages: 1,
-  verification: 1,
+  // 2: the communities' people are verified.
+  verification: 2,
 };
 
 /** JSON, as the server's functions answer. */

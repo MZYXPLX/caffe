@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
 import { borderWidth, circle, colors, radii, space, type ColorToken } from '../../theme';
 import { Icon } from './Icon';
@@ -12,6 +12,8 @@ export type NotificationRowProps = {
   tone?: 'pink' | 'cyan' | 'white' | 'text';
   title: string;
   body?: string;
+  /** Of the person it is about, in place of the icon. */
+  picture?: string | null;
   /** "8:14 pm", "Yesterday", "31 Oct". */
   time: string;
   unread?: boolean;
@@ -27,6 +29,7 @@ export function NotificationRow({
   tone = 'text',
   title,
   body,
+  picture = null,
   time,
   unread = false,
   onPress,
@@ -43,9 +46,17 @@ export function NotificationRow({
       onPress={onPress}
       style={[styles.row, unread ? styles.unread : null]}
     >
-      <View style={styles.tile}>
-        <Icon icon={icon} size="detail" color={colour} />
-      </View>
+      {picture ? (
+        <Image
+          source={{ uri: picture }}
+          style={styles.picture}
+          testID={testID ? `${testID}-picture` : undefined}
+        />
+      ) : (
+        <View style={styles.tile}>
+          <Icon icon={icon} size="detail" color={colour} />
+        </View>
+      )}
       <View style={styles.words}>
         <Text variant="small" weight="semibold">
           {title}
@@ -75,6 +86,12 @@ const styles = StyleSheet.create({
   },
   unread: {
     backgroundColor: colors.surface,
+  },
+  picture: {
+    width: 36,
+    height: 36,
+    borderRadius: circle(36),
+    backgroundColor: colors.surfaceInner,
   },
   tile: {
     width: 36,

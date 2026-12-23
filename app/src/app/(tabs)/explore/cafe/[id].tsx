@@ -93,6 +93,12 @@ export default function CafeScreen() {
         router.push({ pathname: '/write-review/[id]', params: { id: cafe.id } } as unknown as Href)
       }
       onAction={act}
+      onEvent={(eventId) =>
+        router.push({
+          pathname: '/communities/event/[id]',
+          params: { id: eventId },
+        } as unknown as Href)
+      }
     />
   );
 }

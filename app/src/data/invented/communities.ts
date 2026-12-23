@@ -182,7 +182,11 @@ export type EventPlan = {
   capacity: number;
   description?: string;
   status?: 'requested' | 'confirmed' | 'declined' | 'cancelled';
-  audience?: 'open' | 'women' | 'adults';
+  audience?: 'open' | 'women';
+  /** On for an event for women, unless it says otherwise. */
+  approval?: boolean;
+  /** Off for an event for women, unless it says otherwise. */
+  walkIns?: boolean;
   perk?: 'none' | 'double_punch';
   /** Scanned in before the world began: past events (12.13, "22 attended"). */
   attended?: number;

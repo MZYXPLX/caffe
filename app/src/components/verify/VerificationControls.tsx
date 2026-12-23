@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import type { CameraScene, VerificationState } from '../../data';
+import type { SimVerification } from '../../data/sim/types';
 import { setLiveVerificationForTest } from '../../data/live/verification';
 import {
   answerVerification,
   currentWorld,
   setCameraScene,
+  setMyVerification,
   watchWorld,
   worldAllowed,
 } from '../../data/sim';
@@ -36,6 +38,14 @@ const STATES: { label: string; state: VerificationState }[] = [
   { label: 'Declined', state: 'declined' },
 ];
 
+/** The kinds of person an event is shown to, or not. */
+const KINDS: { label: string; change: Partial<SimVerification> }[] = [
+  { label: 'Not verified', change: { state: 'not_started', verified: false } },
+  { label: 'Waiting for the team', change: { state: 'waiting', verified: false, saysWoman: true } },
+  { label: 'A verified woman', change: { state: 'approved', verified: true, saysWoman: true } },
+  { label: 'A verified man', change: { state: 'approved', verified: true, saysWoman: false } },
+];
+
 const row = { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] } as const;
 
 /** Nothing in a production build, which has no simulated world. */
@@ -45,6 +55,7 @@ export function VerificationControls() {
 
 function Controls() {
   const [part, setPart] = useState(() => currentWorld()?.verification ?? null);
+  const me = part?.people[currentWorld()?.auth.session?.userId ?? ''];
   const [line, setLine] = useState<string | null>(null);
   useEffect(
     () => watchWorld(['verification'], () => setPart(currentWorld()?.verification ?? null)),
@@ -70,6 +81,23 @@ function Controls() {
             label={label}
             selected={part.scene === scene}
             onPress={() => void setCameraScene(scene)}
+          />
+        ))}
+      </View>
+      <Body small color="textMuted">
+        How you stand: what events show follows at once.
+      </Body>
+      <View style={row}>
+        {KINDS.map(({ label, change }) => (
+          <FilterChip
+            key={label}
+            label={label}
+            selected={
+              me !== undefined &&
+              me.state === change.state &&
+              (change.state !== 'approved' || me.saysWoman === change.saysWoman)
+            }
+            onPress={() => void setMyVerification(change)}
           />
         ))}
       </View>

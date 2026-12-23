@@ -151,6 +151,9 @@ export function exportTextOf(data: DataJson): string {
   ].join('\n');
 }
 
+/** A link to a person's picture works this long: long enough to show, not to pass on. */
+const PICTURE_LINK_SECONDS = 60;
+
 export function liveAccount({ client, signedInUser, noticesChanged }: Tools): AccountSource {
   /** Runs `call` for the signed-in person and throws its error; `none` when nobody is. */
   async function asMe<T>(
@@ -162,6 +165,26 @@ export function liveAccount({ client, signedInUser, noticesChanged }: Tools): Ac
     if (error) throw error;
     return data;
   }
+  /** Links to the pictures of people notices are about. Without one the notice shows its icon. */
+  async function noticePictures(
+    rows: readonly { id: number; target: unknown }[],
+  ): Promise<Record<number, string>> {
+    const asked = rows.flatMap(({ id, target }) => {
+      const path = (target as { picture?: string | null } | null)?.picture;
+      return path ? [{ id, path }] : [];
+    });
+    const db = client();
+    if (!db || asked.length === 0) return {};
+    const { data } = await db.storage
+      .from('verification-pictures')
+      .createSignedUrls([...new Set(asked.map((a) => a.path))], PICTURE_LINK_SECONDS)
+      .catch(() => ({ data: null }));
+    const links = new Map(data?.map((d) => [d.path, d.signedUrl]));
+    return Object.fromEntries(
+      asked.flatMap(({ id, path }) => (links.get(path) ? [[id, links.get(path)!]] : [])),
+    );
+  }
+
   const write = async (call: Parameters<typeof asMe>[0]) => {
     await asMe(call);
     noticesChanged();
@@ -186,6 +209,7 @@ export function liveAccount({ client, signedInUser, noticesChanged }: Tools): Ac
           .order('id', { ascending: false })
           .limit(NOTICE_LIMIT),
       );
+      const pictures = await noticePictures(found ?? []);
       return (
         found?.map((row): Notice => ({
           id: String(row.id),
@@ -195,6 +219,7 @@ export function liveAccount({ client, signedInUser, noticesChanged }: Tools): Ac
           at: row.created_at,
           read: row.read_at !== null,
           target: row.target as NoticeTarget | null,
+          ...(pictures[row.id] ? { picture: pictures[row.id] } : {}),
         })) ?? null
       );
     },

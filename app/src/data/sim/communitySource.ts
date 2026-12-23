@@ -31,19 +31,24 @@ import {
   changeEvent,
   deleteAnnouncement,
   editPage,
+  eventOf,
   follow,
   join,
   joinFromInvite,
   leave,
+  personName,
   proposeEvent,
   reportCommunity,
   rsvp,
   setAlerts,
   setNameShown,
+  walkIn,
   welcomeShown,
   type Act,
 } from './rules/communities';
 import { requestFor, sendRequest, withdrawRequest } from './rules/communityRequests';
+import { attendRefusal, placeWarnings } from './rules/eventAccess';
+import { isVerified } from './rules/verification';
 import { actOnWorld, loadWorld } from './store';
 import type { World } from './types';
 
@@ -66,6 +71,28 @@ function act<T>(rule: (world: World, userId: string, now: number) => Act<T>) {
     };
   });
 }
+
+/** The answer of a rule that did not run. */
+const refused = (world: World, reason: string): Act<never> => ({
+  part: world.communities,
+  result: { ok: false, reason },
+});
+
+/** An organiser's tools that say where an event is need a verified organiser. */
+const asVerified = <T>(rule: (world: World, userId: string, now: number) => Act<T>) =>
+  act<T>((world, userId, now) =>
+    isVerified(world.verification, userId) ? rule(world, userId, now) : refused(world, 'verify'),
+  );
+
+/** A place at an event: only for a person who may be there (./rules/eventAccess). */
+const atEvent = <T>(
+  eventId: string,
+  rule: (world: World, userId: string, now: number) => Act<T>,
+) =>
+  act<T>((world, userId, now) => {
+    const no = attendRefusal(world, eventOf(world.communities, eventId), userId);
+    return no ? refused(world, no) : rule(world, userId, now);
+  });
 
 export const simCommunities: CommunitiesSource = {
   whole: true,
@@ -93,7 +120,11 @@ export const simCommunities: CommunitiesSource = {
     act((w, u) => ({ part: setNameShown(w.communities, u, id, show), result: { ok: true } })),
   answerNameAsk: (show) =>
     act((w, u) => ({ part: answerNameAsk(w.communities, u, show), result: { ok: true } })),
-  rsvp: (eventId) => act((w, u, now) => rsvp(w.communities, eventId, u, now)),
+  rsvp: (eventId) => atEvent(eventId, (w, u, now) => rsvp(w.communities, eventId, u, now)),
+  walkIn: (eventId) =>
+    atEvent(eventId, (w, u, now) =>
+      walkIn(w.communities, w.inbox, eventId, u, personName(w, u).split(' ')[0]!, now),
+    ),
   cancelRsvp: (eventId) => act((w, u, now) => cancelRsvp(w.communities, w.inbox, eventId, u, now)),
   report: (target, reason, note) =>
     act((w, u, now) => reportCommunity(w.communities, u, target, reason, note, now)),
@@ -115,9 +146,24 @@ export const simCommunities: CommunitiesSource = {
     const world = await loadWorld();
     return joinRequestsOf(world, eventId, worldNow(world));
   },
-  propose: (input) => act((w, u, now) => proposeEvent(w.communities, input, u, now)),
+  textWarnings: async (communityId, text, { cafeId, eventId } = {}) => {
+    const { communities } = await loadWorld();
+    const about = eventId ? eventOf(communities, eventId) : undefined;
+    const cafes = [cafeId, about?.cafeId, about?.change?.cafeId];
+    // An announcement about no event in particular is read against all of the community's.
+    if (!cafeId && !about) {
+      cafes.push(
+        ...communities.events.filter((e) => e.communityId === communityId).map((e) => e.cafeId),
+      );
+    }
+    return [...new Set(cafes.flatMap((id) => (id ? placeWarnings(text, id) : [])))];
+  },
+  propose: (input) => asVerified((w, u, now) => proposeEvent(w.communities, input, u, now)),
+  // Places and walk-ins say nothing of where it is.
   change: (eventId, input) =>
-    act((w, u, now) => changeEvent(w.communities, w.inbox, eventId, input, u, now)),
+    (input.description ?? input.cafeId ?? input.startsAt ?? input.endsAt) === undefined
+      ? act((w, u, now) => changeEvent(w.communities, w.inbox, eventId, input, u, now))
+      : asVerified((w, u, now) => changeEvent(w.communities, w.inbox, eventId, input, u, now)),
   cancelEvent: (eventId, reason, scope) =>
     act((w, u, now) => cancelEvent(w.communities, w.inbox, eventId, u, reason, scope, now)),
   answerJoin: (eventId, userId, answer) =>

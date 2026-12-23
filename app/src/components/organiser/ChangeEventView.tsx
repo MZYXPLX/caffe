@@ -9,7 +9,8 @@ import type { ChangeInput, MapCafe, OrganiserEvent } from '../../data';
 import { space } from '../../theme';
 import { Button, Heading, Text } from '../ui';
 import { CafeChoice, Field, Input, LeaveSheet, Notice, OrganiserScreen, WhenFields } from './parts';
-import { DESCRIPTION_MAX } from './ProposeEventView';
+import { DESCRIPTION_MAX, WalkInsChoice } from './ProposeEventView';
+import { useWhereWarning } from './WhereWarning';
 import { fitTimes, midnight, timesOpen } from './when';
 
 /** What was touched, in words: "the start time", "the date and the café". */
@@ -29,6 +30,7 @@ export function touchedText(
 }
 
 export function ChangeEventView({
+  community,
   event,
   cafes,
   now,
@@ -39,6 +41,7 @@ export function ChangeEventView({
   onClose,
   onSave,
 }: {
+  community: { id: string; name: string };
   event: OrganiserEvent;
   /** The current host first, then the cafés it could move to. */
   cafes: MapCafe[];
@@ -64,7 +67,9 @@ export function ChangeEventView({
   const [allCafes, setAllCafes] = useState(false);
   const [places, setPlaces] = useState(String(event.capacity));
   const [description, setDescription] = useState(event.description ?? '');
+  const [walkIns, setWalkIns] = useState(event.walkIns);
   const [leaving, setLeaving] = useState(false);
+  const where = useWhereWarning(community.id, community.name);
 
   const cafe = cafes.find((c) => c.id === cafeId) ?? cafes[0]!;
   const after = { ...times, cafeId };
@@ -73,7 +78,9 @@ export function ChangeEventView({
   const capacity = Number.parseInt(places, 10);
   const placesChanged = Number.isFinite(capacity) && capacity !== event.capacity;
   const descriptionChanged = description.trim() !== (event.description ?? '').trim();
-  const changed = moves || placesChanged || descriptionChanged || places.trim() === '';
+  const walkInsChanged = walkIns !== event.walkIns;
+  const changed =
+    moves || placesChanged || descriptionChanged || walkInsChanged || places.trim() === '';
   const open = !moves || (timesOpen(cafe, times.start, times.end) && times.start > now);
   const ready = changed && open && Number.isFinite(capacity) && !sending;
   const shown = event.locked ? cafes.slice(0, 1) : allCafes ? cafes : cafes.slice(0, 2);
@@ -84,12 +91,15 @@ export function ChangeEventView({
     const edit: ChangeInput = {};
     if (placesChanged) edit.capacity = capacity;
     if (descriptionChanged) edit.description = description.trim();
+    if (walkInsChanged) edit.walkIns = walkIns;
     if (moves) {
       edit.cafeId = cafeId;
       edit.startsAt = times.start;
       edit.endsAt = times.end;
     }
-    onSave(edit, moves ? cafe.name : null);
+    const send = () => onSave(edit, moves ? cafe.name : null);
+    if (!descriptionChanged) return send();
+    void where.check({ description: edit.description }, { cafeId, eventId: event.id }, send);
   };
   const going = event.going;
 
@@ -175,6 +185,8 @@ export function ChangeEventView({
         />
       </Field>
 
+      <WalkInsChoice value={walkIns} onChange={setWalkIns} testID="change-walk-ins" />
+
       <Field label="Description">
         <Input
           value={description}
@@ -189,8 +201,8 @@ export function ChangeEventView({
       <View style={styles.group}>
         <Text variant="label" color="textMuted">
           {pushes
-            ? 'Places and description change at once. Everyone going gets a push when the time or café changes.'
-            : 'Places and description change at once.'}
+            ? 'Places, walk-ins and description change at once. Everyone going gets a push when the time or café changes.'
+            : 'Places, walk-ins and description change at once.'}
         </Text>
         {error ? (
           <Text variant="small" color="danger" accessibilityRole="alert">
@@ -205,6 +217,7 @@ export function ChangeEventView({
         />
       </View>
 
+      {where.sheet}
       <LeaveSheet
         visible={leaving}
         onKeep={() => setLeaving(false)}

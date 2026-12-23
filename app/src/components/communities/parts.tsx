@@ -103,12 +103,33 @@ export function LinkLine({
   );
 }
 
+/** An icon and a line of an event's card: when, where, how many. */
+export function InfoRow({
+  icon,
+  text,
+  divider = false,
+}: {
+  icon: LucideIcon;
+  text: string;
+  divider?: boolean;
+}) {
+  return (
+    <View style={[styles.infoRow, divider ? styles.divider : null]}>
+      <Icon icon={icon} size="small" />
+      <Text tabular style={styles.flex}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
 /** Loading, could not load, or not there: Back and one line. */
 export function PageMessage({
   status,
   missing,
   onBack,
   onSignIn,
+  signInText = 'Sign in to see this page.',
   testID,
 }: {
   status: 'loading' | 'error' | 'ready';
@@ -116,6 +137,7 @@ export function PageMessage({
   onBack: () => void;
   /** Nobody is signed in and the page needs it: a way to sign in, in place of `missing`. */
   onSignIn?: () => void;
+  signInText?: string;
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
@@ -129,7 +151,7 @@ export function PageMessage({
           <ReadFailed />
         ) : onSignIn ? (
           <View style={styles.signIn}>
-            <Body color="textMuted">Sign in to see this page.</Body>
+            <Body color="textMuted">{signInText}</Body>
             <Button label="Sign in" onPress={onSignIn} />
           </View>
         ) : (
@@ -222,6 +244,17 @@ const PHOTO = 150;
 const styles = StyleSheet.create({
   signIn: {
     gap: space[4],
+  },
+  infoRow: {
+    minHeight: tapTarget.regular + 2,
+    paddingVertical: space[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[4],
+  },
+  divider: {
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
   },
   top: {
     minHeight: tapTarget.regular,

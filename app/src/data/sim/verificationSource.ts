@@ -10,6 +10,9 @@ import { NOT_STARTED } from './seed/verification';
 const pictures = new Map<string, string>();
 const newPictures = new Map<string, string>();
 
+/** A person's approved picture, where they picked one on this phone. */
+export const pictureOf = (userId: string): string | null => pictures.get(userId) ?? null;
+
 const meOf = (world: World) => world.auth.session?.userId ?? null;
 const SIGNED_OUT: Answer<never> = { ok: false, reason: 'signed_out' };
 
@@ -30,7 +33,7 @@ const UPLOAD_STEP_MS = 120;
 let brokeFor: string | null = null;
 
 const mineNow = (world: World, me: string) =>
-  mineOf(world.verification, me, worldNow(world), (id) => pictures.get(id) ?? null);
+  mineOf(world.verification, me, worldNow(world), pictureOf);
 
 export const simVerification: VerificationSource = {
   async mine() {

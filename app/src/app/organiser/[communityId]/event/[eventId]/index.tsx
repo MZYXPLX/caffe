@@ -11,6 +11,8 @@ import {
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
 import { communitiesData, useCommunityPushes, useWholeCommunities } from '../../../../../data';
+import { readAgain } from '../../../../../data/useData';
+import { useVerifyGate } from '../../../../../lib/verify/gate';
 
 export default function ManageEventScreen() {
   const { view, loaded, now, params, go, swap, back } = useOrganiserRoute<{
@@ -22,6 +24,7 @@ export default function ManageEventScreen() {
   const [error, setError] = useState<string | null>(null);
   // The first version has no invite links, whatever the source can do.
   const whole = useWholeCommunities();
+  const verify = useVerifyGate();
   const pushes = useCommunityPushes();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
 
@@ -48,6 +51,7 @@ export default function ManageEventScreen() {
       cancelling={cancelling}
       error={error}
       onBack={() => back()}
+      onVerify={() => void verify.run(readAgain)}
       onChange={() => go('/organiser/[communityId]/event/[eventId]/change', { eventId })}
       onRequests={() => go('/organiser/[communityId]/event/[eventId]/requests', { eventId })}
       onAnnounce={() => go('/organiser/[communityId]/announce', { eventId })}

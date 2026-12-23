@@ -9,6 +9,7 @@ import { forLater, signInOnCounter } from '../counterPhone';
 import { beforeNext } from '../meanwhile';
 import { newUuid } from '../rules/auth';
 import { answerEvent, placesLeft } from '../rules/communities';
+import { NOT_STARTED } from '../seed/verification';
 import { passPayload, readyRewardsOf, type Shift } from '../rules/loyalty';
 import { simulatedCodes } from '../scans';
 import { actOnWorld, resetWorld, updateWorld } from '../store';
@@ -191,6 +192,13 @@ function marginNotesFull(world: World): Partial<World> | null {
   return { communities: { ...part, events } };
 }
 
+const hiraNotVerified = ({ verification }: World): Partial<World> => ({
+  verification: {
+    ...verification,
+    people: { ...verification.people, [HIRA.id]: NOT_STARTED },
+  },
+});
+
 /**
  * Juniper's counter phone at 9.40 pm, with Margin Notes on and its barista on shift, and a scan
  * of this person: the screen the scan opens.
@@ -361,6 +369,8 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
       eventBoard('17.2 Event scan, on the list', AYESHA.name),
       eventBoard('17.3 Event scan, walk-in', HIRA.name),
       eventBoard('17.4 Event scan, event full', HIRA.name, marginNotesFull),
+      // The barista reads the same words, and never why.
+      eventBoard('17.4 Event scan, a person who is not verified', HIRA.name, hiraNotVerified),
     ],
   },
 ];

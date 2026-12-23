@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { PageMessage } from '../../../../../components/communities/parts';
+import { VerifyFirst } from '../../../../../components/organiser/VerifyFirst';
 import { ChangeEventView } from '../../../../../components/organiser/ChangeEventView';
 import { refusalText } from '../../../../../components/organiser/copy';
 import { cafeOrder } from '../../../../../components/organiser/ProposeEventView';
@@ -11,6 +12,8 @@ import {
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
 import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../../../data';
+import { readAgain } from '../../../../../data/useData';
+import { useVerifyGate } from '../../../../../lib/verify/gate';
 
 export default function ChangeEventScreen() {
   const { view, loaded, now, params, communityId, back } = useOrganiserRoute<{
@@ -23,6 +26,7 @@ export default function ChangeEventScreen() {
   const [error, setError] = useState<string | null>(null);
   // The first version sends no pushes and has no invite links, whatever the source can do.
   const pushes = useCommunityPushes();
+  const verify = useVerifyGate();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
 
   if (!view || !event) {
@@ -35,6 +39,17 @@ export default function ChangeEventScreen() {
       />
     );
   }
+  if (event.verification) {
+    return (
+      <VerifyFirst
+        testID="change-event"
+        title={event.title}
+        onBack={() => back()}
+        verify={verify}
+        onVerified={readAgain}
+      />
+    );
+  }
   const theirs =
     page.status === 'ready' && page.data ? page.data.meetsAt.map((m) => m.cafe.id) : [];
   const initial =
@@ -43,6 +58,7 @@ export default function ChangeEventScreen() {
       : null;
   return (
     <ChangeEventView
+      community={view.community}
       event={event}
       cafes={cafeOrder(view.cafes, [event.cafe.id, ...theirs])}
       now={now}

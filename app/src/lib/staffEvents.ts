@@ -1,6 +1,7 @@
 // What the counter says when it scans someone while an event is on at the café (17.2 to 17.4):
 // who is in, whether this scan checks them in, and what the order adds. The data decides the kind
-// (listed, walk-in, full, approval only, already in); this only words it.
+// (listed, walk-in, not on the list, already in); this only words it. Why somebody is not on the list
+// is never said here: it may be that they are not verified, which is theirs alone.
 import type { EventPerk, EventRequest, EventScanView } from '../data/types';
 import { eventHours, timeOfDay } from './map/cafes';
 import { NO_EVENT_XP, punchCount, shortName, xpPreview } from './staffCopy';
@@ -31,8 +32,7 @@ export function eventHeader(event: ScanEvent): { title: string; line: string } {
 const STANDING: Record<ScanEvent['kind'], string> = {
   listed: 'Going',
   walkIn: 'Walk-in',
-  full: 'Full',
-  approvalOnly: 'Needs approval',
+  notOnList: 'Not on the list',
   already: 'Checked in',
 };
 
@@ -60,12 +60,10 @@ export function eventCustomerLine(event: ScanEvent, card: CardState): string {
 /** Why this scan is a normal visit, in place of a check-in. Null when it checks them in. */
 export function eventNote(event: ScanEvent): { lead: string; rest: string } | null {
   switch (event.kind) {
-    case 'full':
-      return { lead: 'Event is full.', rest: 'Add their drinks as a normal visit.' };
-    case 'approvalOnly':
+    case 'notOnList':
       return {
-        lead: 'This event needs approval.',
-        rest: 'Walk-ins are not checked in. Add their drinks as a normal visit.',
+        lead: 'Not on the list for this event.',
+        rest: 'Add their drinks as a normal visit.',
       };
     case 'already':
       return {
@@ -162,13 +160,12 @@ export function answerByLine(answerBy: string): string {
 
 const AUDIENCE: Record<EventRequest['audience'], string> = {
   open: 'open to all',
-  women: 'women only, by approval',
-  adults: '18 and over, by approval',
+  women: 'women only',
 };
 
 /** "Up to 20 people · open to all". */
-export const requestSizeLine = ({ capacity, audience }: EventRequest) =>
-  `Up to ${capacity} people · ${AUDIENCE[audience]}`;
+export const requestSizeLine = ({ capacity, audience, approval }: EventRequest) =>
+  `Up to ${capacity} people · ${AUDIENCE[audience]}${approval ? ', by approval' : ''}`;
 
 /** "Book circle · 11 past events at partner cafés". */
 export function requestCommunityLine({ community }: EventRequest): string {

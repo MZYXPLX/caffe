@@ -261,7 +261,11 @@ export function CommunityPageView({
                   <Text variant="label" color="textMuted">
                     {`${authorOf(a)} · ${dayMonth(new Date(a.at))}`}
                   </Text>
-                  <Body>{a.text}</Body>
+                  {a.needsVerification ? (
+                    <Text color="textMuted">It says where an event is. Verify to read it.</Text>
+                  ) : (
+                    <Body>{a.text}</Body>
+                  )}
                 </View>
               ))}
             </View>
@@ -410,7 +414,7 @@ export function offersGoing(event: EventCard, member: boolean): boolean {
   return (
     member &&
     event.mine.status === 'none' &&
-    event.audience === 'open' &&
+    !event.approval &&
     event.phase === 'upcoming' &&
     event.placesLeft !== null &&
     event.placesLeft > 0
@@ -436,9 +440,14 @@ export function NextEventCard({
           {whenLine(event)}
         </Text>
         <Text variant="small">{event.cafe.name}</Text>
+        {event.audience === 'women' ? (
+          <Text variant="small" color="textMuted">
+            Women only
+          </Text>
+        ) : null}
       </View>
       <View style={large ? styles.placesStack : styles.placesRow}>
-        {going === null ? (
+        {event.verification ? null : going === null ? (
           <View style={large ? null : styles.flex}>
             <NotYet width={110} height={20} />
           </View>
@@ -455,7 +464,7 @@ export function NextEventCard({
           </View>
         ) : null}
       </View>
-      {going === null ? (
+      {event.verification ? null : going === null ? (
         <View style={styles.bar} />
       ) : (
         <View

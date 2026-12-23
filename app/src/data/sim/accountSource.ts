@@ -59,7 +59,7 @@ const markRead = (which: (id: string) => boolean) =>
   });
 
 export const simAccount: AccountSource = {
-  notices: () => forMe((world, me) => noticesOf(world, me, worldNow(world)), null),
+  notices: () => forMe((world, me) => noticesOf(world, me, worldNow(world), pictureOf), null),
   markNoticeRead: (id) => markRead((one) => one === id),
   markAllNoticesRead: () => markRead(() => true),
   // The world tells its own watchers.

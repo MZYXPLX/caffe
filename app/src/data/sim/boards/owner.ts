@@ -81,6 +81,8 @@ async function secondDraftAsks(): Promise<string> {
         endsAt: day + 13 * HOUR_MS,
         capacity: 12,
         audience: 'open',
+        approval: false,
+        walkIns: true,
         repeat: 'none',
         note: 'We are quiet and stay about two hours. A long table would be ideal.',
       },

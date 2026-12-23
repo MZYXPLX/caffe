@@ -46,6 +46,7 @@ export type {
   EventCard,
   EventCheckIn,
   EventPage,
+  LockedEvent,
   EventPerk,
   EventPhase,
   EventRequest,
@@ -126,7 +127,7 @@ export const locationState = () => dataSource().locationState();
 
 /** What the customer's own reads depend on. */
 const PERSONAL: Topic[] = ['account', 'cards', 'location', 'clock', 'reviews'];
-const EVERYTHING: Topic[] = [...PERSONAL, 'events', 'inbox'];
+const EVERYTHING: Topic[] = [...PERSONAL, 'events', 'inbox', 'verification'];
 
 /** The counter invite for this id; null when there is no id or no such invite. */
 export function useCounterInvite(id: string | undefined): Loaded<CounterInvite | null> {
@@ -146,7 +147,10 @@ export function useHome(): Loaded<Home | null> {
 /** The cafés on the Explore map; null where there is no data. */
 export function useExplore(): Loaded<Explore | null> {
   const load = useCallback(() => dataSource().explore(), []);
-  return useNext('explore', useData(load, [...PERSONAL, 'events'], 'explore'));
+  return useNext(
+    'explore',
+    useData(load, [...PERSONAL, 'events', 'verification'], 'explore'),
+  );
 }
 
 /**
@@ -198,7 +202,7 @@ export function useCafeSearch(query: string): Loaded<CafeSearch | null> {
 /** One café's full page; null where there is no data or no such café. */
 export function useCafePage(id: string | undefined): Loaded<CafePage | null> {
   const load = useCallback(() => (id ? dataSource().cafePage(id) : Promise.resolve(null)), [id]);
-  return useData(load, PERSONAL, id ? `cafe:${id}` : undefined);
+  return useData(load, [...PERSONAL, 'events', 'verification'], id ? `cafe:${id}` : undefined);
 }
 
 /**

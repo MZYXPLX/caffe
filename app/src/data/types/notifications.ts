@@ -55,6 +55,8 @@ export type Notice = {
   read: boolean;
   /** Null when there is no screen for it: tapping it only marks it as read. */
   target: NoticeTarget | null;
+  /** Of the person it is about, to show beside it; null when there is none to show. */
+  picture?: string | null;
 };
 
 /** Notifications are kept this long (CLAUDE.md, Account and notifications). */

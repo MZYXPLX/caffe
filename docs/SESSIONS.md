@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026: who sees an event, women-only events and walk-ins (branch `job7-events-app`)
+
+- Done: the app side of `docs/contracts/events-access.md`. Somebody who is not verified reads an event's title, community, day and area, with "Verify to see where"; no times or cafés are kept on the phone; women-only events; approval and walk-ins when proposing; a warning when the words name the café; "Walk in" on the café's page and the event; the organiser's notice; "Not on the list" at the counter. The simulated world plays all of it: boards A1 to A15 and "How you stand" on the preview page. New flow `19-event-access`.
+- Left: nobody has seen it on a phone. The server side is on `job7-events-server`.
+- Results of the checks are on the pull request.
+
 ## 23 Dec 2026, helper (job 7, follow-up: a neighbourhood with one café)
 
 - **Done:** on `job7-events-server`. Where a neighbourhood has fewer than two live cafés, somebody who may not see the café reads the city instead: `private.area_tells` decides, `private.shown_area` and `private.gives_away` use it, in every event function, notice and announcement. Every refusal for an event that is not there or not available now has the same words, `owner_event_perk` and `owner_set_event_perk` too.

@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import type { NextEvent } from '../../data';
 import { startsText } from '../../lib/dates';
 import { space } from '../../theme';
+import { shortWhen } from '../communities/format';
 import { CommunityMark, Icon, Text } from '../ui';
 import { CardLink, HomeSection } from './shared';
 
@@ -18,13 +19,15 @@ export function EventSection({
   now: Date;
   onOpen: () => void;
 }) {
-  const when = startsText(new Date(event.startsAt), now);
+  const day = new Date(event.startsAt);
+  const when = event.dayOnly ? shortWhen(day, now, true) : startsText(day, now);
+  const where = event.verification ? 'Verify to see where' : event.cafe.shortName;
   // "9 pm" never breaks across two lines.
   const whenShown = when.replace(/ (?=[ap]m$)/, '\u00a0');
   return (
     <HomeSection title="Your next event">
       <CardLink
-        label={`${event.title}, ${event.community}, at ${event.cafe.name}, ${when}`}
+        label={`${event.title}, ${event.community}, ${event.dayOnly ? where : `at ${event.cafe.name}`}, ${when}`}
         onPress={onOpen}
         style={styles.row}
         testID="home-event"
@@ -35,7 +38,7 @@ export function EventSection({
         <View style={styles.words}>
           <Text weight="semibold">{event.title}</Text>
           <Text variant="small" color="textMuted" tabular>
-            {`${event.community} · ${event.cafe.shortName} · ${whenShown}`}
+            {`${event.community} · ${where} · ${whenShown}`}
           </Text>
         </View>
         <Icon icon={ChevronRight} size="inline" color="textMuted" />

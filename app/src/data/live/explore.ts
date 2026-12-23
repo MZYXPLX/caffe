@@ -8,7 +8,15 @@ import { rankOrder } from '../../lib/rankedList';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import { turnOnLocation } from '../location';
 import type { DataSource } from '../source';
-import type { CafeDetails, MapCafe, MapEvent, Neighbourhood, Place } from '../types';
+import type {
+  CafeDetails,
+  EventAudience,
+  MapCafe,
+  MapEvent,
+  Neighbourhood,
+  Place,
+} from '../types';
+import { myRsvpOf, type MineJson } from './myRsvp';
 
 type Functions = Database['public']['Functions'];
 type Returned = Functions['explore_cafes']['Returns'][number];
@@ -23,6 +31,12 @@ type EventJson = {
   day: number;
   going: number;
   capacity: number;
+  title: string;
+  places_left: number;
+  audience: EventAudience;
+  approval: boolean;
+  walk_in_open: boolean;
+  mine: MineJson | null;
   community: { id: string; name: string; kind: string };
 };
 type SearchJson = {
@@ -186,6 +200,12 @@ export function mapEventsOf(row: Pick<ExploreRow, 'id' | 'events'>, now: Date): 
       ends: Math.floor(Date.parse(event.ends_at) / MINUTE_MS) - from,
       going: event.going,
       capacity: event.capacity,
+      title: event.title,
+      placesLeft: event.places_left,
+      audience: event.audience,
+      approval: event.approval,
+      walkInOpen: event.walk_in_open,
+      ...(event.mine ? { mine: myRsvpOf(event.mine) } : {}),
     };
   });
 }

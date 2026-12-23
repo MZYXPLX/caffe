@@ -34,6 +34,10 @@ export type EventButtonState =
       /** Who answers, for example "Zara or Omar". */
       organisers: string;
     }
+  /** On, or about to be, with room: button "Walk in" takes a place at once. */
+  | { kind: 'walkIn'; placesLeft: number; until: string }
+  /** They took one: Check in at the café, Route elsewhere, and a way to give it back. */
+  | { kind: 'walkedIn'; near: boolean }
   | { kind: 'cancelled'; by?: string; date?: string }
   | { kind: 'now'; until: string }
   | { kind: 'over'; attended: boolean; xp?: number };
@@ -47,6 +51,8 @@ export type EventButtonProps = {
    * in or See what is next. Requested and cancelled have none.
    */
   onPress?: () => void;
+  /** `walkedIn`: Check in, or Route away from the café. `onPress` gives the place back. */
+  onCheckIn?: () => void;
   testID?: string;
 };
 
@@ -102,7 +108,7 @@ function Note({ children }: { children: string }) {
 }
 
 /** The event page's main action and what it says about your place (board 3.7). */
-export function EventButton({ state, onPress, testID }: EventButtonProps) {
+export function EventButton({ state, onPress, onCheckIn, testID }: EventButtonProps) {
   return (
     <View testID={testID} style={styles.stack}>
       {(() => {
@@ -160,6 +166,30 @@ export function EventButton({ state, onPress, testID }: EventButtonProps) {
                 <Note>
                   {`${state.organisers} will answer before the event.${PUSHES_WORK ? ' You will get a push either way.' : ''}`}
                 </Note>
+              </>
+            );
+          case 'walkIn':
+            return (
+              <>
+                <StatusBox dot>{`Walk-ins until ${state.until}`}</StatusBox>
+                <Button label="Walk in" onPress={onPress} />
+                <Note>
+                  {`${state.placesLeft} ${state.placesLeft === 1 ? 'place' : 'places'} left. Tap and you have one. The organisers hear that you are coming.`}
+                </Note>
+              </>
+            );
+          case 'walkedIn':
+            return (
+              <>
+                <StatusBox icon={Check}>You have a place</StatusBox>
+                <Button label={state.near ? 'Check in' : 'Route'} onPress={onCheckIn} />
+                <Note>The barista scans your code at the counter, and then you are counted.</Note>
+                <Button
+                  label="Give the place back"
+                  variant="secondary"
+                  size="compact"
+                  onPress={onPress}
+                />
               </>
             );
           case 'cancelled':

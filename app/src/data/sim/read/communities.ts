@@ -21,6 +21,7 @@ import type {
   EventRequest,
   EventScanView,
   JoinRequest,
+  LockedEvent,
   MapCafe,
   MapEvent,
   MyMembership,
@@ -31,6 +32,7 @@ import type {
   ReportTarget,
 } from '../../types';
 import { managedNeedOf } from '../../communityTypes';
+import { dayOnlyCafe, endOfDay } from '../../eventDay';
 import {
   announcementReach,
   attendanceOfVisit,
@@ -59,7 +61,17 @@ import {
   showsName,
   waitlistOf,
   waitlistPosition,
+  walkInOpen,
 } from '../rules/communities';
+import {
+  announcementSaysWhere,
+  eventAccess,
+  mayAttend,
+  shownArea,
+  shownDay,
+  shownTitle,
+} from '../rules/eventAccess';
+import { isVerified } from '../rules/verification';
 import { requestFor } from '../rules/communityRequests';
 import { DAY_MS, dayStart, MINUTE_MS, minutesOfDay } from '../time';
 import type { CommunitiesPart, SimCommunity, SimCommunityEvent, World } from '../types';
@@ -99,14 +111,51 @@ export function myRsvp(
   if (row.status === 'waitlist') {
     return { status: 'waitlist', position: waitlistPosition(part, event.id, row.userId) ?? 1 };
   }
-  return { status: row.status };
+  return row.status === 'going' && row.walkIn
+    ? { status: 'going', walkIn: true }
+    : { status: row.status };
 }
 
+/** The person on the phone was verified, so events have a time and a café. */
+const verifiedHere = (world: World) => {
+  const userId = userOf(world);
+  return userId !== null && isVerified(world.verification, userId);
+};
+
+/** An event as the person on the phone may know it; null when there is no such event for them. */
 export function eventCardOf(
   world: World,
   event: SimCommunityEvent,
   now: number,
-): KnownEvent | null {
+): EventCard | null {
+  const access = eventAccess(world, event, userOf(world));
+  const card = access === 'none' ? null : knownCardOf(world, event, now);
+  return card && access === 'locked' ? lockedCard(world, event, card) : card;
+}
+
+function lockedCard(world: World, event: SimCommunityEvent, card: KnownEvent): EventCard {
+  return {
+    ...card,
+    title: shownTitle(world, event),
+    cafe: dayOnlyCafe(shownArea(event.cafeId)),
+    startsAt: shownDay(event),
+    endsAt: endOfDay(event.startsAt),
+    going: null,
+    capacity: 0,
+    placesLeft: null,
+    audience: 'open',
+    approval: false,
+    walkIns: false,
+    walkInOpen: false,
+    perk: 'none',
+    // Never "on now": that would say the time.
+    phase: card.phase === 'now' ? 'upcoming' : card.phase,
+    dayOnly: true,
+    verification: 'needed',
+  };
+}
+
+function knownCardOf(world: World, event: SimCommunityEvent, now: number): KnownEvent | null {
   const part = world.communities;
   const community = communityOf(part, event.communityId);
   const cafe = cafeById(event.cafeId);
@@ -122,6 +171,9 @@ export function eventCardOf(
     capacity: event.capacity,
     placesLeft: placesLeft(part, event),
     audience: event.audience,
+    approval: event.approval,
+    walkIns: event.walkIns,
+    walkInOpen: walkInOpen(event, now),
     perk: event.perk,
     phase: phaseOf(event, now),
     mine: myRsvp(part, event, userOf(world), now),
@@ -138,9 +190,27 @@ function liveEvents(part: CommunitiesPart, now: number): SimCommunityEvent[] {
 const cards = (world: World, events: SimCommunityEvent[], now: number) =>
   events.flatMap((e) => eventCardOf(world, e, now) ?? []);
 
-/** The button's state (12.7); null once the event has started. */
-export function buttonOf(card: KnownEvent, now: number): EventButtonState | null {
+/**
+ * The button's state (12.7), as the server's event_button gives it: walking in while it is on, else
+ * null once the event has started, for a person who may not be there and for one who is in already.
+ */
+export function buttonOf(
+  card: KnownEvent,
+  now: number,
+  { may = true, scanned = false }: { may?: boolean; scanned?: boolean } = {},
+): EventButtonState | null {
   if (card.phase === 'cancelled') return { kind: 'cancelled' };
+  if (!may || scanned || card.phase === 'over') return null;
+  const { mine } = card;
+  if (mine.status === 'going' && mine.walkIn) return { kind: 'walkedIn' };
+  if (
+    mine.status !== 'going' &&
+    mine.status !== 'declined' &&
+    card.walkInOpen &&
+    card.placesLeft > 0
+  ) {
+    return { kind: 'walkIn', placesLeft: card.placesLeft };
+  }
   if (card.phase !== 'upcoming' || now >= msOf(card.startsAt)) return null;
   switch (card.mine.status) {
     case 'going':
@@ -150,7 +220,7 @@ export function buttonOf(card: KnownEvent, now: number): EventButtonState | null
     case 'pending':
       return { kind: 'requestSent' };
     default:
-      if (card.audience !== 'open') return { kind: 'request' };
+      if (card.approval) return { kind: 'request' };
       return card.placesLeft > 0
         ? { kind: 'going', placesLeft: card.placesLeft }
         : { kind: 'joinWaitlist' };
@@ -160,10 +230,16 @@ export function buttonOf(card: KnownEvent, now: number): EventButtonState | null
 // ---------------------------------------------------------------------------------------------
 // The map and Home
 
-/** The events the map shows: confirmed, on now or still to come, from today to six days on. */
+/**
+ * The events the map and a café's page show: confirmed, on now or still to come, from today to six
+ * days on. None for a person who is not verified: a mark over a café says where it is.
+ */
 export function mapEventsOf(world: World, now: number): MapEvent[] {
+  if (!verifiedHere(world)) return [];
+  const userId = userOf(world);
   const today = dayStart(now);
   return liveEvents(world.communities, now).flatMap((event) => {
+    if (eventAccess(world, event, userId) !== 'full') return [];
     const start = msOf(event.startsAt);
     const end = msOf(event.endsAt);
     const community = communityOf(world.communities, event.communityId);
@@ -181,6 +257,12 @@ export function mapEventsOf(world: World, now: number): MapEvent[] {
         ends: starts + Math.round((end - start) / MINUTE_MS),
         going: goingCount(world.communities, event),
         capacity: event.capacity,
+        title: event.title,
+        placesLeft: placesLeft(world.communities, event),
+        audience: event.audience,
+        approval: event.approval,
+        walkInOpen: walkInOpen(event, now),
+        mine: myRsvp(world.communities, event, userId, now),
       },
     ];
   });
@@ -189,18 +271,20 @@ export function mapEventsOf(world: World, now: number): MapEvent[] {
 /** The next event the customer is going to, for Home. */
 export function nextEventOf(world: World, userId: string, now: number): NextEvent | null {
   const part = world.communities;
-  const next = liveEvents(part, now).find(
-    (e) => msOf(e.endsAt) > now && rsvpOf(part, e.id, userId)?.status === 'going',
-  );
-  const community = next && communityOf(part, next.communityId);
-  const host = next && cafeById(next.cafeId);
-  if (!next || !community || !host) return null;
+  const next = cards(
+    world,
+    liveEvents(part, now).filter((e) => rsvpOf(part, e.id, userId)?.status === 'going'),
+    now,
+  )[0];
+  if (!next) return null;
   return {
     id: next.id,
     title: next.title,
-    community: community.name,
-    cafe: asCafe(host),
+    community: next.community.name,
+    cafe: next.cafe,
     startsAt: next.startsAt,
+    audience: next.audience,
+    ...(next.dayOnly ? { dayOnly: true, verification: next.verification } : {}),
   };
 }
 
@@ -224,14 +308,18 @@ function membershipView(
 function rowOf(world: World, community: SimCommunity, now: number): CommunityRow {
   const part = world.communities;
   const userId = userOf(world);
-  const next = liveEvents(part, now).find((e) => e.communityId === community.id);
+  const next = cards(
+    world,
+    liveEvents(part, now).filter((e) => e.communityId === community.id),
+    now,
+  )[0];
   const home = community.cafeIds[0] ? cafeById(community.cafeIds[0]) : undefined;
   return {
     community: markOf(community),
     tag: community.tag,
     often: community.often,
-    meetsAt: home ? asCafe(home) : null,
-    next: next ? eventCardOf(world, next, now) : null,
+    meetsAt: home && verifiedHere(world) ? asCafe(home) : null,
+    next: next ?? null,
     me: membershipView(part, community.id, userId).kind,
   };
 }
@@ -294,6 +382,7 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
   const community = communityOf(part, communityId);
   if (!community) return null;
   const userId = userOf(world);
+  const verified = verifiedHere(world);
   const upcoming = cards(
     world,
     liveEvents(part, now).filter((e) => e.communityId === communityId),
@@ -301,6 +390,7 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
   );
   const past = part.events
     .filter((e) => e.communityId === communityId && eventState(e, now) === 'done')
+    .filter((e) => eventAccess(world, e, userId) === 'full')
     .sort((a, b) => msOf(b.startsAt) - msOf(a.startsAt))
     .flatMap((e) => {
       const cafe = cafeById(e.cafeId);
@@ -319,14 +409,20 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
   const roles = part.roles.filter((r) => r.communityId === communityId);
   const announcements: Announcement[] = part.announcements
     .filter((a) => a.communityId === communityId && !a.deletedAt)
+    .filter((a) => {
+      const about = a.eventId ? eventOf(part, a.eventId) : undefined;
+      return !about || eventAccess(world, about, userId) !== 'none';
+    })
     .sort((a, b) => msOf(b.at) - msOf(a.at))
-    .map((a) => ({
+    .map((a) => ({ a, hidden: !verified && announcementSaysWhere(world, communityId, a.text) }))
+    .map(({ a, hidden }) => ({
       id: a.id,
       author: personName(world, a.authorId),
       role: roles.find((r) => r.userId === a.authorId)?.role ?? 'organiser',
       at: a.at,
-      text: a.text,
+      text: hidden ? '' : a.text,
       eventId: a.eventId,
+      ...(hidden ? { needsVerification: true } : {}),
     }));
   const reach = announcementReach(part, communityId);
   return {
@@ -346,7 +442,7 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
     welcome: userId !== null && (part.welcome[userId] ?? []).includes(communityId),
     nextEvent: upcoming[0] ?? null,
     upcoming,
-    meetsAt: community.cafeIds.flatMap((id) => {
+    meetsAt: (verified ? community.cafeIds : []).flatMap((id) => {
       const cafe = liveCafe(view, id);
       return cafe ? [{ cafe, walkMinutes: position ? walkMinutesTo(position, cafe) : null }] : [];
     }),
@@ -359,15 +455,20 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
 // ---------------------------------------------------------------------------------------------
 // The event page
 
-export function eventPageOf(view: View, eventId: string): EventPage | null {
+export function eventPageOf(view: View, eventId: string): EventPage | LockedEvent | null {
   const { world, now, position } = view;
   const part = world.communities;
   const event = eventOf(part, eventId);
   if (!event) return null;
-  const card = eventCardOf(world, event, now);
+  const userId = userOf(world);
+  const access = eventAccess(world, event, userId);
+  if (access === 'none') return null;
+  const card = knownCardOf(world, event, now);
   const cafe = liveCafe(view, event.cafeId);
   if (!card || !cafe) return null;
-  const userId = userOf(world);
+  if (access === 'locked') {
+    return { locked: true, card: lockedCard(world, event, card), signedIn: userId !== null };
+  }
   const goingRows = part.rsvps.filter((r) => r.eventId === eventId && r.status === 'going');
   const shownRows = goingRows
     .filter((r) => showsName(part, r.userId, event.communityId))
@@ -379,9 +480,12 @@ export function eventPageOf(view: View, eventId: string): EventPage | null {
   const mineScan = userId
     ? part.attendance.find((a) => a.eventId === eventId && a.userId === userId)
     : undefined;
-  const scan = userId ? eventScanOf(part, event.cafeId, userId, now) : null;
   const next = liveEvents(part, now).find(
-    (e) => e.communityId === event.communityId && e.id !== eventId && msOf(e.startsAt) > now,
+    (e) =>
+      e.communityId === event.communityId &&
+      e.id !== eventId &&
+      msOf(e.startsAt) > now &&
+      eventAccess(world, e, userId) !== 'none',
   );
   const over = card.phase === 'over';
   return {
@@ -390,17 +494,15 @@ export function eventPageOf(view: View, eventId: string): EventPage | null {
     cafeDetails: cafe,
     walkMinutes: position ? walkMinutesTo(position, cafe) : null,
     near: isHere(position, cafe),
-    button: buttonOf(card, now),
+    button: buttonOf(card, now, {
+      may: mayAttend(world, event, userId),
+      scanned: mineScan !== undefined,
+    }),
     shown,
     hiddenGoing: card.going - shown.length,
     myNameShown: userId ? showsName(part, userId, event.communityId) : false,
     askName: userId !== null && needsNameAsk(part, userId),
     checkedIn: mineScan !== undefined,
-    walkIn:
-      card.phase === 'now' &&
-      card.mine.status !== 'going' &&
-      scan?.event.id === eventId &&
-      scan.kind === 'walkIn',
     attended: attendedCount(part, event),
     myAttendance: over && mineScan ? { xp: mineScan.xp, noXp: mineScan.noXp } : null,
     missed: over && !mineScan && card.mine.status === 'going',
@@ -458,8 +560,8 @@ export function reportTargetOf(
     return community ? { kind, id, name: community.name, community: community.name } : null;
   }
   const event = eventOf(part, id);
-  const community = event && communityOf(part, event.communityId);
-  return event && community ? { kind, id, name: event.title, community: community.name } : null;
+  const card = event && eventCardOf(world, event, msOf(event.startsAt));
+  return card ? { kind, id, name: card.title, community: card.community.name } : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -477,7 +579,7 @@ export function communityBoardOf(view: View): CommunityBoard {
         rank: i + 1,
         community: markOf(community),
         events: s.events,
-        cafes: s.cafeIds.flatMap((id) => cafeById(id)?.name ?? []),
+        cafes: verifiedHere(world) ? s.cafeIds.flatMap((id) => cafeById(id)?.name ?? []) : [],
         attended: s.attended,
         yours: userId !== null && membershipOf(part, community.id, userId)?.kind === 'member',
       },
@@ -494,14 +596,15 @@ export function eventCheckInOf(world: World, visitId: string, now: number): Even
   const part = world.communities;
   const attendance = attendanceOfVisit(part, visitId);
   const event = attendance && eventOf(part, attendance.eventId);
-  const card = event && eventCardOf(world, event, now);
+  const card = event && knownCardOf(world, event, now);
   const visit = world.loyalty.visits.find((v) => v.id === visitId);
   if (!attendance || !event || !card || !visit) return null;
   return {
     event: card,
     xp: attendance.xp,
     noXp: attendance.noXp,
-    walkIn: attendance.walkIn,
+    // With a place taken by walking in, or let in by the barista.
+    walkIn: attendance.walkIn || rsvpOf(part, event.id, attendance.userId)?.walkIn === true,
     bonusPunches: event.perk === 'double_punch' ? visit.drinks : 0,
     perk: event.perk,
   };
@@ -538,6 +641,7 @@ export function eventRequestOf(world: World, eventId: string, now: number): Even
     endsAt: change?.endsAt ?? event.endsAt,
     capacity: event.capacity,
     audience: event.audience,
+    approval: event.approval,
     repeat: event.repeat,
     note: event.note,
     answerBy: change?.answerBy ?? event.answerBy,
@@ -560,7 +664,7 @@ export function eventScanViewOf(
   now: number,
 ): EventScanView | null {
   const part = world.communities;
-  const scan = eventScanOf(part, cafeId, userId, now);
+  const scan = eventScanOf(part, cafeId, userId, now, (e) => mayAttend(world, e, userId));
   const community = scan && communityOf(part, scan.event.communityId);
   if (!scan || !community) return null;
   return {
@@ -588,13 +692,23 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
   const userId = userOf(world);
   const page = communityPageOf(view, communityId);
   if (!page || !userId || !isOrganiser(part, communityId, userId)) return null;
+  const verified = verifiedHere(world);
   const events = part.events
     .filter((e) => e.communityId === communityId)
     .filter((e) => eventState(e, now) !== 'done' || msOf(e.endsAt) > now - DAY_MS)
     .sort((a, b) => msOf(a.startsAt) - msOf(b.startsAt))
     .flatMap((e) => {
-      const card = eventCardOf(world, e, now);
-      if (!card) return [];
+      const known = knownCardOf(world, e, now);
+      if (!known) return [];
+      // Not verified: when and how many, and never where.
+      const card = verified
+        ? known
+        : {
+            ...known,
+            title: shownTitle(world, e),
+            cafe: dayOnlyCafe(shownArea(e.cafeId)),
+            verification: 'needed' as const,
+          };
       const changeCafe = e.change ? cafeById(e.change.cafeId) : undefined;
       return [
         {
@@ -605,7 +719,9 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
           change:
             e.change && changeCafe
               ? {
-                  cafe: asCafe(changeCafe),
+                  cafe: verified
+                    ? asCafe(changeCafe)
+                    : dayOnlyCafe(shownArea(changeCafe.id)),
                   startsAt: e.change.startsAt,
                   endsAt: e.change.endsAt,
                   answerBy: e.change.answerBy,
@@ -615,7 +731,9 @@ export function organiserViewOf(view: View, communityId: string): OrganiserView 
           locked: isLocked(e, now),
           attended: attendedCount(part, e),
           repeat: e.seriesId ? e.repeat : 'none',
-          description: e.description,
+          description: verified || !announcementSaysWhere(world, communityId, e.description)
+            ? e.description
+            : '',
         },
       ];
     });

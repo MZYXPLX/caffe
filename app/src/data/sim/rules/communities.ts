@@ -13,8 +13,9 @@
 //   When someone going cancels, the first on the waitlist is going and gets a push. Anyone can
 //   cancel until the start.
 // - Being there counts only from a barista's scan at the host café, from 30 minutes before the
-//   start to the end, written with the visit. The scan may have no drinks. Walk-ins count while
-//   there is room. +30 XP once per event, at most 2 events a day; none for the organisers or the
+//   start to the end, written with the visit. The scan may have no drinks. Walk-ins count where the
+//   organisers left them on, while there is room; a person can also take a place themselves then.
+//   Who may know of an event, and who may be at it, is in ./eventAccess. +30 XP once per event, at most 2 events a day; none for the organisers or the
 //   host café's staff. The café's double punch adds a punch for every drink.
 // Nothing here keeps state: each takes the part (and what else it reads) and returns it changed.
 import { insideHours } from '../../../lib/eventHours';
@@ -400,7 +401,14 @@ export type RsvpResult = { status: SimRsvp['status']; position: number | null };
 function pushAll(
   inbox: InboxPart,
   userIds: readonly string[],
-  push: { title: string; body: string; link: string | null; about?: string; kind?: 'event' },
+  push: {
+    title: string;
+    body: string;
+    link: string | null;
+    about?: string;
+    kind?: 'event' | 'walk_in';
+    personId?: string;
+  },
   now: number,
 ): InboxPart {
   return userIds.reduce(
@@ -430,6 +438,7 @@ function setRsvp(
         // Back from cancelled: a new place in the queue.
         joinedAt: was.status === 'cancelled' || was.status === 'declined' ? at : was.joinedAt,
         queuedAt: status === 'waitlist' ? (queued ? at : (was.queuedAt ?? at)) : null,
+        walkIn: false,
       }
     : {
         eventId,
@@ -469,11 +478,69 @@ export function rsvp(
   }
   if (was?.status === 'declined') return refuse(part, 'declined');
   const status: SimRsvp['status'] =
-    event.audience !== 'open' ? 'pending' : placesLeft(part, event) > 0 ? 'going' : 'waitlist';
+    event.approval ? 'pending' : placesLeft(part, event) > 0 ? 'going' : 'waitlist';
   const next = setRsvp(part, eventId, userId, status, now);
   return {
     part: next,
     result: { ok: true, status, position: waitlistPosition(next, eventId, userId) },
+  };
+}
+
+const scannedIn = (part: CommunitiesPart, eventId: string, userId: string) =>
+  part.attendance.some((a) => a.eventId === eventId && a.userId === userId);
+
+/** Whether a place can be taken by walking in: where they are on, from 30 minutes before the start. */
+export const walkInOpen = (event: SimCommunityEvent, now: number) =>
+  event.walkIns && eventState(event, now) === 'confirmed' && inScanWindow(event, now);
+
+/**
+ * Walk in: a place at once, with no approval, while the event is on and there is room. The people
+ * on the waitlist go first. The organisers get a notice with who it is.
+ */
+export function walkIn(
+  part: CommunitiesPart,
+  inbox: InboxPart,
+  eventId: string,
+  userId: string,
+  firstName: string,
+  now: number,
+): Act {
+  const event = eventOf(part, eventId);
+  if (!event) return refuse(part, 'not_found');
+  if (event.status !== 'confirmed') return refuse(part, 'not_open');
+  const was = rsvpOf(part, eventId, userId)?.status;
+  if (was === 'declined') return refuse(part, 'declined');
+  if (was === 'going') return { part, result: { ok: true } };
+  if (!event.walkIns) return refuse(part, 'no_walk_ins');
+  if (!inScanWindow(event, now)) return refuse(part, 'not_on');
+  const moved = moveUp(part, inbox, event, now);
+  if (rsvpOf(moved.part, eventId, userId)?.status === 'going') {
+    return { ...moved, result: { ok: true } };
+  }
+  if (placesLeft(moved.part, event) === 0) return refuse(part, 'full');
+  const placed = setRsvp(moved.part, eventId, userId, 'going', now);
+  return {
+    part: {
+      ...placed,
+      rsvps: placed.rsvps.map((r) =>
+        r.eventId === eventId && r.userId === userId ? { ...r, walkIn: true } : r,
+      ),
+    },
+    inbox: pushAll(
+      moved.inbox,
+      part.roles
+        .filter((r) => r.communityId === event.communityId && r.userId !== userId)
+        .map((r) => r.userId),
+      {
+        title: `${firstName} is walking in`,
+        body: `${event.title}.`,
+        link: eventLink(eventId),
+        kind: 'walk_in',
+        personId: userId,
+      },
+      now,
+    ),
+    result: { ok: true },
   };
 }
 
@@ -522,7 +589,10 @@ export function cancelRsvp(
   if (!event || !was || !['going', 'waitlist', 'pending'].includes(was.status)) {
     return refuse(part, 'not_going');
   }
-  if (now >= msOf(event.startsAt)) return refuse(part, 'started');
+  // A place taken by walking in can go back while the event is on, until the scan.
+  const canGiveBack =
+    was.walkIn === true && now < msOf(event.endsAt) && !scannedIn(part, eventId, userId);
+  if (now >= msOf(event.startsAt) && !canGiveBack) return refuse(part, 'started');
   const cancelled = setRsvp(part, eventId, userId, 'cancelled', now);
   if (was.status !== 'going' || eventState(event, now) !== 'confirmed') {
     return { part: cancelled, inbox, result: { ok: true } };
@@ -591,6 +661,8 @@ export type EventInput = {
   endsAt: number;
   capacity: number;
   audience: EventAudience;
+  approval?: boolean;
+  walkIns?: boolean;
   repeat: EventRepeat;
   note: string;
 };
@@ -650,6 +722,8 @@ export function proposeEvent(
           endsAt: iso(shift(input.endsAt)),
           capacity: input.capacity,
           audience: input.audience,
+          approval: input.approval ?? input.audience === 'women',
+          walkIns: input.walkIns ?? false,
           repeat: input.repeat,
           seriesId,
           status: 'requested',
@@ -681,6 +755,7 @@ export type EventEdit = {
   cafeId?: string;
   startsAt?: number;
   endsAt?: number;
+  walkIns?: boolean;
 };
 
 /** Whether time and café are locked: the last 3 hours before the start. */
@@ -725,6 +800,7 @@ export function changeEvent(
     ...event,
     capacity: edit.capacity ?? event.capacity,
     description: edit.description?.trim() ?? event.description,
+    walkIns: edit.walkIns ?? event.walkIns,
   };
   if (moves && state === 'requested') {
     // Not accepted yet: the request itself changes, and the café's 48 hours start again.
@@ -1175,10 +1251,10 @@ export function eventOnAt(
 }
 
 /**
- * What a scan at an event means for one person: on the list, a walk-in while there is room, or
- * a normal visit (full, an approval event they are not on, or already checked in).
+ * What a scan at an event means for one person: on the list, a walk-in where those are on and there
+ * is room, or a normal visit: not on the list, whatever the reason, or already checked in.
  */
-export type EventScanKind = 'listed' | 'walkIn' | 'full' | 'approvalOnly' | 'already';
+export type EventScanKind = 'listed' | 'walkIn' | 'notOnList' | 'already';
 
 export type EventScan = {
   event: SimCommunityEvent;
@@ -1209,22 +1285,21 @@ export function eventScanOf(
   cafeId: string,
   userId: string,
   now: number,
+  /** Whether this person may be at an event at all (./eventAccess). */
+  may: (event: SimCommunityEvent) => boolean = () => true,
 ): EventScan | null {
   const event = eventOnAt(part, cafeId, now);
   if (!event) return null;
-  const going = rsvpOf(part, event.id, userId)?.status === 'going';
-  const room = placesLeft(part, event) > 0;
-  const kind: EventScanKind = part.attendance.some(
-    (a) => a.eventId === event.id && a.userId === userId,
-  )
+  const place = rsvpOf(part, event.id, userId);
+  const kind: EventScanKind = scannedIn(part, event.id, userId)
     ? 'already'
-    : going
-      ? 'listed'
-      : event.audience !== 'open'
-        ? 'approvalOnly'
-        : room
+    : !may(event)
+      ? 'notOnList'
+      : place?.status === 'going'
+        ? 'listed'
+        : event.walkIns && place?.status !== 'declined' && placesLeft(part, event) > 0
           ? 'walkIn'
-          : 'full';
+          : 'notOnList';
   const checksIn = kind === 'listed' || kind === 'walkIn';
   const noXp: SimAttendance['noXp'] = isOrganiser(part, event.communityId, userId)
     ? 'organiser'
@@ -1315,10 +1390,11 @@ export function attendWithVisit(
   loyalty: LoyaltyPart,
   visitId: string,
   now: number,
+  may: (event: SimCommunityEvent, userId: string) => boolean = () => true,
 ): { part: CommunitiesPart; loyalty: LoyaltyPart; attended: Attended | null } {
   const visit = loyalty.visits.find((v) => v.id === visitId);
   if (!visit) return { part, loyalty, attended: null };
-  const scan = eventScanOf(part, visit.cafeId, visit.userId, now);
+  const scan = eventScanOf(part, visit.cafeId, visit.userId, now, (e) => may(e, visit.userId));
   if (!scan?.checksIn) return { part, loyalty, attended: null };
   const at = iso(now);
   let nextLoyalty = loyalty;

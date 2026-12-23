@@ -19,7 +19,7 @@ import { clock, daysBetween } from '../../lib/dates';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { Button, Heading, Icon, PressableScale, QrCode, Text } from '../ui';
-import { shortDay, whenText } from './copy';
+import { hostName, shortDay, whenText } from './copy';
 import { Input, Notice, OrganiserScreen, PlacesTaken, Segments } from './parts';
 import { timeRange } from '../communities/format';
 
@@ -58,6 +58,20 @@ function ToolRow({
   );
 }
 
+/** "Women only · you approve each person · no walk-ins". */
+export const whoText = ({
+  audience,
+  approval,
+  walkIns,
+}: Pick<OrganiserEvent, 'audience' | 'approval' | 'walkIns'>) =>
+  [
+    audience === 'women' ? 'Women only' : 'Open to all',
+    approval ? 'you approve each person' : null,
+    walkIns ? 'walk-ins welcome' : 'no walk-ins',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 /** "Thu 29 Oct, 9 to 11 pm · Juniper". */
 export const eventLine = (event: OrganiserEvent) =>
   `${shortDay(event.startsAt)}, ${timeRange(new Date(event.startsAt), new Date(event.endsAt))} · ${event.cafe.name}`;
@@ -72,6 +86,8 @@ function whenSpoken(startsAt: string, now: number): string {
   return `on ${shortDay(startsAt)} at ${at}`;
 }
 
+const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
+
 /** What 13.9 says will happen. */
 export function cancelText(event: OrganiserEvent, now: number, pushes = true): string {
   if (!pushes) {
@@ -80,8 +96,8 @@ export function cancelText(event: OrganiserEvent, now: number, pushes = true): s
   const going = event.going;
   const who =
     going === 0
-      ? `${event.cafe.name} gets`
-      : `${going === 1 ? 'The 1 person' : `All ${going} people`} going and ${event.cafe.name} get`;
+      ? `${capital(hostName(event))} gets`
+      : `${going === 1 ? 'The 1 person' : `All ${going} people`} going and ${hostName(event)} get`;
   const waiting = event.waitlist + event.pending;
   const also = waiting > 0 ? ` So do the ${waiting} waiting for a place.` : '';
   return `${event.title}, ${whenSpoken(event.startsAt, now)}. ${who} a push straight away.${also} You cannot bring it back.`;
@@ -98,6 +114,7 @@ export function ManageEventView({
   cancelling,
   error,
   onBack,
+  onVerify,
   onChange,
   onAnnounce,
   onRequests,
@@ -119,6 +136,7 @@ export function ManageEventView({
   cancelling: boolean;
   error: string | null;
   onBack: () => void;
+  onVerify: () => void;
   onChange: () => void;
   onAnnounce: () => void;
   onRequests: () => void;
@@ -131,9 +149,10 @@ export function ManageEventView({
   const [qr, setQr] = useState(false);
   const [reason, setReason] = useState('');
   const [scope, setScope] = useState<'one' | 'rest'>('one');
-  const cafe = event.cafe.name;
+  const cafe = hostName(event);
+  const Cafe = capital(cafe);
   const accepted = event.state === 'confirmed';
-  const approval = event.audience !== 'open';
+  const { approval } = event;
   const on = now >= Date.parse(event.startsAt) - 30 * 60_000 && now < Date.parse(event.endsAt);
   const chip = accepted ? `Accepted by ${cafe}` : `Waiting for ${cafe}`;
 
@@ -178,23 +197,36 @@ export function ManageEventView({
           </Text>
         ) : null}
         {event.perk === 'double_punch' ? (
-          <Text variant="small" color="pink">{`${cafe} gives a double punch at this event.`}</Text>
+          <Text variant="small" color="pink">{`${Cafe} gives a double punch at this event.`}</Text>
         ) : accepted ? (
           whole ? (
-            <Text variant="small" color="textMuted">{`${cafe} has not set an event perk.`}</Text>
+            <Text variant="small" color="textMuted">{`${Cafe} has not set an event perk.`}</Text>
           ) : null
         ) : (
           <Text variant="small" color="textMuted">
-            {`${cafe} answers by ${shortDay(event.answerBy)}, ${clock(new Date(event.answerBy))}. No answer means no.`}
+            {`${Cafe} answers by ${shortDay(event.answerBy)}, ${clock(new Date(event.answerBy))}. No answer means no.`}
           </Text>
         )}
       </View>
 
       {event.change ? (
         <Notice icon={Clock} tone="caution" testID="manage-change-waiting">
-          {`New time sent to ${event.change.cafe.name}: ${whenText(event.change, now)}. The old time stands until it says yes.`}
+          {`New time sent to ${event.verification ? cafe : event.change.cafe.name}: ${whenText(event.change, now)}. The old time stands until it says yes.`}
         </Notice>
       ) : null}
+
+      {event.verification ? (
+        <View style={styles.card} testID="manage-verify">
+          <Text variant="small">
+            You see the area only. Verify to see where your event is and to change its details.
+          </Text>
+          <Button label="Verify to see where" onPress={onVerify} testID="manage-verify-button" />
+        </View>
+      ) : null}
+
+      <Text variant="small" color="textMuted" testID="manage-who">
+        {whoText(event)}
+      </Text>
 
       <View style={styles.tools}>
         <ToolRow
@@ -203,8 +235,8 @@ export function ManageEventView({
           title="Change details"
           line={
             event.locked
-              ? 'Places or description. Time and café are locked'
-              : 'Time, café, places or description'
+              ? 'Places, walk-ins or description. Time and café are locked'
+              : 'Time, café, places, walk-ins or description'
           }
           onPress={onChange}
           testID="manage-change"

@@ -51,6 +51,7 @@ import {
   punchCounts,
   Text,
 } from '../ui';
+import type { EventButtonState } from '../ui/EventButton';
 import { useLargeText } from '../ui/textScale';
 
 /** A swipe up this far on the café's card opens its full page. */
@@ -324,6 +325,20 @@ function Notice({
 const where = (cafe: MapCafe) =>
   cafe.walkMinutes === null ? cafe.name : `${cafe.name} · ${cafe.walkMinutes} min walk`;
 
+/** What the card's button says; the event's page does it. */
+function mapButton(event: MapEvent, going: number): EventButtonState {
+  const { capacity, mine, placesLeft = capacity - going } = event;
+  if (mine?.status === 'going') return { kind: 'going' };
+  if (mine?.status === 'waitlist') return { kind: 'waitlisted', position: mine.position };
+  if (event.walkInOpen && placesLeft && mine?.status !== 'declined') {
+    return { kind: 'walkIn', placesLeft, until: timeOfDay(event.ends) };
+  }
+  if (event.approval) {
+    return { kind: 'approval', note: 'The organisers approve each request before you are added.' };
+  }
+  return placesLeft === 0 ? { kind: 'full', capacity } : { kind: 'open' };
+}
+
 /** One event at the café in focus (C1a): who, when, how full, and Going. */
 function OneEvent({
   cafe,
@@ -389,7 +404,7 @@ function OneEvent({
           {/* Going, or Join waitlist when full (12.7). Until N7's RSVP reaches the data layer, the
               event page takes the answer. */}
           <EventButton
-            state={going >= capacity ? { kind: 'full', capacity } : { kind: 'open' }}
+            state={mapButton(event, going)}
             onPress={() => onEvent(event)}
           />
         </>

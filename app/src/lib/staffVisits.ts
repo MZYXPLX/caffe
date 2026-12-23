@@ -98,7 +98,7 @@ export type CheckedIn = {
 export const EVENT_REFUSALS = [
   'event_not_here',
   'event_not_confirmed',
-  'event_full',
+  'not_on_list',
   'already_attended',
 ] as const;
 
@@ -211,7 +211,7 @@ function passProblem(data: Json): PassProblem | null {
 }
 
 /** Who is likeliest to be meant when two events are on: the one they said they are going to. */
-const KIND_ORDER: ScanEvent['kind'][] = ['listed', 'already', 'walkIn', 'approvalOnly', 'full'];
+const KIND_ORDER: ScanEvent['kind'][] = ['listed', 'already', 'walkIn', 'notOnList'];
 
 function scanEvents(value: unknown): ScanEvent[] | null {
   if (!Array.isArray(value)) return null;
@@ -223,11 +223,11 @@ function scanEvents(value: unknown): ScanEvent[] | null {
     const kind =
       event.attended === true
         ? 'already'
-        : event.going === true
-          ? 'listed'
-          : event.has_room === true
-            ? 'walkIn'
-            : 'full';
+        : event.can_check_in === false
+          ? 'notOnList'
+          : event.going === true
+            ? 'listed'
+            : 'walkIn';
     const checksIn = kind === 'listed' || kind === 'walkIn';
     return [
       {
@@ -286,6 +286,8 @@ function checkedIn(event: unknown): CheckedIn | null {
   const eventId = text(event.id) ?? text(event.event_id);
   if (!eventId) return null;
   const reason = text(event.no_xp_reason) ?? text(event.no_xp);
+  // The drinks are in and nobody was checked in: a normal visit.
+  if (reason === 'not_on_list') return null;
   return {
     eventId,
     walkIn: event.walk_in === true,

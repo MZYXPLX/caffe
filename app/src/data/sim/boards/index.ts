@@ -6,6 +6,7 @@ import { CAFE_SECTIONS } from './cafe';
 import { CHECK_IN_WALLET_SECTIONS } from './checkInWallet';
 import { COMMUNITIES_SECTIONS } from './communities';
 import { COUNTER_STAFF_SECTIONS } from './counterStaff';
+import { EVENT_ACCESS_SECTIONS } from './eventAccess';
 import type { Board, BoardSection } from './kit';
 import { MAP_SECTIONS } from './map';
 import { ORGANISER_OWNER_SECTIONS } from './organiserOwner';
@@ -32,6 +33,7 @@ export const BOARD_SECTIONS: BoardSection[] = [
   ...COUNTER_STAFF_SECTIONS,
   ...STATES_SECTIONS,
   ...VERIFY_SECTIONS,
+  ...EVENT_ACCESS_SECTIONS,
 ];
 
 /**
