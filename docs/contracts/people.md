@@ -4,7 +4,7 @@ The server half of the person page (boards 7.12 to 7.32) and of blocking and rep
 
 Everything here goes through functions. The tables are in the `private` schema and no client reads them. Every function of the app needs a signed-in person (`42501` otherwise) and returns JSON unless it says nothing.
 
-Until hangouts exist, nobody can open anybody else's page: `person_page` gives `unavailable` for every other person.
+Friends can open each other's page (`docs/contracts/friends.md`). Until hangouts exist nobody else can: `person_page` gives `unavailable` for every other person.
 
 ## Refusals
 
@@ -166,7 +166,7 @@ The words the filter refuses are in `private.blocked_words`; `supabase/README.md
 
 ## For the hangouts job
 
-Replace these two with `create or replace`, with the same arguments and `security definer`. Nothing else has to change for pages to open.
+Replace these two with `create or replace`, with the same arguments and `security definer`. Nothing else has to change for pages to open. `hangout_tie` already says `together` for two friends (`docs/contracts/friends.md`): keep that when you replace it.
 
 | Function | Now | To become |
 |---|---|---|

@@ -285,13 +285,13 @@ All four are called by the counter phone as `anon` with the shift token from `co
 
 | status | Meaning |
 |---|---|
-| `undone` | `visit_id`, `customer`, `punches_removed`, `rewards_voided` [ids], `xp_removed`, `card` after |
+| `undone` | `visit_id`, `customer`, `punches_removed`, `rewards_voided` [ids], `xp_removed`, `card` after. When punches of the visit were shared, also `shared_back` and `shared_kept`. |
 | `not_found` | No such visit. |
 | `other_cafe` | Recorded at another café, even of the same brand. |
 | `already_undone` | `undone_at`. |
 | `too_late` | Recorded more than 10 minutes ago. |
 | `not_latest` | The customer has a later visit at a café of this brand. |
-| `reward_used` | A reward it created has been redeemed. |
+| `reward_used` | A reward its punches went into has been redeemed. |
 
 Every refusal and every repeat writes nothing.
 
@@ -301,7 +301,7 @@ Rules they apply:
 - **Rewards:** redeemed at any café of the brand (D48), once, before they expire. The free drink adds no punch and no XP.
 - **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins with drinks earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
 - **Repeats:** a code window is one visit. The customer's lock (shared by record, redeem and undo) makes parallel retries wait and then return the first result.
-- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back (with the slots it had), and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
+- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back (with the slots it had), and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays. Punches the customer shared come back from the friends; see "Friends and shared punches".
 - **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
 - **Trust:** a visit of more than 10 drinks adds an open `large_order` flag.
 
@@ -397,6 +397,7 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
 | `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
+| `commotion-share-flags` | 19:36 (00:36) | `private.share_flags_job()`: `private.find_share_flags()`, two patterns in shared punches for the team's queue. In the log as `find_share_flags`. |
 | `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
 
 The 15-minute job:
@@ -827,3 +828,13 @@ Whole words match, whatever the capitals and punctuation. "cat" does not refuse 
 **New terms for meeting people:** `insert into private.meeting_terms (version) values ('2027-03-01');`. Everybody is asked again.
 
 **Changing the prompts** people pick from: `private.page_prompt_choices`. Set `active` to false to take one off the list; answers already on a page stay.
+
+## Friends and shared punches
+
+Migrations `20261231100000_friends.sql` to `20261231140000_share_flags.sql`, tests 110 to 114. Every function with its answers and refusals is in `docs/contracts/friends.md`.
+
+- **Friends:** `private.friends` has one row for a pair. Codes (`private.friend_codes`) work for 5 minutes. A person has 10 wrong tries in 15 minutes and 20 new friends in 24 hours (`private.friend_tries`).
+- **The ledger:** a share is `share_out` on the payer's card and `share_in` on the friend's, both with its `share_id`. When the running card has too few punches, the newest full card opens again: a `card_open` row reverses its `card_full` row and its reward is voided. `cards.punches` stays the sum of the ledger.
+- **Which punch is where:** `private.punch_sources` puts punches into cards in the order they came. Punches in a card whose reward was collected cannot be shared, and an undo does not take them back.
+- **Locks:** a share and an undo take the lock of the visit's shares first (`private.lock_shares`), then the locks of everybody in it, always in the same order (`private.lock_punches`). Anything new that moves the punches of more than one person must do the same. Test 114 runs pairs of them at once in two sessions.
+- **Who shared what:** `select * from private.punch_shares where from_user = '<id>' or to_user = '<id>' order by created_at;` in the SQL editor.
