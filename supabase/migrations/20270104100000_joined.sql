@@ -6,6 +6,7 @@
 --   private.archive_account   a person with punches but no visit leaves them in the café's figures too
 --   team_remove_member, team_remove_reviewer, team_roles   taking somebody off, and who did it
 --   private.push_words        what a locked screen says about somebody's verification
+--   private.app_versions      row level security, the one table of ours without it
 --
 -- Replaced, otherwise as they were: public.my_data (20261225230000), public.leave_sign_up
 -- (20261227100000), private.archive_account (20261226110000).
@@ -21,6 +22,8 @@
 -- ---------------------------------------------------------------------------
 insert into private.push_words (key_start, push_title, push_body) values
   ('verification', 'A message from the Commotion team', 'Open the app to read it.');
+
+alter table private.app_versions enable row level security;
 
 -- ---------------------------------------------------------------------------
 -- Backing out of a sign-up
