@@ -33,8 +33,11 @@ function partsOf(select: string): { name: string; inner?: string }[] {
     } else part += letter;
   }
   return [...parts, part].map((text) => {
-    const [name, open] = [text.trim(), text.trim().indexOf('(')];
-    return open < 0 ? { name } : { name: name.slice(0, open), inner: name.slice(open + 1, -1) };
+    const whole = text.trim();
+    const open = whole.indexOf('(');
+    if (open < 0) return { name: whole };
+    // "events!inner(id)" is events.
+    return { name: whole.slice(0, open).split('!')[0]!, inner: whole.slice(open + 1, -1) };
   });
 }
 

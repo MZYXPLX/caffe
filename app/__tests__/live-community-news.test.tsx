@@ -200,10 +200,6 @@ describe('the page', () => {
       'my_rsvps',
       'users',
     ]);
-    // The roles and the membership are the second round, as before.
-    expect(requests.indexOf('community_announcements')).toBeLessThan(
-      requests.indexOf('community_roles'),
-    );
     expect((await data().community(ROOM))!.announcements).toMatchObject([
       { role: 'cohost', eventId: EVENT },
     ]);

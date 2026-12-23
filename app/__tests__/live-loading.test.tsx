@@ -172,6 +172,11 @@ async function awayFor(ms: number) {
 
 const granted = { status: 'granted', granted: true, canAskAgain: true } as never;
 const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+/** Until all is in, then what follows the last drawing: effects run only as an `act` ends. */
+const settle = async () => {
+  await wait(30_000);
+  await wait(5000);
+};
 /** The position takes this long; there is no last known one. */
 let positionMs: number;
 
@@ -245,7 +250,7 @@ it('starts with two loads: one at once, one when the slow position comes', async
 it('starts with one load when the position is quick', async () => {
   positionMs = 300;
   await render(<Screens />);
-  await wait(30_000);
+  await settle();
   expect(nearby()).toBe('Grove Coffee');
   expect([...asked].sort()).toEqual([...LOAD, ...NEXT_TAB].sort());
 });
@@ -309,7 +314,7 @@ it('reads at once after signing out and after signing in', async () => {
 it('reads what is on screen once when the internet is back, also with the app back at the front', async () => {
   positionMs = 10;
   await render(<Screens />);
-  await wait(30_000);
+  await settle();
   const load = asked.length;
   expect(load).toBe(LOAD.length + NEXT_TAB.length);
   __setNetwork({ isConnected: false });

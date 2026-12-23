@@ -321,15 +321,17 @@ export function liveChallenges({ client, signedInUser, rows, city }: ChallengeTo
       async challenge(id) {
         const db = await signedIn();
         if (!db || !UUID.test(id)) return null;
-        const [{ data, error }, cafes] = await Promise.all([
-          db.rpc('challenge_detail', { p_challenge_id: id }),
-          city(),
-        ]);
+        // Asked for beside it. Only one still under way lists cafés: a finished one neither waits for
+        // them nor fails with them.
+        const cafes = city();
+        cafes.catch(() => {});
+        const { data, error } = await db.rpc('challenge_detail', { p_challenge_id: id });
         if (error) throw error;
         const json = data as unknown as ChallengeDetailJson | null;
         if (!json) return null;
         kinds.set(json.id, json.kind);
-        return challengeDetailOf(json, cafes ?? { cafes: [], position: null }, new Date());
+        const found = json.completed_at ? null : await cafes;
+        return challengeDetailOf(json, found ?? { cafes: [], position: null }, new Date());
       },
     },
 
