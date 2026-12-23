@@ -1,0 +1,291 @@
+import type { Metadata } from 'next';
+
+import { RowAction } from '@/components/RowAction';
+import { requireAdmin } from '@/lib/auth';
+import { formatDate, formatDateTime } from '@/lib/format';
+import {
+  CLEAR_PROMPT_CONFIRM,
+  goneSince,
+  PEOPLE_ANSWERS,
+  PHOTO_LINK_SECONDS,
+  photoPaths,
+  REMOVE_PHOTO_CONFIRM,
+  REPORT_KINDS,
+  SUSPEND_CONFIRM,
+  type PagePrompt,
+  type PeopleReports,
+  type ReportedThing,
+} from '@/lib/peopleReports';
+import { timeLeft } from '@/lib/reports';
+
+import { dismissPeopleReports, liftSuspension, takeStep } from './actions';
+import { ReasonForm } from './ReasonForm';
+
+export const metadata: Metadata = { title: 'People reports · Commotion admin' };
+
+type Links = Map<string, string>;
+
+function Photo({ path, links, alt }: { path: string; links: Links; alt: string }) {
+  const url = links.get(path);
+  // A link that lasts ten minutes, to a private file: nothing for the image service to resize.
+  // eslint-disable-next-line @next/next/no-img-element
+  return url ? <img src={url} alt={alt} /> : <p className="muted small">The photo did not load.</p>;
+}
+
+function Answer({ prompt }: { prompt: PagePrompt }) {
+  return (
+    <>
+      <p className="muted small">{prompt.prompt}</p>
+      <p className="review-text">{prompt.answer}</p>
+    </>
+  );
+}
+
+function ReportCard({ item, links }: { item: ReportedThing; links: Links }) {
+  const { person, page } = item;
+  const left = timeLeft(item.answer_by);
+  const reportIds = item.reports.map((report) => report.id);
+  const reported = item.kind === 'photo' ? item.reports[0]?.snapshot : undefined;
+  const gone = goneSince(item);
+  return (
+    <article className="card">
+      <div className="page-head">
+        <div>
+          <h2>{person?.name ?? item.name}</h2>
+          <p className="muted small">
+            {REPORT_KINDS[item.kind]}
+            {person ? '' : '. This person has left Commotion.'}
+          </p>
+        </div>
+        <div className="row-actions">
+          {item.unsafe ? <span className="chip warn">Feels unsafe</span> : null}
+          {person?.suspended ? <span className="chip paused">Suspended</span> : null}
+          <span className={left.late ? 'chip warn' : 'chip'}>{left.label}</span>
+        </div>
+      </div>
+      {item.held ? (
+        <p>Two people reported this photo. Others do not see it until you answer.</p>
+      ) : null}
+      <ul className="report-list">
+        {item.reports.map((report) => (
+          <li key={report.id}>
+            <p>{report.reason}</p>
+            {report.note ? <p>Note: {report.note}</p> : null}
+            <p className="muted small">{formatDateTime(report.created_at)}</p>
+          </li>
+        ))}
+      </ul>
+
+      {reported?.path && person ? (
+        <section>
+          <h3>The photo</h3>
+          <div className="photo-row">
+            <Photo path={reported.path} links={links} alt={`Reported photo of ${item.name}`} />
+          </div>
+          {reported.id ? (
+            <ReasonForm
+              action={takeStep.bind(null, { step: 'photo', photoId: reported.id }, reportIds)}
+              label="Remove photo"
+              confirm={REMOVE_PHOTO_CONFIRM}
+              askAnswers={false}
+            />
+          ) : null}
+        </section>
+      ) : null}
+
+      {item.kind === 'person' && person && page ? (
+        <section>
+          <h3>On the page now</h3>
+          {page.photos.length + page.prompts.length === 0 ? (
+            <p className="empty">No photos and no answers.</p>
+          ) : null}
+          <div className="photo-row">
+            {page.photos.map((photo, index) => (
+              <div key={photo.id}>
+                <Photo path={photo.path} links={links} alt={`Photo ${index + 1} of ${item.name}`} />
+                <ReasonForm
+                  action={takeStep.bind(null, { step: 'photo', photoId: photo.id }, reportIds)}
+                  label="Remove photo"
+                  confirm={REMOVE_PHOTO_CONFIRM}
+                />
+              </div>
+            ))}
+          </div>
+          {page.prompts.map((prompt) => (
+            <div key={prompt.key}>
+              <Answer prompt={prompt} />
+              <ReasonForm
+                action={takeStep.bind(
+                  null,
+                  { step: 'prompt', personId: person.id, prompt: prompt.key },
+                  reportIds,
+                )}
+                label="Remove answer"
+                confirm={CLEAR_PROMPT_CONFIRM}
+              />
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {gone.photos.length + gone.prompts.length > 0 ? (
+        <section>
+          <h3>There when it was reported, gone since</h3>
+          {person ? (
+            <div className="photo-row">
+              {gone.photos.map((photo) => (
+                <Photo
+                  key={photo.path}
+                  path={photo.path}
+                  links={links}
+                  alt={`Earlier photo of ${item.name}`}
+                />
+              ))}
+            </div>
+          ) : null}
+          {gone.prompts.map((prompt) => (
+            <Answer key={`${prompt.key} ${prompt.answer}`} prompt={prompt} />
+          ))}
+        </section>
+      ) : null}
+
+      {person && !person.suspended ? (
+        <ReasonForm
+          action={takeStep.bind(null, { step: 'suspend', personId: person.id }, reportIds)}
+          label="Suspend person"
+          confirm={SUSPEND_CONFIRM}
+        />
+      ) : null}
+      <div className="form-actions">
+        <RowAction action={dismissPeopleReports.bind(null, reportIds)} label="Dismiss" />
+      </div>
+    </article>
+  );
+}
+
+export default async function PeopleReportsPage() {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc('team_people_reports');
+  const reports = data as unknown as PeopleReports | null;
+
+  const links: Links = new Map();
+  const paths = photoPaths(reports?.open ?? []);
+  if (paths.length > 0) {
+    const { data: signed } = await supabase.storage
+      .from('person-photos')
+      .createSignedUrls(paths, PHOTO_LINK_SECONDS);
+    for (const link of signed ?? []) {
+      if (link.path && link.signedUrl) links.set(link.path, link.signedUrl);
+    }
+  }
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>People reports</h1>
+          <p className="muted">
+            Reports about a person, a photo, a hangout or a message. Each is answered within 24
+            hours. Late ones are first, then those from somebody who feels unsafe.
+          </p>
+        </div>
+      </div>
+      {error || !reports ? (
+        <div className="card">
+          <p className="error" role="alert">
+            Could not load the reports. Reload the page to try again.
+          </p>
+        </div>
+      ) : (
+        <>
+          {reports.open.length === 0 ? (
+            <div className="card">
+              <p className="empty">No reports waiting.</p>
+            </div>
+          ) : (
+            reports.open.map((item) => (
+              <ReportCard key={`${item.kind} ${item.thing}`} item={item} links={links} />
+            ))
+          )}
+          <section className="card">
+            <h2>Suspended</h2>
+            {reports.suspended.length === 0 ? (
+              <p className="empty">Nobody is suspended.</p>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Person</th>
+                      <th scope="col">Reason</th>
+                      <th scope="col">Suspended by</th>
+                      <th scope="col">
+                        <span className="sr-only">Actions</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reports.suspended.map((row) => (
+                      <tr key={row.person_id}>
+                        <td>{row.name}</td>
+                        <td>{row.reason}</td>
+                        <td>
+                          {row.by ?? 'Name not known'}
+                          <p className="muted small">{formatDate(row.since)}</p>
+                        </td>
+                        <td className="actions">
+                          <RowAction
+                            action={liftSuspension.bind(null, row.person_id)}
+                            label="Lift suspension"
+                            confirm={`Lift the suspension of ${row.name}? They are told.`}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+          <section className="card">
+            <h2>Answered</h2>
+            {reports.answered.length === 0 ? (
+              <p className="empty">No report has been answered yet.</p>
+            ) : (
+              <>
+                <p className="muted small">The last 50, newest first.</p>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Person</th>
+                        <th scope="col">Report</th>
+                        <th scope="col">Answer</th>
+                        <th scope="col">Answered by</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {reports.answered.map((report) => (
+                        <tr key={report.id}>
+                          <td>{report.name}</td>
+                          <td>
+                            {REPORT_KINDS[report.kind]}: {report.reason}
+                          </td>
+                          <td>{PEOPLE_ANSWERS[report.status]}</td>
+                          <td>
+                            {report.answered_by ?? 'Name not known'}
+                            <p className="muted small">{formatDateTime(report.answered_at)}</p>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </section>
+        </>
+      )}
+    </>
+  );
+}

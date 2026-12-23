@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (J5: the person page and safety, server and admin)
+
+- **Done:** branch `j5-people-server`: migrations `20261225200000` to `20261225230000`, tests 60 to 62, the admin's People reports page, and the contract `docs/contracts/people.md` for the app and for the hangouts server job. It has the person page, photos in a private bucket, terms with 18 or over, blocks, reports, suspension, a word filter, the data export and the archive.
+- **Until hangouts exist** a page opens for nobody but its owner. The hangouts job replaces `private.hangout_tie` and `private.hangouts_been_to`, and pages open.
+- **Chosen here:** photos are read through a storage policy with the page's own check; the owner of a photo held back after two reports is not told; the switch has a third value, `private`, that no board draws; notices about a removed photo have no target yet.
+- **Left:** the app's screens, the migrations on `caffe-dev`, and the team's real word list, which must stay out of this repo. No local database was used: the tests ran in CI.
+
 ## 23 Dec 2026, helper (J3: asking for a community, the app)
 
 - **Done:** boards 12.1 and 12.2 (the + and the line), 12.15 to 12.21, 13.1 (landing and "View all communities") and 13.13, on simulated and real data, in the first version too. The draft is kept on the phone. Boards for every state on `/preview`; flow `13-ask-community.yaml` is new. The branch also holds `j3-community-requests-server` and `d114-archive-account`; their migrations must be on a server before the + shows there.

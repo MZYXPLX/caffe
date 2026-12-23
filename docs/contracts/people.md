@@ -1,6 +1,6 @@
 # Contract: the person page and keeping people safe
 
-The server half of the person page (boards 7.12 to 7.32) and of blocking and reporting (7.20, 7.21, 21.19, 21.20), by D98, D114 and D117. Migrations `20261225200000` to `20261225230000`, tests 60 to 63. The app helpers build on "For the app", the hangouts server job on "For the hangouts job".
+The server half of the person page (boards 7.12 to 7.32) and of blocking and reporting (7.20, 7.21, 21.19, 21.20), by D98, D114 and D117. Migrations `20261225200000` to `20261225230000`, tests 60 to 62. The app helpers build on "For the app", the hangouts server job on "For the hangouts job".
 
 Everything here goes through functions. The tables are in the `private` schema and no client reads them. Every function of the app needs a signed-in person (`42501` otherwise) and returns JSON unless it says nothing.
 
