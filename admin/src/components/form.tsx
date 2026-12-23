@@ -16,6 +16,7 @@ type FieldProps = {
   autoComplete?: string;
   maxLength?: number;
   required?: boolean;
+  readOnly?: boolean;
   /** Fixed text shown before the input, such as +92. */
   prefix?: string;
   placeholder?: string;

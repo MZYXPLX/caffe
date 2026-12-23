@@ -7,6 +7,11 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Done:** boards 12.1 and 12.2 (the + and the line), 12.15 to 12.21, 13.1 (landing and "View all communities") and 13.13, on simulated and real data, in the first version too. The draft is kept on the phone. Boards for every state on `/preview`; flow `13-ask-community.yaml` is written and not run. Stacked on `j3-community-requests-server`, whose migration must be on a server before the + shows there.
 - **Reads:** opening the Communities tab asks one thing more (`my_community_request`, beside the others). App start is unchanged: 13 and 26 requests.
 - **Left:** the emulator run of flows 07, 09 and 13. Differences from the boards are in the pull request.
+## 23 Dec 2026, helper (J3, asking for a community: server and admin)
+
+- Done: branch `j3-community-requests-server`: `20261224170000_community_requests.sql` (send, see and withdraw a request; the team's queue, approve and decline; the two notices; requests in the data export), test 47, and the admin's Community requests page. The Communities rules in `CLAUDE.md` and `spec/index.html` have the owner's three answers of 23 Dec.
+- Left: the app's screens (another branch), the migration on `caffe-dev`, and `private.community_requests` in the account archive of D114.
+- Worth knowing: a declined notice opens a new target, `{screen: 'communityRequest'}`. No local database was used: the tests ran in CI.
 
 ## 23 Dec 2026: PM 10, the wider first version merged
 

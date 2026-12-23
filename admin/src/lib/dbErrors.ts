@@ -18,6 +18,8 @@ const REFUSAL_COPY: Record<string, string> = {
     'No Commotion account uses this number. Ask them to sign in to the Commotion app once, then try again.',
   already_runs: 'This person is already an organiser or co-host of this community.',
   three_already: 'This community has three organisers and co-hosts, the most it can have.',
+  name_taken: 'A community in the app already has this name.',
+  not_waiting: 'This request was answered or withdrawn in the meantime. Go back to the list.',
   last_one:
     'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
 };
