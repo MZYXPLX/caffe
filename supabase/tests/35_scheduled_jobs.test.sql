@@ -192,7 +192,8 @@ create temporary table before as select n.id, n.source_key from public.notificat
 select is(pg_temp.quarter(), 'all well', 'a second run goes well');
 select results_eq('select n.id, n.source_key from public.notifications n order by 1', 'select id, source_key from before order by 1',
   'and tells nobody anything');
-select is((select count(*) from private.daily_job_log where step in ('lapse_requests', 'events_soon') and ran_at >= now()), 0::bigint,
+-- Rows this test wrote itself: a schedule that runs in the middle has its own, and those are committed.
+select is((select count(*) from private.daily_job_log where step in ('lapse_requests', 'events_soon') and pg_xact_status(xmin::text::xid8) = 'in progress'), 0::bigint,
   'runs that go well leave no rows in the log');
 
 -- A place in the last 3 hours -----------------------------------------------------------------------

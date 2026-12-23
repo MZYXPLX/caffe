@@ -96,8 +96,9 @@ select isnt(pg_temp.sid('Dailytown', 0), null, 'this month is open');
 select isnt(pg_temp.sid('Dailyvale', 0), null, 'also in a city where nobody has been scanned');
 select is(pg_temp.sid('Dailyford', 0), null, 'not in a city with no live café');
 select is(pg_temp.score(), 5.0000, 'a score that had gone stale is right again');
+-- Rows this test wrote itself: a schedule that runs in the middle has its own, and those are committed.
 select is((select count(*) from private.daily_job_log where error is null and step in ('close_seasons', 'open_month', 'cafe_scores')
-            and ran_at >= now()), 3::bigint, 'the log has a row for each step');
+            and pg_xact_status(xmin::text::xid8) = 'in progress'), 3::bigint, 'the log has a row for each step');
 select set_config('request.jwt.claims', '{"role": "service_role"}', true);
 select lives_ok($$ select public.create_challenge('Dailyvale', 'new_cafes', '{"goal": 3}', 'Three new cafés', 'New cafés', 100) $$,
   'the team can make a challenge for the new month there');

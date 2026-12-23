@@ -1,7 +1,8 @@
 -- C1c: a history in the sample world for an account that already exists. Every refusal; the wallet, XP,
 -- communities and events it writes; that nobody else's rows change; and that taking it away leaves
 -- everything as it was. Every name here is invented.
-begin;
+-- One snapshot for the whole test, as in test 24: the scheduled jobs run in this database too.
+begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 select * from no_plan();
 
