@@ -8,10 +8,12 @@ import TabsLayout from '../src/app/(tabs)/_layout';
 import Communities from '../src/app/(tabs)/communities';
 import CommunityPage from '../src/app/(tabs)/communities/[id]';
 import Home from '../src/app/(tabs)/index';
+import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
 import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Card from '../src/app/(tabs)/wallet/[cafe]/index';
 import Reward from '../src/app/(tabs)/wallet/[cafe]/reward';
+import WalletLayout from '../src/app/(tabs)/wallet/_layout';
 import Wallet from '../src/app/(tabs)/wallet/index';
 import { loadWorld, setConnection, simSource } from '../src/data/sim';
 import { SLOW_ANSWER_MS } from '../src/data/sim/connection';
@@ -30,9 +32,11 @@ const routes = {
   '(tabs)/index': Home,
   '(tabs)/communities/index': Communities,
   '(tabs)/leaderboard': Leaderboard,
+  '(tabs)/wallet/_layout': WalletLayout,
   '(tabs)/wallet/index': Wallet,
   '(tabs)/wallet/[cafe]/index': Card,
   '(tabs)/wallet/[cafe]/reward': Reward,
+  '(tabs)/explore/_layout': ExploreLayout,
   '(tabs)/explore/cafe/[id]': CafePage,
   '(tabs)/communities/[id]/index': CommunityPage,
 };
@@ -40,8 +44,11 @@ const routes = {
 async function open(initialUrl: string) {
   const view = await renderRouter(routes, { initialUrl });
   await act(async () => jest.advanceTimersByTimeAsync(50));
+  expect(view.getPathname()).toBe(initialUrl);
   return view;
 }
+/** The grey blocks: hidden from a screen reader, so asked for by name. */
+const blocks = () => screen.queryAllByTestId('not-yet', { includeHiddenElements: true });
 const answer = () => act(async () => jest.advanceTimersByTimeAsync(SLOW_ANSWER_MS + 100));
 
 let wallet: WalletData;
@@ -65,10 +72,10 @@ describe('over a kept copy', () => {
     expect(screen.queryByTestId('saved-line')).toBeNull();
     expect(screen.queryByTestId('home-reward')).toBeNull();
     expect(screen.queryByText('Reward ready')).toBeNull();
-    expect(screen.getAllByTestId('not-yet').length).toBeGreaterThan(0);
+    expect(blocks().length).toBeGreaterThan(0);
     await answer();
     expect(screen.getAllByTestId('home-reward').length).toBeGreaterThan(0);
-    expect(screen.queryAllByTestId('not-yet')).toHaveLength(0);
+    expect(blocks()).toHaveLength(0);
   });
 
   it('the wallet keeps its order, and a card with a reward opens the card meanwhile', async () => {

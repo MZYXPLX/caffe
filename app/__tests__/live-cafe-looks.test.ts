@@ -7,6 +7,7 @@ import { liveSource } from '../src/data/live/source';
 import { cafeOf, type CafeRow } from '../src/data/live/map';
 import type { Cafe } from '../src/data/types';
 import { cafeLook } from '../src/lib/cafeIcon';
+import { selected } from '../testing/embeds';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const CAFE = '22222222-2222-4222-8222-222222222222';
@@ -69,7 +70,6 @@ const tables: Record<string, Record<string, unknown>[]> = {
       kind: 'book',
       tag: 'Books',
       often: 'Weekly',
-      community_roles: [],
       area: 'Gulberg III',
       about: 'We read.',
       whatsapp: null,
@@ -134,13 +134,10 @@ const functions: Record<string, unknown> = {
 async function network(input: unknown): Promise<Response> {
   const url = new URL(String(input));
   const name = url.pathname.split('/v1/')[1]!;
-  // A joined table, "community_roles(user_id)", by its name.
-  const columns = (url.searchParams.get('select') ?? '')
-    .split(',')
-    .map((c) => c.trim().replace(/\(.*/, ''));
+  const columns = url.searchParams.get('select') ?? undefined;
   const body = name.startsWith('rpc/')
     ? functions[name.slice(4)]
-    : (tables[name] ?? []).map((row) => Object.fromEntries(columns.map((c) => [c, row[c]])));
+    : (tables[name] ?? []).map((row) => selected(tables, name, row, columns));
   const text = JSON.stringify(body ?? null);
   return {
     ok: true,

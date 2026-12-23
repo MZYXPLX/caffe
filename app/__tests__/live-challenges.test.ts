@@ -298,7 +298,9 @@ describe('one challenge (11.4)', () => {
     expect(detail).toMatchObject({ challenge: { xp: 80, completedAt: at }, cafes: [] });
     expect(detail!.steps).toHaveLength(2);
     expect(detail!.steps[0]!.earned).toBe(`Grove · ${clock(new Date(at))}`);
-    expect(mockRpc).toHaveBeenCalledTimes(1);
+    // Its cafés are not looked for. The kinds may be asked for beside it, so nothing waits for them.
+    const names = mockRpc.mock.calls.map(([name]) => name as string);
+    expect(names.filter((name) => name !== 'my_challenges')).toEqual(['challenge_detail']);
   });
 
   it('is null once it ended unfinished', async () => {

@@ -33,7 +33,7 @@ export const STATES_SECTIONS: BoardSection[] = [
         () => setConnection('nothingSaved'),
         () => explore(),
       ),
-      board('The kept copy first, then the answer', () => setConnection('slow'), home),
+      board('18.7 The kept copy first, then the answer', () => setConnection('slow'), home),
       board('18.7 First open, in grey', () => setConnection('slowFirst'), home),
       board('18.9 Something broke', () => setConnection('down'), home),
       board('18.10 Update Commotion', () => setOldVersion(true), home),

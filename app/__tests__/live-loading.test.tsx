@@ -14,6 +14,7 @@ import {
 } from '../src/data/live/source';
 import { SETTLE_MS } from '../src/lib/connection';
 import { OnScreen, type ScreenFocus } from '../src/lib/onScreen';
+import { clearSaved, forgetSavedForTests } from '../src/lib/savedReads';
 import { secureSessionStorage } from '../src/lib/secureStorage';
 import { getSupabase } from '../src/lib/supabase';
 
@@ -189,6 +190,9 @@ const nearby = () => screen.getByTestId('nearby').props.children;
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  // No copies from the test before: a young one is not read again early.
+  forgetSavedForTests();
+  await clearSaved();
   jest.useFakeTimers();
   process.env.EXPO_PUBLIC_SUPABASE_URL = 'http://localhost:54321';
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'anon';
@@ -325,7 +329,8 @@ it('reads what is on screen once when the internet is back, also with the app ba
   await wait(SETTLE_MS);
   appIs('active');
   await wait(30_000);
-  expect(asked).toHaveLength(load * 2);
+  // The next tab's copy is still young.
+  expect(asked).toHaveLength(load + LOAD.length);
   expect(nearby()).toBe('Grove Coffee');
 });
 
@@ -351,12 +356,14 @@ it('leaves a screen under another until it shows again', async () => {
   __setNetwork({ isConnected: false });
   __setNetwork({ isConnected: true });
   await wait(30_000);
-  expect(asked).toHaveLength(13);
+  // Nothing early either while it is not on screen.
+  expect(asked).toHaveLength(LOAD.length);
+  const own = () => asked.filter((name) => !NEXT_TAB.includes(name));
   shows = true;
   await act(async () => focus.forEach((call) => call()));
   await wait(30_000);
-  expect(asked).toHaveLength(26);
+  expect(own()).toHaveLength(LOAD.length * 2);
   await act(async () => focus.forEach((call) => call()));
   await wait(30_000);
-  expect(asked).toHaveLength(26);
+  expect(own()).toHaveLength(LOAD.length * 2);
 });
