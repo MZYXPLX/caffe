@@ -245,6 +245,10 @@ describe('a printed card', () => {
     card: { punches: 3, slots: 6 },
     cafe: { id: CAFE, name: 'Grove Coffee' },
   };
+  // The tests after these answer by function name again.
+  afterAll(() => {
+    mockRpc.mockReset().mockImplementation(async (name: string) => mockAnswers[name]);
+  });
 
   it('is asked of the server each time, and lands as its visit', async () => {
     tables.visits!.push({
