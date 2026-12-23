@@ -84,7 +84,9 @@ function PushesOn() {
       haptics.light();
       // Android reads the banner out itself (accessibilityLiveRegion).
       if (Platform.OS === 'ios') {
-        AccessibilityInfo.announceForAccessibility([push.title, push.text].filter(Boolean).join('. '));
+        AccessibilityInfo.announceForAccessibility(
+          [push.title, push.text].filter(Boolean).join('. '),
+        );
       }
     });
     return () => {

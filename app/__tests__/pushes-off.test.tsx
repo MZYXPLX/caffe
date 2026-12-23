@@ -107,8 +107,13 @@ afterEach(() => setFirstVersion(false));
 it('is off', () => expect(PUSHES_WORK).toBe(false));
 
 it('asks the phone for no token, and gives the server none', async () => {
-  const client = { rpc: jest.fn(), auth: { getSession: jest.fn() } } as unknown as TypedSupabaseClient;
-  jest.mocked(PhoneNotifications.getPermissionsAsync).mockResolvedValueOnce({ granted: true } as never);
+  const client = {
+    rpc: jest.fn(),
+    auth: { getSession: jest.fn() },
+  } as unknown as TypedSupabaseClient;
+  jest
+    .mocked(PhoneNotifications.getPermissionsAsync)
+    .mockResolvedValueOnce({ granted: true } as never);
   await syncPush(client);
   await refreshBadge(client);
   await stopPushes();

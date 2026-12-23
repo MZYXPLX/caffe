@@ -199,8 +199,7 @@ export function liveAccount({ client, signedInUser, noticesChanged }: Tools): Ac
       );
     },
     // When these do not reach the server the dots stay, which says it already.
-    markNoticeRead: (id) =>
-      read((db) => db.rpc('mark_notification_read', { p_id: Number(id) })),
+    markNoticeRead: (id) => read((db) => db.rpc('mark_notification_read', { p_id: Number(id) })),
     markAllNoticesRead: () => read((db) => db.rpc('mark_all_notifications_read')),
     noticeArrived: noticesChanged,
 

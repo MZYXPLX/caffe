@@ -47,7 +47,10 @@ const tokens = () => rpc.mock.calls.filter(([name]) => name === 'set_push_token'
 
 const arrived = (data: unknown, id = 'push-1') =>
   ({
-    request: { identifier: id, content: { title: 'You have a place', body: 'You are going.', data } },
+    request: {
+      identifier: id,
+      content: { title: 'You have a place', body: 'You are going.', data },
+    },
   }) as unknown as Notifications.Notification;
 const event = { id: '7', kind: 'event', target: { screen: 'event', eventId: 'e1' } };
 const tapped = (data: unknown, id?: string) =>
