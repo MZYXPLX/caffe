@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { BadgeCheck, ChevronRight, CircleAlert, Hourglass, ScanFace } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { useVerification, type MyVerification } from '../../data';
+import type { Loaded, MyVerification } from '../../data';
 import { VERIFY } from '../../lib/verify/gate';
 import { hoursWords } from '../../lib/verify/words';
 import { borderWidth, colors, radii, space } from '../../theme';
@@ -40,9 +40,8 @@ function rowOf(mine: MyVerification | null, failed: boolean) {
       };
 }
 
-export function VerifyRow() {
+export function VerifyRow({ loaded }: { loaded: Loaded<MyVerification | null> }) {
   const router = useRouter();
-  const loaded = useVerification();
   // Never from an old copy: with no fresh answer, it says so.
   const fresh = loaded.status === 'ready' && loaded.asOf === undefined;
   const { icon, title, note } = rowOf(fresh ? loaded.data : null, loaded.status !== 'loading');

@@ -5,8 +5,15 @@ import { View } from 'react-native';
 
 import type { CameraScene, VerificationState } from '../../data';
 import { setLiveVerificationForTest } from '../../data/live/verification';
-import { answerVerification, currentWorld, setCameraScene, watchWorld } from '../../data/sim';
+import {
+  answerVerification,
+  currentWorld,
+  setCameraScene,
+  watchWorld,
+  worldAllowed,
+} from '../../data/sim';
 import { readAgain } from '../../data/useData';
+import { getAppEnv } from '../../lib/appEnv';
 import { space } from '../../theme';
 import { Body, FilterChip, Text } from '../ui';
 
@@ -31,7 +38,12 @@ const STATES: { label: string; state: VerificationState }[] = [
 
 const row = { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] } as const;
 
+/** Nothing in a production build, which has no simulated world. */
 export function VerificationControls() {
+  return getAppEnv() !== 'prod' && worldAllowed() ? <Controls /> : null;
+}
+
+function Controls() {
   const [part, setPart] = useState(() => currentWorld()?.verification ?? null);
   const [line, setLine] = useState<string | null>(null);
   useEffect(

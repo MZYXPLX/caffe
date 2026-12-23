@@ -115,6 +115,8 @@ function ProfileEditor({
   const firstVersion = useFirstVersion();
   // One read for the photo, the neighbourhood and the notification switches.
   const account = useAccountSettings(!firstVersion || PUSHES_WORK);
+  // One read for the picture and the row about the check.
+  const checked = useVerification();
   const settings = !firstVersion && account.loaded.status === 'ready' ? account.loaded.data : null;
   const [draftName, setDraftName] = useState(profile.display_name ?? '');
   const [saving, setSaving] = useState(false);
@@ -133,8 +135,14 @@ function ProfileEditor({
 
   return (
     <View style={styles.section}>
-      {firstVersion ? null : <PhotoAndName name={profile.display_name} settings={settings} />}
-      <VerifyRow />
+      {firstVersion ? null : (
+        <PhotoAndName
+          name={profile.display_name}
+          settings={settings}
+          approved={checked.status === 'ready' ? (checked.data?.picture ?? null) : null}
+        />
+      )}
+      <VerifyRow loaded={checked} />
       {firstVersion ? null : <YourPageRow />}
       <View style={styles.fields}>
         <TextField
@@ -201,13 +209,14 @@ function ProfileEditor({
 function PhotoAndName({
   name,
   settings,
+  approved,
 }: {
   name: string | null;
   settings: AccountSettings | null;
+  /** The picture our team approved. */
+  approved: string | null;
 }) {
   const router = useRouter();
-  const checked = useVerification();
-  const approved = checked.status === 'ready' ? (checked.data?.picture ?? null) : null;
   const photo = approved ?? settings?.photo ?? null;
 
   return (
