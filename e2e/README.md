@@ -54,10 +54,14 @@ curl -L -o C:/Android/apk/commotion-preview-<first 8 of the id>.apk "<buildUrl>"
 
 The same flows, on a GitHub Mac, with no Apple account and no secrets (`.github/workflows/ios-simulator.yml`). It does not run on every push. Start it either way:
 
-- put the label `iphone` on a pull request; it then runs again after each push to it;
-- in Actions, **iPhone simulator**, **Run workflow**, choose the branch, and name flows (`01 02`) or leave it empty for all.
+- put the label `iphone` on a pull request (`gh pr edit <number> --add-label iphone`); it then runs again after each push to it, and a new push stops the run before it. Another label on the pull request does neither;
+- in Actions, **iPhone simulator**, **Run workflow**, choose the branch, and name flows (`01 08`), leave it empty for all, or write `none` for the packages check alone. This way works only once the workflow file is on `main`.
 
-The first job builds the app, puts the commit's JavaScript in and keeps the result as an artifact. Then five run side by side: one asks every native package whether it is there (`app/testing/nativeParts.tsx`), and four share the flows. The native half is built only when native code changed (it is kept in the cache by its fingerprint); a run on `main` makes one that every branch can use. The run's page has a table of what passed. For a failure, download the `failed-flows` of that job: the same files as below, with `app.log` in place of `logcat.txt`.
+One Mac does all of it, one step after the other: it builds the app or fetches it, puts the commit's JavaScript in, asks every native package whether it is there (`app/testing/nativeParts.tsx`) and then runs the flows. With the native app kept, a run takes about as long as its flows; the build adds about 25 minutes.
+
+- **The native app is kept between runs** as the artifact `iphone-native-xcode<version>-v1-<fingerprint>`, for 30 days, straight after the build. So it is built only when native code changed, a run that is stopped later has still kept it, and a pull request, a branch and `main` all find the same one. It is not in the cache on purpose: the repository's cache is full (10 GB) and drops what was used longest ago.
+- **GitHub's Macs can be scarce.** A job that gets no Mac within 15 minutes gives up with "The job was not acquired by Runner of type hosted". Nothing is wrong with the workflow then: start it again with `gh run rerun <run id> --failed`, as often as it takes.
+- **Reading it:** the job's log has one line per flow (`PASS` or `FAIL`, the time and the failed step) and the last steps of a failure. The run's page has the same as a table. The artifact `failed-flows` holds the files below for every failed flow, with `app.log` in place of `logcat.txt`; the packages check is the folder `parts`, where each package has a line "<name>: ok", "<name>: waiting" or "<name>: failed, <error>".
 
 On a Mac with Xcode: `node e2e/run-ios.mjs flows <the .app> 01`.
 
