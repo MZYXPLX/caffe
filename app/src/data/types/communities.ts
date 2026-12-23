@@ -21,7 +21,8 @@ export type MapEvent = {
   /** Minutes after midnight. */
   starts: number;
   ends: number;
-  going: number;
+  /** Null in a copy: how many go changes, and with it the places left. */
+  going: number | null;
   /** Places, 4 to 60 (CLAUDE.md, Events). */
   capacity: number;
 };
@@ -72,26 +73,30 @@ export type EventCard = {
   cafe: Cafe;
   startsAt: string;
   endsAt: string;
-  going: number;
+  /** Both null in a copy (../copies.ts): there is no Going and no Join waitlist without them. */
+  going: number | null;
   capacity: number;
-  placesLeft: number;
+  placesLeft: number | null;
   audience: EventAudience;
   /** What the host café gives at it. */
   perk: EventPerk;
   phase: EventPhase;
   mine: MyRsvp;
   /**
-   * The person is not verified: "Verify to see where". `cafe` is only the neighbourhood, `startsAt`
-   * only the day, and the numbers are not known.
+   * `needed`: the person is not verified, so "Verify to see where". Then `cafe` is only the
+   * neighbourhood, `startsAt` only the day, and `going` and `placesLeft` are null. Never from a copy.
    */
-  verify?: boolean;
+  verification?: 'needed' | null;
 };
+
+/** An event the server has just answered for. */
+export type KnownEvent = EventCard & { going: number; placesLeft: number };
 
 /** A person who chose to show their name. */
 export type ShownPerson = { id: string; name: string; initials: string };
 
 /** One event's page (12.6, 12.7, 12.12, 12.13). */
-export type EventPage = EventCard & {
+export type EventPage = KnownEvent & {
   description: string;
   cafeDetails: Cafe & Place & Pick<MapCafe, 'punches'>;
   walkMinutes: number | null;
@@ -314,7 +319,7 @@ export type EventScanView = {
 };
 
 /** One event in the organiser's list (13.6). */
-export type OrganiserEvent = EventCard & {
+export type OrganiserEvent = KnownEvent & {
   state: 'requested' | 'lapsed' | 'confirmed' | 'declined' | 'cancelled' | 'done';
   /** People waiting for the organiser's answer. */
   pending: number;

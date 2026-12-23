@@ -1,7 +1,7 @@
 // Punch cards and rewards as Wallet shows them (CLAUDE.md "Rewards", D48, canvas 8a to 8d). Pure,
 // so the rules are tested without drawing. The server keeps the real cards and rewards (M3) and
 // redeems them only from a barista's scan; nothing here uses a reward up.
-import type { Brand, CardVisit, WalletCard, WalletReward } from '../data/types';
+import type { Brand, CardVisit, KnownCard, WalletCard, WalletReward } from '../data/types';
 import { landPunches } from './checkIn';
 import { clock, dayMonth, daysBetween } from './dates';
 
@@ -31,7 +31,7 @@ export function readyRewards(rewards: readonly WalletReward[], now: Date): Walle
 
 /** The card with only its usable rewards, as a screen shows it at `now`. */
 export function withReadyRewards(card: WalletCard, now: Date): WalletCard {
-  return { ...card, rewards: readyRewards(card.rewards, now) };
+  return { ...card, rewards: card.rewards && readyRewards(card.rewards, now) };
 }
 
 /** Whether a reward shows when it expires: from 7 days before, until it has. */
@@ -75,14 +75,19 @@ export function brandAreas(brand: Brand): string {
   return `${brand.cafes.length} cafés`;
 }
 
+type Faced<R> = Pick<WalletCard, 'slots' | 'punches'> & { rewards: R };
 /**
  * What a card's cups show. While a reward waits and nothing is on the new card yet, the full
- * card that made it (canvas 8a, 8c); otherwise the card as it is now.
+ * card that made it (canvas 8a, 8c); otherwise the card as it is now. In a copy whose reward may be
+ * gone by now, which of the two is not known: null.
  */
-export function cardFace(card: Pick<WalletCard, 'slots' | 'punches' | 'rewards'>): {
-  punches: number;
+export function cardFace(card: Faced<WalletReward[]>): { punches: number; full: boolean };
+export function cardFace(card: Faced<WalletReward[] | null>): {
+  punches: number | null;
   full: boolean;
-} {
+};
+export function cardFace(card: Faced<WalletReward[] | null>) {
+  if (!card.rewards) return { punches: card.punches || null, full: false };
   const full = card.rewards.length > 0 && card.punches === 0;
   return { punches: full ? card.slots : card.punches, full };
 }
@@ -93,11 +98,12 @@ export function cardFace(card: Pick<WalletCard, 'slots' | 'punches' | 'rewards'>
  */
 export function sortCards(cards: readonly WalletCard[], now: Date): WalletCard[] {
   const keyed = cards.map((card) => {
-    const ready = readyRewards(card.rewards, now);
+    const ready = readyRewards(card.rewards ?? [], now);
     const last = card.history[0]?.at ?? card.joinedAt;
     return {
       card,
-      ready: ready.length > 0 ? 1 : 0,
+      // Not known yet only where one waited: the card keeps its place meanwhile.
+      ready: ready.length > 0 || !card.rewards ? 1 : 0,
       expires: ready[0] ? Date.parse(ready[0].expiresAt) : Number.MAX_SAFE_INTEGER,
       share: card.punches / card.slots,
       last: Date.parse(last),
@@ -132,7 +138,7 @@ export type Visit = {
  * Nothing here uses a reward up. The server does this (M3); the invented data uses it so that its
  * cards add up.
  */
-export function punchCard(card: WalletCard, visit: Visit): WalletCard {
+export function punchCard(card: KnownCard, visit: Visit): KnownCard {
   const land = landPunches(card.punches, card.slots, visit.drinks);
   const made: WalletReward[] = Array.from({ length: land.rewards }, (_, i) => ({
     id: `${visit.id}-reward-${i + 1}`,
@@ -169,8 +175,8 @@ export function redeemLabel(item: string): string {
 
 /** What a card gives, on its Wallet row (canvas 8a): "6 = 1 standard drink", or the reward. */
 export function cardRule(card: WalletCard): string {
-  const ready = card.rewards.length;
-  if (ready === 1) return card.rewards[0]!.item;
+  const ready = card.rewards?.length ?? 0;
+  if (ready === 1) return card.rewards![0]!.item;
   if (ready > 1) return `${ready} rewards`;
   return `${card.slots} = ${card.rewardItem}`;
 }
@@ -178,7 +184,7 @@ export function cardRule(card: WalletCard): string {
 /** "4 cards · 1 reward ready." (canvas 8a). */
 export function walletSummary(cards: readonly WalletCard[]): string {
   const count = cards.length;
-  const ready = cards.reduce((sum, card) => sum + card.rewards.length, 0);
+  const ready = cards.reduce((sum, card) => sum + (card.rewards?.length ?? 0), 0);
   const held = `${count} ${count === 1 ? 'card' : 'cards'}`;
   return ready ? `${held} · ${ready} ${ready === 1 ? 'reward' : 'rewards'} ready.` : `${held}.`;
 }
@@ -221,7 +227,7 @@ export function visitDetail(visit: CardVisit, brand: Brand): string {
  * Under "Show this to the barista" (canvas 8d): what the scan gives and what becomes of the card.
  * "They scan it to give you your drink. Your card starts again at 0 of 6."
  */
-export function redeemNote(card: WalletCard, reward: WalletReward): string {
+export function redeemNote(card: KnownCard, reward: WalletReward): string {
   const gives = `They scan it to give you your ${/drink/i.test(reward.item) ? 'drink' : 'reward'}.`;
   const others = card.rewards.filter((r) => r.id !== reward.id).length;
   if (others > 0) {
@@ -262,7 +268,7 @@ export function redeemHref(cafeId: string, rewardId: string): string {
  * The line under a reward on its page (canvas 8c): "For a full card · card starts again after"
  * while the card it came from is the one showing; otherwise when its card filled.
  */
-export function rewardDetail(card: WalletCard, reward: WalletReward, now: Date): string {
+export function rewardDetail(card: KnownCard, reward: WalletReward, now: Date): string {
   if (card.rewards.length === 1 && cardFace(card).full) {
     return 'For a full card · card starts again after';
   }

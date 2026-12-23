@@ -28,6 +28,14 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
 - **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
 - **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
+## 23 Dec 2026, helper (speed of screens, D122)
+
+- **Done:** branch `job2-speed`. A screen shows its kept copy at once and refreshes quietly; a first open is a grey outline that says "Loading". Reads that waited for each other run together: Home, the wallet, communities, a café, a community and an event page each ask in one wave. The next tab's data is read once the current one has settled.
+- **The rule:** `app/src/data/copies.ts` takes places left, who is going, an event's button, reward state, the tick and verification out of every copy by the name of the field. A read with a copy does not compile until each of those can be null, so a new screen cannot forget it.
+- **Fixed on the way:** the copies of the person page stayed on the phone after signing out.
+- **To look at it:** two boards on `/preview`, Connection "Slow" and "Slow, first open".
+- **Left:** the server functions that would save more requests are listed in the pull request. No migration was written. Nobody has looked at it on a phone.
+
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.

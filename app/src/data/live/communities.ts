@@ -30,6 +30,7 @@ import { liveEventCheckIn } from './eventCheckIn';
 import {
   buttonOf,
   eventCardOf,
+  knownEventOf,
   liveEventLife,
   refusal,
   type EventItem,
@@ -43,6 +44,33 @@ type CommunityRecord = Pick<
 >;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Who runs a community, inside its row. */
+const ROLES = 'community_roles(user_id, role, display_name, created_at)';
+type RoleRow = Pick<
+  Database['public']['Tables']['community_roles']['Row'],
+  'user_id' | 'role' | 'display_name' | 'created_at'
+>;
+
+/** The organisers and co-hosts, the first one first. */
+const organisersOf = (roles: readonly RoleRow[]) =>
+  [...roles]
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+    .map((r) => ({
+      name: r.display_name,
+      role: r.role === 'co-host' ? ('cohost' as const) : ('organiser' as const),
+    }));
+
+/** Where the person stands, from the community's row with their own membership inside it. */
+const membershipOf = (
+  c: { community_roles: readonly { user_id: string }[]; community_members: readonly unknown[] },
+  userId: string,
+  showName: boolean,
+): MyMembership => ({
+  kind: c.community_members.length > 0 ? 'member' : 'none',
+  alerts: { events: false, announcements: false },
+  organiser: c.community_roles.some((r) => r.user_id === userId),
+  showName,
+});
 
 const markOf = (c: CommunityRecord): CommunityMark => ({
   id: c.id,
@@ -115,40 +143,6 @@ export function liveCommunities({
     return { show: user.data?.show_name ?? false, asked: user.data?.show_name_asked ?? false };
   }
 
-  async function membership(
-    { db, userId }: Me,
-    communityId: string,
-    show: boolean,
-  ): Promise<{ me: MyMembership; roles: { name: string; role: 'organiser' | 'cohost' }[] }> {
-    const [member, roles] = await Promise.all([
-      db
-        .from('community_members')
-        .select('community_id')
-        .eq('community_id', communityId)
-        .eq('user_id', userId)
-        .maybeSingle(),
-      db
-        .from('community_roles')
-        .select('user_id, role, display_name')
-        .eq('community_id', communityId)
-        .order('created_at', { ascending: true }),
-    ]);
-    if (member.error) throw member.error;
-    const people = rows(roles);
-    return {
-      me: {
-        kind: member.data ? 'member' : 'none',
-        alerts: { events: false, announcements: false },
-        organiser: people.some((r) => r.user_id === userId),
-        showName: show,
-      },
-      roles: people.map((r) => ({
-        name: r.display_name,
-        role: r.role === 'co-host' ? 'cohost' : 'organiser',
-      })),
-    };
-  }
-
   const answerName = (show: boolean) =>
     write(async ({ db, userId }) => {
       const { error } = await db
@@ -171,22 +165,24 @@ export function liveCommunities({
       const me = await signedIn();
       if (!me) return null;
       const now = new Date();
-      const [communities, members, events, asked] = await Promise.all([
-        // With the person's own role in each, so who organises what is no request of its own.
+      const [communities, events, asked] = await Promise.all([
+        // With the person's own role and membership in each, so those are no requests of their own.
         me.db
           .from('communities')
-          .select('id, name, kind, tag, often, community_roles(user_id)')
+          .select(
+            'id, name, kind, tag, often, community_roles(user_id), community_members(user_id)',
+          )
           .eq('community_roles.user_id', me.userId)
-          .order('name', { ascending: true }),
-        me.db.from('community_members').select('community_id').eq('user_id', me.userId),
+          .eq('community_members.user_id', me.userId)
+          .order('name', { ascending: true })
+          .then(rows),
         liveEvents(me, now),
         me.db.rpc('my_community_request'),
       ]);
-      const joined = new Set(rows(members).map((m) => m.community_id));
-      const runs = new Set(
-        rows(communities).flatMap((c) => (c.community_roles.length > 0 ? [c.id] : [])),
-      );
-      const all = rows(communities).map((c): CommunityRow => ({
+      const idsOf = (list: typeof communities) => new Set(list.map((c) => c.id));
+      const joined = idsOf(communities.filter((c) => c.community_members.length > 0));
+      const runs = idsOf(communities.filter((c) => c.community_roles.length > 0));
+      const all = communities.map((c): CommunityRow => ({
         community: markOf(c),
         tag: c.tag,
         often: c.often,
@@ -220,8 +216,11 @@ export function liveCommunities({
       const [community, upcoming, name, announcements] = await Promise.all([
         me.db
           .from('communities')
-          .select('id, name, kind, area, often, about, whatsapp, photos, member_count')
+          .select(
+            `id, name, kind, area, often, about, whatsapp, photos, member_count, ${ROLES}, community_members(user_id)`,
+          )
           .eq('id', id)
+          .eq('community_members.user_id', me.userId)
           .maybeSingle(),
         liveEvents(me, new Date(), id),
         showsName(me),
@@ -230,7 +229,6 @@ export function liveCommunities({
       if (community.error) throw community.error;
       if (!community.data) return null;
       const c = community.data;
-      const { me: mine, roles } = await membership(me, id, name.show);
       return {
         community: {
           ...markOf(c),
@@ -240,10 +238,10 @@ export function liveCommunities({
           whatsapp: c.whatsapp,
           photos: c.photos.length,
         },
-        organisers: roles,
+        organisers: organisersOf(c.community_roles),
         members: c.member_count ?? 0,
         followers: 0,
-        me: mine,
+        me: membershipOf(c, me.userId, name.show),
         welcome: false,
         nextEvent: upcoming[0] ?? null,
         upcoming,
@@ -257,24 +255,14 @@ export function liveCommunities({
     async managedNeeds(ids) {
       const me = await signedIn();
       if (!me) return null;
-      const lists = await Promise.all(
-        ids.map(async (id) => {
+      const [cafes, ...lists] = await Promise.all([
+        me.db.from('cafes').select('id, name').then(rows),
+        ...ids.map(async (id) => {
           const { data, error } = await me.db.rpc('organiser_events', { p_community_id: id });
           if (error) throw error;
           return (data ?? []) as EventItem[];
         }),
-      );
-      const waiting = lists.flat().filter((e) => e.state === 'requested' || e.change);
-      const cafes = waiting.length
-        ? rows(
-            await me.db
-              .from('cafes')
-              .select('id, name')
-              .in('id', [
-                ...new Set(waiting.flatMap((e) => (e.change ?? e).cafe_id ?? [])),
-              ]),
-          )
-        : [];
+      ]);
       const cafe = (id: string | null) => cafes.find((c) => c.id === id)?.name ?? 'The café';
       const needs: Record<string, ManagedNeed> = {};
       ids.forEach((id, i) => {
@@ -294,29 +282,16 @@ export function liveCommunities({
     async event(id): Promise<EventPage | null> {
       const me = await signedIn();
       if (!me || !UUID.test(id)) return null;
-      const now = new Date();
-      const [found, shownGoing, name] = await Promise.all([
-        me.db.rpc('event_page', { p_event_id: id }),
-        me.db.rpc('event_shown_going', { p_event_id: id }),
-        showsName(me),
-      ]);
-      if (found.error) throw found.error;
-      const event = found.data as EventPageJson | null;
+      // The whole screen in one request.
+      const { data, error } = await me.db.rpc('event_page', { p_event_id: id });
+      if (error) throw error;
+      const event = data as EventPageJson | null;
       // Not available, or only once they are verified: "Verify to see where" has no screen here yet.
       if (!event || event.verify) return null;
-      const card = eventCardOf(event, now);
-      const { me: mine, roles } = await membership(me, event.community.id, false);
-      const punchCard = await me.db
-        .from('cards')
-        .select('punches')
-        .eq('user_id', me.userId)
-        .eq('brand_id', event.cafe.brand_id)
-        .maybeSingle();
-      if (punchCard.error) throw punchCard.error;
-      const people = rows(shownGoing);
+      const card = knownEventOf(event, new Date());
       const shown = [
-        ...people.filter((p) => p.user_id === me.userId),
-        ...people.filter((p) => p.user_id !== me.userId),
+        ...event.shown.filter((p) => p.user_id === me.userId),
+        ...event.shown.filter((p) => p.user_id !== me.userId),
       ].map((p) => ({ id: p.user_id, name: p.name, initials: initials(p.name) }));
       return {
         ...card,
@@ -325,27 +300,26 @@ export function liveCommunities({
           ...card.cafe,
           lat: event.cafe.lat,
           lon: event.cafe.lon,
-          punches: punchCard.data?.punches ?? null,
+          punches: event.cafe.punches,
         },
         walkMinutes: null,
         near: false,
         button: buttonOf(event.button),
         shown,
         hiddenGoing: Math.max(0, card.going - shown.length),
-        myNameShown: name.show,
-        askName: !name.asked,
+        myNameShown: event.show_name.show,
+        askName: !event.show_name.asked,
         checkedIn: false,
         walkIn: false,
         attended: null,
         myAttendance: null,
         missed: false,
         next: null,
-        organiser: mine.organiser,
-        organisers: roles.map((r) => r.name.split(' ')[0]!),
+        organiser: event.organiser,
+        organisers: event.organisers.map((r) => r.name.split(' ')[0]!),
         cancelled: event.cancelled && {
+          ...event.cancelled,
           by: event.cancelled.by ?? 'The organisers',
-          at: event.cancelled.at,
-          reason: event.cancelled.reason,
         },
         signedIn: true,
       };
@@ -355,16 +329,20 @@ export function liveCommunities({
       const me = await signedIn();
       if (!me || !UUID.test(communityId)) return null;
       const [community, name, events] = await Promise.all([
-        me.db.from('communities').select('id, name, kind').eq('id', communityId).maybeSingle(),
+        me.db
+          .from('communities')
+          .select('id, name, kind, community_roles(user_id), community_members(user_id)')
+          .eq('id', communityId)
+          .eq('community_members.user_id', me.userId)
+          .maybeSingle(),
         showsName(me),
         liveEvents(me, new Date(), communityId),
       ]);
       if (community.error) throw community.error;
       if (!community.data) return null;
-      const { me: mine } = await membership(me, communityId, name.show);
       return {
         community: markOf(community.data),
-        me: mine,
+        me: membershipOf(community.data, me.userId, name.show),
         stillGoing: events.filter((e) => e.phase === 'upcoming' && HOLDS.includes(e.mine.status)),
       };
     },
@@ -389,8 +367,14 @@ export function liveCommunities({
         if (error) return refusal(error);
         if (data.length > 0) return { ok: true };
         // No row went: they had left already, or they run it and the server keeps them.
-        const { me: mine } = await membership(me, communityId, false);
-        return mine.kind === 'member' ? { ok: false, reason: 'organiser' } : { ok: true };
+        const left = await me.db
+          .from('community_members')
+          .select('community_id')
+          .eq('community_id', communityId)
+          .eq('user_id', me.userId)
+          .maybeSingle();
+        if (left.error) throw left.error;
+        return left.data ? { ok: false, reason: 'organiser' } : { ok: true };
       }),
 
     // One answer for every community, whichever settings it is changed from.

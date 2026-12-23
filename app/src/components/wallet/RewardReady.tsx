@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { WalletCard, WalletReward } from '../../data';
+import type { KnownCard, WalletReward } from '../../data';
 import { haptics } from '../../lib/haptics';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import {
@@ -29,7 +29,7 @@ export function RewardReady({
   onRedeem,
 }: {
   /** The card with only its ready rewards: at least one. */
-  card: WalletCard;
+  card: KnownCard;
   now: Date;
   onBack: () => void;
   onRedeem: (reward: WalletReward) => void;

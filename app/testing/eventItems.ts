@@ -1,7 +1,7 @@
 // Events in the shape the server's functions give them (docs/contracts/events-access.md), from rows
 // as a test keeps them.
 type Row = Record<string, unknown>;
-type Tables = { communities?: Row[]; cafes?: Row[] };
+type Tables = { communities?: Row[]; cafes?: Row[]; cards?: Row[] };
 
 const lahoreDay = (at: unknown) =>
   new Date(Date.parse(at as string) + 5 * 3_600_000).toISOString().slice(0, 10);
@@ -29,9 +29,12 @@ export function eventItem(tables: Tables, event: Row, more: Row = {}): Row {
       short_name: cafe.short_name ?? cafe.name,
       area: cafe.area,
       city: cafe.city,
+      building: cafe.building,
+      paint: cafe.paint,
       address: null,
       lat,
       lon,
+      punches: tables.cards?.find((k) => k.brand_id === cafe.brand_id)?.punches ?? null,
     },
     going: event.going_count ?? 0,
     capacity: event.capacity,
@@ -44,6 +47,10 @@ export function eventItem(tables: Tables, event: Row, more: Row = {}): Row {
     description: event.description,
     button: null,
     cancelled: null,
+    organisers: [],
+    organiser: false,
+    shown: [],
+    show_name: { show: false, asked: true },
     ...more,
   };
 }
@@ -51,5 +58,15 @@ export function eventItem(tables: Tables, event: Row, more: Row = {}): Row {
 /** The same event for a person who is not verified: this and no more. */
 export function lockedItem(tables: Tables, event: Row): Row {
   const { id, title, status, community, day, area, mine } = eventItem(tables, event);
-  return { id, title, status, community, day, area, mine, verify: true, button: { kind: 'verify' } };
+  return {
+    id,
+    title,
+    status,
+    community,
+    day,
+    area,
+    mine,
+    verify: true,
+    button: { kind: 'verify' },
+  };
 }

@@ -30,7 +30,7 @@ Show `locked` as "Verify to see where", and null as "This event isn't available 
   "community": { "id": "uuid", "name": "Margin Notes", "kind": "Book circle", "mark": null },
   "day": "2026-12-31", "area": "Gulberg III",
   "starts_at": "2026-12-31T14:00:00+00:00", "ends_at": "2026-12-31T16:00:00+00:00",
-  "cafe": { "id": "uuid", "brand_id": "uuid", "name": "Grove Coffee", "short_name": "Grove", "area": "Gulberg III", "city": "Lahore" },
+  "cafe": { "id": "uuid", "brand_id": "uuid", "name": "Grove Coffee", "short_name": "Grove", "area": "Gulberg III", "city": "Lahore", "building": "kiosk", "paint": "olive" },
   "going": 9, "capacity": 20, "places_left": 11,
   "audience": "open", "approval": false, "perk": "none",
   "walk_ins": true, "walk_in_open": false,
@@ -60,7 +60,7 @@ Locked, and this is all of it:
 | Function | Who | |
 |---|---|---|
 | `community_events(p_community_id uuid default null)` | anyone, signed out too | Confirmed events that are not over, the soonest first: of one community, or of all. |
-| `event_page(p_event_id uuid)` | anyone, signed out too | One event, or null: not available to you. Full ones also have `description`, `button`, `cancelled` and in `cafe` `address`, `lat`, `lon`. Locked ones have `button` as well: `{"kind": "verify"}`. |
+| `event_page(p_event_id uuid)` | anyone, signed out too | One event, or null: not available to you. It is the whole screen in one request. Full ones also have `description`, `button`, `cancelled`, `organisers` (`name`, `role`), `organiser` (the person is one), `shown` (as `event_shown_going`), `show_name` (`show`, `asked`: the person's own answer) and in `cafe` `address`, `lat`, `lon`, `punches`. Locked ones have only `button` as well: `{"kind": "verify"}`. |
 | `my_events()` | signed in | The events the person has a place at, waits for or asked to join, not over yet. Someone who is not verified gets theirs locked. |
 | `event_button(p_event_id uuid)` | signed in | As before, with `approval`, `walk_ins`, `walk_in_open` and `verify`. Null: not available. Locked: only `verify`, `status`, `mine` and `button`. |
 | `event_shown_going(p_event_id uuid)` | signed in | The names, for a verified person who gets the event in full. Nobody otherwise. |
@@ -100,7 +100,7 @@ Going, waiting and asking at a women-only event answer `P0002` to anybody who is
 
 - `propose_event(..., p_audience, p_repeat, p_note, p_approval boolean default null, p_walk_ins boolean default false)`. `p_audience` is `open` or `women`. `p_approval` null means what an app before this one means: approval for a women-only event, none for an open one. `adults` from such an app becomes open with approval. The organiser has to be verified.
 - `change_event(..., p_walk_ins boolean default null)` turns walk-ins on or off, until the end of the event. Moving an event needs a verified organiser. Cancelling never does.
-- `organiser_events` has `approval` and `walk_ins`. For an organiser who is not verified `cafe_id` is null, in `change` too, and `area` says the neighbourhood.
+- `organiser_events` has `approval` and `walk_ins`. For an organiser who is not verified `cafe_id` is null, in `change` too, and `area` says the neighbourhood. The title gives way to the community's name and the description is empty when they name the café or its street; `note`, `cancel_reason` and `decline_reason` are not given. So `change_event` with a description, a time or a café needs verification.
 - `event_join_requests` lists only people who may come. A request of somebody who is not verified yet appears once they are.
 - **Warnings.** `propose_event`, `change_event` and `post_announcement` answer with `warnings`: a list with `cafe`, `street`, both or nothing, when the title, the description or the announcement names the host café or its street. Nothing is blocked. To warn before it is sent: `event_text_warnings(p_community_id uuid, p_text text, p_cafe_id uuid default null, p_event_id uuid default null) returns jsonb`, the same list. With neither id it looks at every event of the community to come. Verified organisers only (`CF164`), because the answer says where an event is.
 
@@ -148,7 +148,7 @@ A reviewer in whose scope the person is, or an admin.
 | Joins through `event_rsvps`, `event_attendance`, `communities` | the event inside the row | the team only; `my_events` and `event_check_in` answer instead |
 | `event_button`, `event_shown_going`, `my_rsvps` | any event, by its id | by `event_access` |
 | `rsvp_going`, `rsvp_cancel` and the organiser's functions | their refusals said whether an event exists | `P0002` for what is not available |
-| `organiser_events` | the café's id | null for an organiser who is not verified |
+| `organiser_events` | the café's id, and what other organisers wrote | null for an organiser who is not verified, and no text that names it |
 | `community_announcements` | every text | see "Announcements" |
 | `community_board` | the names of the cafés | verified only |
 | Notices: a new event, moved, a place, starting soon, an announcement, a café's answer | the café's name in most | the neighbourhood for who is not verified, nothing for whom it is not available |

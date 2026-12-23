@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { dataSource } from './active';
+import { useNext } from './early';
 import type { Topic } from './source';
 import type {
   Cafe,
@@ -96,6 +97,8 @@ export type {
   Wallet,
   WalletCard,
   WalletReward,
+  KnownCard,
+  KnownPunchCard,
 } from './types';
 export type { Loaded } from './useData';
 export * from './reviewTypes';
@@ -135,13 +138,13 @@ export function useCounterInvite(id: string | undefined): Loaded<CounterInvite |
 /** What Home shows; null where there is no data (nobody signed in, or production). */
 export function useHome(): Loaded<Home | null> {
   const load = useCallback(() => dataSource().home(), []);
-  return useData(load, EVERYTHING, 'home');
+  return useNext('home', useData(load, EVERYTHING, 'home'));
 }
 
 /** The cafés on the Explore map; null where there is no data. */
 export function useExplore(): Loaded<Explore | null> {
   const load = useCallback(() => dataSource().explore(), []);
-  return useData(load, [...PERSONAL, 'events'], 'explore');
+  return useNext('explore', useData(load, [...PERSONAL, 'events'], 'explore'));
 }
 
 /**
@@ -193,7 +196,7 @@ export function useCafeSearch(query: string): Loaded<CafeSearch | null> {
 /** One café's full page; null where there is no data or no such café. */
 export function useCafePage(id: string | undefined): Loaded<CafePage | null> {
   const load = useCallback(() => (id ? dataSource().cafePage(id) : Promise.resolve(null)), [id]);
-  return useData(load, PERSONAL);
+  return useData(load, PERSONAL, id ? `cafe:${id}` : undefined);
 }
 
 /**
@@ -242,7 +245,7 @@ export function useWalletCard(cafeId: string | undefined): Loaded<WalletCard | n
     () => (cafeId ? dataSource().walletCard(cafeId) : Promise.resolve(null)),
     [cafeId],
   );
-  return useData(load, PERSONAL, cafeId && `card:${cafeId}`);
+  return useData(load, PERSONAL, cafeId ? `card:${cafeId}` : undefined);
 }
 
 /** The café whose code this card offers (8.5, odd cases), or null; see `cardCheckIn`. */

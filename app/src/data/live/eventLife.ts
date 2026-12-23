@@ -16,6 +16,7 @@ import type {
   EventCard,
   EventPerk,
   EventPhase,
+  KnownEvent,
   EventRequest,
   JoinRequest,
   MyRsvp,
@@ -23,6 +24,7 @@ import type {
   OrganiserEvent,
   Place,
 } from '../types';
+import { cafeOf, type CafeRow } from './map';
 import { mapCafeOf, type ExploreRow } from './explore';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -102,8 +104,8 @@ export type EventJson = {
   day: string;
   area: string;
   mine: MineJson;
-} & Partial<EventPlaceJson>;
-type EventPlaceJson = {
+} & Partial<PlaceJson>;
+type PlaceJson = {
   starts_at: string;
   ends_at: string;
   cafe: CafeJson;
@@ -114,22 +116,22 @@ type EventPlaceJson = {
   approval: boolean;
   perk: string;
 };
-type CafeJson = {
-  id: string;
-  brand_id: string;
-  name: string;
-  short_name: string;
-  area: string;
-  city: string;
-};
+/** For a verified person. */
+export type KnownJson = EventJson & PlaceJson;
+type CafeJson = CafeRow & { short_name: string };
 
-/** event_page in full. Locked, it has no more than EventJson and a button. */
-export type EventPageJson = Omit<EventJson, 'cafe'> & {
-  cafe: CafeJson & { address: string | null; lat: number; lon: number };
+/** What event_page has beside an event in full. Locked, it has no more than EventJson and a button. */
+type PageJson = {
+  cafe: { address: string | null; lat: number; lon: number; punches: number | null };
   description: string;
   button: ButtonJson | null;
   cancelled: { by: string | null; at: string; reason: string | null } | null;
+  organisers: { name: string; role: string }[];
+  organiser: boolean;
+  shown: { user_id: string; name: string }[];
+  show_name: { show: boolean; asked: boolean };
 };
+export type EventPageJson = KnownJson & PageJson;
 
 /** On now from the start itself: the server takes Going and Cancel until then. */
 export function phaseOf(
@@ -141,47 +143,47 @@ export function phaseOf(
   return Date.parse(event.starts_at) <= now.getTime() ? 'now' : 'upcoming';
 }
 
-export function eventCardOf(event: EventJson, now: Date): EventCard {
-  const { cafe, starts_at: startsAt, ends_at: endsAt } = event;
-  const shared = {
-    id: event.id,
-    title: event.title,
-    community: { ...event.community, initials: initials(event.community.name) },
-    mine: myRsvpOf(event.mine),
-  };
-  if (event.verify || !cafe || !startsAt || !endsAt) {
-    // The neighbourhood stands where the café's name does, and the day has no time.
-    return {
-      ...shared,
-      verify: true,
-      cafe: { id: '', name: event.area, shortName: event.area, area: event.area, city: '' },
-      startsAt: `${event.day}T00:00:00+05:00`,
-      endsAt: `${event.day}T23:59:59+05:00`,
-      going: 0,
-      capacity: 0,
-      placesLeft: 0,
-      audience: 'open',
-      perk: 'none',
-      phase: event.status === 'confirmed' ? 'upcoming' : event.status === 'done' ? 'over' : 'cancelled',
-    };
-  }
+const isKnown = (event: EventJson): event is KnownJson => !event.verify && event.cafe !== undefined;
+
+const sharedOf = (event: EventJson) => ({
+  id: event.id,
+  title: event.title,
+  community: { ...event.community, initials: initials(event.community.name) },
+  mine: myRsvpOf(event.mine),
+});
+
+export function knownEventOf(event: KnownJson, now: Date): KnownEvent {
   return {
-    ...shared,
-    cafe: {
-      id: cafe.id,
-      name: cafe.name,
-      shortName: cafe.short_name,
-      area: cafe.area,
-      city: cafe.city,
-    },
-    startsAt,
-    endsAt,
-    going: event.going ?? 0,
-    capacity: event.capacity ?? 0,
-    placesLeft: event.places_left ?? 0,
-    audience: audienceOf(event.audience ?? 'open', event.approval),
+    ...sharedOf(event),
+    cafe: cafeOf(event.cafe),
+    startsAt: event.starts_at,
+    endsAt: event.ends_at,
+    going: event.going,
+    capacity: event.capacity,
+    placesLeft: event.places_left,
+    audience: audienceOf(event.audience, event.approval),
     perk: perkOf(event.perk),
-    phase: phaseOf({ status: event.status, starts_at: startsAt, ends_at: endsAt }, now),
+    phase: phaseOf(event, now),
+  };
+}
+
+const LOCKED_PHASES = { confirmed: 'upcoming', cancelled: 'cancelled', done: 'over' } as const;
+
+/** For anybody. Not verified: the neighbourhood stands where the café's name does, the day has no time. */
+export function eventCardOf(event: EventJson, now: Date): EventCard {
+  if (isKnown(event)) return knownEventOf(event, now);
+  return {
+    ...sharedOf(event),
+    verification: 'needed',
+    cafe: { id: '', name: event.area, shortName: event.area, area: event.area, city: '' },
+    startsAt: `${event.day}T00:00:00+05:00`,
+    endsAt: `${event.day}T23:59:59+05:00`,
+    going: null,
+    capacity: 0,
+    placesLeft: null,
+    audience: 'open',
+    perk: 'none',
+    phase: LOCKED_PHASES[event.status],
   };
 }
 

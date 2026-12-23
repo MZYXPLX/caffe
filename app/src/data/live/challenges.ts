@@ -321,28 +321,37 @@ export function liveChallenges({ client, signedInUser, rows, city }: ChallengeTo
       async challenge(id) {
         const db = await signedIn();
         if (!db || !UUID.test(id)) return null;
+        // Asked for beside it. Only one still under way lists cafés: a finished one neither waits for
+        // them nor fails with them.
+        const cafes = city();
+        cafes.catch(() => {});
         const { data, error } = await db.rpc('challenge_detail', { p_challenge_id: id });
         if (error) throw error;
         const json = data as unknown as ChallengeDetailJson | null;
         if (!json) return null;
         kinds.set(json.id, json.kind);
-        // Only one still under way lists cafés.
-        const found = json.completed_at ? null : await city();
+        const found = json.completed_at ? null : await cafes;
         return challengeDetailOf(json, found ?? { cafes: [], position: null }, new Date());
       },
     },
 
     // One section of Home: a failed read leaves it out, and the cards and check-in still show.
-    forHome: (db) => mine(db).catch(() => null),
+    // Just opened, Explore may have asked already for the kinds: one request for both.
+    forHome: (db) => ((kinds.size === 0 && reading) || mine(db)).catch(() => null),
 
     async counting() {
       const db = await signedIn();
       if (!db) return NONE;
+      // Opened before Home has read the challenges, their kinds are asked for beside the cafés.
+      const first = kinds.size === 0 ? (reading ?? mine(db)).catch(() => null) : null;
       const found = rows(await db.rpc('my_challenge_cafes', { p_city: CITY }));
+      await first;
       const ids = [...new Set(found.map((row) => row.challenge_id))];
-      // Not known only when Home has not read them: then its read under way, or one of our own.
-      // Should that fail, a neighbourhoods challenge may mark two cafés in one neighbourhood.
-      if (ids.some((id) => !kinds.has(id))) await (reading ?? mine(db)).catch(() => null);
+      // One that is new since. Should the read fail, a neighbourhoods challenge may mark two cafés in
+      // one neighbourhood.
+      if (!first && ids.some((id) => !kinds.has(id))) {
+        await (reading ?? mine(db)).catch(() => null);
+      }
       return {
         rows: found,
         byArea: new Set(ids.filter((id) => kinds.get(id) === 'neighbourhoods')),

@@ -14,6 +14,7 @@ import { communitiesData, dataSource } from '../src/data';
 import { weekHoursOf } from '../src/data/live/eventLife';
 import { liveSource } from '../src/data/live/source';
 import { insideHours } from '../src/lib/eventHours';
+import { selected, type InnerFilter } from '../testing/embeds';
 import { eventItem, lockedItem } from '../testing/eventItems';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
@@ -43,15 +44,26 @@ const called = (name: string) => calls.filter(([n]) => n === name).map(([, args]
 
 function mockFrom(table: string) {
   const tests: ((row: Row) => boolean)[] = [];
-  const run = () => ok((tables[table] ?? []).filter((row) => tests.every((t) => t(row))));
+  const inside: InnerFilter[] = [];
+  let columns: string | undefined;
+  const run = () =>
+    ok(
+      (tables[table] ?? [])
+        .filter((row) => tests.every((t) => t(row)))
+        .map((row) => selected(tables, table, row, columns, inside)),
+    );
   const query: Row = {
-    // A filter on an embedded table ("events.status") is the server's to apply.
-    eq: (c: string, v: unknown) => (tests.push((r) => c.includes('.') || r[c] === v), query),
+    select: (asked: string) => ((columns = asked), query),
+    eq: (c: string, v: unknown) => {
+      if (c.includes('.')) inside.push({ path: c, value: v });
+      else tests.push((r) => r[c] === v);
+      return query;
+    },
     in: (c: string, v: unknown[]) => (tests.push((r) => v.includes(r[c])), query),
     maybeSingle: async () => ok((run().data as Row[])[0] ?? null),
     then: (resolve: (value: unknown) => unknown) => Promise.resolve(run()).then(resolve),
   };
-  for (const same of ['select', 'gt', 'is', 'order', 'limit']) query[same] = () => query;
+  for (const same of ['gt', 'is', 'order', 'limit']) query[same] = () => query;
   return query;
 }
 
@@ -148,7 +160,6 @@ beforeEach(() => {
         kind: 'Book circle',
         area: 'Gulberg III',
         often: 'Every Thursday',
-        community_roles: [],
         about: 'We read together.',
         whatsapp: null,
         photos: [],
@@ -342,7 +353,9 @@ describe('somebody who is not verified', () => {
     expect(card).toMatchObject({
       id: EVENT,
       title: 'First chapters',
-      verify: true,
+      verification: 'needed',
+      going: null,
+      placesLeft: null,
       cafe: { id: '', name: 'Gulberg III', shortName: 'Gulberg III' },
       phase: 'upcoming',
     });
@@ -359,7 +372,9 @@ describe('somebody who is not verified', () => {
 
 describe('my places', () => {
   it('are on the cards, and a place on a waitlist counts for This week', async () => {
+    // Neither a member nor an organiser: only the place itself can bring it in.
     tables.community_members = [];
+    tables.community_roles = [];
     const standing = (mine: Row) => () => ok([eventItem(tables, tables.events![0]!, { mine })]);
     answers.community_events = standing({ status: 'waitlist', position: 2 });
     expect((await data().tab())!.week).toMatchObject([

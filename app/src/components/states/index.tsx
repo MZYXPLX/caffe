@@ -3,8 +3,15 @@
 import { useRouter, type Href } from 'expo-router';
 import { CircleAlert, WifiOff, type LucideIcon } from 'lucide-react-native';
 import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View, type DimensionValue } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import {
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type DimensionValue,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dataNow, readAgain, type Loaded } from '../../data';
@@ -241,30 +248,56 @@ export function PartFailed({ onRetry = readAgain }: { onRetry?: () => void }) {
   );
 }
 
-const Block = ({ width, height }: { width: DimensionValue; height: number }) => (
+export const Block = ({ width, height }: { width: DimensionValue; height: number }) => (
   <View style={[styles.block, { width, height }]} />
 );
 
-/** Shows after 300 ms: a quick answer never flashes grey. */
-const late = () => FadeIn.delay(300).duration(duration.fast);
+/**
+ * Shows after 300 ms: a quick answer never flashes grey. With less motion asked for it fades too, for
+ * 120 ms as the boards allow, or it would show at once.
+ */
+const late = () => FadeIn.delay(300).duration(duration.fast).reduceMotion(ReduceMotion.Never);
+
+/** Grey shapes while a screen has nothing to show yet, said as one thing: "Loading". */
+export function Outline({
+  label = 'Loading',
+  style,
+  children,
+}: {
+  label?: string;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  return (
+    <View
+      testID="loading-list"
+      accessible
+      accessibilityLabel={label}
+      accessibilityState={{ busy: true }}
+      accessibilityLiveRegion="polite"
+    >
+      <Animated.View entering={late()} style={style}>
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
 
 /** Grey shapes where the cards will be (18.7): no spinner and no shimmer. */
 export function LoadingList({ label = 'Loading', rows = 3 }: { label?: string; rows?: number }) {
   return (
-    <View testID="loading-list" accessible accessibilityLabel={label}>
-      <Animated.View entering={late()} style={styles.list}>
-        {Array.from({ length: rows }, (_, i) => (
-          <View key={i} style={styles.card}>
-            <View style={styles.lines}>
-              <Block width="70%" height={22} />
-              <Block width="45%" height={14} />
-              <Block width="85%" height={14} />
-            </View>
-            <View style={styles.picture} />
+    <Outline label={label} style={styles.list}>
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={styles.card}>
+          <View style={styles.lines}>
+            <Block width="70%" height={22} />
+            <Block width="45%" height={14} />
+            <Block width="85%" height={14} />
           </View>
-        ))}
-      </Animated.View>
-    </View>
+          <View style={styles.picture} />
+        </View>
+      ))}
+    </Outline>
   );
 }
 
