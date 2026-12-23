@@ -259,7 +259,9 @@ describe('a scan on the server during an event', () => {
     );
     expect(await screen.findByText('An event is on now')).toBeOnTheScreen();
     expect(screen.getByText('Not on the list · Larkspur card 3 of 6')).toBeOnTheScreen();
-    expect(screen.getByLabelText(/^Not on the list for this event\. Add their drinks/)).toBeTruthy();
+    expect(
+      screen.getByLabelText(/^Not on the list for this event\. Add their drinks/),
+    ).toBeTruthy();
     expect(screen.queryByText(/Margin Notes|December read|full/)).toBeNull();
     expect(screen.queryByTestId('event-check-in-only')).toBeNull();
     await press('event-add');
