@@ -54,6 +54,16 @@ Three more rules that keep a deletion whole:
 - Text about a person in a row that outlives them (a name in a snapshot, a note) has to be cleared in `private.erase_archive`.
 - The word a person reads, or a name, never goes into `private.daily_job_log`.
 
+## Out of sight at once
+
+A row with a key to the person that says `on delete set null` stays when they delete their account, and other people may read it. Three rules, since `20270111100000` to `20270111120000` (tests 150 and 151):
+
+- **Hide it where it is read,** when the key is null. Do not change or delete it: `private.restore_account` puts the key back, and with it everything has to be as it was. Text they wrote counts, not only their name: a title, a message, an account number.
+- **A notice to somebody else** has its words written in it. When it names the person or quotes them, add its key to `private.hide_notices`. The old words wait in `private.hidden_notices` until the account is put back or erased.
+- **What the team reads** in a report stays whole.
+
+What an owner wrote for their café and an organiser for their community stays: it is the café's or the community's.
+
 ## For the team (admin page and SQL editor)
 
 | Function | Gives |

@@ -137,7 +137,7 @@ The full shape of an event (`events-access.md`) has two more keys. The locked sh
 
 - A place that was held when the event became free is no payment: `my_payment` and `payment` are null for it.
 - `place` is `held`, `going` or `gone`. `ended` says why it is gone: `cancelled` (the person), `event_cancelled`, `removed` (the person may not come any more), `not_received`, `lapsed`, or `walked_in` (they were scanned in without a proof and pay there).
-- `details` are there while the person holds or has the place and the event is not over; null otherwise, and null when no proof was sent and the host they would pay may not take payments now. `method` is `jazzcash`, `easypaisa` or `bank`; `bank` is the bank's name for `bank`. Show them on the pay screen only. Never put them in a share sheet, a link, a notice or a log, and do not keep them on the phone.
+- `details` are there while the person holds or has the place and the event is not over; null otherwise, null when whoever set them deleted their account, and null when no proof was sent and the host they would pay may not take payments now. `method` is `jazzcash`, `easypaisa` or `bank`; `bank` is the bank's name for `bank`. Show them on the pay screen only. Never put them in a share sheet, a link, a notice or a log, and do not keep them on the phone.
 - `changed` true: the time or the café changed since the place was held. Cancelling then gives a refund whatever the rule says.
 - `proof` is a path in the bucket `payment-proofs`. The person reads their own with a signed link.
 - `reason` of a "Not received": `nothing_arrived`, `wrong_amount`, `cannot_read`, `other_account`, `other`. `note` is the host's own words, up to 200 characters.
@@ -206,7 +206,8 @@ Answer: `200 {"id", "state": "sent"}`, `400` with the database's refusal (`code`
 
 - Each payment also has `refund_rule`, `refund_text` and `changed`, as they are for that person.
 - `terms` is what a new place gets now, or null for a free event. Somebody who left the community reads only the payments with a proof made to them: `terms` is null and `walk_ins` empty. `payments` has every payment that ever had a proof and every place held now, those waiting for an answer first, then the newest. **A payment with a proof never leaves this list**, whatever happens to the person, the event or the organiser.
-- `person` is null when the person deleted their account. The proof stays readable until the account is erased. After that the row stays, with the amount, the answers and the refund, and without the picture or the host's notes.
+- `person` is null when the person deleted their account: write "Deleted account". `proof` and `old_proof` are then null too, at once, and `proof_at` stays: do not offer the picture. The place, the amount, the answers, the refund and the counts stay. The team still opens the picture once somebody reported the payment. When the account is put back, name and picture are back. After 30 days the picture and the host's notes are deleted for good.
+- `terms.name` and `terms.number` are null when whoever set the details deleted their account. `taking` is false then.
 - `walk_ins`: who was scanned in without a proof, the organisers left out. They pay the host at the door. Somebody who walked in from home and sent a proof is in `payments`, `hold` `walk_in`.
 - An organiser reads a proof with a signed link, for payments of their own events only.
 
@@ -217,9 +218,9 @@ Answer: `200 {"id", "state": "sent"}`, `400` with the database's refusal (`code`
 | The price, the rule or the details change after people paid | Nothing changes for whoever holds a place or paid. New places get the new ones. |
 | The event becomes free | Every held place becomes going. Payments with a proof stay on the list, and the host decides about a refund (`mark_refunded`). |
 | The time or the café changes after a place was held | The payment gets `changed`. The person can cancel until the start and a refund is owed, whatever the rule. They are told. |
-| The organisers cancel, the team hides the community | Every payment with a proof gets a refund `owed`, `why` `event_cancelled`. Holds without a proof are released. The organisers get the list and are told how many to refund; each person is told. |
+| The organisers cancel, the team hides the community | Every payment with a proof gets a refund `owed`, `why` `event_cancelled`. Also of somebody who deleted their account, whatever the rule gave them then. Holds without a proof are released. The organisers get the list and are told how many to refund; each person is told. |
 | The person cancels | A held place without a proof is released. With a proof: the refund is `owed` or `not_owed` by the rule they accepted, at that moment. |
-| The person is banned, deletes their account, or is no longer verified | The place goes, as at a free event. A payment with a proof stays on the list, `ended` `removed`, with the refund the rule gives at that moment. A deleted person has no name there. |
+| The person is banned, deletes their account, or is no longer verified | The place goes, as at a free event. A payment with a proof stays on the list, `ended` `removed`, with the refund the rule gives at that moment. A deleted person has no name and no picture there, and the organisers are told of a refund owed to them, with "They deleted their account. Tell us from the payment on your list, and the Commotion team helps." |
 | The person is suspended | Nothing: a suspension is from hangouts, photos and messages. |
 | The organiser who set the details leaves the community, loses the approval, is banned or is not verified any more | The event takes no new paid places (`taking` false, `CF194`), the waitlist waits, and nobody is shown the details again. Holds do not run out meanwhile, and get 24 hours once the event takes payments again. When another approved organiser sets the details, those holds get the new details and 24 hours, at the price and with the rule they were shown. Who paid stays on the list of the organisers who remain, and the one who left still reads the list of payments made to them and can mark refunds. |
 | The host says "Received" after the place went | The place comes back if there is room before the start, otherwise a refund is `owed`, `why` `no_place`. |
@@ -251,7 +252,7 @@ A push never says a price, a name, a number or the word payment: on a locked scr
 | `pay_refund:` | the person | A refund is owed, or the host says it was refunded. |
 | `pay_changed:` | the person | The time or café changed; they can cancel for a refund. |
 | `pay_proof:`, `pay_wait:` | the organisers | A proof waits for their answer. |
-| `pay_refunds:` | the organisers | The event was cancelled: how many to refund. Or one person gave up a place and is owed a refund. |
+| `pay_refunds:` | the organisers | The event was cancelled: how many to refund, and how many of them deleted their account. Or one person gave up a place, or deleted their account, and is owed a refund. |
 | `pay_details:` | the organisers | The payment details of an event were changed, by whom. |
 
 ## For the team
@@ -265,6 +266,14 @@ A push never says a price, a name, a number or the word payment: on a locked scr
 | `team_payment(p_payment_id uuid)` | For a payment somebody reported, and only then: the payment with its proofs, both sides' answers, the terms with the details, how often the details were read, the reports, and `history`: the other payments of that event, without proofs. `P0002` when nobody reported it. |
 
 A payment report is a row of the existing queue (`team_people_reports`), kind `payment`, `thing` the payment's id, with a snapshot of the event's title, the amount, the state and the problem. `team_dismiss_people_reports` closes it. The team reads a proof with a signed link while a report on that payment exists.
+
+To refund somebody who deleted their account, the host reports the payment (`other`) from their list. The team then opens it with its picture, and finds who it was, for 30 days, in the SQL editor:
+
+```sql
+select a.id, a.phone, a.data -> 'auth.users' -> 0 ->> 'email' as email, a.data -> 'public.users' -> 0 ->> 'display_name' as name
+  from private.archived_accounts a
+ where a.links @> '[{"table": "private.payments", "key": {"id": "<payment id>"}}]';
+```
 
 ## For other jobs
 
