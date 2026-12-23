@@ -32,6 +32,7 @@ const mockRouter = {
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  usePathname: () => '/communities',
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock(

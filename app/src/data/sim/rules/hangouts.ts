@@ -301,6 +301,17 @@ const done = (
   const page = hangoutPageFor({ ...world, ...patch }, me, id, now);
   return page ? { patch, result: { ok: true, data: page } } : refuse('not_found');
 };
+/** The same after they went: nothing, when they do not see it any more. */
+const wentFrom = (
+  world: World,
+  patch: Partial<Patch>,
+  me: string,
+  id: string,
+  now: number,
+): HangoutAct<HangoutPage | null> => ({
+  patch,
+  result: { ok: true, data: hangoutPageFor({ ...world, ...patch }, me, id, now) },
+});
 const answered = (
   world: World,
   patch: Partial<Patch> | null,
@@ -467,12 +478,11 @@ export function withdrawRequest(
   me: string,
   id: string,
   now: number,
-): HangoutAct<HangoutPage> {
+): HangoutAct<HangoutPage | null> {
   const h = hangoutById(world, id);
-  if (!h || !accessTo(world, me, h)) return refuse('not_found');
-  if (!h.waiting.includes(me)) return done(world, {}, me, id, now);
+  if (!h || !(h.waiting.includes(me) || accessTo(world, me, h))) return refuse('not_found');
   const next = { ...h, waiting: h.waiting.filter((one) => one !== me) };
-  return done(world, { hangouts: withHangout(world, next) }, me, id, now);
+  return wentFrom(world, { hangouts: withHangout(world, next) }, me, id, now);
 }
 
 export function leaveHangout(
@@ -480,7 +490,7 @@ export function leaveHangout(
   me: string,
   id: string,
   now: number,
-): HangoutAct<HangoutPage> {
+): HangoutAct<HangoutPage | null> {
   const h = hangoutById(world, id);
   if (!h || !accessTo(world, me, h) || h.by === me) return refuse('not_found');
   if (!h.guests.includes(me)) return done(world, {}, me, id, now);
@@ -492,7 +502,7 @@ export function leaveHangout(
     chats: withChat(world, h.chatId, (c) => gone(c, me)),
     inbox: statusOf(h, now) === 'coming' ? tell(world.inbox, h, [h.by], told, now) : world.inbox,
   };
-  return done(world, patch, me, id, now);
+  return wentFrom(world, patch, me, id, now);
 }
 
 const NO_PLACE = 'There is no place for you in this hangout';

@@ -259,6 +259,8 @@ export function liveHangouts({
   }
   const pageFrom = async (db: TypedSupabaseClient, json: HangoutPageJson) =>
     hangoutPageOf(json, await linksFor(db, [json.starter, ...(json.guests ?? [])]));
+  const pageOrNone = (db: TypedSupabaseClient, json: HangoutPageJson | null) =>
+    json ? pageFrom(db, json) : null;
   const requestsFrom = async (db: TypedSupabaseClient, json: HangoutRequestsJson) =>
     requestsOf(json, await linksFor(db, [...json.waiting, ...json.guests]));
 
@@ -332,8 +334,8 @@ export function liveHangouts({
 
     ask: (id) => write((db) => db.rpc('ask_hangout', { p_hangout_id: id }), pageFrom),
     withdraw: (id) =>
-      write((db) => db.rpc('withdraw_hangout_request', { p_hangout_id: id }), pageFrom),
-    leave: (id) => write((db) => db.rpc('leave_hangout', { p_hangout_id: id }), pageFrom),
+      write((db) => db.rpc('withdraw_hangout_request', { p_hangout_id: id }), pageOrNone),
+    leave: (id) => write((db) => db.rpc('leave_hangout', { p_hangout_id: id }), pageOrNone),
     answer: (id, personId, accept) =>
       write(
         (db) =>

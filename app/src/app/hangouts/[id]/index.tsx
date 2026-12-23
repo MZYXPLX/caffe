@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { HangoutView } from '../../../components/hangouts/HangoutView';
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
 import { useHangoutAct, useToHangouts } from '../../../components/hangouts/useHangoutAct';
-import { HangoutOutline } from '../../../components/outlines/hangouts';
+import { HangoutFooterOutline, HangoutOutline } from '../../../components/outlines/hangouts';
 import { PeopleTop } from '../../../components/people/parts';
 import { signInHref } from '../../../components/SignInGate';
 import { dataNow, hangoutsData, useHangoutPage, useVerification } from '../../../data';
@@ -51,6 +51,7 @@ export default function HangoutScreen() {
         testID="hangout"
         status={loaded.status}
         outline={<HangoutOutline />}
+        foot={<HangoutFooterOutline />}
         missing={NOT_AVAILABLE}
         top={<PeopleTop onBack={back} />}
         onSignIn={signedOut ? () => router.push(signInHref(hangoutPath(id))) : undefined}

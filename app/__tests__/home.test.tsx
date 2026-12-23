@@ -302,7 +302,9 @@ describe('Home away from any café', () => {
       season: null,
     });
     await renderHome(null);
-    expect(screen.getAllByRole('header')).toHaveLength(1);
+    // Its own headline, and what a punch card is: no tab says that.
+    expect(screen.getByTestId('wallet-empty')).toBeOnTheScreen();
+    expect(screen.getAllByRole('header')).toHaveLength(2);
   });
 });
 

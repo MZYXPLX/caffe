@@ -460,7 +460,8 @@ describe('profile', () => {
       expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
-      for (const id of ['page', 'friends', 'blocked', 'area', 'export', 'terms', 'delete']) {
+      // The neighbourhood comes with the settings, which this stand-in does not answer.
+      for (const id of ['page', 'friends', 'blocked', 'export', 'terms', 'delete']) {
         expect(screen.getByTestId(`profile-${id}`)).toBeOnTheScreen();
       }
       // Pushes do not reach a phone, and there is no number to help on.

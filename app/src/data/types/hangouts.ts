@@ -160,8 +160,9 @@ export type HangoutsSource = {
   cancel(id: string): Promise<HangoutAnswer<HangoutPage>>;
 
   ask(id: string): Promise<HangoutAnswer<HangoutPage>>;
-  withdraw(id: string): Promise<HangoutAnswer<HangoutPage>>;
-  leave(id: string): Promise<HangoutAnswer<HangoutPage>>;
+  /** Null after it: they do not see it any more, as when they hid who started it. */
+  withdraw(id: string): Promise<HangoutAnswer<HangoutPage | null>>;
+  leave(id: string): Promise<HangoutAnswer<HangoutPage | null>>;
   answer(id: string, personId: string, accept: boolean): Promise<HangoutAnswer<HangoutRequests>>;
   remove(id: string, personId: string): Promise<HangoutAnswer<HangoutRequests>>;
 

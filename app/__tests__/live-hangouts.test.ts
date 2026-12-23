@@ -205,6 +205,12 @@ it('says why it was refused, and throws what is no refusal', async () => {
   await expect(broken.hangouts.ask(ID)).rejects.toEqual({ code: '57014' });
 });
 
+it('is out of one it does not see any more, as after hiding who started it', async () => {
+  const { hangouts } = setUp({ leave_hangout: null, withdraw_hangout_request: null });
+  expect(await hangouts.leave(ID)).toEqual({ ok: true, data: null });
+  expect(await hangouts.withdraw(ID)).toEqual({ ok: true, data: null });
+});
+
 it('reports a person by the hangout, not by their page', async () => {
   const { hangouts, rpc } = setUp();
   expect(await hangouts.reportPerson(ID, 'omar', 'Rude or hateful', 'Shouted')).toEqual({

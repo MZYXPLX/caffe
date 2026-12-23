@@ -103,7 +103,7 @@ describe('the tab', () => {
   it('has yours first with who waits, then the open ones, and never a place', async () => {
     const view = await show('21.1 Hangouts tab');
     on(`hangout-${MINE}`);
-    expect(screen.getByLabelText(/Coffee on Sunday.*2 people are waiting/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Coffee on Sunday.*2 waiting for an answer$/)).toBeOnTheScreen();
     on(`hangout-${WALK}`);
     expect(written()).not.toMatch(/Grove Coffee|banyan/);
     await tap('chip-Women only');
@@ -291,9 +291,9 @@ describe('starting one', () => {
 
   it('offers women only to women, and no time that has passed', async () => {
     await show('21.3 Start a hangout, as a woman');
-    on('form-who');
+    on('form-who-women');
     await show('21.3 Start a hangout, as a man');
-    off('form-who');
+    off('form-who-women');
     await show('21.3 Start a hangout, a time that has passed');
     on('form-past');
     expect(screen.getByTestId('form-send')).toBeDisabled();
@@ -338,7 +338,7 @@ describe('your own', () => {
   it('is changed, and only what changed is sent', async () => {
     await show('21.16 Change a hangout, two people going');
     expect(screen.getByText(/sent to everyone going/)).toBeOnTheScreen();
-    off('form-who');
+    off('form-who-women');
     const before = hangout(MINE);
     await fireEvent.changeText(screen.getByTestId('form-title'), 'Tea on Sunday');
     await tap('form-send');

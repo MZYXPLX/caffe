@@ -80,7 +80,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
     pair('Counter phone', 'the counter phone', '15.1 Counter phone, the owner makes a code'),
   ],
   'owner/[cafeId]/look': [pair('Icon and colour', "the café's look", '14.8 Icon and colour')],
-  '(tabs)/hangouts': [pair('Hangouts tab', 'hangouts', '21.1 Hangouts tab')],
+  '(tabs)/hangouts': [pair('Hangouts tab', 'hangouts', '21.1 Hangouts tab, none of your own')],
   '(tabs)/leaderboard/index': [
     pair('Leaderboard, people', 'the leaderboard', '11.1 Leaderboard, people'),
     pair('Leaderboard, communities', 'the community board', '11.2 Leaderboard, communities'),

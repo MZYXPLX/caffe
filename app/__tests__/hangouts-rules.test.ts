@@ -343,6 +343,21 @@ describe('parting', () => {
     expect(guests(blockInHangouts(world, me, BILAL_PAGE, NOW), CHESS)).toEqual([MAHAM_PAGE]);
   });
 
+  it('lets somebody leave, and take a request back, after hiding who started it', () => {
+    const { pages, ...world } = ready();
+    const hid = (id: string): World => ({
+      ...world,
+      pages: { ...pages, hidden: { ...pages.hidden, [me]: [id] } },
+    });
+    const left = leaveHangout(hid(BILAL_PAGE), me, CHESS, NOW);
+    // Hidden, there is nothing of it to see after.
+    expect(left.result).toEqual({ ok: true, data: null });
+    expect(after(hid(BILAL_PAGE), left).hangouts.hangouts[0]!.guests).toEqual([MAHAM_PAGE]);
+    const asked = after(ready(), askHangout(ready(), me, WALK, NOW));
+    const hidden = { ...asked, pages: hid(OMAR_PAGE).pages };
+    expect(withdrawRequest(hidden, me, WALK, NOW).result).toEqual({ ok: true, data: null });
+  });
+
   it('cancels the hangouts of an account that is gone', () => {
     const { id, world } = started();
     const part = forgetHangouts(world, me, NOW);

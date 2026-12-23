@@ -1,10 +1,10 @@
-import { View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { PERSON_REPORT_REASONS } from '../../data';
-import { buttonHeight, space } from '../../theme';
+import { buttonHeight, screenGutter, space } from '../../theme';
 import { SectionTitle, styles as info } from '../communities/parts';
 import { styles as form } from '../hangouts/FormView';
-import { styles as tab } from '../hangouts/HangoutsTabView';
+import { CHIPS, styles as tab } from '../hangouts/HangoutsTabView';
 import { styles as page } from '../hangouts/HangoutView';
 import { styles as parts } from '../hangouts/parts';
 import { styles as report } from '../hangouts/ReportView';
@@ -12,7 +12,7 @@ import { styles as ask } from '../hangouts/RequestsView';
 import { Field, styles as fields } from '../organiser/parts';
 import { RowsCard } from '../people/parts';
 import { styles as reasons } from '../people/PersonReportView';
-import { Heading, Text, useLargeText } from '../ui';
+import { FilterChip, Heading, Text, useLargeText } from '../ui';
 import { InputPlace, OrganiserFrame, RadioPlace } from './forms';
 import { Block, ButtonPlace, IconPlace, Line, Outline, Round } from './parts';
 
@@ -29,27 +29,47 @@ const PersonPlace = ({ divider = false }: { divider?: boolean }) => (
   </View>
 );
 
-/** Hangouts (21.1), under the bar and its headline: yours, the button, and the open ones. */
-export function HangoutsOutline() {
-  const large = useLargeText();
-  return (
-    <Outline name="hangouts" style={{ gap: tab.body.gap }}>
-      <View>
-        <SectionTitle>Yours</SectionTitle>
-        <View style={tab.list}>
-          <View style={parts.hangout}>
-            <View style={parts.words}>
-              <Line width="58%" />
-              <Line variant="small" width="82%" />
-              <Line variant="small" width="36%" />
-            </View>
-            <IconPlace />
+/** Hangouts (21.1), under the bar and its headline: one of yours, and the button. */
+export const HangoutsOutline = () => (
+  <Outline name="hangouts" style={{ gap: tab.body.gap }}>
+    <View>
+      <SectionTitle>Yours</SectionTitle>
+      <View style={tab.list}>
+        <View style={parts.hangout}>
+          <View style={parts.words}>
+            <Line width="58%" />
+            <Line variant="small" width="82%" />
+            <Line variant="small" width="44%" />
+            <Line variant="small" width="36%" />
           </View>
+          <IconPlace />
         </View>
       </View>
-      <ButtonPlace words={124} />
-      <View>
+    </View>
+    <ButtonPlace words={124} />
+  </Outline>
+);
+
+/** The open ones under it, with the chips from edge to edge. */
+export function OpenHangoutsOutline() {
+  const large = useLargeText();
+  const { width: screen } = useWindowDimensions();
+  const gutter = { paddingHorizontal: screenGutter(screen) };
+  return (
+    <Outline name="hangouts" quiet hold style={tab.open}>
+      <View style={gutter}>
         <SectionTitle>Open hangouts</SectionTitle>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[tab.chips, gutter]}
+      >
+        {CHIPS.map((label) => (
+          <FilterChip key={label} label={label} selected={false} />
+        ))}
+      </ScrollView>
+      <View style={gutter}>
         <View style={tab.list}>
           {(['62%', '74%', '54%'] as const).map((width, i) => (
             <View key={width} style={[parts.hangout, i > 0 ? parts.divider : null]}>
@@ -58,6 +78,7 @@ export function HangoutsOutline() {
                 <Line width={width} />
                 <Line variant="small" width="90%" />
                 <Line variant="small" width="48%" />
+                {large ? <Line variant="small" width={72} /> : null}
               </View>
               {large ? null : <Line variant="small" width={72} />}
             </View>
@@ -88,11 +109,27 @@ export const HangoutOutline = () => (
         <Line width="70%" />
       </View>
     </View>
+    <View style={page.hidden}>
+      <IconPlace size="small" />
+      <View style={page.flex}>
+        <Line variant="small" width="92%" />
+      </View>
+    </View>
     <View>
       <SectionTitle>Started by</SectionTitle>
       <RowsCard>
         <PersonPlace />
       </RowsCard>
+    </View>
+  </Outline>
+);
+
+/** What stays at the bottom of it: a line, and the one button. */
+export const HangoutFooterOutline = () => (
+  <Outline name="the hangout" quiet hold>
+    <View style={page.bottom}>
+      <Line variant="small" width="88%" />
+      <ButtonPlace words={92} />
     </View>
   </Outline>
 );

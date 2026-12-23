@@ -12,14 +12,14 @@ import { colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { SectionTitle } from '../communities/parts';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
-import { HangoutsOutline } from '../outlines/hangouts';
+import { HangoutsOutline, OpenHangoutsOutline } from '../outlines/hangouts';
 import { ScreenScroll } from '../ScreenScroll';
 import { NoticeBox, ReadFailed, SavedLine } from '../states';
 import { Body, Button, EmptyState, FilterChip, Heading, Icon, PressableScale, Text } from '../ui';
 import { WalletTicket } from '../WalletTicket';
 import { HangoutRow } from './parts';
 
-const CHIPS = ['Today', 'This week', 'Women only'] as const;
+export const CHIPS = ['Today', 'This week', 'Women only'] as const;
 type Narrow = (typeof CHIPS)[number];
 /** The word fits beside two icons at 360 wide. The headline under it says it at full size. */
 const BAR_TITLE_MAX = 1.35;
@@ -176,6 +176,7 @@ export function HangoutsTabView({
         {tab && !nothing && access !== 'suspended' ? start : null}
       </View>
 
+      {loaded.status === 'loading' ? <OpenHangoutsOutline /> : null}
       {tab && !nothing && access !== 'suspended' ? (
         <View style={styles.open}>
           <View style={gutter}>
