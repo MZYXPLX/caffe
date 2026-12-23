@@ -2,14 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { AccountCell, BansNotLoaded } from '@/components/AccountCell';
+import { RoleLinkForm } from '@/components/RoleLinkForm';
+import { RoleLinkList } from '@/components/RoleLinkList';
 import { RowAction } from '@/components/RowAction';
 import { StatusChip } from '@/components/StatusChip';
 import { requireAdmin } from '@/lib/auth';
+import { loadBannedIds } from '@/lib/bans';
 import { formatDate } from '@/lib/format';
 import { parsePoint } from '@/lib/location';
-import { formatE164 } from '@/lib/phone';
+import type { LinkTarget, RoleLink } from '@/lib/roleLinks';
 import { hoursToFields } from '@/lib/validation/hours';
-import { STAFF_ROLE_LABELS } from '@/lib/validation/staff';
+import { FORMER_STAFF, STAFF_ROLE_LABELS } from '@/lib/validation/staff';
 
 import { saveCafe } from '../actions';
 import { CafeForm } from '../CafeForm';
@@ -18,6 +22,10 @@ import { addStaff, removeStaff, restoreStaff, setPin } from './staff/actions';
 import { PinForm, StaffForm } from './staff/StaffForms';
 
 export const metadata: Metadata = { title: 'Café · Commotion admin' };
+
+/** Deleting an account keeps the row its punches point at, without the person. */
+const deleted = (member: { user_id: string | null; display_name: string }) =>
+  member.user_id === null && member.display_name === FORMER_STAFF;
 
 export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
   const { id } = await params;
@@ -37,11 +45,13 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
     { data: staff, error: staffError },
     { data: pins, error: pinsError },
     { data: counters, error: countersError },
+    { data: links, error: linksError },
+    banned,
   ] = await Promise.all([
     supabase.from('brands').select('id, name').order('name'),
     supabase
       .from('cafe_staff')
-      .select('id, user_id, display_name, role, removed_at, users(phone)')
+      .select('id, user_id, display_name, role, removed_at, users(display_name)')
       .eq('cafe_id', cafe.id)
       .order('display_name'),
     supabase.rpc('staff_pin_status', { p_cafe_id: cafe.id }),
@@ -50,7 +60,10 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
       .select('id, created_by, created_at, last_used_at, revoked_at')
       .eq('cafe_id', cafe.id)
       .order('created_at', { ascending: false }),
+    supabase.rpc('team_role_links', { p_cafe_id: cafe.id }),
+    loadBannedIds(supabase),
   ]);
+  const target: LinkTarget = { kind: 'cafe', cafeId: cafe.id };
 
   const pinSetAt = new Map((pins ?? []).map((pin) => [pin.cafe_staff_id, pin.pin_set_at]));
   const current = (staff ?? []).filter((member) => !member.removed_at);
@@ -88,15 +101,17 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
         {current.length > 0 && !hasOwner ? (
           <p className="form-message" role="status">
             This café has no owner. Its counter phones below keep working for the baristas, but
-            nobody can answer event requests or reviews, or set up another phone. Add an owner.
+            nobody can answer event requests or reviews, or set up another phone. Make a link for
+            the owner below.
           </p>
         ) : null}
+        <BansNotLoaded banned={banned} />
         {staffError ? (
           <p className="error" role="alert">
             Could not load staff. Reload the page to try again.
           </p>
         ) : current.length === 0 ? (
-          <p className="empty">No staff yet. Add the owner first, then the baristas.</p>
+          <p className="empty">No staff yet. Make a link for the owner first, then add the baristas.</p>
         ) : (
           <div className="table-wrap">
             <table>
@@ -118,12 +133,13 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
                     <tr key={member.id}>
                       <td>{member.display_name}</td>
                       <td>{STAFF_ROLE_LABELS[member.role]}</td>
-                      <td className="num">
-                        {member.users?.phone ? (
-                          formatE164(member.users.phone)
-                        ) : (
-                          <span className="muted">None, counter phone only</span>
-                        )}
+                      <td>
+                        <AccountCell
+                          userId={member.user_id}
+                          name={member.users?.display_name}
+                          banned={banned}
+                          none="None, counter phone only"
+                        />
                       </td>
                       <td>
                         {pinsError ? (
@@ -163,8 +179,25 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
           </div>
         )}
 
-        <h2>Add staff</h2>
-        <StaffForm action={addStaff.bind(null, cafe.id)} submitLabel="Add staff" />
+        <h2>Add a barista</h2>
+        <p className="muted small">
+          A name and a PIN are enough. Set the PIN in the list above once they are added.
+        </p>
+        <StaffForm action={addStaff.bind(null, cafe.id)} submitLabel="Add barista" />
+
+        <h2>Add an owner</h2>
+        <p className="muted small">
+          An owner needs their own account, so they add themselves with a one-time link. They join
+          the list above once they have used it; set their PIN then.
+        </p>
+        <RoleLinkForm
+          target={target}
+          nameLabel="Owner's name"
+          nameHint="Unique at this café. It also shows on the counter phone."
+        />
+
+        <h2>One-time links</h2>
+        <RoleLinkList target={target} links={linksError ? null : (links as unknown as RoleLink[])} />
 
         {removed.length > 0 ? (
           <>
@@ -184,15 +217,23 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
                 <tbody>
                   {removed.map((member) => (
                     <tr key={member.id}>
-                      <td>{member.display_name}</td>
+                      <td>
+                        {member.display_name}{' '}
+                        {deleted(member) ? <span className="chip">Account deleted</span> : null}
+                        {member.user_id && banned?.has(member.user_id) ? (
+                          <span className="chip banned">Banned</span>
+                        ) : null}
+                      </td>
                       <td>{STAFF_ROLE_LABELS[member.role]}</td>
                       <td className="small">{formatDate(member.removed_at ?? '')}</td>
                       <td className="actions">
-                        <RowAction
-                          action={restoreStaff.bind(null, cafe.id, member.id)}
-                          label="Add back"
-                          confirm={`Add ${member.display_name} back to ${cafe.name}? Their old PIN will work again.`}
-                        />
+                        {deleted(member) ? null : (
+                          <RowAction
+                            action={restoreStaff.bind(null, cafe.id, member.id)}
+                            label="Add back"
+                            confirm={`Add ${member.display_name} back to ${cafe.name}? Their old PIN will work again.`}
+                          />
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -206,8 +247,9 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
       <section className="card" aria-labelledby="counters-title">
         <h2 id="counters-title">Counter phones</h2>
         <p className="muted small">
-          An owner sets up the counter phone from Profile in the Commotion app. Turn a phone off if
-          it is lost or replaced: baristas can no longer unlock it, and an open shift on it ends.
+          An owner sets one up with a code from Manage café in the Commotion app on their own phone.
+          Turn a phone off if it is lost or replaced: baristas can no longer unlock it, and an open
+          shift on it ends.
         </p>
         {countersError ? (
           <p className="error" role="alert">

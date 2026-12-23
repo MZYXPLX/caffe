@@ -228,7 +228,7 @@ td.actions {
 
 /* Forms --------------------------------------------------------------------- */
 
-form.stack {
+.stack {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -484,6 +484,35 @@ textarea[aria-invalid='true'] {
 .pin-form .error {
   max-width: 180px;
   text-align: left;
+}
+
+.made-link {
+  background: var(--surface-inner);
+  border-radius: var(--radius-inner);
+  padding: 16px;
+}
+
+.copy-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.copy-line code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+details.more summary {
+  cursor: pointer;
+  min-height: 48px;
+  align-content: center;
+}
+
+.chip.banned {
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 .row-actions {

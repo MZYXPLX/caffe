@@ -14,10 +14,18 @@ type StaffFormProps = {
   initial?: Record<string, string>;
   submitLabel: string;
   cancelHref?: string;
+  /** Asks for the role: only somebody with their own account can be an owner. */
+  withRole?: boolean;
 };
 
-/** Add or edit a staff member: counter name, role and an optional link to their own account. */
-export function StaffForm({ action, initial = {}, submitLabel, cancelHref }: StaffFormProps) {
+/** Add a barista, or edit a staff member. */
+export function StaffForm({
+  action,
+  initial = {},
+  submitLabel,
+  cancelHref,
+  withRole = false,
+}: StaffFormProps) {
   const [state, formAction] = useActionState(action, initialFormState);
   const values = state.values ?? initial;
   const errors = state.errors ?? {};
@@ -34,25 +42,16 @@ export function StaffForm({ action, initial = {}, submitLabel, cancelHref }: Sta
           maxLength={DISPLAY_NAME_MAX}
           hint="Unique at this café, for example Bilal A."
         />
-        <SelectField
-          label="Role"
-          name="role"
-          options={STAFF_ROLES.map((role) => ({ value: role, label: STAFF_ROLE_LABELS[role] }))}
-          defaultValue={values.role ?? 'barista'}
-          error={errors.role}
-        />
+        {withRole ? (
+          <SelectField
+            label="Role"
+            name="role"
+            options={STAFF_ROLES.map((role) => ({ value: role, label: STAFF_ROLE_LABELS[role] }))}
+            defaultValue={values.role ?? 'barista'}
+            error={errors.role}
+          />
+        ) : null}
       </div>
-      <Field
-        label="Their Commotion account (mobile number)"
-        name="phone"
-        prefix="+92"
-        inputMode="tel"
-        autoComplete="off"
-        placeholder="300 1234567"
-        defaultValue={values.phone}
-        error={errors.phone}
-        hint="Needed for owners. Optional for baristas, who can use the counter phone with a PIN alone. They must have signed in to the Commotion app once."
-      />
       <div className="form-actions">
         <SubmitButton>{submitLabel}</SubmitButton>
         {cancelHref ? (

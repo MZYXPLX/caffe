@@ -12,6 +12,7 @@ const LINKS = [
   { href: '/reports', label: 'Review reports' },
   { href: '/flags', label: 'Flags' },
   { href: '/challenges', label: 'Challenges' },
+  { href: '/team', label: 'Team' },
 ];
 
 export function Nav() {

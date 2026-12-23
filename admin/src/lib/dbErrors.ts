@@ -14,9 +14,7 @@ const CONSTRAINT_COPY: Record<string, string> = {
 
 /** The word a server function puts in DETAIL when it refuses, for refusals with their own copy. */
 const REFUSAL_COPY: Record<string, string> = {
-  no_account:
-    'No Commotion account uses this number. Ask them to sign in to the Commotion app once, then try again.',
-  already_runs: 'This person is already an organiser or co-host of this community.',
+  test_login: 'This is a test login. It may not have this role.',
   three_already: 'This community has three organisers and co-hosts, the most it can have.',
   name_taken: 'A community in the app already has this name.',
   not_waiting: 'This request was answered or withdrawn in the meantime. Go back to the list.',
