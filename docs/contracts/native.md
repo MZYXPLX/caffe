@@ -124,6 +124,10 @@ Read from the staging release build the flows made on 23 Dec 2026, and what `blo
 
 Taken away: storage and media (the photo picker needs none), `RECORD_AUDIO` (the video has no sound), `WRITE_SETTINGS`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_WIFI_STATE`, `RECEIVE_BOOT_COMPLETED`, and `SYSTEM_ALERT_WINDOW`, which only a development build keeps for the developer menu. A reminder the phone sets by itself would need `RECEIVE_BOOT_COMPLETED` back, and so a new build; ours come from the server.
 
+## Android's memory checker is off
+
+`app/plugins/without-gwp-asan.js` sets `android:gwpAsanMode="never"`. From Android 14 on, the phone switches the checker (GWP-ASan) on by itself in about 1 of 128 starts, and it can crash while Hermes compiles JavaScript: `SIGSEGV` on the main thread, `android_unsafe_frame_pointer_chase` at the top and `hoost_make_fcontext` at the bottom. It is a fault between the checker and Hermes ([meta/hermes 2225](https://github.com/meta/hermes/issues/2225)), not in our code, and no release of React Native has the fix on 24 Dec 2026. Every report of it is from an Intel or AMD processor, so from emulators such as ours; none is from a phone. Taking the plugin out needs a new build.
+
 ## Permission sentences (iPhone)
 
 | Asked for | Sentence |

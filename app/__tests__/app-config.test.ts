@@ -7,6 +7,7 @@ import * as Notifications from 'expo-notifications';
 
 import makeConfig from '../app.config';
 import fingerprint from '../fingerprint.config';
+import withoutGwpAsan from '../plugins/without-gwp-asan';
 import { colors } from '../src/theme';
 
 const config = makeConfig({ config: {} } as Parameters<typeof makeConfig>[0]) as ExpoConfig;
@@ -79,6 +80,21 @@ describe('the app config', () => {
     expect(read('https://key@example.test/1')).toBe(read(''));
     expect(read('', 'Another')).not.toBe(read(''));
     expect(fileHookTransform({ type: 'file', filePath: 'x' }, 'as it was')).toBe('as it was');
+  });
+
+  it("keeps Android's memory checker off, which closes the app at its start", async () => {
+    expect(config.plugins).toContain('./plugins/without-gwp-asan');
+    const manifest = {
+      manifest: { $: {}, application: [{ $: { 'android:name': '.MainApplication' } }] },
+    };
+    const withPlugin = withoutGwpAsan({ name: 'x', slug: 'x' }) as {
+      mods?: { android?: { manifest?: (mod: object) => Promise<unknown> } };
+    };
+    await withPlugin.mods!.android!.manifest!({ modRequest: {}, modResults: manifest });
+    expect(manifest.manifest.application[0]!.$).toEqual({
+      'android:name': '.MainApplication',
+      'android:gwpAsanMode': 'never',
+    });
   });
 
   it('takes pushes on both platforms', () => {

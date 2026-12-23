@@ -218,6 +218,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-font',
+    // Android's memory checker closes the app at its start now and then: the file says why.
+    './plugins/without-gwp-asan',
     // Session and check-in secret live in the OS keystore. Keeps them out of Android backups. The
     // app never asks for a face or fingerprint.
     ['expo-secure-store', { faceIDPermission: false }],
