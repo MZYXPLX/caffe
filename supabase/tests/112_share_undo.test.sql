@@ -189,6 +189,18 @@ select pg_temp.redeem(21);
 select is(pg_temp.undo(pg_temp.v('g2')), '{"status": "reward_used"}'::jsonb, 'once that reward is collected their order stands');
 select is(pg_temp.undo(pg_temp.v('h2')) ->> 'shared_kept', '1', 'and the friend''s can still be undone');
 
+-- Shared twice with one friend, who collected the newer of two rewards -----------------------------------------------
+select pg_temp.befriend(35, 36);
+select ok(pg_temp.order_for('l', 35, 4, '36:1') like '{%' and pg_temp.share(35, pg_temp.v('l'), '36:3') like '{%', '36 gets 1 and then 3 of one order');
+select pg_temp.visit(36, 1, 8);
+select is(pg_temp.card(36), '0/6 +2', 'and buys 8: two rewards');
+update public.rewards set redeemed_at = now(), redeemed_cafe_id = cafe_id, redeemed_staff_id = pg_temp.uid(301)
+ where id = (select l.reward_id from public.punch_ledger l where l.user_id = pg_temp.uid(36) and l.reason = 'card_full' order by l.id desc limit 1);
+select is(pg_temp.undo(pg_temp.v('l')) - 'customer' - 'card' - 'visit_id' - 'xp_removed',
+  '{"status": "undone", "punches_removed": 4, "rewards_voided": [], "shared_back": 4, "shared_kept": 0}'::jsonb, 'all 4 come back: they were in the older one');
+select is(pg_temp.card(36), '2/6', '8 of their own: the drink they had, and 2');
+select is((select count(*)::int from public.flags where user_id = pg_temp.uid(36)), 0, 'and there is nothing to flag');
+
 -- The friend left ----------------------------------------------------------------------------------------------------
 select ok(pg_temp.order_for('i', 24, 2, '25:2') like '{%', '25 gets 2');
 select set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.uid(25), 'role', 'authenticated', 'amr',
@@ -236,6 +248,7 @@ declare
   v_visit uuid;
   v_wrong text;
   v_collected jsonb;
+  v_last boolean;
 begin
   insert into auth.users (id, phone) select pg_temp.uid(c_first + n), '92301120' || (c_first + n) from generate_series(1, 4) n;
   perform pg_temp.befriend(c_first + x, c_first + y) from generate_series(1, 4) x, generate_series(1, 4) y where x < y;
@@ -249,11 +262,13 @@ begin
     case floor(random() * 10)::integer
       when 0, 1, 2 then
         v_kind := 'visit';
-        perform pg_temp.visit(a, 1, 1 + floor(random() * 9)::integer);
+        perform pg_temp.visit(a, 1, 1 + floor(random() * 14)::integer);
       when 3, 4, 5, 6 then
+        -- Often the last order again, so that one friend gets punches of it more than once.
         v_kind := 'share';
+        v_last := random() < 0.6;
         select x.id into v_visit from public.visits x where x.user_id = pg_temp.uid(a) and x.undone_at is null
-         order by md5(p_seed || ':' || v_step || ':' || x.code_window) limit 1;
+         order by case when v_last then -x.code_window end, md5(p_seed || ':' || v_step || ':' || x.code_window) limit 1;
         select string_agg(n || ':' || 1 + floor(random() * 4)::integer, ' ') into r
           from generate_series(c_first + 1, c_first + 4) n where n <> a and random() < 0.6;
         if v_visit is null or r is null then continue; end if;
@@ -314,6 +329,44 @@ exception when others then
 end $$;
 select is(pg_temp.many(seed, case seed when 1 then 400 else 120 end), 'sound',
   'seed ' || seed || ': no punch is lost, made or on the wrong card') from generate_series(1, 30) seed;
+-- The case that is rare above: one order shared with one friend two to four times, who buys in between and collects any
+-- one or two of their rewards. Then the undo leaves with them what was in a collected reward, and no more.
+create function pg_temp.again(p_seed integer) returns text language plpgsql as $$
+declare
+  c_from constant integer := 2000 + p_seed * 2;
+  c_to constant integer := c_from + 1;
+  v_order uuid;
+  v_should integer;
+  r jsonb;
+begin
+  insert into auth.users (id, phone) select pg_temp.uid(n), '92301120' || n from unnest(array[c_from, c_to]) n;
+  perform pg_temp.befriend(c_from, c_to);
+  perform setseed(p_seed / 1000.0);
+  if random() < 0.5 then perform pg_temp.visit(c_to, 1, 1 + floor(random() * 5)::integer); end if;
+  v_order := pg_temp.visit(c_from, 1, 12);
+  for i in 1..2 + floor(random() * 3)::integer loop
+    perform pg_temp.share(c_from, v_order, c_to || ':' || 1 + floor(random() * 3)::integer);
+    if random() < 0.7 then perform pg_temp.visit(c_to, 1, 1 + floor(random() * 8)::integer); end if;
+  end loop;
+  for i in 1..1 + floor(random() * 2)::integer loop
+    update public.rewards set redeemed_at = now(), redeemed_cafe_id = cafe_id, redeemed_staff_id = pg_temp.uid(301)
+     where id = (select w.id from (select k.id, row_number() over (order by l.id) as n
+                                     from public.rewards k join public.punch_ledger l on l.reward_id = k.id and l.reason = 'card_full'
+                                    where k.user_id = pg_temp.uid(c_to) and k.redeemed_at is null and k.voided_at is null) w
+                  order by md5(p_seed || ':' || i || ':' || w.n) limit 1);
+  end loop;
+  select coalesce(sum(o.collected), 0) into v_should
+    from private.punch_sources(pg_temp.uid(c_to), pg_temp.uid(101)) o where o.share_id is not null;
+  r := pg_temp.undo(v_order);
+  if r ->> 'status' <> 'undone' then return 'seed ' || p_seed || ': the undo gave ' || (r ->> 'status'); end if;
+  if (r ->> 'shared_kept')::integer <> v_should then
+    return format('seed %s: the friend kept %s, and %s were in a reward they collected', p_seed, r ->> 'shared_kept', v_should);
+  end if;
+  if not pg_temp.sound() then return 'seed ' || p_seed || ': a card is not the sum of its ledger'; end if;
+  return null;
+end $$;
+select is((select string_agg(x.said, '; ' order by x.seed) from (select seed, pg_temp.again(seed) as said from generate_series(1, 100) seed) x), null,
+  'an order shared more than once with a friend comes back whole, for 100 seeds');
 -- Each kind of step has to have happened, or the seeds say little.
 select is((select string_agg(k, ', ') from unnest(array['visit', 'share', 'refused share', 'collect', 'undone', 'reward_used']) k
             where coalesce((select h.n from happened h where h.kind = k), 0) < 30), null, 'every kind of step happened often');

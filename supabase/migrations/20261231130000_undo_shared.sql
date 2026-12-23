@@ -50,6 +50,7 @@ declare
   v_event jsonb;
   v_challenges jsonb;
   v_share private.punch_shares;
+  v_backs jsonb;
   v_back integer;
   v_shared_back integer := 0;
   v_shared_kept integer := 0;
@@ -120,15 +121,20 @@ begin
   end if;
 
   -- The punches it shared come back from the friends, but for those that went with a reward the friend
-  -- has collected: that reward is theirs, and the team hears of it.
+  -- has collected: that reward is theirs, and the team hears of it. How many come back is read for all
+  -- the shares before any is taken. Taking one back moves the friend's other punches forward, and when
+  -- they have collected a newer reward than the one that opens, into that reward: a second share to the
+  -- same friend would then look collected, and stay.
+  select jsonb_object_agg(s.id, (select coalesce(sum(o.held - o.collected), 0)
+                                   from private.punch_sources(s.to_user, v_brand_id) o where o.share_id = s.id))
+    into v_backs
+    from private.punch_shares s where s.visit_id = v_visit.id and s.taken_back is null;
   for v_share in
     select s.* from private.punch_shares s
      where s.visit_id = v_visit.id and s.taken_back is null
-     -- The newest first, so that taking one back moves none of the others into another card.
      order by (select l.id from public.punch_ledger l where l.share_id = s.id and l.reason = 'share_out') desc
   loop
-    select coalesce(sum(o.held - o.collected), 0)::integer into v_back
-      from private.punch_sources(v_share.to_user, v_brand_id) o where o.share_id = v_share.id;
+    v_back := (v_backs ->> v_share.id::text)::integer;
     if v_back > 0 then
       insert into public.punch_ledger
         (user_id, brand_id, cafe_id, delta, reason, staff_id, reverses, share_id)
