@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { groupNotices, noticeHref, noticeLook, noticeTime } from '../components/account/notices';
 import { ReadState } from '../components/account/parts';
 import { FormScreen } from '../components/FormScreen';
+import { NotificationsOutline } from '../components/outlines/account';
 import { SignInGate } from '../components/SignInGate';
 import { Button, EmptyState, Heading, NotificationRow, Text } from '../components/ui';
 import { accountData, dataNow, useNotices, type Notice } from '../data';
@@ -32,13 +33,27 @@ export default function NotificationsScreen() {
             onPress={() => void accountData().markAllNoticesRead()}
             testID="mark-all-read"
           />
+        ) : loaded.status === 'loading' ? (
+          // Keeps its room: with large text it makes the bar taller.
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.unseen}
+          >
+            <Button variant="quiet" label="Mark all as read" onPress={() => {}} />
+          </View>
         ) : null
       }
     >
       <Heading accessibilityRole="header">Notifications</Heading>
-      <SignInGate title="Sign in to see your notifications" next="/notifications">
+      <SignInGate
+        title="Sign in to see your notifications"
+        next="/notifications"
+        outline={<NotificationsOutline />}
+      >
         {loaded.status !== 'ready' ? (
-          <ReadState status={loaded.status} loading="Loading your notifications" onRetry={retry} />
+          <ReadState status={loaded.status} outline={<NotificationsOutline />} onRetry={retry} />
         ) : loaded.data === null ? (
           <EmptyState
             icon={Bell}
@@ -91,7 +106,10 @@ function NoticeList({ notices }: { notices: Notice[] }) {
   ));
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
+  unseen: {
+    opacity: 0,
+  },
   group: {
     gap: space[2],
   },

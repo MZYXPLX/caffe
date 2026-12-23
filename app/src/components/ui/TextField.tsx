@@ -178,7 +178,7 @@ export function PhoneField({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   wrap: {
     gap: space[2],
   },

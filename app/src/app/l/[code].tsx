@@ -2,10 +2,12 @@
 // button to accept. Signed out, the person signs in first and comes back here.
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ErrorLine } from '../../components/ErrorLine';
 import { FormScreen } from '../../components/FormScreen';
+import { FooterOutline } from '../../components/outlines/parts';
+import { RoleLinkOutline } from '../../components/outlines/signIn';
 import { signInHref } from '../../components/SignInGate';
 import { Body, Button, Card, Heading } from '../../components/ui';
 import {
@@ -18,7 +20,7 @@ import {
 } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { dayMonth } from '../../lib/dates';
-import { colors, space } from '../../theme';
+import { space } from '../../theme';
 
 const TITLES: Record<LinkRole, (place: string) => string> = {
   owner: (place) => `Become an owner of ${place}`,
@@ -115,9 +117,18 @@ export default function RoleLinkScreen() {
 
   if (!answer) {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading your link" />
-      </View>
+      <FormScreen
+        testID="link-loading"
+        onBack={close}
+        footer={
+          <>
+            <FooterOutline name="your link" words={52} />
+            <Button variant="secondary" label="Not now" onPress={close} />
+          </>
+        }
+      >
+        <RoleLinkOutline />
+      </FormScreen>
     );
   }
 
@@ -218,13 +229,7 @@ export default function RoleLinkScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bg,
-  },
+export const styles = StyleSheet.create({
   top: {
     height: space[10],
   },

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { personChanged } from '../data/live/source';
-import { simProfile, simSaveProfile } from '../data/sim';
+import { simFirstAnswer, simProfile, simSaveProfile } from '../data/sim';
 import { useAuth } from './auth';
 import type { UserRow } from './supabase';
 
@@ -28,7 +28,9 @@ export function useProfile() {
 
   const fetchProfile = useCallback(async (): Promise<State> => {
     if (simulated && userId) {
-      const profile = await simProfile(userId).catch(() => null);
+      const profile = await simFirstAnswer()
+        .then(() => simProfile(userId))
+        .catch(() => null);
       return profile ? { status: 'ready', profile } : { status: 'error' };
     }
     if (!userId || !client) return { status: 'error' };

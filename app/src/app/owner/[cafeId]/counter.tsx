@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AskSheet } from '../../../components/communities/parts';
 import { ErrorLine } from '../../../components/ErrorLine';
+import { OwnerCounterOutline } from '../../../components/outlines/owner';
 import { OwnerBar, OwnerMessage, OwnerPage, OwnerSignIn } from '../../../components/owner/parts';
 import { Body, Button, Card, formatSeconds, Heading, Icon, Text } from '../../../components/ui';
 import { ownerData, useCounterPhones, type CounterPhones } from '../../../data';
@@ -69,6 +70,7 @@ export default function OwnerCounterScreen() {
     return (
       <OwnerMessage
         status={loaded.status}
+        outline={<OwnerCounterOutline />}
         label="Manage café"
         missing="Only the café's owner can set up its counter phone."
         onBack={back}
@@ -230,7 +232,7 @@ export default function OwnerCounterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   block: {
     gap: space[3],
   },

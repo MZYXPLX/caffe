@@ -3,6 +3,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { OwnerReportOutline } from '../../../../../components/outlines/owner';
 import {
   OwnerReportSentView,
   OwnerReportView,
@@ -42,10 +43,12 @@ export default function OwnerReportScreen() {
     return (
       <OwnerMessage
         status={loaded.status}
-        label="Reviews"
+        label="Report a review"
+        close
         missing="This review is no longer here."
         onBack={back}
         testID="owner-report-message"
+        outline={<OwnerReportOutline />}
       />
     );
   }

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ManageCafeOutline } from '../../../components/outlines/owner';
 import { ManageCafeView } from '../../../components/owner/ManageCafeView';
 import { OwnerMessage, OwnerSignIn } from '../../../components/owner/parts';
 import { Toast } from '../../../components/ui';
@@ -37,6 +38,7 @@ export default function ManageCafeScreen() {
   if (auth.status === 'signedOut') return <OwnerSignIn />;
 
   const manage = loaded.status === 'ready' ? loaded.data : null;
+  if (loaded.status === 'loading') return <ManageCafeOutline onBack={back} />;
   if (!manage) {
     return (
       <OwnerMessage
@@ -45,6 +47,7 @@ export default function ManageCafeScreen() {
         missing="Only the café's owner can open Manage café."
         onBack={back}
         testID="manage-cafe-message"
+        outline={null}
       />
     );
   }

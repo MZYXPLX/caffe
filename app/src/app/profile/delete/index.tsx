@@ -9,6 +9,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ReadState } from '../../../components/account/parts';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { FormScreen } from '../../../components/FormScreen';
+import { DeleteAccountOutline } from '../../../components/outlines/account';
 import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Card, EmptyState, Heading, Icon, Text } from '../../../components/ui';
 import { useAccountLosses, type AccountLosses } from '../../../data';
@@ -54,7 +55,11 @@ export default function DeleteAccountScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Delete your account</Heading>
-      <SignInGate title="Sign in to delete your account" next="/profile/delete">
+      <SignInGate
+        title="Sign in to delete your account"
+        next="/profile/delete"
+        outline={<DeleteAccountOutline />}
+      >
         <WhatGoes />
       </SignInGate>
     </FormScreen>
@@ -75,7 +80,7 @@ function WhatGoes() {
     return (
       <ReadState
         status={loaded.status}
-        loading="Loading what you have"
+        outline={<DeleteAccountOutline />}
         note="Nothing was deleted."
         onRetry={retry}
       />
@@ -191,7 +196,7 @@ function WhatGoes() {
 
 const BOX = 26;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   card: {
     gap: space[3],
   },

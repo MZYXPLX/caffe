@@ -26,9 +26,15 @@ import { AskSheet } from '../components/communities/parts';
 import { ErrorLine } from '../components/ErrorLine';
 import { FormScreen } from '../components/FormScreen';
 import { openLegal } from '../components/LegalLine';
+import {
+  HomeAreaOutline,
+  NoticeSwitchesOutline,
+  ProfileOutline,
+  SignInsPartOutline,
+} from '../components/outlines/account';
 import { SignInGate } from '../components/SignInGate';
 import { SignInRows } from '../components/signIn/SignInRows';
-import { LoadingList, ReadFailed } from '../components/states';
+import { ReadFailed } from '../components/states';
 import {
   Body,
   Button,
@@ -77,7 +83,7 @@ export default function ProfileScreen() {
       street={!firstVersion}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
     >
-      <SignInGate title="Sign in to see your profile" next="/profile">
+      <SignInGate title="Sign in to see your profile" next="/profile" outline={<ProfileOutline />}>
         <ProfileForm />
       </SignInGate>
       {status === 'signedOut' ? <CafesAndCommunities /> : null}
@@ -88,13 +94,7 @@ export default function ProfileScreen() {
 function ProfileForm() {
   const { state, reload, save } = useProfile();
 
-  if (state.status === 'loading') {
-    return (
-      <View style={styles.loading}>
-        <LoadingList label="Loading your profile" />
-      </View>
-    );
-  }
+  if (state.status === 'loading') return <ProfileOutline />;
   if (state.status === 'error') {
     return (
       <View style={styles.section}>
@@ -182,6 +182,7 @@ function ProfileEditor({
           </View>
         ) : null}
         {settings ? <HomeArea settings={settings} /> : null}
+        {!firstVersion && account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       </View>
       <SignIns />
       <YourCafeCard />
@@ -402,7 +403,9 @@ function Notifications({ loaded, retry }: Retryable<AccountSettings | null>) {
         <View style={styles.unready}>
           <ReadState
             status={loaded.status}
-            loading="Loading your notification settings"
+            outline={
+              <NoticeSwitchesOutline rows={NOTICE_SWITCHES.map((which) => SWITCH_ROWS[which])} />
+            }
             part
             onRetry={retry}
           />
@@ -593,16 +596,12 @@ function SignOut() {
 function SignIns() {
   const router = useRouter();
   const { loaded, retry } = useSignIns();
-  if (loaded.status !== 'ready') {
+  if (loaded.status === 'loading') return <SignInsPartOutline />;
+  if (loaded.status === 'error') {
     return (
       <Group title="Sign-in">
         <View style={styles.unready}>
-          <ReadState
-            status={loaded.status}
-            loading="Loading how you sign in"
-            part
-            onRetry={retry}
-          />
+          <ReadState status="error" outline={null} part onRetry={retry} />
         </View>
       </Group>
     );
@@ -693,7 +692,7 @@ function CafesAndCommunities() {
 
 const PHOTO = 72;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   pageRow: {
     minHeight: 64,
     paddingVertical: 10,
@@ -773,9 +772,5 @@ const styles = StyleSheet.create({
   },
   answers: {
     gap: 10,
-  },
-  loading: {
-    paddingVertical: space[8],
-    alignItems: 'center',
   },
 });

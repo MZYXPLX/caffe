@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Group, ReadState } from '../../components/account/parts';
 import { ErrorLine } from '../../components/ErrorLine';
 import { FormScreen } from '../../components/FormScreen';
+import { SignInsOutline } from '../../components/outlines/account';
 import { ProviderButtons } from '../../components/signIn/ProviderButtons';
 import { SignInRows } from '../../components/signIn/SignInRows';
 import { SignInGate } from '../../components/SignInGate';
@@ -23,7 +24,11 @@ export default function SignInsScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Add another sign-in</Heading>
-      <SignInGate title="Sign in first" next="/profile/sign-ins">
+      <SignInGate
+        title="Sign in first"
+        next="/profile/sign-ins"
+        outline={<SignInsOutline />}
+      >
         <Methods />
       </SignInGate>
     </FormScreen>
@@ -37,7 +42,7 @@ function Methods() {
   const [added, setAdded] = useState<Provider | null>(null);
 
   if (loaded.status !== 'ready') {
-    return <ReadState status={loaded.status} loading="Loading how you sign in" onRetry={retry} />;
+    return <ReadState status={loaded.status} outline={<SignInsOutline />} onRetry={retry} />;
   }
   if (!loaded.data) return <Body color="textMuted">This cannot be changed from the app yet.</Body>;
   const { methods } = loaded.data;

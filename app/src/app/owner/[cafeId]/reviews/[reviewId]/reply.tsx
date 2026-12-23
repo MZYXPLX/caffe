@@ -3,6 +3,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { ReplyOutline } from '../../../../../components/outlines/owner';
 import { OwnerMessage, OwnerSignIn } from '../../../../../components/owner/parts';
 import { ReplyView } from '../../../../../components/owner/ReplyView';
 import { ownerData, useOwnerReview } from '../../../../../data';
@@ -37,10 +38,12 @@ export default function ReplyScreen() {
     return (
       <OwnerMessage
         status={loaded.status}
-        label="Reviews"
+        label="Reply"
+        close
         missing="This review is no longer here."
         onBack={back}
         testID="owner-reply-message"
+        outline={<ReplyOutline />}
       />
     );
   }

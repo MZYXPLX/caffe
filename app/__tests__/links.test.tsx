@@ -32,7 +32,7 @@ function StandIn() {
   const path = usePathname();
   const { code } = useLocalSearchParams<{ code: string }>();
   return (
-    <SignInGate next={path}>
+    <SignInGate next={path} outline={null}>
       <Text>{`Opened ${code}`}</Text>
     </SignInGate>
   );

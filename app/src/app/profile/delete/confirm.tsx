@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { ReadState } from '../../../components/account/parts';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { FormScreen } from '../../../components/FormScreen';
+import { DeleteConfirmOutline } from '../../../components/outlines/account';
 import { ProviderButtons } from '../../../components/signIn/ProviderButtons';
 import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Heading, Icon, TextField } from '../../../components/ui';
@@ -39,7 +40,11 @@ export default function DeleteAccountConfirmScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Make sure it is you</Heading>
-      <SignInGate title="Sign in to delete your account" next="/profile/delete">
+      <SignInGate
+        title="Sign in to delete your account"
+        next="/profile/delete"
+        outline={<DeleteConfirmOutline />}
+      >
         <Confirm />
       </SignInGate>
     </FormScreen>
@@ -59,7 +64,7 @@ function Confirm() {
     return (
       <ReadState
         status={loaded.status}
-        loading="Loading how you sign in"
+        outline={<DeleteConfirmOutline />}
         note="Nothing was deleted."
         onRetry={retry}
       />
@@ -164,7 +169,7 @@ function Confirm() {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   block: {
     gap: space[3],
   },

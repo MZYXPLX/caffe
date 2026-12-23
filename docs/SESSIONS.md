@@ -5,6 +5,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 ## 23 Dec 2026, helper (job 3, fourth helper: checks read, and what the verification offer sees)
 
 - **Done:** branch `job3-signin-app`, pull request 229. The hidden test login now compares the review database's host with production's, so a trailing slash or a capital letter cannot let production through. New tests follow every path the root layout sees after the buttons: Home never comes up between signing in, the name and a link, which the offer in 226 depends on.
+- **Outlines:** merged with the loading outlines from `main`. The pages of this job that wait have their own: a one-time link, the owner's counter phone, Add another sign-in and the last step of Delete account. The profile's outline shows the sign-ins too. The counter set-up reads nothing any more, so its outline and the one of the owner's check on the counter phone are gone.
 - **Flows:** the first run on GitHub passed 12 of 15. The three red ones were not faults of the app. 06 tapped the line that says who is on the phone, which read the same as the button; the preview page now adds "no number" to it. 11 signed in with the Apple account that Ayesha had added a minute earlier, so it rightly opened hers; the flow starts a new world first. 15 signed the owner out with her own page open, which rightly asks for a sign-in; the flow leaves that page first.
 - **Left:** nothing was seen on a phone and no real Google or Apple sign-in has happened. The results of the checks and of each flow are in the pull request.
 
@@ -32,6 +33,15 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
 - **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
 - **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+## 23 Dec 2026, helper (an outline for each screen)
+
+- **Done:** branch `job2-skeletons`, stacked on `job2-speed`. Every screen that waits for data has its own grey outline instead of one shared list: it shows after 150 ms, is drawn from the screen's own styles, and is heard once. How to make one is in `docs/contracts/outlines.md`.
+- **To look at it:** on `/preview`, "Outlines while a screen loads" has every screen as its outline and loaded.
+- **The rule:** a new page goes in `app/src/components/outlines/registry.tsx`, with its outline or the reason it needs none, or a test fails.
+- **New for tests only:** `yoga-layout`, to compare where an outline and its screen land at 360 wide and at 200% text.
+- **Found by measuring:** lines came out 0 high beside a baseline, a page longer than the phone squeezed its lines, and all reviews, search, the pass, the profile and one challenge moved as they loaded. Fixed, and so are the names on the community board at 200% text, which had no height.
+- **Left:** the steps of signing in keep their spinner until the sign-in job draws theirs. Nobody has looked at the outlines on a phone. What a person or an event may or may not have (a perk, a community you share, a long name) still moves what is under it.
+
 ## 23 Dec 2026, helper (the server jobs as one: the chat, the events and the hangouts in)
 
 - **Done:** `server-joined` also holds the chat (225), the events (228) and the hangouts (233), and with the events the speed job (224), which they were built on. The seven alone are green at `cecd3ac`. Migration `20270104110000`: the data export has the person's chats, and gives an event's title as the person may read it. Migration `20270104120000`: a person can no longer read the internal key of their notices, which held the café of an event for an organiser who is not verified. Migration `20270104130000`: the export has the person's hangouts. Migration `20270104140000`: the number going, the places left and the perk of an event are for the server's functions only; the export says of an event that is not available any more only that the person answered one, and when; the counter does not name an event for women over somebody who is not on its list, and says "Not on the list". The app knows the notice kind `hangout`, and a kind it does not know shows its words and opens nothing. The flows bring the test menu's buttons to the middle before a tap. Tests 111 and 140 follow the events' rules.

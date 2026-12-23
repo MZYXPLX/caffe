@@ -36,7 +36,7 @@ export function SignInRows({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   row: {
     minHeight: tapTarget.staff,
     paddingVertical: space[2],

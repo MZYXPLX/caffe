@@ -25,7 +25,7 @@ import { Button, Heading, Icon, Text } from '../ui';
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
-function CloseBar({ title, onClose }: { title?: string; onClose: () => void }) {
+export function CloseBar({ title, onClose }: { title?: string; onClose: () => void }) {
   return (
     <View style={styles.top}>
       <Pressable
@@ -181,7 +181,7 @@ export function ReportSentView({ author, hidden, onBack, onHide }: ReportSentVie
 
 const TILE = 72;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

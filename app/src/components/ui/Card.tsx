@@ -36,7 +36,7 @@ export function InnerBox({ style, ...rest }: ViewProps) {
   return <View {...rest} style={[styles.inner, style]} />;
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.card,

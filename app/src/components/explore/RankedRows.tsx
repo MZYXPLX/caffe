@@ -24,7 +24,7 @@ import { Body, CafeIcon, Heading, Icon, Label, PressableScale, Text } from '../u
 import { rowEntering, rowExiting, rowLayout } from './listMotion';
 
 /** The café's own building, as on the map (D65). */
-const PHOTO = 64;
+export const ROW_ICON = 64;
 
 export function ListHeading({
   list,
@@ -92,7 +92,7 @@ export const RankedRow = memo(function RankedRow({
       >
         <CafeIcon
           cafe={cafe}
-          width={PHOTO}
+          width={ROW_ICON}
           tone={hutTone(cafe)}
           closed={hoursStatus(cafe, now) === 'closed'}
           rewardReady={cardLine(cafe).ready}
@@ -159,7 +159,7 @@ export function NoneShown({ onShowAll }: { onShowAll: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   newLine: {
     flexDirection: 'row',
     alignItems: 'center',

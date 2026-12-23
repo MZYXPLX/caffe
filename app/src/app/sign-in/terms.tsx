@@ -9,6 +9,7 @@ import { ReadState } from '../../components/account/parts';
 import { ErrorLine } from '../../components/ErrorLine';
 import { FormScreen } from '../../components/FormScreen';
 import { LegalLine } from '../../components/LegalLine';
+import { FooterOutline } from '../../components/outlines/parts';
 import { Body, Button, Heading } from '../../components/ui';
 import { useGoOn, type AfterTrip } from '../../lib/afterSignIn';
 import { useAuth } from '../../lib/auth';
@@ -67,6 +68,8 @@ export default function SignInTermsScreen() {
               disabled={busy}
               testID="terms-accept"
             />
+          ) : signUp.status === 'loading' ? (
+            <FooterOutline name="the terms" words={148} />
           ) : null}
           <Button
             variant="secondary"
@@ -90,9 +93,9 @@ export default function SignInTermsScreen() {
             : 'Read them, then accept to go on. Commotion is for people who are 18 or over.'}
         </Body>
       </View>
-      {signUp.status === 'ready' ? null : (
-        <ReadState status={signUp.status} loading="Loading the terms" part onRetry={retry} />
-      )}
+      {signUp.status === 'error' ? (
+        <ReadState status="error" outline={null} part onRetry={retry} />
+      ) : null}
     </FormScreen>
   );
 }
