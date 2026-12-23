@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 3: the admin's half of Google sign-in)
+
+- **Done:** branch `job3-signin-admin`, on top of `job3-signin-server`. The team signs in to the admin with Google, everybody else is signed out with a reason, and one-time links for owners, organisers, co-hosts and the team take the place of phone numbers. A new page, Team. Banned and deleted accounts are marked in the staff and organiser lists. The phone code form stays, shown only while the server's switch is on.
+- **Worth knowing:** the first member of the team comes from one line of SQL, see "The first member of the team" in `admin/README.md`, which also lists the addresses Google and Supabase need.
+- **Left:** a try with real Google keys and a database that has the migrations.
+
 ## 23 Dec 2026, helper (job 3: the server half of Google and Apple sign-in)
 
 - **Done:** branch `job3-signin-server`. The contract is `docs/contracts/sign-in.md`. Migrations `20261227100000` to `20261227150000`, tests 80 to 85, and an edge function `delete-account` that also ends the link with Apple. The terms with 18 or over, one-time links for owners, baristas, organisers, co-hosts and the team, a code that sets up the counter phone, deletion by a fresh Google or Apple sign-in, phone codes behind one switch, and test logins that never reach the team.
