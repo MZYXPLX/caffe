@@ -6,8 +6,11 @@ appId: app.thecommotion.staging
 - runFlow: common/start.yaml
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
-    visible: {id: profile-friends}
+    visible: {id: profile}
     timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
 - tapOn: {id: profile-friends}
 - extendedWaitUntil:
     visible: {id: friend-hira}
@@ -16,7 +19,8 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: friend-qr}
     timeout: 15000
-- assertVisible: {id: friend-timer}
+- scrollUntilVisible:
+    element: {id: friend-timer}
 - runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: friends-scan}
