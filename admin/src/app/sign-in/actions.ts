@@ -57,6 +57,8 @@ async function verifyCode(prev: SignInState, code: string): Promise<SignInState>
 
   const { data: isAdmin } = await supabase.rpc('is_admin');
   if (isAdmin !== true) {
+    const { data: isReviewer } = await supabase.rpc('is_verification_reviewer');
+    if (isReviewer === true) redirect('/verification');
     // Not on the team: leave no session behind in the admin.
     await supabase.auth.signOut({ scope: 'local' });
     return { ...next, step: 'phone', error: NOT_ON_TEAM };

@@ -768,6 +768,52 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 - **Terms (D110):** migration `20261223180000_review_terms.sql`. A first review needs an acceptance. Someone whose review was up before there were any terms is not asked. `private.review_terms` is the one place for the version: `insert into private.review_terms (version) values ('2027-03-01');` asks everyone again at their next review or edit. The rules shown in the app are in `app/src/components/cafe/ReviewTermsSheet.tsx`.
 - **Burst:** 5 or more new reviews of one café within an hour write one `review_burst` row to `flags`.
 
+## Verifying people
+
+Migrations `20261229100000` to `20261229140000`, tests 100 to 103. What every function answers is in `docs/contracts/verification.md`.
+
+### Set up once per hosted project
+
+1. **Push the migrations:** `npx supabase db push`. They also make the two private buckets.
+2. **Put two secrets in the vault,** once, in the SQL editor, so that the database can ask storage to delete files. They are the same two that the erase of deleted accounts uses; skip this when they are there (`select name from vault.secrets;`):
+   ```sql
+   select vault.create_secret('https://<project ref>.supabase.co', 'project_url');
+   select vault.create_secret('<secret key, from Project settings, API keys>', 'service_role_key');
+   ```
+   Without them the admin page still deletes each video with the decision. What that missed, tries that were abandoned and deleted accounts wait, and the admin page lists them with the reason.
+3. **Add the reviewers.** Being an admin is not enough, and a reviewer does not have to be an admin. The person signs in to the app once first. `scope` is `all`, `women` (only people who say they are a woman) or `others`:
+   ```sql
+   insert into private.verification_reviewers (user_id, scope)
+   values ('<user id>', 'all')
+   on conflict (user_id) do update set scope = excluded.scope;
+
+   -- Who has the role, and taking it away.
+   select u.display_name, r.* from private.verification_reviewers r join public.users u on u.id = r.user_id;
+   delete from private.verification_reviewers where user_id = '<user id>';
+   ```
+
+To see that it works: `select * from private.verification_deletions;` a minute after a decision. Empty is good; a row that stays has the last error with it. `select private.verification_cleanup();` runs the job by hand, and `select status_code, error_msg from net._http_response order by created desc limit 5;` shows what storage answered.
+
+### By hand
+
+- **The reasons for declining** are rows of `private.verification_reasons`. `active` false takes one off the list. The person reads the text.
+- **Taking an approval back.** There is no button. The person is not told, and has to be verified again:
+  ```sql
+  delete from private.verification_tries where user_id = '<user id>' and state = 'approved';
+  ```
+  Their picture then goes within 10 minutes.
+
+### Verified people on a test database
+
+These refuse unless the database is marked as a test database, and nobody is told anything:
+
+```sql
+select private.sample_verification(1);                                   -- the seed number: two in three sample people
+select private.sample_set_verification('<user id>', 'approved', true);   -- one person; true: a woman
+```
+
+The states are `not_started`, `waiting`, `approved` and `declined`. A tap-through sets its own account with the function `test_set_my_verification(state, woman)`. Call `sample_verification` after every `sample_load`. These people have no picture and no video, so a waiting one shows the reviewer what a missing video looks like.
+
 ## The café owner's area (C7)
 
 Migration `20261223110000_owner_area.sql`, for "Manage café" (14.1, 14.2, 14.8, 14.9) and the event perk of 14.3. Each function answers only a current `owner` of that café, from their own account (`42501` otherwise).
