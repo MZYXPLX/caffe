@@ -386,7 +386,7 @@ Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` 
 
 ### The scheduled jobs (D110)
 
-Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` and `20261224140000_review_followups.sql`, tests 31 and 35. `pg_cron` runs the daily job as six schedules, a step each and so a transaction each, and one more every 15 minutes. Times are UTC, with the time in Lahore beside them:
+Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` and `20261224140000_review_followups.sql`, and `20261225100000_flag_queue.sql` for the last step, tests 31, 35 and 50. `pg_cron` runs the daily job as seven schedules, a step each and so a transaction each, and one more every 15 minutes. Times are UTC, with the time in Lahore beside them:
 
 | Name | When | What it runs |
 |---|---|---|
@@ -396,6 +396,7 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-old-notifications` | 19:24 (00:24) | `private.daily_step('old_notifications')`: `delete_old_notifications()`, what is older than 30 days. |
 | `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
+| `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
 | `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
 
 The 15-minute job:
@@ -419,7 +420,7 @@ select start_time, status, return_message from cron.job_run_details
  where jobid = (select jobid from cron.job where jobname = 'commotion-quarter-hour')  -- or a name above
  order by start_time desc limit 10;
 
--- Run one now: a step, or all six in one transaction. The 15-minute job returns only the steps that
+-- Run one now: a step, or all seven in one transaction. The 15-minute job returns only the steps that
 -- failed, so no rows is good.
 select * from private.daily_step('cafe_scores');
 select * from private.daily_job();

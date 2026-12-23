@@ -10,7 +10,7 @@ export default async function CafesPage() {
   const { supabase } = await requireAdmin();
   const { data: cafes, error } = await supabase
     .from('cafes')
-    .select('id, name, area, city, status, brands(name), cafe_staff(count)')
+    .select('id, name, area, city, status, brands(name), cafe_staff(role)')
     .is('cafe_staff.removed_at', null)
     .order('name');
 
@@ -59,7 +59,12 @@ export default async function CafesPage() {
                     <td>
                       <StatusChip status={cafe.status} />
                     </td>
-                    <td className="num">{cafe.cafe_staff[0]?.count ?? 0}</td>
+                    <td className="num">
+                      {cafe.cafe_staff.length}{' '}
+                      {cafe.cafe_staff.some((member) => member.role === 'owner') ? null : (
+                        <span className="chip warn">No owner</span>
+                      )}
+                    </td>
                     <td className="actions">
                       <Link href={`/cafes/${cafe.id}`}>Open</Link>
                     </td>

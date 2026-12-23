@@ -51,7 +51,10 @@ export type CommunityRequests = { waiting: WaitingRequest[]; answered: AnsweredR
 export const REASON_MAX = 300;
 
 export const DECLINE_CONFIRM =
-  'Decline this request? The sender is told straight away, with your reason as you wrote it. An answer cannot be changed.';
+  'Decline this request? The sender is told straight away, with your reason as you wrote it. Afterwards you can change only whether they can send again.';
+
+export const ALLOW_CONFIRM =
+  'Let this person send another request? The answer and its reason stay as they are. They are not told, but the app offers it from now on.';
 
 /** "Evening Chess Nights" as "evening-chess-nights", a first suggestion for the link name. */
 export function suggestSlug(name: string): string {

@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (M12: what was left of admin and trust)
+
+- Done: branch `m12-trust`, stacked on `j3-community-requests-app`. The admin has a Flags page, hides and shows communities, undoes a decline for breaking the rules, says when a café has no owner, and sets a café's building, colour, short name, description and public number, which took SQL before. Migrations `20261225100000` to `20261225120000`, tests 50 to 52.
+- New flags, looked for once a night, so a scan does no extra work: one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. At most 50 customers a day are added by number at one café; the counter phone says so.
+- Hiding a community cancels its coming events in the same step.
+- Left: photos and community marks (there is no file storage yet), and adding a person to the team, still need a developer. The migrations are on no hosted database. The admin pages were not looked at in a browser.
+
 ## 23 Dec 2026, helper (J3: asking for a community, the app)
 
 - **Done:** boards 12.1 and 12.2 (the + and the line), 12.15 to 12.21, 13.1 (landing and "View all communities") and 13.13, on simulated and real data, in the first version too. The draft is kept on the phone. Boards for every state on `/preview`; flow `13-ask-community.yaml` is written and not run. Stacked on `j3-community-requests-server`, whose migration must be on a server before the + shows there.
