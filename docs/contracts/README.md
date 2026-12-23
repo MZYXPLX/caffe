@@ -1,0 +1,90 @@
+# Contracts
+
+What the server answers, for whoever builds a screen or another server job on it. Each file has every function, argument, answer and refusal of its part.
+
+| Contract | What it covers |
+|---|---|
+| [`people.md`](people.md) | The person page, photos, prompts, blocks, reports and suspensions |
+| [`erase-and-ban.md`](erase-and-ban.md) | Deleted accounts: 30 days in the archive, then erased; bans; the pre-request check |
+| [`sign-in.md`](sign-in.md) | Google and Apple, the terms, one-time links for roles, the counter phone's code, deleting an account, who is on the team |
+| [`pushes.md`](pushes.md) | How any job tells a person something, and what a locked screen may say |
+| [`verification.md`](verification.md) | Verifying people: the app's part, the reviewers' page, and the files that have to go |
+| [`friends.md`](friends.md) | Friends by a code, and sharing an order's punches with them |
+| [`one-time-cards.md`](one-time-cards.md) | Printed cards for bills paid at the table: the counter, the customer and the team |
+
+Two functions belong to several contracts. `public.my_data()` returns the part of each, in its newest migration. `public.check_request()` runs before every request, and there can be only one.
+
+## Error codes
+
+A refusal is an error with a code (`error.code`) and, nearly always, a word in `error.details`. **Decide by the code and the word together, never by the message.** The same word under two codes is two things: `expired` is a one-time link under `CF102` and the turns of a verification under `CF162`.
+
+Many functions answer with a `status` instead, where the screen has to go on or a wrong try has to be counted. Those are in the contracts, not here.
+
+A `CF` code has one meaning. A new job takes numbers that are not in this table and adds its rows here in the same pull request. Kept for jobs that are on their way: `CF120` to `CF159`.
+
+| Code | Word | Meaning | Where |
+|---|---|---|---|
+| `CF001` | | This phone is not set up as a counter | Counter |
+| `CF002` | | Not on this café's staff | Counter |
+| `CF003` | | The shift has ended: unlock the counter again | Every `staff_` function |
+| `CF011` | `not_open` | The event is not open | Events |
+| `CF012` | `started` | The event has started | Events |
+| `CF013` | `full` | The event is full | Events |
+| `CF014` | `not_going` | Not going to this event | Events |
+| `CF015` | `declined` | The organisers could not give them a place | Events |
+| `CF016` | `locked` | Time and café are locked in the last 3 hours | Events |
+| `CF017` | `lapsed` | The request to the café was not answered in time | Events |
+| `CF018` | `no_request` | This person is not asking to join | Events |
+| `CF021` | | A review needs a visit in the last 30 days | Reviews |
+| `CF022` | | Staff cannot review their own café | Reviews |
+| `CF023` | | The team removed their review of this café | Reviews |
+| `CF024` | | This is their own review | Reviews |
+| `CF025` | | The review terms come first | Reviews |
+| `CF031` | | The look changes once every 30 days | Owner |
+| `CF032` | | The café looks like this already | Owner |
+| `CF033` | | The perk can no longer change | Owner |
+| `CF040` | `one_a_day` | One announcement a day | Communities |
+| `CF050` | `sign_in`, `new_sign_in`, `code` | Deleting an account needs a fresh sign-in; one added less than a day ago does not count | `sign-in.md` |
+| `CF051` | `only_owner`, `only_organiser` | Somebody else has to run the café or community first | `sign-in.md` |
+| `CF052` | `restored` | This archive was put back before | SQL editor |
+| `CF053` | `phone_in_use`, `sign_in_in_use` | The number, or the Google or Apple account, has a new account | SQL editor |
+| `CF054` | `erased` | This account was erased for good | SQL editor |
+| `CF060` | `name_taken` | A community has this name | Asking for a community |
+| `CF061` | `bad_link` | Not an Instagram or WhatsApp group link | Asking for a community |
+| `CF062` | `already_waiting` | One request at a time | Asking for a community |
+| `CF063` | `already_organiser` | A second community is asked for through the team | Asking for a community |
+| `CF064` | `not_allowed` | An earlier request broke the rules | Asking for a community |
+| `CF070` | `terms` | The terms for meeting people come first | `people.md` |
+| `CF071` | `suspended` | Suspended from hangouts, photos and messages; also from verification | `people.md`, `verification.md` |
+| `CF072` | `six_photos`, `three_prompts` | The page is full | `people.md` |
+| `CF073` | `words` | A word that is not allowed | `people.md` |
+| `CF074` | `contact` | No phone numbers and no links | `people.md` |
+| `CF075` | `no_file` | No photo was uploaded at this path | `people.md` |
+| `CF100` | `banned` | The caller is banned. Any request can give it: sign them out | `erase-and-ban.md` |
+| `CF101` | `test_login` | A test login may not have this role | `sign-in.md` |
+| `CF102` | `wrong`, `used`, `withdrawn`, `expired` | The one-time link does not work, and why | `sign-in.md` |
+| `CF103` | `already`, `full`, `name_taken`, `staff_gone` | The link is good, but the role cannot be given | `sign-in.md` |
+| `CF104` | `phone_off` | Phone numbers and codes are switched off | `sign-in.md` |
+| `CF111` | `too_late` | Punches can be shared for 24 hours | `friends.md` |
+| `CF112` | `not_enough` | Fewer punches are left to share | `friends.md` |
+| `CF113` | `not_friends` | One of them is not a friend | `friends.md` |
+| `CF114` | `cannot_receive` | One of them cannot get punches from this café | `friends.md` |
+| `CF160` | `waiting` | A verification is waiting for its answer | `verification.md` |
+| `CF161` | `limit` | Too many tries to be verified | `verification.md` |
+| `CF162` | `expired` | The turns of a try no longer count | `verification.md` |
+| `CF163` | `no_video`, `no_picture` | The file was not uploaded | `verification.md` |
+| `CF164` | `verify` | Only for people who are verified | `verification.md` |
+
+These codes are Postgres's own, so many functions share them:
+
+| Code | Meaning | Words |
+|---|---|---|
+| `22023` | A value the app or admin should not have sent. The word names the value. | `about`, `adult`, `answer`, `audience`, `below_going`, `cafe_closed`, `capacity`, `count`, `drinks`, `ends_before_start`, `event`, `in_the_past`, `kind`, `length`, `name`, `no_title`, `not_partner`, `note`, `often`, `path`, `people`, `place`, `prompt`, `reason`, `repeat`, `reports`, `request`, `role`, `scope`, `seconds`, `shares`, `state`, `step`, `version`, `visibility`, `whatsapp`, `woman`, `yourself` |
+| `42501` | Not signed in, or not allowed. | none, `signed_out`, `not_organiser`, `not_owner` |
+| `55000` | Something changed in the meantime, or it cannot be done as things stand. Load again. | `already_banned`, `not_banned`, `on_team`, `last_on_team`, `already_suspended`, `not_suspended`, `already_withdrawn`, `closed`, `answered`, `no_video`, `flag_answered`, `not_waiting`, `changed`, `removed`, `undone` |
+| `P0002` | It does not exist, or not for the caller. Never says which. | none, `not_found`, `no_account` |
+| `23505` | It is there already. | `already_runs`, `name_taken` |
+| `23514` | A limit. | `last_one`, `three_already` |
+| `PT403` | Supabase Auth turns it into status 403: this sign-in was banned. The app sees `sign_up_banned`. | `banned` |
+
+Two pairs to keep apart: `no_video` under `55000` is for a reviewer, whose request lost its video, and under `CF163` for the person who did not upload one. `name_taken` is a community's name under `CF060` and `23505`, and a name in a café's staff list under `CF103`.

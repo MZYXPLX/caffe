@@ -29,7 +29,7 @@ Google never sees the admin's own address: it goes back to Supabase, and Supabas
 | The same                                                                             | `https://<the admin's address>/auth/callback` | a hosted admin, later                                                           |
 
 - The address must match to the letter. `localhost` and `127.0.0.1` are two addresses, and another port is another address.
-- For the local stack the list is `additional_redirect_urls` in `supabase/config.toml`. It has `http://127.0.0.1:3000/**` and not `localhost`.
+- For the local stack the list is `additional_redirect_urls` in `supabase/config.toml`. It has `http://127.0.0.1:3000/**` and `http://localhost:3000/**`.
 - When Google is done and you land on `thecommotion.app` instead of the admin, the address is missing from the Supabase list.
 - Once the admin for production is hosted, take `localhost` off production's list.
 
@@ -41,7 +41,7 @@ A new database has nobody on the team, so nobody can make a link in the admin. O
 2. On the admin's sign-in page, open "I have a one-time code to join the team", type the code, and sign in with Google.
 3. The next page shows whom the code is for and which account you used. Press "Join the team".
 
-The code works once, for 7 days. Everyone after that gets a link from Team in the admin, and uses its code in the same way. A reviewer of verifications gets that role in the SQL Editor (`supabase/README.md`), after signing in to the Commotion app once. To take somebody off the team, in the SQL Editor: `delete from public.admins where user_id = '<id>';`.
+The code works once, for 7 days. Everyone after that gets a link from Team in the admin, and uses its code in the same way. A reviewer of verifications gets that role in the SQL Editor (`supabase/README.md`), after signing in to the Commotion app once. Taking somebody off the team, or off the verifications, is a button on Team, which keeps who did it. The last member stays.
 
 ## How it is built
 

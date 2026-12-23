@@ -105,7 +105,7 @@ delete from public.admins
 
 The admin site signs in with a code as well, so until WhatsApp is set up only the test numbers can sign in to it. Their codes are in the Supabase dashboard; ask the owner.
 
-The admin site has no page for managing the team yet, so add and remove admins with this SQL.
+The admin site's Team page adds and removes members too. Through the API nobody can write `public.admins`.
 
 Before using the admin against caffe-dev, push migrations `20261213130000_staff_pin_status.sql` and `20261213140000_counter_phone.sql` with `npx supabase db push`. Without the first, the staff list shows each PIN as "Unknown"; without the second, the café page cannot list counter phones.
 
@@ -115,7 +115,7 @@ Before using the admin against caffe-dev, push migrations `20261213130000_staff_
 - `devices`: the phones a user has had, one active at a time. The check-in secret lives in `private.device_secrets`, which no client role can read, not even an admin through the API.
 - `cafe_staff` (D44): role `owner` or `barista`, a display name for the counter phone's name list, and an optional link to the person's own account. Owners must have an account. Names are unique per café among current staff, ignoring case.
 - Staff PINs: a 4-digit PIN per staff row, kept only as a bcrypt hash in `private.staff_pins`. No client role can read it. Admins (or the service role) set it with `public.set_staff_pin()`. Server code checks it with `private.check_staff_pin()`, which no client can call. A new PIN, or removing the person, ends their open shift at once. Five wrong PINs in a row block that person's unlock for 5 minutes (counter phone, M2c). Admins (or the service role) see who has a PIN, and when it was last set, with `public.staff_pin_status(cafe_id)` (M2c); it never returns the hash.
-- `brands`, `cafes`, `cafe_staff`, `admins`: written only by admins (or server code with the service role). Owners cannot add or remove staff yet.
+- `brands`, `cafes`, `cafe_staff`: written only by admins (or server code with the service role). `admins`: read by the team, written by one-time links and `team_remove_member` only. Owners cannot add or remove staff yet.
 - Helpers for policies and server functions: `is_admin()`, `is_staff_at(cafe_id)`, `is_owner_at(cafe_id)`, `staff_cafe_ids()`. Each answers only about the signed-in caller and only counts staff rows linked to their account.
 - Anyone, signed in or not, can read live cafés and the brands of live cafés. Staff can also read their own café when it is a draft or paused. Owners can read the names and roles of current staff at their café.
 
@@ -203,7 +203,7 @@ The team makes links for owners, baristas with an account, organisers, co-hosts 
 select private.new_role_link('team', 'Who it is for');
 ```
 
-Type the `code` it gives in the field on that page. It works once, for 7 days. To take somebody off the team: `delete from public.admins where user_id = '<id>';`.
+Type the `code` it gives in the field on that page. It works once, for 7 days. Taking somebody off the team is a button on the admin's Team page.
 
 ### Bringing in new terms
 
@@ -924,10 +924,8 @@ Migrations `20261229100000` to `20261229140000`, tests 100 to 103. What every fu
    values ('<user id>', 'all')
    on conflict (user_id) do update set scope = excluded.scope;
 
-   -- Who has the role, and taking it away.
-   select u.display_name, r.* from private.verification_reviewers r join public.users u on u.id = r.user_id;
-   delete from private.verification_reviewers where user_id = '<user id>';
    ```
+   The admin's Team page shows who has the role and takes it away.
 
 To see that it works: `select * from private.verification_deletions;` a minute after a decision. Empty is good; a row that stays has the last error with it. `select private.verification_cleanup();` runs the job by hand, and `select status_code, error_msg from net._http_response order by created desc limit 5;` shows what storage answered.
 
