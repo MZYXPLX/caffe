@@ -17,12 +17,13 @@ export function ChatLine() {
 
   useEffect(() => {
     if (!who) return;
-    const look = (state: string) =>
-      state === 'active'
-        ? chatEngine.start(who)
-        : // The iPhone says "inactive" for a moment when a call or a menu covers the app.
-          state === 'background' && chatEngine.pause();
-    look(AppState.currentState ?? 'active');
+    const look = (state: string | null) => {
+      if (state === 'background') chatEngine.pause();
+      // The iPhone says "inactive" for a moment when a call or a menu covers the app, and "unknown"
+      // when it has only just started.
+      else if (state !== 'inactive') chatEngine.start(who);
+    };
+    look(AppState.currentState);
     const listener = AppState.addEventListener('change', look);
     return () => {
       listener.remove();

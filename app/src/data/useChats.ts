@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { dataSource } from './active';
-import { createChatEngine, type ChatsState, type OpenChat, type Waiting } from './chats/engine';
+import type { ChatsState, OpenChat, Waiting } from './chats/engine';
+import { chatEngine, readChatsFrom } from './chats/held';
 import type { ChatsSource } from './types/chats';
 
 export type { ChatsState, HeldChat, OpenChat, Waiting } from './chats/engine';
 
 /** What needs no memory: opening the chat with a friend, and a report. */
 export const chatsData = (): ChatsSource => dataSource().chats;
-export const chatEngine = createChatEngine(chatsData);
+readChatsFrom(chatsData);
+export { chatEngine };
 
 /** `pick` must answer the same thing while nothing changed. */
 export function useChatState<T>(pick: (state: ChatsState) => T): T {

@@ -218,10 +218,16 @@ describe('routes', () => {
     }
   });
 
-  it.each(Object.values(NOTICES))('opens what a notification is about: $screen', async (target) => {
+  const opened = Object.values(NOTICES).filter(({ screen }) => screen !== 'chat');
+  it.each(opened)('opens what a notification is about: $screen', async (target) => {
     const href = noticeHref(target)!;
     const view = await renderRouter(stubApp, { initialUrl: href });
     expect(view.getPathname()).toBe(href.split('?')[0]);
+  });
+
+  it('keeps the chats closed, with the friends they belong to', async () => {
+    const view = await renderRouter(stubApp, { initialUrl: noticeHref(NOTICES.chat)! });
+    expect(view.getPathname()).toBe('/');
   });
 });
 

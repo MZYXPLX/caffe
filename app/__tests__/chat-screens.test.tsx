@@ -153,7 +153,10 @@ describe('a chat', () => {
     await show('21.25 Chat, no internet and a message waiting');
     expect(screen.getByTestId('chat-offline')).toBeOnTheScreen();
     expect(screen.getByText('See you there at five.')).toBeOnTheScreen();
-    expect(screen.getByText('Waiting to be sent')).toBeOnTheScreen();
+    // The bubble says it out loud, and the words under it are for the eye.
+    expect(screen.getByLabelText(/Waiting to be sent$/)).toBeOnTheScreen();
+    const under = screen.getByText('Waiting to be sent', { includeHiddenElements: true });
+    expect(under).toBeTruthy();
   });
 
   it('puts refused words back to change them', async () => {

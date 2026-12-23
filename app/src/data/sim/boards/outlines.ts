@@ -1,7 +1,7 @@
 // The outline of every screen that waits for data, beside the same screen loaded, so the two can be
 // compared (18.7). A pair is one board of its own page: as it is, and on a first open that takes three
 // seconds, where what loads lands in its outline.
-import { chatEngine } from '../../useChats';
+import { chatEngine } from '../../chats/held';
 import { setConnection } from '../connection';
 import { board, fresh, none, type Board, type BoardSection } from './kit';
 

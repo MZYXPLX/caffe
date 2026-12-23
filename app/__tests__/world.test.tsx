@@ -442,7 +442,7 @@ describe('boards by number', () => {
 
   it('labels every board with a number that is on the sheet', () => {
     for (const board of BOARD_SECTIONS.flatMap((section) => section.boards)) {
-      expect(board.number).toMatch(/^([5-9]|1[0-8])\.\d+$/);
+      expect(board.number).toMatch(/^([5-9]|1[0-8]|21)\.\d+$/);
       expect(board.label.startsWith(`${board.number} `)).toBe(true);
     }
   });

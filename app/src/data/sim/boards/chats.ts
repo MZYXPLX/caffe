@@ -3,7 +3,7 @@
 // Ayesha has a chat with Omar, one with Hira, and the group of an invented hangout. Omar and the people
 // of the group answer by themselves after a few seconds.
 import { AYESHA, BILAL_PAGE, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../../invented';
-import { chatEngine } from '../../useChats';
+import { chatEngine } from '../../chats/held';
 import { setConnection } from '../connection';
 import { worldNow } from '../counter';
 import { newChat } from '../rules/chats';
