@@ -6,6 +6,7 @@ import * as Network from 'expo-network';
 import * as Notifications from 'expo-notifications';
 
 import makeConfig from '../app.config';
+import { colors } from '../src/theme';
 
 const config = makeConfig({ config: {} } as Parameters<typeof makeConfig>[0]) as ExpoConfig;
 
@@ -32,7 +33,11 @@ describe('the app config', () => {
   });
 
   it('takes pushes on both platforms', () => {
-    expect(pluginOptions('expo-notifications').enableRemoteNotifications).toBe(true);
+    expect(pluginOptions('expo-notifications')).toMatchObject({
+      enableRemoteNotifications: true,
+      defaultChannel: 'events',
+      color: colors.action,
+    });
   });
 
   it('has the same id on both platforms, and signs in with Apple and Google', () => {
