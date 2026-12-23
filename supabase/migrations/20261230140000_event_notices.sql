@@ -1,7 +1,7 @@
 -- The notices about events. Each person's own access decides: a verified person reads the café, somebody
--- who is not verified the day and the neighbourhood, and nobody hears of an event that is not available
+-- who is not verified the day and private.shown_area, and nobody hears of an event that is not available
 -- to them. A push never says where (docs/contracts/pushes.md). A new event names its neighbourhood for
--- everybody, as before.
+-- everybody, as before, and the city for who is locked where private.area_tells.
 --
 -- Replaced, otherwise as they were in their newest versions: private.tell_events, tell_rsvp,
 -- tell_event_answer, tell_events_soon, tell_event_lapsed and tell_announcement.
@@ -28,9 +28,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select private.shown_title(p_event, 'locked') || ', ' || private.day_text(p_event.starts_at) || ', in ' || c.area
-         || '. Verify to see where.'
-    from public.cafes c where c.id = p_event.cafe_id
+  select private.shown_title(p_event, 'locked') || ', ' || private.day_text(p_event.starts_at) || ', in '
+         || private.shown_area(p_event, 'locked') || '. Verify to see where.'
 $$;
 
 create or replace function private.tell_events()
@@ -64,7 +63,7 @@ begin
   -- A new time or café: everyone going, waiting or asking. Organisers hear the café's answer.
   perform private.tell(p.user_id, 'event', private.shown_title(v, a.access) || ' has moved',
     case a.access when 'full' then 'It is now ' || private.when_text(n.starts_at) || ' at ' || k.name || '.'
-        else 'It is now ' || private.day_text(n.starts_at) || ', in ' || k.area || '. Verify to see where.' end
+        else 'It is now ' || private.day_text(n.starts_at) || ', in ' || private.shown_area(v, a.access) || '. Verify to see where.' end
       || case p.status when 'going' then ' You keep your place.' else '' end,
     jsonb_build_object('screen', 'event', 'eventId', n.id),
     'moved:' || n.id || ':' || private.epoch(clock_timestamp()),
@@ -288,7 +287,7 @@ as $$
               and case private.audience_access(n.user_id, e)
                     when 'none' then true
                     when 'locked' then split_part(n.source_key, ':', 1) in ('new_event', 'moved', 'answer', 'event_soon')
-                                       or private.names_place(n.title || ' | ' || n.body, e.cafe_id) <> '{}'
+                                       or private.gives_away(n.title || ' | ' || n.body, e.cafe_id)
                     else false end)
          or (split_part(n.source_key, ':', 1) in ('cafe_answer', 'lapsed') and not private.is_verified(n.user_id))
          or (split_part(n.source_key, ':', 1) = 'announcement' and exists (

@@ -109,6 +109,61 @@ select is(pg_temp.button(2, 2), null, 'no button where walk-ins are off and it h
 select is(pg_temp.walk(w.n, 7), w.got, 'one for women: ' || w.who)
   from (values (1, 'P0002 not_found', 'not verified'), (2, 'P0002 not_found', 'a verified man'), (4, 'P0002 not_found', 'the organiser, a man'),
                (5, 'CF164 verify', 'the co-host, not verified'), (7, 'P0002 not_found', 'a banned woman'), (3, 'going true 3', 'a verified woman')) w(n, got, who);
+-- 15 says she is a woman and waits for an answer, 16 was verified as one until it was taken back, 17 was corrected.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at)
+values (pg_temp.uid(15), array['straight', 'left', 'right'], now(), 'waiting', true, 8, now());
+select pg_temp.verify(n, true) from generate_series(16, 17) n;
+select is(pg_temp.as_person(9, format('select public.take_back_verification(%L, %L)::text', pg_temp.uid(16), 'The video was of somebody else')) ~ '^[0-9A-Z]{5} ', false, 'one is taken back');
+select is(pg_temp.as_person(9, format('select public.correct_verified_woman(%L, false, %L)::text', pg_temp.uid(17), 'Chosen by mistake')) ~ '^[0-9A-Z]{5} ', false, 'one is corrected');
+-- The whole answer: what came back, or the refusal with its words. "more" is the rest of the arguments.
+create function pg_temp.refused(n integer, f text, e integer, more text default '') returns text language plpgsql as $$
+declare v_detail text;
+begin
+  perform pg_temp.login(n);
+  begin
+    execute format('select public.%I(%L%s)::text', f, pg_temp.id('e', e), more) into v_detail;
+    v_detail := 'let in: ' || coalesce(v_detail, 'nothing');
+  exception when others then
+    get stacked diagnostics v_detail = pg_exception_detail;
+    v_detail := sqlstate || ' ' || v_detail || ' ' || sqlerrm;
+  end;
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+  return v_detail;
+end $$;
+select ok(pg_temp.refused(2, 'walk_in', 99) ~ '^P0002 not_found ' and pg_temp.refused(2, 'walk_in', 99) !~* 'wom[ae]n|verif', 'the answer for no such event says nothing of women or verifying');
+select is(pg_temp.refused(w.n, 'walk_in', 7), pg_temp.refused(2, 'walk_in', 99), 'walking in at one for women is refused like no such event: ' || w.who)
+  from (values (1, 'not verified'), (2, 'a verified man'), (4, 'the organiser, a man'), (7, 'a banned woman'), (11, 'another man'),
+               (15, 'a woman who waits for an answer'), (16, 'taken back'), (17, 'corrected')) w(n, who);
+-- 11 is for women as well and starts in 10 minutes, so that Going and "Walk in" are both open at it.
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience, approval, walk_ins)
+values (pg_temp.id('e', 11), pg_temp.id('a', 1), pg_temp.id('c', 1), 'Evening 11', now() + interval '10 minutes', now() + interval '2 hours', 4, 'confirmed', 'women', true, true);
+select is(pg_temp.refused(w.n, 'walk_in', 11), pg_temp.refused(w.n, 'rsvp_going', 11), 'and in the same words as Going: ' || w.who)
+  from (values (1, 'not verified'), (2, 'a verified man'), (4, 'the organiser, a man'), (5, 'the co-host, not verified'), (7, 'a banned woman'),
+               (15, 'a woman who waits for an answer'), (16, 'taken back'), (17, 'corrected')) w(n, who);
+select is(pg_temp.refused(w.n, 'walk_in', 11), pg_temp.refused(2, 'walk_in', 99), 'which are those for no such event: ' || w.who)
+  from (values (1, 'not verified'), (2, 'a verified man'), (4, 'the organiser, a man'), (16, 'taken back'), (17, 'corrected')) w(n, who);
+select ok(pg_temp.refused(5, 'walk_in', 11) ~ '^CF164 verify ' and pg_temp.refused(5, 'walk_in', 11) !~* 'wom[ae]n', 'its co-host who is not verified is asked to verify, as at every event, with no word of women');
+select is((select count(*) from public.event_rsvps r where r.event_id = pg_temp.id('e', 11)), 0::bigint, 'and nobody has a place at it');
+-- Every function that takes an event's id answers for one that is not available as for one that is not there.
+select is(pg_temp.refused(w.n, f.name, 11, f.more), pg_temp.refused(w.n, f.name, 99, f.more), f.name || ' does not tell that it exists: ' || w.who)
+  from (values (1, 'not verified'), (2, 'a verified man'), (6, 'a barista of its café'), (7, 'a banned woman'), (17, 'corrected')) w(n, who)
+  cross join (values ('rsvp_going', ''), ('rsvp_cancel', ''), ('walk_in', ''), ('cancel_event', ''), ('change_event', ', p_capacity => 8'),
+                     ('answer_join_request', format(', %L, ''approve''', pg_temp.uid(3))), ('event_join_requests', ''), ('event_page', ''), ('event_button', ''),
+                     ('event_shown_going', ''), ('owner_event_request', ''), ('owner_event_run', ''), ('owner_answer_event', ', true'),
+                     ('owner_event_perk', ''), ('owner_set_event_perk', ', ''none''')) f(name, more)
+ -- The café's own staff may know of it, so for the barista only what is the owner's is the same.
+ where w.n <> 6 or f.name like 'owner%';
+select is(pg_temp.refused(2, f.name, 11, f.more), 'P0002 not_found no such event', 'and the words are these: ' || f.name)
+  from (values ('rsvp_going', ''), ('rsvp_cancel', ''), ('walk_in', ''), ('cancel_event', ''), ('change_event', ', p_capacity => 8'),
+               ('answer_join_request', format(', %L, ''approve''', pg_temp.uid(3)))) f(name, more);
+select is(pg_temp.refused(2, f.name, 11, f.more), '42501  only the café''s owner can do this', 'and these: ' || f.name)
+  from (values ('owner_event_perk', ''), ('owner_set_event_perk', ', ''none''')) f(name, more);
+select is(pg_temp.refused(8, 'owner_event_perk', 11), 'let in: none', 'its owner reads the perk');
+select is(left(pg_temp.walk(0, 7), 5), '42501', 'signed out: as for every event');
+select is(pg_temp.button(w.n, 7), null, 'nor is there a button: ' || w.n) from (values (0), (1), (2), (15), (16), (17)) w(n);
+select is((select string_agg(right(r.user_id::text, 2) || ' ' || r.status, ', ' order by r.user_id) from public.event_rsvps r where r.event_id = pg_temp.id('e', 7)), '03 going', 'the only place at it is the verified woman''s');
+select is((select count(*) from public.notifications x where x.user_id = pg_temp.uid(4) and x.kind = 'walk_in' and x.target ->> 'eventId' = pg_temp.id('e', 7)::text), 1::bigint, 'and the organiser heard of her only');
 
 -- Room ---------------------------------------------------------------------------------------------------
 select is(pg_temp.walk(11, 1) || ', ' || pg_temp.walk(12, 1), 'going true 1, going true 0', 'the last place');

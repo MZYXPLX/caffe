@@ -52,7 +52,7 @@ begin
   perform 1 from public.users u where u.id = (select auth.uid()) for key share;
   v_event := private.lock_event_run(p_event_id, false);
   if private.event_access((select auth.uid()), v_event) = 'none' then
-    perform private.refuse_event('P0002', 'not_found', 'this event is not available to you');
+    perform private.refuse_event('P0002', 'not_found', 'no such event');
   end if;
   if clock_timestamp() >= v_event.starts_at then
     perform private.refuse_event('CF012', 'started', 'this event has started');
@@ -149,7 +149,7 @@ begin
   select r.* into v_mine from public.event_rsvps r where r.event_id = p_event_id and r.user_id = v_user;
   if private.event_access(v_user, v_event) = 'none'
      and (v_mine.status is null or v_mine.status not in ('going', 'waitlist', 'pending')) then
-    perform private.refuse_event('P0002', 'not_found', 'this event is not available to you');
+    perform private.refuse_event('P0002', 'not_found', 'no such event');
   end if;
   if clock_timestamp() >= v_event.starts_at and (
        v_mine.walk_in_at is null or clock_timestamp() > v_event.ends_at
@@ -190,7 +190,7 @@ begin
   perform 1 from public.users u where u.id = v_user for key share;
   v_event := private.lock_event_run(p_event_id, false);
   if private.event_access(v_user, v_event) = 'none' then
-    perform private.refuse_event('P0002', 'not_found', 'this event is not available to you');
+    perform private.refuse_event('P0002', 'not_found', 'no such event');
   end if;
   if v_event.status <> 'confirmed' then
     perform private.refuse_event('CF011', 'not_open', 'this event is not open');
