@@ -2,7 +2,6 @@
 // Photos are in a private bucket: a link is asked for when a page is read, and works for a minute.
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import {
-  emptyPeople,
   type BlockedPerson,
   type MeetingAccess,
   type MyPage,
@@ -161,8 +160,6 @@ export function livePeople({
     });
 
   return {
-    // The request behind a page (7.15) comes with hangouts.
-    ...emptyPeople,
     person: (id) => pageOf(id),
     own: () => pageOf(null),
     myPage: () =>

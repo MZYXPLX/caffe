@@ -17,6 +17,7 @@ import { initials } from '../../../lib/staffCopy';
 import type { PagesPart, SimPage, World } from '../types';
 import { showsName } from './communities';
 import { areFriends } from './friends';
+import { together as inOneHangout } from './hangoutTie';
 import { standingOf } from './loyalty';
 
 /** The simulated terms' version, and the one a phone may accept. */
@@ -92,7 +93,7 @@ function accountFacts(world: World, id: string, now: number): Facts | null {
 function metFacts(world: World, id: string): Facts | null {
   const met = world.pages.met[id];
   if (!met) return null;
-  const { together: _together, communities, ...facts } = met;
+  const { communities, ...facts } = met;
   return {
     ...facts,
     initials: initials(met.name),
@@ -105,6 +106,10 @@ function metFacts(world: World, id: string): Facts | null {
   };
 }
 
+/** What the world knows of somebody; null for nobody it knows. */
+export const factsOf = (world: World, id: string, now: number): Facts | null =>
+  metFacts(world, id) ?? accountFacts(world, id, now);
+
 /** `uriOf` finds a photo picked on this phone; the invented ones have none. */
 export function personPageOf(
   world: World,
@@ -115,10 +120,10 @@ export function personPageOf(
 ): PersonPage {
   const part = world.pages;
   if (part.left.includes(id)) return { state: 'left' };
-  const facts = metFacts(world, id) ?? accountFacts(world, id, now);
+  const facts = factsOf(world, id, now);
   if (!facts || (id !== me && apart(world, me, id))) return { state: 'unavailable' };
   const page = pageOf(part, id);
-  const together = part.met[id]?.together || areFriends(world, me, id);
+  const together = areFriends(world, me, id) || inOneHangout(world, me, id, now);
   if (id !== me && page.audience === 'hangouts' && !together) {
     return { state: 'private', name: facts.name, initials: facts.initials };
   }
@@ -293,21 +298,6 @@ export function reportPeople(
         ...part.reports,
         { id: `pr-${seq}`, by: me, target, reason, note, at: new Date(now).toISOString() },
       ],
-    },
-    result: ok,
-  };
-}
-
-export function answerAsk(part: PagesPart, id: string, accept: boolean): Act {
-  const ask = part.asks.find((a) => a.id === id);
-  if (!ask || ask.withdrawn) return refuse(part, 'changed');
-  if (accept && ask.full) return refuse(part, 'full');
-  return {
-    part: {
-      ...part,
-      asks: part.asks.map((a) =>
-        a.id === id ? { ...a, answer: accept ? ('accepted' as const) : ('declined' as const) } : a,
-      ),
     },
     result: ok,
   };

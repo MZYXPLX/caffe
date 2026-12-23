@@ -18,6 +18,7 @@ import type {
   WalletCard,
 } from './types';
 import type { PunchShare } from './types/friends';
+import type { HangoutsTab } from './types/hangouts';
 import type { MyPage, PersonPage } from './types/people';
 import { dayOnlyCafe, dayOf, endOfDay, namesPlace } from './eventDay';
 
@@ -37,6 +38,11 @@ export type Kept = {
    * themselves have no copy, for either side can end it unseen. Nor has an order that can be shared.
    */
   punchShares: PunchShare[];
+  /**
+   * The Hangouts tab: titles, days and areas. One hangout's page has no copy, for the place is on it:
+   * somebody who was taken out must not find it on their phone.
+   */
+  hangouts: HangoutsTab;
   /** From the wallet's copy. */
   card: WalletCard;
   /** This launch only, as `community`. An event's page has no copy: it is all places and buttons. */
@@ -100,6 +106,20 @@ function eventInCopy(all: Record<string, unknown>): Record<string, unknown> | nu
   };
 }
 
+/**
+ * A hangout says no more in a copy than to somebody who was not checked: the title, the day and the
+ * area. Who started it, the time and how it stands with this person may all have changed. One for women
+ * is not in a copy at all. `undefined`: this is not a hangout.
+ */
+function hangoutInCopy(all: Record<string, unknown>): Record<string, unknown> | null | undefined {
+  if (!('womenOnly' in all) || !('locked' in all)) return undefined;
+  if (all.womenOnly !== false) return null;
+  const unknown = { startsAt: null, starter: null, mine: null, waiting: null };
+  return 'place' in all
+    ? { ...all, ...unknown, place: null, chatId: null, guests: [] }
+    : { ...all, ...unknown };
+}
+
 /** Lists that are about where events are: the map's and a café's events, past ones, usual cafés. */
 const LISTS_OF_PLACES: ReadonlySet<string> = new Set([
   'events',
@@ -113,7 +133,7 @@ const saysWhere = (name: string, value: unknown): boolean =>
   Array.isArray(value) &&
   (LISTS_OF_PLACES.has(name) || (name === 'cafes' && typeof value[0] === 'string'));
 
-/** A read as the phone may keep it: nothing in it says when or where an event is. */
+/** A read as the phone may keep it: nothing in it says when or where an event or a hangout is. */
 export function withoutPlaces<T>(copy: T): T {
   if (Array.isArray(copy)) {
     return copy
@@ -121,7 +141,9 @@ export function withoutPlaces<T>(copy: T): T {
       .filter((item, i) => item !== null || copy[i] === null) as T;
   }
   if (!copy || typeof copy !== 'object') return copy;
-  const event = eventInCopy(copy as Record<string, unknown>);
+  const all = copy as Record<string, unknown>;
+  const hangout = hangoutInCopy(all);
+  const event = hangout === undefined ? eventInCopy(all) : hangout;
   if (event === null) return null as T;
   const out: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(event ?? copy)) {

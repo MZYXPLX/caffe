@@ -23,6 +23,9 @@ import type { ChatsPart, World } from './types';
 const line = new Set<(signal: ChatSignal) => void>();
 const say = (signal: ChatSignal) => [...line].forEach((call) => call(signal));
 
+/** The chat itself changed: somebody is in or out, or it closed. */
+export const tellChat = (chatId: string) => say({ what: 'chat', chatId });
+
 const newId = (kind: string) =>
   `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 

@@ -9,6 +9,7 @@ import { COUNTER_STAFF_SECTIONS } from './counterStaff';
 import { EVENT_ACCESS_SECTIONS } from './eventAccess';
 import { CHATS_SECTIONS } from './chats';
 import { FRIENDS_SECTIONS } from './friends';
+import { HANGOUTS_SECTIONS } from './hangouts';
 import type { Board, BoardSection } from './kit';
 import { MAP_SECTIONS } from './map';
 import { ORGANISER_OWNER_SECTIONS } from './organiserOwner';
@@ -31,6 +32,7 @@ const SHEET_SECTIONS: BoardSection[] = [
   ...CHECK_IN_WALLET_SECTIONS,
   ...FRIENDS_SECTIONS,
   ...CHATS_SECTIONS,
+  ...HANGOUTS_SECTIONS,
   ...SEASON_SECTIONS,
   ...COMMUNITIES_SECTIONS,
   ...ORGANISER_OWNER_SECTIONS,

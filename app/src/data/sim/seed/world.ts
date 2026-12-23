@@ -26,6 +26,7 @@ import { seedCommunities } from './communities';
 import { seedNotifications, seedPeople } from './notifications';
 import { seedChats } from './chats';
 import { seedFriends } from './friends';
+import { seedHangouts } from './hangouts';
 import { seedPages } from './pages';
 import { seedVerification } from './verification';
 import { seedSeason } from './season';
@@ -204,5 +205,6 @@ export function seedWorld(
     verification: seedVerification(),
     friends: seedFriends(start),
     chats: seedChats(start),
+    hangouts: seedHangouts(start),
   };
 }

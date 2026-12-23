@@ -108,9 +108,3 @@ export const AYESHA_PAGE = {
   ] as [key: string, answer: string][],
   before: { cafeVisits: 8, hangouts: 3 },
 };
-
-/** Omar asked to join Ayesha's hangout (7.15). */
-export const OMAR_ASK = {
-  id: 'ask-omar',
-  note: 'I live nearby and would like a walk after work.',
-};

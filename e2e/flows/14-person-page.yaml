@@ -1,6 +1,6 @@
 # The person page (7.12 to 7.32) and staying safe (D117): your own page from Profile, a new answer, a
 # photo removed and put back, somebody's page with its tick and menu, a report, a block and its undo.
-# Then the first version, which leaves all of it out. The phone's own photo picker is not opened.
+# Then the first version, which has all of it too (D119). The phone's own photo picker is not opened.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -114,7 +114,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: blocked-none}
     timeout: 15000
-# The first version has none of it.
+# The first version has the same.
 - runFlow: common/preview.yaml
 - runFlow:
     file: common/preview-find.yaml
@@ -122,14 +122,11 @@ appId: app.thecommotion.staging
       TEXT: 'First version'
 - tapOn: 'First version'
 - runFlow: common/back.yaml
-- runFlow:
-    file: common/hidden-link.yaml
-    env: {LINK: caffe://person/p%3Aomar-farooq}
-- runFlow:
-    file: common/hidden-link.yaml
-    env: {LINK: caffe://profile/page}
-- tapOn: {id: home-profile}
+- openLink: caffe://person/p%3Aomar-farooq
 - extendedWaitUntil:
-    visible: {id: profile-name}
+    visible: {id: person-more}
     timeout: 15000
-- assertNotVisible: {id: profile-page}
+- openLink: caffe://profile/page
+- extendedWaitUntil:
+    visible: {id: your-page-edit}
+    timeout: 15000

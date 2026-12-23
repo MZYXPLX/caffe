@@ -20,11 +20,12 @@ export const CommunitiesTabIcon = createLucideIcon('caffe-communities', [
   ],
 ]);
 
-export const WalletTabIcon = createLucideIcon('caffe-wallet', [
+/** Two speech bubbles. */
+export const HangoutsTabIcon = createLucideIcon('caffe-hangouts', [
   [
     'path',
     {
-      d: 'M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v2a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6M21 13v4',
+      d: 'M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2zM18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1',
       key: 'a',
     },
   ],

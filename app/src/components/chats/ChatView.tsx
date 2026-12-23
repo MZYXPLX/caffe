@@ -21,6 +21,7 @@ import {
   chatEngine,
   dataNow,
   peopleData,
+  useHangoutPage,
   useOpenChat,
   useWaiting,
   type ChatAnswer,
@@ -41,8 +42,11 @@ import {
   type ChatRow,
 } from '../../lib/chats';
 import { failedText, useOnline } from '../../lib/connection';
+import { openWalkingDirections } from '../../lib/directions';
+import { hangoutPath, personPath, reportPath, requestsPath } from '../../lib/hangouts';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ReadState } from '../account/parts';
+import { HangoutBar } from '../hangouts/HangoutBar';
 import { ChatOutline } from '../outlines/chats';
 import { useMeetingGate } from '../people/MeetingGate';
 import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../people/parts';
@@ -119,6 +123,9 @@ function Ready({
   const waiting = useWaiting();
   const { chat, messages, more } = held;
   const closed = useClosed(held);
+  // The chat of a hangout: where and when it is, and the ways out of it.
+  const hangout = useHangoutPage(chat.hangoutId);
+  const at = hangout.status === 'ready' ? hangout.data : null;
   const list = useRef<ChatHandle | null>(null);
   const [step, setStep] = useState<ChatMenuStep>(null);
   const [pickedKey, setPickedKey] = useState<string | null>(null);
@@ -148,7 +155,7 @@ function Ready({
 
   const person = (personId: string) => {
     setStep(null);
-    router.push(`/person/${encodeURIComponent(personId)}` as Href);
+    router.push(personPath(personId, chat.hangoutId ?? undefined) as Href);
   };
   const nameOf = (personId: string | null) =>
     personId === me ? 'You' : (chat.person?.name ?? nameIn(chat.people, personId));
@@ -323,6 +330,18 @@ function Ready({
           setStep('menu');
         }}
       />
+      {at ? (
+        <HangoutBar
+          page={at}
+          asOf={hangout.status === 'ready' ? hangout.asOf : undefined}
+          onOpen={() => router.push(hangoutPath(at.id) as Href)}
+          onRoute={(cafe) =>
+            void openWalkingDirections(cafe).then(
+              (opened) => !opened && setNotice('Google Maps did not open. Try again.'),
+            )
+          }
+        />
+      ) : null}
       <View style={styles.flex}>
         <Chat<ChatRow>
           chatRef={list}
@@ -444,6 +463,30 @@ function Ready({
             () => chatEngine.clear(chat.id),
             () => setStep(null),
           )
+        }
+        hangout={
+          at
+            ? {
+                onLeave:
+                  at.mine === 'going' && (at.status === 'coming' || at.status === 'on')
+                    ? () => {
+                        setStep(null);
+                        router.push(`${hangoutPath(at.id)}?ask=leave` as Href);
+                      }
+                    : null,
+                onRemove:
+                  at.mine === 'starter' && (at.status === 'coming' || at.status === 'on')
+                    ? () => {
+                        setStep(null);
+                        router.push(requestsPath(at.id) as Href);
+                      }
+                    : null,
+                onReport: () => {
+                  setStep(null);
+                  router.push(reportPath(at.id) as Href);
+                },
+              }
+            : undefined
         }
         onReportPerson={() => {
           setStep(null);

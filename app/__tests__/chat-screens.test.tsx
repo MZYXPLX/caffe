@@ -20,10 +20,6 @@ import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
-jest.mock('../src/lib/firstVersion', () => ({
-  ...jest.requireActual('../src/lib/firstVersion'),
-  firstVersionOn: () => false,
-}));
 jest.mock('../src/lib/counterMode', () => ({ useCounterMode: () => 'off' }));
 jest.mock('../src/lib/auth', () => ({
   useAuth: () => ({ status: 'signedIn', userId: 'ayesha', phone: '923000000000' }),

@@ -260,15 +260,18 @@ export function CafeChoice({
   value,
   onChange,
   note,
+  label = 'Host café',
 }: {
   cafes: (MapCafe & { note?: string })[];
+  /** What the list is, for a screen reader. */
+  label?: string;
   value: string;
   onChange: (cafeId: string) => void;
   /** What the line under a café says, when not its walk. */
   note?: (cafe: MapCafe) => string | null;
 }) {
   return (
-    <View style={styles.cafes} accessibilityRole="radiogroup" accessibilityLabel="Host café">
+    <View style={styles.cafes} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {cafes.map((cafe, i) => {
         const on = cafe.id === value;
         const walk = cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`;
@@ -299,18 +302,18 @@ export function CafeChoice({
 }
 
 /** A box that opens a list to pick from: Date, Starts, Ends. */
-function PickBox({
+export function PickBox({
   label,
   value,
   onPress,
-  locked,
+  locked = false,
   large,
   testID,
 }: {
   label: string;
   value: string;
   onPress: () => void;
-  locked: boolean;
+  locked?: boolean;
   large: boolean;
   testID?: string;
 }) {

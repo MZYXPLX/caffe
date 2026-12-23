@@ -1,8 +1,8 @@
-// The first version real cafés use (D100, D101, D110): Home, Explore, Communities and Leaderboard, the
-// wallet as the ticket in the top bar, Manage café and the organiser's tools for those who have the
-// role, and nothing unfinished within reach. This file is the one switch and its settings. It is
-// always on in a production build; dev and staging builds turn it on from the preview page, and it
-// is remembered across restarts.
+// What the store version leaves out (D110; opened for the launch by D119 and D130). Everything that
+// works from end to end is in it. Only what has no working end yet stays hidden, each with its reason
+// in HIDDEN_SCREENS or beside its setting. This file is the one switch: it is always on in a
+// production build; dev and staging builds turn it on from the preview page, and it is remembered
+// across restarts.
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
@@ -38,9 +38,31 @@ export const switchedOff = (route: string): boolean =>
   !PHONE_CODES && PHONE_SCREENS.includes(route);
 
 /**
- * The root screens the first version opens. Any other route goes to Home instead: hangouts, the
- * person page, community invites, reports of a community and Help. The owner's and the
- * organiser's screens refuse anyone without the role themselves.
+ * What no link, typed route or tap opens in the first version, and why. Everything else is open. Parts
+ * of a screen that wait for the same thing are left out with it: see `useWholeCommunities` for what a
+ * community and an event have no server for yet.
+ */
+export const HIDDEN_SCREENS: Record<string, string> = {
+  'profile/help': 'Help is answered on WhatsApp (D132), and there is no number yet.',
+  'communities/report': 'The server cannot take a report of a community or an event yet.',
+  ...(PUSHES_WORK ? {} : { 'ask-notifications': 'Pushes do not reach a phone yet (PUSHES_WORK).' }),
+  ...(PHONE_CODES
+    ? {}
+    : Object.fromEntries(
+        PHONE_SCREENS.map((route) => [
+          route,
+          'Signing in with a phone number is switched off (D120).',
+        ]),
+      )),
+  'not-built': 'It stands for a screen that is not there yet.',
+  gallery: 'For the people who build the app: hidden in production alone.',
+  preview: 'For the people who build the app: hidden in production alone.',
+};
+
+/**
+ * The root screens the first version opens. Any other route goes to Home instead, so that a new screen
+ * is hidden until it is put here. The owner's and the organiser's screens refuse anyone without the
+ * role themselves.
  */
 const ROOT_SCREENS = [
   '(tabs)',
@@ -57,6 +79,29 @@ const ROOT_SCREENS = [
   'profile/sign-ins',
   'notifications',
   'verify',
+  // Hangouts, and the people in them.
+  'hangouts/start',
+  'hangouts/[id]/index',
+  'hangouts/[id]/requests',
+  'hangouts/[id]/change',
+  'hangouts/[id]/report',
+  'person/[id]/index',
+  'person/[id]/report',
+  'profile/page/index',
+  'profile/page/edit',
+  'profile/page/prompt',
+  'profile/page/answer',
+  'profile/page/photo',
+  'profile/blocked',
+  // Friends, their codes, shared punches and chat.
+  'friends/index',
+  'friends/code',
+  'friends/scan',
+  'f/[code]',
+  'share-punches/[visit]',
+  'chats/index',
+  'chats/[id]',
+  'chats/report/[message]',
   ...(PUSHES_WORK ? ['ask-notifications'] : []),
   'counter',
   'counter-setup',
@@ -92,7 +137,7 @@ const ROOT_SCREENS = [
 /** Dev and staging: the way to switch it off again. */
 const PREVIEW_SCREENS = ['preview', 'gallery'];
 /** The wallet is not a tab, but its pages live in the tab group. */
-const TAB_GROUP_SCREENS = ['index', 'explore', 'communities', 'wallet', 'leaderboard'];
+const TAB_GROUP_SCREENS = ['index', 'explore', 'communities', 'hangouts', 'leaderboard', 'wallet'];
 
 /** Whether the first version opens this screen of the root stack or the tab group. */
 export function inFirstVersion(group: 'root' | 'tabs', route: string): boolean {

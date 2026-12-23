@@ -1,5 +1,15 @@
 // The menu of a whole chat: who is in it, mute, delete, report and block.
-import { Ban, Bell, BellOff, Flag, Trash2, UserRound, Users } from 'lucide-react-native';
+import {
+  Ban,
+  Bell,
+  BellOff,
+  Flag,
+  LogOut,
+  Trash2,
+  UserMinus,
+  UserRound,
+  Users,
+} from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import type { Chat } from '../../data';
@@ -7,6 +17,7 @@ import { chatTitle } from '../../lib/chats';
 import { space, tapTarget } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { ErrorLine } from '../ErrorLine';
+import { blockAndHangouts } from '../people/PersonMenu';
 import { Body, Button, PressableScale, Text } from '../ui';
 import { ChatCircle, Choice } from './parts';
 
@@ -24,6 +35,7 @@ export function ChatMenu({
   onClear,
   onReportPerson,
   onBlock,
+  hangout,
 }: {
   chat: Chat;
   me: string | null;
@@ -36,6 +48,14 @@ export function ChatMenu({
   onClear: () => void;
   onReportPerson: () => void;
   onBlock: () => void;
+  /** Only in the chat of a hangout: what its menu has more (21.14). */
+  hangout?: {
+    /** Null: they are not going any more, or it is over. */
+    onLeave: (() => void) | null;
+    /** Null for anybody but the starter. */
+    onRemove: (() => void) | null;
+    onReport: () => void;
+  };
 }) {
   const close = () => onStep(null);
   const title = chatTitle(chat);
@@ -85,6 +105,25 @@ export function ChatMenu({
             onPress={() => onStep('report')}
             testID="chat-menu-report"
           />
+          {hangout?.onRemove ? (
+            <Choice
+              icon={UserMinus}
+              label="Remove someone"
+              divider
+              onPress={hangout.onRemove}
+              testID="chat-menu-remove"
+            />
+          ) : null}
+          {hangout?.onLeave ? (
+            <Choice
+              icon={LogOut}
+              label="Leave"
+              note="You leave the hangout and its chat."
+              divider
+              onPress={hangout.onLeave}
+              testID="chat-menu-leave"
+            />
+          ) : null}
           {person ? (
             <Choice
               icon={Ban}
@@ -186,6 +225,14 @@ export function ChatMenu({
               onPress={onReportPerson}
               testID="chat-report-person"
             />
+          ) : hangout ? (
+            <Button
+              variant="secondary"
+              icon={Flag}
+              label="Report the hangout or a person"
+              onPress={hangout.onReport}
+              testID="chat-report-hangout"
+            />
           ) : (
             <Button
               variant="secondary"
@@ -212,6 +259,7 @@ export function ChatMenu({
         <Body small>
           {`This chat goes out of sight for both of you, and you see nothing of each other anywhere. ${title} is not told. If something was wrong, report it first: after a block you cannot open the messages. You can undo a block in Profile, under People you blocked.`}
         </Body>
+        <Body small>{blockAndHangouts(title)}</Body>
         {wrong}
         <View style={styles.answers}>
           <Button

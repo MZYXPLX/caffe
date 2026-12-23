@@ -125,6 +125,8 @@ export * from './useVerification';
 export * from './types/friends';
 export * from './useFriends';
 export * from './types/chats';
+export * from './types/hangouts';
+export * from './useHangouts';
 export * from './useChats';
 
 /** Now, as the data has it: the simulated world's clock in dev and staging. */

@@ -57,6 +57,8 @@ const MAIN = [
   '(tabs)/communities/index',
   '(tabs)/communities/[id]/index',
   'communities/event/[id]',
+  '(tabs)/hangouts',
+  'hangouts/[id]/index',
   '(tabs)/leaderboard/index',
   '(tabs)/leaderboard/challenge/[id]',
   'profile',

@@ -18,6 +18,7 @@ import {
 
 import type { Notice, NoticeKind, NoticeTarget } from '../../data';
 import { chatPath } from '../../lib/chats';
+import { hangoutPath, requestsPath } from '../../lib/hangouts';
 import { clock, dayMonth, daysBetween } from '../../lib/dates';
 import { cardHref, rewardHref } from '../../lib/wallet';
 
@@ -79,6 +80,10 @@ export function noticeHref(target: NoticeTarget): string | null {
       return `/owner/${id(target.cafeId)}/request/${id(target.eventId)}`;
     case 'chat':
       return chatPath(target.chatId);
+    case 'hangout':
+      return hangoutPath(target.hangoutId);
+    case 'hangoutRequests':
+      return requestsPath(target.hangoutId);
     case 'ownerReviews':
       return `/owner/${id(target.cafeId)}/reviews`;
     default:

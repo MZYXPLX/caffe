@@ -23,7 +23,6 @@ import {
 } from '../data';
 import { useAskNotifications } from '../lib/askNotifications';
 import { useAccountMoved } from '../lib/device';
-import { useFirstVersion } from '../lib/firstVersion';
 import { canShareNow, sharePath } from '../lib/friends';
 import { OnScreen } from '../lib/onScreen';
 import { haptics } from '../lib/haptics';
@@ -49,8 +48,7 @@ export default function CheckInScreen() {
   // What being there at an event added to the visit (9.4); null for an ordinary visit.
   const atEvent = useEventCheckIn(visit?.visitId);
   // Sharing this order's punches (D128), asked once it is recorded.
-  const firstVersion = useFirstVersion();
-  const orders = useShareOrders(visit !== null && !firstVersion);
+  const orders = useShareOrders(visit !== null);
   const order = orders.find((o) => o.visitId === visit?.visitId);
   const onShare =
     order && canShareNow(order, dataNow())

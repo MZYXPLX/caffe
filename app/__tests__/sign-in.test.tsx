@@ -447,7 +447,7 @@ describe('code screen', () => {
 
 // ---------------------------------------------------------------------------
 describe('profile', () => {
-  it('has the name, the two switches and Sign out in the first version', async () => {
+  it('has everything but Help and the push switches in the first version', async () => {
     mockFirstVersion = true;
     try {
       const fake = fakeSupabase({ session: fakeSession() });
@@ -460,13 +460,12 @@ describe('profile', () => {
       expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
-      // Delete account is there (D111). No push switches, Help, photo, export or neighbourhood.
-      expect(screen.getByTestId('profile-delete')).toBeOnTheScreen();
-      expect(screen.queryByText('Notifications')).toBeNull();
-      expect(screen.queryByText('Change photo')).toBeNull();
-      for (const id of ['profile-help', 'profile-export', 'profile-terms', 'profile-area']) {
-        expect(screen.queryByTestId(id)).toBeNull();
+      for (const id of ['page', 'friends', 'blocked', 'area', 'export', 'terms', 'delete']) {
+        expect(screen.getByTestId(`profile-${id}`)).toBeOnTheScreen();
       }
+      // Pushes do not reach a phone, and there is no number to help on.
+      expect(screen.queryByText('Notifications')).toBeNull();
+      expect(screen.queryByTestId('profile-help')).toBeNull();
     } finally {
       mockFirstVersion = false;
     }

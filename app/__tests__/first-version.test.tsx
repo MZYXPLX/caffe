@@ -1,6 +1,6 @@
-// A3, B3 and D1: the first version's shell. Home, Explore, Communities and Leaderboard are the tabs, the
-// wallet is the ticket in their top bars, and no link, typed route or tap opens a screen the first
-// version leaves out.
+// A3, B3 and D1, opened for the launch (D119, D130): what the store version shows. Everything that works
+// from end to end is open, and no link, typed route or tap opens a screen it leaves out, each of which has
+// its reason in HIDDEN_SCREENS.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -22,6 +22,7 @@ import { getAppEnv } from '../src/lib/appEnv';
 import {
   firstVersionOn,
   forgetFirstVersionForTests,
+  HIDDEN_SCREENS,
   inFirstVersion,
   setFirstVersion,
 } from '../src/lib/firstVersion';
@@ -82,6 +83,7 @@ const OPEN = [
   '(tabs)/explore/index',
   '(tabs)/explore/list',
   '(tabs)/explore/reviews/[id]',
+  '(tabs)/hangouts',
   '(tabs)/index',
   '(tabs)/leaderboard/challenge/[id]',
   '(tabs)/leaderboard/index',
@@ -91,6 +93,9 @@ const OPEN = [
   '(tabs)/wallet/[cafe]/reward',
   'ask-location',
   'c/[code]',
+  'chats/[id]',
+  'chats/index',
+  'chats/report/[message]',
   'check-in',
   'communities/[id]/settings',
   'communities/event/[id]',
@@ -99,7 +104,16 @@ const OPEN = [
   'communities/submitted',
   'counter',
   'counter-setup',
+  'f/[code]',
+  'friends/code',
+  'friends/index',
+  'friends/scan',
   'gallery',
+  'hangouts/[id]/change',
+  'hangouts/[id]/index',
+  'hangouts/[id]/report',
+  'hangouts/[id]/requests',
+  'hangouts/start',
   'i/[code]',
   'l/[code]',
   'l/index',
@@ -114,15 +128,24 @@ const OPEN = [
   'owner/[cafeId]/reviews/[reviewId]/reply',
   'owner/[cafeId]/reviews/[reviewId]/report',
   'owner/[cafeId]/reviews/index',
+  'person/[id]/index',
+  'person/[id]/report',
   'preview',
   'profile',
+  'profile/blocked',
   'profile/delete/confirm',
   'profile/delete/done',
   'profile/delete/index',
+  'profile/page/answer',
+  'profile/page/edit',
+  'profile/page/index',
+  'profile/page/photo',
+  'profile/page/prompt',
   'profile/sign-ins',
   'redeem',
   'report-review/[id]',
   'scan-card',
+  'share-punches/[visit]',
   'sign-in/email',
   'sign-in/index',
   'sign-in/invite',
@@ -150,6 +173,8 @@ const NOTICES: Record<NoticeTarget['screen'], NoticeTarget> = {
   ownerReviews: { screen: 'ownerReviews', cafeId: 'x1' },
   verification: { screen: 'verification' },
   chat: { screen: 'chat', chatId: 'x1' },
+  hangout: { screen: 'hangout', hangoutId: 'x1' },
+  hangoutRequests: { screen: 'hangoutRequests', hangoutId: 'x1' },
 };
 
 beforeEach(() => {
@@ -179,19 +204,28 @@ describe('the switch', () => {
 describe('routes', () => {
   it('knows the screens it opens', () => {
     expect(OPEN.filter((route) => !ROUTES.includes(route))).toEqual([]);
-    expect(HIDDEN).toEqual(
-      expect.arrayContaining([
-        'ask-notifications',
-        'profile/help',
-        'not-built',
-        // Phone codes are switched off (lib/phoneCodes).
-        'sign-in/phone',
-        'sign-in/code',
-        'sign-in/landing',
-        'sign-in/welcome',
-        'profile/delete/code',
-      ]),
-    );
+    // These and no others, so a screen is never left out by mistake.
+    expect([...HIDDEN].sort()).toEqual([
+      'ask-notifications',
+      // The server cannot take a report of a community or an event yet.
+      'communities/report',
+      'not-built',
+      // Phone codes are switched off (lib/phoneCodes).
+      'profile/delete/code',
+      'profile/help',
+      'sign-in/code',
+      'sign-in/landing',
+      'sign-in/phone',
+      'sign-in/welcome',
+    ]);
+  });
+
+  it('says why for each one it leaves out', () => {
+    for (const route of [...HIDDEN, 'preview', 'gallery']) {
+      expect([route, HIDDEN_SCREENS[route]]).toEqual([route, expect.stringMatching(/\w+ .+\.$/)]);
+    }
+    const open = OPEN.filter((route) => !['preview', 'gallery'].includes(route));
+    expect(Object.keys(HIDDEN_SCREENS).filter((route) => open.includes(route))).toEqual([]);
   });
 
   it.each(OPEN)('opens %s', async (route) => {
@@ -222,36 +256,34 @@ describe('routes', () => {
     }
   });
 
-  const opened = Object.values(NOTICES).filter(({ screen }) => screen !== 'chat');
-  it.each(opened)('opens what a notification is about: $screen', async (target) => {
+  it.each(Object.values(NOTICES))('opens what a notification is about: $screen', async (target) => {
     const href = noticeHref(target)!;
     const view = await renderRouter(stubApp, { initialUrl: href });
     expect(view.getPathname()).toBe(href.split('?')[0]);
-  });
-
-  it('keeps the chats closed, with the friends they belong to', async () => {
-    const view = await renderRouter(stubApp, { initialUrl: noticeHref(NOTICES.chat)! });
-    expect(view.getPathname()).toBe('/');
   });
 });
 
 describe('tabs', () => {
   const tabs = () => screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
 
-  const FOUR = ['Home', 'Explore', 'Communities', 'Leaderboard'];
+  const FIVE = ['Home', 'Explore', 'Communities', 'Hangouts', 'Leaderboard'];
 
-  it('has four, no bar on the wallet, and all five with the switch off', async () => {
+  it('has the same five with the switch on and off, and no bar on the wallet', async () => {
     const view = await renderRouter(stubApp, { initialUrl: '/' });
-    expect(tabs()).toEqual(FOUR);
-    for (const name of ['Explore', 'Communities', 'Leaderboard']) {
-      await fireEvent.press(screen.getByRole('tab', { name }));
-      expect(view.getPathname()).toBe(`/${name.toLowerCase()}`);
-      expect(tabs()).toEqual(FOUR);
+    for (const on of [true, false]) {
+      await act(async () => {
+        setFirstVersion(on);
+        router.navigate('/');
+      });
+      expect(tabs()).toEqual(FIVE);
+      for (const name of FIVE.slice(1)) {
+        await fireEvent.press(screen.getByRole('tab', { name }));
+        expect(view.getPathname()).toBe(`/${name.toLowerCase()}`);
+        expect(tabs()).toEqual(FIVE);
+      }
+      await act(async () => router.navigate('/wallet'));
+      expect(screen.queryByTestId('tab-bar')).toBeNull();
     }
-    await act(async () => router.navigate('/wallet'));
-    expect(screen.queryByTestId('tab-bar')).toBeNull();
-    await act(async () => setFirstVersion(false));
-    expect(tabs()).toEqual(['Home', 'Explore', 'Communities', 'Wallet', 'Leaderboard']);
   });
 });
 

@@ -80,6 +80,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
     pair('Counter phone', 'the counter phone', '15.1 Counter phone, the owner makes a code'),
   ],
   'owner/[cafeId]/look': [pair('Icon and colour', "the café's look", '14.8 Icon and colour')],
+  '(tabs)/hangouts': [pair('Hangouts tab', 'hangouts', '21.1 Hangouts tab')],
   '(tabs)/leaderboard/index': [
     pair('Leaderboard, people', 'the leaderboard', '11.1 Leaderboard, people'),
     pair('Leaderboard, communities', 'the community board', '11.2 Leaderboard, communities'),
@@ -112,6 +113,17 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'profile/page/edit': [pair('Edit your page', 'your page', '7.23 Edit your page')],
   'profile/page/prompt': [pair('Pick a prompt', 'the prompts', '7.24 Pick a prompt')],
   'profile/page/answer': [pair('Your answer', 'your answer', '7.25 Your answer')],
+  'hangouts/start': [
+    pair('Start a hangout', 'your new hangout', '21.3 Start a hangout, as a woman'),
+  ],
+  'hangouts/[id]/index': [pair('Hangout page', 'the hangout', '21.6 Hangout page')],
+  'hangouts/[id]/requests': [pair('Requests', 'who asked to join', '21.11 Requests')],
+  'hangouts/[id]/change': [
+    pair('Change a hangout', 'your hangout', '21.16 Change a hangout, nobody going'),
+  ],
+  'hangouts/[id]/report': [
+    pair('Report a hangout', 'what you can report', '21.19 Report a hangout'),
+  ],
   verify: [pair("Verify it's you", 'your check', 'V1 The offer')],
   'friends/index': [pair('Friends', 'your friends', '7.3 Friends, the list')],
   'friends/code': [pair('My friend code', 'your friend code', '7.3 My friend code')],

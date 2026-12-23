@@ -1,6 +1,7 @@
-# The first version (D100, D101, D110): Home, Explore, Communities and Leaderboard, the wallet as the
-# ticket in the top bar, and nothing unfinished within reach. A customer who is no owner and no
-# organiser sees neither area. Then the switch goes off and the five tabs are back.
+# The first version, which is what the store version shows: everything that works from end to end (D119,
+# D130), with the wallet as the ticket in the top bar, and nothing unfinished within reach. What it
+# still leaves out: Help, reports of a community or an event, and what waits for pushes. A customer who
+# is no owner and no organiser sees neither area. Then the switch goes off and Help is back.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -18,15 +19,15 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
-# Four tabs, the ticket and the bell.
+# Five tabs, the ticket and the bell. The wallet is no tab.
 - assertVisible: {id: home-ticket}
 - assertVisible: {id: tab-bar}
 - assertVisible: 'Home'
 - assertVisible: 'Explore'
 - assertVisible: 'Communities'
+- assertVisible: 'Hangouts'
 - assertVisible: 'Leaderboard'
 - assertNotVisible: 'Wallet'
-- assertNotVisible: 'Hangouts'
 - assertVisible: 'Notifications.*'
 # Each tab opens, with the ticket and the bell in its bar.
 - tapOn: 'Explore'
@@ -39,6 +40,12 @@ appId: app.thecommotion.staging
 - tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: communities}
+    timeout: 15000
+- assertVisible: {id: top-ticket}
+- assertVisible: 'Notifications'
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: {id: hangouts-start}
     timeout: 15000
 - assertVisible: {id: top-ticket}
 - assertVisible: 'Notifications'
@@ -105,11 +112,23 @@ appId: app.thecommotion.staging
     visible: {id: profile}
     timeout: 15000
 - assertNotVisible: 'Manage.*'
-# Profile has her name, the two privacy switches, Delete account (D111) and Sign out. No push switches
-# and no Help. Delete account opens; flow 11 goes through it.
-- assertVisible: {id: profile-name}
+# Profile has her page, her name, the two privacy switches, friends and the people she blocked, her
+# data, Delete account and Sign out. No push switches and no Help. Delete account opens; flow 11 goes
+# through it.
+- assertVisible: {id: profile-page}
+- scrollUntilVisible:
+    element: {id: profile-name}
 - scrollUntilVisible:
     element: {id: toggle-hide-boards}
+- scrollUntilVisible:
+    element: {id: profile-blocked}
+    centerElement: true
+- assertVisible: {id: profile-friends}
+- assertNotVisible: {id: profile-help}
+- scrollUntilVisible:
+    element: {id: profile-export}
+    centerElement: true
+- assertNotVisible: {id: profile-help}
 - scrollUntilVisible:
     element: {id: profile-delete}
     centerElement: true
@@ -130,13 +149,17 @@ appId: app.thecommotion.staging
 - assertNotVisible: 'Manage.*'
 - assertNotVisible: 'Notifications.*'
 - assertNotVisible: {id: profile-help}
-# A link to a hidden screen lands on Home: the question about notifications (18.3) and Help.
+# A link to a hidden screen lands on Home: the question about notifications (18.3), Help and the report
+# of a community, which the server cannot take yet.
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://ask-notifications}
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://profile/help}
+- runFlow:
+    file: common/hidden-link.yaml
+    env: {LINK: caffe://communities/report}
 # The ticket, the card, its code.
 - tapOn: {id: home-ticket}
 - extendedWaitUntil:
@@ -184,12 +207,21 @@ appId: app.thecommotion.staging
     visible: 'Explore'
     timeout: 15000
 - assertVisible: {id: tab-bar}
-- assertNotVisible: {id: home-ticket}
+- assertVisible: {id: home-ticket}
 - assertVisible: 'Home'
 - assertVisible: 'Explore'
 - assertVisible: 'Communities'
-- assertVisible: 'Wallet'
+- assertVisible: 'Hangouts'
 - assertVisible: 'Leaderboard'
+- assertNotVisible: 'Wallet'
+- openLink: caffe://profile/help
+- extendedWaitUntil:
+    visible: {id: help}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: tab-bar}
+    timeout: 15000
 - tapOn: 'Communities'
 - extendedWaitUntil:
     visible: {id: communities}

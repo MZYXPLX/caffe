@@ -23,6 +23,13 @@ import {
 import { StaffListOutline } from './counter';
 import { MapCardOutline, RankedListOutline, SearchOutline } from './explore';
 import { AddFriendOutline, FriendCodeOutline, FriendsOutline, ShareOutline } from './friends';
+import {
+  HangoutFormOutline,
+  HangoutOutline,
+  HangoutReportOutline,
+  HangoutsOutline,
+  RequestsOutline,
+} from './hangouts';
 import { HomeOutline } from './home';
 import {
   AnnounceOutline,
@@ -83,6 +90,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   '(tabs)/wallet/[cafe]/reward': { 'your reward': () => <RewardOutline onBack={back} /> },
   '(tabs)/communities/index': { communities: () => <CommunitiesOutline /> },
   '(tabs)/communities/[id]/index': { 'the community': () => <CommunityOutline /> },
+  '(tabs)/hangouts': { hangouts: () => <HangoutsOutline /> },
   '(tabs)/leaderboard/index': {
     'the leaderboard': () => <PeopleOutline />,
     'the community board': () => <CommunityBoardOutline />,
@@ -134,6 +142,11 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   notifications: { 'your notifications': () => <NotificationsOutline /> },
   'person/[id]/index': { 'the page': () => <PersonOutline /> },
   'person/[id]/report': { 'the report': () => <ReportPersonOutline /> },
+  'hangouts/start': { 'your new hangout': () => <HangoutFormOutline /> },
+  'hangouts/[id]/index': { 'the hangout': () => <HangoutOutline /> },
+  'hangouts/[id]/requests': { 'who asked to join': () => <RequestsOutline /> },
+  'hangouts/[id]/change': { 'your hangout': () => <HangoutFormOutline change /> },
+  'hangouts/[id]/report': { 'what you can report': () => <HangoutReportOutline /> },
   verify: { 'your check': () => <VerifyOutline /> },
   'friends/index': { 'your friends': () => <FriendsOutline /> },
   'friends/code': { 'your friend code': () => <FriendCodeOutline /> },

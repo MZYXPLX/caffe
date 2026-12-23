@@ -1,0 +1,148 @@
+# A hangout (D98, D130) from both sides on one phone. Ayesha starts one: two people ask by themselves,
+# she accepts one and declines the other, writes in the group and takes somebody out. Then she asks to
+# join another: the place is hidden until its starter says yes, by himself after a moment, and hidden
+# again once she has left.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: 'Hangouts'
+- extendedWaitUntil:
+    visible: {id: hangouts-start}
+    timeout: 15000
+- assertVisible: {id: hangout-hangout-chess}
+- tapOn: {id: hangouts-start}
+# The rules come before a first hangout (D117).
+- extendedWaitUntil:
+    visible: {id: meeting-terms-adult}
+    timeout: 15000
+- tapOn: {id: meeting-terms-adult}
+- tapOn: {id: meeting-terms-accept}
+- extendedWaitUntil:
+    visible: {id: form-title}
+    timeout: 15000
+- tapOn: {id: form-title}
+- inputText: 'Coffee and a book'
+- runFlow: common/hide-keyboard.yaml
+- tapOn: {id: form-day}
+- extendedWaitUntil:
+    visible: {id: choice-1}
+    timeout: 15000
+- tapOn: {id: choice-1}
+- extendedWaitUntil:
+    notVisible: {id: pick-sheet}
+    timeout: 15000
+- tapOn: {id: form-time}
+- extendedWaitUntil:
+    visible: {id: choice-2}
+    timeout: 15000
+- tapOn: {id: choice-2}
+- extendedWaitUntil:
+    notVisible: {id: pick-sheet}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: form-place}
+    centerElement: true
+- tapOn: {id: form-place}
+- extendedWaitUntil:
+    visible: {id: place-use}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: cafe-grove-coffee}
+    centerElement: true
+- tapOn: {id: cafe-grove-coffee}
+- tapOn: {id: place-use}
+- extendedWaitUntil:
+    visible: {id: form-send, enabled: true}
+    timeout: 15000
+- tapOn: {id: form-send}
+- extendedWaitUntil:
+    visible: {id: posted-hidden}
+    timeout: 15000
+- tapOn: {id: posted-see}
+# Yours: the place is there for you. Omar asks, then Maham.
+- extendedWaitUntil:
+    visible: {id: hangout-place}
+    timeout: 15000
+- extendedWaitUntil:
+    visible: '2 people are waiting for your answer'
+    timeout: 30000
+- scrollUntilVisible:
+    element: {id: hangout-requests}
+    centerElement: true
+- tapOn: {id: hangout-requests}
+- extendedWaitUntil:
+    visible: {id: 'accept-p:omar-farooq'}
+    timeout: 15000
+- tapOn: {id: 'accept-p:omar-farooq'}
+- extendedWaitUntil:
+    visible: '1 of 4 going'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: 'decline-p:maham-iqbal'}
+    centerElement: true
+- tapOn: {id: 'decline-p:maham-iqbal'}
+- extendedWaitUntil:
+    visible: {id: requests-none}
+    timeout: 15000
+# The group: the place and the time stay over it.
+- scrollUntilVisible:
+    element: {id: requests-chat}
+    centerElement: true
+- tapOn: {id: requests-chat}
+- extendedWaitUntil:
+    visible: {id: chat-hangout}
+    timeout: 15000
+- assertVisible: {id: chat-route}
+- tapOn: {id: composer-text}
+- inputText: 'See you at the back table'
+- tapOn: {id: composer-send}
+- extendedWaitUntil:
+    visible: '.*See you at the back table.*'
+    timeout: 15000
+- runFlow: common/hide-keyboard.yaml
+- tapOn: {id: chat-more}
+- extendedWaitUntil:
+    visible: {id: chat-menu-remove}
+    timeout: 15000
+- tapOn: {id: chat-menu-remove}
+- extendedWaitUntil:
+    visible: {id: 'remove-p:omar-farooq'}
+    timeout: 15000
+- tapOn: {id: 'remove-p:omar-farooq'}
+- extendedWaitUntil:
+    visible: {id: remove-guest-yes}
+    timeout: 15000
+- tapOn: {id: remove-guest-yes}
+- extendedWaitUntil:
+    visible: '0 of 4 going'
+    timeout: 15000
+- assertNotVisible: {id: 'remove-p:omar-farooq'}
+# Another one, from outside: the area, and never the place.
+- openLink: caffe://hangouts/hangout-walk
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+- assertVisible: {id: hangout-area}
+- assertNotVisible: '.*banyan.*'
+- tapOn: {id: hangout-ask}
+- extendedWaitUntil:
+    visible: {id: hangout-is-sent}
+    timeout: 15000
+- assertNotVisible: '.*banyan.*'
+- extendedWaitUntil:
+    visible: {id: hangout-is-going}
+    timeout: 30000
+- assertVisible: '.*banyan.*'
+- tapOn: {id: hangout-leave}
+- extendedWaitUntil:
+    visible: {id: leave-hangout-yes}
+    timeout: 15000
+- tapOn: {id: leave-hangout-yes}
+- extendedWaitUntil:
+    visible: {id: hangouts}
+    timeout: 15000
+- openLink: caffe://hangouts/hangout-walk
+- extendedWaitUntil:
+    visible: {id: hangout-ask}
+    timeout: 15000
+- assertNotVisible: '.*banyan.*'

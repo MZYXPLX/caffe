@@ -1,6 +1,6 @@
 // The pages part: each person's page (7.12 to 7.32), who hid or blocked whom, what was reported,
 // and who accepted the terms for meeting people. Its rules are in ../rules/pages.
-import type { JoinAsk, PageAudience, PersonReportReason } from '../../types/people';
+import type { PageAudience, PersonReportReason } from '../../types/people';
 
 export type SimPage = {
   audience: PageAudience;
@@ -20,8 +20,6 @@ export type SimMet = {
   since: string;
   cafeVisits: number;
   hangouts: number;
-  /** In a hangout with the person on the phone: opens a page set to "Only people in your hangouts". */
-  together: boolean;
 };
 
 export type SimPeopleReport = {
@@ -50,7 +48,5 @@ export type PagesPart = {
   terms: Record<string, string>;
   /** Who has seen 7.28. */
   photoAsked: string[];
-  /** Requests to join the hangout of the person on the phone. */
-  asks: (JoinAsk & { personId: string; answer: 'accepted' | 'declined' | null })[];
   seq: number;
 };

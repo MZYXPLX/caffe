@@ -1,5 +1,6 @@
-// Somebody's page (7.12 to 7.19, 7.29, 7.30), opened from a hangout. `ask` is the request it was
-// opened from (7.15): Accept and Decline then stay at the bottom.
+// Somebody's page (7.12 to 7.19, 7.29, 7.30). `hangout` is the one it was opened from: a report then
+// goes by it, and hiding or blocking says what happens to it. With `ask`, it was opened from their
+// request to join (7.15): Accept and Decline stay at the bottom.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { EllipsisVertical, Lock, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
@@ -7,6 +8,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { MessageFriend } from '../../../components/chats/MessageButton';
 import { ErrorLine } from '../../../components/ErrorLine';
+import { useHangoutAct } from '../../../components/hangouts/useHangoutAct';
+import { useHidePerson } from '../../../components/hangouts/useHidePerson';
 import { PersonOutline } from '../../../components/outlines/people';
 import {
   firstNameOf,
@@ -25,15 +28,18 @@ import {
 import { ReadFailed } from '../../../components/states';
 import { Button, Icon, Text, useLargeText } from '../../../components/ui';
 import {
+  hangoutsData,
+  joinAskOf,
   peopleData,
   useFriends,
-  useJoinAsk,
+  useHangoutPage,
+  useHangoutRequests,
   usePersonPage,
   type JoinAsk,
-  type PeopleResult,
 } from '../../../data';
 import { failedText } from '../../../lib/connection';
-import { borderWidth, colors, radii, space } from '../../../theme';
+import { NOT_WAITING } from '../../../lib/hangouts';
+import { colors, radii, space } from '../../../theme';
 
 const NOT_SAVED = 'Could not save. Try again.';
 
@@ -41,13 +47,15 @@ export default function PersonScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{
     id: string;
+    hangout?: string;
     ask?: string;
     /** Boards: the tick's line, the menu or the grey shapes to draw. */
     show?: 'tick' | 'menu' | 'loading';
   }>();
-  const { id, ask: askId, show } = params;
+  const { id, hangout, ask: asks, show } = params;
   const loaded = usePersonPage(id);
-  const asked = useJoinAsk(askId);
+  const requests = useHangoutRequests(asks ? hangout : null);
+  const met = useHangoutPage(hangout);
   const friends = useFriends();
   const tick = useTickLine(show === 'tick');
   const [menu, setMenu] = useState<MenuStep>(show === 'menu' ? 'menu' : null);
@@ -56,6 +64,14 @@ export default function PersonScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
   const top = <PeopleTop onBack={back} />;
+  const page = loaded.status === 'ready' ? loaded.data : null;
+  const name = page?.state === 'open' ? page.name : '';
+  const hiding = useHidePerson({
+    personId: id,
+    name: firstNameOf(name),
+    hangoutId: hangout,
+    onDone: back,
+  });
 
   if (loaded.status === 'loading' || show === 'loading') {
     return (
@@ -71,7 +87,7 @@ export default function PersonScreen() {
       </PeopleScreen>
     );
   }
-  const page = loaded.data;
+
   if (page?.state === 'private') {
     return (
       <PeopleScreen top={top} testID="person-page">
@@ -90,28 +106,72 @@ export default function PersonScreen() {
   }
   if (page?.state !== 'open') {
     return (
-      <MessageScreen top={top} testID="person-page">
-        <Middle
-          icon={UserRound}
-          title={
-            page?.state === 'left' ? 'This person has left Commotion' : 'You cannot open this page'
-          }
-        />
-      </MessageScreen>
+      <>
+        <MessageScreen top={top} testID="person-page">
+          <Middle
+            icon={UserRound}
+            title={
+              page?.state === 'left'
+                ? 'This person has left Commotion'
+                : 'You cannot open this page'
+            }
+          />
+        </MessageScreen>
+        {/* Once somebody is hidden their page is gone, and this may still have to be asked. */}
+        {hiding.sheet}
+      </>
     );
   }
 
-  /** Hides or blocks, then goes back to where they were. */
-  const leaveBy = async (write: () => Promise<PeopleResult>) => {
+  const more = (
+    <TopIcon
+      icon={EllipsisVertical}
+      label="More: report, hide or block this person"
+      onPress={() => {
+        setError(null);
+        setMenu('menu');
+      }}
+      testID="person-more"
+    />
+  );
+  const block = async () => {
     setBusy(true);
     setError(null);
-    const done = await write().catch(() => null);
+    const done = await peopleData()
+      .block(id)
+      .catch(() => null);
     setBusy(false);
     if (!done?.ok) return setError(failedText(NOT_SAVED));
     setMenu(null);
     back();
   };
-  const ask = asked.status === 'ready' ? asked.data : null;
+  const menus = (
+    <>
+      <PersonMenu
+        name={name}
+        step={menu}
+        busy={busy || hiding.hiding}
+        error={error ?? hiding.error}
+        hangout={met.status === 'ready' ? met.data : null}
+        onStep={(step) => {
+          setError(null);
+          setMenu(step);
+        }}
+        onReport={() => {
+          setMenu(null);
+          const from = hangout ? `?hangout=${encodeURIComponent(hangout)}` : '';
+          router.push(`/person/${encodeURIComponent(id)}/report${from}` as Href);
+        }}
+        onHide={() => void hiding.hide().then((done) => done && setMenu(null))}
+        onBlock={() => void block()}
+      />
+      {hiding.sheet}
+    </>
+  );
+  const joinAsk = joinAskOf(requests.status === 'ready' ? requests.data : null, id);
+  const askBar = joinAsk ? (
+    <AskBar ask={joinAsk} personId={id} name={firstNameOf(page.name)} onDone={back} />
+  ) : undefined;
   // Without the list there is no button: the friends screen says what is wrong.
   const isFriend = friends.status === 'ready' && (friends.data ?? []).some((f) => f.id === id);
   return (
@@ -119,28 +179,10 @@ export default function PersonScreen() {
       <PeopleScreen
         testID="person-page"
         onTouch={tick.onTouch}
-        top={
-          <PeopleTop
-            onBack={back}
-            right={
-              <TopIcon
-                icon={EllipsisVertical}
-                label="More: report, hide or block this person"
-                onPress={() => {
-                  setError(null);
-                  setMenu('menu');
-                }}
-                testID="person-more"
-              />
-            }
-          />
-        }
+        top={<PeopleTop onBack={back} right={more} />}
         bottom={
-          ask ? (
-            <AskBar ask={ask} onDone={back} />
-          ) : isFriend ? (
-            <MessageFriend friend={{ id, name: firstNameOf(page.name) }} />
-          ) : undefined
+          askBar ??
+          (isFriend ? <MessageFriend friend={{ id, name: firstNameOf(page.name) }} /> : undefined)
         }
       >
         <PersonPageView
@@ -149,73 +191,64 @@ export default function PersonScreen() {
           onCommunity={(community) => router.push(`/communities/${community}` as Href)}
         />
       </PeopleScreen>
-      <PersonMenu
-        name={page.name}
-        step={menu}
-        busy={busy}
-        error={error}
-        onStep={(step) => {
-          setError(null);
-          setMenu(step);
-        }}
-        onReport={() => {
-          setMenu(null);
-          router.push(`/person/${encodeURIComponent(id)}/report` as Href);
-        }}
-        onHide={() => void leaveBy(() => peopleData().hide(id))}
-        onBlock={() => void leaveBy(() => peopleData().block(id))}
-      />
+      {menus}
     </>
   );
 }
 
-/** Their note, with Accept and Decline (7.15). They stay while the page scrolls. */
-function AskBar({ ask, onDone }: { ask: JoinAsk; onDone: () => void }) {
+/** Accept and Decline (7.15). They stay while the page scrolls. */
+function AskBar({
+  ask,
+  personId,
+  name,
+  onDone,
+}: {
+  ask: JoinAsk;
+  personId: string;
+  name: string;
+  onDone: () => void;
+}) {
   const large = useLargeText();
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const answer = async (accept: boolean) => {
-    setSending(true);
-    setError(null);
-    const done = await peopleData()
-      .answerAsk(ask.id, accept)
-      .catch(() => null);
-    setSending(false);
-    if (done?.ok) onDone();
-    else setError(failedText(NOT_SAVED));
-  };
-  if (ask.withdrawn) {
+  const { act, busy, error, setError } = useHangoutAct();
+  if (ask.state === 'gone') {
     return (
       <View style={styles.bar} testID="ask-bar" accessibilityLiveRegion="polite">
-        <Text>{`${ask.firstName} withdrew the request`}</Text>
+        <Text>{`${name} is not waiting for an answer any more`}</Text>
       </View>
     );
   }
+  const answer = (accept: boolean) =>
+    void act(
+      () => hangoutsData().answer(ask.hangoutId, personId, accept),
+      onDone,
+      ({ reason }) => {
+        if (reason !== 'not_found') return false;
+        setError(NOT_WAITING);
+        return true;
+      },
+    );
   return (
     <View style={styles.bar} testID="ask-bar">
-      {ask.note ? (
-        <Text variant="small" style={styles.note}>
-          <Text variant="small" color="textMuted">
-            {`Note from ${ask.firstName}: `}
-          </Text>
-          {ask.note}
-        </Text>
-      ) : null}
+      <Text variant="small" color="textMuted">
+        {ask.full
+          ? 'Your hangout is full. You can still answer no.'
+          : `${name} asks to join your hangout, and sees the place once you accept.`}
+      </Text>
       {error ? <ErrorLine text={error} testID="ask-error" /> : null}
       <View style={large ? styles.stacked : styles.answers}>
         <Button
           label="Accept"
-          disabled={ask.full || sending}
+          disabled={ask.full || busy}
           accessibilityHint={ask.full ? 'Your hangout is full' : undefined}
-          onPress={() => void answer(true)}
+          onPress={() => answer(true)}
           style={large ? undefined : styles.half}
           testID="ask-accept"
         />
         <Button
           variant="secondary"
           label="Decline"
-          disabled={sending}
-          onPress={() => void answer(false)}
+          disabled={busy}
+          onPress={() => answer(false)}
           style={large ? undefined : styles.half}
           testID="ask-decline"
         />
@@ -234,15 +267,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceInner,
   },
   bar: { paddingTop: 14, gap: space[3] },
-  note: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: radii.inner,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.surfaceInner,
-    backgroundColor: colors.surfaceInner,
-    overflow: 'hidden',
-  },
   answers: { flexDirection: 'row', gap: 10 },
   stacked: { gap: 10 },
   half: { flex: 1, minWidth: 0 },

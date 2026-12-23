@@ -7,12 +7,11 @@ import { AppState } from 'react-native';
 import { chatEngine } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { useCounterMode } from '../../lib/counterMode';
-import { firstVersionOn } from '../../lib/firstVersion';
 
 export function ChatLine() {
   const { status, userId } = useAuth();
   const counter = useCounterMode();
-  const who = status === 'signedIn' && counter === 'off' && !firstVersionOn() ? userId : null;
+  const who = status === 'signedIn' && counter === 'off' ? userId : null;
   const signedOut = status === 'signedOut';
 
   useEffect(() => {
