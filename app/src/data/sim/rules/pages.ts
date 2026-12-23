@@ -1,6 +1,6 @@
 // The person page's rules (7.12 to 7.32, D98, D117), as the server has them. Pure.
 // - Up to 6 photos and 3 prompts of 80 characters. An answer has no phone number and no link.
-// - A page set to "Only people in your hangouts" is private to everyone else (7.18).
+// - A page set to "Only people in your hangouts" is private to everyone else (7.18), but a friend.
 // - Either of two people hid or blocked the other: neither page opens.
 // - The terms come before a first photo.
 import { CITY, PAGE_PROMPTS } from '../../invented';
@@ -16,6 +16,7 @@ import {
 import { initials } from '../../../lib/staffCopy';
 import type { PagesPart, SimPage, World } from '../types';
 import { showsName } from './communities';
+import { areFriends } from './friends';
 import { standingOf } from './loyalty';
 
 /** The simulated terms' version, and the one a phone may accept. */
@@ -117,7 +118,8 @@ export function personPageOf(
   const facts = metFacts(world, id) ?? accountFacts(world, id, now);
   if (!facts || (id !== me && apart(world, me, id))) return { state: 'unavailable' };
   const page = pageOf(part, id);
-  if (id !== me && page.audience === 'hangouts' && !part.met[id]?.together) {
+  const together = part.met[id]?.together || areFriends(world, me, id);
+  if (id !== me && page.audience === 'hangouts' && !together) {
     return { state: 'private', name: facts.name, initials: facts.initials };
   }
   const mine = joined(world, me).filter((c) => c.shown);

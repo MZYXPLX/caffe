@@ -24,6 +24,7 @@ import { seedOwner } from '../owner';
 import { seedReviews } from '../reviews';
 import { seedCommunities } from './communities';
 import { seedNotifications, seedPeople } from './notifications';
+import { seedFriends } from './friends';
 import { seedPages } from './pages';
 import { seedSeason } from './season';
 
@@ -198,5 +199,6 @@ export function seedWorld(
     owner: seedOwner(start),
     person: seedPeople(),
     pages: seedPages(),
+    friends: seedFriends(start),
   };
 }

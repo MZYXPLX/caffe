@@ -53,6 +53,7 @@ import {
   type WalletRows,
   PUNCH_REASONS,
 } from './map';
+import { liveFriends } from './friends';
 import { livePeople } from './people';
 import { liveReviews, withReviews } from './reviews';
 
@@ -503,6 +504,7 @@ export const liveSource: DataSource = {
   account: liveAccount({ client, signedInUser, noticesChanged }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
   people: livePeople({ client, signedInUser, peopleChanged }),
+  friends: liveFriends({ client, signedInUser, peopleChanged, changed }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

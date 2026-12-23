@@ -92,6 +92,7 @@ export function withConnection(world: DataSource): DataSource {
     challenges: () => world.season.challenges(),
     ownPage: () => world.people.own(),
     myPage: () => world.people.myPage(),
+    punchShares: () => world.friends.history(),
   };
   return {
     ...switched(world, PHONE_ALONE),
@@ -101,6 +102,7 @@ export function withConnection(world: DataSource): DataSource {
     owner: switched(world.owner),
     account: switched(world.account),
     people: switched(world.people),
+    friends: switched(world.friends),
     watch(topics, onChange) {
       // A world left offline is still offline when the app starts again.
       void loadWorld()

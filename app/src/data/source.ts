@@ -19,6 +19,7 @@ import type {
   WalletCard,
 } from './types';
 import { emptyAccount, type AccountSource } from './types/account';
+import { emptyFriends, type FriendsSource } from './types/friends';
 import { emptyPeople, type PeopleSource } from './types/people';
 import { emptySeason } from './types/season';
 
@@ -111,6 +112,8 @@ export type DataSource = {
   account: AccountSource;
   /** The person page, blocking and reporting people: 7.12 to 7.32. */
   people: PeopleSource;
+  /** Friends, and sharing punches with them (D128). */
+  friends: FriendsSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -140,4 +143,5 @@ export const emptySource: DataSource = {
   owner: emptyOwner,
   account: emptyAccount,
   people: emptyPeople,
+  friends: emptyFriends,
 };

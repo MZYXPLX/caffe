@@ -9,6 +9,7 @@ import type {
   WalletCard,
   WalletReward,
 } from '../../types';
+import { sharesOf } from '../rules/cards';
 import {
   brandById,
   cardOf,
@@ -50,7 +51,11 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): WalletCard 
       cafe: asCafe(cafeById(r.cafeId) ?? nearest),
     }),
   );
-  if (visits.length === 0 && rewards.length === 0) return null;
+  // A friend's punches can start a card before the first visit.
+  const given = sharesOf(world.loyalty).some(
+    (s) => s.to === card.userId && s.brandId === brand.id && s.takenBack !== s.punches,
+  );
+  if (visits.length === 0 && rewards.length === 0 && !given) return null;
   const firstLive = visits[0]?.id;
   const history: CardVisit[] = world.loyalty.visits
     .filter((v) => v.userId === card.userId && v.brandId === brand.id)
