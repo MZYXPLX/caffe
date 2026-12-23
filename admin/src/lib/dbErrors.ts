@@ -22,6 +22,9 @@ const REFUSAL_COPY: Record<string, string> = {
   not_waiting: 'This request was answered or withdrawn in the meantime. Go back to the list.',
   last_one:
     'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
+  removed: 'This photo was removed before. Reload the page.',
+  already_suspended: 'This person is suspended already. Reload the page.',
+  not_suspended: 'This suspension was lifted in the meantime. Reload the page.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {
