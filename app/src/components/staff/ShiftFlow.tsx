@@ -15,6 +15,7 @@ import { counterCopy, type Shift } from '../../lib/counter';
 import type { CounterSource } from '../../lib/counterSource';
 import { PUSHES_WORK } from '../../lib/firstVersion';
 import { haptics } from '../../lib/haptics';
+import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { pkMobileError } from '../../lib/phone';
 import { PHONE_CODES } from '../../lib/phoneCodes';
@@ -229,7 +230,9 @@ export function ShiftFlow({
             ? 'Only an owner of this café can answer event requests.'
             : reason === 'taken_back'
               ? 'The organisers took this request back.'
-              : 'Could not send the answer. Check the connection and try again.',
+              : reason === 'words'
+                ? WORDS_REFUSED
+                : 'Could not send the answer. Check the connection and try again.',
     };
   }
 

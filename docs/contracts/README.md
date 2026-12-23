@@ -60,7 +60,7 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF070` | `terms` | The terms for meeting people come first | `people.md`, `hangouts.md` |
 | `CF071` | `suspended` | Suspended from hangouts, photos and messages; also from verification | `people.md`, `verification.md` |
 | `CF072` | `six_photos`, `three_prompts` | The page is full | `people.md` |
-| `CF073` | `words` | A word that is not allowed | `people.md` |
+| `CF073` | `words` | A word that is not allowed, in any text that strangers read | `people.md` |
 | `CF074` | `contact` | No phone numbers and no links | `people.md` |
 | `CF075` | `no_file` | No photo was uploaded at this path | `people.md` |
 | `CF100` | `banned` | The caller is banned. Any request can give it: sign them out | `erase-and-ban.md` |

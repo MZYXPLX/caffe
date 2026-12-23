@@ -54,6 +54,8 @@ export function VerifyFlow({
   const [taken, setTaken] = useState<{ attempt: VerificationTry; video: Recording } | null>(null);
   const [parcel, setParcel] = useState<Parcel | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  /** Boards: only the first recording starts by itself; "Take again" waits for the button. */
+  const [byItself, setByItself] = useState(board?.go ?? false);
   /** What the server said to the video just sent, until the next read has it too. */
   const [answer, setAnswer] = useState<{ mine: MyVerification; over: unknown } | null>(null);
   const read = loaded.status === 'ready' && loaded.asOf === undefined ? loaded.data : null;
@@ -159,6 +161,7 @@ export function VerifyFlow({
       held.current = video.simulated ? null : video.uri;
       setTaken({ attempt, video });
       setParcel({ attempt, video, picture, woman: woman ?? false });
+      setByItself(false);
       setStep('look');
     },
     [picture, woman],
@@ -196,7 +199,7 @@ export function VerifyFlow({
           <VideoStep
             scene={scene}
             note={note}
-            recordAtOnce={board?.go ?? false}
+            recordAtOnce={byItself}
             onBack={back}
             onRecorded={recorded}
             onBlocked={toStanding}

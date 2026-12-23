@@ -200,7 +200,7 @@ select is(pg_temp.make('other', 18), 'ok', 'and one of 18');
 select is(pg_temp.let_in(18, pg_temp.x('other'), 17, 19), 'ok', 'to which 17 goes');
 select pg_temp.told(n) from unnest(array[18, 19]) n;
 select lives_ok(format('select private.archive_account(%L)', pg_temp.uid(17)), '17 deletes the account');
-select is(pg_temp.told(18), 'Board games is cancelled + Person17 left your hangout', 'the others are told both');
+select is(pg_temp.told(18), 'A hangout is cancelled + Someone left your hangout', 'the others are told both, without the name and the title');
 select is((select concat_ws(' ', h.starter_id, h.cancelled_at is not null) from private.hangouts h where h.id = pg_temp.x('home')), 't', 'their hangout is cancelled, and nobody''s');
 select ok(not exists (select 1 from private.hangout_places p where p.hangout_id = pg_temp.x('home')), 'the address is gone at once');
 select is(pg_temp.states(pg_temp.x('other')) || ', chat ' || pg_temp.chat(pg_temp.x('other')), '19 accepted, chat 18 19', 'and they are out of the other');
