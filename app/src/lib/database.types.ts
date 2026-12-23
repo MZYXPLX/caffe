@@ -1119,6 +1119,7 @@ export type Database = {
           reason: string
           reverses: number | null
           reward_id: string | null
+          share_id: string | null
           staff_id: string | null
           user_id: string
           visit_id: string | null
@@ -1132,6 +1133,7 @@ export type Database = {
           reason: string
           reverses?: number | null
           reward_id?: string | null
+          share_id?: string | null
           staff_id?: string | null
           user_id: string
           visit_id?: string | null
@@ -1145,6 +1147,7 @@ export type Database = {
           reason?: string
           reverses?: number | null
           reward_id?: string | null
+          share_id?: string | null
           staff_id?: string | null
           user_id?: string
           visit_id?: string | null
@@ -1815,6 +1818,7 @@ export type Database = {
       }
       accept_review_terms: { Args: { p_version: string }; Returns: undefined }
       account_losses: { Args: never; Returns: Json }
+      add_friend: { Args: { p_code: string }; Returns: Json }
       add_page_photo: { Args: { p_path: string }; Returns: Json }
       announcement_reach: { Args: { p_community_id: string }; Returns: Json }
       answer_join_request: {
@@ -1868,6 +1872,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      count_verification_step: { Args: { p_step: string }; Returns: undefined }
       counter_answer_event: {
         Args: {
           p_accept: boolean
@@ -1917,6 +1922,16 @@ export type Database = {
           p_xp: number
         }
         Returns: string
+      }
+      decide_verification: {
+        Args: {
+          p_approve: boolean
+          p_note?: string
+          p_reason?: string
+          p_try_id: string
+          p_woman?: boolean
+        }
+        Returns: Json
       }
       delete_announcement: {
         Args: { p_announcement_id: string }
@@ -1990,6 +2005,7 @@ export type Database = {
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_test_database: { Args: never; Returns: boolean }
+      is_verification_reviewer: { Args: never; Returns: boolean }
       lapse_event_requests: { Args: never; Returns: number }
       leave_sign_up: { Args: never; Returns: boolean }
       make_counter_code: { Args: { p_cafe_id: string }; Returns: Json }
@@ -2022,8 +2038,11 @@ export type Database = {
       my_challenges: { Args: { p_city: string }; Returns: Json }
       my_community_request: { Args: never; Returns: Json }
       my_data: { Args: never; Returns: Json }
+      my_friend_code: { Args: never; Returns: Json }
+      my_friends: { Args: never; Returns: Json }
       my_page: { Args: never; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
+      my_punch_shares: { Args: { p_brand_id?: string }; Returns: Json }
       my_rsvps: {
         Args: never
         Returns: {
@@ -2033,8 +2052,11 @@ export type Database = {
         }[]
       }
       my_settings: { Args: never; Returns: Json }
+      my_shareable_orders: { Args: never; Returns: Json }
       my_sign_up: { Args: never; Returns: Json }
+      my_verification: { Args: never; Returns: Json }
       notice_ask_due: { Args: never; Returns: boolean }
+      open_verification_video: { Args: { p_try_id: string }; Returns: Json }
       order_page_photos: { Args: { p_photo_ids: string[] }; Returns: Json }
       organiser_events: { Args: { p_community_id: string }; Returns: Json }
       owner_answer_event: {
@@ -2154,6 +2176,7 @@ export type Database = {
           totp_secret: string
         }[]
       }
+      remove_friend: { Args: { p_person_id: string }; Returns: undefined }
       remove_page_photo: { Args: { p_photo_id: string }; Returns: Json }
       remove_page_prompt: { Args: { p_prompt: string }; Returns: Json }
       report_page_photo: {
@@ -2191,6 +2214,10 @@ export type Database = {
         Returns: Json
       }
       season_result_to_open: { Args: { p_city: string }; Returns: string }
+      send_verification: {
+        Args: { p_seconds: number; p_try_id: string; p_woman: boolean }
+        Returns: Json
+      }
       set_challenge_active: {
         Args: { p_active: boolean; p_challenge_id: string }
         Returns: undefined
@@ -2213,6 +2240,20 @@ export type Database = {
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
+      }
+      share_options: { Args: { p_visit_id: string }; Returns: Json }
+      share_preview: {
+        Args: { p_shares: Json; p_visit_id: string }
+        Returns: Json
+      }
+      share_punches: {
+        Args: {
+          p_loses: string[]
+          p_request_id: string
+          p_shares: Json
+          p_visit_id: string
+        }
+        Returns: Json
       }
       sign_in_options: { Args: never; Returns: Json }
       staff_add_customer: {
@@ -2238,6 +2279,11 @@ export type Database = {
         Returns: Json
       }
       staff_cafe_ids: { Args: never; Returns: string[] }
+      staff_card: {
+        Args: { p_code: string; p_shift_token: string }
+        Returns: Json
+      }
+      staff_cards: { Args: { p_shift_token: string }; Returns: Json }
       staff_pin_status: {
         Args: { p_cafe_id: string }
         Returns: {
@@ -2267,10 +2313,19 @@ export type Database = {
         Args: { p_payload: string; p_shift_token: string }
         Returns: Json
       }
+      staff_switch_off_card: {
+        Args: { p_card_id: string; p_shift_token: string }
+        Returns: Json
+      }
+      staff_switch_on_card: {
+        Args: { p_code: string; p_drinks: number; p_shift_token: string }
+        Returns: Json
+      }
       staff_undo_visit: {
         Args: { p_shift_token: string; p_visit_id: string }
         Returns: Json
       }
+      start_verification: { Args: never; Returns: Json }
       submit_community_request: {
         Args: {
           p_about: string
@@ -2318,6 +2373,7 @@ export type Database = {
         Returns: undefined
       }
       team_bans: { Args: never; Returns: Json }
+      team_card_batches: { Args: { p_cafe_id: string }; Returns: Json }
       team_challenges: { Args: never; Returns: Json }
       team_clear_page_prompt: {
         Args: {
@@ -2353,6 +2409,10 @@ export type Database = {
         Args: { p_person_id: string }
         Returns: undefined
       }
+      team_make_cards: {
+        Args: { p_cafe_id: string; p_count: number }
+        Returns: Json
+      }
       team_make_role_link: {
         Args: {
           p_cafe_id?: string
@@ -2386,14 +2446,28 @@ export type Database = {
         Args: { p_person_id: string; p_reason: string; p_report_ids?: string[] }
         Returns: undefined
       }
+      team_withdraw_cards: { Args: { p_batch_id: string }; Returns: Json }
       team_withdraw_role_link: {
         Args: { p_link_id: string }
         Returns: undefined
       }
+      test_set_my_verification: {
+        Args: { p_state: string; p_woman?: boolean }
+        Returns: Json
+      }
       unblock_person: { Args: { p_person_id: string }; Returns: undefined }
       unhide_person: { Args: { p_person_id: string }; Returns: undefined }
+      use_card: { Args: { p_code: string }; Returns: Json }
       use_counter_code: { Args: { p_code: string }; Returns: Json }
       use_role_link: { Args: { p_code: string }; Returns: Json }
+      verification_files_checked: {
+        Args: { p_error?: string; p_ids: number[] }
+        Returns: number
+      }
+      verification_files_to_delete: { Args: never; Returns: Json }
+      verification_numbers: { Args: never; Returns: Json }
+      verification_queue: { Args: { p_woman?: boolean }; Returns: Json }
+      verification_request: { Args: { p_try_id: string }; Returns: Json }
       withdraw_community_request: { Args: never; Returns: undefined }
     }
     Enums: {
