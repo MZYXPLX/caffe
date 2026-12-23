@@ -394,7 +394,7 @@ function SharedSoFar({ options }: { options: ShareOptions }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   centred: { textAlign: 'center' },
   words: { gap: space[2] },

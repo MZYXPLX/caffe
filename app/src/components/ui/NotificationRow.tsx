@@ -64,7 +64,7 @@ export function NotificationRow({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: space[3],

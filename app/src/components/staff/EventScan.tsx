@@ -3,7 +3,7 @@
 // Someone going or a walk-in with room is checked in with the visit, in the same change, and can
 // be checked in with no drink. Anyone else gets a normal visit: no perk and no event XP.
 // With two events on at once the barista picks one; no board draws that choice.
-import { Check, TriangleAlert } from 'lucide-react-native';
+import { Calendar, Check, TriangleAlert } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -146,7 +146,7 @@ export function EventScan({
           accessibilityLabel={`${header.title}. ${header.line}`}
           testID="event-header"
         >
-          <CommunityMark name={event.community.name} size="list" />
+          <EventMark name={event.community.name} />
           <View style={styles.flex}>
             <Text weight="semibold">{header.title}</Text>
             <Body small color="textMuted" tabular>
@@ -209,6 +209,11 @@ export function EventScan({
   );
 }
 
+/** The community's mark, or a calendar for an event the counter may not name. */
+function EventMark({ name }: { name: string | null }) {
+  return name ? <CommunityMark name={name} size="list" /> : <Icon icon={Calendar} />;
+}
+
 /** One of the events on now, in the header's own box: a white edge and a tick when chosen. */
 function EventChoice({
   event,
@@ -220,13 +225,14 @@ function EventChoice({
   onPress: () => void;
 }) {
   const line = eventChoiceLine(event);
+  const name = event.community.name ?? 'An event';
   const { focused, focusHandlers } = useFocusRing();
   return (
     <Pressable
       testID={`event-choice-${event.eventId}`}
       accessibilityRole="radio"
       accessibilityState={{ checked: chosen }}
-      accessibilityLabel={`${event.community.name}. ${line}`}
+      accessibilityLabel={`${name}. ${line}`}
       onPress={onPress}
       {...focusHandlers}
       style={({ pressed }) => [
@@ -237,9 +243,9 @@ function EventChoice({
         focused ? focusRingStyle() : null,
       ]}
     >
-      <CommunityMark name={event.community.name} size="list" />
+      <EventMark name={event.community.name} />
       <View style={styles.flex}>
-        <Text weight="semibold">{event.community.name}</Text>
+        <Text weight="semibold">{name}</Text>
         <Body small color="textMuted">
           {line}
         </Body>

@@ -189,6 +189,18 @@ select pg_temp.redeem(21);
 select is(pg_temp.undo(pg_temp.v('g2')), '{"status": "reward_used"}'::jsonb, 'once that reward is collected their order stands');
 select is(pg_temp.undo(pg_temp.v('h2')) ->> 'shared_kept', '1', 'and the friend''s can still be undone');
 
+-- Shared twice with one friend, who collected the newer of two rewards -----------------------------------------------
+select pg_temp.befriend(35, 36);
+select ok(pg_temp.order_for('l', 35, 4, '36:1') like '{%' and pg_temp.share(35, pg_temp.v('l'), '36:3') like '{%', '36 gets 1 and then 3 of one order');
+select pg_temp.visit(36, 1, 8);
+select is(pg_temp.card(36), '0/6 +2', 'and buys 8: two rewards');
+update public.rewards set redeemed_at = now(), redeemed_cafe_id = cafe_id, redeemed_staff_id = pg_temp.uid(301)
+ where id = (select l.reward_id from public.punch_ledger l where l.user_id = pg_temp.uid(36) and l.reason = 'card_full' order by l.id desc limit 1);
+select is(pg_temp.undo(pg_temp.v('l')) - 'customer' - 'card' - 'visit_id' - 'xp_removed',
+  '{"status": "undone", "punches_removed": 4, "rewards_voided": [], "shared_back": 4, "shared_kept": 0}'::jsonb, 'all 4 come back: they were in the older one');
+select is(pg_temp.card(36), '2/6', '8 of their own: the drink they had, and 2');
+select is((select count(*)::int from public.flags where user_id = pg_temp.uid(36)), 0, 'and there is nothing to flag');
+
 -- The friend left ----------------------------------------------------------------------------------------------------
 select ok(pg_temp.order_for('i', 24, 2, '25:2') like '{%', '25 gets 2');
 select set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.uid(25), 'role', 'authenticated', 'amr',
@@ -219,72 +231,146 @@ insert into week values ('after', private.owner_week(pg_temp.uid(202)));
 select is((select w from week where at = 'after'), (select w from week where at = 'before'), 'a share changes no number of the café');
 
 -- Whatever order things happen in --------------------------------------------------------------------------------------
--- Four friends buy, share, collect and have orders undone, 400 times over, the same 400 in every run. After each step every card is the
--- sum of its ledger and has room, and all cards together hold what the orders gave, plus what an undo had to
--- leave with somebody who had collected it.
-select pg_temp.befriend(a, b) from generate_series(31, 34) a, generate_series(31, 34) b where a < b;
-create function pg_temp.many(steps integer) returns text language plpgsql as $$
+-- Four friends buy, share, collect and have orders undone, in an order the seed decides: each seed has four people of
+-- its own, so a seed that fails does the same steps again, alone or with the others. After each step:
+--   every card is the sum of its ledger, and has room
+--   everybody holds what they bought and still have, what they were given, and what an undo had to leave with them
+--   an undo leaves with a friend exactly the punches that were in a reward they had collected
+create temp table happened (kind text primary key, n integer not null);
+create function pg_temp.many(p_seed integer, p_steps integer) returns text language plpgsql as $$
 declare
-  i integer;
+  c_first constant integer := 1000 + p_seed * 10;
+  c_people constant uuid[] := array(select pg_temp.uid(c_first + n) from generate_series(1, 4) n);
+  v_step integer := 0;
+  v_kind text := 'setting up';
   a integer;
-  t text;
   r text;
   v_visit uuid;
-  v_in integer;
-  v_held integer;
-  v_done jsonb := '{}';
+  v_wrong text;
+  v_collected jsonb;
+  v_last boolean;
 begin
-  perform setseed(0.42);
-  for i in 1..steps loop
-    a := 31 + floor(random() * 4)::integer;
+  insert into auth.users (id, phone) select pg_temp.uid(c_first + n), '92301120' || (c_first + n) from generate_series(1, 4) n;
+  perform pg_temp.befriend(c_first + x, c_first + y) from generate_series(1, 4) x, generate_series(1, 4) y where x < y;
+  perform setseed(p_seed / 1000.0);
+  perform setval('pg_temp.windows', 100000, false);
+
+  for v_step in 1..p_steps loop
+    a := c_first + 1 + floor(random() * 4)::integer;
     r := null;
+    v_collected := null;
     case floor(random() * 10)::integer
       when 0, 1, 2 then
-        t := 'visit';
-        perform pg_temp.visit(a, 1, 1 + floor(random() * 9)::integer);
+        v_kind := 'visit';
+        perform pg_temp.visit(a, 1, 1 + floor(random() * 14)::integer);
       when 3, 4, 5, 6 then
-        t := 'share';
+        -- Often the last order again, so that one friend gets punches of it more than once.
+        v_kind := 'share';
+        v_last := random() < 0.6;
         select x.id into v_visit from public.visits x where x.user_id = pg_temp.uid(a) and x.undone_at is null
-         order by md5(i || ':' || x.code_window) limit 1;
+         order by case when v_last then -x.code_window end, md5(p_seed || ':' || v_step || ':' || x.code_window) limit 1;
         select string_agg(n || ':' || 1 + floor(random() * 4)::integer, ' ') into r
-          from generate_series(31, 34) n where n <> a and random() < 0.6;
+          from generate_series(c_first + 1, c_first + 4) n where n <> a and random() < 0.6;
         if v_visit is null or r is null then continue; end if;
         r := pg_temp.share(a, v_visit, r);
-        if r not like '{%' and r <> 'CF112 not_enough' then return 'step ' || i || ': share gave ' || r; end if;
-        if r not like '{%' then t := 'refused share'; end if;
+        if r not like '{%' and r <> 'CF112 not_enough' then v_wrong := 'gave ' || r; end if;
+        if r not like '{%' then v_kind := 'refused share'; end if;
       when 7 then
-        t := 'collect';
-        perform pg_temp.redeem(a);
+        -- Any that is ready: two that one order filled run out at the same moment, so either can come first.
+        v_kind := 'collect';
+        update public.rewards set redeemed_at = now(), redeemed_cafe_id = cafe_id, redeemed_staff_id = pg_temp.uid(301)
+         where id = (select w.id from (select k.id, row_number() over (order by l.id) as n
+                                         from public.rewards k join public.punch_ledger l on l.reward_id = k.id and l.reason = 'card_full'
+                                        where k.user_id = pg_temp.uid(a) and k.redeemed_at is null and k.voided_at is null) w
+                      order by md5(p_seed || ':' || v_step || ':' || w.n) limit 1);
+        if not found then continue; end if;
       else
-        t := 'undo';
+        v_kind := 'undo';
         select s.visit_id into v_visit from private.visit_results s join public.visits x on x.id = s.visit_id
          where x.user_id = pg_temp.uid(a) and x.undone_at is null order by s.seq desc limit 1;
         if v_visit is null then continue; end if;
+        select jsonb_object_agg(s.id, coalesce((select o.collected from private.punch_sources(s.to_user, s.brand_id) o where o.share_id = s.id), 0))
+          into v_collected from private.punch_shares s where s.visit_id = v_visit;
         r := pg_temp.undo(v_visit) ->> 'status';
-        if r not in ('undone', 'reward_used') then return 'step ' || i || ': undo gave ' || r; end if;
-        t := r;
+        if r not in ('undone', 'reward_used') then v_wrong := 'gave ' || r; end if;
+        v_kind := r;
+        if r = 'undone' then
+          select format('a friend kept %s of %s shared punches, and %s of them were in a reward they collected',
+                        s.punches - s.taken_back, s.punches, v_collected ->> s.id::text) into v_wrong
+            from private.punch_shares s
+           where s.visit_id = v_visit and s.punches - s.taken_back <> (v_collected ->> s.id::text)::integer limit 1;
+        end if;
     end case;
-    v_done := v_done || jsonb_build_object(t, coalesce((v_done ->> t)::integer, 0) + 1);
+    insert into happened as h values (v_kind, 1) on conflict (kind) do update set n = h.n + 1;
 
-    if not pg_temp.sound() then return 'step ' || i || ', ' || t || ': a card is not the sum of its ledger'; end if;
-    select coalesce(sum(x.drinks), 0) into v_in from public.visits x
-     where x.undone_at is null and x.user_id in (select pg_temp.uid(n) from generate_series(31, 34) n);
-    select v_in + coalesce(sum(s.punches - s.taken_back), 0) into v_in from private.punch_shares s
-     where s.taken_back is not null and s.from_user in (select pg_temp.uid(n) from generate_series(31, 34) n);
-    select (select coalesce(sum(c.punches), 0) from public.cards c where c.user_id in (select pg_temp.uid(n) from generate_series(31, 34) n))
-         + (select count(*) * 6 from public.rewards w where w.voided_at is null and w.user_id in (select pg_temp.uid(n) from generate_series(31, 34) n))
-      into v_held;
-    if v_in <> v_held then return 'step ' || i || ', ' || t || ': ' || v_in || ' given and ' || v_held || ' held'; end if;
-    if exists (select 1 from private.punch_shares s join public.visits x on x.id = s.visit_id
-                where x.undone_at is null group by x.id, x.drinks having sum(s.punches) > x.drinks) then
-      return 'step ' || i || ': an order was shared twice';
+    if v_wrong is null and not pg_temp.sound() then v_wrong := 'a card is not the sum of its ledger'; end if;
+    if v_wrong is null then
+      select format('person %s should hold %s punches and holds %s', right(e.id::text, 1), e.should, e.has) into v_wrong
+        from (select p.id,
+                (select coalesce(sum(x.drinks), 0) from public.visits x where x.user_id = p.id and x.undone_at is null)
+                - (select coalesce(sum(s.punches), 0) from private.punch_shares s where s.from_user = p.id and s.taken_back is null)
+                + (select coalesce(sum(s.punches - coalesce(s.taken_back, 0)), 0) from private.punch_shares s where s.to_user = p.id) as should,
+                (select coalesce(sum(c.punches), 0) from public.cards c where c.user_id = p.id)
+                + (select count(*) * 6 from public.rewards w where w.user_id = p.id and w.voided_at is null) as has
+                from unnest(c_people) p(id)) e
+       where e.should <> e.has limit 1;
+    end if;
+    if v_wrong is null and exists (select 1 from private.punch_shares s join public.visits x on x.id = s.visit_id
+                where x.user_id = any (c_people) and x.undone_at is null group by x.id, x.drinks having sum(s.punches) > x.drinks) then
+      v_wrong := 'an order was shared twice';
+    end if;
+    if v_wrong is not null then
+      return 'seed ' || p_seed || ', step ' || v_step || ', ' || v_kind || ': ' || v_wrong;
     end if;
   end loop;
-  -- Each kind of step has to have happened, or the check above says little.
-  return 'sound after ' || steps || case when v_done ?& array['visit', 'share', 'refused share', 'collect', 'undone', 'reward_used'] then '' else ', but only ' || v_done::text end;
+  return 'sound';
+exception when others then
+  return 'seed ' || p_seed || ', after ' || v_kind || ': ' || sqlstate || ' ' || sqlerrm;
 end $$;
-select is(pg_temp.many(400), 'sound after 400', 'no punch is lost or made');
-select ok((select count(*) > 0 from public.flags f where f.kind = 'share_kept' and f.user_id in (select pg_temp.uid(n) from generate_series(31, 34) n)), 'and some undos met a collected reward');
+select is(pg_temp.many(seed, case seed when 1 then 400 else 120 end), 'sound',
+  'seed ' || seed || ': no punch is lost, made or on the wrong card') from generate_series(1, 30) seed;
+-- The case that is rare above: one order shared with one friend two to four times, who buys in between and collects any
+-- one or two of their rewards. Then the undo leaves with them what was in a collected reward, and no more.
+create function pg_temp.again(p_seed integer) returns text language plpgsql as $$
+declare
+  c_from constant integer := 2000 + p_seed * 2;
+  c_to constant integer := c_from + 1;
+  v_order uuid;
+  v_should integer;
+  r jsonb;
+begin
+  insert into auth.users (id, phone) select pg_temp.uid(n), '92301120' || n from unnest(array[c_from, c_to]) n;
+  perform pg_temp.befriend(c_from, c_to);
+  perform setseed(p_seed / 1000.0);
+  if random() < 0.5 then perform pg_temp.visit(c_to, 1, 1 + floor(random() * 5)::integer); end if;
+  v_order := pg_temp.visit(c_from, 1, 12);
+  for i in 1..2 + floor(random() * 3)::integer loop
+    perform pg_temp.share(c_from, v_order, c_to || ':' || 1 + floor(random() * 3)::integer);
+    if random() < 0.7 then perform pg_temp.visit(c_to, 1, 1 + floor(random() * 8)::integer); end if;
+  end loop;
+  for i in 1..1 + floor(random() * 2)::integer loop
+    update public.rewards set redeemed_at = now(), redeemed_cafe_id = cafe_id, redeemed_staff_id = pg_temp.uid(301)
+     where id = (select w.id from (select k.id, row_number() over (order by l.id) as n
+                                     from public.rewards k join public.punch_ledger l on l.reward_id = k.id and l.reason = 'card_full'
+                                    where k.user_id = pg_temp.uid(c_to) and k.redeemed_at is null and k.voided_at is null) w
+                  order by md5(p_seed || ':' || i || ':' || w.n) limit 1);
+  end loop;
+  select coalesce(sum(o.collected), 0) into v_should
+    from private.punch_sources(pg_temp.uid(c_to), pg_temp.uid(101)) o where o.share_id is not null;
+  r := pg_temp.undo(v_order);
+  if r ->> 'status' <> 'undone' then return 'seed ' || p_seed || ': the undo gave ' || (r ->> 'status'); end if;
+  if (r ->> 'shared_kept')::integer <> v_should then
+    return format('seed %s: the friend kept %s, and %s were in a reward they collected', p_seed, r ->> 'shared_kept', v_should);
+  end if;
+  if not pg_temp.sound() then return 'seed ' || p_seed || ': a card is not the sum of its ledger'; end if;
+  return null;
+end $$;
+select is((select string_agg(x.said, '; ' order by x.seed) from (select seed, pg_temp.again(seed) as said from generate_series(1, 100) seed) x), null,
+  'an order shared more than once with a friend comes back whole, for 100 seeds');
+-- Each kind of step has to have happened, or the seeds say little.
+select is((select string_agg(k, ', ') from unnest(array['visit', 'share', 'refused share', 'collect', 'undone', 'reward_used']) k
+            where coalesce((select h.n from happened h where h.kind = k), 0) < 30), null, 'every kind of step happened often');
+select ok((select count(*) >= 5 from public.flags f where f.kind = 'share_kept' and f.user_id::text >= pg_temp.uid(1000)::text), 'and some undos met a collected reward');
 
 select * from finish();
 rollback;

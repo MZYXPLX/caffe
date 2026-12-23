@@ -190,6 +190,10 @@ export function mapEventsOf(row: Pick<ExploreRow, 'id' | 'events'>, now: Date): 
   });
 }
 
+/** Days since 1970 in Lahore. */
+export const lahoreDays = (at: Date): number =>
+  Math.floor((at.getTime() + LAHORE_MS) / (DAY * MINUTE_MS));
+
 /** What the live source already has, handed over so the two files do not import each other. */
 export type ExploreTools = {
   client: () => TypedSupabaseClient | null;

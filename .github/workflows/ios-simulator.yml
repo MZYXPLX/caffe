@@ -1,66 +1,97 @@
 name: iPhone simulator
 
-# Builds the app for the iPhone simulator and runs the tap-through (e2e/flows) on it, offline and
-# with invented data. No Apple account and no secrets. On demand (Actions, "Run workflow") or on a
-# pull request with the label "iphone". See e2e/README.md, "On the iPhone simulator".
+# Builds the app for the iPhone simulator, asks every native package whether it is there and runs
+# the tap-through (e2e/flows), offline and with invented data. No Apple account and no secrets.
+# By hand (Actions, "Run workflow", once this file is on main), or on a pull request with the label
+# "iphone"; never on every push. See e2e/README.md, "On the iPhone simulator".
+#
+# One Mac does all of it, one step after the other. GitHub's Macs can be scarce: a job that gets none
+# within 15 minutes gives up, so a run that needs six of them seldom ends. Start a run that gave up
+# again with `gh run rerun <id> --failed`.
 on:
   workflow_dispatch:
     inputs:
       flows:
-        description: 'Flows to run, for example: 01 02 (empty runs all)'
+        description: 'Flows to run, for example: 01 08 (empty runs all, none runs only the packages check)'
         default: ''
   pull_request:
     types: [labeled, synchronize, reopened]
 
 permissions:
   contents: read
+  # To fetch the native app an earlier run built.
+  actions: read
 
+# A new push stops the older run of the same branch. Another label on the pull request does not.
 concurrency:
-  group: ios-simulator-${{ github.ref }}
+  group: ios-simulator-${{ github.head_ref || github.ref_name }}${{ github.event.action == 'labeled' && github.event.label.name != 'iphone' && github.run_id || '' }}
   cancel-in-progress: true
 
 env:
   APP_ENV: staging
   # The newest Xcode on the runner image that Expo SDK 58 supports, by name so it changes on purpose.
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  # The native app is kept under this name and its fingerprint. Raise the number to build it again.
+  NATIVE: iphone-native-xcode26.6-v1
 
 jobs:
-  build:
-    name: Build for the iPhone simulator
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'iphone')
+  iphone:
+    name: iPhone simulator
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.pull_request.labels.*.name, 'iphone') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'iphone'))
     runs-on: macos-26
-    timeout-minutes: 90
-    defaults:
-      run:
-        working-directory: app
+    # A flow has 20 minutes at most (e2e/run-ios.mjs), and the build takes about 25.
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v5
+      # No npm cache here: the repository's cache is small, and a Mac's copy would push others out.
       - uses: actions/setup-node@v5
         with:
           node-version-file: app/.nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
       - run: npm ci
+        working-directory: app
       # Building takes long and only changes when the native code does. The fingerprint says when.
       - name: Work out what the native code is
         id: native
+        working-directory: app
         run: |
           hash=$(node node_modules/expo-updates/bin/cli.js fingerprint:generate --platform ios | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).hash")
           echo "Native fingerprint: $hash"
-          echo "hash=$hash" >> "$GITHUB_OUTPUT"
-      - name: Fetch the native app if it was built before
-        id: cache
-        uses: actions/cache/restore@v4
-        with:
-          path: native.tar
-          key: iphone-simulator-xcode26.6-v1-${{ steps.native.outputs.hash }}
+          echo "name=$NATIVE-$hash" >> "$GITHUB_OUTPUT"
+      # Kept as an artifact, not in the cache: the cache is full and drops what was used longest ago,
+      # and a pull request cannot read another branch's cache. Any run of this repository's own
+      # branches may have built it; one from a fork is not taken.
+      - name: Fetch the native app if an earlier run built it
+        id: kept
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.native.outputs.name }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=100" \
+            --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .id // empty' || true)
+          if [ -n "$id" ] \
+            && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/native.zip" \
+            && unzip -q -o "$RUNNER_TEMP/native.zip" native.tar \
+            && tar -tf native.tar > /dev/null; then
+            echo "Kept from before: artifact $id."
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+          else
+            rm -f native.tar
+            echo "Not built before, or not to be had: building it now."
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Make the iPhone project
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: steps.kept.outputs.hit != 'true'
+        working-directory: app
         run: |
           npx expo prebuild --platform ios --no-install
           cd ios && pod install
       - name: Build
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: steps.kept.outputs.hit != 'true'
+        working-directory: app
         # The JavaScript goes in afterwards, so a build kept from before can take new screens.
         run: |
           set -o pipefail
@@ -76,51 +107,23 @@ jobs:
             }
           tail -3 xcodebuild.log
           tar -cf native.tar -C build/Build/Products/Release-iphonesimulator "$scheme.app"
-      - name: Keep the native app for next time
-        if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+      # Straight after the build, so a run that is stopped later has still kept it.
+      - name: Keep the native app for later runs
+        if: steps.kept.outputs.hit != 'true'
+        uses: actions/upload-artifact@v4
         with:
-          path: native.tar
-          key: iphone-simulator-xcode26.6-v1-${{ steps.native.outputs.hash }}
+          name: ${{ steps.native.outputs.name }}
+          path: app/native.tar
+          retention-days: 30
       - name: Put this commit's JavaScript in
+        id: js
+        working-directory: app
         run: |
           mkdir -p out && tar -xf native.tar -C out
           app=$(ls -d out/*.app)
           node ../e2e/run-ios.mjs bundle "$app"
           du -sh "$app"
           plutil -p "$app/Info.plist" | grep -E 'CFBundleIdentifier|UsageDescription|MinimumOSVersion|UIDeviceFamily|NonExempt|Arbitrary|Bonjour' || true
-          tar -cf app.tar -C out "$(basename "$app")"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: iphone-simulator-app
-          path: app/app.tar
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: xcodebuild-log
-          path: app/xcodebuild.log
-          if-no-files-found: ignore
-          retention-days: 7
-
-  flows:
-    name: Tap-through on the iPhone simulator
-    needs: build
-    runs-on: macos-26
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: app/.nvmrc
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - run: npm ci
-        working-directory: app
-      - uses: actions/download-artifact@v5
-        with:
-          name: iphone-simulator-app
-          path: app-under-test
       - name: Install Maestro
         env:
           VERSION: 2.14.0
@@ -131,20 +134,27 @@ jobs:
           unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
           echo "MAESTRO=$RUNNER_TEMP/maestro/bin/maestro" >> "$GITHUB_ENV"
           echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
-          tar -xf app-under-test/app.tar -C app-under-test
       - name: Ask every native package whether it is there
-        run: node e2e/run-ios.mjs parts app-under-test/*.app
+        run: node e2e/run-ios.mjs parts app/out/*.app
+      # Also when a package did not answer: the flows say more.
       - name: Run the flows
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.js.outcome == 'success' && inputs.flows != 'none' }}
         env:
           FLOWS: ${{ inputs.flows }}
         # Unquoted on purpose: each word is one flow.
-        run: node e2e/run-ios.mjs flows app-under-test/*.app $FLOWS
+        run: node e2e/run-ios.mjs flows app/out/*.app $FLOWS
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !success() }}
         with:
           name: failed-flows
           path: e2e/.out/fail-ios
           include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: xcodebuild-log
+          path: app/xcodebuild.log
           if-no-files-found: ignore
           retention-days: 7

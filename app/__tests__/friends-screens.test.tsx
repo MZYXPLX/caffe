@@ -18,6 +18,7 @@ import { worldNow } from '../src/data/sim/counter';
 import { simFriends } from '../src/data/sim/friendsSource';
 import { addFriend, areFriends } from '../src/data/sim/rules/friends';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
+import { setConnection } from '../src/data/sim/connection';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -261,6 +262,15 @@ describe('where it is offered', () => {
     await show('10.3 Card, punches to share');
     await tap('share-offer');
     expect(screen.getByTestId('share-order')).toBeOnTheScreen();
+  });
+
+  it('never without the internet: the order may have been undone since', async () => {
+    await show('10.3 Card, punches to share');
+    expect(screen.getByTestId('share-offer')).toBeOnTheScreen();
+    await act(async () => void (await setConnection('offline')));
+    await settle();
+    expect(screen.getByTestId('card-detail')).toBeOnTheScreen();
+    expect(screen.queryByTestId('share-offer')).toBeNull();
   });
 
   it('shows the friend where their punches came from', async () => {

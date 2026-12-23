@@ -24,13 +24,12 @@
       <ol>
         <li>Open Commotion and go to Profile.</li>
         <li>Tap Delete account.</li>
-        <li>We send a 6-digit code to your mobile number. Enter it.</li>
+        <li>Sign in with Google or Apple once more, then tap Delete my account.</li>
       </ol>
 
       <h2>Without the app</h2>
       <ol>
-        <li>Enter your mobile number below.</li>
-        <li>We send it a 6-digit code. Enter it.</li>
+        <li>Sign in below with the Google or Apple account you use for Commotion.</li>
         <li>Read what goes, tick the box and press Delete my account.</li>
       </ol>
       <p>
@@ -41,47 +40,42 @@
       <div id="flow" class="card">
         <noscript><p>Turn on JavaScript to delete your account on this page.</p></noscript>
 
-        <section data-step="number">
-          <h2 id="number-heading" tabindex="-1">Your mobile number</h2>
-          <form id="number-form" novalidate>
-            <label for="phone">Mobile number, after +92</label>
-            <div class="field">
-              <span aria-hidden="true">+92</span>
-              <input
-                id="phone"
-                type="tel"
-                inputmode="numeric"
-                autocomplete="tel-national"
-                placeholder="300 1234567"
-                aria-describedby="number-error"
+        <section data-step="start">
+          <h2 id="start-heading" tabindex="-1">Sign in first</h2>
+          <p>Use the same account as in the app. This page does not see your password.</p>
+          <p id="start-error" class="error" role="alert" aria-live="assertive" hidden></p>
+          <p id="start-loading" role="status" hidden>Loading your account</p>
+          <button id="retry" type="button" class="primary" hidden>Try again</button>
+          <button type="button" class="brand" data-provider="apple">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                fill="#000000"
+                d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
               />
-            </div>
-            <p id="number-error" class="error" role="alert" aria-live="assertive" hidden></p>
-            <button id="send" type="submit" class="primary">Send the code</button>
-          </form>
-        </section>
-
-        <section data-step="code" hidden>
-          <h2 id="code-heading" tabindex="-1">Enter the code</h2>
-          <p id="code-sent"></p>
-          <form id="code-form" novalidate>
-            <label for="code">6-digit code</label>
-            <div class="field">
-              <input
-                id="code"
-                type="text"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                maxlength="6"
-                aria-describedby="code-error"
+            </svg>
+            <span>Continue with Apple</span>
+          </button>
+          <button type="button" class="brand" data-provider="google">
+            <svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+              <path
+                fill="#4285F4"
+                d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"
               />
-            </div>
-            <p id="code-error" class="error" role="alert" aria-live="assertive" hidden></p>
-            <button id="check" type="submit" class="primary">Continue</button>
-          </form>
-          <button id="resend" type="button">Send a new code</button>
-          <p id="countdown" class="muted"></p>
-          <button type="button" data-start-over>Use another number</button>
+              <path
+                fill="#34A853"
+                d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"
+              />
+              <path
+                fill="#EA4335"
+                d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"
+              />
+            </svg>
+            <span>Continue with Google</span>
+          </button>
         </section>
 
         <section data-step="review" hidden>
@@ -115,12 +109,16 @@
             Your cards, XP and reviews are gone from the app, and nobody on Commotion can see your
             details. After 30 days your account is erased for good. You can sign up again, from zero.
           </p>
+          <p id="apple-left" hidden>
+            Apple still lists Commotion under your name. To end that, open Settings on your iPhone,
+            tap your name, then Sign in with Apple. Without an iPhone, do it at account.apple.com.
+          </p>
         </section>
       </div>
 
       <h2>What goes at once</h2>
       <ul>
-        <li>Your name, mobile number, photo and sign-in</li>
+        <li>Your name, photo and sign-in</li>
         <li>Your punch cards and rewards. You cannot bring them back.</li>
         <li>Your XP and your places on the leaderboard</li>
         <li>Your reviews</li>

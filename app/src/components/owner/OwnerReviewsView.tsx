@@ -148,7 +148,7 @@ export function OwnerReviewsView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   head: {
     paddingTop: space[4],
     gap: space[1],

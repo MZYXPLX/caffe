@@ -54,10 +54,13 @@ describe('the app config', () => {
     expect(config.ios?.associatedDomains).toEqual(['applinks:thecommotion.app']);
     const [filter] = config.android?.intentFilters ?? [];
     expect(filter).toMatchObject({ autoVerify: true });
-    expect(filter?.data).toEqual([
-      { scheme: 'https', host: 'thecommotion.app', pathPrefix: '/c/' },
-      { scheme: 'https', host: 'thecommotion.app', pathPrefix: '/go/' },
-    ]);
+    expect(filter?.data).toEqual(
+      ['/c/', '/f/', '/i/', '/l/', '/go/'].map((pathPrefix) => ({
+        scheme: 'https',
+        host: 'thecommotion.app',
+        pathPrefix,
+      })),
+    );
   });
 
   it('is an iPhone app that answers Apple about encryption, tracking and Face ID', () => {

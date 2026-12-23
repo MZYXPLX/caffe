@@ -17,6 +17,10 @@ export type NoticeKind =
   | 'community'
   /** Someone wants to join an approval event. */
   | 'organiser'
+  /** Someone took a walk-in place: `picture` in the target is a path in verification-pictures. */
+  | 'walk_in'
+  /** Hangouts: who asked, the answer, a change. Its screens are not in this version yet. */
+  | 'hangout'
   /** An event request is waiting, or the team checked a report. */
   | 'owner'
   /** Something waits for the Commotion team. */
@@ -31,7 +35,7 @@ export type NoticeTarget =
   | { screen: 'leaderboard' | 'challenges' }
   /** A finished season, "2026-11". */
   | { screen: 'season'; seasonId: string }
-  | { screen: 'event'; eventId: string }
+  | { screen: 'event'; eventId: string; picture?: string | null }
   | { screen: 'community'; communityId: string }
   /** The team's answer to the person's request for a community (12.21). */
   | { screen: 'communityRequest' }

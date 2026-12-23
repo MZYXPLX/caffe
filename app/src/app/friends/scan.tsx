@@ -4,9 +4,9 @@ import { useEffect, useRef } from 'react';
 
 import { AddResult, useAddFriend } from '../../components/friends/AddResult';
 import { FriendCamera } from '../../components/friends/FriendCamera';
+import { AddingFriend } from '../../components/outlines/friends';
 import { PeopleScreen, PeopleTop } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
-import { LoadingList } from '../../components/states';
 import { friendsData } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { FRIENDS_PATH, MY_FRIEND_CODE_PATH, SCAN_FRIEND_PATH } from '../../lib/friends';
@@ -37,7 +37,7 @@ export default function ScanFriendScreen() {
   if (status !== 'signedIn') {
     return (
       <PeopleScreen top={top} testID="friend-scan-off">
-        <SignInGate title="Sign in to add a friend" next={SCAN_FRIEND_PATH}>
+        <SignInGate title="Sign in to add a friend" next={SCAN_FRIEND_PATH} outline={null}>
           {null}
         </SignInGate>
       </PeopleScreen>
@@ -54,13 +54,7 @@ export default function ScanFriendScreen() {
       />
     );
   }
-  if (busy) {
-    return (
-      <PeopleScreen top={top} testID="friend-adding">
-        <LoadingList label="Adding your friend" rows={1} />
-      </PeopleScreen>
-    );
-  }
+  if (busy) return <AddingFriend top={top} />;
   return (
     <FriendCamera
       onRead={scan}

@@ -52,6 +52,10 @@ $$;
 -- This runs first and leaves the test numbers with a history of their own at a seeded café.
 insert into auth.users (id, phone)
 select ('93000000-0000-4000-8000-00000000000' || n)::uuid, '92300000000' || n from generate_series(1, 3) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.devices (id, user_id, platform)
 values ('d9300000-0000-4000-8000-000000000001', '93000000-0000-4000-8000-000000000001', 'android');
 insert into private.device_secrets (device_id, totp_secret)
@@ -66,6 +70,7 @@ insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at,
 select ('a9300000-0000-4000-8000-00000000000' || n)::uuid, m.id, 'c0000000-0000-4000-8000-000000000001',
        'Parity evening ' || n, now(), now() + interval '2 hours', 10, 'confirmed'
   from (select id from public.communities order by id limit 1) m, generate_series(1, 3) n;
+update public.events set walk_ins = true;
 
 select is(public.staff_record_visit('tok-20', 'caffe1:' || s.device_id || ':'
             || private.totp_code(s.totp_secret, private.code_window(now()) + t.step), t.drinks, t.event_id::uuid) ->> 'status',

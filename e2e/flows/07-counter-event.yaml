@@ -85,7 +85,8 @@ appId: app.thecommotion.staging
     element: {id: scan-cancel}
 - assertVisible: {id: event-add, text: 'Add 1 punch'}
 - assertNotVisible: {id: event-check-in-only}
-- assertVisible: 'A normal visit\. Hira is checked in to the event already\.'
+# The summary box is read out as one: on an iPhone its three lines are one text, this one first.
+- assertVisible: 'A normal visit\. Hira is checked in to the event already\.(\W.*)?'
 # (d) The owner on shift: a community's request, the perk picked, and accepted.
 - openLink: caffe://preview?board=17.1
 - extendedWaitUntil:

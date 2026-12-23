@@ -104,6 +104,14 @@ export type LookView = {
   nextChangeAt: string | null;
 };
 
+/** The phones that are this café's counter now, the newest first. */
+export type CounterPhones = {
+  cafeName: string;
+  phones: { id: string; since: string; lastUsedAt: string | null }[];
+};
+/** What the owner types on the counter phone, and until when: "K7P4-8QMX", 10 minutes. */
+export type CounterCode = { code: string; expiresAt: string };
+
 export type OwnerSource = {
   /** The cafés the signed-in person owns; null when signed out. */
   cafes(): Promise<OwnedCafe[] | null>;
@@ -123,6 +131,14 @@ export type OwnerSource = {
    * of café makes it this café's event only then. `wholeRun` covers every event of a repeating one.
    */
   setEventPerk(eventId: string, perk: EventPerk, wholeRun: boolean): Promise<OwnerResult>;
+  /** The cafés they own with the ones that are not open yet, which `cafes` leaves out. */
+  counterCafes(): Promise<OwnedCafe[] | null>;
+  /** Null for anyone but the café's owner. A café that is not open yet counts too. */
+  counter(cafeId: string): Promise<CounterPhones | null>;
+  /** A new code for setting up a counter phone. It replaces the café's last one. */
+  makeCounterCode(cafeId: string): Promise<OwnerResult<CounterCode>>;
+  /** That phone stops being the counter, and finds out when it is used next. */
+  turnOffCounter(phoneId: string): Promise<OwnerResult>;
 };
 
 const no = async () => null;
@@ -140,4 +156,8 @@ export const emptyOwner: OwnerSource = {
   look: no,
   saveLook: refused,
   setEventPerk: refused,
+  counterCafes: no,
+  counter: no,
+  makeCounterCode: refused,
+  turnOffCounter: refused,
 };

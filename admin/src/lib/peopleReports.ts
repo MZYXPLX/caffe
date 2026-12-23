@@ -22,6 +22,34 @@ export type ReportSnapshot = {
   path?: string;
   photos?: PagePhoto[];
   prompts?: PagePrompt[];
+  /** A message: the kind of chat, and whether a photo is with it. Its words are not here. */
+  chat?: 'friends' | 'group';
+  photo?: boolean;
+  /** A hangout (docs/contracts/hangouts.md): what was planned. Where it is, is not here. */
+  title?: string;
+  starts_at?: string;
+  area?: string | null;
+  city?: string;
+  women_only?: boolean;
+  /** How many it is for and how many were going, both without the starter. */
+  people?: number;
+  going?: number;
+};
+
+/** The copy a report about a message made, from team_open_chat_report (docs/contracts/chat.md). */
+export type ChatReportCopy = {
+  id: string;
+  messages: {
+    reported: boolean;
+    /** Null when they left Commotion. */
+    from: { id: string; name: string } | null;
+    at: string;
+    text: string;
+    photo: { path: string; width: number; height: number } | null;
+    state: 'ok' | 'deleted' | 'removed';
+  }[];
+  /** Everybody who opened it, the last one first. */
+  opened: { by: string | null; at: string }[];
 };
 
 export type PeopleReport = {
@@ -108,6 +136,10 @@ export const PHOTO_LINK_SECONDS = 600;
 
 export const REMOVE_PHOTO_CONFIRM =
   'Remove this photo? Nobody sees it any more, every open report on it is answered, and its owner reads your reason as you wrote it. This cannot be undone.';
+export const REMOVE_MESSAGE_CONFIRM =
+  'Remove this message? Nobody in the chat sees it any more, every open report on it is answered, and its writer reads your reason as you wrote it. This cannot be undone.';
+export const END_HANGOUT_CONFIRM =
+  'End this hangout? Everybody going or waiting is told that it is cancelled, its chat closes, every open report on it is answered, and the person who started it reads your reason as you wrote it. This cannot be undone.';
 export const CLEAR_PROMPT_CONFIRM =
   'Remove this answer? The person reads your reason as you wrote it, and can write a new answer.';
 export const SUSPEND_CONFIRM =
@@ -124,6 +156,14 @@ export function personId(item: ReportedThing): string | null {
   if (item.person) return item.person.id;
   if (item.kind === 'person') return item.thing;
   return item.reports[0]?.snapshot.path?.split('/')[0] ?? null;
+}
+
+/** What was planned, from the last report about the hangout, in one line. */
+export function hangoutLine({ snapshot }: PeopleReport): string {
+  const { area, city, women_only, people, going } = snapshot;
+  const parts = [[area, city].filter(Boolean).join(', '), `${going ?? 0} of ${people ?? 0} going`];
+  if (women_only) parts.push('women only');
+  return parts.join(' · ');
 }
 
 /** The photo of each report and the photos on each page, each path once. */

@@ -4,7 +4,6 @@
 import { Bell, Check, ChevronLeft, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import {
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -14,7 +13,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { LoadingList, ReadFailed } from '../states';
+import { ScreenScroll } from '../ScreenScroll';
+import { ReadFailed } from '../states';
 import { BlockTop } from '../map/BlockTop';
 import { Icon, PressableScale, Text } from '../ui';
 import { communityInitials } from '../ui/CommunityMark';
@@ -48,8 +48,7 @@ export function SeasonPage({
   const gutter = screenGutter(width);
   return (
     <View style={styles.screen} testID={testID}>
-      <ScrollView
-        style={styles.screen}
+      <ScreenScroll
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + space[2], paddingHorizontal: gutter },
@@ -57,7 +56,7 @@ export function SeasonPage({
       >
         {street ? <BlockTop /> : null}
         {children}
-      </ScrollView>
+      </ScreenScroll>
       {footer ? (
         <View
           style={[
@@ -234,12 +233,21 @@ export function StepMark({ done }: { done: boolean }) {
   );
 }
 
-/** Loading, or what a read that failed says. */
-export function Waiting({ failed, onRetry }: { failed: boolean; onRetry?: () => void }) {
-  return failed ? <ReadFailed onRetry={onRetry} /> : <LoadingList />;
+/** Loading, or what a read that failed says. `board`: a board of people or communities is coming. */
+export function Waiting({
+  failed,
+  outline,
+  onRetry,
+}: {
+  failed: boolean;
+  /** The screen's own, from components/outlines/season. */
+  outline: ReactNode;
+  onRetry?: () => void;
+}) {
+  return failed ? <ReadFailed onRetry={onRetry} /> : outline;
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

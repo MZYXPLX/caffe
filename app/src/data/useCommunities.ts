@@ -5,6 +5,8 @@ import { useCallback } from 'react';
 
 import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { dataSource } from './active';
+import type { CopyKey } from './copies';
+import { useNext } from './early';
 import type { Topic } from './source';
 import type {
   CommunitiesTab,
@@ -48,7 +50,7 @@ export const useEventLife = (): boolean => communitiesData().eventLife;
 function useRead<T>(
   read: () => Promise<T | null>,
   deps: unknown[],
-  saved?: string,
+  saved?: CopyKey<T | null>,
 ): Loaded<T | null> {
   const key = JSON.stringify(deps);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -59,10 +61,17 @@ function useRead<T>(
 const none = () => Promise.resolve(null);
 
 export const useCommunitiesTab = (): Loaded<CommunitiesTab | null> =>
-  useRead(() => communitiesData().tab(), [], 'communities');
+  useNext(
+    'communities',
+    useRead(() => communitiesData().tab(), [], 'communities'),
+  );
 
 export const useCommunityPage = (id: string | undefined): Loaded<CommunityPage | null> =>
-  useRead(() => (id ? communitiesData().community(id) : none()), [id]);
+  useRead(
+    () => (id ? communitiesData().community(id) : none()),
+    [id],
+    id ? `community:${id}` : undefined,
+  );
 
 /** The person's request for a community; `on` false asks nothing. */
 export const useCommunityRequest = (on = true): Loaded<CommunityRequest | null> =>

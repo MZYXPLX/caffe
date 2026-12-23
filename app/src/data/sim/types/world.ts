@@ -25,7 +25,8 @@ export type Side = 'customer' | 'counter';
  * The preview page's Connection switch. offline: the app was open before, so what it kept shows.
  * nothingSaved: offline, and never opened before. down: the server does not answer.
  */
-export type Connection = 'online' | 'offline' | 'nothingSaved' | 'down';
+/** `slow`: answers take a while, over what the phone kept; `slowFirst`: over nothing kept. */
+export type Connection = 'online' | 'offline' | 'nothingSaved' | 'down' | 'slow' | 'slowFirst';
 
 export type SettingsPart = {
   services: Services;

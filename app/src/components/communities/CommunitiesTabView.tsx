@@ -16,8 +16,10 @@ import {
   type ManagedNeed,
 } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { LoadingList, ReadFailed, SavedLine } from '../states';
+import { CommunitiesOutline } from '../outlines/communities';
+import { ReadFailed, SavedLine } from '../states';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { useLargeText } from '../ui/textScale';
 import {
   Body,
@@ -26,6 +28,7 @@ import {
   FilterChip,
   Heading,
   Icon,
+  NotYet,
   PressableScale,
   Text,
 } from '../ui';
@@ -92,9 +95,8 @@ export function CommunitiesTabView({
   const joinedNone = tab !== null && tab.mine.length === 0 && managed.length === 0;
 
   return (
-    <ScrollView
+    <ScreenScroll
       testID="communities"
-      style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + space[2] }]}
     >
       <BlockTop />
@@ -164,11 +166,7 @@ export function CommunitiesTabView({
 
       <View style={[styles.body, { paddingHorizontal: gutter }]}>
         <SavedLine loaded={loaded} what="communities" />
-        {loaded.status === 'loading' ? (
-          <LoadingList />
-        ) : loaded.status === 'error' ? (
-          <ReadFailed />
-        ) : null}
+        {loaded.status === 'error' ? <ReadFailed /> : null}
 
         {loaded.status === 'ready' && !tab && onSignIn ? (
           <View style={styles.note} testID="communities-sign-in">
@@ -257,6 +255,7 @@ export function CommunitiesTabView({
         ) : null}
       </View>
 
+      {loaded.status === 'loading' ? <CommunitiesOutline /> : null}
       {tab && tab.mine.length > 0 ? (
         <View style={styles.block}>
           <View style={{ paddingHorizontal: gutter }}>
@@ -302,7 +301,7 @@ export function CommunitiesTabView({
           </View>
         </View>
       ) : null}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -358,15 +357,20 @@ function WeekRow({
   const status = weekStatus(event);
   // With large text the name wraps in full and the count goes under it.
   const below = useLargeText();
-  const count = (
-    <Text variant="small" weight="semibold" tabular color={status.caution ? 'caution' : 'text'}>
-      {status.text}
-    </Text>
-  );
+  const count =
+    status.text === null ? (
+      <NotYet width={56} height={16} />
+    ) : (
+      <Text variant="small" weight="semibold" tabular color={status.caution ? 'caution' : 'text'}>
+        {status.text}
+      </Text>
+    );
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={`${event.community.name}, ${event.title}, ${when}, ${status.text}`}
+      accessibilityLabel={[event.community.name, event.title, when, status.text]
+        .filter(Boolean)
+        .join(', ')}
       onPress={onPress}
       style={[styles.weekRow, divider ? styles.divider : null]}
       testID={`week-${event.id}`}
@@ -432,11 +436,7 @@ function DiscoverRow({ row, onPress }: { row: CommunityRow; onPress: () => void 
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
+export const styles = StyleSheet.create({
   content: {
     paddingBottom: space[8],
   },

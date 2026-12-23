@@ -6,6 +6,7 @@ import { PageMessage } from '../../../components/communities/parts';
 import { WriteAnnouncementView } from '../../../components/organiser/AnnounceViews';
 import { refusalText } from '../../../components/organiser/copy';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
+import { AnnounceOutline } from '../../../components/outlines/organiser';
 import { communitiesData, useCommunityPushes } from '../../../data';
 
 export default function WriteAnnouncementScreen() {
@@ -21,6 +22,9 @@ export default function WriteAnnouncementScreen() {
     return (
       <PageMessage
         testID="write-announcement"
+        close
+        title="Announcement"
+        outline={<AnnounceOutline />}
         status={loaded.status}
         missing={NOT_ORGANISER}
         onBack={() => back('page')}

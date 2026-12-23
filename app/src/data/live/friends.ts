@@ -152,6 +152,8 @@ export function liveFriends({
   changed: () => void;
 }): FriendsSource {
   const links = new Map<string, { uri: string; until: number }>();
+  /** Who was in the list when it was last read; null when this phone has changed it since. */
+  let known: string | null = null;
 
   async function signedIn(): Promise<TypedSupabaseClient | null> {
     const db = client();
@@ -206,7 +208,10 @@ export function liveFriends({
       const { data, error } = await db.rpc('add_friend', { p_code: code });
       if (error) throw error;
       const json = data as AddJson;
-      if (json.status === 'added') peopleChanged();
+      if (json.status === 'added') {
+        known = null;
+        peopleChanged();
+      }
       return addResultOf(json, await photosFor(db, [json.friend, json.person]));
     },
     async list() {
@@ -215,6 +220,12 @@ export function liveFriends({
       const { data, error } = await db.rpc('my_friends');
       if (error) throw error;
       const { friends } = data as { friends: Friend[] };
+      // Somebody scanned this person's code, or left them: this phone is not told, so the first read
+      // that finds out, as on the code's screen, has the list behind it read again.
+      const ids = friends.map((f) => f.id).join();
+      const moved = known !== null && known !== ids;
+      known = ids;
+      if (moved) peopleChanged();
       const photoOf = await photosFor(db, friends);
       return friends.map((f) => ({ ...tagOf(f, photoOf), since: f.since }));
     },
@@ -223,6 +234,7 @@ export function liveFriends({
       if (!db) return;
       const { error } = await db.rpc('remove_friend', { p_person_id: id });
       if (error) throw error;
+      known = null;
       peopleChanged();
     },
 

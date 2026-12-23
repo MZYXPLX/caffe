@@ -2,7 +2,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- assertVisible: '4 of 6'
+- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'
 - tapOn: 'Wallet'
 - extendedWaitUntil:
     visible: {id: wallet}

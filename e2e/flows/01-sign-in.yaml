@@ -1,4 +1,5 @@
-# Sign in with a new number: number, code from the invented WhatsApp message, name, Home.
+# Sign in on the simulated world, whose two buttons need no account. Apple first, as somebody whose name
+# did not come: the name is asked, then Home. Signed out again, then Google, which gives the name: Home.
 appId: app.thecommotion.staging
 ---
 - launchApp:
@@ -7,38 +8,24 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 90000
-- runFlow: common/preview.yaml
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: 'Signed out'
-- tapOn: 'Signed out'
-- runFlow: common/back.yaml
-- extendedWaitUntil:
-    visible: {id: home-signed-out}
-    timeout: 15000
+- runFlow: common/signed-out.yaml
 - tapOn: {id: home-sign-in}
-- assertVisible: {id: sign-in-phone}
-- tapOn: {id: phone-input}
-- inputText: '3000000099'
-# The keyboard covers the button on a small phone, so it is closed first.
-- hideKeyboard
-- tapOn: {id: send-code}
 - extendedWaitUntil:
-    visible: {id: sim-banner}
+    visible: {id: sign-in}
     timeout: 15000
-- copyTextFrom:
-    text: '[0-9]{6} is your verification code.*'
-- evalScript: ${output.code = maestro.copiedText.slice(0, 6)}
-- tapOn: {id: code-input}
-- inputText: ${output.code}
-# The sixth digit verifies by itself.
+- assertVisible: {id: continue-apple}
+- assertVisible: {id: continue-google}
+- assertVisible: '.*you are 18 or over.*'
+# Nothing leads to a phone number.
+- assertNotVisible: {id: phone-input}
+- tapOn: {id: continue-apple}
 - extendedWaitUntil:
     visible: {id: sign-in-name}
     timeout: 15000
 - tapOn: {id: name-input}
 - inputText: 'Sana'
-- hideKeyboard
+# The keyboard covers the button on a small phone, so it is closed first.
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: name-continue}
 - extendedWaitUntil:
     visible: {id: home}
@@ -46,3 +33,14 @@ appId: app.thecommotion.staging
 - assertVisible: '.*, Sana\.'
 - assertNotVisible: {id: home-signed-out}
 - assertNotVisible: {id: home-card}
+- runFlow: common/signed-out.yaml
+- tapOn: {id: home-sign-in}
+- extendedWaitUntil:
+    visible: {id: continue-google}
+    timeout: 15000
+- tapOn: {id: continue-google}
+- extendedWaitUntil:
+    visible: '.*, Mina\.'
+    timeout: 15000
+- assertNotVisible: {id: sign-in-name}
+- assertNotVisible: {id: home-signed-out}

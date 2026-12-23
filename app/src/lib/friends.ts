@@ -14,8 +14,7 @@ export type ScannedText =
   | { kind: 'check_in' }
   | { kind: 'other' };
 
-const FRIEND_CODE =
-  /^(?:https:\/\/(?:www\.)?thecommotion\.app\/(?:f|go\/friend)\/)?([0-9a-f]{32})\/?$/i;
+const FRIEND_CODE = /^(?:https:\/\/(?:www\.)?thecommotion\.app\/f\/)?([0-9a-f]{32})\/?$/i;
 
 /**
  * What a scanned text is. Only a friend code goes to the server: a menu or a check-in code read by

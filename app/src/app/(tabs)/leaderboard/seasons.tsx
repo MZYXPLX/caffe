@@ -2,8 +2,13 @@
 // the challenges.
 import { useRouter, type Href } from 'expo-router';
 
+import { PastSeasonsOutline } from '../../../components/outlines/season';
 import { SeasonPage, SeasonTopBar, Waiting } from '../../../components/season/parts';
-import { PastSeasonsView, type PastLink } from '../../../components/season/PastSeasonsView';
+import {
+  PastSeasonsTop,
+  PastSeasonsView,
+  type PastLink,
+} from '../../../components/season/PastSeasonsView';
 import { Body } from '../../../components/ui';
 import { usePastSeasons } from '../../../data';
 
@@ -30,7 +35,10 @@ export default function PastSeasonsScreen() {
       ) : loaded.status === 'ready' ? (
         <Body color="textMuted">Sign in to see your past seasons.</Body>
       ) : (
-        <Waiting failed={loaded.status === 'error'} />
+        <>
+          <PastSeasonsTop onLink={link} />
+          <Waiting failed={loaded.status === 'error'} outline={<PastSeasonsOutline />} />
+        </>
       )}
     </SeasonPage>
   );

@@ -179,7 +179,7 @@ export function SuccessLayout({
     pageTop: Math.max(insets.top, 44) + 48 + (large ? space[8] : 0),
   };
   return (
-    <FormScreen footer={footer}>
+    <FormScreen footer={footer} headerHeight={top.pageTop}>
       <View
         style={{
           height: top.height,

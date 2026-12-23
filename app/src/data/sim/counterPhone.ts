@@ -1,6 +1,6 @@
 // The counter phone on the simulated world (D44, D63): the same functions the test server has, by
 // the same names and with the same answers, so the counter's screens cannot tell them apart. It
-// also keeps what the phone keeps: its set-up, and who signed in on it to turn counter mode off.
+// also keeps what the phone keeps: its set-up. Nobody signs in on it.
 // Dev and staging only: the store refuses every call in a production build.
 import { counterWithConnection } from './connection';
 import type { CounterConfig } from '../../lib/counter';
@@ -22,17 +22,14 @@ import {
   type CounterAct,
 } from './counter';
 import { keepCode, takeMeanwhile, type CallName } from './meanwhile';
-import { registerDevice, revokeDevice, signOut } from './rules/auth';
+import { signOut } from './rules/auth';
 import {
-  cafesOwnedBy,
   CounterError,
   counterLock,
   counterStaff,
   counterUnlock,
-  isOwnerAt,
   liveShift,
-  registerCounterDevice,
-  revokeCounterDevice,
+  spendCounterCode,
 } from './rules/counter';
 import { markNewPushes } from './rules/inbox';
 import { LoyaltyError, staffScan, type Shift } from './rules/loyalty';
@@ -40,31 +37,9 @@ import { simulatedCodes } from './scans';
 import { actOnWorld, currentWorld, loadWorld, updateWorld, watchWorld } from './store';
 import type { World } from './types';
 
-/** Who is signed in on the phone that is showing, if anyone. */
+/** Who is signed in on the phone that is showing, if anyone: nobody on the counter. */
 export const phoneSession = (world: World) =>
-  world.settings.side === 'counter' ? world.counter.session : world.auth.session;
-
-/** Signs an owner in on the counter phone, which gets a check-in secret as any phone does. */
-export function signInOnCounter(
-  world: World,
-  userId: string,
-  now: number,
-): Pick<World, 'auth' | 'counter'> {
-  const { auth, device } = registerDevice(world.auth, userId, now);
-  return { auth, counter: { ...world.counter, session: { userId, deviceId: device.id } } };
-}
-
-export function signOutOfCounter(
-  world: World,
-  now: number,
-): Pick<World, 'auth' | 'counter'> | null {
-  const { session } = world.counter;
-  if (!session) return null;
-  return {
-    auth: revokeDevice(world.auth, session.deviceId, now),
-    counter: { ...world.counter, session: null },
-  };
-}
+  world.settings.side === 'counter' ? null : world.auth.session;
 
 // The server's functions -----------------------------------------------------------------------
 
@@ -90,22 +65,9 @@ type Functions = {
 };
 
 const FUNCTIONS: Functions = {
-  is_owner_at: (world, args) => ({
-    patch: null,
-    result: isOwnerAt(world.counter, phoneSession(world)?.userId ?? null, args.p_cafe_id),
-  }),
-
-  register_counter_device: (world, args, now) => {
-    const userId = phoneSession(world)?.userId ?? null;
-    const { counter, device } = registerCounterDevice(world.counter, userId, args.p_cafe_id, now);
-    const row = { counter_device_id: device.id, counter_secret: device.secret };
-    return { patch: { counter }, result: [row] };
-  },
-
-  revoke_counter_device: (world, args, now) => {
-    const by = { userId: phoneSession(world)?.userId ?? null };
-    const counter = revokeCounterDevice(world.counter, by, args.p_counter_device_id, now);
-    return { patch: { counter }, result: undefined };
+  use_counter_code: (world, args, now) => {
+    const { counter, result } = spendCounterCode(world.counter, args.p_code, now);
+    return { patch: { counter }, result };
   },
 
   counter_staff: (world, args) => ({
@@ -203,7 +165,6 @@ export const simCounterSource: CounterSource = counterWithConnection({
   rpc,
   addCustomer,
   simulatedCodes,
-  ownedCafes: async (userId) => cafesOwnedBy((await loadWorld()).counter, userId),
 
   now: () => {
     const world = currentWorld();
@@ -218,7 +179,9 @@ export const simCounterSource: CounterSource = counterWithConnection({
   async saveSetUp(config) {
     await loadWorld();
     updateWorld((world) => {
-      const counter = { ...world.counter, phone: config };
+      // The phone is not told which café by id. The world knows, and its icon and events need it.
+      const cafeId = world.counter.devices.find((d) => d.id === config.deviceId)?.cafeId;
+      const counter = { ...world.counter, phone: { ...config, ...(cafeId ? { cafeId } : {}) } };
       if (world.settings.side === 'counter') return { counter };
       // The owner's own phone becomes the counter: it is signed out in the same moment.
       return {
@@ -231,15 +194,12 @@ export const simCounterSource: CounterSource = counterWithConnection({
 
   async clearSetUp() {
     await loadWorld();
-    updateWorld((world) => {
-      const { auth, counter } = signOutOfCounter(world, worldNow(world)) ?? world;
-      // An ordinary phone again, with nobody signed in. The customer's own phone is not revoked:
-      // picking them on the preview page brings them back.
-      return {
-        counter: { ...counter, phone: null },
-        auth: { ...auth, session: null },
-        settings: { ...world.settings, side: 'customer' },
-      };
-    });
+    // An ordinary phone again, with nobody signed in. The customer's own phone is not revoked:
+    // picking them on the preview page brings them back.
+    updateWorld((world) => ({
+      counter: { ...world.counter, phone: null },
+      auth: { ...world.auth, session: null },
+      settings: { ...world.settings, side: 'customer' },
+    }));
   },
 });

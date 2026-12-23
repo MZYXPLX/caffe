@@ -6,21 +6,20 @@ import { useState, type ReactNode } from 'react';
 import {
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { OpenPage, PagePhoto, PagePrompt } from '../../data';
 import { monthName } from '../../lib/dates';
 import { PHOTO_SHAPE } from '../../lib/photoCrop';
-import { borderWidth, colors, duration, radii, screenGutter, space, tapTarget } from '../../theme';
+import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Heading, Icon, Text } from '../ui';
 
 export const firstNameOf = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
@@ -106,7 +105,7 @@ export function PeopleScreen({
         return false;
       }}
     >
-      <ScrollView
+      <ScreenScroll
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
@@ -116,7 +115,7 @@ export function PeopleScreen({
         <BlockTop />
         {top}
         <View style={[styles.body, pad, { gap }]}>{children}</View>
-      </ScrollView>
+      </ScreenScroll>
       {bottom ? (
         <View style={[pad, { paddingBottom: insets.bottom + space[4] }]}>{bottom}</View>
       ) : null}
@@ -264,7 +263,7 @@ export function MessageScreen({
   const { width } = useWindowDimensions();
   return (
     <View style={styles.screen} testID={testID}>
-      <ScrollView contentContainerStyle={[styles.message, { paddingTop: insets.top }]}>
+      <ScreenScroll contentContainerStyle={[styles.message, { paddingTop: insets.top }]}>
         <BlockTop />
         {top}
         <View
@@ -276,20 +275,7 @@ export function MessageScreen({
           <View style={styles.fill}>{children}</View>
           {bottom}
         </View>
-      </ScrollView>
-    </View>
-  );
-}
-
-/** Grey blocks in the shape of the photo, a prompt and the facts (7.29), after 300 ms. */
-export function PageShapes() {
-  return (
-    <View testID="page-loading" accessible accessibilityLabel="Loading">
-      <Animated.View entering={FadeIn.delay(300).duration(duration.fast)} style={styles.shapes}>
-        <View style={[styles.block, styles.shape]} />
-        <View style={[styles.block, { height: 84 }]} />
-        <View style={[styles.block, { height: 148 }]} />
-      </Animated.View>
+      </ScreenScroll>
     </View>
   );
 }
@@ -312,7 +298,7 @@ export function RowsCard({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flexGrow: { flexGrow: 1 },
   screen: { flex: 1, backgroundColor: colors.bg },
@@ -380,6 +366,4 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  shapes: { gap: space[4] },
-  block: { borderRadius: radii.card, backgroundColor: colors.surface },
 });

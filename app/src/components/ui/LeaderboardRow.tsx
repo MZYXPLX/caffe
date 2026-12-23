@@ -111,7 +111,7 @@ export function LeaderboardRow({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   row: {
     minHeight: 52,
     flexDirection: 'row',

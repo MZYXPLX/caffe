@@ -215,6 +215,6 @@ export function AddResult({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   actions: { gap: space[2] },
 });

@@ -9,74 +9,15 @@ import { borderWidth, circle, colors, home, space, tapTarget } from '../../theme
 import { Heading, Icon, Text } from '../ui';
 
 export function HomeHeader({
-  customer,
   now,
-  onProfile,
-  onNotifications,
-  onWallet,
-  rewardReady = false,
-}: {
-  /** Null where there is no data: the greeting then has no name. */
-  customer: Home['customer'] | null;
+  ...bar
+}: HomeBarProps & {
   now: Date;
-  onProfile: () => void;
-  /** Left out: no bell. */
-  onNotifications?: () => void;
-  /** The ticket (3.13), to all punch cards. Left out: no ticket. */
-  onWallet?: () => void;
-  /** The pink dot on the ticket. */
-  rewardReady?: boolean;
 }) {
-  const fresh = customer?.newNotifications ?? 0;
+  const { customer } = bar;
   return (
     <View style={styles.block}>
-      <View style={styles.bar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Profile"
-          onPress={onProfile}
-          style={styles.profile}
-          testID="home-profile"
-        >
-          <View style={styles.avatar}>
-            {customer?.initials ? (
-              // Fixed: two letters in a 40 circle. The button's name says what it is.
-              <Text variant="small" weight="semibold" maxFontSizeMultiplier={1}>
-                {customer.initials}
-              </Text>
-            ) : (
-              <Icon icon={User} size="inline" />
-            )}
-          </View>
-        </Pressable>
-        <View style={styles.actions}>
-          {onWallet ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={rewardReady ? 'Wallet, reward ready' : 'Wallet'}
-              onPress={onWallet}
-              style={styles.bell}
-              testID="home-ticket"
-            >
-              <Icon icon={Ticket} />
-              {rewardReady ? (
-                <View style={[styles.dot, styles.rewardDot]} testID="ticket-dot" />
-              ) : null}
-            </Pressable>
-          ) : null}
-          {onNotifications ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={fresh ? `Notifications, ${fresh} new` : 'Notifications'}
-              onPress={onNotifications}
-              style={styles.bell}
-            >
-              <Icon icon={Bell} />
-              {fresh ? <View style={styles.dot} testID="bell-dot" /> : null}
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
+      <HomeBar {...bar} />
       <View style={styles.greeting}>
         <Heading>
           {customer?.firstName ? `${greeting(now)}, ${customer.firstName}.` : `${greeting(now)}.`}
@@ -89,7 +30,79 @@ export function HomeHeader({
   );
 }
 
-const styles = StyleSheet.create({
+type HomeBarProps = {
+  /** Null where there is no data: the greeting then has no name. */
+  customer: Home['customer'] | null;
+  onProfile: () => void;
+  /** Left out: no bell. */
+  onNotifications?: () => void;
+  /** The ticket (3.13), to all punch cards. Left out: no ticket. */
+  onWallet?: () => void;
+  /** The pink dot on the ticket. */
+  rewardReady?: boolean;
+};
+
+/** The buttons over the greeting. They never wait: they work while Home loads. */
+export function HomeBar({
+  customer,
+  onProfile,
+  onNotifications,
+  onWallet,
+  rewardReady = false,
+}: HomeBarProps) {
+  const fresh = customer?.newNotifications ?? 0;
+  return (
+    <View style={styles.bar}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Profile"
+        onPress={onProfile}
+        style={styles.profile}
+        testID="home-profile"
+      >
+        <View style={styles.avatar}>
+          {customer?.initials ? (
+            // Fixed: two letters in a 40 circle. The button's name says what it is.
+            <Text variant="small" weight="semibold" maxFontSizeMultiplier={1}>
+              {customer.initials}
+            </Text>
+          ) : (
+            <Icon icon={User} size="inline" />
+          )}
+        </View>
+      </Pressable>
+      <View style={styles.actions}>
+        {onWallet ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={rewardReady ? 'Wallet, reward ready' : 'Wallet'}
+            onPress={onWallet}
+            style={styles.bell}
+            testID="home-ticket"
+          >
+            <Icon icon={Ticket} />
+            {rewardReady ? (
+              <View style={[styles.dot, styles.rewardDot]} testID="ticket-dot" />
+            ) : null}
+          </Pressable>
+        ) : null}
+        {onNotifications ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={fresh ? `Notifications, ${fresh} new` : 'Notifications'}
+            onPress={onNotifications}
+            style={styles.bell}
+          >
+            <Icon icon={Bell} />
+            {fresh ? <View style={styles.dot} testID="bell-dot" /> : null}
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+export const styles = StyleSheet.create({
   block: {
     gap: space[4],
   },

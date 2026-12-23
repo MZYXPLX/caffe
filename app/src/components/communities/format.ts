@@ -66,17 +66,21 @@ export function whenLine(event: Pick<EventCard, 'startsAt' | 'endsAt'>, long = f
   return `${day} · ${timeRange(start, new Date(event.endsAt))}`;
 }
 
-/** What the "This week" row says on its right (12.1), and in which colour. */
-export function weekStatus(event: EventCard): { text: string; caution: boolean } {
+/**
+ * What the "This week" row says on its right (12.1), and in which colour. Null: how many go, which a
+ * kept copy cannot say (data/copies.ts).
+ */
+export function weekStatus(event: EventCard): { text: string | null; caution: boolean } {
   switch (event.mine.status) {
     case 'waitlist':
       return { text: 'Waitlist', caution: true };
     case 'pending':
       return { text: 'Requested', caution: true };
     case 'going':
+      if (event.going === null) return { text: null, caution: false };
       return { text: `${event.going} of ${event.capacity}`, caution: false };
     default:
-      return { text: `${event.going} going`, caution: false };
+      return { text: event.going === null ? null : `${event.going} going`, caution: false };
   }
 }
 

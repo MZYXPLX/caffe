@@ -2,7 +2,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- assertVisible: '4 of 6'
+- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'
 - runFlow: common/counter-shift.yaml
 - tapOn: {id: scanner-simulate}
 - extendedWaitUntil:
@@ -40,4 +40,4 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000
-- assertVisible: '4 of 6'
+- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'

@@ -216,4 +216,6 @@ What the person gave and got, the newest first, at most 100. For the card's hist
 
 `cafe` is null for the last two. A flag never refuses anything. The last two are looked for once a night by the job `commotion-share-flags`.
 
+`my_data()` has `friends` (first name, since when) and `shared_punches` (when, café, how many, how many were taken back, `given` or `received`), never who the other person of a share was.
+
 Who shared what with whom, and when, is in `private.punch_shares`, one row per share; the ledger rows of each have its `share_id`.

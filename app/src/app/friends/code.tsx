@@ -1,7 +1,8 @@
 // My friend code (D128): what a friend scans.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 
-import { FriendCodeView } from '../../components/friends/FriendCodeView';
+import { CodeWords, FriendCodeView } from '../../components/friends/FriendCodeView';
+import { FriendCodeOutline } from '../../components/outlines/friends';
 import { PeopleScreen, PeopleTop } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
 import { useOwnPage } from '../../data';
@@ -19,7 +20,16 @@ export default function MyFriendCodeScreen() {
       top={<PeopleTop title="My friend code" onBack={back} />}
       testID="friend-code-screen"
     >
-      <SignInGate title="Sign in to show your friend code" next={MY_FRIEND_CODE_PATH}>
+      <SignInGate
+        title="Sign in to show your friend code"
+        next={MY_FRIEND_CODE_PATH}
+        outline={
+          <>
+            <CodeWords />
+            <FriendCodeOutline />
+          </>
+        }
+      >
         {null}
       </SignInGate>
     </PeopleScreen>

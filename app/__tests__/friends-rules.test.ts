@@ -1,7 +1,7 @@
 // Friends and shared punches (D128) in the simulated world, against the server's contract
 // (docs/contracts/friends.md), and how the live source reads the server's answers.
 import { AYESHA, HINA, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
-import { addResultOf, optionsOf, shareRefusalOf } from '../src/data/live/friends';
+import { addResultOf, liveFriends, optionsOf, shareRefusalOf } from '../src/data/live/friends';
 import { counterRedeem, counterScanPass, counterUndoLast, worldNow } from '../src/data/sim/counter';
 import { simFriends } from '../src/data/sim/friendsSource';
 import { simPeople } from '../src/data/sim/peopleSource';
@@ -20,6 +20,7 @@ import {
   shareWords,
   wishesOf,
 } from '../src/lib/friends';
+import type { TypedSupabaseClient } from '../src/lib/supabase';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 
@@ -262,7 +263,6 @@ describe('the words', () => {
       kind: 'friend',
       code: CODE,
     });
-    expect(readFriendText(`https://thecommotion.app/go/friend/${CODE}`).kind).toBe('friend');
     expect(readFriendText('caffe1:x:123456').kind).toBe('check_in');
     expect(readFriendText(`https://example.com/f/${CODE}`).kind).toBe('other');
   });
@@ -307,6 +307,36 @@ describe("the server's answers", () => {
     expect(
       addResultOf({ status: 'day_limit', whose: 'theirs', try_again_at: '2026-12-31T10:00:00Z' }),
     ).toEqual({ status: 'day_limit', whose: 'theirs', tryAgainAt: '2026-12-31T10:00:00Z' });
+  });
+
+  it('has the list read again once somebody scanned the code on this screen', async () => {
+    const rpc = jest.fn();
+    const answer = (...ids: string[]) => {
+      const since = '2026-12-31T12:01:00+00:00';
+      const friends = ids.map((id) => ({ id, name: id, initials: 'EX', photo: null, since }));
+      rpc.mockResolvedValueOnce({ data: { count: ids.length, friends }, error: null });
+    };
+    const peopleChanged = jest.fn();
+    const friends = liveFriends({
+      client: () => ({ rpc }) as unknown as TypedSupabaseClient,
+      signedInUser: async () => 'me',
+      peopleChanged,
+      changed: jest.fn(),
+    });
+    answer('a');
+    await friends.list();
+    answer('a');
+    await friends.list();
+    expect(peopleChanged).not.toHaveBeenCalled();
+    answer('a', 'b');
+    expect(await friends.list()).toHaveLength(2);
+    expect(peopleChanged).toHaveBeenCalledTimes(1);
+    // What this phone does itself is told once, and not again by the read that follows.
+    rpc.mockResolvedValueOnce({ data: null, error: null });
+    await friends.remove('b');
+    answer('a');
+    await friends.list();
+    expect(peopleChanged).toHaveBeenCalledTimes(2);
   });
 
   it('reads an order, and a refusal by its code and details', () => {

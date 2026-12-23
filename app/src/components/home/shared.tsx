@@ -66,7 +66,7 @@ export function CardLink({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   section: {
     gap: space[3],
   },

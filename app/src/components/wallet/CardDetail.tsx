@@ -3,7 +3,7 @@
 // Google Maps with the walk to the nearest of its cafés (CLAUDE.md, Check-in).
 import { Navigation, ScanLine } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CardVisit, PunchShare, WalletCard, WalletReward } from '../../data';
@@ -27,14 +27,15 @@ import {
 } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { Arrive, Button, Heading, PunchCups, RewardLine, Text } from '../ui';
+import { ScreenScroll } from '../ScreenScroll';
+import { Arrive, Button, Heading, NotYet, PunchCups, RewardLine, Text } from '../ui';
 import { ActionBar, BackToWallet, CafeScene, RewardRow } from './parts';
 
 /** The hut beside a card's or reward's title (canvas 8b, 8c). */
 export const TITLE_HUT = 72;
 
 /** The street at the top of a card's page, as board 10.3 draws it. */
-const HEADER_HEIGHT = 290;
+export const HEADER_HEIGHT = 290;
 
 export function CardDetail({
   card,
@@ -69,7 +70,8 @@ export function CardDetail({
 
   return (
     <View style={styles.screen} testID="card-detail">
-      <ScrollView
+      <ScreenScroll
+        headerHeight={HEADER_HEIGHT}
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + space[2], paddingHorizontal: gutter },
@@ -85,7 +87,7 @@ export function CardDetail({
             cafe={brand.cafes[0] ?? brand}
             width={width}
             height={HEADER_HEIGHT}
-            rewardReady={rewards.length > 0}
+            rewardReady={Boolean(rewards?.length)}
           />
           <View style={[styles.headerBack, { top: insets.top + space[2], left: gutter }]}>
             <BackToWallet onPress={onBack} />
@@ -105,19 +107,30 @@ export function CardDetail({
           <View
             style={styles.punchCard}
             accessible
-            accessibilityLabel={`Punch card, ${face.punches} of ${slots}`}
+            accessibilityLabel={
+              face.punches === null ? 'Punch card' : `Punch card, ${face.punches} of ${slots}`
+            }
             testID="card-punches"
           >
             <View style={styles.punchHead}>
               <Heading level="section" accessibilityRole="none" style={styles.shrink}>
                 Punch card
               </Heading>
-              <Text variant="small" weight="semibold" color="pink" tabular>
-                {`${face.punches} of ${slots}`}
-              </Text>
+              {face.punches === null ? null : (
+                <Text variant="small" weight="semibold" color="pink" tabular>
+                  {`${face.punches} of ${slots}`}
+                </Text>
+              )}
             </View>
-            <PunchCups have={face.punches} total={slots} cols={6} tile={52} />
-            <RewardLine punches={face.punches} slots={slots} />
+            {face.punches === null ? (
+              // A kept copy cannot say whether the full card's reward still waits.
+              <NotYet width="100%" height={52 * Math.ceil(slots / 6)} />
+            ) : (
+              <>
+                <PunchCups have={face.punches} total={slots} cols={6} tile={52} />
+                <RewardLine punches={face.punches} slots={slots} />
+              </>
+            )}
           </View>
         </Arrive>
 
@@ -133,7 +146,9 @@ export function CardDetail({
 
         <View style={styles.section}>
           <Heading level="section">Rewards available</Heading>
-          {rewards.length ? (
+          {rewards === null ? (
+            <NotYet width="100%" height={72} style={styles.notYet} />
+          ) : rewards.length ? (
             rewards.map((reward) => (
               <RewardRow
                 key={reward.id}
@@ -176,7 +191,7 @@ export function CardDetail({
             )}
           </View>
         </View>
-      </ScrollView>
+      </ScreenScroll>
 
       {checkIn ? (
         <ActionBar gutter={gutter}>
@@ -270,7 +285,11 @@ function ShareRow({ share, card, last }: { share: PunchShare; card: WalletCard; 
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
+  notYet: {
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
   struck: {
     textDecorationLine: 'line-through',
   },

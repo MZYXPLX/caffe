@@ -4,7 +4,7 @@
 // the world and the test server alike. Pure, like the loyalty rules.
 import { CITY_CAFES, STAFF, type StaffMember } from '../../invented';
 import { HOUR_MS, MINUTE_MS } from '../time';
-import type { CounterPart, JsonObject, SimCounterDevice, SimShift } from '../types';
+import type { CounterPart, JsonObject, SimCounterCode, SimCounterDevice, SimShift } from '../types';
 import { newToken, newUuid } from './auth';
 
 /** Wrong PINs in a row before that person is blocked, and for how long (D47). */
@@ -41,7 +41,6 @@ export function startCounter(now: number): CounterPart {
     devices: [],
     shifts: [],
     phone: null,
-    session: null,
   };
 }
 
@@ -49,13 +48,6 @@ export function startCounter(now: number): CounterPart {
 export const isOwnerAt = (counter: CounterPart, userId: string | null, cafeId: string): boolean =>
   userId !== null &&
   staffAt(counter, cafeId).some((s) => s.role === 'owner' && s.userId === userId);
-
-/** The cafés where a person is a current owner (the app's own query on cafe_staff). */
-export const cafesOwnedBy = (counter: CounterPart, userId: string) =>
-  CITY_CAFES.filter((cafe) => isOwnerAt(counter, userId, cafe.id)).map((cafe) => ({
-    cafeId: cafe.id,
-    cafeName: cafe.name,
-  }));
 
 /** A new counter phone for a café, with nobody asked: the preview page's, or an owner's below. */
 export function addCounterDevice(
@@ -75,17 +67,70 @@ export function addCounterDevice(
   return { counter: { ...counter, devices: [...counter.devices, device] }, device };
 }
 
-/** register_counter_device: a current owner of the café only. */
-export function registerCounterDevice(
+/** How long a code sets a phone up, and how many wrong tries end it. */
+export const CODE_MS = 10 * MINUTE_MS;
+export const MAX_CODE_TRIES = 5;
+
+const CODE_LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const newCounterCode = () =>
+  Array.from(
+    { length: 8 },
+    () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)],
+  ).join('');
+
+/** make_counter_code: a current owner of the café only. It replaces the café's last one. */
+export function makeCounterCode(
   counter: CounterPart,
   userId: string | null,
   cafeId: string,
   now: number,
-) {
-  if (!isOwnerAt(counter, userId, cafeId)) {
+): { counter: CounterPart; made: SimCounterCode } {
+  if (userId === null || !isOwnerAt(counter, userId, cafeId)) {
     throw new CounterError('42501', 'only an owner of this café can set up its counter phone');
   }
-  return addCounterDevice(counter, cafeId, userId, now);
+  const made: SimCounterCode = {
+    cafeId,
+    code: newCounterCode(),
+    createdBy: userId,
+    expiresAt: iso(now + CODE_MS),
+    tries: 0,
+  };
+  const others = (counter.codes ?? []).filter((c) => c.cafeId !== cafeId);
+  return { counter: { ...counter, codes: [...others, made] }, made };
+}
+
+/** use_counter_code: the café's phone is set up, and the code is spent. */
+export function spendCounterCode(
+  counter: CounterPart,
+  typed: string,
+  now: number,
+): { counter: CounterPart; result: JsonObject } {
+  const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const codes = counter.codes ?? [];
+  // The first half finds the code, the second half proves it.
+  const found = codes.find((c) => c.code.slice(0, 4) === code.slice(0, 4));
+  if (!found) return { counter, result: { status: 'wrong_code' } };
+  const without = { ...counter, codes: codes.filter((c) => c !== found) };
+  if (found.code !== code) {
+    const tries = found.tries + 1;
+    return tries >= MAX_CODE_TRIES
+      ? { counter: without, result: { status: 'too_many_tries' } }
+      : {
+          counter: { ...counter, codes: codes.map((c) => (c === found ? { ...c, tries } : c)) },
+          result: { status: 'wrong_code' },
+        };
+  }
+  if (Date.parse(found.expiresAt) <= now) return { counter, result: { status: 'expired' } };
+  const added = addCounterDevice(without, found.cafeId, found.createdBy, now);
+  return {
+    counter: added.counter,
+    result: {
+      status: 'ok',
+      counter_device_id: added.device.id,
+      counter_secret: added.device.secret,
+      cafe_name: CITY_CAFES.find((c) => c.id === found.cafeId)?.name ?? null,
+    },
+  };
 }
 
 /** revoke_counter_device: an owner of its café, or the Commotion team. Ends its shift too. */

@@ -8,17 +8,20 @@ const LINKS = [
   { href: '/cafes', label: 'Cafés' },
   { href: '/communities', label: 'Communities' },
   { href: '/community-requests', label: 'Community requests' },
+  { href: '/verification', label: 'Verification' },
   { href: '/people-reports', label: 'People reports' },
   { href: '/reports', label: 'Review reports' },
   { href: '/flags', label: 'Flags' },
   { href: '/challenges', label: 'Challenges' },
+  { href: '/team', label: 'Team' },
 ];
 
-export function Nav() {
+/** `only`: the one link for somebody who is not on the team. */
+export function Nav({ only }: { only?: string }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main">
-      {LINKS.map(({ href, label }) => (
+      {LINKS.filter(({ href }) => !only || href === only).map(({ href, label }) => (
         <Link
           key={href}
           href={href}

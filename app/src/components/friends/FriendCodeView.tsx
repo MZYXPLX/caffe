@@ -13,11 +13,24 @@ import { haptics } from '../../lib/haptics';
 import { easing, timeTo } from '../../lib/motion';
 import { colors, radii, space } from '../../theme';
 import { BrightLine, ChangingCode, ExpiredCode, QR_SIZE } from '../checkIn/PassCode';
+import { FriendCodeOutline } from '../outlines/friends';
 import { firstNameOf, PeopleScreen, PeopleTop } from '../people/parts';
-import { LoadingList, NoticeBox, ReadFailed } from '../states';
+import { NoticeBox, ReadFailed } from '../states';
 import { Body, CodeTimer, Heading, Text } from '../ui';
 import { PersonCircle } from './parts';
 import { SHOWN_MS, useFriendCode, useJustAdded } from './useFriendCode';
+
+export const CodeWords = () => (
+  <View style={styles.words}>
+    <Heading level="cafeName" style={styles.centred}>
+      Let a friend scan this
+    </Heading>
+    <Body small color="textMuted" style={styles.centred}>
+      You become friends at once. If they do not have Commotion yet, the code shows where to get it,
+      and they scan again after that.
+    </Body>
+  </View>
+);
 
 export function FriendCodeView({
   me,
@@ -50,7 +63,10 @@ export function FriendCodeView({
         {code.failed ? (
           <ReadFailed needs="Your friend code needs" plain onRetry={code.renew} />
         ) : (
-          <LoadingList label="Loading your friend code" rows={1} />
+          <>
+            <CodeWords />
+            <FriendCodeOutline />
+          </>
         )}
       </PeopleScreen>
     );
@@ -75,15 +91,7 @@ export function FriendCodeView({
           testID="friend-code-added"
         />
       ) : null}
-      <View style={styles.words}>
-        <Heading level="cafeName" style={styles.centred}>
-          Let a friend scan this
-        </Heading>
-        <Body small color="textMuted" style={styles.centred}>
-          You become friends at once. If they do not have Commotion yet, the code shows where to get
-          it, and they scan again after that.
-        </Body>
-      </View>
+      <CodeWords />
       <View style={styles.card}>
         {open ? (
           <View style={styles.me} testID="friend-code-me">
@@ -155,7 +163,7 @@ function Timer({ code }: { code: ReturnType<typeof useFriendCode> }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   words: { gap: space[2] },
   centred: { textAlign: 'center' },
   foot: { paddingTop: space[2] },

@@ -2,6 +2,7 @@
 // The same flows as run.mjs, on the same offline build with invented data. e2e/README.md has more.
 //   node e2e/run-ios.mjs bundle <App.app>              puts this checkout's JavaScript into the app
 //   node e2e/run-ios.mjs flows <App.app> [flow ...]    runs the flows on a simulator
+//        --part 2/4 runs every fourth flow from the second, for four Macs side by side
 //   node e2e/run-ios.mjs parts <App.app>               asks every native package whether it is there
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -16,6 +17,8 @@ const BUNDLE_ID = 'app.thecommotion.staging';
 const SCHEME = 'caffe';
 const DEVICE = process.env.E2E_IPHONE ?? 'iPhone 17';
 const MAESTRO = process.env.MAESTRO ?? 'maestro';
+// Maestro is slower on an iPhone than on Android: it reads the whole screen again for every step.
+const FLOW_MINUTES = 20;
 
 const env = {
   ...process.env,
@@ -112,9 +115,9 @@ async function runFlow(id, file) {
     child.stdout.on('data', (chunk) => (text += chunk));
     child.stderr.on('data', (chunk) => (text += chunk));
     const limit = setTimeout(() => {
-      text += '\nTimed out after 10 minutes.';
+      text += `\nTimed out after ${FLOW_MINUTES} minutes.`;
       child.kill('SIGKILL');
-    }, 10 * 60_000);
+    }, FLOW_MINUTES * 60_000);
     child.on('error', (error) => (text += `\n${error.message}`));
     child.on('close', (status) => {
       clearTimeout(limit);
@@ -139,6 +142,9 @@ async function runFlow(id, file) {
   keep('screen.txt', (to) => {
     const tree = run(MAESTRO, ['--device', id, 'hierarchy', '--compact'], { timeout: 120_000 });
     fs.writeFileSync(to, tree);
+    // In the log too, so a failure can be read without the files.
+    const words = [...tree.matchAll(/(?:resource-id|text|accessibilityText)=([^;"]+)/g)];
+    console.log(`      On screen: ${words.map((match) => match[1]).join(' | ').slice(0, 3000)}`);
   });
   keep('app.log', (to) =>
     fs.writeFileSync(
@@ -150,6 +156,7 @@ async function runFlow(id, file) {
     ),
   );
   const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  console.log(lines.slice(-12).map((line) => `      ${line.slice(0, 300)}`).join('\n'));
   const at = lines.findIndex((line) => /FAILED$|Exception:/.test(line));
   const step = (at >= 0 ? lines.slice(at, at + 2).join(' ') : (lines.at(-1) ?? '')).slice(0, 300);
   return { name, seconds, passed: false, step };
@@ -182,7 +189,10 @@ async function flows(app, files) {
   process.exit(passed === results.length ? 0 : 1);
 }
 
-const [command, given, ...wanted] = process.argv.slice(2);
+const [command, given, ...rest] = process.argv.slice(2);
+const partAt = rest.indexOf('--part');
+const [part, parts] = partAt < 0 ? [1, 1] : rest[partAt + 1].split('/').map(Number);
+const wanted = partAt < 0 ? rest : rest.toSpliced(partAt, 2);
 if (!given || !fs.existsSync(given)) fail('Say what to do and give the path of the .app.');
 const app = path.resolve(given);
 fs.mkdirSync(OUT, { recursive: true });
@@ -197,14 +207,16 @@ if (command === 'bundle') {
     .sort()
     .map((file) => path.join(E2E, 'flows', file));
   if (!all.length) fail(`No flow matches ${wanted.join(', ')}.`);
-  await flows(app, all);
+  const mine = all.filter((_, index) => index % parts === part - 1);
+  if (mine.length) await flows(app, mine);
+  else console.log(`Nothing for part ${part}: ${all.length} flow(s) in ${parts} parts.`);
 } else if (command === 'parts') {
   // A copy, so the real app stays as it was.
   const copy = path.join(OUT, 'parts', path.basename(app));
   fs.rmSync(path.dirname(copy), { recursive: true, force: true });
   fs.mkdirSync(path.dirname(copy), { recursive: true });
   run('cp', ['-R', app, copy]);
-  bundle(copy, path.join('testing', 'nativeParts.js'));
+  bundle(copy, path.join('testing', 'nativeParts.tsx'));
   await flows(copy, [path.join(E2E, 'native', 'parts.yaml')]);
 } else {
   fail(`Unknown command ${command}.`);

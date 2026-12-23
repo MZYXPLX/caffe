@@ -21,6 +21,7 @@ import type {
 import { emptyAccount, type AccountSource } from './types/account';
 import { emptyFriends, type FriendsSource } from './types/friends';
 import { emptyPeople, type PeopleSource } from './types/people';
+import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
 import { emptySeason } from './types/season';
 
 /**
@@ -93,10 +94,18 @@ export type DataSource = {
   turnOnLocation(): Promise<void>;
   /** Whether the phone may still be asked for location (18.1), or no longer asks (18.2). */
   locationState(): Promise<LocationState>;
-  /** The last answers kept on the phone, for a start with no internet (18.4). */
+  /**
+   * The last answers kept on the phone: they show first, and without internet (18.4). `useData` is
+   * the way to them, for what a copy may not say is taken out there (copies.ts).
+   */
   saved?: {
+    /**
+     * Asked for as a read starts and handed back with its answer, so what was read for one person is
+     * never kept for another, or after signing out. Null with nobody signed in: nothing is kept.
+     */
+    ticket(): Promise<string | null>;
     read(key: string): Promise<{ data: unknown; at: number } | null>;
-    write(key: string, data: unknown): Promise<void>;
+    write(key: string, data: unknown, ticket: string): Promise<void>;
   };
   /** Now, as the data has it. */
   now(): Date;
@@ -110,6 +119,8 @@ export type DataSource = {
   owner: OwnerSource;
   /** Profile, notifications and deleting the account: 7.3 to 7.8 and 18.3. */
   account: AccountSource;
+  /** One-time links that give a role: `/l/<code>`. */
+  roleLinks: RoleLinkSource;
   /** The person page, blocking and reporting people: 7.12 to 7.32. */
   people: PeopleSource;
   /** Friends, and sharing punches with them (D128). */
@@ -142,6 +153,7 @@ export const emptySource: DataSource = {
   season: emptySeason,
   owner: emptyOwner,
   account: emptyAccount,
+  roleLinks: emptyRoleLinks,
   people: emptyPeople,
   friends: emptyFriends,
 };

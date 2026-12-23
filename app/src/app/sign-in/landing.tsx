@@ -39,7 +39,7 @@ export default function SignInLandingScreen() {
           <Button
             label="Continue with my number"
             onPress={() =>
-              router.push({ pathname: '/sign-in', params: { invite } } as unknown as Href)
+              router.push({ pathname: '/sign-in/phone', params: { invite } } as unknown as Href)
             }
             testID="landing-continue"
           />

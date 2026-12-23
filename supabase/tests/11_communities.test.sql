@@ -39,6 +39,10 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 -- 7 one too many, 8 an admin.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230011100' || lpad(n::text, 2, '0') from generate_series(1, 8) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users set display_name = 'Person ' || right(id::text, 1) where id::text like '11000000-%';
 update public.users set show_name = true, show_name_asked = true where id = pg_temp.uid(2);
 update public.users set show_name = false, show_name_asked = true where id = pg_temp.uid(3);
@@ -133,17 +137,16 @@ select is((select count(*)::int from public.communities where slug like 'test-%'
   'person: reads communities');
 select is((select count(*)::int from public.community_roles
             where community_id = 'a1100000-0000-4000-8000-000000000001'), 3, 'person: reads who runs one');
-select set_eq($$ select status::text from public.events where id::text like 'e1100000-%' $$,
-  array['confirmed', 'cancelled', 'done'], 'person: reads events the café has said yes to');
+select is((select count(*)::int from public.events), 0, 'person: reads no event from the table, which says where it is');
 select is((select count(*)::int from public.community_members), 0, 'person: reads no one else''s membership');
 select results_eq($$ select * from public.community_shown_members('a1100000-0000-4000-8000-000000000001') $$,
   $$ values (pg_temp.uid(2), 'Person 2'::text) $$,
   'person: gets the name of the member who shows it, not of one who hides it or was never asked');
 select is((select c.member_count from public.communities c where c.slug = 'test-readers'), 3,
   'person: reads the number of members, hidden ones included');
-select results_eq($$ select e.going_count, e.places_left from public.events e
-    where e.id = 'e1100000-0000-4000-8000-000000000002' $$,
-  $$ values (1, 59) $$, 'person: reads the number going and the places left');
+select results_eq($$ select x ->> 'going', x ->> 'places_left'
+    from public.event_page('e1100000-0000-4000-8000-000000000002') x $$,
+  $$ values ('1', '59') $$, 'person: reads the number going and the places left');
 select is((select count(*)::int from public.event_rsvps), 0, 'person: sees nobody else''s RSVP');
 
 select throws_ok($$ insert into public.communities (name, slug, kind, tag, area, often)

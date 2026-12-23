@@ -18,6 +18,13 @@ export const PHOTOS_MAX = 6;
 /** A photo: one the community already has (a marked placeholder), or one picked just now. */
 type Photo = { key: string; uri: string | null };
 
+/** Four photos to a row. */
+export function useTileSize() {
+  const { width } = useWindowDimensions();
+  const tile = Math.floor((width - 2 * screenGutter(width) - 3 * space[2]) / 4);
+  return { width: tile, height: tile };
+}
+
 export function EditPageView({
   view,
   organisers,
@@ -254,7 +261,7 @@ export function EditPageView({
 
 const INITIALS = 40;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: {
     flex: 1,
     minWidth: 0,

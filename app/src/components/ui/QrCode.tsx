@@ -184,7 +184,7 @@ function RunningFill({
   return <Animated.View testID={testID} style={fill} />;
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   tile: {
     alignItems: 'center',
     justifyContent: 'center',
