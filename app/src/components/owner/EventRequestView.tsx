@@ -22,6 +22,7 @@ import {
   Button,
   Card,
   CommunityMark,
+  FilterChip,
   Heading,
   InnerBox,
   PressableScale,
@@ -40,10 +41,16 @@ type Reason = (typeof DECLINE_REASONS)[number];
 export type EventRequestViewProps = {
   request: EventRequest;
   cafeName: string;
+  /** Every request waiting at the café, this one too, when there is more than one. */
+  waiting?: Pick<EventRequest, 'eventId' | 'title'>[];
+  onOpen?: (eventId: string) => void;
   /** The card's name for the perk line: "Grove". */
   cardName: string;
-  /** Already answered (here or on the counter phone), or lapsed: what to say, and no buttons. */
-  closed: { lead: string; text: string } | null;
+  /**
+   * Already answered (here or on the counter phone), or lapsed: what to say, and no buttons.
+   * `onRetry` sends the perk of an accepted event again.
+   */
+  closed: { lead: string; text: string; onRetry?: () => void } | null;
   busy: boolean;
   error: string | null;
   onBack: () => void;
@@ -56,6 +63,8 @@ export type EventRequestViewProps = {
 export function EventRequestView({
   request,
   cafeName,
+  waiting = [],
+  onOpen,
   cardName,
   closed,
   busy,
@@ -79,12 +88,23 @@ export function EventRequestView({
     </Text>
   ) : null;
   const action = closed ? (
-    <Button
-      label="Back to Manage café"
-      variant="secondary"
-      onPress={onBack}
-      testID="request-back"
-    />
+    <>
+      {closed.onRetry ? (
+        <Button
+          label={busy ? 'Saving' : 'Save the perk again'}
+          disabled={busy}
+          onPress={closed.onRetry}
+          testID="request-perk-again"
+        />
+      ) : null}
+      <Button
+        label="Back to Manage café"
+        variant="secondary"
+        disabled={busy}
+        onPress={onBack}
+        testID="request-back"
+      />
+    </>
   ) : declining ? (
     <>
       {errorLine}
@@ -136,6 +156,24 @@ export function EventRequestView({
             {`For ${cafeName}. ${answerByLine(request.answerBy)}`}
           </Text>
         )}
+        {waiting.length > 0 ? (
+          <View
+            style={styles.waiting}
+            accessibilityLabel="Requests waiting"
+            testID="request-waiting"
+          >
+            {waiting.map((r) => (
+              <FilterChip
+                key={r.eventId}
+                label={r.title}
+                selected={r.eventId === request.eventId}
+                disabled={busy}
+                onPress={() => (r.eventId === request.eventId ? undefined : onOpen?.(r.eventId))}
+                compact
+              />
+            ))}
+          </View>
+        ) : null}
       </View>
 
       <Card style={styles.card}>
@@ -231,6 +269,11 @@ export const answeredText = (answered: NonNullable<EventRequest['answered']>) =>
 
 export const styles = StyleSheet.create({
   head: {
+    gap: space[2],
+  },
+  waiting: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: space[2],
   },
   card: {

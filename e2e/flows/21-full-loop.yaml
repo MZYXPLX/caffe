@@ -1,0 +1,168 @@
+# Both sides once, from punches to the owner's reply. Ayesha is at 4 of 6 at Grove and was last there too
+# long ago to review it. At the counter: 2 drinks fill the card, and the reward is redeemed from a second
+# scan. The visit opens the review; she writes one, Hina replies as the café, and Ayesha's notification
+# opens the reply.
+# Not repeated here: the pass on her own screen (03), undo (04), the reward's code on her phone (05), the
+# review terms put off and the review edited (10), Hina's other jobs (20).
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- openLink: caffe://explore/reviews/grove-coffee
+- extendedWaitUntil:
+    visible: {id: reviews-screen}
+    timeout: 15000
+- assertVisible: {id: reviews-write, text: 'Check in to review', enabled: false}
+# (a) The counter: the card fills up.
+- runFlow: common/counter-shift.yaml
+- tapOn: {id: scanner-simulate}
+- extendedWaitUntil:
+    visible: {id: simulated-scan}
+    timeout: 15000
+- tapOn: 'Ayesha.*'
+- extendedWaitUntil:
+    visible: {id: scan-result}
+    timeout: 15000
+- assertVisible: {id: scan-card-line, text: 'Grove card 4 of 6 · 2 more for a reward'}
+- tapOn: {id: drinks-more}
+- assertVisible: 'Add 2 punches'
+- tapOn: {id: scan-add}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000
+- assertVisible: '2 punches added for Ayesha.*'
+- tapOn: {id: added-next}
+# (b) Scanned again until her code is a new one: a code window is accepted once. Now the reward is ready.
+- repeat:
+    times: 30
+    while:
+      notVisible: {id: scan-result}
+    commands:
+      - runFlow:
+          when:
+            visible: {id: punches-added}
+          commands:
+            - tapOn: {id: added-next}
+      - extendedWaitUntil:
+          visible: {id: scanner-simulate}
+          timeout: 15000
+      - tapOn: {id: scanner-simulate}
+      - extendedWaitUntil:
+          visible: {id: simulated-scan}
+          timeout: 15000
+      - tapOn: 'Ayesha.*'
+      - extendedWaitUntil:
+          visible: {id: 'scan-result|punches-added'}
+          timeout: 15000
+- assertVisible: {id: scan-card-line, text: 'Grove card full · 6 of 6'}
+- assertVisible: {id: reward-bar}
+- tapOn: {id: scan-redeem}
+- extendedWaitUntil:
+    visible: {id: reward-redeemed}
+    timeout: 15000
+- assertVisible: 'Reward redeemed: .*'
+- assertVisible: {id: scan-card-line, text: 'Grove card 0 of 6 · 6 more for a reward'}
+- tapOn: {id: redeem-next}
+- extendedWaitUntil:
+    visible: {id: scanner}
+    timeout: 15000
+# (c) Back on her phone: the visit opened the review.
+- tapOn: {id: preview-bar-open}
+- runFlow: common/preview-top.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Ayesha Rana'
+- tapOn: 'Ayesha Rana'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
+- openLink: caffe://wallet
+- extendedWaitUntil:
+    visible: {id: wallet}
+    timeout: 15000
+- scrollUntilVisible:
+    element: '0 of 6|Grove Coffee.* 0 of 6 .*'
+- openLink: caffe://explore/reviews/grove-coffee
+- extendedWaitUntil:
+    visible: {id: reviews-screen}
+    timeout: 15000
+- assertVisible: {id: reviews-write, text: 'Write a review'}
+- tapOn: {id: reviews-write}
+- extendedWaitUntil:
+    visible: {id: write-review}
+    timeout: 15000
+- tapOn: {id: overall-star-5}
+- scrollUntilVisible:
+    element: {id: review-text}
+    centerElement: true
+- tapOn: {id: review-text}
+- inputText: 'My sixth cup was free'
+- runFlow: common/hide-keyboard.yaml
+- tapOn: {id: review-post}
+- extendedWaitUntil:
+    visible: {id: review-terms}
+    timeout: 15000
+- tapOn: {id: review-terms-accept}
+- extendedWaitUntil:
+    visible: {id: reviews-screen}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'My sixth cup was free'
+    centerElement: true
+# (d) Hina replies to it, as the café.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Hina Saleem'
+- tapOn: 'Hina Saleem'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
+- openLink: caffe://owner/grove-coffee/reviews
+- extendedWaitUntil:
+    visible: {id: owner-reviews-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: reply-rv-own-1}
+    centerElement: true
+- assertVisible: 'My sixth cup was free'
+- tapOn: {id: reply-rv-own-1}
+- extendedWaitUntil:
+    visible: {id: reply-text}
+    timeout: 15000
+- tapOn: {id: reply-text}
+- inputText: 'See you for the next six'
+- runFlow: common/hide-keyboard.yaml
+- tapOn: {id: reply-post}
+- extendedWaitUntil:
+    visible: {id: owner-reviews-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'See you for the next six'
+    centerElement: true
+# (e) Ayesha's notification opens the reviews, hers first with the reply under it.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Ayesha Rana'
+- tapOn: 'Ayesha Rana'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
+- openLink: caffe://notifications
+- extendedWaitUntil:
+    visible: {id: notifications}
+    timeout: 15000
+- tapOn: '.*Grove Coffee replied to your review.*'
+- extendedWaitUntil:
+    visible: {id: reviews-screen}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'See you for the next six'
+    centerElement: true
+- assertVisible: 'Reply from Grove Coffee'
