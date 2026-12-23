@@ -11,7 +11,7 @@ Static files, no build step, nothing loaded from anywhere else.
 2. In `index.html`, replace `https://YOUR-PROJECT.supabase.co` in the Content-Security-Policy meta tag
    with the same URL. Without this the browser blocks every request.
 3. Fill in the gaps marked in square brackets in `index.html`: the developer name, why the copy is
-   kept, and the days for safety copies. The text follows `docs/ACCOUNT-DELETION-PAGE.md`.
+   kept for 30 days, and the days for safety copies. The text follows `docs/ACCOUNT-DELETION-PAGE.md`.
 
 ## Host
 
@@ -20,7 +20,8 @@ HTTPS. Give its address in the Play listing (Data safety, "Delete account URL").
 Where the host allows headers, add `Content-Security-Policy: frame-ancestors 'none'` so that no other
 page can frame it: a meta tag cannot say this.
 
-The database needs the migrations up to `20261224160000_archive_account.sql`.
+The database needs the migrations up to `20261226110000_erase_accounts.sql`, and the two secrets that let it
+delete photos (`supabase/README.md`, "Erased after 30 days").
 
 ## Test
 
