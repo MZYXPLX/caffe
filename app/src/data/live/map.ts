@@ -11,10 +11,10 @@ import type {
   CheckInPass,
   CheckInVisit,
   Home,
+  KnownCard,
+  KnownPunchCard,
   Place,
   PunchCard,
-  Wallet,
-  WalletCard,
   WalletReward,
 } from '../types';
 
@@ -101,7 +101,7 @@ export function punchCardOf(
   cafe: CafeRow,
   brand: BrandRow,
   card: CardRow | null,
-): PunchCard | null {
+): KnownPunchCard | null {
   if (!card) return null;
   const slots = cardSlotsOf(card, brand);
   return {
@@ -206,7 +206,7 @@ function rewardOf(row: RewardRow, cafes: ReadonlyMap<string, Cafe>): WalletRewar
  * One brand's card in Wallet. Walk time, Route and opening hours are not read yet, so they are
  * left off: `walkMinutes` and `place` are null and `open` is not set.
  */
-export function walletCardOf(brandId: string, rows: WalletRows, now: Date): WalletCard | null {
+export function walletCardOf(brandId: string, rows: WalletRows, now: Date): KnownCard | null {
   const brandRow = rows.brands.find((b) => b.id === brandId);
   if (!brandRow) return null;
   const brand = brandOf(brandRow, rows.cafes);
@@ -238,7 +238,7 @@ export function walletCardOf(brandId: string, rows: WalletRows, now: Date): Wall
 }
 
 /** Every brand the person holds a card or a reward at. */
-export function walletOf(rows: WalletRows, now: Date): Wallet {
+export function walletOf(rows: WalletRows, now: Date): { cards: KnownCard[] } {
   return { cards: brandIdsOf(rows).flatMap((id) => walletCardOf(id, rows, now) ?? []) };
 }
 

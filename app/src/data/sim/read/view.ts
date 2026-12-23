@@ -11,7 +11,7 @@ import {
   type InventedCity,
   type Moment,
 } from '../../invented';
-import type { Cafe, MapCafe, Place, PunchCard } from '../../types';
+import type { Cafe, KnownPunchCard, MapCafe, Place } from '../../types';
 import { brandById, readyRewardsOf } from '../rules/loyalty';
 import { withReviews } from '../reviews';
 import { minutesOfDay } from '../time';
@@ -110,7 +110,7 @@ export function punchCardAt(
   brand: BrandTerms,
   card: SimCard,
   ready: number,
-): PunchCard {
+): KnownPunchCard {
   return {
     cafe: asCafe(cafe),
     slots: brand.slots,

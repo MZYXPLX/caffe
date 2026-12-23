@@ -32,10 +32,10 @@ export type MapCafe = Cafe &
     /** Punches on the customer's card here; null if they hold none. */
     punches: number | null;
     /**
-     * A reward waits here, as the server says. Left out by the simulated world, where a full card
-     * says it (lib/map/cafes `rewardReady`).
+     * A reward waits here. Left out only by data written by hand, where a full card says it
+     * (lib/map/cafes `rewardReady`). Null while only a copy is known.
      */
-    rewardReady?: boolean;
+    rewardReady?: boolean | null;
     /** A visit here counts toward a challenge the customer has under way. */
     challenge: boolean;
     /** That challenge's short title, for the card on the map (11.3). */

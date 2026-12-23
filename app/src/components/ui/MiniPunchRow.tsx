@@ -2,14 +2,15 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors, punchCup, space } from '../../theme';
 import { Cup } from './Cup';
+import { NotYet } from './NotYet';
 import { Text } from './Text';
 
 /** A café sets 6 to 12 slots on its punch card. */
 export const PUNCH_SLOTS = { min: 6, max: 12 } as const;
 
 export type MiniPunchRowProps = {
-  /** Punches on the card now. */
-  punches: number;
+  /** Punches on the card now. Null while a kept copy cannot say (data/copies.ts): a grey block. */
+  punches: number | null;
   /** Slots on the card, 6 to 12. Values outside are clamped. */
   slots: number;
   testID?: string;
@@ -35,6 +36,7 @@ export function spokenCount(punches: number, slots: number) {
  * the next one in white, then "4 of 6" or "Reward ready" in pink (canvas MiniPunchRow, D53).
  */
 export function MiniPunchRow({ punches, slots, testID }: MiniPunchRowProps) {
+  if (punches === null) return <NotYet width={150} height={20} />;
   const { have, total, full } = punchCounts(punches, slots);
   return (
     <View

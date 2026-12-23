@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Loaded } from '../../data';
 import { colors, screenGutter, space } from '../../theme';
-import { LoadingList, ReadFailed } from '../states';
+import { ReadFailed } from '../states';
+import { PageOutline } from '../states/outlines';
 import { Body } from '../ui';
 import { BackToWallet } from './parts';
 
@@ -21,7 +22,7 @@ export function NoCard({ loaded, onBack }: { loaded: Loaded<unknown>; onBack: ()
     >
       <BackToWallet onPress={onBack} />
       {loaded.status === 'loading' ? (
-        <LoadingList />
+        <PageOutline />
       ) : loaded.status === 'error' ? (
         <ReadFailed />
       ) : (

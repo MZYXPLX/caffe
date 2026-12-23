@@ -31,6 +31,7 @@ export {
   type MiniPunchRowProps,
 } from './MiniPunchRow';
 export { Cup, type CupProps } from './Cup';
+export { NotYet } from './NotYet';
 export { cupLook, cupStates, PunchCups, type CupState, type PunchCupsProps } from './PunchCups';
 export { RewardLine, type RewardLineProps } from './RewardLine';
 export {

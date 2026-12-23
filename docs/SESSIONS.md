@@ -2,20 +2,112 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (the server jobs as one: the chat, the events and the hangouts in)
+
+- **Done:** `server-joined` also holds the chat (225), the events (228) and the hangouts (233), and with the events the speed job (224), which they were built on. The seven alone are green at `cecd3ac`. Migration `20270104110000`: the data export has the person's chats, and gives an event's title as the person may read it. Migration `20270104120000`: a person can no longer read the internal key of their notices, which held the café of an event for an organiser who is not verified. Migration `20270104130000`: the export has the person's hangouts. Migration `20270104140000`: the number going, the places left and the perk of an event are for the server's functions only; the export says of an event that is not available any more only that the person answered one, and when; the counter does not name an event for women over somebody who is not on its list, and says "Not on the list". The app knows the notice kind `hangout`, and a kind it does not know shows its words and opens nothing. The flows bring the test menu's buttons to the middle before a tap. Tests 111 and 140 follow the events' rules.
+- **Worth knowing:** twelve functions and one constraint are defined by two or more of the new migrations; the list, and what each last version holds, is in the pull request. The chat's and the events' 13 migrations were read line by line; the hangouts' four were checked where they meet the others. A new column on `public.notifications` is not readable by the app until it is granted.
+- **Left:** on no hosted database. The steps for the test database and what the owner sets in Supabase are in the pull request.
+
+## 23 Dec 2026, helper (the server jobs as one)
+
+- **Done:** branch `server-joined`: 215, 216, 217, 219, 221, 222 and 223 on top of `job1-joined`. Migration `20270104100000` and test 140 close what the jobs left between them: the data export has verification, friends, terms and sign-ins; the Team page takes somebody off the team or off the verifications and keeps who did it; an account with only a friend's punches keeps the café's figures when it is erased; a push says nothing about a verification.
+- **Worth knowing:** `docs/contracts/README.md` lists the contracts and every error code. The long test of shared punches (112) runs 30 seeds, one of 400 steps and the others of 120, and names the seed that fails. They all passed with a fault still there: an order shared twice with a friend who had collected the newer of two rewards left them punches after its undo. `staff_undo_visit` is corrected, with that case and 100 seeds of it in the same test. Test 140 also checks every table for row level security, every function for a fixed `search_path`, and the list of what somebody signed out can call.
+- **Left:** the migrations are on no hosted database. The order of steps and the findings of the review are in the pull request.
+
+## 23 Dec 2026, helper (job 3: the admin's half of Google sign-in)
+
+- **Done:** branch `job3-signin-admin`, on top of `job3-signin-server`. The team signs in to the admin with Google, everybody else is signed out with a reason, and one-time links for owners, organisers, co-hosts and the team take the place of phone numbers. A new page, Team. Banned and deleted accounts are marked in the staff and organiser lists. The phone code form stays, shown only while the server's switch is on.
+- **Worth knowing:** the first member of the team comes from one line of SQL, see "The first member of the team" in `admin/README.md`, which also lists the addresses Google and Supabase need.
+- **Left:** a try with real Google keys and a database that has the migrations.
+
+## 23 Dec 2026, helper (job 3: the server half of Google and Apple sign-in)
+
+- **Done:** branch `job3-signin-server`. The contract is `docs/contracts/sign-in.md`. Migrations `20261227100000` to `20261227150000`, tests 80 to 85, and an edge function `delete-account` that also ends the link with Apple. The terms with 18 or over, one-time links for owners, baristas, organisers, co-hosts and the team, a code that sets up the counter phone, deletion by a fresh Google or Apple sign-in, phone codes behind one switch, and test logins that never reach the team.
+- **Worth knowing:** adding a second sign-in looks like a fresh sign-in in Supabase's token, so one that was added less than a day ago does not count for deleting. Built on the erase and ban branch: `delete_my_account` is `private.require_fresh_sign_in()` and then its `private.archive_account`.
+- **Left:** the app and admin screens, the web page, and the owner's keys (`supabase/README.md`, "What the owner enters"). Nothing was tried against real Google or Apple keys, and the migrations are on no hosted database.
+## 23 Dec 2026, helper (job 12: hangouts, server)
+
+- **Done:** the server half of hangouts, on branch `job12-hangouts-server`, which stands on `job11-chat-server` with `job6-verification-server` merged in. Contract: `docs/contracts/hangouts.md`. Starting, changing and cancelling; asking, answering, removing and leaving; the place as a secret of the server; women-only; blocks, suspensions, bans, lost verification and deleted accounts; the group chat; notices; reports, and "End hangout" on the team's People reports page.
+- **Checked:** pgTAP tests 125 to 129 in CI, with two sessions at once for the last place. Not checked: any of it on a phone, because the screens are not built.
+- **Left:** the app's screens; `private.my_hangouts_data` into `my_data()`; the notice kind `hangout` and its two screens in the app's push code. The choices the owner can change are in the pull request.
+
+## 23 Dec 2026, helper (job 11: chat, server)
+
+- **Done:** the server half of the chat (D129), on branch `job11-chat-server`, which stands on `job10-friends-server` with `job5-pushes` merged in. Contract: `docs/contracts/chat.md`. One to one between friends and groups for the hangouts job; messages, photos, answers, reactions, sent, delivered and read with a switch, typing, unread counts, mute, deleting, paging, limits; one push per chat without words. Live over one private line for each person, sent by the database without any text. An edge function takes the hidden details out of every photo. Reports copy the message and up to 5 around it; the team opens the copy, which is logged, and nothing else. The admin page People reports shows it.
+- **Fixed after:** a reported photo, in a chat and on a person's page, shows again only when the team dismisses the report. Before, suspending or banning somebody over it brought it back (`private.photo_held`, replaced in `20270101160000_reported_photos.sql`).
+- **Checked:** pgTAP tests 120 to 124 and the function's tests in CI. Not checked: Realtime between two real phones, and the photo function on the hosted project.
+- **Left:** the chat screens; `private.my_chat_data` into `my_data()`; the kind `message` in the app's push code; deploying `chat-photo` and switching off public access in Realtime (`supabase/README.md`, "Chat").
+
+## 23 Dec 2026, helper (friends and shared punches, the server)
+
+- **Done:** branch `job10-friends-server`, migrations `20261231100000` to `20261231140000`, tests 110 to 114, contract `docs/contracts/friends.md`. Friends by a code that lasts 5 minutes, with limits on wrong tries and new friends; sharing an order's punches with friends, with a preview that names the reward that goes away; the barista's undo takes shared punches back; three new flags for the team, with their words in the admin.
+- **Checked:** a test that runs 400 random visits, shares, undos and redeems and counts every punch after each, and one that runs pairs of them at once in two sessions (`dblink`), which is the first test here of a lock.
+- **Worth knowing:** the migrations and pgTAP also run in PGlite, a Postgres inside Node, on a machine where local Supabase does not start: stubs for `auth` and `cron`, and the real PostGIS and pgTAP. A file takes a few seconds.
+- **Left:** the app's screens; `private.my_friends_data` has to be added to `my_data()`; the pages under `/f/` on the domain.
+
+## 23 Dec 2026, helper (job 5: real pushes)
+
+- **Done:** branch `job5-pushes`. Every notification also goes into an outbox, and the new edge function `send-pushes` carries it to Expo: urgent kinds within seconds of the commit, the rest at the next minute. Migrations `20261228100000` and `20261228110000`, tests 90 to 92. The app gives the server its token, shows a push that arrives while it is open as a banner, opens the right screen on a tap, and leaves nothing behind at sign-out. How another job adds a kind: `docs/contracts/pushes.md`.
+- **Words:** a push never says where an event is or repeats what somebody wrote. The list keeps the whole of it, but a new event there now names its neighbourhood, not its café.
+- **Left:** `PUSHES_WORK` is still false. It needs remote notifications in `app.config.ts`, the Firebase and Apple keys, the set-up steps in `supabase/README.md` ("Pushes"), and a real push on both phones. Only tried against a stand-in for Expo.
+- **Worth knowing:** an owner's phone gets a token only once it shows a code or they tap Turn on notifications, because a phone an owner signs in on may be the counter.
+
 ## 23 Dec 2026, helper (deleted accounts erased after 30 days, and bans)
 
 - **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
 - **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
 - **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
 - **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
+## 23 Dec 2026, helper (job 7, follow-up: a neighbourhood with one café)
+
+- **Done:** on `job7-events-server`. Where a neighbourhood has fewer than two live cafés, somebody who may not see the café reads the city instead: `private.area_tells` decides, `private.shown_area` and `private.gives_away` use it, in every event function, notice and announcement. Every refusal for an event that is not there or not available now has the same words, `owner_event_perk` and `owner_set_event_perk` too.
+- **Tests:** 26 (the perk), 104 (one café, two, a second that is a draft, on hold or in another city), 106 (a walk-in at a women-only event, and every function that takes an event's id against one that is not there), 107 (the scan), 108 (notices and pushes).
+- **Left:** `my_data` still gives event titles as written (it belongs to `server-joined`). A notice keeps the words it was written with when a café leaves later.
+
+## 23 Dec 2026, helper (job 7: who sees an event and who may come, the server)
+
+- **Done:** branch `job7-events-server`. The contract `docs/contracts/events-access.md`, migrations `20261230100000` to `20261230150000`, tests 104 to 109. The server says where an event is to verified people only. Women-only events do not exist for anybody else, "18 and over" is gone, walk-ins and approval are switches of their own, and the scan checks in only who may come.
+- **Admin:** Verification has a list of verified people, where the team takes an approval back or corrects whether somebody is a woman, with a note.
+- **For other jobs:** nobody but the team reads `events`, `event_rsvps` and `event_attendance` directly any more. Ask `private.event_access` and `private.may_attend`.
+- **Not checked:** the admin page in a browser, and anything on a hosted project.
+- **Left:** the app's screens: "Verify to see where", the walk-in button, approval and walk-ins when proposing, the warning about a café's name, and "Not on the list for this event" at the counter. Paid events are the next job.
+
+## 23 Dec 2026, helper (job 6: verifying people, the server and the admin page)
+
+- **Done:** branch `job6-verification-server`. The contract `docs/contracts/verification.md`, migrations `20261229100000` to `20261229140000`, tests 100 to 103, and the page Verification in the admin with a role of its own, the reviewer.
+- **Files:** the video goes with the decision. The database keeps a list of what has to go, asks storage for it in the same transaction with the vault secrets of the erase job (PR 215), and a row leaves the list only when storage no longer has the file.
+- **Not checked:** the admin page in a browser, and a real upload and a real delete in storage, which need a hosted project.
+- **Left:** the app's screens, the set-up in `supabase/README.md` under "Verifying people", and `my_data()`, which should add `private.verification_data`. There is no button to take an approval back.
+
+## 23 Dec 2026, helper (one-time cards, the server and the print sheets)
+
+- **Done:** branch `job13-cards-server`. Printed cards for bills paid at the table: a barista switches one on, a customer scans it once, that day. Tables, the counter's and the customer's functions, the team's batches, tests 130 to 132, and in the admin a batch, its A4 sheet, withdrawing one, and the plain code for tables and the counter. Contract: `docs/contracts/one-time-cards.md`.
+- **How it is recorded:** through `private.record_visit_core`, called as it is, with a new `visits.method`, `card`. `staff_undo_visit` works unchanged.
+- **Left:** the counter and customer screens, the web page and app link for `/c/<code>`, and `/get`.
+- **To choose:** in the pull request (thrown away after one day, no attendance, three cards in a week for the flag, an hour at least).
+
+- **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
+- **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
+- **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
+- **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
+## 23 Dec 2026, helper (speed of screens, D122)
+
+- **Done:** branch `job2-speed`. A screen shows its kept copy at once and refreshes quietly; a first open is a grey outline that says "Loading". Reads that waited for each other run together: Home, the wallet, communities, a café, a community and an event page each ask in one wave. The next tab's data is read once the current one has settled.
+- **The rule:** `app/src/data/copies.ts` takes places left, who is going, an event's button, reward state, the tick and verification out of every copy by the name of the field. A read with a copy does not compile until each of those can be null, so a new screen cannot forget it.
+- **Fixed on the way:** the copies of the person page stayed on the phone after signing out.
+- **To look at it:** two boards on `/preview`, Connection "Slow" and "Slow, first open".
+- **Left:** the server functions that would save more requests are listed in the pull request. No migration was written. Nobody has looked at it on a phone.
+
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.
 - **Left:** detail part C; screen names to be confirmed on the owner's first run.
+
 ## 23 Dec 2026, helper of PM 11 (the owner's new direction in the records)
 
 - Done: D119 to D134 in `DECISIONS.md`; the rules in `CLAUDE.md` and `spec/index.html`; the fourteen jobs in `MILESTONES.md`; `ACCOUNTS.md` rewritten without Meta, which is in `archive/meta-whatsapp-setup-2026-12.md`; `STATUS.md` for the jobs now running.
 - Left: `docs/SETUP-KEYS.md` comes from another helper. The design sheet still draws phone sign-in. Clashes with older rules that the owner did not name are in the pull request.
+
 ## 23 Dec 2026, helper (three screen faults from the sweep on PR 207)
 
 - **Done:** branch `job1-screens`. `components/ScreenScroll.tsx` is the scroll container of a whole screen: a strip of bg as tall as the top inset covers what slides behind the phone's clock. Every page that scrolled under the clock uses it, and a test fails if a new one does not. The café page, a card's page and the check-in success keep their picture whole at the top.
@@ -37,18 +129,21 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Done:** `web/delete-account/`: the page Google Play asks for, so a person can delete without the app (number, code, what goes, tick, delete, signed out, nothing stored), with its README and 8 `node --test` tests, not in CI. The app no longer says that deleting erases the data.
 - **Left:** the owner fills the gaps (developer name, why the copy is kept, days of safety copies), copies `config.js` and puts the project URL in the CSP, and hosts it. Not tried against a real project or looked at in a browser; flow 11 not run.
 - **Worth knowing:** based on `j3-community-requests-app`, so that one merges first.
+
 ## 23 Dec 2026, helper (M12: what was left of admin and trust)
 
 - Done: branch `m12-trust`, stacked on `j3-community-requests-app`. The admin has a Flags page, hides and shows communities, undoes a decline for breaking the rules, says when a café has no owner, and sets a café's building, colour, short name, description and public number, which took SQL before. Migrations `20261225100000` to `20261225120000`, tests 50 to 52.
 - New flags, looked for once a night, so a scan does no extra work: one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. At most 50 customers a day are added by number at one café; the counter phone says so.
 - Hiding a community cancels its coming events in the same step.
 - Left: photos and community marks (there is no file storage yet), and adding a person to the team, still need a developer. The migrations are on no hosted database. The admin pages were not looked at in a browser.
+
 ## 23 Dec 2026, helper (J5: the person page, the app)
 
 - **Done:** boards 7.12 to 7.32 with the way in from Profile, and for D117 Block with People you blocked, and the terms with the 18 or over confirmation before a first photo (`useMeetingGate` in `components/people/MeetingGate.tsx`, ready for hangouts). Simulated and real data. All of it is left out of the first version. Boards for every state on `/preview`; flow `14-person-page.yaml` is new. The branch also holds `j5-people-server`.
 - **Photos:** picked with the phone's own picker, cut to 4:5 and made 1080 by 1350 with Skia before they are sent. No new package and no new permission.
 - **Checked:** type check, lint and tests in CI only. Not checked: flow 14 has never run, picking and cropping a real photo, dragging photos, or anything on a phone or a hosted database.
 - **Left:** a tap-through run, the request behind a page (7.15) on the server with hangouts, and the owner's look. Differences from the boards are in the pull request.
+
 ## 23 Dec 2026, helper (J5: the person page and safety, server and admin)
 
 - **Done:** branch `j5-people-server`: migrations `20261225200000` to `20261225230000`, tests 60 to 62, the admin's People reports page, and the contract `docs/contracts/people.md` for the app and for the hangouts server job. It has the person page, photos in a private bucket, terms with 18 or over, blocks, reports, suspension, a word filter, the data export and the archive.
@@ -62,11 +157,13 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Reads:** opening the Communities tab asks one thing more (`my_community_request`, beside the others). App start is unchanged: 13 and 26 requests.
 - **Checked:** all thirteen flows passed on the joined head `e57bc30` (2401 s), with CI green, the archive test 46 included. Not checked: anything on a phone or against a hosted database.
 - **Left:** the owner's look on the phone. Differences from the boards are in [PR #198](https://github.com/MZYXPLX/caffe/pull/198).
+
 ## 23 Dec 2026, helper (J3, asking for a community: server and admin)
 
 - Done: branch `j3-community-requests-server`: `20261224170000_community_requests.sql` (send, see and withdraw a request; the team's queue, approve and decline; the two notices; requests in the data export), test 47, and the admin's Community requests page. The Communities rules in `CLAUDE.md` and `spec/index.html` have the owner's three answers of 23 Dec.
 - Left: the app's screens (another branch), the migration on `caffe-dev`, and `private.community_requests` in the account archive of D114.
 - Worth knowing: a declined notice opens a new target, `{screen: 'communityRequest'}`. No local database was used: the tests ran in CI.
+
 ## 23 Dec 2026, helper (D114: deleting an account archives it)
 
 - Done: branch `d114-archive-account`. Migration `20261224160000`, tests `46_archive_account`; test 34 leaves the archive out of "nothing of them is left". What the app shows and asks is unchanged.
@@ -112,6 +209,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - A past month of people opens with `/leaderboard?show=people&season=2026-11`. No screen links to it, because no board draws a way in.
 - The perk at the counter (17.1): `counter_answer_event` takes a perk and saves it with the acceptance, one transaction, on the whole run of a repeating event. An older app that sends none still works. Migration `20261224120000`, tests `42_counter_event_perk`. Flow 07 accepts a request with a perk at the end.
 - Left: the migration on the test database before the preview update, or the counter cannot answer requests; the tap-through of flows 07 and 08; how the scrolling feels, on a phone.
+
 ## 23 Dec 2026, helper (J8: permissions, offline and errors)
 
 - Done: branch `j8-states`, stacked on `d-first-version-all` (183). Page 18 except 18.3: one connection hook (`app/src/lib/connection.ts`), shared parts (`app/src/components/states`), and every screen group uses them in place of its own spinner and error line. Boards 18.1, 18.2, 18.4 to 18.10, and the no-internet cases of 8.8 and 8.11.
@@ -142,12 +240,14 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Tap-through: flow 10 is new (a first review, the terms step, Not now, Accept and post, an edit). Flow 09 expected two tabs in the first version and now expects four. Flow 08 also checks Profile and the closed links. Flow 11 is new: Profile, Notifications, Help, Delete account and Sign out in the whole app.
 - Left: put the migrations `20261223140000`, `150000`, `160000`, `170000` and `180000` on the test database in that order, together with the preview update.
 - Stopped at: pull request open from this branch, not merged.
+
 ## 23 Dec 2026: pull request 174 through the tap-through
 
 - Merged pull request 172 and `main` into `c8-profile-screens`. Flow 09 now answers 18.3 at the second Going.
 - All nine flows pass: 01 to 08 on b717d65, 09 on 13a46ef (only the 09 flow file differs).
 - Noted: on the 360x640 emulator, Not now on 18.3 is below the fold, so the page has to be scrolled.
 - Left: the owner judges the screens on the phone.
+
 ## 23 Dec 2026, helper (D6: the scheduled jobs the server still lacked)
 
 - Done: migration `20261223210000_scheduled_jobs.sql`, test 35. The daily job also deletes notifications older than 30 days and tells people about a reward that ends in 7 days and a season that ends in 2. A second job, every 15 minutes, writes down lapsed event requests and reminds the people going 3 hours before an event. `supabase/README.md`, "The scheduled jobs", says how to see, run and stop both.
@@ -171,6 +271,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - From the saved branch `n6b-profile`: the switches, when 18.3 asks, the losses and the 30 days, rewritten for today's structure. Left behind: season and event reminders sent by the simulated clock, which belong to the server.
 - Left: the server half; the row to your own page (7.22) with the person pages; hangout notifications with hangouts; the Terms and Privacy pages; a real WhatsApp number. No tap-through yet.
 - Stopped at: branch `c8-profile-screens`, pull request open, not merged.
+
 ## 23 Dec 2026, helper (C6: announcements, Edit page and the community board, in the app)
 
 - Done: on real data a community's page shows its announcements; an organiser posts one a day, deletes it, and edits what the community is, About and the WhatsApp link. The Leaderboard's Communities view reads the server's board. The calls are in `app/src/data/live/communityNews.ts`.
@@ -184,6 +285,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: migration `20261223140000_community_news_board.sql` and test 28. Organisers edit their page (what it is, About, WhatsApp link), post one announcement a day and delete it; everyone signed in reads them on the community's page. The community board by city and month is counted from `event_attendance` while a month runs and frozen when the season closes. Two sample functions, `private.sample_announcements` and `private.sample_community_board`, to call after a load.
 - Left: the app half (`announce`, `deleteAnnouncement`, `editPage`, `board` and `announcements` in the live source), photos on the page (nowhere to upload them yet), following, and the push when an announcement goes out.
 - Stopped at: branch `c6-communities-server`, stacked on pull request 168. The hosted test database has not been touched.
+
 ## 23 Dec 2026, helper (the event perk works)
 
 - Done: migration `20261223150000_event_perk.sql`. An event's double punch is a field of the event that customers, organisers and the counter read, and the scan gives it: every drink of the scan that checks someone in is punched twice, on a ledger row of its own (`event_perk`). Later scans at the event are a normal visit. XP, the drinks allowed per scan and the flag for large orders count drinks. Undo, repeats and a card that fills in the middle come out right. Test 29 is new.
@@ -192,6 +294,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Left: the counter phone still cannot set a perk (17.1). Not tried against a real server or on a phone.
 - Order: the app asks for the new field, so the migration goes on `caffe-dev` before a preview update from this branch.
 - Stopped at: branch `event-perk`, stacked on pull request 168; pull request open, not merged.
+
 ## 23 Dec 2026, helper (D1: the first version opens its tabs)
 
 - Done (D110): the first version's tabs are Home, Explore, Communities and Leaderboard, with every screen they reach, Manage café for an owner and the organiser's area for its organisers. The ticket for the wallet is in each tab's top bar, and Back from the wallet goes to the tab it was opened from. Still closed: hangouts, chat, the person page, notifications, invite links, reports of a community and Help.
@@ -199,6 +302,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Changed for few cafés and people, in the screens so both sources have it: no "Top cafés" or "Best ranked" with nothing ranked, New cafés under a line, no "1 of 1", no hint toward cafés that are not there, no empty podium steps, how many others are under the top three, a line when a challenge needs more cafés than there are, and words for no challenges and no communities.
 - Left: the flow 08 tap-through has not been run. Announce, Edit page and the community board on real data come with pull request 172, which needs no change here. The long people list of D99 is not built.
 - Stopped at: branch `d1-first-version-tabs`, pull request open, not merged.
+
 ## 23 Dec 2026, helper (B5: communities in the admin)
 
 - Done: a Communities page in `admin/`, in the nav. The list shows kind, area, members as a number and who runs each. Create and edit cover every field the table has except photos and the mark. Organisers are added by +92 number, switched between organiser and co-host, and removed; the last one only after a clear warning.
@@ -214,6 +318,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Found: a person whose review the team removed can never review that café again (`CF023`), and there is no way to undo a removal. `challenges` has no column for who made or switched one.
 - Left: the admin site is not hosted, so the team runs it on a computer. The migration is not on the test database yet.
 - Stopped at: branch `d3-admin-pages`, waiting for the PM.
+
 ## 23 Dec 2026, helper (D2 and D5: the daily job and the review terms)
 
 - Done: `pg_cron` runs `private.daily_job()` at 00:15 in Lahore. It closes ended seasons, opens the month in every city with a live café, and brings café scores up to date, since a review weighs less as it ages. A step that fails does not stop the others and is written to `private.daily_job_log`; `supabase/README.md` says how to see the runs, run it by hand and stop it.
@@ -235,6 +340,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Found: board 14.1 says opening hours, photos, staff and the punch card are changed by the Commotion team, so an owner has no function for them. The rule that a started card keeps its number of slots (10.3) is not on the server: the counter functions read the brand's slots at each scan. It needs building before the team changes a brand's slots.
 - Left: the app half (`emptyOwner` in `app/src/data/live/reviews.ts`), the count of waiting event requests on 14.1 (from the event requests job), the scan giving the double punch, and the perk when the counter phone accepts (17.1).
 - Stopped at: branch `c7-owner-server`, pull request open, not merged.
+
 ## 22 Dec 2026, helper (C6: the life of an event, in the app)
 
 - Done: events on real data follow the server's functions of pull request 164. The event button shows its seven states, and Going on a full event says which place on the waitlist it gave. Organisers see their events and propose, change, cancel and answer people who ask to join. The café's requests are read and answered with the owner's own sign-in or with their PIN shift on the counter phone. Home shows the next event the person is going to.
@@ -249,6 +355,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Changed: `rsvp_going` on a full event now joins the waitlist instead of refusing, so test 12 changed with it.
 - Left: the app half; pushes (no table for them yet); a walk-in at an event that needs approval is still let in by the counter; perks and announcements.
 - Stopped at: branch `c6-events-server`.
+
 ## 22 Dec 2026, helper (hidden people keep their place on the leaderboard)
 
 - Done (D108): migration `20261223120000_hidden_on_board.sql`. A person hidden from boards is ranked and counted like anyone else, this month and in closed months. Others get their place, XP and `hidden: true`, with no name and no id; they see themselves as before. The app shows "A Commotion member" with the plain ring, and the row opens nothing.
@@ -256,12 +363,14 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Rule text changed in `CLAUDE.md` and `spec/index.html`.
 - Left: the tap-through, which the PM arranges, and the migration on the hosted database.
 - Stopped at: branch `hidden-on-board`.
+
 ## 22 Dec 2026, helper (only the nearest needed cafés are cyan)
 
 - Done: on real data a challenge turns cyan only the nearest cafés still needed, as many as are left to do (D107), not every café that could count. A neighbourhoods challenge takes one café, the nearest, in each of the nearest neighbourhoods left. With location off the order is the map's own, best ranked first. The map, lists, search, café page and challenge page (11.4) agree. The rule's wording is in `CLAUDE.md` and `spec/index.html`.
 - How: `app/src/lib/challengeCafes.ts` is the one rule for both worlds and every kind of challenge; the challenge page lists every café it marks, no longer three at most. The server already sends the steps left. Home and Explore ask the server no more often. The kind of a challenge comes from Home's read. The challenge page also reads the ranks; a list, search or café page opened before Explore also reads the city, beside its own read.
 - Left: the tap-through on the combined head, which the PM runs. No flow looks for a challenge mark.
 - Stopped at: branch `cyan-nearest`.
+
 ## 22 Dec 2026, helper (a started card keeps its slots)
 
 - Done: migration `20261223130000`. A punch card holds its own number of slots (`cards.slots`) from its first punch until it is full; the next card takes the brand's number of that moment. One helper, `private.punch_card`, puts every drink on a card: scans, add by phone, attendance and the sample world. Undo gives a card back the number it had, read from the ledger. Test 27 is new.
@@ -276,6 +385,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - How: `cafeOf` in `app/src/data/live/map.ts` is the one place that puts the look on a café row, with `parseCafeLook`, moved from the counter's file to `app/src/lib/cafeIcon`. The look from the id stays for a row with no building and for the simulated world.
 - Left: the owner's area, organiser pages, counter invites and hangouts are not connected to the server yet; each needs the look when it is.
 - Stopped at: branch `cafe-looks-everywhere`, stacked on pull request 156.
+
 ## 22 Dec 2026, helper (tap-through: steadier finds and boot)
 
 - Done: in `e2e/` only. Flows now wait for the preview page and its glide to end, then find things there with `common/preview-find.yaml` (slow swipes, 60 s limit, centred, then once more from the top if not found; both shown in the output). Flow 01 did not wait for the page at all before scrolling. An emulator that stays offline 90 s from the snapshot is stopped with its qemu process, the snapshot is renamed aside and it starts cold; giving up stops it too.
@@ -295,17 +405,20 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Found: `explore_cafes` (migration `20261222200000`) still returns null ratings and ranks and 0 reviews for every café, from before `cafe_scores` existed. The map, lists, search and café page read it, so they go on showing "New" until it reads `cafe_scores`. Not in this job, so not changed; test 14 checks the nulls.
 - Left: run the four calls on `caffe-dev` after the merge. Announcements are not in the loader yet.
 - Stopped at: pull request open, not merged.
+
 ## 22 Dec 2026, helper (C5: challenges on real data, app half)
 
 - **Who:** a helper for PM 11, on branch `c5-challenges-live`, stacked on `c5-challenges-server` (pull request 120).
 - **Done:** with real data on, the Challenges view, one challenge and Home's challenge read the server, in `app/src/data/live/challenges.ts`. Progress, done and the XP paid are the server's own. A function gives the cafés that count, ready for the map.
 - **Then:** brought up to date on the loading fix and the reviews (pull request 148). The cafés that count toward an active challenge are cyan on the map.
 - **Left:** nothing in the app. Not tried against a real server or on a phone.
+
 ## 22 Dec 2026, helper (C3: reviews and ranking, app half)
 
 - Done: `app/src/data/live/reviews.ts`: on real data, all reviews of a café, writing and editing one, reporting one, hiding a person, and the owner's reviews, reply and report read and write the server. `withReviews` puts ratings, ranks, scores, tags and the latest reviews on Explore, the lists, search and the café page; it was joined here once 144 merged. No screen changed.
 - Left: what the server does not give yet, listed in the pull request. Not tried against a real server or on a phone.
 - Stopped at: branch `c3-reviews-live` pull request 148 open.
+
 ## 22 Dec 2026, helper: slow loading on real data (branch `fix-slow-loading`, on top of C2's `c2-explore-live`)
 
 - Cause, reproduced in a test with the real Supabase client and a stand-in phone and network: every Home read asked Android for location again, also where it was allowed; Android opens and closes a prompt for that, and the return to the app read Home again. With a position that takes 5 seconds, Home alone made 504 requests and showed nothing for over 10 seconds; now 14, and Home shows within a second.
@@ -332,6 +445,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: the counter phone reads the events on now from `staff_scan` and shows them on the event scan screen (17.2 to 17.4). A check-in goes through the four-argument `staff_record_visit`, any other visit through the three-argument one. The done screen, undo and each refusal say what happened to the check-in. New: a choice when two events are on at once, which no board draws.
 - Left: the emulator flow and the pull request (part two). `staff_scan` does not send head counts, places left, the perk, approval only events, or whether this person will get event XP, so the screen leaves those out.
 - Stopped at: branch `b2-counter-events`, pushed, no pull request.
+
 ## 22 Dec 2026, helper: C2, Explore and the café page on real data (branch `c2-explore-live`)
 
 - Done: `app/src/data/live/explore.ts` answers the Explore map, the ranked lists, search, the café page and "Turn on" location from `explore_cafes`, `search_cafes` and `cafe_page`. A waiting reward comes from the server's `reward_ready`, popular from its `is_popular`; both are optional fields on the app's café, and the simulated world works them out as before. Opening hours, the clock and event times are Lahore's.
@@ -353,6 +467,7 @@ Both sides of each conflict were kept; nothing in what the job does changed.
 - **Done:** migration `20261222230000_challenges.sql`: `challenges` and `challenge_progress`, the three kinds the app has (neighbourhoods, new cafés, early check-ins), progress and the single XP payment in the visit's transaction, taken back by undo, the team's two functions and the three reads for 11.3, 11.4 and the map. Three invented challenges in the seed, pgTAP test 19, the README section "Challenges".
 - **Left:** the app half, the sample loader's challenges and "challenges done" on past seasons; all three are described in the pull request.
 - **Stopped at:** pull request open, not merged. Nothing was pushed to a hosted database.
+
 ## 22 Dec 2026, helper (C4 brought up to date as a chain)
 
 Brought up to date as a chain (114, 115, 120): merged `main` and C3.
@@ -362,6 +477,7 @@ Both sides of each conflict were kept; nothing in what the job does changed.
 
 - **Did:** migration `20261222220000_leaderboard_seasons.sql`: the people board in one call, hiding from boards, closing a season with frozen results, past seasons, and the result that opens once. Tests 17 and 18, seed people with XP, `supabase/README.md`. No app code but the generated types.
 - **Left:** the app half; something to call `close_ended_seasons()` once a day; the community board and challenges are other jobs. The choices for the PM are in the pull request, first among them that hidden people take no place, where board 11.1 shows them as "A Commotion member".
+
 ## 22 Dec 2026, helper (C3 brought up to date as a chain)
 
 Brought up to date as a chain (114, 115, 120): merged `main`.
@@ -377,6 +493,7 @@ The database types were regenerated from CI's output. Nothing in what C3 does ch
 - Done: migration `20261222210000_reviews_ranking.sql` (`reviews`, `review_replies`, `review_reports`, `hidden_people`, `cafe_scores` and their functions), pgTAP tests 15 and 16, eight invented reviews in the seed, the README section and the generated types. Docker was not running, so the tests ran in CI only.
 - Left: the migration is not on caffe-dev, the daily recompute is not scheduled, C2's functions do not read the scores yet and no screen is connected. The choices for the PM are in the pull request.
 - Stopped at: branch `c3-reviews-server`, pull request open.
+
 ## 22 Dec 2026, helper: B3 part two, communities on the emulator (branch `b3-communities-live`, on top of A3)
 
 - Done: `a3-first-shell` and `main` merged in (no conflicts). New flow `e2e/flows/09-communities.yaml`: join, Going, the name question once, Cancel, leave, with the counts checked before and after, in the whole app and in the first version. Flow 08 follows the two tabs. No fault found in part one's code; no app code changed.
@@ -400,16 +517,19 @@ The database types were regenerated from CI's output. Nothing in what C3 does ch
 - Done: Home reads the person's own name, cards, rewards and the nearest live café on real data; parts with no server source are not drawn. One switch, `app/src/lib/firstVersion.ts`: always on in production, "First version" on the preview page elsewhere, remembered. With it on, Home is the only tab (bar hidden), the wallet is the ticket in the top bar with a pink dot, and every other screen is refused by an allowlist (`FirstVersionGate`), links included.
 - The code: Check in on Home within 150 m; with location off, on the person's card (board 8.5).
 - Left (part two): a tap-through flow with the switch on, the emulator run, the pull request. A new person with no card and location off has no way to their code. "Manage café" has no way in today, with or without the switch.
+
 ## 22 Dec 2026, helper (C1c: a sample history for a test account)
 
 - Done: migration `20261222250000_sample_adopt.sql` (`private.sample_adopt` and `private.sample_unadopt`: visits, cards, a reward, XP, two communities and two events for an account that already exists), pgTAP test 22 and the README part.
 - Left: nothing has run on the hosted test database. The PM runs the call for each test account on the owner's word. The choices for the PM are in the pull request.
 - Stopped at: branch `c1c-sample-adopt`, pull request open.
+
 ## 22 Dec 2026, helper (C1b: the Sample data mark)
 
 - Done: `is_test_database()` (migration `20261222240000_test_database_flag.sql`, pgTAP test 21) and a "Sample data" band at the top of every screen while the app reads the test database (D105): `lib/sampleData.ts` for when, `components/SampleDataFrame.tsx` for the band, mounted once in the root layout.
 - Left: the migration is not on caffe-dev; until it is, a test build with real data on shows the band anyway. No emulator run and no phone yet; what to look at is in the pull request.
 - Stopped at: branch `c1b-sample-mark`, pull request open.
+
 ## 22 Dec 2026, helper (tap-through and a linked node_modules)
 
 - Found, with the bundler alone: a linked `app/node_modules` can make one checkout build another's screens. The link by itself was fine with an empty bundler cache (own screens). But two checkouts linked to the same folder, sharing the cache (`%TEMP%\metro-cache`): the second bundle held all 372 `app/src` modules of the first. With a real copy of `node_modules` the bundle held its own screens, also with the cache the linked build had used.
@@ -422,6 +542,7 @@ The database types were regenerated from CI's output. Nothing in what C3 does ch
 - Done: migration `20261222200000_explore.sql` (a building and a paint for every café, when it joined, short name, description and phone; `explore_cafes`, `search_cafes` and `cafe_page`), pgTAP test 14, looks for the seed's cafés, the README section and the generated types.
 - Left: the migration is not on caffe-dev, and the app does not read these functions yet. Ratings and ranks wait for C3, challenges for their own job. The choices for the PM are in the pull request.
 - Stopped at: branch `c2-explore-server`, pull request open.
+
 ## 22 Dec 2026, helper (A2 part two: redeem tap-through)
 
 - Done: `main` merged in; `05-redeem` now also checks that no read-out digits show (D101). Full run 6 of 6 (672 s).
@@ -447,6 +568,7 @@ The database types were regenerated from CI's output. Nothing in what C3 does ch
 - Done: the app's first real data source, `app/src/data/live/` (pure mapping in `map.ts`, server reads in `source.ts`): the check-in code from this phone's secret (`caffe1:<device_id>:<code>`, the TOTP moved to `app/src/lib/totp.ts` and shared with the simulated world, server vectors in a test), Wallet and a card from the person's own rows, and the punch landing by asking the server every 2 seconds. Production always reads it; dev and staging get a "Real data" choice on the preview page, remembered, which also moves sign-in to the test server and restarts the app. Everything else is `emptySource`.
 - Left: redeem (A2), Home and the tabs (A3). Known limits in the pull request: no barista names, no walk time or Route on the real card, no "places ahead" on the punch landing. Owner checks it on two phones.
 - Stopped at: pull request open, preview update published, waiting for the owner.
+
 ## 22 Dec 2026, helper (C1: loader brought up to date with B2)
 
 - **Done:** pull request 107 has `main` with B2 in it. The loader's migration is now `20261222190000_sample_data.sql`, after B2's. `private.sample_visit` had drifted: a visit with 0 drinks used up one of the day's two check-ins for XP and opened a card. Both now follow `private.record_visit_core`. It also takes an event and writes the attendance and its XP. New `private.sample_attendance` gives each community one past event, with the scans of those who came. Test 20 compares three event visits with the counter's own.
@@ -458,6 +580,7 @@ The database types were regenerated from CI's output. Nothing in what C3 does ch
 - Done: migration `20261222150000_sample_data.sql` with `private.sample_load` and `private.sample_unload` (cafés, 150 people and the owners, two months of visits with punches, rewards and XP, communities with events), refused unless a database is marked by hand; `supabase/sample/make-call.mjs`; pgTAP test 20; the README section "Sample data". No real name is in the repo.
 - Left: the PM marks caffe-dev and runs the call. Attendance, reviews, challenges and announcements each add a section when their tables exist.
 - Stopped at: branch `c1-sample-data`, pull request open.
+
 ## 22 Dec 2026, PM 9: three helpers, Parts A and B, and the full app on the server (D105)
 
 - **Did:** started as PM 9 from PM 8's handover. Ran up to three helpers at once (D104). Merged B1 ([PR #100](https://github.com/MZYXPLX/caffe/pull/100)) and B2's server half ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)) on the owner's word. A1's tap-through passed six of six. Built and pushed, not merged: A2 and A3 part one, B3 part one, the counter screen for events, the sample data loader ([PR #107](https://github.com/MZYXPLX/caffe/pull/107)) and C2's server half ([PR #108](https://github.com/MZYXPLX/caffe/pull/108)). Recorded D105 and Part C.
@@ -530,6 +653,7 @@ The database types were regenerated from CI's output. Nothing in what C3 does ch
 - Left: owner decisions on old worktrees and branches; `CLAUDE.md` design rules slimming waits for the owner's approval of the 19 Dec changes.
 
 ```
+
 ## 18 Dec 2026, PM 6 (handover to PM 7)
 
 - Done: the `builder` helper type is offered. PR 68 (N9b café owner fixes) merged on the owner's word after main was merged in, checks green and a phone check; done without a helper, about 1.5M tokens. Records PR 78.
@@ -547,6 +671,7 @@ Changed: PR #75 (records, D95, D96) merged. One general helper fixed five of PR 
 Decided: the design rules stay in `CLAUDE.md` (a helper that skips them costs more than they do).
 Next: a fresh PM tests `builder` on PR #66's 13.1 and 13.10, with exact files and lines in the brief.
 Stopped: branch `pm4-handover`, after the commit that adds this entry. Handover note in the PM notes folder.
+
 ## 18 Dec 2026, helper: owner's phone check of PR #66 (`n9a-organiser`)
 
 Changed: Lora headings no longer lose the bottom of g and y on Android: `Text` gives every Lora variant a little room below on Android (padding with an equal negative margin, so the layout does not move). 13.10: the note "They get a push either way..." now follows the card inside the scroll instead of sitting fixed at the bottom, so every request can be reached. The women's reading evening is now 11 days out, not 25.

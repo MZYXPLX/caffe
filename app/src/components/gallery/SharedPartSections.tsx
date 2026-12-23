@@ -17,6 +17,7 @@ import type { CafeLook } from '../../lib/cafeIcon';
 import { colors, radii, screenGutter } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
 import { SheetMap } from '../map/SheetMap';
+import { BannerCard } from '../TopBanner';
 import {
   CafeListCard,
   ChallengeCard,
@@ -224,6 +225,14 @@ export function Notifications() {
           title="October season ends in 2 days"
           body="You are 30 XP behind #46."
           time="9:00 am"
+        />
+        <StateLabel>A push while the app is open</StateLabel>
+        <BannerCard
+          title="You have a place at October read"
+          text="A place opened. You are going."
+          hint="Opens it"
+          short
+          onPress={() => {}}
         />
       </Group>
     </Section>
