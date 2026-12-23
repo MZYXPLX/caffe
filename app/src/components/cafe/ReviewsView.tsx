@@ -9,6 +9,7 @@ import type { CafeReviews, ReviewSort } from '../../data';
 import { isRanked, RANKED_FROM_REVIEWS } from '../../lib/cafe';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Button, FilterChip, Heading, Text, TopBar } from '../ui';
 import { ReviewBlock } from './ReviewBlock';
 
@@ -72,7 +73,7 @@ export function ReviewsView({
 
   return (
     <View style={styles.screen} testID="reviews-screen">
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
+      <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
         <BlockTop />
         <TopBar kind="pushed" title={cafe.name} onBack={onBack} />
         <View style={[styles.head, pad]}>
@@ -163,7 +164,7 @@ export function ReviewsView({
             </Text>
           ) : null}
         </View>
-      </ScrollView>
+      </ScreenScroll>
 
       <View style={[styles.action, pad]}>
         <Button

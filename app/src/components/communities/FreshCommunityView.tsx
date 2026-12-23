@@ -2,12 +2,13 @@
 // approved, what to do first, and where its events will show. A prompt goes when its thing is done.
 import type { LucideIcon } from 'lucide-react-native';
 import { Calendar, Check, ChevronRight, Image as ImageIcon, List } from 'lucide-react-native';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPage } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Button, CommunityMark, Heading, Icon, PressableScale, Text } from '../ui';
 import { useLargeText } from '../ui/textScale';
 import { ALL_COMMUNITIES, NextEventCard } from './CommunityPageView';
@@ -63,9 +64,8 @@ export function FreshCommunityView({
   const states = Object.values(steps);
 
   return (
-    <ScrollView
+    <ScreenScroll
       testID="community-fresh"
-      style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
     >
       <BlockTop />
@@ -162,7 +162,7 @@ export function FreshCommunityView({
             .join(' ')}
         </Text>
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 

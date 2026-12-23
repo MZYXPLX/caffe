@@ -2,7 +2,7 @@
 // reward is used (D48), the rewards ready, every visit that punched it, and Route, which opens
 // Google Maps with the walk to the nearest of its cafés (CLAUDE.md, Check-in).
 import { Navigation, ScanLine } from 'lucide-react-native';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CardVisit, WalletCard, WalletReward } from '../../data';
@@ -23,7 +23,12 @@ import {
 } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
+<<<<<<< HEAD
 import { Arrive, Button, Heading, NotYet, PunchCups, RewardLine, Text } from '../ui';
+=======
+import { ScreenScroll } from '../ScreenScroll';
+import { Arrive, Button, Heading, PunchCups, RewardLine, Text } from '../ui';
+>>>>>>> origin/main
 import { ActionBar, BackToWallet, CafeScene, RewardRow } from './parts';
 
 /** The hut beside a card's or reward's title (canvas 8b, 8c). */
@@ -58,7 +63,8 @@ export function CardDetail({
 
   return (
     <View style={styles.screen} testID="card-detail">
-      <ScrollView
+      <ScreenScroll
+        headerHeight={HEADER_HEIGHT}
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + space[2], paddingHorizontal: gutter },
@@ -167,7 +173,7 @@ export function CardDetail({
             ))}
           </View>
         </View>
-      </ScrollView>
+      </ScreenScroll>
 
       {checkIn ? (
         <ActionBar gutter={gutter}>

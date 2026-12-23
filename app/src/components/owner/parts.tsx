@@ -4,7 +4,7 @@
 import { Redirect, usePathname } from 'expo-router';
 import { ChevronLeft, Star, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { WeekFigure } from '../../data';
@@ -21,6 +21,7 @@ import {
 } from '../../theme';
 import { signInHref } from '../SignInGate';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { LoadingList, ReadFailed } from '../states';
 import { Body, Icon, Text } from '../ui';
 
@@ -112,7 +113,7 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
   const pad = { paddingHorizontal: screenGutter(width) };
   return (
     <View style={styles.screen} testID={testID}>
-      <ScrollView
+      <ScreenScroll
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top, paddingBottom: action ? space[6] : insets.bottom + space[8] },
@@ -122,7 +123,7 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
         {street ? <BlockTop /> : null}
         {top}
         <View style={[styles.body, pad]}>{children}</View>
-      </ScrollView>
+      </ScreenScroll>
       {action ? (
         <View style={[styles.action, pad, { paddingBottom: insets.bottom + space[4] }]}>
           {action}
