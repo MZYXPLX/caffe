@@ -11,6 +11,8 @@ What the server answers, for whoever builds a screen or another server job on it
 | [`verification.md`](verification.md) | Verifying people: the app's part, the reviewers' page, and the files that have to go |
 | [`friends.md`](friends.md) | Friends by a code, and sharing an order's punches with them |
 | [`one-time-cards.md`](one-time-cards.md) | Printed cards for bills paid at the table: the counter, the customer and the team |
+| [`chat.md`](chat.md) | Chats between two friends and in a hangout: messages, photos, reactions, reports, and what is kept for how long |
+| [`events-access.md`](events-access.md) | Who sees an event and who may come: verified people only, women-only events, walk-ins, and a place that stays hidden until then |
 
 Two functions belong to several contracts. `public.my_data()` returns the part of each, in its newest migration. `public.check_request()` runs before every request, and there can be only one.
 
@@ -20,7 +22,7 @@ A refusal is an error with a code (`error.code`) and, nearly always, a word in `
 
 Many functions answer with a `status` instead, where the screen has to go on or a wrong try has to be counted. Those are in the contracts, not here.
 
-A `CF` code has one meaning. A new job takes numbers that are not in this table and adds its rows here in the same pull request. Kept for jobs that are on their way: `CF120` to `CF159`.
+A `CF` code has one meaning. A new job takes numbers that are not in this table and adds its rows here in the same pull request. Kept for jobs that are on their way: `CF124` to `CF159`.
 
 | Code | Word | Meaning | Where |
 |---|---|---|---|
@@ -69,22 +71,27 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF112` | `not_enough` | Fewer punches are left to share | `friends.md` |
 | `CF113` | `not_friends` | One of them is not a friend | `friends.md` |
 | `CF114` | `cannot_receive` | One of them cannot get punches from this café | `friends.md` |
+| `CF121` | `closed` | Nobody can write in this chat any more | `chat.md` |
+| `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once; `hint` has the time from which it works again | `chat.md` |
+| `CF123` | `deleted` | The message was deleted, so it takes no reply and no reaction | `chat.md` |
 | `CF160` | `waiting` | A verification is waiting for its answer | `verification.md` |
 | `CF161` | `limit` | Too many tries to be verified | `verification.md` |
 | `CF162` | `expired` | The turns of a try no longer count | `verification.md` |
 | `CF163` | `no_video`, `no_picture` | The file was not uploaded | `verification.md` |
-| `CF164` | `verify` | Only for people who are verified | `verification.md` |
+| `CF164` | `verify` | Only for people who are verified | `verification.md`, `events-access.md` |
+| `CF170` | `no_walk_ins` | The event takes no walk-ins | `events-access.md` |
+| `CF171` | `not_on` | Walk-ins open 30 minutes before the start and close at the end | `events-access.md` |
 
 These codes are Postgres's own, so many functions share them:
 
 | Code | Meaning | Words |
 |---|---|---|
-| `22023` | A value the app or admin should not have sent. The word names the value. | `about`, `adult`, `answer`, `audience`, `below_going`, `cafe_closed`, `capacity`, `count`, `drinks`, `ends_before_start`, `event`, `in_the_past`, `kind`, `length`, `name`, `no_title`, `not_partner`, `note`, `often`, `path`, `people`, `place`, `prompt`, `reason`, `repeat`, `reports`, `request`, `role`, `scope`, `seconds`, `shares`, `state`, `step`, `version`, `visibility`, `whatsapp`, `woman`, `yourself` |
+| `22023` | A value the app or admin should not have sent. The word names the value. | `about`, `adult`, `answer`, `audience`, `below_going`, `cafe_closed`, `capacity`, `client_id`, `closes_at`, `count`, `description`, `drinks`, `ends_before_start`, `event`, `in_the_past`, `kind`, `length`, `name`, `no_title`, `not_partner`, `note`, `often`, `path`, `people`, `photo`, `place`, `prompt`, `reaction`, `reason`, `repeat`, `reply`, `reports`, `request`, `role`, `scope`, `seconds`, `shares`, `state`, `step`, `text`, `title`, `version`, `visibility`, `whatsapp`, `woman`, `yourself` |
 | `42501` | Not signed in, or not allowed. | none, `signed_out`, `not_organiser`, `not_owner` |
-| `55000` | Something changed in the meantime, or it cannot be done as things stand. Load again. | `already_banned`, `not_banned`, `on_team`, `last_on_team`, `already_suspended`, `not_suspended`, `already_withdrawn`, `closed`, `answered`, `no_video`, `flag_answered`, `not_waiting`, `changed`, `removed`, `undone` |
+| `55000` | Something changed in the meantime, or it cannot be done as things stand. Load again. | `already_banned`, `not_banned`, `on_team`, `last_on_team`, `already_suspended`, `not_suspended`, `already_withdrawn`, `closed`, `answered`, `no_video`, `flag_answered`, `not_waiting`, `changed`, `removed`, `undone`, `no_change` |
 | `P0002` | It does not exist, or not for the caller. Never says which. | none, `not_found`, `no_account` |
 | `23505` | It is there already. | `already_runs`, `name_taken` |
 | `23514` | A limit. | `last_one`, `three_already` |
 | `PT403` | Supabase Auth turns it into status 403: this sign-in was banned. The app sees `sign_up_banned`. | `banned` |
 
-Two pairs to keep apart: `no_video` under `55000` is for a reviewer, whose request lost its video, and under `CF163` for the person who did not upload one. `name_taken` is a community's name under `CF060` and `23505`, and a name in a café's staff list under `CF103`.
+Three pairs to keep apart: `no_video` under `55000` is for a reviewer, whose request lost its video, and under `CF163` for the person who did not upload one. `name_taken` is a community's name under `CF060` and `23505`, and a name in a café's staff list under `CF103`. `closed` is a one-time link that is no longer open under `55000`, and a chat nobody can write in any more under `CF121`.

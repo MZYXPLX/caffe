@@ -1,7 +1,9 @@
 -- What the jobs of 23 Dec 2026 left between them, once they were one: sign-in, pushes, verification, friends,
 -- cards, and erasing accounts.
 --
---   my_data                   also the person's verification, friends, shared punches, terms and sign-ins
+--   my_data                   also the person's verification, friends, shared punches, chats, terms and
+--                             sign-ins; an event's title as the person may read it, so not one that says
+--                             where the event is to somebody who is not verified
 --   leave_sign_up             leaves a verification reviewer alone, and somebody a friend gave punches
 --   private.archive_account   a person with punches but no visit leaves them in the café's figures too
 --   team_remove_member, team_remove_reviewer, team_roles   taking somebody off, and who did it
@@ -226,7 +228,8 @@ begin
                     'answered_at', q.answered_at, 'reason', q.reason) order by q.sent_at, q.id), '[]')
                                from private.community_requests q where q.user_id = v_user),
       'events', (select coalesce(jsonb_agg(jsonb_build_object(
-                    'title', e.title, 'starts_at', e.starts_at, 'answer', r.status,
+                    'title', private.shown_title(e, private.event_access(v_user, e)), 'starts_at', e.starts_at,
+                    'answer', r.status,
                     'attended', exists (select 1 from public.event_attendance a
                                          where a.event_id = e.id and a.user_id = v_user))
                     order by e.starts_at, e.id), '[]')
@@ -239,6 +242,7 @@ begin
       || private.my_friends_data(v_user)
       || private.my_sign_in_data(v_user)
       || jsonb_build_object('verification', private.verification_data(v_user))
+      || jsonb_build_object('chat', private.my_chat_data(v_user))
       from public.users u where u.id = v_user);
 end;
 $$;

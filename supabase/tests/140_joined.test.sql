@@ -40,7 +40,9 @@ select is((select string_agg(distinct p.oid::regprocedure::text, ', ') from pg_p
 select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and p.prorettype not in ('trigger'::regtype, 'event_trigger'::regtype)
               and p.proname !~ '^(staff|counter)_' and has_function_privilege('anon', p.oid, 'execute')),
-  'app_start cafe_page check_request explore_cafes is_admin is_owner_at is_staff_at is_test_database ranked_cafes search_cafes sign_in_options use_counter_code',
+  -- community_events and event_page are the events job's (docs/contracts/events-access.md): signed out, an
+  -- event open to all shows its title, community, day and neighbourhood, and never its café.
+  'app_start cafe_page check_request community_events event_page explore_cafes is_admin is_owner_at is_staff_at is_test_database ranked_cafes search_cafes sign_in_options use_counter_code',
   'what somebody signed out can call, besides what asks for a shift: add to this list on purpose only');
 select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
@@ -103,13 +105,24 @@ select is(pg_temp.act(1, 'select public.finish_sign_up((public.sign_in_options()
 insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, decided_by, woman, reason, note) values
   (pg_temp.uid(1), array['straight', 'left', 'right'], now(), 'declined', true, 8, now(), now(), pg_temp.uid(7), null, 'turns', 'Slower, please'),
   (pg_temp.uid(2), array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), pg_temp.uid(7), true, null, '');
+-- Both answered an event whose title says where it is. 2 is verified, 1 is not.
+insert into public.communities (id, name, slug, kind, tag, area, often) values
+  (pg_temp.uid(600), 'Joined Circle', 'joined-circle', 'Book circle', 'Books', 'Joined Area', 'Every Thursday');
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status) values
+  (pg_temp.uid(601), pg_temp.uid(600), pg_temp.uid(201), 'Books at Joined Café', now() + interval '1 day', now() + interval '26 hours', 10, 'confirmed');
+insert into public.event_rsvps (event_id, user_id, status) values
+  (pg_temp.uid(601), pg_temp.uid(1), 'going'), (pg_temp.uid(601), pg_temp.uid(2), 'going');
 create temp table exported as select pg_temp.act(n, 'select public.my_data()')::jsonb as d, n from generate_series(1, 2) n;
+delete from public.event_rsvps where event_id = pg_temp.uid(601);
 select is(d -> 'sign_ins', jsonb_build_array(jsonb_build_object('kind', 'google', 'since', now())), 'export: which sign-ins') from exported where n = 1;
 select ok(d -> 'terms' @> '[{"adult": true}]' and jsonb_array_length(d -> 'terms') = 1 and d -> 'review_terms' = '[]', 'export: the terms accepted') from exported where n = 1;
 select is((d #>> '{verification,0,state}') || ' ' || (d #>> '{verification,0,note}') || ' ' || jsonb_array_length(d -> 'verification'), 'declined Slower, please 1', 'export: their verification') from exported where n = 1;
 select is((d #>> '{friends,0,name}') || ' ' || (d #>> '{shared_punches,0,way}') || ' ' || (d #>> '{shared_punches,0,punches}'), 'P2 given 7', 'export: friends by first name, and the punches they gave') from exported where n = 1;
 select is((d #>> '{verification,0,woman}') || ' ' || (d #>> '{shared_punches,0,way}'), 'true received', 'export: 2 has their own') from exported where n = 2;
 select ok(d ? 'page' and d ? 'visits' and d ? 'community_requests' and d ? 'suspensions', 'export: and all that was in it before') from exported where n = 1;
+select is(jsonb_typeof(d #> '{chat,chats}') || ' ' || jsonb_typeof(d #> '{chat,reactions}') || ' ' || (d -> 'chat' ? 'show_read'), 'array array true', 'export: their chats, messages and reactions') from exported where n = 1;
+select is((select string_agg(d #>> '{events,0,title}', ' | ' order by n) from exported), 'Joined Circle | Books at Joined Café',
+  'export: an event''s title does not say where it is to somebody who is not verified');
 select ok(d::text !~ 'example\.com|google-140|b1400000|P7', 'export: no address, no id, and not who judged') from exported;
 
 -- A push about a verification -----------------------------------------------------------------------------

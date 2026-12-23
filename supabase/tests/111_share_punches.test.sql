@@ -230,8 +230,11 @@ update public.brands set card_slots = 6 where id = pg_temp.uid(101);
 
 -- An event's double punch stays with who came -----------------------------------------------------------------
 insert into public.communities (id, name, slug, kind, tag, area, often) values (pg_temp.uid(500), 'Share Circle', 'share-circle', 'Book circle', 'Books', 'Share Area', 'Every Thursday');
-insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
-values (pg_temp.uid(501), pg_temp.uid(500), pg_temp.uid(201), 'Evening', now() - interval '10 minutes', now() + interval '2 hours', 10, 'confirmed');
+-- Events ask for verified people, and this one takes walk-ins (tests 104 to 109 have everybody else).
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, walk_ins)
+values (pg_temp.uid(501), pg_temp.uid(500), pg_temp.uid(201), 'Evening', now() - interval '10 minutes', now() + interval '2 hours', 10, 'confirmed', true);
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select pg_temp.uid(n), array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from unnest(array[18, 19]) n;
 insert into private.event_perks (event_id, cafe_id, perk) values (pg_temp.uid(501), pg_temp.uid(201), 'double_punch');
 select pg_temp.befriend(18, 19);
 insert into v values ('l', pg_temp.visit(18, 1, 2, pg_temp.uid(501)));
