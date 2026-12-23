@@ -294,6 +294,7 @@ Nothing below has been applied to `caffe-dev`. Apply in this order after the PR 
 |---|---|---|
 | Phone confirmations | on | A number counts only once its code has been entered. |
 | Email provider | off in production | On elsewhere for the hidden test login only. |
+| Confirm email (Providers, Email) | on | An address counts only once its owner has opened the message. The database refuses a changed address on a Google or Apple account as well. |
 | SMS code lifetime | 300 seconds or less | A code is used within a minute or two. |
 | Messages per hour (Rate Limits) | the default until launch, then higher | At launch many people sign in at once. Raise it together with a captcha (Attack Protection), not before. |
 | Test numbers | codes of the project's own, none in production | They sign in without a message. |
@@ -656,6 +657,8 @@ Migration `20261222180000_event_attendance.sql`. `event_attendance` has one row 
 ### Requests for a community
 
 A signed-in person asks for a community in the app (`20261224170000_community_requests.sql`): `submit_community_request(name, kind, about, link, people, often)`, `my_community_request()` and `withdraw_community_request()`. Requests are in `private.community_requests` and are never deleted: a withdrawn one keeps its row. The team answers within 7 days with `team_community_requests()`, `team_approve_community_request(...)` and `team_decline_community_request(request_id, reason, broke_rules)`, and the sender gets a notice.
+
+**How often in a day.** The trigger `limit_per_day` (`20270113100000_security_review.sql`, test 170) counts what a person sends themselves, in `private.chat_counts`, and refuses past the limit with `CF122` `day`: 5 requests for a community, 60 requests to cafés (a repeating proposal is up to four), 50 reports of people and 50 of reviews, 100 blocks and 100 hides. `start_payment_proof` allows 30. The numbers are the trigger's arguments. What the server or the team writes for somebody is not counted.
 
 | Error | Meaning |
 |---|---|

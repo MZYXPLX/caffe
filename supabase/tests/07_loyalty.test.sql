@@ -573,11 +573,9 @@ select is(public.staff_record_visit('tok-a1', pg_temp.got('p20'), 1) ->> 'status
 select pg_temp.as_postgres();
 
 -- =============================================================================
--- Row-level security: customers read their own, staff their café's visits
+-- Row-level security: everybody reads their own visits, staff too, and only the team reads all
 -- =============================================================================
-select pg_temp.put('cafe1_visits', (select count(*) from public.visits where cafe_id = pg_temp.cafe(1))::text);
-select pg_temp.put('u06_visible', (select count(*) from public.visits
-                                    where cafe_id = pg_temp.cafe(3) or user_id = pg_temp.uid(6))::text);
+select pg_temp.put('u06_visible', (select count(*) from public.visits where user_id = pg_temp.uid(6))::text);
 select pg_temp.put('all_visits', (select count(*) from public.visits)::text);
 select pg_temp.put('all_flags', (select count(*) from public.flags)::text);
 
@@ -606,18 +604,18 @@ select pg_temp.login(pg_temp.uid(2));
 select is((select count(*) from public.rewards), 4::bigint, 'customer: reads their own rewards, all of them');
 
 select pg_temp.login(pg_temp.uid(4));
-select is((select count(*) from public.visits)::text, pg_temp.got('cafe1_visits'),
-  'barista with an account: reads their café''s visits');
-select ok(not exists (select 1 from public.visits where cafe_id <> pg_temp.cafe(1)),
-  'barista with an account: not other cafés'' visits');
+select ok(not exists (select 1 from public.visits where user_id <> pg_temp.uid(4)),
+  'barista with an account: nobody else''s visits');
+select ok(not exists (select 1 from public.visits where cafe_id = pg_temp.cafe(1) and user_id <> pg_temp.uid(4)),
+  'barista with an account: not those at their own café either');
 select is((select count(*) from public.cards), 0::bigint, 'barista with an account: reads no customer''s card');
 
 select pg_temp.login(pg_temp.uid(8));
-select is((select count(*) from public.visits)::text, pg_temp.got('cafe1_visits'), 'owner: reads their café''s visits');
+select ok(not exists (select 1 from public.visits where user_id <> pg_temp.uid(8)), 'owner: nobody else''s visits');
 
 select pg_temp.login(pg_temp.uid(6));
 select is((select count(*) from public.visits)::text, pg_temp.got('u06_visible'),
-  'staff at another café: that café''s visits and their own, not this café''s');
+  'staff at another café: only their own visits');
 
 select pg_temp.login(pg_temp.uid(9));
 select is((select count(*) from public.visits)::text, pg_temp.got('all_visits'), 'admin: reads every visit');
