@@ -62,6 +62,8 @@ export const simAccount: AccountSource = {
   notices: () => forMe((world, me) => noticesOf(world, me, worldNow(world)), null),
   markNoticeRead: (id) => markRead((one) => one === id),
   markAllNoticesRead: () => markRead(() => true),
+  // The world tells its own watchers.
+  noticeArrived: () => {},
   settings: () =>
     forMe((world, me) => {
       const account = world.auth.accounts.find((a) => a.id === me);

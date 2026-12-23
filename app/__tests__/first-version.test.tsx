@@ -199,7 +199,7 @@ describe('routes', () => {
   });
 
   it.each(Object.values(NOTICES))('opens what a notification is about: $screen', async (target) => {
-    const href = noticeHref(target);
+    const href = noticeHref(target)!;
     const view = await renderRouter(stubApp, { initialUrl: href });
     expect(view.getPathname()).toBe(href.split('?')[0]);
   });

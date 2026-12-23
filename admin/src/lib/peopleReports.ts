@@ -67,6 +67,17 @@ export type SuspendedPerson = {
   by: string | null;
 };
 
+/** From team_bans (docs/contracts/erase-and-ban.md). */
+export type BannedPerson = {
+  person_id: string;
+  name: string;
+  reason: string;
+  since: string;
+  by: string | null;
+  /** They deleted their account, and it is not erased yet. */
+  deleted: boolean;
+};
+
 export type PeopleReports = {
   open: ReportedThing[];
   answered: AnsweredPeopleReport[];
@@ -85,6 +96,7 @@ export const PEOPLE_ANSWERS = {
   photo_removed: 'Photo removed',
   prompt_cleared: 'Answer removed',
   suspended: 'Person suspended',
+  banned: 'Person banned',
   hangout_removed: 'Hangout removed',
   message_removed: 'Message removed',
 } as const;
@@ -100,6 +112,19 @@ export const CLEAR_PROMPT_CONFIRM =
   'Remove this answer? The person reads your reason as you wrote it, and can write a new answer.';
 export const SUSPEND_CONFIRM =
   'Suspend this person from hangouts, photos and messages? They read your reason as you wrote it. You can lift it again.';
+
+export const BAN_CONFIRM =
+  'Ban this person? They are signed out at once, lose their places at events to come and cannot come back with the same sign-in. Their reviews stay. You can lift it again.';
+
+/**
+ * Whom a report is about. Somebody who deleted their account can still be banned: their id is the
+ * reported thing, or the folder of the reported photo.
+ */
+export function personId(item: ReportedThing): string | null {
+  if (item.person) return item.person.id;
+  if (item.kind === 'person') return item.thing;
+  return item.reports[0]?.snapshot.path?.split('/')[0] ?? null;
+}
 
 /** The photo of each report and the photos on each page, each path once. */
 export function photoPaths(open: ReportedThing[]): string[] {

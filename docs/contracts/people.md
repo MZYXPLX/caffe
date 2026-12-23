@@ -158,7 +158,7 @@ A reason has 1 to 300 characters. The person reads it as written.
 
 - `open`: one entry per thing: `{kind, thing, person: {id, name, suspended} or null, name, answer_by, overdue, unsafe, held, reports, page}`. Overdue first, then those with "Makes me feel unsafe", then the one due soonest. `kind` is `person`, `photo`, `hangout` or `message`. `person` is null when they left; `name` is what it was. `held`: two people reported the photo, so others do not see it. `reports`: `[{id, reason, note, created_at, answer_by, snapshot}]`. `page`: what is on their page now, `{photos: [{id, path, held}], prompts: [{key, prompt, answer}]}`, or null.
 - `snapshot`: what was reported, as it was at that moment. For a person `{name, photos: [{id, path}], prompts}`, for a photo `{name, id, path}`.
-- `answered`: the last 50, `{id, kind, status, reason, name, answered_at, answered_by}`. `status` is `dismissed`, `photo_removed`, `prompt_cleared`, `suspended`, `hangout_removed` or `message_removed`.
+- `answered`: the last 50, `{id, kind, status, reason, name, answered_at, answered_by}`. `status` is `dismissed`, `photo_removed`, `prompt_cleared`, `suspended`, `banned`, `hangout_removed` or `message_removed`.
 - `suspended`: who is now, `{person_id, name, reason, since, by}`.
 - Who sent a report is not given, as with review reports.
 
@@ -199,5 +199,5 @@ New tables that point at a person need a foreign key that cascades or is set to 
 
 ## Known limits
 
-- An account made new after a deletion starts clean: blocks and a suspension belong to the old one, which the team can still read in the archive.
+- An account made new after a deletion starts clean: blocks and a suspension belong to the old one, which the team can still read in the archive for 30 days. A ban does not: `docs/contracts/erase-and-ban.md`.
 - The server cannot tell whose face is on a photo or how old a person is.
