@@ -4,10 +4,12 @@
 // the barista's scan run on the simulated world, through src/data (D51, D63).
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { EventSuccessView } from '../components/checkIn/EventSuccessView';
 import { PassView } from '../components/checkIn/PassView';
+import { FormScreen } from '../components/FormScreen';
+import { ReadFailed } from '../components/states';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import { useCheckInPass, useCheckInScans, useEventCheckIn, type CheckInVisit } from '../data';
 import { useAskNotifications } from '../lib/askNotifications';
@@ -19,16 +21,25 @@ import { colors } from '../theme';
 
 export default function CheckInScreen() {
   const router = useRouter();
-  const { cafe, preview } = useLocalSearchParams<{ cafe?: string; preview?: string }>();
+  const { cafe, preview, own } = useLocalSearchParams<{
+    cafe?: string;
+    preview?: string;
+    /** The code with no café in mind ("Show my check-in code"). */
+    own?: string;
+  }>();
   // How this pass opened stays fixed for as long as it is showing.
   const [startExpired] = useState(() => previewExpired(preview));
-  const pass = useCheckInPass(cafe);
+  const pass = useCheckInPass(cafe, Boolean(own));
   const [visit, setVisit] = useState<CheckInVisit | null>(null);
   const clock = usePassWindow({ startExpired, showing: visit === null });
   // What being there at an event added to the visit (9.4); null for an ordinary visit.
   const atEvent = useEventCheckIn(visit?.visitId);
 
-  useCheckInScans(cafe, pass.status === 'ready' && visit === null, setVisit);
+  useCheckInScans(
+    cafe ?? (own ? '' : undefined),
+    pass.status === 'ready' && visit === null,
+    setVisit,
+  );
 
   // An expired pass is a warning (canvas Motion, "Haptics"), and screen readers hear it.
   useEffect(() => {
@@ -43,13 +54,16 @@ export default function CheckInScreen() {
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
 
   if (pass.status === 'loading') {
+    return <View style={styles.loading} accessible accessibilityLabel="Loading" />;
+  }
+  if (pass.status === 'error') {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
-      </View>
+      <FormScreen testID="check-in-failed" onBack={leave}>
+        <ReadFailed needs="Your code needs" code={false} />
+      </FormScreen>
     );
   }
-  if (pass.status === 'error' || !pass.data) return <Redirect href={'/' as Href} />;
+  if (!pass.data) return <Redirect href={'/' as Href} />;
 
   if (visit && atEvent.status === 'loading') return <View style={styles.loading} />;
   const check = atEvent.status === 'ready' ? atEvent.data : null;

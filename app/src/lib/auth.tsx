@@ -25,9 +25,11 @@ import {
   type Services,
   type World,
 } from '../data/sim';
+import { phoneConnected } from './connection';
 import { authCopy, sendCodeError, sendCodeWait, verifyCodeError } from './authErrors';
 import { ensureDeviceRegistered, revokeThisDevice } from './device';
 import { secondsLeft } from './otp';
+import { forgetStoredSession, storedSession } from './savedSession';
 import { getSupabase, type TypedSupabaseClient } from './supabase';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
@@ -104,6 +106,9 @@ type ServerState = {
   checked: boolean;
 };
 
+/** How long a start waits for the auth client before it goes by the session on the phone. */
+const SESSION_WAIT_MS = 1000;
+
 /** Sign-in on the server, while `client` is set: Supabase Auth with phone codes. */
 function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
   const [state, setState] = useState<ServerState>({ client: null, session: null, checked: false });
@@ -111,16 +116,32 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
   useEffect(() => {
     if (!client) return;
     let active = true;
+    let known = false;
     const keep = (session: Session | null) => {
+      known = true;
       if (active) setState({ client, session, checked: true });
     };
+    // The client answers nobody while it cannot renew a session past its hour. With no internet
+    // that is not signed out: whoever's session is on the phone stays, and it renews later.
+    const keepStored = () =>
+      void storedSession().then((stored) => {
+        if (stored || !known) keep(stored);
+      });
+    const answer = (session: Session | null) => (session ? keep(session) : keepStored());
 
     client.auth
       .getSession()
-      .then(({ data }) => keep(data.session))
-      .catch(() => keep(null));
+      .then(({ data }) => answer(data.session))
+      .catch(() => answer(null));
+    // It also tries for half a minute before it answers.
+    const wait = setTimeout(
+      () => void storedSession().then((stored) => stored && !known && keep(stored)),
+      phoneConnected() ? SESSION_WAIT_MS : 0,
+    );
 
-    const { data: listener } = client.auth.onAuthStateChange((_event, next) => keep(next));
+    const { data: listener } = client.auth.onAuthStateChange((event, next) =>
+      event === 'SIGNED_OUT' ? keep(null) : answer(next),
+    );
 
     // The refresh timer runs only while the app is in front. The client never starts it by
     // itself (autoRefreshToken is off in supabase.ts), so this is its only owner.
@@ -135,6 +156,7 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
 
     return () => {
       active = false;
+      clearTimeout(wait);
       listener.subscription.unsubscribe();
       appState.remove();
       client.auth.stopAutoRefresh();
@@ -213,7 +235,7 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
       await revokeThisDevice(client);
     } finally {
       // Only this phone's session; other phones stay signed in.
-      await client.auth.signOut({ scope: 'local' });
+      await client.auth.signOut({ scope: 'local' }).finally(forgetStoredSession);
       setState({ client, session: null, checked: true });
     }
   }, [client]);

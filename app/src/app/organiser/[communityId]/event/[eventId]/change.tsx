@@ -7,7 +7,6 @@ import { ChangeEventView } from '../../../../../components/organiser/ChangeEvent
 import { refusalText } from '../../../../../components/organiser/copy';
 import { cafeOrder } from '../../../../../components/organiser/ProposeEventView';
 import {
-  FAILED,
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
@@ -32,7 +31,6 @@ export default function ChangeEventScreen() {
         testID="change-event"
         status={loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back()}
       />
     );

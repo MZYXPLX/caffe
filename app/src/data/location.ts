@@ -2,9 +2,22 @@
 // in use, never in the background. Refused, switched off or failing: null, and screens fall back
 // to the ranked order (D58). Nothing here is invented: it is the phone's own position.
 import * as Location from 'expo-location';
-import { Linking } from 'react-native';
 
 import type { Place } from './types';
+
+/** allowed: nothing to ask. ask: never asked. refused: may be asked again. blocked: the phone no longer asks. */
+export type LocationState = 'allowed' | 'ask' | 'refused' | 'blocked';
+
+export async function phoneLocationState(): Promise<LocationState> {
+  try {
+    const { granted, status, canAskAgain } = await Location.getForegroundPermissionsAsync();
+    if (granted) return 'allowed';
+    if (canAskAgain === false) return 'blocked';
+    return status === Location.PermissionStatus.UNDETERMINED ? 'ask' : 'refused';
+  } catch {
+    return 'refused';
+  }
+}
 
 /** A fix this recent is good enough to order cafés by: no need to wait for a new one. */
 export const RECENT_FIX_MS = 5 * 60 * 1000;
@@ -44,8 +57,9 @@ export async function phonePosition(): Promise<Place | null> {
 }
 
 /**
- * After the customer taps "Turn on": the phone's prompt again, or, once the phone will not ask
- * any more, the app's settings, where location can be allowed.
+ * After the customer taps "Turn on": the phone's prompt again. A phone that no longer asks is told
+ * apart before this (18.2, lib/askLocation). Allowed, but with the phone's own location switched off,
+ * Android offers to switch it on.
  */
 export async function turnOnLocation(): Promise<Place | null> {
   try {
@@ -53,10 +67,8 @@ export async function turnOnLocation(): Promise<Place | null> {
     const permission = allowed.granted
       ? allowed
       : await Location.requestForegroundPermissionsAsync();
-    if (!permission.granted) {
-      if (!permission.canAskAgain) await Linking.openSettings();
-      return null;
-    }
+    if (!permission.granted) return null;
+    if (!(await Location.hasServicesEnabledAsync())) await Location.enableNetworkProviderAsync();
   } catch {
     return null;
   }

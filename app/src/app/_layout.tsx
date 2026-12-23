@@ -12,6 +12,7 @@ import { NameGate, StartOnMap } from '../components/NameGate';
 import { SampleDataFrame } from '../components/SampleDataFrame';
 import { SeasonResultOpener } from '../components/season/SeasonResultOpener';
 import { SimBanner } from '../components/SimBanner';
+import { UpdateGate } from '../components/states/UpdateGate';
 import { TextScalePreviewContext } from '../components/ui/textScale';
 import { UpdateNotice } from '../components/UpdateNotice';
 import { getAppEnv } from '../lib/appEnv';
@@ -77,6 +78,7 @@ export default function RootLayout() {
                   }}
                 />
               </WithPreviewBar>
+              <UpdateGate />
               <UpdateNotice />
               {/* Dev and staging: the simulated world's messages and pushes, over the screen. */}
               <SimBanner />

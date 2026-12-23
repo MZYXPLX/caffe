@@ -3,7 +3,7 @@
 // Parts with nothing in them are left out.
 import { Bell, ChevronRight, Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -14,7 +14,7 @@ import {
   type Loaded,
 } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { ErrorLine } from '../ErrorLine';
+import { LoadingList, ReadFailed, SavedLine } from '../states';
 import { BlockTop } from '../map/BlockTop';
 import { useLargeText } from '../ui/textScale';
 import {
@@ -118,10 +118,11 @@ export function CommunitiesTabView({
       )}
 
       <View style={[styles.body, { paddingHorizontal: gutter }]}>
+        <SavedLine loaded={loaded} what="communities" />
         {loaded.status === 'loading' ? (
-          <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+          <LoadingList />
         ) : loaded.status === 'error' ? (
-          <ErrorLine text="Could not load communities. Check your connection and try again." />
+          <ReadFailed />
         ) : null}
 
         {loaded.status === 'ready' && !tab && onSignIn ? (

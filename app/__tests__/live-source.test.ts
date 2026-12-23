@@ -120,8 +120,8 @@ describe('Home', () => {
     }));
   });
 
-  it('reads the person, their card and the café they are at; it asks for location once', async () => {
-    jest.mocked(phonePosition).mockResolvedValueOnce(place);
+  it('reads the person, their card and the café they are at, and never asks for location', async () => {
+    jest.mocked(positionIfAllowed).mockResolvedValueOnce(place);
     expect(await liveSource.home()).toMatchObject({
       customer: { firstName: 'Ayesha', initials: 'A' },
       nearby: { cafe: { id: CAFE }, distanceMetres: 0, card: { punches: 1 } },
@@ -133,19 +133,20 @@ describe('Home', () => {
     });
     // The position is still good for the next read; a minute later it is taken again.
     expect(await liveSource.home()).toMatchObject({ nearby: { cafe: { id: CAFE } } });
-    expect(positionIfAllowed).not.toHaveBeenCalled();
+    expect(positionIfAllowed).toHaveBeenCalledTimes(1);
     const now = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + POSITION_KEPT_MS);
     expect(await liveSource.home()).toMatchObject({ nearby: null, cards: [{ punches: 1 }] });
     now.mockRestore();
-    expect(phonePosition).toHaveBeenCalledTimes(1);
-    expect(positionIfAllowed).toHaveBeenCalledTimes(1);
+    // Explore asks, with our own screen first (18.1).
+    expect(phonePosition).not.toHaveBeenCalled();
+    expect(positionIfAllowed).toHaveBeenCalledTimes(2);
     expect(await liveSource.cardCheckIn(CAFE)).toMatchObject({ id: CAFE });
   });
 
   it('knows a reward earned and used, and shows a café on hold on its card only', async () => {
     tables.rewards!.push(reward({ redeemed_at: '2026-12-21T10:00:00Z' }));
     tables.cafes![0]!.status = 'paused';
-    jest.mocked(phonePosition).mockResolvedValueOnce(place);
+    jest.mocked(positionIfAllowed).mockResolvedValueOnce(place);
     expect(await liveSource.home()).toMatchObject({
       nearby: null,
       rewards: [],
@@ -156,7 +157,9 @@ describe('Home', () => {
 
   it('does not wait long for the position, and reads again once when it comes', async () => {
     let answer: (at: typeof place) => void = () => {};
-    jest.mocked(phonePosition).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    jest
+      .mocked(positionIfAllowed)
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     const onChange = jest.fn();
     const stop = liveSource.watch(['cards'], onChange);
     expect(await Promise.all([liveSource.home(), liveSource.home()])).toMatchObject([
@@ -168,8 +171,7 @@ describe('Home', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(await liveSource.home()).toMatchObject({ nearby: { cafe: { id: CAFE } } });
-    expect(phonePosition).toHaveBeenCalledTimes(1);
-    expect(positionIfAllowed).not.toHaveBeenCalled();
+    expect(positionIfAllowed).toHaveBeenCalledTimes(1);
     stop();
   });
 });

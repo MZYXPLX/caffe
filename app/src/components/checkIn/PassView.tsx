@@ -1,6 +1,6 @@
 // The check-in pass (canvas 7a) and the same pass once its code has expired (7c). The code's
 // text comes from the data layer; this screen only shows it and keeps time.
-import { X } from 'lucide-react-native';
+import { WifiOff, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { cancelAnimation, useSharedValue } from 'react-native-reanimated';
@@ -8,10 +8,12 @@ import { cancelAnimation, useSharedValue } from 'react-native-reanimated';
 import type { CheckInPass } from '../../data';
 import { useBrightScreen } from '../../lib/brightness';
 import { CODE_WINDOW_SECONDS, msLeftInWindow, windowFractionLeft } from '../../lib/checkIn';
+import { useNoInternet } from '../../lib/connection';
 import { easing, timeTo } from '../../lib/motion';
 import type { PassWindow } from '../../lib/usePassWindow';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { FormScreen } from '../FormScreen';
+import { NoticeBox } from '../states';
 import { Body, Button, CodeTimer, Heading, Icon, PressableScale, Text } from '../ui';
 import { BrightLine, ChangingCode, ExpiredCode } from './PassCode';
 
@@ -25,6 +27,7 @@ export function PassView({
   onClose: () => void;
 }) {
   const { expired } = clock;
+  const offline = useNoInternet();
   // Brighter while a live code shows; back as it expires, closes or the app goes away.
   const bright = useBrightScreen(!expired);
   return (
@@ -48,7 +51,10 @@ export function PassView({
       }
     >
       <View style={styles.page}>
-        <PassHeader title={`Check in at ${pass.cafe.name}`} onClose={onClose} />
+        <PassHeader
+          title={pass.cafe ? `Check in at ${pass.cafe.name}` : 'Check in'}
+          onClose={onClose}
+        />
         <View style={styles.intro}>
           <Heading level="cafeName" style={styles.centred}>
             Show this to the barista
@@ -57,6 +63,14 @@ export function PassView({
             {`Your personal code changes every ${CODE_WINDOW_SECONDS} seconds.`}
           </Body>
         </View>
+        {offline ? (
+          <NoticeBox
+            testID="pass-offline"
+            icon={WifiOff}
+            strong="No internet."
+            text="Your code still works. Punches show up when you are back online."
+          />
+        ) : null}
         <PassCard pass={pass} clock={clock} />
         {expired ? (
           <Body small color="textMuted">
@@ -137,6 +151,7 @@ function PassCard({ pass, clock }: { pass: CheckInPass; clock: PassWindow }) {
 /** The customer, their card here, and what each drink adds: punches and XP said apart. */
 function WhatItAdds({ pass }: { pass: CheckInPass }) {
   const { cafe, card, customerName, xpPerDrink } = pass;
+  if (!cafe) return null;
   const xp = `${xpPerDrink} XP to your season on the leaderboard`;
   return (
     <View style={styles.adds} testID="pass-adds">

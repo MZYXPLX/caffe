@@ -38,12 +38,7 @@ export default function NotificationsScreen() {
       <Heading accessibilityRole="header">Notifications</Heading>
       <SignInGate title="Sign in to see your notifications" next="/notifications">
         {loaded.status !== 'ready' ? (
-          <ReadState
-            status={loaded.status}
-            loading="Loading your notifications"
-            failed="Could not load your notifications. Check your connection and try again."
-            onRetry={retry}
-          />
+          <ReadState status={loaded.status} loading="Loading your notifications" onRetry={retry} />
         ) : loaded.data === null ? (
           <EmptyState
             icon={Bell}

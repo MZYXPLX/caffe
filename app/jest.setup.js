@@ -171,7 +171,9 @@ jest.mock('expo-location', () => ({
   hasServicesEnabledAsync: jest.fn(async () => true),
   getLastKnownPositionAsync: jest.fn(async () => null),
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: 0, longitude: 0 } })),
+  enableNetworkProviderAsync: jest.fn(async () => {}),
   Accuracy: { Balanced: 3 },
+  PermissionStatus: { DENIED: 'denied', GRANTED: 'granted', UNDETERMINED: 'undetermined' },
 }));
 
 // Photos are native. By default the customer closes the photo library without choosing one; a
@@ -244,3 +246,19 @@ jest.mock(
   'react-native-gesture-handler/lib/module/v3/detectors/useEnsureGestureHandlerRootView',
   () => ({ useEnsureGestureHandlerRootView: () => {} }),
 );
+
+// The phone's connection is native. Tests start online; __setNetwork({ isConnected, ... }) tells the
+// app of a change, as the phone does.
+jest.mock('expo-network', () => {
+  const listeners = new Set();
+  const online = { isConnected: true, isInternetReachable: true };
+  return {
+    getNetworkStateAsync: jest.fn(async () => online),
+    addNetworkStateListener: (listener) => {
+      listeners.add(listener);
+      return { remove: () => listeners.delete(listener) };
+    },
+    __setNetwork: (state) =>
+      [...listeners].forEach((listener) => listener({ ...online, ...state })),
+  };
+});

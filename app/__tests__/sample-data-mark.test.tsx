@@ -45,6 +45,7 @@ jest.mock('../src/components/season/SeasonResultOpener', () => ({
   SeasonResultOpener: () => null,
 }));
 jest.mock('../src/components/SimBanner', () => ({ SimBanner: () => null }));
+jest.mock('../src/components/states/UpdateGate', () => ({ UpdateGate: () => null }));
 jest.mock('../src/components/UpdateNotice', () => ({ UpdateNotice: () => null }));
 jest.mock('../src/lib/counterMode', () => ({
   CounterGate: () => null,

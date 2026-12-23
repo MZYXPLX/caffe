@@ -53,7 +53,7 @@ export default function ChallengeScreen() {
       ) : loaded.status === 'ready' ? (
         <Body color="textMuted">This challenge is not running this season.</Body>
       ) : (
-        <Waiting failed={loaded.status === 'error'} what="this challenge" />
+        <Waiting failed={loaded.status === 'error'} />
       )}
     </SeasonPage>
   );

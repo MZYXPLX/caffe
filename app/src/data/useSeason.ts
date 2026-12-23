@@ -20,12 +20,12 @@ export const seasonData = () => dataSource().season;
 
 export function useSeasonPeople(): Loaded<SeasonPeople | null> {
   const load = useCallback(() => seasonData().people(), []);
-  return useData(load, SEASON_TOPICS);
+  return useData(load, SEASON_TOPICS, 'people');
 }
 
 export function useSeasonChallenges(): Loaded<SeasonChallenges | null> {
   const load = useCallback(() => seasonData().challenges(), []);
-  return useData(load, SEASON_TOPICS);
+  return useData(load, SEASON_TOPICS, 'challenges');
 }
 
 export function useChallenge(id: string | undefined): Loaded<ChallengeDetail | null> {

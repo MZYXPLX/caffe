@@ -1,5 +1,6 @@
 // What the organiser's screens say about an event (13.5 to 13.12), and what a refusal from the
 // data layer means in words.
+import { failedText } from '../../lib/connection';
 import type { OrganiserEvent } from '../../data';
 import { dayMonth, daysBetween } from '../../lib/dates';
 import { timeRange } from '../communities/format';
@@ -120,6 +121,6 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
     case 'not_organiser':
       return 'Only the organisers can do this.';
     default:
-      return 'That did not work. Check your connection and try again.';
+      return failedText('That did not work. Check your connection and try again.');
   }
 }

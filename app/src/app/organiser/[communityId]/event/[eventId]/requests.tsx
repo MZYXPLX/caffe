@@ -7,7 +7,6 @@ import { PageMessage } from '../../../../../components/communities/parts';
 import { ApproveView } from '../../../../../components/organiser/ApproveView';
 import { refusalText } from '../../../../../components/organiser/copy';
 import {
-  FAILED,
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
@@ -29,7 +28,6 @@ export default function ApproveScreen() {
         testID="approve-people"
         status={loaded.status === 'ready' ? requests.status : loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back()}
       />
     );

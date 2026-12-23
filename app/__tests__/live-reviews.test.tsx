@@ -280,6 +280,7 @@ jest.mock('../src/data/location', () => ({
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'prod' }));
 jest.mock('../src/lib/auth', () => ({
   useAuth: () => ({ status: mockUser ? 'signedIn' : 'signedOut' }),
+  useAuthIfAny: () => ({ status: mockUser ? 'signedIn' : 'signedOut' }),
 }));
 const mockRouter = {
   push: jest.fn(),
@@ -437,9 +438,7 @@ describe('all reviews of a café', () => {
     offline = true;
     await expect(data().cafeReviews(CAFE, 'recent')).rejects.toBeTruthy();
     await show(ReviewsScreen, { id: CAFE });
-    expect(
-      screen.getByText('Could not load the reviews. Check your connection and try again.'),
-    ).toBeTruthy();
+    expect(screen.getByText('This did not load')).toBeTruthy();
   });
 });
 

@@ -13,7 +13,9 @@ import {
   nextBanner,
   playAsCounter,
   playAsCustomer,
+  setConnection,
   simCounterSource,
+  simSource,
 } from '../src/data/sim';
 import { homeOf, walletCardAt, type View } from '../src/data/sim/read';
 import { readyRewardsOf } from '../src/data/sim/rules/loyalty';
@@ -228,6 +230,31 @@ describe('a shift with one phone', () => {
     await press('undo-yes');
     expect(await screen.findByText('Undone. The card is back to 2 of 6.')).toBeOnTheScreen();
     expect(punchesOf(live(), account.id, 'grove')).toBe(2);
+  });
+
+  it('takes no scan without an answer as done, and counts it once when tried again', async () => {
+    await onShift();
+    const window = Math.floor(Date.now() / 30_000);
+    const args = {
+      p_shift_token: live().counter.shifts[0]!.token,
+      p_payload: (await simSource.checkInPass(GROVE))!.codeFor(window),
+      p_drinks: 2,
+    };
+    const record = () => act(() => simCounterSource.rpc('staff_record_visit', args));
+    const before = ayeshas().length;
+    await act(() => setConnection('offline'));
+    expect(await record()).toEqual({ data: null, error: { code: '' } });
+    expect(ayeshas()).toHaveLength(before);
+
+    await act(() => setConnection('online'));
+    const first = await record();
+    expect(first.error).toBeNull();
+    expect(ayeshas()).toHaveLength(before + 1);
+    // Taken, but the answer was lost on the way: the same code again is the same visit.
+    expect((await record()).data).toMatchObject({
+      visit_id: (first.data as { visit_id: string }).visit_id,
+    });
+    expect(ayeshas()).toHaveLength(before + 1);
   });
 
   it("answers staff-add-customer in the server's own shapes", async () => {

@@ -5,11 +5,7 @@ import { useState } from 'react';
 import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { EditPageView } from '../../../components/organiser/EditPageView';
-import {
-  FAILED,
-  NOT_ORGANISER,
-  useOrganiserRoute,
-} from '../../../components/organiser/useOrganiserRoute';
+import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
 import { communitiesData, useCommunityPage, useWholeCommunities } from '../../../data';
 
 /** The phone's own photo picker: no storage permission is needed for it. */
@@ -36,7 +32,6 @@ export default function EditPageScreen() {
         testID="edit-page"
         status={loaded.status === 'ready' ? page.status : loaded.status}
         missing={NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back('page')}
       />
     );

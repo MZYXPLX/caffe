@@ -19,8 +19,20 @@ export type Services = 'simulated' | 'server';
  */
 export type Side = 'customer' | 'counter';
 
+/**
+ * The preview page's Connection switch. offline: the app was open before, so what it kept shows.
+ * nothingSaved: offline, and never opened before. down: the server does not answer.
+ */
+export type Connection = 'online' | 'offline' | 'nothingSaved' | 'down';
+
 export type SettingsPart = {
   services: Services;
+  /** Left out: online. */
+  connection?: Connection;
+  /** When the connection last changed, on the world's clock. */
+  connectionAt?: number;
+  /** This version is too old for the server (18.10). */
+  oldVersion?: boolean;
   /** 'counter' only while a counter phone is set up (`CounterPart.phone`). */
   side: Side;
   /** What the simulated barista does while a customer is played. */

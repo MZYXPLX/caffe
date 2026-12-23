@@ -4,13 +4,13 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronRight, MessageCircle } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAppEnv } from '../../lib/appEnv';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
-import { ErrorLine } from '../ErrorLine';
-import { Button, Card, Heading, Icon, Label, PressableScale, Text, Toast } from '../ui';
+import { LoadingList, PartFailed, ReadFailed } from '../states';
+import { Card, Heading, Icon, Label, PressableScale, Text, Toast } from '../ui';
 
 export function Group({
   title,
@@ -72,32 +72,24 @@ export function LinkRow({
   );
 }
 
-/** While a read runs, or when it failed: a line and Try again. */
+/** While a read runs, or when it failed. `part`: only one part of the screen waits for it. */
 export function ReadState({
   status,
   loading,
-  failed,
+  note,
+  part = false,
   onRetry,
 }: {
   status: 'loading' | 'error';
   /** What is loading, for a screen reader. */
   loading: string;
-  failed: string;
+  /** One more line when it failed. */
+  note?: string;
+  part?: boolean;
   onRetry: () => void;
 }) {
-  if (status === 'loading') {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator color={colors.text} accessibilityLabel={loading} />
-      </View>
-    );
-  }
-  return (
-    <View style={styles.failed}>
-      <ErrorLine text={failed} />
-      <Button variant="secondary" label="Try again" onPress={onRetry} testID="try-again" />
-    </View>
-  );
+  if (status === 'loading') return <LoadingList label={loading} rows={part ? 1 : 3} />;
+  return part ? <PartFailed onRetry={onRetry} /> : <ReadFailed note={note} onRetry={onRetry} />;
 }
 
 /** Until there is a real number, dev and staging say what would happen (7.10, as 14.1 does). */

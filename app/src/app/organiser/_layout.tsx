@@ -2,6 +2,8 @@
 // the forms that close with X (13.2, 13.3, 13.8) rise from the bottom. With less motion, a fade.
 import { Stack } from 'expo-router';
 
+import { trackScreen } from '../../components/states';
+
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { colors } from '../../theme';
 
@@ -11,6 +13,7 @@ export default function OrganiserLayout() {
   const rise = still ? 'fade' : 'slide_from_bottom';
   return (
     <Stack
+      screenLayout={trackScreen}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.bg },

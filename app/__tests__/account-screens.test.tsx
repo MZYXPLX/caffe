@@ -273,7 +273,7 @@ describe('Notifications (7.8)', () => {
     read.mockRejectedValueOnce(new Error('offline'));
     await renderRouter(app, { initialUrl: '/notifications' });
     await settle();
-    expect(screen.getByText(/Could not load your notifications/)).toBeOnTheScreen();
+    expect(screen.getByText('This did not load')).toBeOnTheScreen();
     read.mockResolvedValue(null);
     await press('try-again');
     expect(screen.getByTestId('notifications-unavailable')).toBeOnTheScreen();

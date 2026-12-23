@@ -75,7 +75,7 @@ function WhatGoes() {
       <ReadState
         status={loaded.status}
         loading="Loading what you have"
-        failed="Could not load your account. Nothing was deleted. Check your connection and try again."
+        note="Nothing was deleted."
         onRetry={retry}
       />
     );

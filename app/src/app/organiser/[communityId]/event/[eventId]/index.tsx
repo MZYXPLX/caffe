@@ -7,7 +7,6 @@ import { PageMessage } from '../../../../../components/communities/parts';
 import { refusalText } from '../../../../../components/organiser/copy';
 import { ManageEventView } from '../../../../../components/organiser/ManageEventView';
 import {
-  FAILED,
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
@@ -32,7 +31,6 @@ export default function ManageEventScreen() {
         testID="manage-event"
         status={loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
-        failed={FAILED}
         onBack={() => back()}
       />
     );

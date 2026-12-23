@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 
+import { clearSaved } from './savedReads';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
 import type { DevicePlatform, TypedSupabaseClient } from './supabase';
 
@@ -31,10 +32,11 @@ export function getDeviceSecret(): Promise<string | null> {
   return getSecureItem(SECRET_KEY);
 }
 
-/** Forgets this phone's id and secret, without telling the server. */
+/** Forgets this phone's id, secret and what it kept to show offline, without telling the server. */
 export async function clearStoredDevice(): Promise<void> {
   await removeSecureItem(SECRET_KEY);
   await removeSecureItem(DEVICE_KEY);
+  await clearSaved();
 }
 
 /**

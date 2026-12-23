@@ -1,10 +1,10 @@
 // What a Wallet page shows while its card loads, or when there is none to show.
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Loaded } from '../../data';
 import { colors, screenGutter, space } from '../../theme';
-import { ErrorLine } from '../ErrorLine';
+import { LoadingList, ReadFailed } from '../states';
 import { Body } from '../ui';
 import { BackToWallet } from './parts';
 
@@ -21,9 +21,9 @@ export function NoCard({ loaded, onBack }: { loaded: Loaded<unknown>; onBack: ()
     >
       <BackToWallet onPress={onBack} />
       {loaded.status === 'loading' ? (
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
+        <LoadingList />
       ) : loaded.status === 'error' ? (
-        <ErrorLine text="Could not load this card. Check your connection and try again." />
+        <ReadFailed />
       ) : (
         <Body color="textMuted">You have no card here yet. Your first drink starts one.</Body>
       )}
