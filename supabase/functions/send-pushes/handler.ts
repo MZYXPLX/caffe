@@ -1,13 +1,15 @@
 // send-pushes: sends what waits in the outbox through Expo's push service, then reads the receipts
 // that are due. The database calls it (private.wake_push_sender in
-// supabase/migrations/20261228100000_push_outbox.sql), with a shared secret and an empty body.
+// supabase/migrations/20261228100000_push_outbox.sql) with the service role key in `apikey` and an
+// empty body. The function has no key of its own: it works with the caller's, and the database lets
+// only the service role claim pushes, so any other key gets nothing.
 //
 // The SQL decides everything about a push: who gets it, what it says, whether it is still wanted,
 // how often it is tried. This function only carries it. A run holds the rows it claimed, so two runs
 // at once never send the same one. Nothing here writes a token or the words of a push to the log.
 //
-// Answer: 200 { sent, failed, retry, receipts } with how many of each, 401 without the secret,
-//         405 for anything but POST, 500 when the function is not set up or the database failed.
+// Answer: 200 { sent, failed, retry, receipts } with how many of each, 401 without the right key,
+//         405 for anything but POST, 500 when the database failed.
 
 export type Env = (name: string) => string | undefined;
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -18,7 +20,8 @@ export type Logger = {
 };
 
 export type RpcName = 'claim_pushes' | 'report_pushes' | 'pushes_to_check' | 'check_pushes';
-export type RpcResult = { data: unknown; error: { code?: string; message: string } | null };
+export type RpcError = { code?: string; message: string; status?: number };
+export type RpcResult = { data: unknown; error: RpcError | null };
 
 /** What the function needs from Supabase. index.ts wires the real client; tests use a fake. */
 export interface Backend {
@@ -27,7 +30,8 @@ export interface Backend {
 
 export type HandlerDeps = {
   env: Env;
-  backend: Backend;
+  /** The database, reached with this key. */
+  backendWith: (key: string) => Backend;
   fetchFn?: FetchLike;
   logger?: Logger;
   now?: () => number;
@@ -74,15 +78,8 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-/** Takes as long for a secret that is nearly right as for one that is not. */
-export async function sameSecret(given: string, expected: string): Promise<boolean> {
-  const digest = async (text: string) =>
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-  const [a, b] = await Promise.all([digest(given), digest(expected)]);
-  let different = 0;
-  for (let i = 0; i < a.length; i += 1) different |= a[i] ^ b[i];
-  return different === 0;
-}
+/** The database refused the key itself. */
+class NotAllowed extends Error {}
 
 /** The push as Expo takes it. A repeat has the same collapse id and tag, so the phone shows one. */
 export function expoMessage(push: Push): Record<string, unknown> {
@@ -111,20 +108,15 @@ function outcomeOf(status: ExpoStatus): { result: 'retry' | 'gone' | 'failed'; e
 
 export async function handleSendPushes(request: Request, deps: HandlerDeps): Promise<Response> {
   const logger = deps.logger ?? console;
-  const { env, backend } = deps;
+  const { env } = deps;
   const fetchFn: FetchLike = deps.fetchFn ?? ((input, init) => fetch(input, init));
   const now = deps.now ?? Date.now;
   const wait = deps.wait ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
 
   if (request.method !== 'POST') return json(405, { error: 'Use POST' });
-  const secret = env('PUSH_SENDER_SECRET') ?? '';
-  if (secret === '') {
-    logger.error('send-pushes: PUSH_SENDER_SECRET is not set');
-    return json(500, { error: 'Not set up' });
-  }
-  if (!(await sameSecret(request.headers.get('x-push-secret') ?? '', secret))) {
-    return json(401, { error: 'Not allowed' });
-  }
+  const key = request.headers.get('apikey') ?? '';
+  if (key === '') return json(401, { error: 'Not allowed' });
+  const backend = deps.backendWith(key);
 
   const base = env('EXPO_PUSH_URL') || EXPO_PUSH_URL;
   const accessToken = env('EXPO_ACCESS_TOKEN') ?? '';
@@ -147,8 +139,10 @@ export async function handleSendPushes(request: Request, deps: HandlerDeps): Pro
       try {
         const { data, error } = await backend.rpc(name, args);
         if (!error) return data;
+        if (error.status === 401 || error.status === 403) throw new NotAllowed();
         failure = `${error.code ?? '?'} ${error.message}`;
       } catch (error) {
+        if (error instanceof NotAllowed) throw error;
         failure = error instanceof Error ? error.message : 'unknown';
       }
       if (i >= tries) throw new Error(`${name}: ${failure}`);
@@ -218,6 +212,7 @@ export async function handleSendPushes(request: Request, deps: HandlerDeps): Pro
       count.receipts = receipts.length;
     }
   } catch (error) {
+    if (error instanceof NotAllowed) return json(401, { error: 'Not allowed' });
     logger.error(`send-pushes: ${error instanceof Error ? error.message : 'failed'}`);
     return json(500, { error: 'The database did not answer' });
   }

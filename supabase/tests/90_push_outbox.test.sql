@@ -104,6 +104,10 @@ select private.tell(pg_temp.uid(2), 'event', 'A', 'B', null, 'walk_in:2', p_abou
 select private.tell(pg_temp.uid(4), 'event', 'A', 'B', null, 'walk_in:2', p_about => pg_temp.uid(1));
 select is(pg_temp.queued(2) || ' ' || pg_temp.queued(4), 'nothing event | A | B | waiting', 'blocked: nothing; anyone else hears it');
 
+insert into private.account_bans (user_id, reason) values (pg_temp.uid(4), 'A test.');
+select private.tell(pg_temp.uid(4), 'event', 'A', 'B', null, 'walk_in:3');
+select is(pg_temp.queued(4), 'nothing', 'somebody banned gets no push, even with a token left');
+
 -- The team ----------------------------------------------------------------------------------
 select private.tell_team('team', 'A check is waiting', 'Someone sent a video.', null, 'check:1', p_push_body => 'Open the admin page.');
 select is(pg_temp.queued(9), 'team | A check is waiting | Open the admin page. | waiting', 'the team hears it on their own phone');
@@ -111,15 +115,15 @@ select is(pg_temp.queued(1), 'nothing', 'and nobody else');
 
 -- Calling the sender ------------------------------------------------------------------------
 select is(private.wake_push_sender(), false, 'not set up: nothing is called');
-select vault.create_secret('http://127.0.0.1:9/send-pushes', 'push_sender_url');
-select vault.create_secret('a secret of this test', 'push_sender_secret');
+select vault.create_secret('http://127.0.0.1:9/', 'project_url');
+select vault.create_secret('a key of this test', 'service_role_key');
 delete from net.http_request_queue;
 select private.tell(pg_temp.uid(1), 'community', 'A', 'B', null, 'x:3');
 select is((select count(*) from net.http_request_queue), 0::bigint, 'a kind that is not urgent waits for the next minute');
 select private.tell(pg_temp.uid(1), 'event', 'A', 'B', null, 'x:4');
 select private.tell(pg_temp.uid(3), 'event', 'A', 'B', null, 'x:4');
-select is((select count(*) || ' ' || min(q.url) from net.http_request_queue q), '1 http://127.0.0.1:9/send-pushes', 'an urgent one calls it, once for all of them');
-select is((select q.headers ->> 'x-push-secret' from net.http_request_queue q), 'a secret of this test', 'with the secret');
+select is((select count(*) || ' ' || min(q.url) from net.http_request_queue q), '1 http://127.0.0.1:9/functions/v1/send-pushes', 'an urgent one calls it, once for all of them');
+select is((select q.headers ->> 'apikey' from net.http_request_queue q), 'a key of this test', 'with the key');
 
 -- Nobody else -------------------------------------------------------------------------------
 select is(pg_temp.act(1, 'select count(*) from private.push_outbox'), '42501', 'no person reads the outbox');

@@ -223,6 +223,7 @@ as $$
   select case
     when not exists (select 1 from private.push_phone(p_user_id)) then 'no phone'
     when not private.is_person(p_user_id) then 'no account'
+    when private.is_banned(p_user_id) then 'banned'
     when not private.switch_on(p_user_id, (select k.switch from private.notice_kinds k where k.kind = p_kind))
       then 'switched off'
     when p_about is not null and not private.is_person(p_about) then 'the other has no account'
@@ -265,8 +266,9 @@ as $$
     from (select btrim(regexp_replace(p_text, '\s+', ' ', 'g')) as line) t
 $$;
 
--- Calls the sender once this transaction commits, at most once in it. Without the two secrets, as on
--- a computer, it does nothing. It never stops what it is called from: the job of the next minute
+-- Calls the sender once this transaction commits, at most once in it. The address and the key are the
+-- vault's project_url and service_role_key, as for erasing files (20261226110000_erase_accounts.sql).
+-- Without them, as on a computer, it does nothing. It never stops what it is called from: the job of the next minute
 -- sends what is left.
 create function private.wake_push_sender()
 returns boolean
@@ -278,23 +280,23 @@ as $$
 declare
   v_now constant text := pg_catalog.pg_current_xact_id()::text;
   v_url text;
-  v_secret text;
+  v_key text;
 begin
   if current_setting('commotion.push_woken', true) = v_now then
     return true;
   end if;
-  select max(s.decrypted_secret) filter (where s.name = 'push_sender_url'),
-         max(s.decrypted_secret) filter (where s.name = 'push_sender_secret')
-    into v_url, v_secret
+  select rtrim(max(s.decrypted_secret) filter (where s.name = 'project_url'), '/'),
+         max(s.decrypted_secret) filter (where s.name = 'service_role_key')
+    into v_url, v_key
     from vault.decrypted_secrets s
-   where s.name in ('push_sender_url', 'push_sender_secret');
-  if coalesce(v_url, '') = '' or coalesce(v_secret, '') = '' then
+   where s.name in ('project_url', 'service_role_key');
+  if coalesce(v_url, '') = '' or coalesce(v_key, '') = '' then
     return false;
   end if;
   perform net.http_post(
-    url := v_url,
+    url := v_url || '/functions/v1/send-pushes',
     body := '{}'::jsonb,
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', v_secret),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'apikey', v_key),
     timeout_milliseconds := 60000);
   perform set_config('commotion.push_woken', v_now, true);
   return true;

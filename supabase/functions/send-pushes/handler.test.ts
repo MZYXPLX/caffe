@@ -3,7 +3,7 @@ import { assert, assertEquals } from 'jsr:@std/assert@1';
 import { type Backend, type FetchLike, handleSendPushes, type Push, type Result } from './handler.ts';
 
 // Invented test values only.
-const SECRET = 'push-secret-test-0001';
+const KEY = 'service-role-key-test';
 
 const push = (id: number, more: Partial<Push> = {}): Push => ({
   id,
@@ -85,19 +85,22 @@ function expo(phones: Record<string, string> = {}, receipts: Record<string, unkn
 async function run(
   box: ReturnType<typeof outbox>,
   service: ReturnType<typeof expo>,
-  options: { secret?: string | null; env?: Record<string, string>; method?: string; now?: () => number } = {},
+  options: { key?: string | null; env?: Record<string, string>; method?: string; now?: () => number } = {},
 ) {
   const lines: string[] = [];
-  const secret = options.secret === undefined ? SECRET : options.secret;
-  const env: Record<string, string> = options.env ?? { PUSH_SENDER_SECRET: SECRET };
+  const key = options.key === undefined ? KEY : options.key;
+  // As PostgREST answers a key whose role may not call the function.
+  const refused: Backend = {
+    rpc: () => Promise.resolve({ data: null, error: { code: '42501', message: 'permission denied', status: 401 } }),
+  };
   const response = await handleSendPushes(
     new Request('https://example.test/send-pushes', {
       method: options.method ?? 'POST',
-      headers: secret === null ? {} : { 'x-push-secret': secret },
+      headers: key === null ? {} : { apikey: key },
     }),
     {
-      env: (name) => env[name],
-      backend: box.backend,
+      env: (name) => options.env?.[name],
+      backendWith: (given) => (given === KEY ? box.backend : refused),
       fetchFn: service.fetchFn,
       logger: { info: (line) => lines.push(line), error: (line) => lines.push(line) },
       wait: () => Promise.resolve(),
@@ -113,11 +116,11 @@ const resultOf = (box: ReturnType<typeof outbox>, id: number) =>
 Deno.test('only the database can start it', async () => {
   const box = outbox([push(1)]);
   const service = expo();
-  assertEquals((await run(box, service, { secret: null })).status, 401);
-  assertEquals((await run(box, service, { secret: 'push-secret-test-0002' })).status, 401);
-  assertEquals((await run(box, service, { env: {}, secret: '' })).status, 500);
+  assertEquals((await run(box, service, { key: null })).status, 401);
+  assertEquals((await run(box, service, { key: 'the-key-in-the-app' })).status, 401);
   assertEquals((await run(box, service, { method: 'GET' })).status, 405);
   assertEquals(service.requests.length, 0);
+  assertEquals((await run(box, service)).body.sent, 1);
 });
 
 Deno.test('a push goes to Expo once, with everything the phone needs', async () => {
@@ -233,7 +236,7 @@ Deno.test('it stops claiming before the database gives it up for lost', async ()
 Deno.test('Expo gets the access token when there is one, at the address that is set', async () => {
   const service = expo();
   await run(outbox([push(1)]), service, {
-    env: { PUSH_SENDER_SECRET: SECRET, EXPO_ACCESS_TOKEN: 'access-test', EXPO_PUSH_URL: 'http://localhost:9' },
+    env: { EXPO_ACCESS_TOKEN: 'access-test', EXPO_PUSH_URL: 'http://localhost:9' },
   });
   assertEquals(service.requests[0].headers.Authorization, 'Bearer access-test');
   assertEquals(service.requests[0].url, 'http://localhost:9/send');

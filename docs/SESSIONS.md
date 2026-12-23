@@ -8,6 +8,20 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Words:** a push never says where an event is or repeats what somebody wrote. The list keeps the whole of it, but a new event there now names its neighbourhood, not its café.
 - **Left:** `PUSHES_WORK` is still false. It needs remote notifications in `app.config.ts`, the Firebase and Apple keys, the set-up steps in `supabase/README.md` ("Pushes"), and a real push on both phones. Only tried against a stand-in for Expo.
 - **Worth knowing:** an owner's phone gets a token only once it shows a code or they tap Turn on notifications, because a phone an owner signs in on may be the counter.
+## 23 Dec 2026, helper (deleted accounts erased after 30 days, and bans)
+
+- **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
+- **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
+- **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
+- **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
+## 23 Dec 2026, helper (set-up keys guide)
+
+- **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.
+- **Left:** detail part C; screen names to be confirmed on the owner's first run.
+## 23 Dec 2026, helper of PM 11 (the owner's new direction in the records)
+
+- Done: D119 to D134 in `DECISIONS.md`; the rules in `CLAUDE.md` and `spec/index.html`; the fourteen jobs in `MILESTONES.md`; `ACCOUNTS.md` rewritten without Meta, which is in `archive/meta-whatsapp-setup-2026-12.md`; `STATUS.md` for the jobs now running.
+- Left: `docs/SETUP-KEYS.md` comes from another helper. The design sheet still draws phone sign-in. Clashes with older rules that the owner did not name are in the pull request.
 
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 

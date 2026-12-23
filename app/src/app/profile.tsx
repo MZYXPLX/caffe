@@ -480,7 +480,7 @@ function HelpAndData() {
       <View style={styles.field}>
         <Group
           title="Your data"
-          note="Deleting closes your account and takes away your punch cards, rewards and XP at every café. You cannot undo it yourself."
+          note="Deleting signs you out at once and takes away your punch cards, rewards and XP at every café. After 30 days your account is erased for good. You cannot undo it."
         >
           {firstVersion ? null : (
             <>

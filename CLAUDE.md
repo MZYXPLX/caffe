@@ -1,6 +1,6 @@
 # Commotion
 
-The app was called Caffe until 16 Dec 2026 (D1). The repo, app ids, Supabase project and internal keys still carry the old name on purpose; anything a person reads says Commotion. The live design sheet says Commotion since 20 Dec 2026.
+The app was called Caffe until 16 Dec 2026 (D1). The repo, Supabase project and internal keys still carry the old name on purpose; anything a person reads says Commotion. The app id becomes `app.thecommotion` with the sign-in build (D132). The live design sheet says Commotion since 20 Dec 2026.
 
 This is the brief for every Claude Code session on this project, whoever is running it. Read it, then read `docs/STATUS.md` before doing anything else. Everything a session needs is in this repo; nothing depends on one person's machine or account.
 
@@ -14,7 +14,9 @@ This is the brief for every Claude Code session on this project, whoever is runn
 | `docs/BUILD-BRIEFS.md` | What each worker of the new design build gets: boards, files it owns, order. |
 | `docs/DECISIONS.md` | Every product decision, confirmed or still a default. |
 | `docs/SESSIONS.md` | One entry per working session, newest first. |
-| `docs/ACCOUNTS.md` | Step-by-step set-up of the owner's accounts: Meta (WhatsApp), Google Play and Apple. No secrets go in it. |
+| `docs/ACCOUNTS.md` | Set-up of the owner's accounts (Google Play, Apple, the domain) and the list of what the app needs from the owner, with dates. No secrets go in it. |
+| `docs/SETUP-KEYS.md` | Click-by-click steps for the sign-in and push keys: Google Cloud, Firebase, Apple. No secrets go in it. |
+| `docs/contracts/` | What the server answers, function by function, for the jobs that build on it. |
 | `spec/index.html` | The build spec: screen mockups, flows, rules, data model, API, plan. Open it in a browser. |
 | `design/BOARDS.md` | Every board on the approved design sheet by number (D64): its file, when it shows, what each tap does, its rules and odd cases, and whether it is safe to build. Find a screen here first. |
 | `design/canvas/` | The boards themselves, from the "Caffe map directions" canvas: the source of truth for layout, copy and colour. `<Name>.dc.html` is the screen, `Doc<Name>.dc.html` its note. |
@@ -29,7 +31,7 @@ Online copies exist but are not needed: the build spec is a private claude.ai ar
 
 ## The product
 
-Commotion is a mobile app for café culture in Lahore, Pakistan. It is English only, Android first, with iOS from the same code. Phase 1 has five features.
+Commotion is a mobile app for café culture in Lahore, Pakistan. It is English only, for people of 18 or over, on Android and iPhone from the same code, launched together (D120, D133). Phase 1 has six features.
 
 1. **Punch cards (loyalty).**
    - Every partner café has its own punch card. The café sets the number of slots (6 to 12) and the reward text, for example "6 punches = 1 free drink".
@@ -44,7 +46,7 @@ Commotion is a mobile app for café culture in Lahore, Pakistan. It is English o
    - Monthly seasons, city by city.
 4. **Communities and events.**
    - Book circles, run crews, game nights and similar groups each have a community page, like cafés do.
-   - Communities hold events at partner cafés. When an event is on tonight, the community's mark always shows over the host café on the map; events later this week show only with the Events filter on (D67).
+   - Communities hold events at partner cafés. For verified people, the mark of a community with an event tonight always shows over the host café on the map; events later this week show only with the Events filter on (D67, D125).
    - Communities are a main reason people install the app. Treat them as core Phase 1, not an add-on.
 
 Punches and XP come from the same visit but are separate currencies. Never merge them in code, copy or colour.
@@ -52,46 +54,51 @@ Punches and XP come from the same visit but are separate currencies. Never merge
 5. **Hangouts.**
    - Any person can invite a few others to meet, for example "Coffee on Sunday". Hangouts are not communities.
    - Everyone has a page that others can open from a hangout, so people can judge a meeting.
-   - Meeting people comes first here; the rules are under Hangouts and Person page below (D98).
+   - Meeting people comes first here; the rules are under Hangouts and Person page below (D98, D130).
+
+6. **Friends.**
+   - Two people become friends by scanning a code, share the punches of an order and chat one to one (D128, D129).
 
 ### Who uses it
 
-- **Customers:** see cafés on a map, check in, collect punches, redeem rewards, review cafés, follow their season rank and challenges, join communities and go to their events, and start and join hangouts.
+- **Customers:** see cafés on a map, check in, collect punches, redeem rewards, review cafés, follow their season rank and challenges, join communities and go to their events, start and join hangouts, and add friends, share punches and chat with them.
 - **Baristas:** use staff mode on the café's shared counter phone (D44).
-  - The counter phone is signed in once for the café by its owner. At the start of a shift a barista taps their name and enters their 4-digit PIN; the phone locks back to the name list at the end of the shift or after idle time. Every punch records the barista who gave it.
+  - The counter phone is set up once for the café, with a code the owner shows on their own phone (D120). At the start of a shift a barista taps their name and enters their 4-digit PIN; the phone locks back to the name list at the end of the shift or after idle time. Every punch records the barista who gave it.
   - Scan the customer's code, set the number of drinks and confirm. That is two taps.
-  - Redeem rewards and add new customers by phone number.
+  - Redeem rewards, and switch on one-time cards for bills paid at the table (D131).
   - Undo the last punch within 10 minutes.
   - A barista's PIN unlocks counter jobs only, never owner actions.
 - **Café owners:** one role, `owner`, with the same counter jobs plus owner actions: accept or decline event requests, set event perks, reply to and report reviews, and see the café's numbers.
-  - From their own phone, signed in with their own +92 number, in a "Manage café" area. No PIN.
+  - From their own phone, signed in with their own Google or Apple account, in a "Manage café" area. No PIN. The team links the account with a one-time link (D120).
   - On the counter phone, with their own PIN.
   - In Phase 1 the Commotion team adds and removes owners and baristas and sets PINs.
-- **Community organisers:** approved one by one by the Commotion team. They edit the community page, propose events, post announcements and share invite links. They never mark attendance.
-- **The Commotion team:** onboards cafés and communities one by one through an internal admin. There is no self-serve café sign-up in Phase 1.
+- **Community organisers:** approved one by one by the Commotion team. They edit the community page, propose events, set a price and walk-ins, confirm payments, post announcements and share invite links. They never mark attendance. The team links them with a one-time link.
+- **The Commotion team:** onboards cafés and communities one by one through an internal admin, and approves verifications. There is no self-serve café sign-up in Phase 1.
 
 ### How a customer joins
 
-There are two ways in.
+Everyone signs in with Google or Apple. One line under the buttons says 18 or over, and the terms. After sign-up the app offers verification, with "Not now" (D120, D124). There are two ways in.
 
-**At the counter:**
-1. A barista offers a card.
-2. In staff mode, the barista enters the customer's +92 mobile number.
-3. The customer gets an SMS link, signs in with a 6-digit code, and finds their card with the first punch already on it.
+**At the café (D131):**
+1. A printed QR code on the tables and the counter opens the right store.
+2. The customer signs in, and the barista scans them as usual, often when they pay on leaving.
+3. When the bill is paid at the table, staff switch on a one-time card and the customer scans it that day.
+
+Adding a customer by phone number is switched off.
 
 **From a community:**
 1. An organiser shares the community's invite link (WhatsApp, Instagram, or a QR code at an event).
 2. The link opens the community in the app, or the store and then the community after install (deferred deep link).
-3. The customer signs in with their +92 number and a 6-digit code and is already a member.
+3. The customer signs in and is already a member.
 
 ## Rules the code must enforce
 
 ### Check-in
 - The pass is a TOTP-style code from a per-device secret, with a 30-second window, and works offline.
-- Staff scan the customer; customers never scan the café.
+- Staff scan the customer; customers never scan the café. The one exception is a one-time card.
 - Each code window is accepted once. A repeat scan returns the first result.
 - Max drinks per scan: 20 (per-café setting), so one scan covers a group order. A full card turns into a reward and the rest of the drinks go on a new card.
-- Group orders: the barista either scans the payer for all the drinks, or scans each friend who has the app for their own drinks. There is no in-app shared order.
+- Group orders: the barista either scans the payer for all the drinks, or scans each friend who has the app for their own drinks. The payer can share the punches with friends afterwards.
 - "Check in" is the main action only within 150 m of the café. Elsewhere the main action is "Route", which opens Google Maps with walking directions to the café. The app's own map never draws a route.
 
 ### Rewards
@@ -99,6 +106,17 @@ There are two ways in.
 - Rewards are redeemed at any café of the brand that gave them (D48).
 - A card already started keeps its number of slots when the café changes them.
 - If a customer saves a reward for later, drinks in the same order punch a new card.
+
+### Friends and shared punches (D128)
+- A person shows a QR code that changes every few minutes; the other scans it and they are friends. Without the app, the code leads to the store, and they scan again after installing. Verification is not needed.
+- Removing a friend is quiet. Friends lists and counts are private.
+- After an order, the payer can share its punches with chosen friends, within 24 hours of the punch and once only. Punches on the new card go first. Punches in a full card can be shared until the reward is collected, with a warning that the reward goes away.
+- Only the punch moves; XP and the visit stay with the payer. Every share is recorded.
+- A barista's undo still works and takes a shared punch back from the friend. Staff cannot receive shared punches from their own café.
+
+### One-time cards (D131)
+- Staff switch a printed card on with the number of drinks. The customer scans it once, that day only. The app records who switched it on.
+- The same limits and flags as a scan. It never counts as attending an event.
 
 ### XP
 - 10 XP per drink.
@@ -121,43 +139,68 @@ There are two ways in.
 - Overall 1 to 5 stars, plus coffee, atmosphere and service, up to 3 tags and up to 600 characters.
 - Cafés can reply (up to 300 characters) and report; a report is answered within 3 days. Only the Commotion team removes reviews.
 - A customer can report a review, and hide one person's reviews and name for themselves only.
-- Deleting an account takes that person's reviews out of the app and out of the café's score. They are archived with the account (D114).
+- Deleting an account takes that person's reviews out of the app and out of the café's score. They are erased with the account after 30 days (D121).
 
 ### Trust
-- Staff cannot earn punches or XP at their own café, or review it.
+- Staff cannot earn punches or XP at their own café, receive shared punches from it, or review it.
 - Flag patterns such as one barista punching the same few customers, any scan of more than 10 drinks, or bursts of reviews.
 - A flag never refuses anything. Flagged too: one barista and one customer on 5 or more of the last 7 days, 5 or more people checked in by one barista in the last 10 minutes of an event, and 3 or more people at an event who work at the same café as one of its organisers. The team dismisses a flag or marks it as dealt with, with a note.
-- At most 50 customers a day are added by phone number at one café.
 - A café with no owner left keeps its counter phones working for its baristas; the team can sign a phone out.
+- The hidden test login, for store review and our own tests, never reaches real people's data or any admin or owner tools (D120).
+
+### Verification (D124)
+- Needed once, before joining or starting any event or hangout. Not needed for cards, the map, reviews, friends or friend chat. Nobody gets in, or sees a location, before approval.
+- The person gives a profile picture and records a short live video in the app: straight, then left and right in a random order, guided by the phone. The video never comes from the gallery.
+- They say if they are a woman, and the reviewer confirms it.
+- The team approves, or declines with a reason and another try, on an admin page with the picture and video side by side. The owner does it, 12 to 10 pm every day, and gets a notification for each new one; more reviewers can be added, so that a woman can check women's videos. No ID for now. Keep this step replaceable: a provider takes it over later.
+- The video is deleted after the decision. Changing the profile picture needs a new video; until it is approved the old picture stays (default).
+- The app counts how many people see the screen, start, finish and tap Not now.
 
 ### Communities
 - Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each. A signed-in person can ask for a community in the app, one request at a time; the team approves it or declines with a reason within 7 days, and the person can send again, unless the request broke the rules, which the team can undo. Someone who already organises a community asks the team for a second one, not the app. An organiser of one community lands on it when they open the Communities tab; with two or more they land on the tab, theirs on top.
 - Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name. Hidden is the default; the app asks once per person, at their first Going or Request to join (12.14), and the answer counts for every community until changed.
 - The page's About is up to 400 characters, with up to 6 photos.
-- Announcements from organisers only, one a day; messages about a changed or cancelled event do not count. No chat in a community; a community can link its WhatsApp group. The only chat in the app is inside a hangout.
+- Announcements from organisers only, one a day; messages about a changed or cancelled event do not count. No chat in a community; a community can link its WhatsApp group.
 - The community board ranks communities each season by verified attendances at their events, never by member count. Ties go to whoever reached the total first.
 - The team can hide a community and show it again. Hidden: in no list, search, board or map mark, its page is not available and its organisers cannot run it. Its coming events are cancelled and everybody going is told; members and history are kept.
 
 ### Events
+- Who sees them (D125):
+  - Not verified: no events on Explore or on café pages. The Communities tab and shared links show the name, community, day and neighbourhood, with "Verify to see where". The server never sends the location.
+  - Women-only events are seen only by verified women. Anyone else who opens a link sees "This event isn't available to you". Its organisers and the host café's staff still see it (default).
 - Only at partner cafés. The organiser proposes; the host café accepts or declines in staff mode within 48 hours, or the request lapses. When a request lapses, the organisers and co-hosts are told.
 - Capacity is required, 4 to 60 people. When full, RSVPs join a waitlist that moves up automatically, with a push.
-- RSVP is open or needs organiser approval (used for women-only or 18+ events). Events can repeat weekly or monthly.
-- Attendance counts only from a barista scan at the host café, from 30 minutes before the start to the end. The scan may have 0 drinks. Walk-ins count if there is room.
+- RSVP is open or needs organiser approval. Events can repeat weekly or monthly.
+- Walk-ins are on or off per event, set by the organiser. When on, "Walk in" shows on the café's page while the event is on, from 30 minutes before the start, and the organiser gets a push with the first name and picture. A free event: tap and you are in (D126).
+- Attendance counts only from a barista scan at the host café, from 30 minutes before the start to the end. The scan may have 0 drinks. Walk-ins count if walk-ins are on and there is room. Someone who is not verified gets punches as usual but does not count as attending.
 - +30 XP per event attended, once per event, at most 2 events a day. Organisers and the host café's staff earn no attendance XP at their own events.
 - The café can set an event perk, such as a double punch for attendees. Commotion never sets it.
 - Attendance is written in the same transaction as the visit, unique on `(event_id, user_id)`.
 - Event status: requested, then confirmed, declined or lapsed (48 hours); confirmed, then cancelled or done. Changing the time or café after confirmation sends a new request to the café. Both are locked in the last 3 hours before the start; cancelling still works.
 - RSVP status: going, waitlist (in order of joining), pending (approval events), cancelled. When someone cancels, the first on the waitlist becomes going and gets a push. Anyone can cancel until the start.
-- The event page button has seven states: Going, You are going (Cancel), Join waitlist, You are Nth on the waitlist (Leave waitlist), Request to join, Request sent, Event cancelled. The full flow is in the build spec under Flows.
+- The event page button has seven states: Going, You are going (Cancel), Join waitlist, You are Nth on the waitlist (Leave waitlist), Request to join, Request sent, Event cancelled. "Verify to see where", walk-ins and paid places add states that are not on the sheet. The full flow is in the build spec under Flows.
 
-### Hangouts (D98)
-- Any signed-in person can start a hangout: a title, a day and time, a place and a number of people.
-- People ask to join; the starter accepts or declines each one. Requests show in the order they came in. Ones still waiting when the hangout starts lapse (default).
+### Paid events (D127)
+- Only approved organisers can set a price. Money goes straight to the organiser by JazzCash, Easypaisa or bank; Commotion never holds it.
+- The person pays and uploads a screenshot; the organiser taps "Received" or "Not received". The place stays held while the organiser confirms. Two "Not received" answers stop that person from holding more places.
+- Going early gives 24 hours to pay. A place taken from home while the event is on is held for 10 minutes to pay and upload the proof, then goes back.
+- Payment details show only to verified people taking a place. The organiser sets a refund rule, shown before paying. If the organiser cancels, they get the list of who paid and must refund.
+
+### Hangouts (D98, D130)
+- Any verified person can start a hangout: a title, a day and time, a place and a number of people.
+- Verified people ask to join with one tap; the starter accepts or declines each one. Requests show in the order they came in. Ones still waiting when the hangout starts lapse (default).
 - The exact place is hidden until the starter accepts you; before that everyone sees only the area and the time. The place can be anywhere, including a home; partner cafés are offered first.
 - People see of each other: first name, photo or initials, how long on Commotion and the communities they show. Never a phone number. Tapping a person opens their page.
-- A hangout has a chat, the only chat in the app. Text only (default). It closes 24 hours after the hangout starts. The starter can remove someone and anyone can leave.
+- A women-only hangout is seen only by verified women, as for events.
+- A hangout has a group chat (Chat below). It closes 24 hours after the hangout starts. The starter can remove someone and anyone can leave.
 - No swiping through people, no ratings of people, and nothing paid to meet people.
-- Defaults: 2 to 8 people, not counting the starter; one open hangout of your own at a time; up to 14 days ahead; "Women only" is a label the starter sets and the app does not check; a hangout itself gives no XP and no punches (drinks at a partner café are scanned as usual); hangouts never show on the Explore map.
+- Defaults: 2 to 8 people, not counting the starter; one open hangout of your own at a time; up to 14 days ahead; a hangout itself gives no XP and no punches (drinks at a partner café are scanned as usual); hangouts never show on the Explore map.
+
+### Chat (D129)
+- One to one between friends, and in hangout groups. Nowhere else.
+- Text, photos, replies, reactions, sent, delivered and read (with a switch), typing, unread counts, pushes, mute, delete, block and report.
+- Removing a friend closes the chat.
+- Words are filtered automatically and reported photos are hidden. The team can read reported chats only. Never call it end-to-end encrypted.
 
 ### Person page (D98)
 - Everyone signed in has a page that other people can open from a hangout: the starter, people going, requests and names in the chat, and nowhere else (default). It helps people judge a meeting. It is not a feed and not a dating profile.
@@ -168,19 +211,21 @@ There are two ways in.
 - A person can make their page private; others then see only that it is private.
 - Anyone can report a page or a photo, and hide a person for themselves only. Only the Commotion team removes a photo.
 - A person can block another: the two then see nothing of each other, and the blocked person is not told. A café's score does not change.
-- Before a first hangout, photo or message a person accepts the terms for meeting people and confirms they are 18 or over (D117).
+- Before a first hangout, photo or message a person accepts the terms for meeting people (D117). That they are 18 or over is said at sign-in (D120).
 - A report about a person, photo, hangout or message is answered within 24 hours. A photo that two different people reported is hidden until the team looks; its owner is not told that.
-- The team can remove a photo or an answer, and suspend a person from hangouts, photos and messages. The person reads the reason. Nothing removed is erased (D114).
+- The team can remove a photo or an answer, and suspend a person from hangouts, photos and messages. The person reads the reason. Nothing removed is erased until the account is (D114, D121).
 - No phone numbers or links in a prompt answer. A private list of words is refused, without saying which word.
 
 ### Account and notifications
+- Sign-in is with Google or Apple only (D120). The phone code stays in the repo, switched off. An Apple account may hide its email, so an email is never what links or finds a person. Profile has "Add another sign-in".
 - Signing in on a new phone stops the old phone's code.
-- Deleting an account archives it: it is out of everyone's sight at once, the Commotion team can restore it, and nothing is erased (D114).
-- Notifications are kept for 30 days. Permission for them is asked for at most twice: the second time after the first full card.
-- Help is answered on WhatsApp, 12 to 8 pm every day, within a day. Until there is a real number the button is hidden in production, and launch needs one.
+- Deleting an account takes it out of everyone's sight at once. The team can put it back for 30 days; then it is erased for good (D121). Visits stay in a café's totals without a name. For a banned person only, a scrambled sign-in id is kept. The app and the web page say this.
+- Pushes are real, on both platforms (D123). Notifications are kept for 30 days. Permission for them is asked for at most twice: the second time after the first full card.
+- A screen shows its saved copy at once and refreshes quietly; the first open shows a grey outline. Places left, reward state and verification are never shown from a saved copy as if current (D122).
+- Help is answered on WhatsApp, 12 to 8 pm every day, within a day. Until there is a real number the button is hidden in production, and launch needs one. The support email, hello@thecommotion.app, shows nowhere until the owner says it works (D132).
 
 ### Server-side only
-Every change to punches, rewards, XP or attendance runs in one database transaction on the server. The app never writes these tables directly.
+Every change to punches, rewards, XP or attendance, including shared punches and one-time cards, runs in one database transaction on the server. So do verification decisions and paid places. The app never writes these tables directly.
 
 ## Architecture
 
@@ -189,15 +234,19 @@ Every change to punches, rewards, XP or attendance runs in one database transact
 | App | React Native with Expo, TypeScript. Customer and staff modes in one app. |
 | Map | React Native Skia drawing an isometric night scene. Streets, café icons and labels are custom drawing, not map tiles. |
 | Backend | Supabase: Postgres with PostGIS, auth, storage. Server logic in Postgres functions and edge functions. |
-| SMS | WhatsApp Business API first for sign-in codes and counter invite links, with a Pakistani SMS gateway as fallback (D20). Specific providers are chosen in M2. |
-| Push | Expo notifications. |
-| Links | App links and universal links with deferred deep linking, for community invites. |
+| Sign-in | Google and Apple through Supabase Auth, on both platforms (D120). The phone code is kept, switched off. |
+| App id | `app.thecommotion` on both platforms; test builds add an ending (D132). |
+| Push | Expo notifications, on both platforms. |
+| Chat | Messages and rules in Postgres, live delivery by Supabase, a ready-made open-source chat screen in our style (D129). |
+| Links | On thecommotion.app. App links and universal links with deferred deep linking, for community invites. |
 | Admin | A small Next.js web app. |
 | Monitoring | Sentry and PostHog. |
 
 Expo changes between SDK versions. Before using an Expo, EAS or React Native API, check the SDK version in `app/package.json` and read the matching docs at `https://docs.expo.dev/versions/v<major>.0.0/` rather than relying on memory. Add packages with `npx expo install`.
 
 ### Data model
+
+Tables from D120 to D131 are the plan; `docs/contracts/` has the exact ones once a job writes them.
 
 - `users`, `devices` (TOTP secret, push token)
 - `brands` (card slots, reward text, max drinks per scan), `cafes` (location, area, hours, photos, icon building and colour), `cafe_staff` (role `owner` or `barista`, display name, hashed 4-digit PIN kept server-side, optional link to the person's own account)
@@ -208,7 +257,10 @@ Expo changes between SDK versions. Before using an Expo, EAS or React Native API
 - `rewards`, `seasons`, `challenges` (template plus JSON params), `challenge_progress`
 - `reviews`, `review_replies`, `cafe_scores`, `flags`
 - `communities`, `community_roles`, `community_members`, `invites`, `announcements`
-- `events`, `event_rsvps`, `event_attendance`, `community_season_totals`
+- `events` (price, refund rule, women only, walk-ins), `event_rsvps`, `event_payments`, `event_attendance`, `community_season_totals`
+- `verifications` and its counts; private storage for the videos, emptied after each decision
+- `friendships`, `punch_shares`, `one_time_cards`
+- `hangouts` and their requests; `chats`, `chat_members`, `chat_messages`
 
 ## Design rules
 
@@ -237,7 +289,7 @@ Lime is gone (D66). Building paints, used only on a café's building and never f
 ### Café icons (D65)
 - Eight buildings: corner shop, kiosk, cottage, pavement café, garden café, roof terrace, round café, coffee van. Each comes in the six paints. Every café has a building and a colour from the day it is added; the Commotion team picks them, and the owner can change both later, once every 30 days (14.8).
 - **Status never touches the building.** It shows on the cup sign, the name label and the ring: pink where you hold a card, cyan for the nearest cafés you still need for a challenge, as many as are left to do (D107), white for every other café.
-- Closed dims the whole café and turns its lights off. What is going on (a reward waiting, for example) is drawn into the scene, never stuck on as a badge. At most two additions on one café, the first two that are true in this order: reward ready, event tonight, closing soon (30 minutes), busy (10 or more check-ins in the last hour), top rated (top 3 in the neighbourhood by score, 5 or more reviews), popular (top 3 in the neighbourhood by check-ins this month), new (first 30 days). Top rated and popular show only in neighbourhoods with 10 or more partner cafés.
+- Closed dims the whole café and turns its lights off. What is going on (a reward waiting, for example) is drawn into the scene, never stuck on as a badge. At most two additions on one café, the first two that are true in this order: reward ready, event tonight (verified people only, D125), closing soon (30 minutes), busy (10 or more check-ins in the last hour), top rated (top 3 in the neighbourhood by score, 5 or more reviews), popular (top 3 in the neighbourhood by check-ins this month), new (first 30 days). Top rated and popular show only in neighbourhoods with 10 or more partner cafés.
 - The same icon is used on the map, in lists, on cards and in headers, at any size.
 
 ### Punch cards
@@ -247,7 +299,7 @@ Lime is gone (D66). Building paints, used only on a café's building and never f
 
 ### Communities
 - No new accent colour. A community is shown by its own mark inside a 2px white (`text`) ring on `bg`.
-- On the map, the mark floats above the host café. An event tonight always shows its mark at full strength, also over cafés that are not in focus; an event later this week shows only with the Events filter on, at 50% (D67).
+- On the map, for verified people only (D125), the mark floats above the host café. An event tonight always shows its mark at full strength, also over cafés that are not in focus; an event later this week shows only with the Events filter on, at 50% (D67).
 - Until a community supplies its mark, show its initials in Lora inside the ring.
 
 ### Type
@@ -267,7 +319,7 @@ Lime is gone (D66). Building paints, used only on a café's building and never f
 ### Navigation
 - **Tabs:** Home, Explore, Communities, Hangouts, Leaderboard. The Hangouts icon is two speech bubbles. The wallet is not a tab: it is the ticket icon in the top bar beside the bell, on Home, the Explore map and list, Communities, Hangouts and the three Leaderboard views, with a pink dot while a reward is ready. On the Explore map the list button sits on the map, top right, not in the bar. Tab labels 12px. The active tab is not filled: its icon and label are `text` white, the label at weight 600. Burgundy is too dark for a 3:1 icon on the tab bar, so it stays off the tabs. Inactive tabs are `text-muted`.
 - **Explore map:** it scrolls up the map only: no sideways pan, pinch, zoom or rotation. One café per row, 96px between rows, every café icon 96px, nearest at the front. Cafés step across four columns (three at 360px wide) so names never sit on each other. Only the front café is in focus (dashed ring, filled label), with its details and its place in the order in a card above the tab bar; the others sit at 50%. Quiet night streets run around the cafés, always darker and lower than any café (D68). There is no route, no "You are here" dot, no street names and no headline. Swiping up at the nearest café stretches the map and shows a hint, "Swipe down for cafés further away", until the map moves on. With location off, the best ranked café sits at the front and the rest follow in rank order, with names only. Board 5.12 has the rules, 5.13 the drawing layers. Keep the layers separate: cars and people come later, between the streets and the buildings.
-- **Explore filters:** Open now, My cards, Events. Cafés a filter leaves out are not on the map at all; the rest close up in the same order.
+- **Explore filters:** Open now, My cards, and Events for verified people. Cafés a filter leaves out are not on the map at all; the rest close up in the same order.
 - **Leaderboard switch:** People, Communities, Challenges.
 - **Staff mode** has no tab bar and a burgundy band showing "Staff mode" and the café name.
 - **The café sheet:** tapping the café in focus, or its card, raises the sheet to a short peek, about 40% of the screen, with the map still visible above it and the café clear of the sheet. Swiping up opens the full café page; swiping the card up goes straight there.
@@ -310,6 +362,8 @@ Sixteen milestones, about 25 weeks for one developer: setup, design system in co
 
 **Screens first (D51).** After the loyalty backend, every remaining screen is built in the real app with invented data (S0 to S5 in `docs/MILESTONES.md`) and checked by the owner on their phone through preview updates (D52), before its server work and before costly integrations (WhatsApp and SMS for real numbers, push, invite links, monitoring). Screens read data through the app's data layer, so connecting them later swaps the source, not the screen. Invented data appears only in dev and staging builds, never in production. Server work already built stays connected.
 
+**Build order since 23 Dec 2026 (D119).** Fourteen jobs, in `docs/MILESTONES.md`: speed; sign-in and iPhone; notifications; verification; events; friends, shared punches and chat; hangouts; one-time cards. Verification, friends, chat, paid events and one-time cards are not on the design sheet: build them from existing parts and rules, and show the owner each new screen in a preview.
+
 **Phase 1 is complete** four weeks after launch, when all five of these hold:
 - crash-free sessions above 99.5%;
 - median scan-to-done under 5 seconds;
@@ -334,14 +388,14 @@ Product decisions live in `docs/DECISIONS.md`. Anything marked "default" there i
 
 ## Keeping this repo current
 
-Several sessions and people work from this repo over time, so the record has to stay true and any fresh session must be able to pick up from the repo alone. Since 18 Dec 2026 the work is run by one project manager (PM) session at a time, with no manager and no worker sessions beside it (D96).
+Several sessions and people work from this repo over time, so the record has to stay true and any fresh session must be able to pick up from the repo alone. Since 18 Dec 2026 the work is run by one project manager (PM) session at a time, with no manager and no worker sessions beside it (D96); its helpers run inside it (D134).
 
 ### The PM
 
-- **One session.** Nothing else runs at the same time: no worker sessions, no parallel sessions. Starting any session needs the owner's word.
+- **One session.** No worker sessions and no parallel sessions; only helpers inside the PM's own session. Starting any session needs the owner's word.
 - **Few steps.** Every step re-reads the whole context, so the number of steps drives the cost. Batch commands, do not read code or pictures yourself, and do not watch CI: check once about five minutes after a push.
-- **Helpers, one job at a time.** A small job goes to a helper inside the PM's session (the Agent tool) with a short brief: only the relevant files, the owner's words, what done looks like and a step budget. Give it the cheapest model that does the job well; step up only if its work comes back wrong.
-- **Until the end of 24 Dec 2026 (D104):** time is the limit, not usage. Up to three helpers run at once, each in its own worktree, never on the same files, with the one emulator used in turn. Opus for server logic and for connecting real data, Sonnet for set-up and scripts. If two jobs in a row fail their checks, stop and report. The PM hands over to a fresh PM when its steps get heavy, without asking again. After that date the two rules above hold again as written.
+- **Helpers.** A job goes to a helper inside the PM's session (the Agent tool) with a short brief: only the relevant files, the owner's words and what done looks like. Opus for server logic and for connecting real data, Sonnet for set-up and scripts.
+- **How many (D134, since 23 Dec 2026):** as many as there are jobs that do not depend on each other, up to 15. Each has its own worktree, and its own files, database functions and migration numbers named in the brief. The one emulator is used in turn, heavy checks on the laptop queue one at a time, and full test runs go to CI. If two jobs in a row fail their checks, stop and report. The PM hands over to a fresh PM when its steps get heavy, without asking again.
 - **The owner judges batches on the phone (D102).** Each job ends in one pull request and one preview update (`docs/PREVIEWS.md`). Once the emulator on the owner's laptop is set up, a helper runs the scripted tap-through of every flow after each job and looks at a picture only when a step fails. The owner judges batches of jobs on their phone, not single jobs, for what the emulator cannot show: smoothness, haptics, camera scanning and real codes. Anything they dislike becomes a fix job. The PM merges a single job itself when its checks are green and its tap-through passes (D103); a job with no tap-through needs the owner's word. Never say a screen matches the design from computer pictures alone. Records-only pull requests the PM merges itself on green checks.
 - **Measure.** After each job, measure its tokens from the session logs and tell the owner the figure.
 - **Replies to the owner:** short and plain, their exact question answered first, ending with the question in the message itself.

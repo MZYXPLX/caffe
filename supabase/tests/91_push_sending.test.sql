@@ -91,20 +91,24 @@ select is(pg_temp.state('old') || ', ' || pg_temp.state('new'), 'dropped replace
 select pg_temp.claim(22);
 
 -- What changed since it was queued ----------------------------------------------------------
+update public.devices set push_token = 'ExponentPushToken[t2b]' where user_id = pg_temp.uid(2);
 select pg_temp.tell(4, 'read');
 select pg_temp.tell(4, 'gone');
 select pg_temp.tell(4, 'over');
 select pg_temp.tell(5, 'off');
 select pg_temp.tell(6, 'out');
+select pg_temp.tell(2, 'barred');
 update public.notifications set read_at = now() where title = 'T read';
 delete from public.notifications where title = 'T gone';
 update private.push_outbox set ends_at = now() where title = 'T over';
 insert into private.person_settings (user_id, events) values (pg_temp.uid(5), false);
+insert into private.account_bans (user_id, reason) values (pg_temp.uid(2), 'A test.');
 update public.devices set revoked_at = now(), push_token = null where user_id = pg_temp.uid(6);
 select is(pg_temp.claim(30), 'nothing', 'none of these go any more');
 select is(pg_temp.state('read') || ', ' || pg_temp.state('gone') || ', ' || pg_temp.state('over'),
   'dropped read already, dropped taken back, dropped too late', 'read in the app, taken back, too late');
 select is(pg_temp.state('off') || ', ' || pg_temp.state('out'), 'dropped switched off, dropped no phone', 'switched off, signed out');
+select is(pg_temp.state('barred'), 'dropped banned', 'banned since');
 
 select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(4), 'role', 'authenticated')::text, true);
 select is(public.my_badge_count(), 1, 'the number on the icon: not read, and still there');
@@ -133,8 +137,8 @@ update private.push_outbox set run_at = now() - interval '6 minutes' where title
 select pg_temp.tell(1, 'missed');
 update private.push_outbox set ends_at = now() where title = 'T missed';
 update private.push_outbox set created_at = now() - interval '4 days' where title = 'T slow';
-select vault.create_secret('http://127.0.0.1:9/send-pushes', 'push_sender_url');
-select vault.create_secret('a secret of this test', 'push_sender_secret');
+select vault.create_secret('http://127.0.0.1:9/', 'project_url');
+select vault.create_secret('a key of this test', 'service_role_key');
 delete from net.http_request_queue;
 select private.push_job();
 select is(pg_temp.state('stuck') || ', ' || pg_temp.state('waited'), 'waiting the run did not come back, sending', 'what a run left behind waits again, a run at work keeps its own');

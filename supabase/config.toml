@@ -409,7 +409,6 @@ WHATSAPP_TEMPLATE_NAME = "env(WHATSAPP_TEMPLATE_NAME)"
 WHATSAPP_TEMPLATE_LANGUAGE = "env(WHATSAPP_TEMPLATE_LANGUAGE)"
 WHATSAPP_API_VERSION = "env(WHATSAPP_API_VERSION)"
 INVITE_LINK_URL = "env(INVITE_LINK_URL)"
-PUSH_SENDER_SECRET = "env(PUSH_SENDER_SECRET)"
 
 [analytics]
 enabled = true
@@ -448,6 +447,7 @@ verify_jwt = false
 [functions.staff-add-customer]
 verify_jwt = false
 
-# The database calls this, not a person: it checks a shared secret of its own.
+# The database calls this, not a person, with the service role key in `apikey`. That key may be of the
+# newer kind, which is not a JWT; the function works with it, and any other key can do nothing.
 [functions.send-pushes]
 verify_jwt = false

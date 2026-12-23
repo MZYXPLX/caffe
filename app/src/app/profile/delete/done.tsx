@@ -25,7 +25,7 @@ export default function DeleteAccountDoneScreen() {
         </Heading>
         <Body color="textMuted" style={styles.centre}>
           Your cards, XP and reviews are gone from the app, and nobody on Commotion can see your
-          details. You can sign up again with the same number, from zero.
+          details. After 30 days your account is erased for good. You can sign up again, from zero.
         </Body>
       </View>
     </FormScreen>

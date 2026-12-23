@@ -3,18 +3,17 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { type Backend, handleSendPushes } from './handler.ts';
 
-// Supabase provides both to every edge function. Only the service role may call the push functions.
-const supabase = createClient(
-  Deno.env.get('SUPABASE_URL') ?? '',
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-  { auth: { persistSession: false, autoRefreshToken: false } },
-);
+/** The database with the caller's own key: only the service role may call the push functions. */
+function backendWith(key: string): Backend {
+  const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return {
+    async rpc(name, args) {
+      const { data, error, status } = await supabase.rpc(name, args);
+      return { data, error: error ? { code: error.code, message: error.message, status } : null };
+    },
+  };
+}
 
-const backend: Backend = {
-  async rpc(name, args) {
-    const { data, error } = await supabase.rpc(name, args);
-    return { data, error: error ? { code: error.code, message: error.message } : null };
-  },
-};
-
-Deno.serve((request) => handleSendPushes(request, { env: (name) => Deno.env.get(name), backend }));
+Deno.serve((request) => handleSendPushes(request, { env: (name) => Deno.env.get(name), backendWith }));
