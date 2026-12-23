@@ -24,12 +24,19 @@ export async function liftSuspension(personId: string): Promise<FormState> {
   return error ? { attempt: 1, message: dbErrorMessage(error) } : { attempt: 1 };
 }
 
+export async function liftBan(personId: string): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc('team_lift_ban', { p_person_id: personId });
+  revalidatePath(PAGE);
+  return error ? { attempt: 1, message: dbErrorMessage(error) } : { attempt: 1 };
+}
+
 type TeamStep =
   | { step: 'photo'; photoId: string }
   | { step: 'prompt'; personId: string; prompt: string }
-  | { step: 'suspend'; personId: string };
+  | { step: 'suspend' | 'ban'; personId: string };
 
-/** Removes a photo, clears an answer or suspends the person, with the reason they read. */
+/** Removes a photo, clears an answer, suspends or bans the person, with a reason. */
 export async function takeStep(
   step: TeamStep,
   reportIds: string[],
@@ -59,7 +66,10 @@ export async function takeStep(
             p_prompt: step.prompt,
             ...shared,
           })
-        : await supabase.rpc('team_suspend_person', { p_person_id: step.personId, ...shared });
+        : await supabase.rpc(step.step === 'ban' ? 'team_ban_person' : 'team_suspend_person', {
+            p_person_id: step.personId,
+            ...shared,
+          });
   if (error) return fail({ message: dbErrorMessage(error) });
 
   revalidatePath(PAGE);

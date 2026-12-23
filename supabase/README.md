@@ -508,7 +508,7 @@ Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` 
 
 ### The scheduled jobs (D110)
 
-Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` and `20261224140000_review_followups.sql`, and `20261225100000_flag_queue.sql` for the last step, tests 31, 35 and 50. `pg_cron` runs the daily job as seven schedules, a step each and so a transaction each, and one more every 15 minutes. Times are UTC, with the time in Lahore beside them:
+Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` and `20261224140000_review_followups.sql`, and `20261225100000_flag_queue.sql` and `20261226110000_erase_accounts.sql` for the last three steps, tests 31, 35, 50, 71 and 72. `pg_cron` runs the daily job as nine schedules, a step each and so a transaction each, and one more every 15 minutes. Times are UTC, with the time in Lahore beside them:
 
 | Name | When | What it runs |
 |---|---|---|
@@ -519,6 +519,8 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
 | `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
+| `commotion-daily-erase-accounts` | 19:36 (00:36) | `private.daily_step('erase_accounts')`: erases for good the accounts that were deleted 30 days ago. One that fails is named in the log by its archive's id, and the others still go. |
+| `commotion-daily-erase-files` | 19:39 (00:39) | `private.daily_step('erase_files')`: asks the storage service to delete their files, and looks whether the ones of last night are gone. |
 | `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
 
 The 15-minute job:
@@ -542,7 +544,7 @@ select start_time, status, return_message from cron.job_run_details
  where jobid = (select jobid from cron.job where jobname = 'commotion-quarter-hour')  -- or a name above
  order by start_time desc limit 10;
 
--- Run one now: a step, or all seven in one transaction. The 15-minute job returns only the steps that
+-- Run one now: a step, or all nine in one transaction. The 15-minute job returns only the steps that
 -- failed, so no rows is good.
 select * from private.daily_step('cafe_scores');
 select * from private.daily_job();
@@ -924,11 +926,34 @@ Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account
 **Archived accounts (D114).** Migration `20261224160000_archive_account.sql`, test 46. Before anything changes, `delete_my_account()` writes every row it is about to delete or rewrite to `private.archived_accounts`. The rows are found from the foreign keys, so a new table is covered when its key to a person cascades or is set to null; test 46 names one that is not. The app cannot read the archive. To put an account back, in the SQL editor:
 
 ```sql
-select id, phone, archived_at, restored_at from private.archived_accounts order by archived_at desc;
+select id, phone, archived_at, erase_after, restored_at, erased_at from private.archived_accounts order by archived_at desc;
 select private.restore_account('<id>');
 ```
 
-It tells nobody and gives back a list of what could not return, `[]` when everything did. It refuses an archive that was already put back (`CF052`) and a number that has a new account (`CF053`). The person signs in again with a code. How long archives are kept is not decided, so nothing removes them.
+It tells nobody and gives back a list of what could not return, `[]` when everything did. It refuses an archive that was already put back (`CF052`), a sign-in that has a new account (`CF053`) and an archive that was erased (`CF054`). The person signs in again. Nobody outside the team is promised that an account can come back.
+
+**Deleting for somebody.** Never delete a user in the dashboard: the café's figures would go too, and their photos would stay. Use this, which does what the app does, for example for somebody who is banned and asks:
+
+```sql
+select id, phone, email from auth.users where phone = '923001234567';
+select private.archive_account('<id>');
+```
+
+**Erased after 30 days.** Migration `20261226110000_erase_accounts.sql`, tests 71 and 72, contract `docs/contracts/erase-and-ban.md`. An archive is due 30 days after it was made (`erase_after`); one from before this migration, 30 days after the migration ran. The nightly step empties the archive and removes every other thing that says who it was: photos and other files, reports about the person, what they wrote in reports, the team's note on a flag, a ban's note, and their lines in the sign-in service's log. Visits, punches, rewards and attendance stay on the empty account, which nothing connects to the person any more. XP goes with the account. Backups of the project hold erased data until they are overwritten.
+
+Files need the storage service, so each project needs two secrets in its vault, once, in the SQL editor. Without them the database part is still erased, the files wait, and the log of the daily job says so:
+
+```sql
+select vault.create_secret('https://<project ref>.supabase.co', 'project_url');
+select vault.create_secret('<secret key, from Project settings, API keys>', 'service_role_key');
+select * from private.files_to_erase;  -- what is waiting; empty is good
+```
+
+**Bans.** Migration `20261226100000_bans.sql`, test 70, same contract. The team bans on the People reports page of the admin, with a reason that only the team reads. The person is signed out, cannot sign in, and every request with what is left of their token is refused by `public.check_request()`, which the API runs before each request. After a push to a hosted project, check that it does: `select rolconfig from pg_roles where rolname = 'authenticator';` shows `pgrst.db_pre_request=public.check_request`. When a banned account is erased, only a keyed hash of its sign-in stays (`private.banned_identities`). The key is the vault secret `banned_identity_key`, which the migration makes; never change or remove it. Once an account is erased its ban can be lifted only by somebody who knows the sign-in:
+
+```sql
+delete from private.banned_identities where hash = private.identity_hash('google', '<their Google id>');
+```
 
 ## People: the page, photos, blocks and reports (M11b)
 

@@ -7,6 +7,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Done:** branch `job3-signin-server`. The contract is `docs/contracts/sign-in.md`. Migrations `20261227100000` to `20261227150000`, tests 80 to 85, and an edge function `delete-account` that also ends the link with Apple. The terms with 18 or over, one-time links for owners, baristas, organisers, co-hosts and the team, a code that sets up the counter phone, deletion by a fresh Google or Apple sign-in, phone codes behind one switch, and test logins that never reach the team.
 - **Worth knowing:** adding a second sign-in looks like a fresh sign-in in Supabase's token, so one that was added less than a day ago does not count for deleting. Whoever replaces `delete_my_account` next keeps `private.require_fresh_sign_in()`.
 - **Left:** the app and admin screens, the web page, and the owner's keys (`supabase/README.md`, "What the owner enters"). Nothing was tried against real Google or Apple keys, and the migrations are on no hosted database.
+## 23 Dec 2026, helper (deleted accounts erased after 30 days, and bans)
+
+- **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
+- **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
+- **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
+- **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.
