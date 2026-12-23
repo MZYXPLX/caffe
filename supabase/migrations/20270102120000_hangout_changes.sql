@@ -45,6 +45,18 @@ as $$
    where n.user_id = p_user and n.kind = 'hangout' and n.target ->> 'hangoutId' = p_hangout_id::text
 $$;
 
+-- The chat of a hangout. A hangout to come always has one: it is made with it, and kept until 30 days after
+-- it closed.
+create function private.hangout_chat(p_hangout_id uuid)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select c.id from private.chats c where c.hangout_id = p_hangout_id
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Checks
 -- ---------------------------------------------------------------------------
@@ -373,7 +385,7 @@ begin
        set cafe_id = v_place.cafe_id, name = v_place.name, lat = v_place.lat, lon = v_place.lon
      where p.hangout_id = h.id;
   end if;
-  perform private.set_group_chat(c.id, h.title, private.hangout_closes_at(h)) from private.chats c where c.hangout_id = h.id;
+  perform private.set_group_chat(private.hangout_chat(h.id), h.title, private.hangout_closes_at(h));
 
   -- Whoever may not see it any more does not wait for it either.
   if h.women_only and not o.women_only then
@@ -495,7 +507,7 @@ begin
     update private.hangout_people p set state = 'accepted', accepted_at = now() where p.id = v_row.id;
     -- Whoever waits and has a block with this person does not see the hangout any more.
     perform private.drop_hangout_requests(h);
-    perform private.join_group_chat(c.id, p_person_id) from private.chats c where c.hangout_id = h.id;
+    perform private.join_group_chat(private.hangout_chat(h.id), p_person_id);
     perform private.tell_hangout(p_person_id, 'hangout_in', h, 'You are going to ' || h.title,
       private.when_text(h.starts_at) || '. The place is in the app.', ':' || private.epoch(clock_timestamp()));
   else
@@ -646,6 +658,7 @@ $$;
 
 revoke all on function
   private.tell_hangout(uuid, text, private.hangouts, text, text, text, uuid), private.forget_hangout_notices(uuid, uuid),
+  private.hangout_chat(uuid),
   private.hangout_me(), private.lock_hangout(uuid), private.lock_my_hangout(uuid, uuid),
   private.require_hangout_open(private.hangouts, boolean), private.hangout_title(text), private.check_hangout_time(timestamptz),
   private.check_hangout_people(integer), private.hangout_where(uuid, text, double precision, double precision),
