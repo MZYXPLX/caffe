@@ -3,7 +3,6 @@
 // list then moves up by the height the last keyboard had, away from the newest message. This sits in the
 // same keyboard provider as the list and puts it back.
 import type { Chat } from '@kesha-antonov/react-native-chat';
-import type { ScrollView } from 'react-native';
 import { useKeyboardHandler } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -12,6 +11,8 @@ import { useRef } from 'react';
 import type { ChatRow } from '../../lib/chats';
 
 export type MessageList = NonNullable<Parameters<typeof Chat<ChatRow>>[0]['messagesContainerRef']>;
+
+type Native = { scrollTo: (to: { y: number; animated: boolean }) => void };
 
 export function HoldPlace({ list, onNewest }: { list: MessageList; onNewest: () => void }) {
   const place = useRef<{ y: number; newest: boolean } | null>(null);
@@ -29,10 +30,7 @@ export function HoldPlace({ list, onNewest }: { list: MessageList; onNewest: () 
     place.current = null;
     if (!was) return;
     // Past the list, which still believes it is there and would not move.
-    const native = list.current?.getNativeScrollRef() as unknown as Pick<
-      ScrollView,
-      'scrollTo'
-    > | null;
+    const native = list.current?.getNativeScrollRef() as unknown as Native | null;
     native?.scrollTo({ y: was.y, animated: false });
     // A reaction made the last message taller meanwhile.
     if (was.newest) onNewest();
