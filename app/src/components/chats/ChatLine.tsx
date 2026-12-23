@@ -17,7 +17,7 @@ export function ChatLine() {
 
   useEffect(() => {
     if (!who) return;
-    const look = (state: string | null) => {
+    const look = (state?: string | null) => {
       if (state === 'background') chatEngine.pause();
       // The iPhone says "inactive" for a moment when a call or a menu covers the app, and "unknown"
       // when it has only just started.
