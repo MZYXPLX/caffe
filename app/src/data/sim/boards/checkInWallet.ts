@@ -4,7 +4,19 @@ import { playAsCustomer, setCounter, setLocation, setTimeOfDay } from '../action
 import { counterScanPass, worldNow } from '../counter';
 import { DAY_MS } from '../time';
 import { currentWorld, loadWorld, updateWorld } from '../store';
-import { GROVE, AT_GROVE, board, minutes, none, type BoardRoute, type BoardSection } from './kit';
+import { tooManyTries, usedAndUndone, usedCard, customerCards } from '../printedScans';
+import { cardCodeOf, cardLinkPath } from '../../../lib/printedCard';
+import {
+  GROVE,
+  AT_GROVE,
+  fresh,
+  board,
+  minutes,
+  none,
+  type Board,
+  type BoardRoute,
+  type BoardSection,
+} from './kit';
 
 const checkIn = (preview?: string, cafe = GROVE): BoardRoute => ({
   pathname: '/check-in',
@@ -84,6 +96,25 @@ async function cohostMarginNotes() {
   }));
 }
 
+/** A printed card opened from its link, once `text` has made what it needs. */
+function printedBoard(label: string, text: () => Promise<string>, who?: string): Board {
+  let link = '';
+  return board(
+    label,
+    async () => {
+      if (who) await playAsCustomer(who);
+      link = await text();
+    },
+    () => ({ pathname: cardLinkPath(cardCodeOf(link) ?? ''), params: { at: fresh() } }),
+  );
+}
+
+/** A card of the customer's simulated scan, by its name there. */
+const cardFor = (label: string) => () =>
+  customerCards()
+    .find((card) => card.label === label)!
+    .read();
+
 /** Ayesha's Lantern reward, earned before the world began. */
 function lanternReward(): string {
   return (
@@ -160,6 +191,29 @@ export const CHECK_IN_WALLET_SECTIONS: BoardSection[] = [
         },
         // Juniper's page: closed, and Check in while the event is on (D73).
         () => ({ pathname: `/explore/cafe/${JUNIPER}`, tab: true }),
+      ),
+    ],
+  },
+  {
+    title: 'Printed cards, the customer',
+    note: 'Not on the design sheet. A printed card comes with a bill paid at the table: the staff switch it on, and one customer scans it. The first board opens the scanner; the others open the card itself, as its link does.',
+    boards: [
+      board('9.10 Scan a printed card', none, () => ({ pathname: '/scan-card' })),
+      printedBoard('9.11 Printed card, 2 punches and a reward', cardFor('A card for 2 drinks')),
+      printedBoard('9.12 Printed card, not switched on', cardFor('Not switched on')),
+      printedBoard('9.12 Printed card, already used', cardFor('Used by somebody')),
+      printedBoard('9.12 Printed card, out of date', cardFor('Out of date')),
+      printedBoard('9.12 Printed card, withdrawn', cardFor('Withdrawn')),
+      printedBoard('9.12 Printed card, taken back', () => usedAndUndone(GROVE, AYESHA.id)),
+      printedBoard('9.12 Printed card, you work here', cardFor('Where you work'), HINA.id),
+      printedBoard('9.12 Printed card, a wrong code', cardFor('A wrong code')),
+      printedBoard('9.12 Printed card, too many tries', () => tooManyTries(AYESHA.id)),
+      printedBoard('9.12 Printed card, no answer', cardFor('No connection')),
+      printedBoard('9.12 Printed card, the answer is lost', cardFor('The answer is lost')),
+      board(
+        '9.13 A printed card in the history',
+        () => usedCard(GROVE, AYESHA.id),
+        () => wallet('/wallet/grove-coffee'),
       ),
     ],
   },

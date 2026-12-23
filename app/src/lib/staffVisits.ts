@@ -402,7 +402,7 @@ export function parseUndo(data: unknown): UndoResult {
 
 type Answer = { data: unknown; error: { code?: string | null } | null };
 
-async function call<T>(
+export async function call<T>(
   request: () => PromiseLike<Answer>,
   parse: (data: unknown) => T,
 ): Promise<T | CallError> {

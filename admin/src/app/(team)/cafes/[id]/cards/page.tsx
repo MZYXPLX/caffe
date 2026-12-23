@@ -32,9 +32,6 @@ export default async function CardsPage({ params }: PageProps<'/cafes/[id]/cards
           </p>
           <h1>Printed cards</h1>
         </div>
-        <Link href={`/cafes/${cafe.id}/cards/table-code`} className="button secondary">
-          Code for tables and the counter
-        </Link>
       </div>
 
       <MakeCards action={makeCards.bind(null, cafe.id)} />

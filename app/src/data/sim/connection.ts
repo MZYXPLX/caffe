@@ -75,6 +75,7 @@ const PHONE_ALONE = [
   'turnOnLocation',
   'locationState',
   'now',
+  'simulatedCards',
 ];
 
 /** A barista's scan reaches the phone only once it is back online. */

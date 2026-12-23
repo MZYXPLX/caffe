@@ -1,6 +1,7 @@
 // Boards of pages 15 (Counter phone), 16 (Staff scan) and 17 (Staff events).
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import type { StaffPreview } from '../../../lib/preview';
+import { cardCodeOf } from '../../../lib/printedCard';
 import { lastVisitFrom, type LastVisit } from '../../../lib/staffCopy';
 import { parseRecord } from '../../../lib/staffVisits';
 import { AYESHA, BOOK_SWAP_EVENT, HINA, HIRA, MARGIN_NOTES_EVENT, STAFF } from '../../invented';
@@ -14,6 +15,8 @@ import {
 import { recordAt, redeemAt, worldNow } from '../counter';
 import { forLater } from '../counterPhone';
 import { beforeNext } from '../meanwhile';
+import { staffSwitchOnCard } from '../printedCards';
+import { usedCard } from '../printedScans';
 import { newUuid } from '../rules/auth';
 import { answerEvent, placesLeft } from '../rules/communities';
 import { NOT_STARTED } from '../seed/verification';
@@ -220,6 +223,16 @@ function eventBoard(label: string, who: string, set?: (world: World) => Partial<
   } satisfies Board;
 }
 
+/** Card 1 switched on for 3 drinks by a barista there, as another phone's scan would. */
+async function cardOn(): Promise<string> {
+  const scan = await codeFor('Printed card 1');
+  await actOnWorld((world) => ({
+    patch: staffSwitchOnCard(world, BILAL, cardCodeOf(scan)!, 3, worldNow(world)).patch,
+    result: null,
+  }));
+  return scan;
+}
+
 /** Adding a customer by number: switched off with phone codes (lib/phoneCodes). */
 const ADD_CUSTOMER_BOARDS: Board[] = [
   shiftBoard('16.12 Add a customer', () => ({ add: NEW_NUMBER })),
@@ -240,6 +253,33 @@ const ADD_CUSTOMER_BOARDS: Board[] = [
 ];
 
 export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
+  {
+    title: 'Printed cards, the counter',
+    note: "Not on the design sheet. Grove's counter phone with Bilal on shift. A printed card goes to the table with the bill; the same scanner reads it. Cards 1 and 2 are for playing with: switch one on, then play a customer, open Wallet and scan it there.",
+    boards: [
+      shiftBoard('16.20 Printed card, new', async () => ({
+        scan: await codeFor('Printed card 1'),
+        drinks: 3,
+      })),
+      shiftBoard('16.21 Printed card, switched on', async () => ({
+        scan: await codeFor('Printed card 1'),
+        drinks: 3,
+        then: 'add',
+      })),
+      shiftBoard('16.22 Printed card, on already', async () => ({ scan: await cardOn() })),
+      problemBoard('16.23 Printed card, used', 'Printed card, used'),
+      problemBoard('16.23 Printed card, out of date', 'Printed card, out of date'),
+      problemBoard('16.23 Printed card, withdrawn', 'Printed card, withdrawn'),
+      problemBoard("16.23 Printed card, another café's", "Printed card, another café's"),
+      problemBoard('16.23 Printed card, no connection', 'Printed card, no connection'),
+      shiftBoard('16.24 Printed cards, none', () => ({ cards: true })),
+      shiftBoard('16.24 Printed cards, on and used', async () => {
+        await cardOn();
+        await usedCard(GROVE, AYESHA.id);
+        return { cards: true };
+      }),
+    ],
+  },
   {
     title: 'Counter phone',
     note: "Grove's counter phone. The PINs are invented: Hina Saleem 1111, Bilal Ahmed 2222, Sana Javed 3333. The Staff scan boards (16) follow on. Pushes and the invite reach the customer when you play them again. The Preview bar under the counter leads back here.",

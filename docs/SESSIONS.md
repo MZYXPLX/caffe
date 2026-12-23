@@ -21,6 +21,13 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
 - **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
 - **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+## 23 Dec 2026, helper (printed one-time cards, the screens)
+
+- **Done, on `job13-cards-app`:** the counter's scanner tells a printed card from a customer's pass by itself. Scan, set the drinks, switch on; switch off and on again the same day; a "Printed cards" list with undo for 10 minutes. The customer opens the card's link or scans it from Wallet and gets the usual success, and the history says "from a printed card". Every refusal in plain words, both sides on one phone in the simulated world, boards on `/preview` (16.20 to 16.24, 9.10 to 9.13) and the flow `18-printed-card`.
+- **Not checked:** nothing was seen on a phone, and no real camera has read a printed card.
+- **Links:** `src/app/c/[code].tsx` is the printed card now. Job 3 moved the community invite to `/i/`, and a card's link opened while signed out goes through its sign-in.
+- **After the pause:** merged with `main`. On the scanner the undo of the last punch now sits above "Printed cards": below it, it fell off a small phone's screen (flow 07 found this).
+- **Table code:** the admin no longer prints a code for tables with the café's name; job 9's print in `web/print/` works in every café. The one-time cards stay, and have no icon beside the code. A drawn sheet was read by two readers: jsQR read 48 of 48 codes, ZXing 46; the two it missed it also missed without the card around them.
 ## 24 Dec 2026: the chosen logo brought into the app (branch `logo-into-app`)
 
 - Done: merged `claude/commotion-logo-design-78d479` into a branch from `main`. All seven pictures in `app/assets/` are the chosen logo, including the notification icon (the mark replaces the cup from the sign-in job). The logo decision is D137, since `main` uses D135 and D136.
@@ -63,6 +70,16 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: the app side of `docs/contracts/events-access.md`. Somebody who is not verified reads an event's title, community, day and area, with "Verify to see where"; no times or cafés are kept on the phone; women-only events; approval and walk-ins when proposing; a warning when the words name the café; "Walk in" on the café's page and the event; the organiser's notice; "Not on the list" at the counter. The simulated world plays all of it: boards A1 to A15 and "How you stand" on the preview page. New flow `19-event-access`.
 - Left: nobody has seen it on a phone. The server side is on `job7-events-server`.
 - Results of the checks are on the pull request.
+- **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
+- **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
+- **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
+- **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+## 23 Dec 2026, helper (one-time cards, the server and the print sheets)
+
+- **Done:** branch `job13-cards-server`. Printed cards for bills paid at the table: a barista switches one on, a customer scans it once, that day. Tables, the counter's and the customer's functions, the team's batches, tests 130 to 132, and in the admin a batch, its A4 sheet, withdrawing one, and the plain code for tables and the counter. Contract: `docs/contracts/one-time-cards.md`.
+- **How it is recorded:** through `private.record_visit_core`, called as it is, with a new `visits.method`, `card`. `staff_undo_visit` works unchanged.
+- **Left:** the counter and customer screens, the web page and app link for `/c/<code>`, and `/get`.
+- **To choose:** in the pull request (thrown away after one day, no attendance, three cards in a week for the flag, an hour at least).
 ## 23 Dec 2026, helper (an outline for each screen)
 
 - **Done:** branch `job2-skeletons`, stacked on `job2-speed`. Every screen that waits for data has its own grey outline instead of one shared list: it shows after 150 ms, is drawn from the screen's own styles, and is heard once. How to make one is in `docs/contracts/outlines.md`.

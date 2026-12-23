@@ -153,6 +153,7 @@ export const NO_OUTLINE: Record<string, string> = {
   'ask-notifications': NOTHING_READ,
   '+native-intent': 'It shows nothing: it sorts the links that open the app.',
   '+not-found': 'It goes on to Home at once.',
+  'c/[code]': 'The card is being used, not read: it says so, and then shows what came of it.',
   'counter-setup': NOTHING_READ,
   'friends/scan':
     'It opens on the camera. While a code is on its way it shows the outline of f/[code].',
@@ -164,6 +165,7 @@ export const NO_OUTLINE: Record<string, string> = {
   'profile/delete/done': SENT,
   'profile/help': NOTHING_READ,
   'profile/page/photo': 'It shows a photo from the phone.',
+  'scan-card': NOTHING_READ,
   'sign-in/code': SIGN_IN,
   'sign-in/email': SIGN_IN,
   'sign-in/index': SIGN_IN,
