@@ -17,6 +17,7 @@ import { PUSHES_WORK } from '../../lib/firstVersion';
 import { haptics } from '../../lib/haptics';
 import { useReduceMotion } from '../../lib/useReduceMotion';
 import { pkMobileError } from '../../lib/phone';
+import { PHONE_CODES } from '../../lib/phoneCodes';
 import type { StaffPreview } from '../../lib/preview';
 import {
   answeredNotice,
@@ -98,15 +99,15 @@ type View =
 function firstView({ scan, last, show, add, send, request, cards }: StaffPreview): View {
   if (scan || send || request || cards || show === 'undo') return { name: 'checking' };
   if (last && show) return { name: 'added', visit: last, confirm: show === 'confirm' };
-  if (add) return { name: 'addCustomer', phone: add, error: pkMobileError(add) };
+  if (add && PHONE_CODES) return { name: 'addCustomer', phone: add, error: pkMobileError(add) };
   return { name: 'scanner' };
 }
 
 export type ShiftFlowProps = {
   source: CounterSource;
   shift: Shift;
-  /** The café, to ask whether an event is on there (17.2 to 17.4). */
-  cafeId: string;
+  /** The café, where this phone knows it by id. The server goes by the shift instead. */
+  cafeId?: string;
   cafeName: string;
   /** The café's short name, for its card: "Grove card". */
   cardName?: string;
@@ -165,7 +166,7 @@ export function ShiftFlow({
     if (!owner || !onScanner) return;
     let active = true;
     void communitiesData()
-      .requests(cafeId, shift.token)
+      .requests(cafeId ?? '', shift.token)
       .then((list) => {
         if (active) setRequests((list ?? []).filter((r) => r.answered === null));
       })
@@ -261,7 +262,7 @@ export function ShiftFlow({
         shift.displayName,
         lastVisit,
         source.now(),
-        checkIn?.community.name,
+        checkIn?.community.name ?? undefined,
       );
       // Kept even if the barista has moved on: it happened, and it can be undone.
       onLastVisit(visit);
@@ -334,7 +335,7 @@ export function ShiftFlow({
    */
   async function eventsFor(scan: ScanOk): Promise<ScanEvent[] | null> {
     let { events } = scan;
-    if (!events && scan.customerId) {
+    if (!events && scan.customerId && cafeId) {
       const event = await communitiesData()
         .eventScan(cafeId, scan.customerId)
         .catch(() => null);

@@ -107,6 +107,7 @@ export function CommunityOutline() {
               <ButtonPlace size="compact" words={36} style={half} />
               <ButtonPlace kind="secondary" size="compact" words={50} style={half} />
             </View>
+            <ButtonPlace kind="secondary" size="compact" words={128} />
             <Line variant="small" lines={2} large={3} />
           </View>
           <Line variant="small" width="80%" large={2} />

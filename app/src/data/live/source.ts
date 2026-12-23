@@ -31,6 +31,7 @@ import type {
   Wallet,
 } from '../types';
 import { liveAccount } from './account';
+import { liveRoleLinks } from './roleLinks';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveCommunities } from './communities';
 import { nextEventAt } from './eventLife';
@@ -552,7 +553,8 @@ async function liveCardCheckIn(cafeId: string): Promise<Cafe | null> {
 export const liveSource: DataSource = {
   ...emptySource,
   ...withChallenges(rankedReads, challenges.counting),
-  account: liveAccount({ client, signedInUser, noticesChanged }),
+  account: liveAccount({ client, signedInUser, noticesChanged, changed }),
+  roleLinks: liveRoleLinks({ client, changed }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
   people: livePeople({ client, signedInUser, peopleChanged }),
   season: { ...leaderboard.season, ...challenges.season },
@@ -681,7 +683,7 @@ export const liveSource: DataSource = {
       position(),
       leaderboard.forOthers(db),
       challenges.forHome(db),
-      nextEventAt(db, userId, allCafes),
+      nextEventAt(db),
     ]);
     if (user.error) throw user.error;
     const home = homeOf({

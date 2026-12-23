@@ -9,6 +9,9 @@ export const FLAG_KINDS = {
   card_customer: 'Same barista’s cards, same customer',
   late_scans: 'Late check-ins at an event',
   organiser_staff: 'An organiser’s colleagues at an event',
+  share_kept: 'Shared punches an undo could not take back',
+  share_ring: 'The same people sharing punches',
+  share_receiver: 'Gets far more punches than they buy',
 } as const;
 
 export type FlagKind = keyof typeof FLAG_KINDS;
@@ -51,6 +54,7 @@ export function flagText(flag: Pick<Flag, 'kind' | 'detail' | 'barista' | 'custo
   const d = flag.detail;
   const barista = flag.barista ?? 'A barista';
   const customer = flag.customer ?? 'a customer';
+  const person = flag.customer ?? 'A customer';
   switch (flag.kind) {
     case 'large_order':
       return `${barista} recorded ${count(d.drinks, 'drink', 'drinks')} for ${customer} in one go.${
@@ -66,6 +70,12 @@ export function flagText(flag: Pick<Flag, 'kind' | 'detail' | 'barista' | 'custo
       return `${barista} checked in ${count(d.people, 'person', 'people')} in the last ${count(d.minutes, 'minute', 'minutes')} of the event.`;
     case 'organiser_staff':
       return `${count(d.people, 'person', 'people')} of the ${typeof d.of === 'number' ? d.of : 0} checked in work at the same café as one of the community’s organisers.`;
+    case 'share_kept':
+      return `${barista} undid an order whose punches were shared. ${person} had already collected a reward with ${count(d.punches, 'punch', 'punches')} of it.`;
+    case 'share_ring':
+      return `${person} and ${count(d.people, 'other person', 'other people')} shared punches with each other on ${count(d.days, 'day', 'days')} in one week, ${count(d.punches, 'punch', 'punches')} in all.`;
+    case 'share_receiver':
+      return `${person} got ${count(d.received, 'punch', 'punches')} from ${count(d.people, 'person', 'people')} in 30 days and bought ${count(d.bought, 'drink', 'drinks')}.`;
   }
 }
 

@@ -9,7 +9,7 @@ A screen that waits for its first read shows its own outline: the same container
 3. Show it while there is nothing to show: `loaded.status === 'loading' ? <PersonOutline /> : ...`. Kept copies already show first (`useData`), so do not add a rule for them.
 4. Add the page to `registry.tsx`: under `OUTLINES`, with the name that is said and its outline, or under `NO_OUTLINE` with the reason. A page in neither fails `outlines.test.tsx`.
 5. Add it to `OUTLINE_PAIRS` in `app/src/data/sim/boards/outlines.ts`, with the board of the loaded screen. That makes its two boards on `/preview`: the outline, where the screen lands after three seconds, and the screen loaded.
-6. For a main screen, add the page to `MAIN` in `outline-layout.test.tsx`. It lays both out at 360 wide, at 100% and 200% text, and fails when a box they share is not in the same place across the page and of the same size.
+6. For a main screen, add the page to `MAIN` in `outline-layout.test.tsx`. It lays both out at 360 wide, at 100% and 200% text, every text on one line, and fails when a box they share on the first screen starts elsewhere across the page or has another size. A box that is as high as its data has to be named there, with the reason.
 
 A page behind `SignInGate` gives it the same outline (`outline={...}`), so it goes on without a blink from the check of who is signed in to the page's own read.
 
@@ -24,7 +24,7 @@ A page behind `SignInGate` gives it the same outline (`outline={...}`), so it go
 | `Round`, `Mark` | A person; a community, by its `communityMarkSize` |
 | `CupRow`, `CupGrid` | `MiniPunchRow`; `PunchCups` |
 | `Building`, `BuildingAt` | `CafeIcon`, at the same `width`; the same, standing on a street |
-| `ButtonPlace`, `ChipPlace`, `IconPlace` | `Button` (`size`, `kind`); a status chip; an icon by its size name |
+| `ButtonPlace`, `ChipPlace`, `IconPlace` | `Button` (`size`, `kind`); a status chip, or with `xp` one of XP; an icon by its size name |
 | `FooterOutline` | The main button in a page's foot |
 | `TogglePlace`, `InputPlace`, `RadioPlace` | In `account.tsx` and `forms.tsx`: `ToggleRow` with its real words; a text box; a radio button |
 

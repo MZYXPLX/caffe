@@ -3,7 +3,7 @@
 -- edges of days and of the 30 days are exact.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(83);
+select plan(86);
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('26000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -249,11 +249,14 @@ select throws_ok($$ select public.owner_set_event_perk(pg_temp.event(2), 'free_c
 select throws_ok($$ select public.owner_set_event_perk(pg_temp.event(2), null) $$, '22023', null, 'no perk given: refused');
 select throws_ok($$ select public.owner_set_event_perk(pg_temp.event(4), 'none') $$, 'CF033', null, 'a declined event: refused');
 select throws_ok($$ select public.owner_set_event_perk(pg_temp.event(5), 'double_punch') $$, 'CF033', null, 'an event that has started: refused');
-select throws_ok($$ select public.owner_set_event_perk(pg_temp.event(99), 'none') $$, 'P0002', null, 'no such event');
+select throws_ok($$ select public.owner_event_perk(pg_temp.event(99)) $$, '42501', 'only the café''s owner can do this', 'no such event: as for an event at another café');
+select throws_ok($$ select public.owner_set_event_perk(pg_temp.event(99), 'none') $$, '42501', 'only the café''s owner can do this', 'and the same when setting it');
 reset role;
 update public.events set cafe_id = pg_temp.cafe(3) where id = pg_temp.event(2);
 select pg_temp.login(23);
 select is(public.owner_event_perk(pg_temp.event(2)), 'none', 'an event that moved to another café starts with no perk');
+select throws_ok($$ select public.owner_event_perk(pg_temp.event(3)) $$, '42501', 'only the café''s owner can do this', 'an event at another café: refused');
+select throws_ok($$ select public.owner_set_event_perk(pg_temp.event(3), 'none') $$, '42501', 'only the café''s owner can do this', 'and the same when setting it there');
 
 -- ---------------------------------------------------------------------------
 -- Who is refused: a barista, a customer, another café's owner, an owner who left

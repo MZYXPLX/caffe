@@ -82,6 +82,11 @@ export type EventCard = {
   perk: EventPerk;
   phase: EventPhase;
   mine: MyRsvp;
+  /**
+   * `needed`: the person is not verified, so "Verify to see where". Then `cafe` is only the
+   * neighbourhood, `startsAt` only the day, and `going` and `placesLeft` are null. Never from a copy.
+   */
+  verification?: 'needed' | null;
 };
 
 /** An event the server has just answered for. */

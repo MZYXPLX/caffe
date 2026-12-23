@@ -14,22 +14,28 @@ const CONSTRAINT_COPY: Record<string, string> = {
 
 /** The word a server function puts in DETAIL when it refuses, for refusals with their own copy. */
 const REFUSAL_COPY: Record<string, string> = {
-  no_account:
-    'No Commotion account uses this number. Ask them to sign in to the Commotion app once, then try again.',
-  already_runs: 'This person is already an organiser or co-host of this community.',
+  test_login: 'This is a test login. It may not have this role.',
   three_already: 'This community has three organisers and co-hosts, the most it can have.',
   name_taken: 'A community in the app already has this name.',
+  no_change: 'Somebody corrected this in the meantime. Reload the page.',
   not_waiting: 'This request was answered or withdrawn in the meantime. Go back to the list.',
   flag_answered: 'Somebody on the team answered this flag in the meantime. Reload the page.',
   already_withdrawn: 'Somebody on the team withdrew this batch in the meantime. Reload the page.',
   last_one:
     'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
-  removed: 'This photo was removed before. Reload the page.',
+  removed: 'This photo or message was removed before. Reload the page.',
   already_suspended: 'This person is suspended already. Reload the page.',
+  answered: 'Somebody answered this request in the meantime. Go back to the list.',
+  no_video:
+    'The video or the picture is missing, so there is nothing to approve. Decline it, so that they can send another.',
   not_suspended: 'This suspension was lifted in the meantime. Reload the page.',
   already_banned: 'This person is banned already. Reload the page.',
   not_banned: 'This ban was lifted in the meantime. Reload the page.',
+  cancelled:
+    'This hangout was cancelled in the meantime. Dismiss the report, or answer it another way.',
+  over: 'This hangout is over, so there is nothing to end. Dismiss the report, or answer it another way.',
   on_team: 'This person is on the Commotion team. Take them off the team first.',
+  last_on_team: 'This is the only person on the team. Add somebody else first.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {

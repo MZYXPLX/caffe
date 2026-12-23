@@ -4,6 +4,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { readSupabaseEnv } from './lib/env';
 
 const SIGN_IN = '/sign-in';
+/** What somebody who is not signed in may open. */
+const OPEN = [SIGN_IN, '/auth/callback'];
 
 // Runs before every page: refreshes the Supabase session cookies and sends anyone who is not
 // signed in to the sign-in page. Whether they are on the Commotion team is checked on each page and
@@ -26,9 +28,9 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims);
-  const onSignIn = request.nextUrl.pathname === SIGN_IN;
+  const open = OPEN.includes(request.nextUrl.pathname);
 
-  if (!signedIn && !onSignIn) {
+  if (!signedIn && !open) {
     const target = request.nextUrl.clone();
     target.pathname = SIGN_IN;
     target.search = '';

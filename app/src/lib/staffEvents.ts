@@ -19,6 +19,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  */
 export function eventHeader(event: ScanEvent): { title: string; line: string } {
   const { going, checkedIn, walkIns } = event;
+  if (!event.community.name) {
+    return { title: 'An event is on now', line: 'Its name shows only for people on its list' };
+  }
   return {
     title: `${event.community.name} is on now`,
     line:
@@ -34,11 +37,12 @@ const STANDING: Record<ScanEvent['kind'], string> = {
   full: 'Full',
   approvalOnly: 'Needs approval',
   already: 'Checked in',
+  notListed: 'Not on the list',
 };
 
 /** Under each community when two events are on: "December read · Going". */
 export const eventChoiceLine = (event: ScanEvent): string =>
-  `${event.title} · ${STANDING[event.kind]}`;
+  event.title ? `${event.title} · ${STANDING[event.kind]}` : STANDING[event.kind];
 
 /** Under the customer's name: where they stand with the event, then their card. */
 export function eventCustomerLine(event: ScanEvent, card: CardState): string {
@@ -62,6 +66,11 @@ export function eventNote(event: ScanEvent): { lead: string; rest: string } | nu
   switch (event.kind) {
     case 'full':
       return { lead: 'Event is full.', rest: 'Add their drinks as a normal visit.' };
+    case 'notListed':
+      return {
+        lead: 'Not on the list for this event.',
+        rest: 'Add their drinks as a normal visit.',
+      };
     case 'approvalOnly':
       return {
         lead: 'This event needs approval.',

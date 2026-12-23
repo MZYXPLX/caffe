@@ -151,11 +151,11 @@ export function ChallengesOutline() {
         <Line variant="small" width="86%" large={2} />
       </View>
       <View style={list.list}>
-        {[0, 1, 2, 3].map((i) => (
+        {[0, 1, 2].map((i) => (
           <View key={i} style={list.card}>
             <View style={[list.head, large ? list.headStacked : null]}>
-              <Line width={186} large={2} style={list.title} />
-              <ChipPlace words={46} />
+              <Line width={186} lines={2} large={3} style={list.title} />
+              <ChipPlace xp words={46} />
             </View>
             <View style={parts.track} />
             <View style={list.foot}>
@@ -175,13 +175,13 @@ export function ChallengeOutline() {
   return (
     <Outline name="the challenge" style={{ gap: space[4] }}>
       <View style={challenge.head}>
-        <ChipPlace words={132} />
+        <ChipPlace xp words={132} />
         <Line variant={large ? 'section' : 'cafeName'} width="76%" />
       </View>
       <View style={challenge.box}>
         <View style={challenge.count}>
           <Line variant="headline" width={20} />
-          <Line width={78} />
+          <Line width={150} />
         </View>
         <View style={challenge.segments}>
           {[0, 1, 2].map((i) => (
@@ -195,7 +195,7 @@ export function ChallengeOutline() {
               <View style={challenge.stepLabel}>
                 <Line variant="small" width="64%" />
               </View>
-              <Line variant="small" width={48} style={challenge.stepEarned} />
+              <Line variant="small" width={84} style={challenge.stepEarned} />
             </View>
           ))}
         </View>

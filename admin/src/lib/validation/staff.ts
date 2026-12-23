@@ -1,6 +1,5 @@
 // Café staff form rules (D44). They match the checks on public.cafe_staff and set_staff_pin.
 
-import { normalisePkMobile, pkMobileError } from '../phone';
 import { failed, requiredText, text, type FieldErrors, type FormSource, type Parsed } from './form';
 
 export const STAFF_ROLES = ['barista', 'owner'] as const;
@@ -13,18 +12,23 @@ export const STAFF_ROLE_LABELS: Record<StaffRoleValue, string> = {
 
 export const DISPLAY_NAME_MAX = 40;
 
+/** What the server calls somebody at the counter who deleted their account. */
+export const FORMER_STAFF = 'Former staff';
+
 export type StaffInput = {
   display_name: string;
   role: StaffRoleValue;
-  /** E.164 +92 mobile of the person's own Commotion account, or null for a PIN-only barista. */
-  phone: string | null;
 };
 
 function isRole(value: string): value is StaffRoleValue {
   return (STAFF_ROLES as readonly string[]).includes(value);
 }
 
-export function parseStaffForm(form: FormSource): Parsed<StaffInput> {
+/**
+ * A barista needs only a name. The form asks for the role of somebody with their own account alone:
+ * an owner has one, and gets it with a one-time link.
+ */
+export function parseStaffForm(form: FormSource, hasAccount = false): Parsed<StaffInput> {
   const errors: FieldErrors = {};
 
   const displayName = text(form, 'display_name');
@@ -35,20 +39,11 @@ export function parseStaffForm(form: FormSource): Parsed<StaffInput> {
   );
   if (nameError) errors.display_name = nameError;
 
-  const role = text(form, 'role');
+  const role = hasAccount ? text(form, 'role') : 'barista';
   if (!isRole(role)) errors.role = 'Choose owner or barista.';
 
-  const rawPhone = text(form, 'phone');
-  let phone: string | null = null;
-  if (rawPhone !== '') {
-    phone = normalisePkMobile(rawPhone);
-    if (!phone) errors.phone = pkMobileError(rawPhone) ?? 'Type 10 digits starting with 3.';
-  } else if (role === 'owner') {
-    errors.phone = 'An owner needs their own Commotion account. Enter their +92 number.';
-  }
-
   if (failed(errors) || !isRole(role)) return { ok: false, errors };
-  return { ok: true, data: { display_name: displayName, role, phone } };
+  return { ok: true, data: { display_name: displayName, role } };
 }
 
 /** A staff PIN: exactly 4 digits. Returns the PIN or an error. */

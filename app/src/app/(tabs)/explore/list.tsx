@@ -71,6 +71,8 @@ type Params = {
   scope?: string;
   /** Opens in search with this typed. */
   search?: string;
+  /** Preview only: opens in search, with nothing typed yet. */
+  typing?: string;
   /** Preview only: Open now on to begin with, as board 5a draws it. */
   open?: string;
   /** Preview only: start afresh each time. */
@@ -87,7 +89,7 @@ export default function CafeListScreen() {
   // A state chosen on the preview page starts afresh each time.
   return (
     <CafeList
-      key={[params.at, params.area, params.scope, params.search].join(' ')}
+      key={[params.at, params.area, params.scope, params.search, params.typing].join(' ')}
       params={params}
     />
   );
@@ -104,7 +106,7 @@ function CafeList({ params }: { params: Params }) {
   const { filters, setFilters, select, setFocusOn } = useExploreState();
 
   const [scope, setScope] = useState<ListScope>(() => startScope(params));
-  const [searching, setSearching] = useState(params.search !== undefined);
+  const [searching, setSearching] = useState((params.search ?? params.typing) !== undefined);
   const [query, setQuery] = useState(params.search ?? '');
   const [typeAtOnce, setTypeAtOnce] = useState(false);
 

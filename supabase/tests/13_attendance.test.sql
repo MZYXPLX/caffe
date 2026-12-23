@@ -2,7 +2,7 @@
 -- staff_undo_visit taking it back. now() stands still in a test, so the window's edges are exact.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(67);
+select plan(68);
 
 create function pg_temp.keep(k text, v jsonb) returns void language sql as $$
   select set_config('caffe_test.' || k, v::text, true)
@@ -81,6 +81,10 @@ $$;
 -- has café 3. Customer 20 is the community's organiser, 21 its co-host, 22 a barista at café 1.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230013000' || lpad(n::text, 2, '0') from generate_series(1, 30) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.devices (id, user_id, platform)
 select pg_temp.dev(n), pg_temp.uid(n), 'android' from generate_series(1, 30) n;
 insert into private.device_secrets (device_id, totp_secret)
@@ -128,6 +132,7 @@ select pg_temp.ev(n), 'a1300000-0000-4000-8000-000000000001', pg_temp.cafe(c), '
     (8, 1, interval '-1 hour', interval '1 hour', 40, 'cancelled'),
     (9, 1, interval '-10 minutes', interval '1 hour', 4, 'confirmed')
   ) t(n, c, s, e, cap, st);
+update public.events set walk_ins = true;
 insert into public.event_rsvps (event_id, user_id, status) values
   (pg_temp.ev(1), pg_temp.uid(1), 'going'), (pg_temp.ev(1), pg_temp.uid(8), 'cancelled'),
   (pg_temp.ev(9), pg_temp.uid(10), 'going'), (pg_temp.ev(9), pg_temp.uid(11), 'going'),
@@ -151,7 +156,7 @@ select is((select jsonb_agg(e ->> 'title') from jsonb_array_elements(pg_temp.j('
 select is(pg_temp.j('s1') -> 'events' -> 1,
   jsonb_build_object('id', pg_temp.ev(1), 'title', 'Evening 1', 'community_name', 'Scan Readers',
     'starts_at', now() - interval '1 hour', 'ends_at', now() + interval '1 hour',
-    'going', true, 'attended', false, 'has_room', true, 'perk', 'none'),
+    'going', true, 'attended', false, 'has_room', true, 'perk', 'none', 'can_check_in', true, 'reason', null),
   'scan: an event the customer is Going to');
 select is(pg_temp.scan('tok-e1', 8) -> 'events' -> 1 ->> 'going', 'false', 'scan: a cancelled RSVP is not Going');
 select is(pg_temp.scan('tok-e2', 1) -> 'events', '[]'::jsonb, 'scan: no event at this café, an empty list');
@@ -241,7 +246,8 @@ select is(pg_temp.got_event(pg_temp.rec_ev('tok-e1', 13, 0, 9)), 'true,30,none',
 select is((select public.places_left(e) from public.events e where e.id = pg_temp.ev(9)), 0,
   'places left counts the walk-in');
 select is(pg_temp.scan('tok-e1', 14) -> 'events' -> 2 ->> 'has_room', 'false', 'scan: no room for a walk-in');
-select is(pg_temp.rec_ev('tok-e1', 14, 1, 9), '{"status": "event_full"}'::jsonb, 'the next walk-in is refused');
+select is(pg_temp.rec_ev('tok-e1', 14, 0, 9), '{"status": "not_on_list"}'::jsonb, 'the next walk-in is refused');
+select is(pg_temp.got_event(pg_temp.rec_ev('tok-e1', 14, 1, 9)), 'false,0,not_on_list', 'and has only the drink');
 select is(pg_temp.got_event(pg_temp.rec_ev('tok-e1', 10, 0, 9)), 'true,30,none', 'someone Going still gets in');
 
 -- Organisers ------------------------------------------------------------------------------
@@ -283,7 +289,7 @@ select ok(not (pg_temp.j('r9') ? 'event') and pg_temp.j('r9') -> 'xp' = '{"drink
 -- Reading ----------------------------------------------------------------------------------------
 grant execute on all functions in schema pg_temp to anon, authenticated;
 select pg_temp.login(2);
-select is((select count(*)::integer from public.event_attendance), 3, 'a person reads only their own attendance');
+select is((select count(*)::integer from public.event_attendance), 0, 'a person reads no row, which would say which event it is');
 select throws_ok($$ insert into public.event_attendance (event_id, user_id, visit_id)
     values (pg_temp.ev(9), pg_temp.uid(2), gen_random_uuid()) $$, '42501', null, 'nobody adds a row directly');
 select throws_ok($$ delete from public.event_attendance $$, '42501', null, 'nobody deletes a row directly');

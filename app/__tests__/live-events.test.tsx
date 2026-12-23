@@ -15,6 +15,7 @@ import { weekHoursOf } from '../src/data/live/eventLife';
 import { liveSource } from '../src/data/live/source';
 import { insideHours } from '../src/lib/eventHours';
 import { selected, type InnerFilter } from '../testing/embeds';
+import { eventItem, lockedItem } from '../testing/eventItems';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const mockMe = '11111111-1111-4111-8111-111111111111';
@@ -101,7 +102,7 @@ jest.mock(
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
 
-/** event_button's answer. */
+/** The button and what else event_page says of the person. */
 let button: Row;
 const item = (over: Row = {}): Row => ({
   id: EVENT,
@@ -198,7 +199,11 @@ beforeEach(() => {
     ],
   };
   answers = {
-    event_button: () => ok({ cancelled: null, ...button }),
+    event_page: () => ok(eventItem(tables, tables.events![0]!, button)),
+    community_events: () => ok(tables.events!.map((e) => eventItem(tables, e))),
+    my_events: () => ok([]),
+    // One answer, or null. mockRpc gives a list for the rest.
+    event_check_in: () => ok(null),
     organiser_events: () => ok([item(), item({ id: WAITING, state: 'requested', pending: 0 })]),
     explore_cafes: () =>
       ok([
@@ -316,29 +321,9 @@ describe('the café’s perk', () => {
   });
 
   it('is in what a scan at the event gave', async () => {
-    const [event] = tables.events!;
-    const visit = {
-      punch_ledger: [
-        { delta: 2, reason: 'visit' },
-        { delta: 2, reason: 'event_perk' },
-      ],
-      xp_ledger: [
-        { delta: 20, source: 'visit' },
-        { delta: 30, source: 'event' },
-      ],
-    };
-    const row = {
-      visit_id: 'v-1',
-      events: {
-        ...event,
-        perk: 'double_punch',
-        event_rsvps: [{ user_id: ME, status: 'going' }],
-        communities: { ...tables.communities![0], community_roles: [{ user_id: ME }] },
-        cafes: tables.cafes![0],
-      },
-      visits: visit,
-    };
-    tables.event_attendance = [row];
+    const event = eventItem(tables, { ...tables.events![0]!, perk: 'double_punch' });
+    const gave = { event, xp: 30, organiser: true, walk_in: false, bonus_punches: 2 };
+    answers.event_check_in = ({ p_visit_id }) => ok(p_visit_id === 'v-1' ? gave : null);
     expect(await data().eventCheckIn('v-1')).toMatchObject({
       event: { id: EVENT, community: { name: 'Reading Room' }, cafe: { id: CAFE } },
       xp: 30,
@@ -347,17 +332,41 @@ describe('the café’s perk', () => {
       bonusPunches: 2,
       perk: 'double_punch',
     });
-    row.visits = { punch_ledger: [], xp_ledger: [] };
-    expect(await data().eventCheckIn('v-1')).toMatchObject({
-      xp: 0,
-      noXp: 'organiser',
-      bonusPunches: 0,
-    });
-    row.events.communities.community_roles = [];
-    row.events.event_rsvps = [];
+    Object.assign(gave, { xp: 0, bonus_punches: 0 });
+    expect(await data().eventCheckIn('v-1')).toMatchObject({ noXp: 'organiser', bonusPunches: 0 });
+    Object.assign(gave, { organiser: false, walk_in: true });
     expect(await data().eventCheckIn('v-1')).toMatchObject({ noXp: 'daily_limit', walkIn: true });
     // An ordinary visit has no attendance.
     expect(await data().eventCheckIn('v-2')).toBeNull();
+  });
+});
+
+describe('somebody who is not verified', () => {
+  beforeEach(() => {
+    const locked = () => lockedItem(tables, tables.events![0]!);
+    answers.event_page = () => ok(locked());
+    answers.community_events = () => ok([locked()]);
+  });
+
+  it('has the neighbourhood where the café stands, and only the day', async () => {
+    const [card] = (await data().community(ROOM))!.upcoming;
+    expect(card).toMatchObject({
+      id: EVENT,
+      title: 'First chapters',
+      verification: 'needed',
+      going: null,
+      placesLeft: null,
+      cafe: { id: '', name: 'Gulberg III', shortName: 'Gulberg III' },
+      phase: 'upcoming',
+    });
+    expect(card!.startsAt).toMatch(/^\d{4}-\d\d-\d\dT00:00:00\+05:00$/);
+    expect(JSON.stringify(card)).not.toMatch(/Grove/);
+  });
+
+  it('gets no event page yet, and the word of a refusal', async () => {
+    expect(await data().event(EVENT)).toBeNull();
+    answers.rsvp_going = () => no('CF164', 'verify');
+    expect(await data().rsvp(EVENT)).toEqual({ ok: false, reason: 'verify' });
   });
 });
 
@@ -366,29 +375,30 @@ describe('my places', () => {
     // Neither a member nor an organiser: only the place itself can bring it in.
     tables.community_members = [];
     tables.community_roles = [];
-    answers.my_rsvps = () => ok([{ event_id: EVENT, status: 'waitlist', queue_position: 2 }]);
+    const standing = (mine: Row) => () => ok([eventItem(tables, tables.events![0]!, { mine })]);
+    answers.community_events = standing({ status: 'waitlist', position: 2 });
     expect((await data().tab())!.week).toMatchObject([
       { id: EVENT, mine: { status: 'waitlist', position: 2 } },
     ]);
     expect((await data().settings(ROOM))!.stillGoing).toHaveLength(1);
-    answers.my_rsvps = () => ok([{ event_id: EVENT, status: 'declined', queue_position: null }]);
+    answers.community_events = standing({ status: 'declined' });
     expect((await data().tab())!.week).toEqual([]);
-    expect(called('my_rsvps')).toHaveLength(3);
+    expect(called('community_events')).toHaveLength(3);
   });
 
   it('put the next event on Home', async () => {
-    const at = (n: number, title: string) => ({
-      user_id: ME,
-      status: 'going',
-      events: {
-        id: EVENT,
-        title,
-        starts_at: hours(n),
-        cafe_id: CAFE,
-        communities: { name: 'Reading Room' },
-      },
-    });
-    tables.event_rsvps = [at(90, 'Later'), at(48, 'First chapters')];
+    const at = (n: number, title: string, status: string) =>
+      eventItem(
+        tables,
+        { ...tables.events![0]!, title, starts_at: hours(n), ends_at: hours(n + 2) },
+        { mine: { status } },
+      );
+    answers.my_events = () =>
+      ok([
+        at(24, 'Asked for', 'pending'),
+        at(48, 'First chapters', 'going'),
+        at(90, 'Later', 'going'),
+      ]);
     answers.season_board = () => no('XX000');
     answers.my_challenges = () => no('XX000');
     const home = await liveSource.home().catch((error: unknown) => error);

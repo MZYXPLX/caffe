@@ -10,14 +10,14 @@ export type OutlinePair = { name: string; says: string; of: string };
 const pair = (name: string, says: string, of: string): OutlinePair => ({ name, says, of });
 
 export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
-  '(tabs)/index': [pair('Home', 'Home', '7.1 Home, a returning customer')],
+  '(tabs)/index': [pair('Home', 'Home', '7.1 Home, not near a café')],
   '(tabs)/explore/index': [
     pair('Explore map', 'the map', '5.1 Explore, the map'),
     pair('Café sheet at its peek', 'the café', '5.3 Explore, café sheet at peek'),
   ],
   '(tabs)/explore/list': [
     pair('Ranked list', 'the cafés', '8.7 Ranked list, Gulberg III'),
-    pair('Search', 'what you can search', '8.8 Search, a neighbourhood ("Gulb")'),
+    pair('Search', 'what you can search', '8.8 Search, nothing typed yet'),
   ],
   '(tabs)/explore/cafe/[id]': [pair('Café page', 'the café', '8.6 Full café page')],
   '(tabs)/explore/reviews/[id]': [
@@ -75,6 +75,9 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'owner/[cafeId]/reviews/[reviewId]/report': [
     pair('Report a review, as the owner', 'the review to report', '14.6 Report a review'),
   ],
+  'owner/[cafeId]/counter': [
+    pair('Counter phone', 'the counter phone', '15.1 Counter phone, the owner makes a code'),
+  ],
   'owner/[cafeId]/look': [pair('Icon and colour', "the café's look", '14.8 Icon and colour')],
   '(tabs)/leaderboard/index': [
     pair('Leaderboard, people', 'the leaderboard', '11.1 Leaderboard, people'),
@@ -94,17 +97,24 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   ],
   'person/[id]/index': [pair('Person page', 'the page', '7.12 Person page')],
   'person/[id]/report': [pair('Report a person', 'the report', '7.20 Report a person or a photo')],
+  'profile/delete/confirm': [
+    pair(
+      'Delete account, make sure it is you',
+      'which sign-in to use',
+      '7.6 Delete account, make sure it is you',
+    ),
+  ],
+  'profile/sign-ins': [
+    pair('Add another sign-in', 'how you sign in', '7.3 Profile, add another sign-in'),
+  ],
   'profile/page/index': [pair('Your page', 'your page', '7.22 Your page, as others see it')],
   'profile/page/edit': [pair('Edit your page', 'your page', '7.23 Edit your page')],
   'profile/page/prompt': [pair('Pick a prompt', 'the prompts', '7.24 Pick a prompt')],
   'profile/page/answer': [pair('Your answer', 'your answer', '7.25 Your answer')],
   'write-review/[id]': [pair('Write a review', 'your review', '8.11 Write a review')],
   'report-review/[id]': [pair('Report a review', 'the review to report', '8.12 Report a review')],
-  'counter-setup': [pair('Counter set-up', 'your cafés', '15.1 Counter set-up')],
-  counter: [
-    pair('Counter, tap your name', 'the staff list', '15.6 Counter, tap your name'),
-    pair('Turn off counter mode', 'your account', '15.3 Counter mode, turn it off'),
-  ],
+  'l/[code]': [pair('One-time link', 'your link', '6.8 One-time link, what it does')],
+  counter: [pair('Counter, tap your name', 'the staff list', '15.6 Counter, tap your name')],
 };
 
 export const outlineLabel = ({ name }: OutlinePair, loaded = false) =>

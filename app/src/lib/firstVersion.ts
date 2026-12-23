@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { getAppEnv } from './appEnv';
+import { PHONE_CODES } from './phoneCodes';
 
 /**
  * Home asks the phone for location once a launch. False: it is used only where already allowed, and
@@ -19,9 +20,22 @@ export const ASK_LOCATION_ON_HOME: boolean = false;
  * Whether pushes reach a phone (D111). False, in every build: the push switches on Profile and the
  * alerts of a community are left out, with every sentence that promises a push, and the question about
  * notifications (18.3) never opens, so the phone is never asked. The list in the app (7.8) fills all
- * the same. True brings all of it back as it was built. Typed as a boolean, so both ways are checked.
+ * the same. True brings all of it back as it was built, gives the server this phone's token
+ * (lib/push.ts) and lets a push open its screen. It becomes true once a real push has arrived on an
+ * Android phone and an iPhone. Typed as a boolean, so both ways are checked.
  */
 export const PUSHES_WORK: boolean = false;
+
+/** Signing in with a number and a code, and what only leads there: out of reach while it is off. */
+const PHONE_SCREENS = [
+  'sign-in/phone',
+  'sign-in/code',
+  'sign-in/landing',
+  'sign-in/welcome',
+  'profile/delete/code',
+];
+export const switchedOff = (route: string): boolean =>
+  !PHONE_CODES && PHONE_SCREENS.includes(route);
 
 /**
  * The root screens the first version opens. Any other route goes to Home instead: hangouts, the
@@ -38,17 +52,24 @@ const ROOT_SCREENS = [
   'redeem',
   'profile',
   'profile/delete/index',
-  'profile/delete/code',
+  'profile/delete/confirm',
   'profile/delete/done',
+  'profile/sign-ins',
   'notifications',
   ...(PUSHES_WORK ? ['ask-notifications'] : []),
   'counter',
   'counter-setup',
   'sign-in/index',
-  'sign-in/code',
+  'sign-in/terms',
   'sign-in/name',
-  'sign-in/landing',
-  'sign-in/welcome',
+  'sign-in/email',
+  ...(PHONE_CODES ? PHONE_SCREENS : []),
+  // A community's invite link.
+  'sign-in/invite',
+  'i/[code]',
+  // One-time links that give a role, and a field to type one.
+  'l/index',
+  'l/[code]',
   'communities/event/[id]',
   'communities/[id]/settings',
   'communities/submit',
@@ -59,6 +80,7 @@ const ROOT_SCREENS = [
   'leaderboard/result/[id]',
   'owner/[cafeId]/index',
   'owner/[cafeId]/look',
+  'owner/[cafeId]/counter',
   'owner/[cafeId]/request/[eventId]',
   'owner/[cafeId]/reviews/index',
   'owner/[cafeId]/reviews/[reviewId]/reply',

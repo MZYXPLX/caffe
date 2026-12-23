@@ -1,12 +1,19 @@
 // Boards of pages 15 (Counter phone), 16 (Staff scan) and 17 (Staff events).
+import { PHONE_CODES } from '../../../lib/phoneCodes';
 import type { StaffPreview } from '../../../lib/preview';
 import { cardCodeOf } from '../../../lib/printedCard';
 import { lastVisitFrom, type LastVisit } from '../../../lib/staffCopy';
 import { parseRecord } from '../../../lib/staffVisits';
 import { AYESHA, BOOK_SWAP_EVENT, HINA, HIRA, MARGIN_NOTES_EVENT, STAFF } from '../../invented';
-import { playAsCounter, playAsCustomer, setTimeOfDay, turnOffCounterAsCommotion } from '../actions';
+import {
+  playAsCounter,
+  playAsCustomer,
+  playSignedOut,
+  setTimeOfDay,
+  turnOffCounterAsCommotion,
+} from '../actions';
 import { recordAt, redeemAt, worldNow } from '../counter';
-import { forLater, signInOnCounter } from '../counterPhone';
+import { forLater } from '../counterPhone';
 import { beforeNext } from '../meanwhile';
 import { staffSwitchOnCard } from '../printedCards';
 import { usedCard } from '../printedScans';
@@ -69,12 +76,6 @@ async function noStaff() {
     }
     return { counter: { ...world.counter, staff } };
   });
-}
-
-/** Someone signed in on Grove's counter phone with their own number. */
-async function signedInOnCounter(userId: string) {
-  await atCounter();
-  updateWorld((world) => signInOnCounter(world, userId, worldNow(world)));
 }
 
 const BILAL: Shift = { cafeId: GROVE, staffId: 'bilal' };
@@ -224,6 +225,25 @@ async function cardOn(): Promise<string> {
   return scan;
 }
 
+/** Adding a customer by number: switched off with phone codes (lib/phoneCodes). */
+const ADD_CUSTOMER_BOARDS: Board[] = [
+  shiftBoard('16.12 Add a customer', () => ({ add: NEW_NUMBER })),
+  shiftBoard('16.12 Add a customer, number too short', () => ({ add: '300 00000' })),
+  shiftBoard('16.13 Customer added', () => ({ add: NEW_NUMBER, drinks: 2, send: newUuid() })),
+  shiftBoard('16.14 Customer added, no message went out', () => {
+    beforeNext('add_customer', 'inviteFails');
+    return { add: NEW_NUMBER, drinks: 2, send: newUuid() };
+  }),
+  shiftBoard('16.14 Number already on Commotion', () => ({
+    add: AYESHA.phone,
+    send: newUuid(),
+  })),
+  shiftBoard('16.14 Number of someone who works here', () => ({
+    add: HINA.phone,
+    send: newUuid(),
+  })),
+];
+
 export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
   {
     title: 'Printed cards, the counter',
@@ -256,10 +276,13 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
     title: 'Counter phone',
     note: "Grove's counter phone. The PINs are invented: Hina Saleem 1111, Bilal Ahmed 2222, Sana Javed 3333. The Staff scan boards (16) follow on. Pushes and the invite reach the customer when you play them again. The Preview bar under the counter leads back here.",
     boards: [
+      board('15.1 Counter set-up, type the code', playSignedOut, () => ({
+        pathname: '/counter-setup',
+      })),
       board(
-        '15.1 Counter set-up',
+        '15.1 Counter phone, the owner makes a code',
         () => playAsCustomer(HINA.id),
-        () => ({ pathname: '/counter-setup' }),
+        () => ({ pathname: '/owner/[cafeId]/counter', params: { cafeId: GROVE } }),
       ),
       board('15.6 Counter, tap your name', atCounter, () => counter()),
       board('15.7 Counter, locked after 10 minutes', atCounter, () => counter({ preview: 'idle' })),
@@ -281,18 +304,8 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         () => counter(BILAL_PIN),
       ),
       board('15.10 Counter, shift ended', atCounter, () => counter({ preview: 'ended' })),
-      board('15.2 Counter mode, sign in as an owner', atCounter, () =>
+      board('15.2 Counter mode, how to turn it off', atCounter, () =>
         counter({ preview: 'turnOff' }),
-      ),
-      board(
-        '15.3 Counter mode, turn it off',
-        () => signedInOnCounter(HINA.id),
-        () => counter(),
-      ),
-      board(
-        '15.4 Counter mode, not an owner',
-        () => signedInOnCounter(AYESHA.id),
-        () => counter(),
       ),
       board(
         '15.5 Counter mode turned off elsewhere',
@@ -316,8 +329,6 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         scan: await rewardReady(),
         then: 'redeem',
       })),
-      shiftBoard('16.12 Add a customer', () => ({ add: NEW_NUMBER })),
-      shiftBoard('16.12 Add a customer, number too short', () => ({ add: '300 00000' })),
       shiftBoard('16.9 Punches added', async () => ({
         last: (await visitAgo(3, 2)).last,
         show: 'last',
@@ -361,19 +372,7 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         beforeNext('staff_redeem_reward', rewardExpired);
         return { scan, then: 'redeem' };
       }),
-      shiftBoard('16.13 Customer added', () => ({ add: NEW_NUMBER, drinks: 2, send: newUuid() })),
-      shiftBoard('16.14 Customer added, no message went out', () => {
-        beforeNext('add_customer', 'inviteFails');
-        return { add: NEW_NUMBER, drinks: 2, send: newUuid() };
-      }),
-      shiftBoard('16.14 Number already on Commotion', () => ({
-        add: AYESHA.phone,
-        send: newUuid(),
-      })),
-      shiftBoard('16.14 Number of someone who works here', () => ({
-        add: HINA.phone,
-        send: newUuid(),
-      })),
+      ...(PHONE_CODES ? ADD_CUSTOMER_BOARDS : []),
     ],
   },
   {

@@ -194,10 +194,9 @@ describe('the page', () => {
       // With who runs it and the person's own membership inside it.
       'communities',
       'community_announcements',
-      'events',
+      'community_events',
       // Only for an organiser whose page has no event or no About: is it just approved (13.13)?
       'my_community_request',
-      'my_rsvps',
       'users',
     ]);
     expect((await data().community(ROOM))!.announcements).toMatchObject([

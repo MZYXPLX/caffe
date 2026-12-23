@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 import { act, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Line, Outline, OUTLINE_AFTER_MS } from '../src/components/outlines/parts';
@@ -37,7 +37,9 @@ const metrics = {
 };
 const late = () => act(async () => jest.advanceTimersByTimeAsync(OUTLINE_AFTER_MS));
 
-beforeEach(() => jest.useFakeTimers());
+// A minute later each time: an outline takes over from one that went just now.
+let clock = Date.now();
+beforeEach(() => jest.useFakeTimers({ now: (clock += 60_000) }));
 afterEach(() => jest.useRealTimers());
 
 describe('every page', () => {
@@ -99,9 +101,12 @@ describe('the outlines', () => {
         pointerEvents: 'none',
       });
       // The accents have meanings, and nothing here has any yet.
-      const tree = JSON.stringify(view.toJSON());
+      // A style is read as it is drawn: a pink edge painted over in grey is grey.
+      const tree = JSON.stringify(view.toJSON(), (key, value: unknown) =>
+        key === 'style' ? StyleSheet.flatten(value as never) : value,
+      );
       for (const accent of ['#FF7ABF', '#74E4DF', '#962D4F', '#F2B66D', '#FF8F8F']) {
-        expect(JSON.stringify(outline.props.children ?? '') + tree).not.toContain(accent);
+        expect(tree).not.toContain(accent);
       }
       const drawing = tree.split(name).join('').split(name.replace(/\s+/g, '-')).join('');
       expect(trees.get(drawing)).toBeUndefined();

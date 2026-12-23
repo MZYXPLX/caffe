@@ -11,7 +11,6 @@ import {
   getCounterConfig,
   saveCounterConfig,
   type CounterConfig,
-  type OwnedCafe,
 } from './counter';
 import type { Database } from './database.types';
 import type { TypedSupabaseClient } from './supabase';
@@ -20,9 +19,7 @@ type Functions = Database['public']['Functions'];
 
 /** The functions the counter phone calls (supabase/README.md, "Counter functions"). */
 export type CounterFunction =
-  | 'is_owner_at'
-  | 'register_counter_device'
-  | 'revoke_counter_device'
+  | 'use_counter_code'
   | 'counter_staff'
   | 'counter_unlock'
   | 'counter_lock'
@@ -76,8 +73,6 @@ export type CounterSource = {
   addCustomer(request: AddCustomerRequest): Promise<RpcAnswer<unknown>>;
   /** The codes the scanner offers in place of a camera. Only the simulated world has any. */
   simulatedCodes?: () => SimulatedCode[];
-  /** The cafés where a signed-in person is a current owner. Rejects when they cannot be read. */
-  ownedCafes(userId: string): Promise<OwnedCafe[]>;
 
   /** The counter's clock, in milliseconds: idle time, blocks and undo are counted on it. */
   now(): number;
@@ -127,21 +122,6 @@ function serverCounterSource(client: TypedSupabaseClient | null): CounterSource 
         body: request,
       });
       return error ? { data: null, error: await functionError(error) } : { data, error: null };
-    },
-
-    async ownedCafes(userId) {
-      if (!client) throw new Error('Supabase is not configured');
-      const { data, error } = await client
-        .from('cafe_staff')
-        .select('cafe_id, cafes(name)')
-        .eq('user_id', userId)
-        .eq('role', 'owner')
-        .is('removed_at', null);
-      if (error) throw error;
-      return (data ?? [])
-        .map((row) => ({ cafeId: row.cafe_id, cafeName: row.cafes?.name ?? '' }))
-        .filter((cafe) => cafe.cafeName !== '')
-        .sort((a, b) => a.cafeName.localeCompare(b.cafeName));
     },
 
     now: () => Date.now(),

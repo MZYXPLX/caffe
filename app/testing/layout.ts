@@ -20,17 +20,27 @@ import Yoga, {
   type Node as YogaNode,
 } from 'yoga-layout/sync';
 
+import { lineStyle } from '../src/components/outlines/parts';
+
 export type Json = {
   type: string;
   props: Record<string, unknown>;
   children: (Json | string)[] | null;
 };
 type Style = Record<string, unknown>;
-export type Phone = { width: number; height: number; fontScale: number };
+export type Phone = {
+  width: number;
+  height: number;
+  fontScale: number;
+  /** Every text on one line, so that how long the words happen to be changes no height. */
+  oneLine?: boolean;
+};
 /** A box, in points from the top left of the page. */
 export type Box = {
   node: Json;
   style: Style;
+  /** The place in the list of the box around it, or -1. */
+  parent: number;
   x: number;
   y: number;
   width: number;
@@ -109,6 +119,7 @@ function setText(text: string, style: Style, scale: number, room: number, most: 
   const space = wide(' ');
   let lines = 0;
   let widest = 0;
+  if (most === 1) return { width: Math.min(Math.ceil(wide(text)), room), height: line };
   for (const part of text.split('\n')) {
     let at = 0;
     lines++;
@@ -192,6 +203,7 @@ function dress(node: YogaNode, style: Style) {
   if (style.position === 'absolute') node.setPositionType(PositionType.Absolute);
   if (style.display === 'none') node.setDisplay(Display.None);
   if (style.overflow === 'hidden') node.setOverflow(Overflow.Hidden);
+  if (style.overflow === 'scroll') node.setOverflow(Overflow.Scroll);
   for (const [name, edge] of EDGES) {
     size(`padding${name}`, (v: number) => node.setPadding(edge, v));
     size(`margin${name}`, (v: Size) => node.setMargin(edge, v));
@@ -212,6 +224,26 @@ const words = (json: Json | string): string =>
 
 const styleOf = (value: unknown): Style => (StyleSheet.flatten(value as never) ?? {}) as Style;
 
+/** What is laid out inside: a part that is `display: contents`, as a gesture's is, is not there. */
+const partsOf = (one: Json): Json[] =>
+  (one.children ?? []).flatMap((child) => {
+    if (typeof child === 'string') return [];
+    return styleOf(child.props.style).display === 'contents' ? partsOf(child) : [child];
+  });
+
+const liesOver = (part: Json) => styleOf(part.props.style).position === 'absolute';
+
+/**
+ * The room a gap puts before a part, as a margin. This Yoga is older than the phone's, and leaves a
+ * gap beside a part that lies over the rest, where the phone leaves none.
+ */
+function gapBefore(part: Json, row: boolean, gap: number): Style {
+  const style = styleOf(part.props.style);
+  const [side, axis] = row ? ['marginLeft', 'marginHorizontal'] : ['marginTop', 'marginVertical'];
+  const own = style[side!] ?? style[axis!] ?? style.margin ?? 0;
+  return typeof own === 'number' ? { [side!]: own + gap } : {};
+}
+
 /** Lays `json` out as a page as large as the phone, and lists its boxes from the outside in. */
 export function layOut(json: Json, phone: Phone): Box[] {
   const drawn: { node: YogaNode; json: Json; style: Style; parent: number }[] = [];
@@ -226,13 +258,20 @@ export function layOut(json: Json, phone: Phone): Box[] {
             flexGrow: 1,
             flexShrink: 1,
             flexDirection: props.horizontal ? 'row' : 'column',
-            overflow: 'hidden',
+            overflow: 'scroll',
           }
         : {}),
       ...styleOf(props.style),
       ...extra,
     };
-    dress(node, style);
+    if (phone.oneLine && wears(props.style, lineStyle)) {
+      style.height = (style.height as number) / (one.children ?? []).length;
+    }
+    const parts = partsOf(one);
+    const row = style.flexDirection === 'row';
+    const gap = Number((row ? style.columnGap : style.rowGap) ?? style.gap ?? 0);
+    const asMargin = gap > 0 && style.flexWrap !== 'wrap' && parts.some(liesOver);
+    dress(node, asMargin ? { ...style, gap: 0, rowGap: 0, columnGap: 0 } : style);
     const me = drawn.push({ node, json: one, style, parent }) - 1;
 
     if (one.type === 'Text' || one.type === 'TextInput') {
@@ -240,7 +279,7 @@ export function layOut(json: Json, phone: Phone): Box[] {
       const scale = props.allowFontScaling === false ? 1 : Math.min(phone.fontScale, most);
       const text =
         one.type === 'Text' ? words(one) : String(props.value || props.placeholder || ' ');
-      const lines = (props.numberOfLines as number | undefined) || Infinity;
+      const lines = phone.oneLine ? 1 : (props.numberOfLines as number | undefined) || Infinity;
       node.setMeasureFunc((width, mode) =>
         setText(text, style, scale, mode === MeasureMode.Undefined ? Infinity : width, lines),
       );
@@ -252,12 +291,20 @@ export function layOut(json: Json, phone: Phone): Box[] {
           ...styleOf(props.contentContainerStyle),
         }
       : {};
-    (one.children ?? []).forEach((child, i, all) => {
-      if (typeof child === 'string') return;
+    let before = 0;
+    parts.forEach((child, i, all) => {
       // What is inside a drawing (an icon, the map) has no place of its own.
       if (/^(RNSVG|Skia|Canvas)/.test(one.type)) return;
-      const content = scrolls && i === all.length - 1 ? inner : {};
-      node.insertChild(build(child, me, content), node.getChildCount());
+      if (scrolls && i === all.length - 1) {
+        // The content of a scroll view is the box its `contentContainerStyle` dresses.
+        const style = [props.contentContainerStyle, child.props.style];
+        child = { ...child, props: { ...child.props, style } };
+        node.insertChild(build(child, me, inner), node.getChildCount());
+        return;
+      }
+      const spaced = asMargin && !liesOver(child) && before++ > 0;
+      const extra = spaced ? gapBefore(child, row, gap) : {};
+      node.insertChild(build(child, me, extra), node.getChildCount());
     });
     return node;
   };
@@ -270,6 +317,7 @@ export function layOut(json: Json, phone: Phone): Box[] {
     boxes.push({
       node: one,
       style,
+      parent,
       x: from.x + node.getComputedLeft(),
       y: from.y + node.getComputedTop(),
       width: node.getComputedWidth(),
@@ -280,15 +328,9 @@ export function layOut(json: Json, phone: Phone): Box[] {
   return boxes;
 }
 
-const inside = (value: unknown, style: object): boolean =>
-  value === style || (Array.isArray(value) && value.some((one) => inside(one, style)));
-
-/** The boxes drawn with this style of the app, in the order they are drawn. */
-export const drawnWith = (boxes: Box[], style: object): Box[] =>
-  boxes.filter(
-    ({ node }) =>
-      inside(node.props.style, style) || inside(node.props.contentContainerStyle, style),
-  );
+/** Whether what a part wears has this style of the app in it. */
+export const wears = (value: unknown, style: object): boolean =>
+  value === style || (Array.isArray(value) && value.some((one) => wears(one, style)));
 
 /** The first part of the tree with this test id. */
 export function find(json: Json | string | null, testID: string): Json | null {

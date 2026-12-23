@@ -82,6 +82,10 @@ $$;
 -- brand 3 cafés 4 (East) and 5 (West, a draft). Customer 7 is a barista at café 1, 30 an admin.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230019000' || lpad(n::text, 2, '0') from generate_series(1, 30) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.admins (user_id) values (pg_temp.uid(30));
 insert into public.devices (id, user_id, platform)
 select pg_temp.dev(n), pg_temp.uid(n), 'android' from generate_series(1, 30) n;
@@ -243,6 +247,7 @@ insert into public.communities (id, name, slug, kind, tag, area, often) values
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status) values
   ('e1900000-0000-4000-8000-000000000001', 'a1900000-0000-4000-8000-000000000001', pg_temp.cafe(2), 'Evening',
    now(), now() + interval '1 hour', 10, 'confirmed');
+update public.events set walk_ins = true;
 select pg_temp.rec(1, 8, -1);
 select is(public.staff_record_visit('tok-19-2', pg_temp.pass(8, 0), 0, 'e1900000-0000-4000-8000-000000000001') -> 'xp',
   '{"drinks": 0, "first_visit": 40, "event": 30, "challenges": 150}'::jsonb, 'an event scan with 0 drinks counts');

@@ -128,7 +128,8 @@ export function ReviewsOutline() {
   const pad = { paddingHorizontal: screenGutter(width) };
   return (
     <Outline name="the reviews" fill>
-      <Page style={reviews.content}>
+      {/* Its bar is over it, and not in it: the gap between the two comes first. */}
+      <Page style={[reviews.content, { paddingTop: reviews.content.gap }]}>
         <View style={[reviews.head, pad]}>
           <Heading>Reviews</Heading>
           <Text variant="small" color="textMuted">
@@ -173,23 +174,26 @@ export function ReviewsOutline() {
 }
 
 /** The café sheet at its peek (8.1), for a map that opens with a café already chosen. */
-export const CafeSheetOutline = ({ height }: { height: number }) => (
-  <Outline name="the café" over style={[sheet.sheet, { minHeight: height, maxHeight: height }]}>
+export const CafeSheetOutline = ({ height, most = height }: { height: number; most?: number }) => (
+  <Outline name="the café" over style={[sheet.sheet, { minHeight: height, maxHeight: most }]}>
     <View style={sheet.handleArea}>
       <View style={sheet.handle} />
     </View>
-    <View style={[sheet.details, { flex: 1 }]}>
-      <View style={sheet.nameRow}>
-        <Line variant="cafeName" width={180} />
-        <ChipPlace />
-      </View>
-      <View style={sheet.lines}>
-        <Detail width="80%" />
-        <Detail width="56%" />
-      </View>
-      <View style={[inner.inner, sheet.card]}>
-        <Line variant="small" width={62} on="inner" />
-        <CupRow />
+    {/* Grows and gives way as the scroll view here does. */}
+    <View style={{ flexGrow: 1, flexShrink: 1, overflow: 'scroll' }}>
+      <View style={sheet.details}>
+        <View style={sheet.nameRow}>
+          <Line variant="cafeName" width={180} />
+          <ChipPlace />
+        </View>
+        <View style={sheet.lines}>
+          <Detail width="80%" />
+          <Detail width="56%" />
+        </View>
+        <View style={[inner.inner, sheet.card]}>
+          <Line variant="small" width={62} on="inner" />
+          <CupRow />
+        </View>
       </View>
     </View>
     <View style={sheet.bottom}>

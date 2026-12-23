@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { WithPreviewBar } from '../components/PreviewBar';
 import { gateRootScreen } from '../components/FirstVersionGate';
 import { NameGate, StartOnMap } from '../components/NameGate';
+import { Pushes } from '../components/Pushes';
 import { SampleDataFrame } from '../components/SampleDataFrame';
 import { SeasonResultOpener } from '../components/season/SeasonResultOpener';
 import { SimBanner } from '../components/SimBanner';
@@ -90,6 +91,8 @@ export default function RootLayout() {
               <NameGate />
               {/* Opened on its own with nobody signed in, the app starts on the map (6.1). */}
               <StartOnMap />
+              {/* After the navigator: a tapped push opens its screen, and one that arrives is a banner. */}
+              <Pushes />
             </SampleDataFrame>
           </GestureHandlerRootView>
         </CounterProvider>

@@ -1,32 +1,27 @@
-// Sign in: your name (6.10). Asked once, right after the code, and only when the account has no
-// name yet: people who come back go straight on. No photo, email or birthday. Closed here, the
-// app asks again at the next start, before anything else (NameGate in the root layout).
-import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+// Sign in: your name (6.10). Asked once, right after signing in, and only when neither Google nor
+// Apple gave one: people who come back go straight on. No photo, email or birthday. Closed here,
+// the app asks again at the next start, before anything else (NameGate in the root layout).
+import { Redirect, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ErrorLine } from '../../components/ErrorLine';
 import { FormScreen } from '../../components/FormScreen';
 import { Body, Button, Heading, TextField } from '../../components/ui';
+import { useGoOn, type AfterTrip } from '../../lib/afterSignIn';
 import { useAuth } from '../../lib/auth';
 import { useProfile } from '../../lib/profile';
-import { cleanName, NAME_MAX, onwardOf, type SignInTrip } from '../../lib/signIn';
+import { cleanName, NAME_MAX, onwardOf } from '../../lib/signIn';
 import { colors, space } from '../../theme';
 
 export default function SignInNameScreen() {
-  const router = useRouter();
-  const trip = useLocalSearchParams<SignInTrip>();
+  const { first, ...trip } = useLocalSearchParams<AfterTrip>();
   const { status } = useAuth();
   const { state, save } = useProfile();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-
-  const onward = onwardOf(trip);
-  const goOn = () => {
-    if (!onward) router.dismissTo('/' as Href);
-    else router.replace(onward as unknown as Href);
-  };
+  const goOn = useGoOn();
 
   if (status === 'signedOut') return <Redirect href={'/' as Href} />;
   if (status === 'loading' || state.status === 'loading') {
@@ -36,9 +31,9 @@ export default function SignInNameScreen() {
       </View>
     );
   }
-  // A name is there already: this person has signed in before.
-  if (state.status === 'ready' && state.profile.display_name) {
-    return <Redirect href={(onward ?? '/') as unknown as Href} />;
+  // A name is there already: this person has signed in before. One given here goes on below.
+  if (!saving && state.status === 'ready' && state.profile.display_name) {
+    return <Redirect href={(onwardOf(trip) ?? '/') as unknown as Href} />;
   }
 
   const clean = cleanName(name);
@@ -47,10 +42,10 @@ export default function SignInNameScreen() {
     if (!clean || saving) return;
     setSaving(true);
     setFailed(false);
-    const ok = await save({ display_name: clean });
+    if (await save({ display_name: clean })) {
+      await goOn(trip, { needs: null, first: first === '1' });
+    } else setFailed(true);
     setSaving(false);
-    if (ok) goOn();
-    else setFailed(true);
   }
 
   return (
