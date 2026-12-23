@@ -32,7 +32,7 @@ On a phone with the app, `/c/`, `/f/`, `/l/` and `/i/` links open it. Without th
 - **The code goes nowhere.** These pages have no script and their policy allows none, so they cannot read the code, send it or say whether it is good. The stores are not told which page a person came from. Cloudflare sees the address, as any host does: keep its log features off (see Publish).
 - **They do not jump to the store** as `/get` does, so that people read what to do after installing.
 - **The two files that let the app open them** are made by the build from `appleTeamId` and `apps` in `config.json`: `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. They name `app.thecommotion` and `app.thecommotion.staging`. `static/_headers` gives them the right type.
-- An app without its values is left out of the files. Publishing refuses only when the live app's are missing.
+- An app without its values is left out, and a file with no app in it is not made. Publishing still works, so that the home and privacy pages can go live first for Google's check of the sign-in, and prints a WARNING that links will not open the live app yet. Fill them in and publish again before the links are used.
 - `androidCertificates` is a list of SHA-256 fingerprints, as `AB:CD:...`. For an app from Google Play it is the **app signing key** in Play Console, not the upload key. For a build installed another way, such as the staging build, it is the key EAS signed it with. List both when both are in use.
 
 ## Fill in
@@ -87,7 +87,7 @@ The policy was written from the migrations and the app's code on 23 Dec 2026, an
 
 1. Fill in `config.json`.
 2. Set up `../delete-account/` as its README says (`config.js` and the address in its policy).
-3. `node web/site/build.mjs`. It refuses while a gap is left or step 2 is not done. It puts this site and the deletion page together in `web/site/dist`, and leaves out tests and notes.
+3. `node web/site/build.mjs`. It refuses while a gap is left or step 2 is not done, and only warns about the Apple team id and the Android certificate. It puts this site and the deletion page together in `web/site/dist`, and leaves out tests and notes.
 4. `npx wrangler pages deploy web/site/dist`, or drop the `dist` folder into the Cloudflare dashboard. Do it from a computer, not from Cloudflare's own build: `config.js` is not in the repo.
 
 On the domain in Cloudflare, leave these off, because each adds a script or a cookie and the policy says there are none: Web Analytics, Email Address Obfuscation, Rocket Loader, Bot Fight Mode. Leave Logpush off too: its logs would hold the codes in the links.

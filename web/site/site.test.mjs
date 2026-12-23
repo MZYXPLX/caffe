@@ -96,16 +96,16 @@ test('publishing refuses a gap or a deletion page that is not set up', () => {
   mkdirSync(deleteAccount);
   writeFileSync(join(deleteAccount, 'index.html'), 'https://YOUR-PROJECT.supabase.co');
   assert.throws(() => build({ out, deleteAccount, config: oneLeft }), /Still to fill in config.json: email\./);
-  assert.throws(() => build({ out, deleteAccount, config: { ...filled, appleTeamId: '' } }), /fill in config.json: appleTeamId\./);
-  const noCertificate = { ...filled, apps: { ...apps, [live]: { live: true, androidCertificates: [] } } };
-  assert.throws(() => build({ out, deleteAccount, config: noCertificate }), /androidCertificates of app\.thecommotion\./);
   assert.throws(() => build({ out, deleteAccount, config: { ...filled, appleTeamId: 'abc' } }), /10 capital letters/);
   assert.throws(() => build({ out, deleteAccount, config: filled }), /not set up/);
   assert.ok(!existsSync(out));
 
   writeFileSync(join(deleteAccount, 'index.html'), 'ready');
   writeFileSync(join(deleteAccount, 'config.js'), '');
-  build({ out, deleteAccount, config: filled });
+  const warnings = [];
+  const warn = (text) => warnings.push(text);
+  build({ out, deleteAccount, warn, config: filled });
+  assert.deepEqual(warnings, []);
   const home = readFileSync(join(out, 'index.html'), 'utf8');
   assert.doesNotMatch(home, /TO FILL|class="draft"/);
   assert.ok(existsSync(join(out, 'delete-account', 'config.js')));
@@ -119,6 +119,37 @@ test('publishing refuses a gap or a deletion page that is not set up', () => {
   const statements = wellKnown('assetlinks.json');
   assert.deepEqual(statements.map((s) => s.target.package_name), [live]);
   assert.deepEqual(statements[0].target.sha256_cert_fingerprints, [certificate]);
+});
+
+test('without the team id or the certificate the pages still go live, with a warning', () => {
+  const gaps = Object.fromEntries(Object.entries(config.gaps).map(([k, g]) => [k, { ...g, value: 'x' }]));
+  const out = join(base, 'early');
+  const deleteAccount = join(base, 'delete-account-early');
+  mkdirSync(deleteAccount);
+  writeFileSync(join(deleteAccount, 'index.html'), 'ready');
+  writeFileSync(join(deleteAccount, 'config.js'), '');
+  const certificates = (list) => ({ 'app.thecommotion': { live: true, androidCertificates: list } });
+  const run = (appleTeamId, apps) => {
+    const warnings = [];
+    build({ out, deleteAccount, warn: (text) => warnings.push(text), config: { ...config, gaps, appleTeamId, apps } });
+    assert.ok(existsSync(join(out, 'privacy.html')));
+    return { warnings, files: readdirSync(join(out, '.well-known')).sort() };
+  };
+  const certificate = Array(32).fill('AB').join(':');
+
+  const noTeam = run('', certificates([certificate]));
+  assert.deepEqual(noTeam.files, ['assetlinks.json']);
+  assert.equal(noTeam.warnings.length, 1);
+  assert.match(noTeam.warnings[0], /^appleTeamId is empty/);
+
+  const noCertificate = run('ABCDE12345', certificates([]));
+  assert.deepEqual(noCertificate.files, ['apple-app-site-association']);
+  assert.equal(noCertificate.warnings.length, 1);
+  assert.match(noCertificate.warnings[0], /^androidCertificates of app\.thecommotion is empty/);
+
+  const neither = run('', certificates([]));
+  assert.deepEqual(neither.files, []);
+  assert.equal(neither.warnings.length, 2);
 });
 
 test('a link with a code shows its page, which has no script and so cannot read or send the code', () => {

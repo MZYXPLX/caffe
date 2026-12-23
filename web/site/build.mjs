@@ -35,8 +35,8 @@ function storeText(key, address) {
 const APP_LINKS = ['/c/?*', '/f/?*', '/l/?*', '/i/?*'];
 
 /**
- * The two files that let those links open the app. An app whose values are missing is left out of
- * them; `missing` names what the live app still needs.
+ * The two files that let those links open the app. An app whose values are missing is left out, and
+ * so is a file with no app in it; `missing` says what that means for the live app.
  */
 function linkFiles({ appleTeamId, apps }) {
   if (appleTeamId && !/^[A-Z0-9]{10}$/.test(appleTeamId)) {
@@ -50,8 +50,12 @@ function linkFiles({ appleTeamId, apps }) {
         throw new Error(`config.json: ${value} is not a SHA-256 certificate fingerprint (${id}).`);
       }
     }
-    if (live && !appleTeamId) missing.push('appleTeamId');
-    if (live && !androidCertificates.length) missing.push(`androidCertificates of ${id}`);
+    if (live && !appleTeamId) {
+      missing.push(`appleTeamId is empty in config.json. Links will not open ${id} on an iPhone.`);
+    }
+    if (live && !androidCertificates.length) {
+      missing.push(`androidCertificates of ${id} is empty in config.json. Links will not open it on Android.`);
+    }
     if (androidCertificates.length) {
       android.push({
         relation: ['delegate_permission/common.handle_all_urls'],
@@ -63,13 +67,10 @@ function linkFiles({ appleTeamId, apps }) {
     appIDs: Object.keys(apps).map((id) => `${appleTeamId}.${id}`),
     components: APP_LINKS.map((path) => ({ '/': path })),
   };
-  return {
-    missing,
-    files: {
-      'apple-app-site-association': { applinks: { details: appleTeamId ? [apple] : [] } },
-      'assetlinks.json': android,
-    },
-  };
+  const files = {};
+  if (appleTeamId) files['apple-app-site-association'] = { applinks: { details: [apple] } };
+  if (android.length) files['assetlinks.json'] = android;
+  return { missing, files };
 }
 
 /** Builds into `out`. Throws, and writes nothing, when a page to publish still has a gap. */
@@ -78,6 +79,7 @@ export function build({
   out = join(HERE, 'dist'),
   config = JSON.parse(readFileSync(join(HERE, 'config.json'), 'utf8')),
   deleteAccount = DELETE_ACCOUNT,
+  warn = (text) => console.warn(`WARNING: ${text}`),
 }) {
   const layout = readFileSync(join(HERE, 'layout.html'), 'utf8');
   const pages = readdirSync(join(HERE, 'pages')).map((file) => {
@@ -111,7 +113,6 @@ export function build({
   const { files, missing } = linkFiles(config);
   if (!draft) {
     const left = Object.entries(config.gaps).filter(([, gap]) => !gap.value).map(([key]) => key);
-    left.push(...missing);
     if (left.length) throw new Error(`Still to fill in config.json: ${left.join(', ')}.`);
     const form = readFileSync(join(deleteAccount, 'index.html'), 'utf8');
     if (!existsSync(join(deleteAccount, 'config.js')) || /YOUR-PROJECT|<mark>/.test(form)) {
@@ -137,6 +138,8 @@ export function build({
     // Into the block that is there: Cloudflare keeps only the last of two blocks for the same path.
     writeFileSync(headers, readFileSync(headers, 'utf8').replace(/^\/\*$/m, '/*\n  X-Robots-Tag: noindex'));
   }
+  // The pages can go live before the apps have these: Google's check of the sign-in needs them first.
+  if (!draft) missing.forEach((text) => warn(text));
   return out;
 }
 
