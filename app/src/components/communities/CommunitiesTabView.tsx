@@ -16,8 +16,8 @@ import {
   type ManagedNeed,
 } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
-import { ReadFailed, SavedLine } from '../states';
 import { CommunitiesOutline } from '../outlines/communities';
+import { ReadFailed, SavedLine } from '../states';
 import { BlockTop } from '../map/BlockTop';
 import { useLargeText } from '../ui/textScale';
 import {

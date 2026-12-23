@@ -8,10 +8,10 @@ import { BackHandler } from 'react-native';
 
 import { WalletList } from '../../../components/wallet/WalletList';
 import { dataNow, useWallet, type WalletCard } from '../../../data';
+import { startsAfresh } from '../../../lib/afresh';
 import { useFirstVersion } from '../../../lib/firstVersion';
 import { setRewardReady } from '../../../lib/rewardDot';
 import { cardHref, rewardHref, sortCards, withReadyRewards } from '../../../lib/wallet';
-import { startsAfresh } from '../../../lib/afresh';
 
 /** The screens with a ticket in their top bar, besides Home. */
 const TICKET_SCREENS = [

@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { ReviewTermsSheet } from '../../components/cafe/ReviewTermsSheet';
 import { WriteReviewView } from '../../components/cafe/WriteReviewView';
+import { WriteReviewOutline } from '../../components/outlines/reviewForms';
 import { ReadFailed } from '../../components/states';
 import { Body } from '../../components/ui';
 import { reviewsData, useReviewDraft, type ReviewInput } from '../../data';
@@ -13,7 +14,6 @@ import { noInternet } from '../../lib/connection';
 import { haptics } from '../../lib/haptics';
 import { keepReview, keptReview } from '../../lib/keptReview';
 import { colors, space } from '../../theme';
-import { WriteReviewOutline } from '../../components/outlines/reviewForms';
 
 export default function WriteReviewScreen() {
   const router = useRouter();

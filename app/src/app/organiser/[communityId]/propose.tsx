@@ -7,8 +7,8 @@ import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { ProposeEventView } from '../../../components/organiser/ProposeEventView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../data';
 import { ProposeEventOutline } from '../../../components/outlines/organiser';
+import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../data';
 
 export default function ProposeEventScreen() {
   const { view, loaded, now, params, communityId, swap, back } = useOrganiserRoute<{

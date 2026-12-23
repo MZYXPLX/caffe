@@ -2,9 +2,9 @@
 // counts at the front (5.1); a café opens Explore with that café at the front.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 
-import { ChallengeView } from '../../../../components/season/ChallengeView';
 import { FooterOutline } from '../../../../components/outlines/parts';
 import { ChallengeOutline } from '../../../../components/outlines/season';
+import { ChallengeView } from '../../../../components/season/ChallengeView';
 import { BackBar, SeasonPage, Waiting } from '../../../../components/season/parts';
 import { Body, Button } from '../../../../components/ui';
 import { dataNow, useChallenge } from '../../../../data';

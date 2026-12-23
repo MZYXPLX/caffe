@@ -4,6 +4,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { EventRequestOutline } from '../../../../components/outlines/owner';
 import { answeredText, EventRequestView } from '../../../../components/owner/EventRequestView';
 import { OwnerMessage, OwnerSignIn } from '../../../../components/owner/parts';
 import {
@@ -16,7 +17,6 @@ import {
 } from '../../../../data';
 import { haptics } from '../../../../lib/haptics';
 import { useAuth } from '../../../../lib/auth';
-import { EventRequestOutline } from '../../../../components/outlines/owner';
 
 const REFUSED: Record<string, string> = {
   lapsed: 'This request lapsed: nobody answered within 48 hours.',

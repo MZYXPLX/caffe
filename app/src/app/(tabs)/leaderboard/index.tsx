@@ -22,9 +22,9 @@ import { PeopleBoard } from '../../../components/season/PeopleBoard';
 import { ReadFailed, SavedLine } from '../../../components/states';
 import { Body, Button, LeaderboardSwitch, type LeaderboardView } from '../../../components/ui';
 import { dataNow, useCommunityBoard, useSeasonChallenges, useSeasonPeople } from '../../../data';
+import { startsAfresh } from '../../../lib/afresh';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { duration, space } from '../../../theme';
-import { startsAfresh } from '../../../lib/afresh';
 
 const VIEWS: LeaderboardView[] = ['people', 'communities', 'challenges'];
 const viewOf = (param: string | undefined): LeaderboardView =>

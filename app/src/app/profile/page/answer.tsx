@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Input } from '../../../components/organiser/parts';
+import { AnswerOutline } from '../../../components/outlines/people';
 import { PeopleScreen, PeopleTop } from '../../../components/people/parts';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { ReadFailed } from '../../../components/states';
@@ -13,7 +14,6 @@ import { PAGE_LIMITS, peopleData, useMyPage, type MyPage } from '../../../data';
 import { changePage, offerUndo, usePageChanges } from '../../../lib/pageChanges';
 import { pageRefusal } from '../../../lib/pageRefusal';
 import { space } from '../../../theme';
-import { AnswerOutline } from '../../../components/outlines/people';
 
 export default function AnswerScreen() {
   const router = useRouter();

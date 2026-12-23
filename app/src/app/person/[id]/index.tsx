@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ErrorLine } from '../../../components/ErrorLine';
+import { PersonOutline } from '../../../components/outlines/people';
 import {
   firstNameOf,
   MessageScreen,
@@ -31,7 +32,6 @@ import {
 } from '../../../data';
 import { failedText } from '../../../lib/connection';
 import { borderWidth, colors, radii, space } from '../../../theme';
-import { PersonOutline } from '../../../components/outlines/people';
 
 const NOT_SAVED = 'Could not save. Try again.';
 

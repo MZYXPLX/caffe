@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 
+import { ReportPersonOutline } from '../../../components/outlines/people';
 import { MessageScreen, Middle, PeopleScreen, PeopleTop } from '../../../components/people/parts';
 import {
   PersonReportSentView,
@@ -12,7 +13,6 @@ import {
 } from '../../../components/people/PersonReportView';
 import { ReadFailed } from '../../../components/states';
 import { peopleData, usePersonPage } from '../../../data';
-import { ReportPersonOutline } from '../../../components/outlines/people';
 
 export default function ReportPersonScreen() {
   const router = useRouter();

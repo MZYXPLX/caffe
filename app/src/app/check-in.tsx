@@ -10,6 +10,7 @@ import { EventSuccessView } from '../components/checkIn/EventSuccessView';
 import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { PassView } from '../components/checkIn/PassView';
 import { FormScreen } from '../components/FormScreen';
+import { PassOutline } from '../components/outlines/pass';
 import { MY_CODE, ReadFailed } from '../components/states';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import { useCheckInPass, useCheckInScans, useEventCheckIn, type CheckInVisit } from '../data';
@@ -20,7 +21,6 @@ import { previewExpired } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
 import { cardHref, rewardHref } from '../lib/wallet';
 import { colors } from '../theme';
-import { PassOutline } from '../components/outlines/pass';
 
 export default function CheckInScreen() {
   const router = useRouter();

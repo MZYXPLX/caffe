@@ -10,8 +10,8 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useJoinRequests, useCommunityPushes } from '../../../../../data';
 import { ApproveOutline } from '../../../../../components/outlines/organiser';
+import { communitiesData, useJoinRequests, useCommunityPushes } from '../../../../../data';
 
 export default function ApproveScreen() {
   const { view, loaded, params, back } = useOrganiserRoute<{ eventId: string }>();

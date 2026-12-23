@@ -5,9 +5,9 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Share } from 'react-native';
 
+import { CommunityOutline } from '../outlines/communities';
 import { CommunityPageView } from './CommunityPageView';
 import { FreshCommunityView } from './FreshCommunityView';
-import { CommunityOutline } from '../outlines/communities';
 import { PageMessage } from './parts';
 import { useFirstSteps } from './useFirstSteps';
 import { signInHref } from '../SignInGate';

@@ -7,8 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafePageView } from '../../../../components/cafe/CafePageView';
 import { useExploreState } from '../../../../components/explore/selection';
-import { ReadFailed } from '../../../../components/states';
 import { CafePageOutline } from '../../../../components/outlines/cafe';
+import { ReadFailed } from '../../../../components/states';
 import { Body, Icon } from '../../../../components/ui';
 import { useCafePage } from '../../../../data';
 import { useTurnOnLocation } from '../../../../lib/askLocation';

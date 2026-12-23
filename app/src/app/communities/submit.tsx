@@ -8,9 +8,9 @@ import {
   EMPTY_REQUEST,
   SubmitCommunityView,
 } from '../../components/communities/SubmitCommunityView';
+import { SubmitCommunityOutline } from '../../components/outlines/communityForms';
 import { communitiesData, type CommunityRequestInput } from '../../data';
 import { keepCommunityDraft, keptCommunityDraft } from '../../lib/keptCommunityDraft';
-import { SubmitCommunityOutline } from '../../components/outlines/communityForms';
 
 /** Typing is written to the phone once it pauses. */
 const KEEP_AFTER_MS = 400;

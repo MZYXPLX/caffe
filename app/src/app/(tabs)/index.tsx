@@ -19,17 +19,17 @@ import { FirstReward, RewardsSection } from '../../components/home/RewardsSectio
 import { SeasonSection } from '../../components/home/SeasonSection';
 import { SignedOutSection } from '../../components/home/SignedOutSection';
 import { BlockTop } from '../../components/map/BlockTop';
-import { ReadFailed, SavedLine } from '../../components/states';
 import { HomeOutline } from '../../components/outlines/home';
+import { ReadFailed, SavedLine } from '../../components/states';
 import { WalletEmpty } from '../../components/wallet/WalletEmpty';
 import { signInHref } from '../../components/SignInGate';
 import { dataNow, useHome, type Home } from '../../data';
+import { startsAfresh } from '../../lib/afresh';
 import { getAppEnv } from '../../lib/appEnv';
 import { useAuthIfAny } from '../../lib/auth';
 import { useFirstVersion } from '../../lib/firstVersion';
 import { setRewardReady } from '../../lib/rewardDot';
 import { colors, screenGutter, space } from '../../theme';
-import { startsAfresh } from '../../lib/afresh';
 
 function HomeScreen() {
   const appEnv = getAppEnv();

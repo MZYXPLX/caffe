@@ -3,6 +3,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { OwnerReportOutline } from '../../../../../components/outlines/owner';
 import {
   OwnerReportSentView,
   OwnerReportView,
@@ -11,7 +12,6 @@ import { OwnerMessage, OwnerSignIn } from '../../../../../components/owner/parts
 import { ownerData, useOwnerReview, type OwnerReportReason } from '../../../../../data';
 import { useAuth } from '../../../../../lib/auth';
 import { haptics } from '../../../../../lib/haptics';
-import { OwnerReportOutline } from '../../../../../components/outlines/owner';
 
 export default function OwnerReportScreen() {
   const router = useRouter();

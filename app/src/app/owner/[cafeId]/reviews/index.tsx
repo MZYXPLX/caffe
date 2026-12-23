@@ -2,11 +2,11 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { OwnerReviewsOutline } from '../../../../components/outlines/owner';
 import { OwnerReviewsView } from '../../../../components/owner/OwnerReviewsView';
 import { OwnerMessage, OwnerSignIn } from '../../../../components/owner/parts';
 import { useOwnerReviews, type OwnerReviewFilter } from '../../../../data';
 import { useAuth } from '../../../../lib/auth';
-import { OwnerReviewsOutline } from '../../../../components/outlines/owner';
 
 export default function OwnerReviewsScreen() {
   const router = useRouter();

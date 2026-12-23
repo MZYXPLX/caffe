@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (an outline for each screen)
+
+- **Done:** branch `job2-skeletons`, stacked on `job2-speed`. Every screen that waits for data has its own grey outline instead of one shared list: it shows after 150 ms, is drawn from the screen's own styles, and is heard once. How to make one is in `docs/contracts/outlines.md`.
+- **To look at it:** on `/preview`, "Outlines while a screen loads" has every screen as its outline and loaded.
+- **The rule:** a new page goes in `app/src/components/outlines/registry.tsx`, with its outline or the reason it needs none, or a test fails.
+- **New for tests only:** `yoga-layout`, to compare where an outline and its screen land at 360 wide and at 200% text.
+- **Left:** the steps of signing in keep their spinner until the sign-in job draws theirs. Nobody has looked at the outlines on a phone.
+
 ## 23 Dec 2026, helper (speed of screens, D122)
 
 - **Done:** branch `job2-speed`. A screen shows its kept copy at once and refreshes quietly; a first open is a grey outline that says "Loading". Reads that waited for each other run together: Home, the wallet, communities, a café, a community and an event page each ask in one wave. The next tab's data is read once the current one has settled.

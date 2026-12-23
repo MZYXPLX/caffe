@@ -7,8 +7,8 @@ import {
   CommunityReportSentView,
   ReportCommunityView,
 } from '../../components/communities/ReportCommunityView';
-import { communitiesData, useReportTarget } from '../../data';
 import { ReportCommunityOutline } from '../../components/outlines/communityForms';
+import { communitiesData, useReportTarget } from '../../data';
 
 export default function ReportCommunityScreen() {
   const router = useRouter();

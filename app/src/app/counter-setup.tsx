@@ -8,14 +8,14 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { CounterPage, IconTile } from '../components/counter/CounterPage';
 import { ErrorLine } from '../components/ErrorLine';
+import { CounterSetupOutline } from '../components/outlines/counter';
+import { FooterOutline } from '../components/outlines/parts';
 import { SignInGate } from '../components/SignInGate';
 import { Body, Button, Heading, Icon, Text } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import type { OwnedCafe } from '../lib/counter';
 import { useCounter } from '../lib/counterMode';
 import { borderWidth, colors, radii, space, tapTarget } from '../theme';
-import { CounterSetupOutline } from '../components/outlines/counter';
-import { FooterOutline } from '../components/outlines/parts';
 
 const SETUP_FAILED = 'Could not set up the counter. Check your connection and try again.';
 
