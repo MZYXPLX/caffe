@@ -12,6 +12,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - Done: branch `j3-community-requests-server`: `20261224170000_community_requests.sql` (send, see and withdraw a request; the team's queue, approve and decline; the two notices; requests in the data export), test 47, and the admin's Community requests page. The Communities rules in `CLAUDE.md` and `spec/index.html` have the owner's three answers of 23 Dec.
 - Left: the app's screens (another branch), the migration on `caffe-dev`, and `private.community_requests` in the account archive of D114.
 - Worth knowing: a declined notice opens a new target, `{screen: 'communityRequest'}`. No local database was used: the tests ran in CI.
+## 23 Dec 2026, helper (D114: deleting an account archives it)
+
+- Done: branch `d114-archive-account`. Migration `20261224160000`, tests `46_archive_account`; test 34 leaves the archive out of "nothing of them is left". What the app shows and asks is unchanged.
+- Every row a deletion takes or rewrites is written to `private.archived_accounts` first, found from the foreign keys. `private.restore_account(id)` puts it back from the SQL editor, tells nobody, and lists what no longer fits. How to use it is in `supabase/README.md`.
+- Not put back: open sign-ins and phone codes (the person signs in again), and a place at an event that has filled up since.
+- Left: the migration is on no hosted database yet. The owner decides how long archives are kept, and whether the wording in the app and on the account deletion page changes; the sentences are listed in the pull request.
 
 ## 23 Dec 2026: PM 10, the wider first version merged
 

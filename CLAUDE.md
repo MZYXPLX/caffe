@@ -121,7 +121,7 @@ There are two ways in.
 - Overall 1 to 5 stars, plus coffee, atmosphere and service, up to 3 tags and up to 600 characters.
 - Cafés can reply (up to 300 characters) and report; a report is answered within 3 days. Only the Commotion team removes reviews.
 - A customer can report a review, and hide one person's reviews and name for themselves only.
-- Deleting an account deletes that person's reviews.
+- Deleting an account takes that person's reviews out of the app and out of the café's score. They are archived with the account (D114).
 
 ### Trust
 - Staff cannot earn punches or XP at their own café, or review it.
@@ -166,6 +166,7 @@ There are two ways in.
 
 ### Account and notifications
 - Signing in on a new phone stops the old phone's code.
+- Deleting an account archives it: it is out of everyone's sight at once, the Commotion team can restore it, and nothing is erased (D114).
 - Notifications are kept for 30 days. Permission for them is asked for at most twice: the second time after the first full card.
 - Help is answered on WhatsApp, 12 to 8 pm every day, within a day. Until there is a real number the button is hidden in production, and launch needs one.
 
