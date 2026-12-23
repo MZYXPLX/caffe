@@ -46,28 +46,34 @@ const googleIosUrlScheme = `com.googleusercontent.apps.${
   googleIosClientId.replace(/\.apps\.googleusercontent\.com$/, '') || 'not-set'
 }`;
 
-// Android pushes need Firebase's google-services.json: a path in GOOGLE_SERVICES_JSON, or the file
-// beside this one. It is used only if it knows this app id, since Android's build stops otherwise.
-function googleServicesFile(): string | undefined {
-  const file = process.env.GOOGLE_SERVICES_JSON ?? path.join(__dirname, 'google-services.json');
-  if (!fs.existsSync(file)) return undefined;
+// Android pushes need Firebase's google-services.json. The repository is public, so the file is not
+// in it: EAS hands it over as the file variable GOOGLE_SERVICES_JSON, and it is put here, where git
+// ignores it. It is left out of the fingerprint (fingerprint.config.js), so nobody needs it to
+// publish an update. Without it, or without this app id in it, the app builds but takes no pushes.
+const GOOGLE_SERVICES_FILE = 'google-services.json';
+
+function hasGoogleServices(): boolean {
+  const file = path.join(__dirname, GOOGLE_SERVICES_FILE);
+  const given = process.env.GOOGLE_SERVICES_JSON;
+  if (given && fs.existsSync(given) && path.resolve(given) !== file) fs.copyFileSync(given, file);
+  if (!fs.existsSync(file)) return false;
   const { client = [] } = JSON.parse(fs.readFileSync(file, 'utf8')) as {
     client?: { client_info?: { android_client_info?: { package_name?: string } } }[];
   };
-  const known = client.some((c) => c.client_info?.android_client_info?.package_name === APP_ID);
-  if (!known) return undefined;
-  return process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+  return client.some((c) => c.client_info?.android_client_info?.package_name === APP_ID);
 }
 
-const GOOGLE_SERVICES_FILE = googleServicesFile();
+const googleServices = hasGoogleServices();
 
-// EAS sets EAS_BUILD on its build machines. A staging or prod build without these would have to be
-// made and installed again, so it stops at its first step.
+// EAS sets EAS_BUILD on its build machines. A staging or prod build without Google's client ids would
+// have to be made and installed again before anyone can sign in, so it stops at its first step.
+if (process.env.EAS_BUILD === 'true' && !googleServices) {
+  console.warn(`No google-services.json with ${APP_ID} in it: this build takes no Android pushes.`);
+}
 if (process.env.EAS_BUILD === 'true' && appEnv !== 'dev') {
   const missing = [
     !GOOGLE_WEB_CLIENT_ID && 'GOOGLE_WEB_CLIENT_ID in app.config.ts',
     !googleIosClientId && `GOOGLE_IOS_CLIENT_IDS.${appEnv} in app.config.ts`,
-    !GOOGLE_SERVICES_FILE && `google-services.json with ${APP_ID} in it`,
   ].filter(Boolean);
   if (missing.length) {
     throw new Error(
@@ -82,8 +88,9 @@ if (process.env.EAS_BUILD === 'true' && appEnv !== 'dev') {
 const LINK_DOMAIN = 'thecommotion.app';
 const LINK_PATHS = ['/c/', '/go/'];
 
-// Same value as `bg` in src/theme/colors.ts. Native config cannot import the theme module.
+// Same values as `bg` and `action` in src/theme/colors.ts. Native config cannot import the theme.
 const BG = '#090C10';
+const ACTION = '#962D4F';
 
 // The sentences iPhones show when the app asks. Each native package sets the same keys, so the
 // wording is kept in one place. iPhones have no sentence for notifications: the app's own screen
@@ -140,7 +147,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: APP_ID,
-    ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
+    ...(googleServices ? { googleServicesFile: `./${GOOGLE_SERVICES_FILE}` } : {}),
     intentFilters: [
       {
         action: 'VIEW',
@@ -233,11 +240,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     // Pushes on both platforms: the iPhone push entitlement here, Firebase on Android through
-    // google-services.json above. Android draws only the shape of the icon.
+    // google-services.json above. The icon and its colour are Android's (an iPhone shows the app's
+    // own icon): the app's cup in white, on the action colour. A push that names no channel goes to
+    // `events`; the app makes the channels (docs/contracts/pushes.md).
     [
       'expo-notifications',
       {
-        icon: './assets/android-icon-monochrome.png',
+        icon: './assets/notification-icon.png',
+        color: ACTION,
+        defaultChannel: 'events',
         enableRemoteNotifications: true,
       },
     ],
