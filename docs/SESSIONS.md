@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 3: the server half of Google and Apple sign-in)
+
+- **Done:** branch `job3-signin-server`. The contract is `docs/contracts/sign-in.md`. Migrations `20261227100000` to `20261227150000`, tests 80 to 85, and an edge function `delete-account` that also ends the link with Apple. The terms with 18 or over, one-time links for owners, baristas, organisers, co-hosts and the team, a code that sets up the counter phone, deletion by a fresh Google or Apple sign-in, phone codes behind one switch, and test logins that never reach the team.
+- **Worth knowing:** adding a second sign-in looks like a fresh sign-in in Supabase's token, so one that was added less than a day ago does not count for deleting. Whoever replaces `delete_my_account` next keeps `private.require_fresh_sign_in()`.
+- **Left:** the app and admin screens, the web page, and the owner's keys (`supabase/README.md`, "What the owner enters"). Nothing was tried against real Google or Apple keys, and the migrations are on no hosted database.
+
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
 - **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.

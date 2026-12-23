@@ -58,7 +58,7 @@ Before signing in, no session needed: `{"terms": "2026-12-23", "phone": false, "
 
 Records that the person accepted the terms and is 18 or over, with the version and the time. Returns `my_sign_up()`.
 
-- `p_name`: what Apple gave. **Apple gives it only at the very first sign-in**, so keep it in secure storage until this call has worked. For Google leave it out: the server takes the name Google sent.
+- `p_name`: what Apple's own sheet gave. **Apple gives it only at the very first sign-in**, so keep it in secure storage until this call has worked. For Google, and for Apple in the browser, leave it out: the server takes the name they sent.
 - It fills an empty name and never changes one. Later changes go as now, by updating `users.display_name`.
 - 1 to 60 characters; longer is cut, empty counts as none. `22023 version` when the version is not the current one (load `sign_in_options` again), `22023 adult` unless `p_adult` is true.
 - Calling it twice changes nothing.
@@ -91,7 +91,7 @@ Supabase does this, no function of ours.
 
 ### One-time links
 
-A link is `https://thecommotion.app/l/<code>`. The code is 12 letters and digits, shown as `K7P4-8QMX-2RTN`. Send it as typed or as it stands in the link: spaces, dashes and small letters do not matter. There is no 0, 1, I, L or O in one.
+A link is `https://thecommotion.app/l/<code>`. The code is 12 letters and digits, shown as `K7P4-8QMX-2RTN`. Send it as typed, as it stands in the link, or the whole link: spaces, dashes and small letters do not matter. There is no 0, 1, I, L or O in one.
 
 | Function | |
 |---|---|
@@ -151,6 +151,7 @@ Nobody signs in on it any more.
 Answers `{"status": "deleted", "apple": "none"}`. A refusal is status 400 (401 when signed out) with `{"error": {"code": "CF050", "details": "sign_in", "message": "..."}}`, the codes above.
 
 - `apple`: `none` (no Apple sign-in), `revoked`, or `not_revoked`: the account is gone, but Apple still lists the app. Then say where to end it: Settings, their name, Sign in with Apple.
+- With `functions.invoke` a refusal is an `error` whose `context` is the response: read the body with `await error.context.json()`.
 - The function calls `delete_my_account()` as the person. That function still works by itself, and makes the same checks. Use it when the edge function cannot be reached.
 - Apple's keys are not there yet. Until they are, every Apple account answers `not_revoked`.
 
@@ -207,7 +208,7 @@ A person has no number to tell them apart by. In lists show the name, and for st
 `web/delete-account` keeps its steps and changes its first two.
 
 1. Two buttons. Each goes to `<project>/auth/v1/authorize?provider=google` (or `apple`) with `redirect_to` the page itself. The page comes back with the session after the `#`: `access_token`, and for Apple `provider_refresh_token`. Read it, then clear the address (`history.replaceState`). On `error_description` instead, see the messages above.
-2. `my_sign_up()`. When `finished` is false and `name` is null or the account is minutes old, there was no account: call `leave_sign_up()`, and when it gives true say that there is no Commotion account with this sign-in.
+2. `my_sign_up()`. When `finished` is false call `leave_sign_up()`. When that gives true there was no account: say that there is no Commotion account with this sign-in. Otherwise carry on.
 3. `account_losses()`, the tick, then `delete-account` with the body from the table above, `client: "web"`. The answer is read as in the app.
 
 - The page's address must be in Supabase's redirect list and in the function's `WEB_ORIGINS`.
@@ -237,7 +238,7 @@ A person has no number to tell them apart by. In lists show the name, and for st
 | `test_logins` | `none` | `staff` | `customer` |
 
 - **Phone codes off:** no account can be made with a number, `staff-add-customer` answers `{"status": "phone_off"}`, `send-sms` sends nothing, `team_add_organiser` gives `CF100`, and a code no longer confirms a deletion. Switch the Phone provider off in the dashboard as well: only that stops an old account from signing in with a test number.
-- **`test_logins`:** what an account with an address and a password may be. `none`: no roles. `customer`: the same. `staff`: owner, barista, organiser and co-host. Never the team, whatever it says.
+- **`test_logins`:** what an account with an address and a password may be. `none`: there should not be any, and one that is there has no role and cannot delete itself with its password. `customer`: no role. `staff`: owner, barista, organiser and co-host. Never the team, whatever it says.
 
 ## Known limits
 
