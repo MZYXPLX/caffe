@@ -12,7 +12,11 @@
 -- What an answer looks like
 -- ---------------------------------------------------------------------------
 
--- Somebody reported the message, and the team has not looked yet. One report is enough (D129).
+-- Somebody reported the message: one report is enough (D129). It ends only when the team dismisses
+-- every report, because nothing was wrong. Any other answer, such as suspending or banning the person
+-- who sent it, holds the photo for good. It is hidden for everybody but the person who sent it, who
+-- sees no difference: in a chat of two it would tell them who reported it (D117, as on the person
+-- page). Whoever asks this looks at that.
 create function private.chat_photo_held(p_message_id uuid)
 returns boolean
 language sql
@@ -21,7 +25,7 @@ security definer
 set search_path = ''
 as $$
   select exists (select 1 from private.people_reports r
-                  where r.kind = 'message' and r.thing = p_message_id::text and r.status = 'open')
+                  where r.kind = 'message' and r.thing = p_message_id::text and r.status <> 'dismissed')
 $$;
 
 create function private.chat_message_view(p_me private.chat_members, p_message private.chat_messages)
@@ -44,7 +48,8 @@ as $$
                'width', p.width, 'height', p.height)
         from private.chat_photos p
        cross join lateral (select case when p.user_id is null then 'gone'
-                                       when private.chat_photo_held(p_message.id) then 'hidden' else 'ok' end) s(state)
+                                       when p_message.member_id <> p_me.id and private.chat_photo_held(p_message.id) then 'hidden'
+                                       else 'ok' end) s(state)
        where p.id = p_message.photo_id) end,
     'reply', case when p_message.deleted_at is null then (
       select case when r.deleted_at is null and private.chat_sees(p_me, r)

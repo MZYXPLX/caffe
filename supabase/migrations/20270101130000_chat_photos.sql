@@ -45,7 +45,7 @@ begin
 end;
 $$;
 
--- Whoever can see the message now, unless the photo is held back. And whoever of the team opened a
+-- Whoever can see the message now, unless the photo is held back, which its sender does not notice. And whoever of the team opened a
 -- report with this photo in its copy, which is in the log; the team has no other way to a photo here.
 create function private.may_read_chat_photo(p_path text)
 returns boolean
@@ -77,7 +77,8 @@ begin
     return true;
   end if;
   select m.* into v_message from private.chat_messages m where m.photo_id = v_photo.id and m.deleted_at is null;
-  if not found or v_photo.user_id is null or private.chat_photo_held(v_message.id) then
+  if not found or v_photo.user_id is null
+     or (v_photo.user_id <> v_viewer and private.chat_photo_held(v_message.id)) then
     return false;
   end if;
   return exists (select 1 from private.chats_of(v_viewer, v_message.chat_id) me where private.chat_sees(me, v_message));

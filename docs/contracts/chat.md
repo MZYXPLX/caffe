@@ -65,11 +65,11 @@ A message that was refused stays on the phone as not sent. Send it again after t
 ```
 
 - Order messages by `seq`, never by time. Two phones that send at once get two places, the same on every phone. There are gaps.
-- `rev` goes up when the message changes. Of two copies keep the one with the higher `rev`.
+- `rev` goes up when the message changes. Of two copies keep the one with the higher `rev`, and of two with the same `rev` the one that came last.
 - `client_id` only on the caller's own.
 - `from` is null when they deleted their account.
 - `state`: `ok`, `deleted` (its writer deleted it for everyone) or `removed` (the Commotion team did). In both cases `text` is empty and `photo` and `reply` are null. Draw one quiet line.
-- `photo` is null when there is none. Its `state` is `ok`, `hidden` (somebody reported it and the team has not looked yet) or `gone` (its owner deleted their account). `path` is only there for `ok`.
+- `photo` is null when there is none. Its `state` is `ok`, `hidden` (somebody reported it, and the team has not dismissed the report; never on the caller's own) or `gone` (its owner deleted their account). `path` is only there for `ok`.
 - `reply` is null when it is not an answer. Its `state` is `ok` or `unavailable`, with nothing else in it, when that message is deleted or not for the caller to see. `text` is cut at 120 characters.
 - `reaction` is one of `heart`, `like`, `laugh`, `wow`, `sad`, `thanks`. Draw them as icons of the set, not as emoji. One per person and message.
 
@@ -80,7 +80,7 @@ A message that was refused stays on the phone as not sent. Send it again after t
 | `my_chats()` | `{"unread", "show_read", "chats": [chat + "last"]}`, the last active first. `last` is the last message the caller can see, or null. `unread` is the total, without muted chats. A friend is in the list once there is a message. |
 | `friend_chat(p_person_id uuid)` | The chat with a friend, made if there was none. Use it for "Message" on a friend's page or row. With somebody who is no friend any more it gives the closed chat, if there was one. |
 | `chat_page(p_chat_id uuid, p_before bigint default null, p_limit integer default 50)` | `{"chat", "messages", "more"}`. The newest messages, or those before the `seq` given, at most 100, the newest first. `more`: there are older ones. |
-| `chat_changes(p_chat_id uuid, p_since bigint)` | `{"chat", "messages", "reload"}`: every message that is new or changed since that `rev`, by `seq`. `reload` true: too much happened, call `chat_page` and start again. |
+| `chat_changes(p_chat_id uuid, p_since bigint)` | `{"chat", "messages", "reload"}`: every message that is new or changed since that `rev`, by `seq`. A photo that was reported comes again each time while it is hidden, and for 7 days after the report was dismissed, with its `rev` as it was. `reload` true: too much happened, call `chat_page` and start again. |
 
 Remember the `rev` of the last `chat` you got for each chat, and pass it as `p_since`.
 
@@ -118,7 +118,7 @@ supabase.channel(`chat:${userId}`, { config: { private: true } })
 
 | `payload.what` | Also in it | Do |
 |---|---|---|
-| `messages` | `chat_id`, `rev` | `chat_changes(chat_id, <last rev>)`. For a chat that is not on screen `my_chats()` is enough. |
+| `messages` | `chat_id`, `rev` | `chat_changes(chat_id, <last rev>)`, also when `rev` is one the phone has. For a chat that is not on screen `my_chats()` is enough. |
 | `seen` | `chat_id`, `person_id`, `delivered`, `read` | Move the ticks. No call is needed. `read` can be null. |
 | `typing` | `chat_id`, `person_id` | Show it for 5 seconds, or until a message of theirs comes. |
 | `chat` | `chat_id` | The chat itself changed: it closed, opened again, the caller was added or removed, or somebody in it is blocked. Forget what the phone has of it, then `chat_page`. `P0002`: take it off the list. |
@@ -147,7 +147,7 @@ To show one: `supabase.storage.from('chat-photos').createSignedUrls(paths, 60)`.
 | `report_chat_message(p_message_id uuid, p_reason text, p_note text default '')` | `{"id", "status", "answer_by"}`. The reasons are those of `report_person` (`docs/contracts/people.md`). Also for a photo, for a message deleted in the last 7 days, and in a chat that closed. |
 | `report_person(...)` | As before, for a friend or somebody the caller blocked. |
 
-Say before sending: "The Commotion team will see this message and up to 5 before and after it." A photo is hidden for everyone in the chat after one report, until the team has looked. Offer the report before the block: a blocked friend's chat does not open any more.
+Say before sending: "The Commotion team will see this message and up to 5 before and after it." A photo is hidden after one report for everyone but the person who sent it, and shows again only when the team dismisses the report. The words of a message are never hidden by a report, only when the team removes it. **They see no difference:** they still open it, nothing comes over the line and no `rev` moves, because in a chat of two it would tell them who reported it. If the team removes it they are told the reason, never who reported it. Offer the report before the block: a blocked friend's chat does not open any more.
 
 ### Pushes
 
@@ -206,7 +206,7 @@ The team can read a reported message and what was copied with it, and no other. 
 | `team_people_reports()` | As before. An entry of the kind `message` has the message's id as `thing` and in each `snapshot` `{"name", "chat": "friends" or "group", "photo": true or false}`. **The text is not in it.** |
 | `team_open_chat_report(p_report_id uuid)` | The copy: `{"id", "reason", "note", "status", "messages": [{"reported", "from", "at", "text", "photo", "state"}], "opened": [{"by", "at"}]}`. Up to 5 messages before and 5 after, as they were at the moment of the report. **Each call is logged**, with who and when, and `opened` has them all. `from` is `{"id", "name"}` or null. `P0002` once the copy is gone. |
 | `team_remove_chat_message(p_message_id uuid, p_reason text, p_report_ids uuid[] default '{}')` | Takes a reported message away from everybody, answers its reports with `message_removed` and tells its writer the reason. `P0002` for a message nobody reported, `55000 removed`. |
-| `team_dismiss_people_reports`, `team_suspend_person`, `team_ban_person` | As before. After a dismissal a hidden photo shows again. |
+| `team_dismiss_people_reports`, `team_suspend_person`, `team_ban_person` | As before. **Only a dismissal shows a hidden photo again.** After a suspension or a ban it stays hidden for everyone but the person who sent it, for good, also when the suspension or the ban is lifted. |
 
 A photo in the copy opens with `createSignedUrls` on `chat-photos`, only for whoever opened that report, and only while the copy is there. `photo` is `{"path", "width", "height"}` or null.
 

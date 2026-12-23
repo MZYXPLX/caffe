@@ -257,6 +257,22 @@ as $$
      and not exists (select 1 from private.chat_deleted d where d.member_id = p_me.id and d.message_id = p_message.id)
 $$;
 
+-- Somebody reported this message, and no dismissal ended that, or one did in the last 7 days: whether its
+-- photo shows may have changed since a phone last looked. The numbers of the chat do not move for it,
+-- because the person who sent the photo could see that something happened.
+create index people_reports_thing_idx on private.people_reports (kind, thing);
+create function private.chat_photo_reported(p_message_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from private.people_reports r
+                  where r.kind = 'message' and r.thing = p_message_id::text
+                    and (r.status <> 'dismissed' or r.answered_at > now() - interval '7 days'))
+$$;
+
 -- The last messages this person can see, the newest first: before a place, or changed since a rev. As
 -- private.chat_sees, for many at once.
 create function private.chat_visible(p_me private.chat_members, p_before bigint, p_since bigint, p_limit integer)
@@ -271,7 +287,8 @@ as $$
    where m.chat_id = p_me.chat_id
      and m.seq > greatest(p_me.from_rev, p_me.cleared)
      and (p_before is null or m.seq < p_before)
-     and (p_since is null or m.rev > p_since)
+     and (p_since is null or m.rev > p_since
+          or (m.photo_id is not null and m.member_id <> p_me.id and private.chat_photo_reported(m.id)))
      and m.member_id <> all ((select private.chat_blocked(p_me))::uuid[])
      and not exists (select 1 from private.chat_deleted d where d.member_id = p_me.id and d.message_id = m.id)
    order by m.seq desc
@@ -452,7 +469,8 @@ $$;
 revoke all on function
   private.chat_me(), private.chats_of(uuid, uuid), private.my_chat_member(uuid, uuid),
   private.chat_blocked(private.chat_members), private.chat_sees(private.chat_members, private.chat_messages),
-  private.chat_visible(private.chat_members, bigint, bigint, integer), private.my_message(uuid, uuid),
+  private.chat_photo_reported(uuid), private.chat_visible(private.chat_members, bigint, bigint, integer),
+  private.my_message(uuid, uuid),
   private.friends_chat(uuid, uuid), private.chat_is_open(private.chats), private.lock_open_chat(uuid),
   private.next_chat_rev(uuid), private.chat_limit(uuid, text, integer, interval, text), private.shows_read(uuid),
   private.chat_unread(private.chat_members), private.chats_unread(uuid), private.badge_count(uuid)
