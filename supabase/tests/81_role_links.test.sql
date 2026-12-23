@@ -135,7 +135,7 @@ select is((select string_agg(r.role || ' ' || r.display_name || ' ' || (m.user_i
              left join public.community_members m using (community_id, user_id) where r.community_id = pg_temp.id('a1', 1)), 'organiser Org true, co-host Co true', 'members too');
 select is(pg_temp.use(8, pg_temp.code('co2')) || ', ' || pg_temp.use(10, pg_temp.code('co3')) || ', ' || pg_temp.make('x', 'co-host', 'No', null, 1),
   'co-host at Link Readers 1, CF103 full, CF103 full', 'three at most, for a link from before and for a new one');
-select is(pg_temp.states(null, 1), 'used used open used', 'the community''s list, by name');
+select is(pg_temp.states(null, 1), 'used open used used', 'the community''s list: Co, Co Three, Co Two, Org');
 
 select pg_temp.make('team', 'team', 'New colleague');
 select is(pg_temp.act(10, format('select public.role_link(%L)', pg_temp.code('team')))::jsonb -> 'place', '{"kind": "team", "id": null, "name": "Commotion"}'::jsonb, 'the team');

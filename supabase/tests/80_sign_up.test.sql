@@ -75,7 +75,8 @@ insert into private.app_terms (version) values ('2027-06-01');
 select is(pg_temp.act(1, 'select public.my_sign_up()')::jsonb - 'name', '{"terms": "2027-06-01", "finished": true, "test_login": false}'::jsonb, 'a new version asks everybody again');
 select ok(not private.accepted_app_terms(pg_temp.uid(1)), 'until they accept it');
 select is(pg_temp.finish(1, '2026-12-23', 'true'), '22023 version', 'the old one no longer counts');
-select ok((pg_temp.finish(1, '2027-06-01', 'true')::jsonb -> 'terms') = 'null' and private.accepted_app_terms(pg_temp.uid(1)), 'accepted');
+select is(pg_temp.finish(1, '2027-06-01', 'true')::jsonb -> 'terms', 'null', 'accepted');
+select ok(private.accepted_app_terms(pg_temp.uid(1)), 'which other jobs can ask');
 
 -- Backing out ----------------------------------------------------------------------------------------------
 select is(pg_temp.act(5, 'select public.leave_sign_up()'), 'true', 'made just now and never finished');
