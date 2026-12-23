@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAppEnv } from '../../lib/appEnv';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
-import { LoadingList, PartFailed, ReadFailed } from '../states';
+import { PartFailed, ReadFailed } from '../states';
 import { Card, Heading, Icon, Label, PressableScale, Text, Toast } from '../ui';
 
 export function Group({
@@ -75,20 +75,21 @@ export function LinkRow({
 /** While a read runs, or when it failed. `part`: only one part of the screen waits for it. */
 export function ReadState({
   status,
-  loading,
+  outline,
   note,
   part = false,
   onRetry,
 }: {
   status: 'loading' | 'error';
-  /** What is loading, for a screen reader. */
-  loading: string;
-  /** One more line when it failed. */
+  /** The outline of what is read, from components/outlines/account. */
+  outline: ReactNode;
+  /** Said when it failed, for a page that changes something. */
   note?: string;
+  /** One part of a page, not the page itself. */
   part?: boolean;
   onRetry: () => void;
 }) {
-  if (status === 'loading') return <LoadingList label={loading} rows={part ? 1 : 3} />;
+  if (status === 'loading') return outline;
   return part ? <PartFailed onRetry={onRetry} /> : <ReadFailed note={note} onRetry={onRetry} />;
 }
 
@@ -119,7 +120,7 @@ export function useTeamMessage(): { message: (() => void) | null; toast: ReactNo
   };
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   group: {
     gap: space[2],
   },

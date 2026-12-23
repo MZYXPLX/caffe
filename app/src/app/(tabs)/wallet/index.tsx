@@ -8,6 +8,7 @@ import { BackHandler } from 'react-native';
 
 import { WalletList } from '../../../components/wallet/WalletList';
 import { dataNow, useWallet, type WalletCard } from '../../../data';
+import { startsAfresh } from '../../../lib/afresh';
 import { useFirstVersion } from '../../../lib/firstVersion';
 import { setRewardReady } from '../../../lib/rewardDot';
 import { cardHref, rewardHref, sortCards, withReadyRewards } from '../../../lib/wallet';
@@ -21,7 +22,7 @@ const TICKET_SCREENS = [
   '/leaderboard/seasons',
 ];
 
-export default function WalletScreen() {
+function WalletScreen() {
   const router = useRouter();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const firstVersion = useFirstVersion();
@@ -77,3 +78,5 @@ export default function WalletScreen() {
     />
   );
 }
+
+export default startsAfresh(WalletScreen);

@@ -79,6 +79,34 @@ function Stars({
   );
 }
 
+/** Its bar: the café's name joins it once it is known. */
+export function WriteTop({ title, onClose }: { title?: string; onClose: () => void }) {
+  return (
+    <View style={styles.top}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+        onPress={onClose}
+        style={styles.topButton}
+        testID="write-close"
+      >
+        <Icon icon={X} />
+      </Pressable>
+      {title ? (
+        <Text
+          weight="semibold"
+          numberOfLines={2}
+          style={styles.topTitle}
+          accessibilityRole="header"
+        >
+          {title}
+        </Text>
+      ) : null}
+      <View style={styles.topButton} />
+    </View>
+  );
+}
+
 export function WriteReviewView({
   draft,
   kept,
@@ -119,23 +147,7 @@ export function WriteReviewView({
           : now,
     );
 
-  const header = (
-    <View style={styles.top}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-        onPress={close}
-        style={styles.topButton}
-        testID="write-close"
-      >
-        <Icon icon={X} />
-      </Pressable>
-      <Text weight="semibold" numberOfLines={2} style={styles.topTitle} accessibilityRole="header">
-        {`Review ${cafe.name}`}
-      </Text>
-      <View style={styles.topButton} />
-    </View>
-  );
+  const header = <WriteTop title={`Review ${cafe.name}`} onClose={close} />;
 
   if (access.kind !== 'open') {
     const why =
@@ -281,7 +293,7 @@ export function WriteReviewView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

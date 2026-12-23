@@ -263,9 +263,9 @@ A payment report is a row of the existing queue (`team_people_reports`), kind `p
 
 ## For other jobs
 
-- `private.my_payments_data(p_user uuid) returns jsonb` is the person's export: `{"payments": [...], "detail_reads": n, "stopped": false, "stops": [{"lifted_at"}]}`. `my_data()` should add it as `payments`. It has the person's own payments with their answers, and never the host's payment details: those are another person's.
+- `private.my_payments_data(p_user uuid) returns jsonb` is the person's export: `{"payments": [...], "own_accounts": [{"set_at", "rs", "method", "bank", "name", "number"}], "detail_reads": n, "stopped": false, "stops": [{"lifted_at"}]}`. `my_data()` has it as `payments` (replaced here from `20270104140000`). It has the person's own payments with their answers, and the accounts they gave as a host. It never has the details of a host they paid: those are another person's. An event that is not available to them any more has no title and no day there; `my_payments` still names it, because a refund may be open.
 - `private.is_paid(p_event public.events) returns boolean`, `private.paid_stopped(p_user uuid) returns boolean`.
-- Replaced here, from their newest versions in `20261230110000` and `20261230120000`: `places_left`, `private.move_up_waitlist`, `rsvp_going`, `rsvp_cancel`, `private.give_up_places`, `answer_join_request`, `private.event_item`, `private.event_button_kind`, `my_events`. A job that changes one of them after this one has to start from the version here.
+- Replaced here, from their newest versions in `20261230110000` and `20261230120000`: `places_left`, `private.move_up_waitlist`, `rsvp_going`, `rsvp_cancel`, `private.give_up_places`, `answer_join_request`, `private.event_item`, `private.event_button_kind`, `my_events`, and `my_data` from `20270104140000`. A job that changes one of them after this one has to start from the version here.
 - Files are in `payment-proofs` under `<user id>/`, so the erase of an account takes them.
 
 ## Known limits

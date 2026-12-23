@@ -129,7 +129,8 @@ select pg_temp.send(n, 1) from unnest(array[2, 12]) n;
 select pg_temp.answer(4, 2, 1, true);
 update public.events set starts_at = starts_at - interval '4 days 14 hours', ends_at = ends_at - interval '4 days 14 hours', cafe_id = pg_temp.id('c', 2) where id = pg_temp.id('e', 1);
 select is((select bool_and(p.changed) and max(p.until) <= now() + interval '11 minutes' from private.payments p where p.event_id = pg_temp.id('e', 1)), true, 'every payment knows it, and no hold got longer');
-select is(pg_temp.told(2, 'pay_changed') || ' ' || pg_temp.told(12, 'pay_changed'), '1 1', 'and they are told');
+-- Of this event: person 2 also heard each time that 6 moved.
+select is((select count(*) from public.notifications x where x.source_key like 'pay_changed:' || pg_temp.pay(n, 1) || ':%' and x.user_id = pg_temp.uid(n)), 1::bigint, 'and they are told once: ' || n) from unnest(array[2, 12]) n;
 select is(pg_temp.leave(2, 1), 'cancelled owed event_changed', 'ten hours before, the rule gives nothing, but it moved');
 
 -- It is cancelled ------------------------------------------------------------------------------------------------------------

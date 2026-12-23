@@ -84,6 +84,8 @@ Use invented numbers such as `+92300000000x`. Never put a real person's number i
 
 ## Making someone an admin on caffe-dev (M2c)
 
+From now on: a one-time link, see "One-time links, and the first member of the team". The SQL below is for accounts with a phone number.
+
 The admin site (`admin/`) lets in only accounts listed in `public.admins`. It never creates accounts, so the person signs in to the Commotion app once first (any test number such as `+92 300 0000001` already works on caffe-dev). Then, in the caffe-dev dashboard, SQL Editor (it runs as `postgres`), replace the number and run:
 
 ```
@@ -103,7 +105,7 @@ delete from public.admins
 
 The admin site signs in with a code as well, so until WhatsApp is set up only the test numbers can sign in to it. Their codes are in the Supabase dashboard; ask the owner.
 
-The admin site has no page for managing the team yet, so add and remove admins with this SQL.
+The admin site's Team page adds and removes members too. Through the API nobody can write `public.admins`.
 
 Before using the admin against caffe-dev, push migrations `20261213130000_staff_pin_status.sql` and `20261213140000_counter_phone.sql` with `npx supabase db push`. Without the first, the staff list shows each PIN as "Unknown"; without the second, the café page cannot list counter phones.
 
@@ -113,13 +115,132 @@ Before using the admin against caffe-dev, push migrations `20261213130000_staff_
 - `devices`: the phones a user has had, one active at a time. The check-in secret lives in `private.device_secrets`, which no client role can read, not even an admin through the API.
 - `cafe_staff` (D44): role `owner` or `barista`, a display name for the counter phone's name list, and an optional link to the person's own account. Owners must have an account. Names are unique per café among current staff, ignoring case.
 - Staff PINs: a 4-digit PIN per staff row, kept only as a bcrypt hash in `private.staff_pins`. No client role can read it. Admins (or the service role) set it with `public.set_staff_pin()`. Server code checks it with `private.check_staff_pin()`, which no client can call. A new PIN, or removing the person, ends their open shift at once. Five wrong PINs in a row block that person's unlock for 5 minutes (counter phone, M2c). Admins (or the service role) see who has a PIN, and when it was last set, with `public.staff_pin_status(cafe_id)` (M2c); it never returns the hash.
-- `brands`, `cafes`, `cafe_staff`, `admins`: written only by admins (or server code with the service role). Owners cannot add or remove staff yet.
+- `brands`, `cafes`, `cafe_staff`: written only by admins (or server code with the service role). `admins`: read by the team, written by one-time links and `team_remove_member` only. Owners cannot add or remove staff yet.
 - Helpers for policies and server functions: `is_admin()`, `is_staff_at(cafe_id)`, `is_owner_at(cafe_id)`, `staff_cafe_ids()`. Each answers only about the signed-in caller and only counts staff rows linked to their account.
 - Anyone, signed in or not, can read live cafés and the brands of live cafés. Staff can also read their own café when it is a draft or paused. Owners can read the names and roles of current staff at their café.
 
-## Phone sign-in (M2b)
+## Signing in with Google and Apple
 
-Customers sign in with a +92 mobile number and a 6-digit code. Auth sends every code through the **Send SMS hook**, the edge function `functions/send-sms/`: WhatsApp Cloud API first (an authentication template with a copy-code button), then an SMS gateway (D20). No Pakistani gateway is chosen yet, so the SMS step is a placeholder that fails and logs clearly.
+By the owner's direction of 23 Dec 2026 (D120). What the app, the admin and the deletion page call is in `docs/contracts/sign-in.md`. The phone sign-in below stays in the repo, switched off.
+
+### Three databases
+
+| | Production | Test database (`caffe-dev`) | Review database |
+|---|---|---|---|
+| For | everybody | our own tests, sample data (D105) | the people who review the app at Apple and Google |
+| Google and Apple | on | on | not needed |
+| Email provider | **off** | on | on |
+| Phone provider | **off** | on until `phone_codes` goes off | off |
+| `phone_codes` | false | true for now | false |
+| `test_logins` | `none` | `staff` | `customer` |
+| Marked as a test database | never | yes | yes |
+
+The last three are rows in the database, changed in the SQL editor:
+
+```
+select * from private.sign_in_settings;
+update private.sign_in_settings set phone_codes = false;
+update private.sign_in_settings set test_logins = 'customer';
+```
+
+A new database starts with both closed. One that is marked as the test database when the migration runs starts with phone codes on and `staff`.
+
+### What the owner enters
+
+Click by click it is in `docs/SETUP-KEYS.md`; this is the list of what has to be there, and why. Once for the test database and once for production: each has its own address, `<ref>.supabase.co`. The app id is `app.thecommotion`, and `app.thecommotion.staging` for the test app (D132).
+
+**Google** (Google Cloud Console, Google Auth Platform)
+
+1. Branding: the name Commotion, the support address, `thecommotion.app`, and the addresses of the privacy policy and the terms. Audience: External, then publish it.
+2. Clients, of three kinds:
+   - **Web application.** Authorised redirect address: `https://<ref>.supabase.co/auth/v1/callback`. Gives a client id and a secret.
+   - **iOS.** One for each app id.
+   - **Android.** One for each app id and signing key, by its SHA-1. Google Play signs with a key of its own, which is one more.
+3. Supabase, Authentication, Providers, Google: on. Client IDs: the web one **first**, then the others, with commas. Secret: the web one's. **Skip nonce checks: on**, because Google's library for the app sends none.
+
+**Apple** (developer.apple.com, Certificates, Identifiers and Profiles)
+
+1. Both app ids with Sign in with Apple switched on.
+2. A Services ID, for example `app.thecommotion.web`, for browsers and Android. Configure it: the app id `app.thecommotion`, domain `<ref>.supabase.co`, return address `https://<ref>.supabase.co/auth/v1/callback`. Both projects can go in one Services ID.
+3. A key with Sign in with Apple. Download the `.p8` file: Apple gives it once. Keep it with the passwords, never in the repo. Note its key id and the team id.
+4. Make the secret from the key, with the tool in Supabase's guide "Login with Apple" (it runs in the browser). **It lasts six months at most.** Put the date in the calendar: when it runs out, Apple sign-in on Android and the web stops. The iPhone's own sheet does not need it.
+5. Supabase, Authentication, Providers, Apple: on. Client IDs: the Services ID **first**, then both app ids. Secret: the one just made.
+
+**The rest of the Supabase dashboard**, Authentication:
+
+| Where | Value |
+|---|---|
+| Sign In / Providers, "Allow manual linking" | on. "Add another sign-in" needs it. |
+| Sign In / Providers, "Allow new users to sign up" | on |
+| Auth Hooks, "Before User Created" | Postgres function, schema `private`, function `before_user_created` |
+| URL Configuration, Site URL | `https://thecommotion.app` |
+| URL Configuration, Redirect URLs | the app's scheme (`caffe://**` today), the deletion page's address, the admin's `/auth/callback` |
+
+**Set the hook before the Email provider goes on.** The hook is what refuses a sign-up with an address, and whoever was banned. It does not run for an account added in the dashboard, which is how a test login is made.
+
+No mail goes out, so Apple's private relay needs no set-up. If that changes, register the sending domain with Apple first, or nothing reaches a hidden address.
+
+### The delete-account function
+
+Deletes the account as the person, then ends its link with Apple, which Apple asks for. Nothing of Apple is stored: a deletion needs a fresh sign-in, and that gives what is needed.
+
+```
+npx supabase functions deploy delete-account --no-verify-jwt
+npx supabase secrets set WEB_ORIGINS=https://thecommotion.app
+npx supabase secrets set APPLE_TEAM_ID=... APPLE_KEY_ID=... APPLE_APP_ID=app.thecommotion APPLE_SERVICES_ID=app.thecommotion.web
+npx supabase secrets set APPLE_PRIVATE_KEY="$(cat AuthKey_XXXXXXXXXX.p8)"
+```
+
+On the test database `APPLE_APP_ID` is `app.thecommotion.staging`.
+
+Until the Apple values are set it deletes the account and answers `"apple": "not_revoked"`.
+
+### One-time links, and the first member of the team
+
+The team makes links for owners, baristas with an account, organisers, co-hosts and team members in the admin. A new database has no team yet. Sign in to the admin once, see "not on the team", then in the SQL editor:
+
+```
+select private.new_role_link('team', 'Who it is for');
+```
+
+Type the `code` it gives in the field on that page. It works once, for 7 days. Taking somebody off the team is a button on the admin's Team page.
+
+### Bringing in new terms
+
+```
+insert into private.app_terms (version) values ('2027-03-01');
+```
+
+Everybody is asked at their next start of the app. `private.app_terms_acceptances` has who accepted which version, and when.
+
+### Test logins
+
+An address and a password, for the hidden form in the app. Made by hand in the dashboard: Authentication, Users, Add user, "Auto confirm user". Use an address nobody has, such as `test-owner@example.test`. The passwords stay with the owner, never in this repo.
+
+- **On the test database** they may be owners, baristas, organisers and co-hosts, through a one-time link like anybody. Never on the team.
+- **In the review database** they are customers only, and the server refuses them every role.
+- **In production there are none.** Its Email provider is off, and a production build signs this form in to the review database only.
+
+### The review database
+
+A second Supabase project with invented cafés and people only. **Never the sample data of the test database, which has real names (D105).**
+
+1. Make the project, link it, `npx supabase db push`.
+2. In the SQL editor, run `supabase/seed.sql`: three invented cafés, a community, an event, reviews and a season.
+3. Then: `insert into private.test_database default values;` and `update private.sign_in_settings set phone_codes = false, test_logins = 'customer';`. The seed switches phone codes on, so the order matters. The app then shows its "Sample data" mark.
+4. Email provider on, Phone provider off, the hook set, one test login. No team, no Google or Apple keys.
+5. Put its address and publishable key in the production build as `EXPO_PUBLIC_REVIEW_SUPABASE_URL` and `EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY`, and the address, password and the seven taps in the review notes of both stores.
+6. The event and the season move with the day the seed ran. Before each review, reset the project and run it again.
+
+### Locally
+
+Put the ids and secrets in `supabase/.env` (see `.env.example`). Without them the stack starts and only those two buttons fail. The seed switches phone codes and test logins on.
+
+## Phone sign-in (M2b), switched off
+
+Replaced by Google and Apple. Everything here works only while `private.sign_in_settings.phone_codes` is true: with it off nobody signs up with a number, `send-sms` sends nothing, and adding a customer by phone answers `phone_off`. An account that has a number can still sign in with a test number until the Phone provider is switched off too.
+
+Customers signed in with a +92 mobile number and a 6-digit code. Auth sends every code through the **Send SMS hook**, the edge function `functions/send-sms/`: WhatsApp Cloud API first (an authentication template with a copy-code button), then an SMS gateway (D20). No Pakistani gateway is chosen yet, so the SMS step is a placeholder that fails and logs clearly.
 
 ### Locally
 
@@ -137,7 +258,7 @@ If `supabase start` fails pulling `postgrest:v17.1`, the CLI is reading the host
 
 ```
 cd supabase/functions
-deno test send-sms/ staff-add-customer/
+deno test delete-account/ send-sms/ staff-add-customer/
 ```
 
 Without Deno installed: `npx deno@2.5 test send-sms/ staff-add-customer/`, or `docker run --rm -v "$PWD:/fns" -w /fns denoland/deno:2.5.6 deno test send-sms/ staff-add-customer/`.
@@ -172,7 +293,7 @@ Nothing below has been applied to `caffe-dev`. Apply in this order after the PR 
 | Setting | Value | Why |
 |---|---|---|
 | Phone confirmations | on | A number counts only once its code has been entered. |
-| Email provider | off | Nobody signs in with an email address. |
+| Email provider | off in production | On elsewhere for the hidden test login only. |
 | SMS code lifetime | 300 seconds or less | A code is used within a minute or two. |
 | Messages per hour (Rate Limits) | the default until launch, then higher | At launch many people sign in at once. Raise it together with a captcha (Attack Protection), not before. |
 | Test numbers | codes of the project's own, none in production | They sign in without a message. |
@@ -201,7 +322,8 @@ Authentication templates cannot have custom body text; Meta fills it in. The fun
 A café's shared counter phone works with no user session. An owner sets it up once while signed in; after that the phone calls the counter functions as `anon`, authorised only by its secrets. Secrets and tokens are 32 random bytes, hex encoded, and stored only as SHA-256 digests in the private schema.
 
 - `counter_devices`: one row per counter phone (café, the owner who set it up, last unlocked, revoked). Admins and the café's owners can read it; nobody writes it directly. The secret's digest is in `private.counter_device_secrets`.
-- `register_counter_device(cafe_id)`: a current owner of the café, signed in. Returns `(counter_device_id, counter_secret)` once. The app keeps the secret in `expo-secure-store` and signs the owner out.
+- `make_counter_code(cafe_id)` and `use_counter_code(code)`: how a phone is set up now, with nobody signed in on it. The owner gets 8 signs on their own phone, good for 10 minutes and once; the counter phone sends them and gets its id and secret. The fifth wrong try ends the code. One code per café, kept as a digest in `private.counter_codes`.
+- `register_counter_device(cafe_id)`: the way before that, for builds that are out. A current owner of the café, signed in. Returns `(counter_device_id, counter_secret)` once. The app keeps the secret in `expo-secure-store` and signs the owner out.
 - `revoke_counter_device(counter_device_id)`: an owner of the café, an admin or the service role. Deletes the secret and ends any open shift on that phone.
 - `counter_staff(counter_secret)`: the café name and its current staff (id, display name, role) for the name list. Nothing else.
 - `counter_unlock(counter_secret, staff_id, pin)`: checks the PIN with `private.check_staff_pin()`. Returns a status: `ok` with a shift token (12 hours at most, kept as a digest in `private.staff_shifts`), `wrong_pin` with attempts left, `locked` with when it opens again, or `no_pin`. Five wrong PINs in a row lock that person for 5 minutes (`private.staff_pin_failures`). One open shift per phone: a new unlock ends the last.
@@ -285,13 +407,13 @@ All four are called by the counter phone as `anon` with the shift token from `co
 
 | status | Meaning |
 |---|---|
-| `undone` | `visit_id`, `customer`, `punches_removed`, `rewards_voided` [ids], `xp_removed`, `card` after |
+| `undone` | `visit_id`, `customer`, `punches_removed`, `rewards_voided` [ids], `xp_removed`, `card` after. When punches of the visit were shared, also `shared_back` and `shared_kept`. |
 | `not_found` | No such visit. |
 | `other_cafe` | Recorded at another café, even of the same brand. |
 | `already_undone` | `undone_at`. |
 | `too_late` | Recorded more than 10 minutes ago. |
 | `not_latest` | The customer has a later visit at a café of this brand. |
-| `reward_used` | A reward it created has been redeemed. |
+| `reward_used` | A reward its punches went into has been redeemed. |
 
 Every refusal and every repeat writes nothing.
 
@@ -301,7 +423,7 @@ Rules they apply:
 - **Rewards:** redeemed at any café of the brand (D48), once, before they expire. The free drink adds no punch and no XP.
 - **XP:** 10 per drink. Per customer, per café, per Asia/Karachi day, only the first 2 live check-ins with drinks earn, and across them only 3 drinks. +40 for a first visit to a café: paid when the customer has no other live visit there. XP goes to the season of the café's city.
 - **Repeats:** a code window is one visit. The customer's lock (shared by record, redeem and undo) makes parallel retries wait and then return the first result.
-- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back (with the slots it had), and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays.
+- **Undo:** reverses the visit's punch and XP rows with new rows, voids its rewards, puts the card back (with the slots it had), and recomputes each season total it touched (a total back at 0 is removed; otherwise `reached_at` returns to the last XP that stands). The customer is then exactly as if the visit never happened, including the daily caps and a later first-visit bonus. Its code window stays used, and any flag it raised stays. Punches the customer shared come back from the friends; see "Friends and shared punches".
 - **Staff:** current staff of any café of the brand cannot earn on its card, so they are refused at every café of the brand.
 - **Trust:** a visit of more than 10 drinks adds an open `large_order` flag.
 
@@ -362,6 +484,18 @@ After merge:
 3. **Set the invite link:** `npx supabase secrets set INVITE_LINK_URL=https://...` (the store listing or a landing page until deep links in M9). The WhatsApp secrets set for `send-sms` are reused. Until the template is approved, invites fail and `invite_sent` is false; customers are still added.
 4. **Template:** submit `caffe_card_invite` as above.
 
+## One-time cards
+
+Migrations `20270103100000` to `20270103130000`, tests 130 to 132. Every function, answer and error: `docs/contracts/one-time-cards.md`.
+
+A printed card of one café with a code in a link. A barista switches it on with a number of drinks (`staff_switch_on_card`), a customer scans it with their own phone (`use_card`), and the visit goes through `private.record_visit_core` like a scan, with `visits.method` `card`.
+
+- **One card, one day, one use.** `works_until` is set the first time a card is switched on: the end of the café's day (`private.cafe_day_end`), and at least an hour. A used or finished card is never on again.
+- **Codes:** 16 random bytes. Only the SHA-256 digest is stored, so `team_make_cards` is the only time a sheet can be printed.
+- **Two people, one card:** `use_card` takes the customer's visit lock, then the card's row. The second waits and finds it used.
+- **Tries:** 10 refused ones an hour for each person (`private.card_tries`).
+- **Trust:** `large_order` and `same_customer` as for a scan, and `card_customer`: 3 cards of one barista used by one person within 7 days. It is looked for when a card is used, not at night.
+
 ## Leaderboard and seasons (C4)
 
 Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` and `20261223120000_hidden_on_board.sql` (D108). Nothing here changes XP. A season is named by its city and its month, "2026-12".
@@ -397,8 +531,11 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
 | `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
+| `commotion-chat-clean` | 19:38 (00:38) | `private.clean_chats_job()`: `private.clean_chats()`, what of the chats is past its time. In the log as `clean_chats`. |
 | `commotion-daily-erase-accounts` | 19:36 (00:36) | `private.daily_step('erase_accounts')`: erases for good the accounts that were deleted 30 days ago. One that fails is named in the log by its archive's id, and the others still go. |
 | `commotion-daily-erase-files` | 19:39 (00:39) | `private.daily_step('erase_files')`: asks the storage service to delete their files, and looks whether the ones of last night are gone. |
+| `commotion-share-flags` | 19:42 (00:42) | `private.share_flags_job()`: `private.find_share_flags()`, two patterns in shared punches for the team's queue. In the log as `find_share_flags`. |
+| `hangouts-cleanup` | 19:45 (00:45) | `private.clean_hangouts_job()`: `private.clean_hangouts()`, writes down requests that lapsed and deletes each place 30 days after the start. In the log as `clean_hangouts`. |
 | `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
 
 The 15-minute job:
@@ -443,7 +580,7 @@ Tables: `communities`, `community_roles`, `community_members`, `events`, `event_
 | `community_members` | your own row | you, for yourself: join (insert) and leave (delete). An organiser or co-host cannot leave: the delete changes no row. |
 | `events`, `event_rsvps`, `event_attendance` | admins. A row says which café it is, so everyone else asks a function | admins for `events`, and the event functions below |
 
-A community has at most three rows in `community_roles`. Counts are computed fields, selected beside the row: `communities?select=*,member_count` and `events?select=*,going_count,places_left`.
+A community has at most three rows in `community_roles`. The count of members is a computed field, selected beside the row: `communities?select=*,member_count`. `going_count` and `places_left` of an event are for server functions only; the app has them in `event_page`.
 
 **Showing your name** is one answer per person, on their own `users` row, and counts for every community and event.
 
@@ -796,10 +933,8 @@ Migrations `20261229100000` to `20261229140000`, tests 100 to 103. What every fu
    values ('<user id>', 'all')
    on conflict (user_id) do update set scope = excluded.scope;
 
-   -- Who has the role, and taking it away.
-   select u.display_name, r.* from private.verification_reviewers r join public.users u on u.id = r.user_id;
-   delete from private.verification_reviewers where user_id = '<user id>';
    ```
+   The admin's Team page shows who has the role and takes it away.
 
 To see that it works: `select * from private.verification_deletions;` a minute after a decision. Empty is good; a row that stays has the last error with it. `select private.verification_cleanup();` runs the job by hand, and `select status_code, error_msg from net._http_response order by created desc limit 5;` shows what storage answered.
 
@@ -848,7 +983,7 @@ Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account
 | Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `my_badge_count`, `account_losses`, `my_data`, `delete_my_account` |
 | Service role | `delete_old_notifications`, `claim_pushes`, `report_pushes`, `pushes_to_check`, `check_pushes` |
 
-**Deleting an account.** `delete_my_account()` works only on a session opened with a code in the last 5 minutes (the `amr` claim of the token), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".
+**Deleting an account.** `delete_my_account()` works only on a session opened with Google or Apple in the last 5 minutes (the `amr` claim of the token; `private.require_fresh_sign_in()` has the exceptions), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".
 
 **Archived accounts (D114).** Migration `20261224160000_archive_account.sql`, test 46. Before anything changes, `delete_my_account()` writes every row it is about to delete or rewrite to `private.archived_accounts`. The rows are found from the foreign keys, so a new table is covered when its key to a person cascades or is set to null; test 46 names one that is not. The app cannot read the archive. To put an account back, in the SQL editor:
 
@@ -938,3 +1073,51 @@ Whole words match, whatever the capitals and punctuation. "cat" does not refuse 
 **New terms for meeting people:** `insert into private.meeting_terms (version) values ('2027-03-01');`. Everybody is asked again.
 
 **Changing the prompts** people pick from: `private.page_prompt_choices`. Set `active` to false to take one off the list; answers already on a page stay.
+
+## Friends and shared punches
+
+Migrations `20261231100000_friends.sql` to `20261231140000_share_flags.sql`, tests 110 to 114. Every function with its answers and refusals is in `docs/contracts/friends.md`.
+
+- **Friends:** `private.friends` has one row for a pair. Codes (`private.friend_codes`) work for 5 minutes. A person has 10 wrong tries in 15 minutes and 20 new friends in 24 hours (`private.friend_tries`).
+- **The ledger:** a share is `share_out` on the payer's card and `share_in` on the friend's, both with its `share_id`. When the running card has too few punches, the newest full card opens again: a `card_open` row reverses its `card_full` row and its reward is voided. `cards.punches` stays the sum of the ledger.
+- **Which punch is where:** `private.punch_sources` puts punches into cards in the order they came. Punches in a card whose reward was collected cannot be shared, and an undo does not take them back.
+- **Locks:** a share and an undo take the lock of the visit's shares first (`private.lock_shares`), then the locks of everybody in it, always in the same order (`private.lock_punches`). Anything new that moves the punches of more than one person must do the same. Test 114 runs pairs of them at once in two sessions.
+- **Who shared what:** `select * from private.punch_shares where from_user = '<id>' or to_user = '<id>' order by created_at;` in the SQL editor.
+
+## Chat
+
+Migrations `20270101100000_chat_tables.sql` to `20270101150000_chat_keeping.sql`, the edge function `chat-photo`, tests 120 to 124. The contract, with the reasons and the numbers for the free plan, is `docs/contracts/chat.md`.
+
+**Setting it up on a hosted project**
+
+1. Push the migrations. The bucket `chat-photos` and the policy on `realtime.messages` come with them. Check that both are there: `select policyname from pg_policies where tablename = 'messages' and schemaname = 'realtime';` gives `chat: only your own line`. Without it nobody hears anything, and the chat still works from one opening to the next.
+2. `npx supabase functions deploy chat-photo --no-verify-jwt`. It needs no secret: Supabase gives it the address and the keys. The database checks the person's token.
+3. In the dashboard, Realtime, Settings: switch off "Allow public access". The chat uses private channels only, and nothing else uses Realtime.
+
+**The live line.** Each person has one private topic, `chat:<their id>`. `private.chat_line` is the only place that sends, and it never sends words. A new thing to say to a phone goes through `private.chat_ping`, which leaves out banned people and an account that is being put back.
+
+**What the team can see.** Only what `team_open_chat_report` gives: the copy that a report made. Each opening is a row in `private.chat_report_openings`. Do not add a function, a view or a page that opens a chat; test 123 fails when a function reads one without asking who is in it. The SQL editor can read every table, as it can everywhere: only the owner has it, and it is not for reading chats.
+
+**Words that are refused** are the ones in `private.blocked_words`, above.
+
+**How long things are kept** is in `private.clean_chats`, four lines at its top. The limits on sending are in `public.send_chat_message`, `react_to_chat_message` and `start_chat_photo`.
+
+## Hangouts
+
+Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety.sql`, tests 125 to 129. The contract is `docs/contracts/hangouts.md`. Nothing to set up on a hosted project beyond the migrations.
+
+**Where a hangout is** is in `private.hangout_places` and nowhere else, and `private.hangout_place(hangout, person)` is the only function that gives it to somebody. A new function, notice, export or page asks that one, and never the table. Tests 125 and 126 look for the place in everything a person who is not going can call.
+
+**When the team needs the place**, for example because somebody is in danger, it is in the SQL editor and not in the admin: `select h.title, h.starts_at, p.name, p.lat, p.lon, c.name as cafe from private.hangouts h join private.hangout_places p on p.hangout_id = h.id left join public.cafes c on c.id = p.cafe_id where h.id = '<id>'`. The id is in the report: `select thing, snapshot from private.people_reports where kind = 'hangout'`. It is deleted 30 days after the start.
+
+## Paid events
+
+Migrations `20270105100000_held_places.sql` to `20270105190000_payments_forgotten.sql`, the edge function `payment-proof`, tests 141 to 146. The contract is `docs/contracts/paid-events.md`. Commotion never holds money: the tables keep what the host and the person said.
+
+**Setting it up on a hosted project**
+
+1. Push the migrations. The private bucket `payment-proofs`, its one policy and two scheduled jobs come with them: `paid-events` every minute and `paid-events-forget` every night.
+2. `npx supabase functions deploy payment-proof --no-verify-jwt`. It needs no secret. It uses `chat-photo/jpeg.ts` to take the hidden details out of a picture.
+3. Nobody can set a price until the team allows it, one organiser at a time, on the admin page Paid events.
+
+**Who reads what.** The host's account: only a verified person with a place at that event. A proof: its owner, the event's organisers, and the team while there is a report on that payment. The host café's staff read neither.

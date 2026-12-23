@@ -20,12 +20,11 @@ declare
 begin
   if new.status = 'cancelled' then
     for p in select x.* from private.payments x where x.event_id = new.id and x.place <> 'gone' order by x.held_at, x.id for update loop
-      if p.place = 'held' then
-        update public.event_rsvps r set status = 'cancelled', updated_at = clock_timestamp()
-         where r.event_id = new.id and r.user_id = p.user_id and r.status = 'held';
-      end if;
       p := private.closed_payment(p, new, 'event_cancelled');
       perform private.save_payment(p);
+      -- After the payment: event_rsvps_paid ends one that is still open, and would tell everybody twice.
+      update public.event_rsvps r set status = 'cancelled', updated_at = clock_timestamp()
+       where r.event_id = new.id and r.user_id = p.user_id and r.status = 'held';
       if p.refund = 'owed' then
         v_owed := v_owed + 1;
         perform private.tell_payer(p, 'pay_refund', 'You are owed a refund for ' || v_title,

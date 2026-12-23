@@ -307,7 +307,7 @@ describe('sign-in gate (D45)', () => {
     const fake = fakeSupabase();
     await render(
       <AuthProvider client={fake.client}>
-        <SignInGate>
+        <SignInGate outline={<Text>Its outline</Text>}>
           <Text>Secret page</Text>
         </SignInGate>
       </AuthProvider>,
@@ -322,12 +322,13 @@ describe('sign-in gate (D45)', () => {
     const fake = fakeSupabase({ session: fakeSession() });
     await render(
       <AuthProvider client={fake.client}>
-        <SignInGate>
+        <SignInGate outline={<Text>Its outline</Text>}>
           <Text>Secret page</Text>
         </SignInGate>
       </AuthProvider>,
     );
     expect(await screen.findByText('Secret page')).toBeOnTheScreen();
+    expect(screen.queryByText('Its outline')).toBeNull();
   });
 
   it('requireSignIn returns false and opens sign-in when signed out', async () => {

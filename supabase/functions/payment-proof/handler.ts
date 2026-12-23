@@ -9,7 +9,7 @@
 // Answer: 200 { id, state }, 400 with the database's refusal, 401 not signed in, 405 for anything but POST,
 //         413 too big, 415 not a JPEG, 500 try again.
 
-import { cleanJpeg } from './jpeg.ts';
+import { cleanJpeg } from '../chat-photo/jpeg.ts';
 
 export type Refusal = { code?: string; message: string; details?: string | null };
 type Result = { data: unknown; error: Refusal | null };

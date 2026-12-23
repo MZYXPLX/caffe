@@ -19,6 +19,8 @@ export type NoticeKind =
   | 'organiser'
   /** Someone took a walk-in place: `picture` in the target is a path in verification-pictures. */
   | 'walk_in'
+  /** Hangouts: who asked, the answer, a change. Its screens are not in this version yet. */
+  | 'hangout'
   /** An event request is waiting, or the team checked a report. */
   | 'owner'
   /** Something waits for the Commotion team. */

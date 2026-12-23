@@ -4,6 +4,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { CafeLookOutline } from '../../../components/outlines/owner';
 import { CafeLookView } from '../../../components/owner/CafeLookView';
 import { OwnerMessage, OwnerSignIn } from '../../../components/owner/parts';
 import { ownerData, useCafeLook } from '../../../data';
@@ -53,6 +54,7 @@ export default function CafeLookScreen() {
         missing="Only the owner of this café can change how it looks."
         onBack={back}
         testID="cafe-look-message"
+        outline={<CafeLookOutline />}
       />
     );
   }

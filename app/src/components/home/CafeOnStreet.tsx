@@ -17,6 +17,13 @@ export function cafeOnStreetHeight(width: number): number {
   return Math.round((BOARD.height * width) / BOARD.width);
 }
 
+/** Where the café stands in it, for the drawing and for its outline. */
+export function streetIconAt(width: number): { width: number; left: number; top: number } {
+  const scale = width / BOARD.width;
+  const icon = HUT.width * scale;
+  return { width: icon, left: width / 2 - icon / 2, top: HUT.top * scale };
+}
+
 export function CafeOnStreet({
   cafe,
   width,
@@ -27,9 +34,8 @@ export function CafeOnStreet({
   /** Pink where the person holds a card here; white elsewhere (D65). */
   tone?: 'pink' | 'white';
 }) {
-  const scale = width / BOARD.width;
   const height = cafeOnStreetHeight(width);
-  const iconWidth = HUT.width * scale;
+  const icon = streetIconAt(width);
   return (
     <View
       pointerEvents="none"
@@ -43,14 +49,14 @@ export function CafeOnStreet({
         cafe={cafe}
         tone={tone}
         focused
-        width={iconWidth}
-        style={[styles.icon, { left: width / 2 - iconWidth / 2, top: HUT.top * scale }]}
+        width={icon.width}
+        style={[styles.icon, { left: icon.left, top: icon.top }]}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   scene: {
     overflow: 'hidden',
     backgroundColor: colors.bg,

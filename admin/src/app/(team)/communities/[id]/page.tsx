@@ -2,20 +2,24 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { AccountCell, BansNotLoaded } from '@/components/AccountCell';
+import { RoleLinkForm } from '@/components/RoleLinkForm';
+import { RoleLinkList } from '@/components/RoleLinkList';
 import { RowAction } from '@/components/RowAction';
 import { requireAdmin } from '@/lib/auth';
+import { loadBannedIds } from '@/lib/bans';
 import { formatDate } from '@/lib/format';
-import { COMMUNITY_ROLE_LABELS, ORGANISERS_MAX, phoneEnding } from '@/lib/validation/community';
+import type { LinkTarget, RoleLink } from '@/lib/roleLinks';
+import { COMMUNITY_ROLE_LABELS, ORGANISERS_MAX } from '@/lib/validation/community';
 
 import {
-  addOrganiser,
   hideCommunity,
   removeOrganiser,
   saveCommunity,
   setOrganiserRole,
   showCommunity,
 } from '../actions';
-import { CommunityForm, OrganiserForm } from '../CommunityForms';
+import { CommunityForm } from '../CommunityForms';
 
 export const metadata: Metadata = { title: 'Community · Commotion admin' };
 
@@ -29,17 +33,27 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
     .maybeSingle();
   if (!community) notFound();
 
-  const { data: organisers, error } = await supabase
-    .from('community_roles')
-    .select('user_id, display_name, role, users(phone)')
-    .eq('community_id', community.id)
-    .order('created_at');
-  const { count: coming } = await supabase
-    .from('events')
-    .select('id', { count: 'exact', head: true })
-    .eq('community_id', community.id)
-    .in('status', ['requested', 'confirmed'])
-    .gt('ends_at', new Date().toISOString());
+  const [
+    { data: organisers, error },
+    { count: coming },
+    { data: links, error: linksError },
+    banned,
+  ] = await Promise.all([
+    supabase
+      .from('community_roles')
+      .select('user_id, display_name, role, users(display_name)')
+      .eq('community_id', community.id)
+      .order('created_at'),
+    supabase
+      .from('events')
+      .select('id', { count: 'exact', head: true })
+      .eq('community_id', community.id)
+      .in('status', ['requested', 'confirmed'])
+      .gt('ends_at', new Date().toISOString()),
+    supabase.rpc('team_role_links', { p_community_id: community.id }),
+    loadBannedIds(supabase),
+  ]);
+  const target: LinkTarget = { kind: 'community', communityId: community.id };
   const members = community.member_count ?? 0;
   const hidden = community.hidden_at;
 
@@ -64,6 +78,7 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
           One to three people. They edit the community&apos;s page and propose its events in the
           app.
         </p>
+        <BansNotLoaded banned={banned} />
         {error || !organisers ? (
           <p className="error" role="alert">
             Could not load the organisers. Reload the page to try again.
@@ -72,8 +87,8 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
           <>
             {organisers.length === 0 ? (
               <p className="empty">
-                Nobody runs this community{hidden ? '' : ', and it shows in the app'}. Add an
-                organiser.
+                Nobody runs this community{hidden ? '' : ', and it shows in the app'}. Make a link
+                for an organiser.
               </p>
             ) : (
               <div className="table-wrap">
@@ -82,7 +97,7 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
                     <tr>
                       <th scope="col">Name shown</th>
                       <th scope="col">Role</th>
-                      <th scope="col">Mobile number</th>
+                      <th scope="col">Commotion account</th>
                       <th scope="col">
                         <span className="sr-only">Actions</span>
                       </th>
@@ -96,7 +111,14 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
                         <tr key={person.user_id}>
                           <td>{person.display_name}</td>
                           <td>{COMMUNITY_ROLE_LABELS[person.role]}</td>
-                          <td className="num">{phoneEnding(person.users?.phone)}</td>
+                          <td>
+                            <AccountCell
+                              userId={person.user_id}
+                              name={person.users?.display_name}
+                              banned={banned}
+                              none=""
+                            />
+                          </td>
                           <td className="actions">
                             <div className="row-actions">
                               <RowAction
@@ -133,14 +155,29 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
                 </table>
               </div>
             )}
-            <h2>Add an organiser</h2>
+            <h2>Add an organiser or co-host</h2>
             {organisers.length >= ORGANISERS_MAX ? (
               <p className="muted">
                 This community has three, the most it can have. Remove one to add another.
               </p>
             ) : (
-              <OrganiserForm action={addOrganiser.bind(null, community.id)} />
+              <>
+                <p className="muted small">
+                  They add themselves with a one-time link, and become a member too. Organisers and
+                  co-hosts can do the same things in the app.
+                </p>
+                <RoleLinkForm
+                  target={target}
+                  nameLabel="Name shown"
+                  nameHint="On the community's page, for example Hina R."
+                />
+              </>
             )}
+            <h2>One-time links</h2>
+            <RoleLinkList
+              target={target}
+              links={linksError ? null : (links as unknown as RoleLink[])}
+            />
           </>
         )}
       </section>

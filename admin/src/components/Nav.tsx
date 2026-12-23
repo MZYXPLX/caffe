@@ -14,6 +14,7 @@ const LINKS = [
   { href: '/reports', label: 'Review reports' },
   { href: '/flags', label: 'Flags' },
   { href: '/challenges', label: 'Challenges' },
+  { href: '/team', label: 'Team' },
 ];
 
 /** `only`: the one link for somebody who is not on the team. */

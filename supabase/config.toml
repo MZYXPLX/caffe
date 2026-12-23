@@ -160,7 +160,7 @@ site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+additional_redirect_urls = ["https://127.0.0.1:3000", "http://127.0.0.1:3000/**", "http://localhost:3000/**", "caffe://**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -176,8 +176,8 @@ refresh_token_reuse_interval = 10
 enable_signup = true
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
-# Allow/disallow testing manual linking of accounts
-enable_manual_linking = false
+# "Add another sign-in" in Profile: supabase.auth.linkIdentity.
+enable_manual_linking = true
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
 minimum_password_length = 6
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
@@ -217,8 +217,9 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Nobody signs in with an email address: customers, owners and the team all use a phone number.
-enable_signup = false
+# On only for the hidden test login: without it Auth refuses the password of an account that exists.
+# private.before_user_created refuses every sign-up with an address. Off on the production project.
+enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
@@ -288,10 +289,11 @@ enabled = true
 uri = "http://host.docker.internal:54321/functions/v1/send-sms"
 secrets = "env(SEND_SMS_HOOK_SECRET)"
 
-# This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
-# [auth.hook.before_user_created]
-# enabled = true
-# uri = "pg-functions://postgres/auth/before-user-created-hook"
+# Asked before any account is made: Google and Apple only, and nobody who was banned. In
+# migrations/20261227100000_sign_up.sql.
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/private/before_user_created"
 
 # This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
 # [auth.hook.custom_access_token]
@@ -335,10 +337,21 @@ max_frequency = "5s"
 # Use an external OAuth provider. The full list of providers are: `apple`, `azure`, `bitbucket`,
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
+# Values come from supabase/.env; without them sign-in with that provider fails and the rest works.
+[auth.external.google]
+enabled = true
+# The web client first, then the iPhone and Android ones, with commas.
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+redirect_uri = ""
+# Google's library for the app sends no nonce.
+skip_nonce_check = true
+
 [auth.external.apple]
-enabled = false
-client_id = ""
-# DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
+enabled = true
+# The Services ID first, then the app id, with a comma.
+client_id = "env(SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID)"
+# Never commit it. It is made from the .p8 key and lasts six months at most (supabase/README.md).
 secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
 # Overrides the default auth callback URL derived from auth.external_url.
 redirect_uri = ""
@@ -409,6 +422,12 @@ WHATSAPP_TEMPLATE_NAME = "env(WHATSAPP_TEMPLATE_NAME)"
 WHATSAPP_TEMPLATE_LANGUAGE = "env(WHATSAPP_TEMPLATE_LANGUAGE)"
 WHATSAPP_API_VERSION = "env(WHATSAPP_API_VERSION)"
 INVITE_LINK_URL = "env(INVITE_LINK_URL)"
+WEB_ORIGINS = "env(WEB_ORIGINS)"
+APPLE_TEAM_ID = "env(APPLE_TEAM_ID)"
+APPLE_KEY_ID = "env(APPLE_KEY_ID)"
+APPLE_PRIVATE_KEY = "env(APPLE_PRIVATE_KEY)"
+APPLE_APP_ID = "env(APPLE_APP_ID)"
+APPLE_SERVICES_ID = "env(APPLE_SERVICES_ID)"
 
 [analytics]
 enabled = true
@@ -447,7 +466,20 @@ verify_jwt = false
 [functions.staff-add-customer]
 verify_jwt = false
 
+# The function hands the person's token to the database, which checks it. The browser's question before
+# the request has no token.
+[functions.delete-account]
+verify_jwt = false
+
 # The database calls this, not a person, with the service role key in `apikey`. That key may be of the
 # newer kind, which is not a JWT; the function works with it, and any other key can do nothing.
 [functions.send-pushes]
+verify_jwt = false
+
+# The database checks the person's token (start_chat_photo).
+[functions.chat-photo]
+verify_jwt = false
+
+# The database checks the person's token (start_payment_proof).
+[functions.payment-proof]
 verify_jwt = false

@@ -128,7 +128,7 @@ export function RedeemView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   page: {
     gap: space[5],
   },

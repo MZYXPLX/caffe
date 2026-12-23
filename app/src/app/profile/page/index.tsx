@@ -10,8 +10,9 @@ import {
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ErrorLine } from '../../../components/ErrorLine';
+import { YourPageOutline } from '../../../components/outlines/people';
 import { useMeetingGate } from '../../../components/people/MeetingGate';
-import { PageShapes, PeopleScreen, RowsCard } from '../../../components/people/parts';
+import { PeopleScreen, RowsCard } from '../../../components/people/parts';
 import { PersonPageView, useTickLine } from '../../../components/people/PersonPageView';
 import { SignInGate } from '../../../components/SignInGate';
 import { ReadFailed, SavedLine } from '../../../components/states';
@@ -38,7 +39,11 @@ export default function YourPageScreen() {
         </View>
       }
     >
-      <SignInGate title="Sign in to see your page" next="/profile/page">
+      <SignInGate
+        title="Sign in to see your page"
+        next="/profile/page"
+        outline={<YourPageOutline />}
+      >
         <YourPage tick={tick} />
       </SignInGate>
     </PeopleScreen>
@@ -52,7 +57,7 @@ function YourPage({ tick }: { tick: ReturnType<typeof useTickLine> }) {
   const { ask } = useLocalSearchParams<{ ask?: 'nudge' | 'terms' }>();
   const gate = useMeetingGate(ask ?? null);
 
-  if (loaded.status === 'loading') return <PageShapes />;
+  if (loaded.status === 'loading') return <YourPageOutline />;
   const page = loaded.status === 'ready' && loaded.data?.state === 'open' ? loaded.data : null;
   if (!page) return <ReadFailed needs="Your page needs" />;
 
@@ -185,7 +190,7 @@ function TopWord({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   top: {
     minHeight: tapTarget.regular,

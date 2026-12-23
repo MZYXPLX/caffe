@@ -76,7 +76,7 @@ export function FirstReward({ first }: { first: NonNullable<Home['firstReward']>
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   notYet: {
     borderRadius: radii.card,
     backgroundColor: colors.surface,

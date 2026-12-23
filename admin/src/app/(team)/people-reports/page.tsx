@@ -7,11 +7,14 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import {
   BAN_CONFIRM,
   CLEAR_PROMPT_CONFIRM,
+  END_HANGOUT_CONFIRM,
   goneSince,
+  hangoutLine,
   PEOPLE_ANSWERS,
   personId,
   PHOTO_LINK_SECONDS,
   photoPaths,
+  REMOVE_MESSAGE_CONFIRM,
   REMOVE_PHOTO_CONFIRM,
   REPORT_KINDS,
   SUSPEND_CONFIRM,
@@ -23,6 +26,7 @@ import {
 import { timeLeft } from '@/lib/reports';
 
 import { dismissPeopleReports, liftBan, liftSuspension, takeStep } from './actions';
+import { ChatCopy } from './ChatCopy';
 import { ReasonForm } from './ReasonForm';
 
 export const metadata: Metadata = { title: 'People reports · Commotion admin' };
@@ -62,6 +66,7 @@ function ReportCard({
   const reportIds = item.reports.map((report) => report.id);
   const reported = item.kind === 'photo' ? item.reports[0]?.snapshot : undefined;
   const gone = goneSince(item);
+  const hangout = item.kind === 'hangout' ? item.reports.at(-1) : undefined;
   return (
     <article className="card">
       <div className="page-head">
@@ -82,7 +87,13 @@ function ReportCard({
         </div>
       </div>
       {item.held ? (
-        <p>Two people reported this photo. Others do not see it until you answer.</p>
+        <p>Two people reported this photo, so others do not see it. Only Dismiss shows it again.</p>
+      ) : null}
+      {item.kind === 'message' && item.reports.some(({ snapshot }) => snapshot.photo) ? (
+        <p>
+          It has a photo, which only the person who sent it still sees. Only Dismiss shows it to the
+          others again.
+        </p>
       ) : null}
       <ul className="report-list">
         {item.reports.map((report) => (
@@ -90,9 +101,34 @@ function ReportCard({
             <p>{report.reason}</p>
             {report.note ? <p>Note: {report.note}</p> : null}
             <p className="muted small">{formatDateTime(report.created_at)}</p>
+            {item.kind === 'message' ? <ChatCopy reportId={report.id} /> : null}
           </li>
         ))}
       </ul>
+      {item.kind === 'message' ? (
+        <ReasonForm
+          action={takeStep.bind(null, { step: 'message', messageId: item.thing }, reportIds)}
+          label="Remove message"
+          confirm={REMOVE_MESSAGE_CONFIRM}
+          askAnswers={false}
+        />
+      ) : null}
+
+      {hangout ? (
+        <section>
+          <h3>{hangout.snapshot.title}</h3>
+          <p className="muted small">
+            {hangout.snapshot.starts_at ? `${formatDateTime(hangout.snapshot.starts_at)} · ` : ''}
+            {hangoutLine(hangout)}
+          </p>
+          <ReasonForm
+            action={takeStep.bind(null, { step: 'hangout', hangoutId: item.thing }, reportIds)}
+            label="End hangout"
+            confirm={END_HANGOUT_CONFIRM}
+            askAnswers={false}
+          />
+        </section>
+      ) : null}
 
       {item.kind === 'payment' ? (
         <p>

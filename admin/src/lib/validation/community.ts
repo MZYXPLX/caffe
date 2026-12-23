@@ -1,7 +1,5 @@
-// Community and organiser form rules. They match the checks on public.communities and
-// public.community_roles.
+// Community form rules. They match the checks on public.communities.
 
-import { normalisePkMobile, pkMobileError } from '../phone';
 import { failed, requiredText, text, type FieldErrors, type FormSource, type Parsed } from './form';
 
 export const COMMUNITY_LIMITS = {
@@ -37,13 +35,6 @@ export type CommunityInput = {
   often: string;
   about: string;
   whatsapp: string | null;
-};
-
-export type OrganiserInput = {
-  display_name: string;
-  role: CommunityRoleValue;
-  /** E.164 +92 mobile. */
-  phone: string;
 };
 
 export function parseCommunityForm(form: FormSource): Parsed<CommunityInput> {
@@ -94,36 +85,4 @@ export function parseCommunityForm(form: FormSource): Parsed<CommunityInput> {
     ok: true,
     data: { name, slug, kind, tag, area, often, about, whatsapp: whatsapp || null },
   };
-}
-
-function isRole(value: string): value is CommunityRoleValue {
-  return (COMMUNITY_ROLES as readonly string[]).includes(value);
-}
-
-export function parseOrganiserForm(form: FormSource): Parsed<OrganiserInput> {
-  const errors: FieldErrors = {};
-
-  const displayName = text(form, 'display_name');
-  const nameError = requiredText(displayName, 'the name shown', ORGANISER_NAME_MAX);
-  if (nameError) errors.display_name = nameError;
-
-  const role = text(form, 'role');
-  if (!isRole(role)) errors.role = 'Choose organiser or co-host.';
-
-  const rawPhone = text(form, 'phone');
-  const phone = normalisePkMobile(rawPhone);
-  if (!phone) {
-    errors.phone =
-      rawPhone === ''
-        ? 'Enter their mobile number.'
-        : (pkMobileError(rawPhone) ?? 'Type 10 digits starting with 3.');
-  }
-
-  if (failed(errors) || !isRole(role) || !phone) return { ok: false, errors };
-  return { ok: true, data: { display_name: displayName, role, phone } };
-}
-
-/** All the page shows of an organiser's number. */
-export function phoneEnding(phone: string | null | undefined): string {
-  return phone ? `Ends in ${phone.slice(-3)}` : 'No number';
 }

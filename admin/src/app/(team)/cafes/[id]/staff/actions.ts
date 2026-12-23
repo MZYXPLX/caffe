@@ -5,36 +5,10 @@ import { redirect } from 'next/navigation';
 
 import { requireAdmin } from '@/lib/auth';
 import { dbErrorMessage } from '@/lib/dbErrors';
-import type { AdminSupabase } from '@/lib/supabase/server';
 import { formValues, type FormState } from '@/lib/validation/form';
-import { parsePin, parseStaffForm, type StaffInput } from '@/lib/validation/staff';
+import { parsePin, parseStaffForm } from '@/lib/validation/staff';
 
-const NO_ACCOUNT =
-  'No Commotion account uses this number. Ask them to sign in to the Commotion app once, then try again.';
-
-/** The staff row to write, with the +92 number turned into the person's account id. */
-async function toRow(
-  supabase: AdminSupabase,
-  input: StaffInput,
-): Promise<
-  | { ok: true; row: { display_name: string; role: StaffInput['role']; user_id: string | null } }
-  | { ok: false; patch: Partial<FormState> }
-> {
-  let userId: string | null = null;
-  if (input.phone) {
-    const { data, error } = await supabase
-      .from('users')
-      .select('id')
-      .eq('phone', input.phone)
-      .maybeSingle();
-    if (error) return { ok: false, patch: { message: dbErrorMessage(error) } };
-    if (!data) return { ok: false, patch: { errors: { phone: NO_ACCOUNT } } };
-    userId = data.id;
-  }
-  return { ok: true, row: { display_name: input.display_name, role: input.role, user_id: userId } };
-}
-
-/** Adds someone to a café's staff. Runs as the signed-in admin. */
+/** Adds a barista by name. Owners come by one-time link. Runs as the signed-in admin. */
 export async function addStaff(
   cafeId: string,
   prev: FormState,
@@ -49,12 +23,10 @@ export async function addStaff(
 
   const parsed = parseStaffForm(form);
   if (!parsed.ok) return fail({ errors: parsed.errors });
-  const built = await toRow(supabase, parsed.data);
-  if (!built.ok) return fail(built.patch);
 
   const { error } = await supabase
     .from('cafe_staff')
-    .insert({ ...built.row, cafe_id: cafeId })
+    .insert({ ...parsed.data, cafe_id: cafeId })
     .select('id')
     .single();
   if (error) return fail({ message: dbErrorMessage(error) });
@@ -67,10 +39,11 @@ export async function addStaff(
   };
 }
 
-/** Saves changes to a staff member's name, role or account. */
+/** Saves changes to a staff member's name, and their role when they have an account. */
 export async function updateStaff(
   cafeId: string,
   staffId: string,
+  hasAccount: boolean,
   prev: FormState,
   form: FormData,
 ): Promise<FormState> {
@@ -81,14 +54,13 @@ export async function updateStaff(
     ...patch,
   });
 
-  const parsed = parseStaffForm(form);
+  const parsed = parseStaffForm(form, hasAccount);
   if (!parsed.ok) return fail({ errors: parsed.errors });
-  const built = await toRow(supabase, parsed.data);
-  if (!built.ok) return fail(built.patch);
 
   const { error } = await supabase
     .from('cafe_staff')
-    .update(built.row)
+    // Without an account on the page, the role is left alone: they may have used a link since.
+    .update(hasAccount ? parsed.data : { display_name: parsed.data.display_name })
     .eq('id', staffId)
     .eq('cafe_id', cafeId)
     .select('id')

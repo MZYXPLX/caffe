@@ -1,5 +1,5 @@
 import { type Backend, handlePaymentProof, MAX_BYTES, type Refusal } from './handler.ts';
-import { cleanJpeg } from './jpeg.ts';
+import { cleanJpeg } from '../chat-photo/jpeg.ts';
 
 function equal(actual: unknown, expected: unknown, what: string) {
   const [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];

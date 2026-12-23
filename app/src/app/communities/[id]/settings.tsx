@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { CommunitySettingsView } from '../../../components/communities/CommunitySettingsView';
 import { PageMessage } from '../../../components/communities/parts';
 import { refusedText } from '../../../components/communities/format';
+import { CommunitySettingsOutline } from '../../../components/outlines/communityForms';
 import { signInHref } from '../../../components/SignInGate';
 import {
   communitiesData,
@@ -38,6 +39,7 @@ export default function CommunitySettingsScreen() {
     return (
       <PageMessage
         testID="community-settings"
+        outline={<CommunitySettingsOutline whole={whole} pushes={pushes} />}
         status={loaded.status}
         missing="You are not in this community."
         onBack={back}

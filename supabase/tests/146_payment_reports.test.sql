@@ -136,6 +136,8 @@ select is(pg_temp.as_person(4, format('select public.mark_refunded(%L) -> ''refu
 
 -- The person's own copy -------------------------------------------------------------------------------------------------
 select is((select concat_ws(' ', jsonb_array_length(x -> 'payments'), x -> 'payments' -> 0 ->> 'rs', x ->> 'detail_reads', x::text ~ '03001234567|Sana|Person04') from (select private.my_payments_data(pg_temp.uid(2)) as x) d), '1 1500 0 f', 'their payments, and nothing of the host''s account or name');
+select is(pg_temp.as_person(2, $$select concat_ws(' ', x #>> '{payments,payments,0,rs}', x #>> '{payments,payments,0,event}' is not null, x #>> '{payments,own_accounts}', x ? 'hangouts', x ? 'chat', x ? 'verification') from public.my_data() x$$), '1500 t [] t t t', 'they are in the export, beside all that was in it');
+select is(pg_temp.as_person(4, $$select x #>> '{payments,own_accounts,0,number}' from public.my_data() x$$), '03001234567', 'a host has the account they gave themselves');
 select is(left(pg_temp.as_person(2, format('select private.my_payments_data(%L)::text', pg_temp.uid(11))), 5), '42501', 'nobody asks for somebody else''s');
 
 -- What is deleted ---------------------------------------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import {
   CommunityReportSentView,
   ReportCommunityView,
 } from '../../components/communities/ReportCommunityView';
+import { ReportCommunityOutline } from '../../components/outlines/communityForms';
 import { communitiesData, useReportTarget } from '../../data';
 
 export default function ReportCommunityScreen() {
@@ -26,6 +27,9 @@ export default function ReportCommunityScreen() {
     return (
       <PageMessage
         testID="report-community"
+        close
+        title="Report"
+        outline={<ReportCommunityOutline />}
         status={loaded.status}
         missing="There is nothing to report here."
         onBack={back}
