@@ -1,0 +1,203 @@
+import { ChevronLeft } from 'lucide-react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { cafePage as size, screenGutter, space } from '../../theme';
+import { heroAt, styles as hero } from '../cafe/CafeHero';
+import { styles as page } from '../cafe/CafePageView';
+import { styles as sheet } from '../cafe/CafeSheet';
+import { styles as parts } from '../cafe/parts';
+import { styles as review } from '../cafe/ReviewBlock';
+import { styles as reviews } from '../cafe/ReviewsView';
+import { FilterChip, Heading, Icon, Text } from '../ui';
+import { styles as inner } from '../ui/Card';
+import {
+  Block,
+  BuildingAt,
+  ButtonPlace,
+  ChipPlace,
+  CupRow,
+  IconPlace,
+  Line,
+  Outline,
+  Page,
+  Round,
+} from './parts';
+
+const Detail = ({ width }: { width: `${number}%` }) => (
+  <View style={parts.line}>
+    <IconPlace size="detail" />
+    <Line variant="small" width={width} style={parts.words} />
+  </View>
+);
+
+/** One review, as the café page and the list of them draw it. */
+const Review = ({ bordered = false, action = false }: { bordered?: boolean; action?: boolean }) => (
+  <View style={[review.box, bordered ? review.bordered : null]}>
+    <View style={review.head}>
+      <Round size={size.avatar} />
+      <View style={review.who}>
+        <Line variant="small" width="42%" />
+        <Line variant="label" width="66%" />
+      </View>
+      <View style={review.stars}>
+        <IconPlace size="small" />
+        <Line variant="small" width={10} />
+      </View>
+    </View>
+    <Line lines={3} large={5} />
+    {action ? (
+      <View style={review.action}>
+        <IconPlace size="small" />
+        <Line variant="small" width={42} />
+      </View>
+    ) : null}
+  </View>
+);
+
+/** The full café page (8.6): the café on its street, then everything under it. */
+export function CafePageOutline({ onBack }: { onBack: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const gutter = screenGutter(width);
+  const pad = { paddingHorizontal: gutter };
+  const { height, icon } = heroAt(width);
+  return (
+    <View testID="cafe-page" style={page.screen}>
+      <Outline name="the café" fill>
+        <Page style={page.content}>
+          <View style={[hero.hero, { height }]}>
+            <BuildingAt at={icon} />
+          </View>
+          <View style={[page.about, pad]}>
+            <View style={page.nameRow}>
+              <Line variant="cafeName" width={196} />
+              <ChipPlace />
+            </View>
+            <Line lines={2} large={4} />
+            <View style={page.lines}>
+              <Detail width="76%" />
+              <Detail width="52%" />
+            </View>
+            <ButtonPlace kind="secondary" size="compact" words={84} />
+          </View>
+          <View style={[page.photos, pad, { flexDirection: 'row' }]}>
+            {[0, 1].map((i) => (
+              <Block
+                key={i}
+                width={Math.min(size.photoWidth, width - gutter - space[10])}
+                height={size.photoHeight}
+              />
+            ))}
+          </View>
+          <View style={[page.section, pad]}>
+            <Heading level="section">Opening hours</Heading>
+            <View style={page.week}>
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={[page.weekRow, i < 2 ? page.divider : null]}>
+                  <Line variant="small" width={96} />
+                  <Line variant="small" width={92} />
+                </View>
+              ))}
+            </View>
+          </View>
+        </Page>
+        <View style={[page.action, pad]}>
+          <ButtonPlace words={130} />
+        </View>
+      </Outline>
+      <View style={[page.top, { top: insets.top }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={onBack}
+          style={page.topButton}
+        >
+          <Icon icon={ChevronLeft} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const SORTS = ['Most recent', 'Highest', 'Lowest', 'With replies'];
+
+/** Every review of a café (8.9): the score, the sorting, the reviews. Its bar is the screen's own. */
+export function ReviewsOutline() {
+  const { width } = useWindowDimensions();
+  const pad = { paddingHorizontal: screenGutter(width) };
+  return (
+    <Outline name="the reviews" fill>
+      {/* Its bar is over it, and not in it: the gap between the two comes first. */}
+      <Page style={[reviews.content, { paddingTop: reviews.content.gap }]}>
+        <View style={[reviews.head, pad]}>
+          <Heading>Reviews</Heading>
+          <Text variant="small" color="textMuted">
+            Only people with a verified visit can review.
+          </Text>
+        </View>
+        <View style={pad}>
+          <View style={reviews.summary}>
+            <View style={reviews.scoreRow}>
+              <Line variant="headline" width={54} />
+              <View style={{ flex: 1 }}>
+                <Line width="74%" large={2} />
+                <Line variant="small" lines={2} large={3} />
+              </View>
+            </View>
+            <View style={reviews.bars}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <View key={i} style={reviews.barRow}>
+                  <Line variant="label" width={8} style={reviews.barKey} />
+                  <View style={reviews.bar} />
+                  <Line variant="label" width={12} style={reviews.barCount} />
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+        <View style={[reviews.sorts, pad, { flexDirection: 'row' }]}>
+          {SORTS.map((label, i) => (
+            <FilterChip key={label} label={label} selected={i === 0} />
+          ))}
+        </View>
+        <View style={[reviews.list, pad]}>
+          <Review bordered action />
+          <Review bordered action />
+        </View>
+      </Page>
+      <View style={[reviews.action, pad]}>
+        <ButtonPlace words={124} />
+      </View>
+    </Outline>
+  );
+}
+
+/** The café sheet at its peek (8.1), for a map that opens with a café already chosen. */
+export const CafeSheetOutline = ({ height, most = height }: { height: number; most?: number }) => (
+  <Outline name="the café" over style={[sheet.sheet, { minHeight: height, maxHeight: most }]}>
+    <View style={sheet.handleArea}>
+      <View style={sheet.handle} />
+    </View>
+    {/* Grows and gives way as the scroll view here does. */}
+    <View style={{ flexGrow: 1, flexShrink: 1, overflow: 'scroll' }}>
+      <View style={sheet.details}>
+        <View style={sheet.nameRow}>
+          <Line variant="cafeName" width={180} />
+          <ChipPlace />
+        </View>
+        <View style={sheet.lines}>
+          <Detail width="80%" />
+          <Detail width="56%" />
+        </View>
+        <View style={[inner.inner, sheet.card]}>
+          <Line variant="small" width={62} on="inner" />
+          <CupRow />
+        </View>
+      </View>
+    </View>
+    <View style={sheet.bottom}>
+      <ButtonPlace words={130} />
+    </View>
+  </Outline>
+);

@@ -19,15 +19,30 @@ const ICON = 96;
 /** The board draws the street and the café 1.4 times the map's size, so they fill the width. */
 const ZOOM = 1.4;
 
+/** How tall the picture is on a screen this wide. */
+export const cafeHeroHeight = (width: number) => (BOARD.height * width) / BOARD.width;
+
+/** How tall it is, and where the café stands in it: for the drawing and for its outline. */
+export function heroAt(width: number) {
+  const scale = width / BOARD.width;
+  // The café grows with its street, so it stands in step with it.
+  const icon = ICON * scale * ZOOM;
+  return {
+    height: cafeHeroHeight(width),
+    icon: {
+      width: icon,
+      left: width / 2 - (56 / 112) * icon,
+      top: BOARD.ground * scale - (88 / 118) * cafeIconHeight(icon),
+    },
+  };
+}
+
 export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; width: number }) {
   const scale = width / BOARD.width;
-  const height = BOARD.height * scale;
+  const { height, icon } = heroAt(width);
   const groundX = width / 2;
   const groundY = BOARD.ground * scale;
   const sceneScale = scale * ZOOM;
-  // The café grows with its street, so it stands in step with it.
-  const iconWidth = ICON * sceneScale;
-  const iconHeight = cafeIconHeight(iconWidth);
   const sceneWidth = SCENE.width * sceneScale;
   const closed = hoursStatus(cafe, now) === 'closed';
   return (
@@ -56,18 +71,14 @@ export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; wid
         tone={hutTone(cafe)}
         closed={closed}
         focused
-        width={iconWidth}
-        style={{
-          position: 'absolute',
-          left: groundX - (56 / 112) * iconWidth,
-          top: groundY - (88 / 118) * iconHeight,
-        }}
+        width={icon.width}
+        style={{ position: 'absolute', left: icon.left, top: icon.top }}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   hero: {
     overflow: 'hidden',
     backgroundColor: colors.bg,

@@ -4,7 +4,7 @@
 import { Redirect, usePathname } from 'expo-router';
 import { ChevronLeft, Star, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { WeekFigure } from '../../data';
@@ -21,7 +21,8 @@ import {
 } from '../../theme';
 import { signInHref } from '../SignInGate';
 import { BlockTop } from '../map/BlockTop';
-import { LoadingList, ReadFailed } from '../states';
+import { ScreenScroll } from '../ScreenScroll';
+import { ReadFailed } from '../states';
 import { Body, Icon, Text } from '../ui';
 
 // ---------------------------------------------------------------------------------------------
@@ -112,7 +113,7 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
   const pad = { paddingHorizontal: screenGutter(width) };
   return (
     <View style={styles.screen} testID={testID}>
-      <ScrollView
+      <ScreenScroll
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top, paddingBottom: action ? space[6] : insets.bottom + space[8] },
@@ -122,7 +123,7 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
         {street ? <BlockTop /> : null}
         {top}
         <View style={[styles.body, pad]}>{children}</View>
-      </ScrollView>
+      </ScreenScroll>
       {action ? (
         <View style={[styles.action, pad, { paddingBottom: insets.bottom + space[4] }]}>
           {action}
@@ -142,11 +143,16 @@ export function OwnerSignIn() {
 export function OwnerMessage({
   status,
   missing,
+  outline,
   label,
+  close,
   onBack,
   testID,
 }: {
   status: 'loading' | 'error' | 'ready';
+  /** The page's own, from components/outlines/owner, with its own gutters. */
+  outline: ReactNode;
+  close?: boolean;
   missing: string;
   label?: string;
   onBack: () => void;
@@ -155,18 +161,20 @@ export function OwnerMessage({
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]} testID={testID}>
-      <OwnerBar label={label} onBack={onBack} />
-      <View style={styles.message}>
-        {status === 'loading' ? (
-          <LoadingList />
-        ) : status === 'error' ? (
-          <ReadFailed code={false} />
-        ) : (
-          <Body color="textMuted" style={styles.centre}>
-            {missing}
-          </Body>
-        )}
-      </View>
+      <OwnerBar label={label} close={close} onBack={onBack} />
+      {status === 'loading' ? (
+        outline
+      ) : (
+        <View style={styles.message}>
+          {status === 'error' ? (
+            <ReadFailed code={false} />
+          ) : (
+            <Body color="textMuted" style={styles.centre}>
+              {missing}
+            </Body>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -275,7 +283,7 @@ export const ownerStyles = StyleSheet.create({
   },
 });
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

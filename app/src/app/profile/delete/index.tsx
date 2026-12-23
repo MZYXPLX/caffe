@@ -9,11 +9,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ReadState } from '../../../components/account/parts';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { FormScreen } from '../../../components/FormScreen';
+import { DeleteAccountOutline } from '../../../components/outlines/account';
 import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Card, EmptyState, Heading, Icon, Text } from '../../../components/ui';
 import { useAccountLosses, type AccountLosses } from '../../../data';
 import { useAuth } from '../../../lib/auth';
 import { useFirstVersion } from '../../../lib/firstVersion';
+import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { colors, space } from '../../../theme';
 
 const some = (n: number, one: string, many: string) =>
@@ -39,7 +41,7 @@ export function lossLines(losses: AccountLosses): string[] {
     events > 0
       ? `Your ${events === 1 ? 'place' : 'places'} at ${some(events, 'event', 'events')}, offered to the waitlist`
       : null,
-    'Your name, photo and mobile number',
+    'Your name and photo',
   ].filter((line): line is string => line !== null);
 }
 
@@ -53,7 +55,11 @@ export default function DeleteAccountScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Delete your account</Heading>
-      <SignInGate title="Sign in to delete your account" next="/profile/delete">
+      <SignInGate
+        title="Sign in to delete your account"
+        next="/profile/delete"
+        outline={<DeleteAccountOutline />}
+      >
         <WhatGoes />
       </SignInGate>
     </FormScreen>
@@ -74,7 +80,7 @@ function WhatGoes() {
     return (
       <ReadState
         status={loaded.status}
-        loading="Loading what you have"
+        outline={<DeleteAccountOutline />}
         note="Nothing was deleted."
         onRetry={retry}
       />
@@ -97,7 +103,10 @@ function WhatGoes() {
   }
 
   async function onDelete() {
-    if (!phone) return;
+    if (!PHONE_CODES || !phone) {
+      router.push('/profile/delete/confirm' as Href);
+      return;
+    }
     setSending(true);
     setError(null);
     // A code from the last minute still works: no second one is sent.
@@ -122,8 +131,12 @@ function WhatGoes() {
   return (
     <>
       <Body small>
-        This closes your account and removes you from Commotion and from every café. You cannot undo
-        it yourself. We keep a copy that only the Commotion team can open.
+        You are signed out on every phone and out of sight at once. After 30 days your account is
+        erased for good. You cannot undo this.
+      </Body>
+      <Body small>
+        Café totals still count your visits, without your name. If your account was banned, we keep
+        a scrambled sign-in id so that the same sign-in cannot come back.
       </Body>
       <Card bordered style={styles.card}>
         <Heading level="section">You lose</Heading>
@@ -183,7 +196,7 @@ function WhatGoes() {
 
 const BOX = 26;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   card: {
     gap: space[3],
   },

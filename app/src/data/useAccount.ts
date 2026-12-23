@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { dataSource } from './active';
 import type { Topic } from './source';
 import type { AccountLosses, AccountSettings, AccountSource } from './types/account';
+import type { SignInMethods } from '../lib/signInMethods';
 import type { Notice } from './types/notifications';
 import { useData, type Loaded } from './useData';
 
@@ -24,6 +25,7 @@ const readNotices = () => accountData().notices();
 const readSettings = () => accountData().settings();
 const noSettings = () => Promise.resolve(null);
 const readLosses = () => accountData().losses();
+const readSignIns = () => accountData().signIns();
 
 /** The last 30 days, newest first; null where notifications are not connected yet. */
 export const useNotices = (): Retryable<Notice[] | null> =>
@@ -35,6 +37,13 @@ export const useNotices = (): Retryable<Notice[] | null> =>
  */
 export const useAccountSettings = (on = true): Retryable<AccountSettings | null> =>
   useRetryable(on ? readSettings : noSettings, ['account', 'notices']);
+
+/** The person's own Google and Apple sign-ins. */
+export const useSignIns = (): Retryable<SignInMethods | null> =>
+  useRetryable(readSignIns, ['account']);
+
+/** One-time links that give a role. */
+export const roleLinksData = () => dataSource().roleLinks;
 
 /** What deleting the account takes; null where it cannot be deleted from the app yet. */
 export const useAccountLosses = (): Retryable<AccountLosses | null> =>

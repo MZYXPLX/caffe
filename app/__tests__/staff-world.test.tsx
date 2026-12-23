@@ -30,6 +30,8 @@ import { addCustomer } from '../src/lib/staffVisits';
 import { fakeSupabase } from '../testing/fakeSupabase';
 import { openBoard, punchesOf } from '../testing/world';
 
+// Adding a customer by number is switched off (lib/phoneCodes); it is tested for the day it is on.
+jest.mock('../src/lib/phoneCodes', () => ({ PHONE_CODES: true }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 const mockEnv = jest.mocked(getAppEnv);
 
@@ -435,8 +437,6 @@ describe('the staff boards on the preview page', () => {
     '16.3 Scan result': 'Grove card 4 of 6 · 2 more for a reward',
     '16.4 Scan result, reward ready': 'Reward ready: 1 standard drink',
     '16.4 Reward redeemed': 'Reward redeemed: 1 standard drink',
-    '16.12 Add a customer': 'Their card starts with 1 punch.',
-    '16.12 Add a customer, number too short': 'Type 10 digits starting with 3.',
     '16.9 Punches added': 'Undo is available for 7 more minutes',
     '16.10 Undo, are you sure': 'Undo 2 punches for Ayesha?',
     '16.5 Not a Commotion code': 'Not a Commotion code',
@@ -452,6 +452,8 @@ describe('the staff boards on the preview page', () => {
     '16.11 Undo refused, reward used': /^A reward from this visit has been used/,
     '16.6 Reward already used': /^Reward used on .* at Grove Coffee$/,
     '16.6 Reward expired': /^This reward expired on/,
+    '16.12 Add a customer': 'Their card starts with 1 punch.',
+    '16.12 Add a customer, number too short': 'Type 10 digits starting with 3.',
     '16.13 Customer added': /A link is on its way to \+92 300 ••• 0031\.$/,
     '16.14 Customer added, no message went out': /^No new message went out/,
     '16.14 Number already on Commotion': 'Already on Commotion',

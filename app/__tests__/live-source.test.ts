@@ -18,7 +18,24 @@ const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 
 type Rows = Record<string, Record<string, unknown>[]>;
 let tables: Rows;
-const mockRpc = jest.fn();
+const mockNoEvents = { data: [], error: null };
+let mockAnswers: Record<string, unknown> = {};
+const mockRpc = jest.fn(async (name: string) => mockAnswers[name]);
+
+/** A row with the ones the server puts inside it: its brand with that brand's cafés, its punches. */
+function mockInside(table: string, row: Record<string, unknown>): Record<string, unknown> {
+  const all = (name: string, column: string, value: unknown) =>
+    (tables[name] ?? []).filter((r) => r[column] === value);
+  if (table === 'visits') return { ...row, punch_ledger: all('punch_ledger', 'visit_id', row.id) };
+  if (!['cards', 'rewards', 'cafes'].includes(table)) return row;
+  const [brand] = all('brands', 'id', row.brand_id);
+  const inBrand = {
+    ...brand,
+    cafes: all('cafes', 'brand_id', row.brand_id),
+    cards: all('cards', 'brand_id', row.brand_id),
+  };
+  return { ...row, brands: brand ? inBrand : null };
+}
 
 // Just enough of supabase-js: select, eq, is, in, order, limit, maybeSingle and await.
 function mockClient() {
@@ -27,7 +44,9 @@ function mockClient() {
     let sort: { column: string; ascending: boolean } | null = null;
     let cap: number | null = null;
     const run = () => {
-      let found = (tables[table] ?? []).filter((row) => tests.every((t) => t(row)));
+      let found = (tables[table] ?? [])
+        .filter((row) => tests.every((t) => t(row)))
+        .map((row) => mockInside(table, row));
       if (sort) {
         const { column, ascending } = sort;
         found = [...found].sort(
@@ -39,7 +58,11 @@ function mockClient() {
     const query = {
       select: () => query,
       gt: () => query,
-      eq: (column: string, value: unknown) => (tests.push((r) => r[column] === value), query),
+      // A filter on a joined table keeps the row.
+      eq: (column: string, value: unknown) => (
+        tests.push((r) => column.includes('.') || r[column] === value),
+        query
+      ),
       is: (column: string, value: unknown) => (tests.push((r) => r[column] === value), query),
       in: (column: string, values: unknown[]) => (
         tests.push((r) => values.includes(r[column])),
@@ -74,8 +97,8 @@ jest.mock('../src/lib/supabase', () => ({ getSupabase: () => mockClient() }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn(() => 'dev') }));
 
 beforeEach(async () => {
+  mockAnswers = { my_events: mockNoEvents };
   tables = {
-    event_rsvps: [],
     brands: [
       { id: BRAND, name: 'Grove Coffee', card_slots: 6, reward_text: '6 punches = 1 free drink' },
     ],
@@ -243,7 +266,7 @@ it('lands each new visit from this phone once, every 2 seconds, until stopped', 
   tables.season_totals!.push({ user_id: USER, season_id: 's-1', xp: 50 });
   tables.cards![0]!.punches = 3;
   // Its place on the season's board, read with the rest.
-  mockRpc.mockResolvedValueOnce({ data: { you: { ahead: { rank: 46, xp: 30 } } }, error: null });
+  mockAnswers.season_board = { data: { you: { ahead: { rank: 46, xp: 30 } } }, error: null };
 
   await jest.advanceTimersByTimeAsync(2000);
   expect(onScan).toHaveBeenCalledTimes(1);

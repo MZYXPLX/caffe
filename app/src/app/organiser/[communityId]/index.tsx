@@ -3,6 +3,7 @@
 import { PageMessage } from '../../../components/communities/parts';
 import { OrganiserEventsView } from '../../../components/organiser/OrganiserEventsView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
+import { OrganiserEventsOutline } from '../../../components/outlines/organiser';
 
 export default function OrganiserEventsScreen() {
   const { view, loaded, now, go, back } = useOrganiserRoute();
@@ -10,6 +11,7 @@ export default function OrganiserEventsScreen() {
     return (
       <PageMessage
         testID="organiser-events"
+        outline={<OrganiserEventsOutline />}
         status={loaded.status}
         missing={NOT_ORGANISER}
         onBack={() => back('page')}

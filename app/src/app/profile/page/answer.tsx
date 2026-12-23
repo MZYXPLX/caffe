@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Input } from '../../../components/organiser/parts';
-import { PageShapes, PeopleScreen, PeopleTop } from '../../../components/people/parts';
+import { AnswerOutline } from '../../../components/outlines/people';
+import { PeopleScreen, PeopleTop } from '../../../components/people/parts';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { ReadFailed } from '../../../components/states';
 import { Button, Text } from '../../../components/ui';
@@ -26,7 +27,7 @@ export default function AnswerScreen() {
   if (!page) {
     return (
       <PeopleScreen testID="answer" top={<PeopleTop title="Your answer" onBack={back} />}>
-        {loaded.status === 'loading' ? <PageShapes /> : <ReadFailed needs="Your page needs" />}
+        {loaded.status === 'loading' ? <AnswerOutline /> : <ReadFailed needs="Your page needs" />}
       </PeopleScreen>
     );
   }
@@ -163,7 +164,7 @@ function Answer({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   field: { gap: space[2] },
   under: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },

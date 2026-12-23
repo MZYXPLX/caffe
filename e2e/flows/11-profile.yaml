@@ -1,8 +1,8 @@
 # Profile and account (7.3 to 7.11), in the whole app: a new name and a switch are kept, a notification
-# opens its screen and is read, Help, Delete account up to the code and back out, the check before
-# signing out. Then a new number signs in and deletes that account for good (7.7), and once more in the
-# first version (D111).
-appId: com.caffeapp.staging
+# opens its screen and is read, Help, another sign-in is added, Delete account up to the fresh sign-in and
+# back out, the check before signing out. Then a new person signs in and deletes that account for good
+# (7.7), and once more in the first version (D111).
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - tapOn: {id: home-profile}
@@ -13,7 +13,7 @@ appId: com.caffeapp.staging
 - tapOn: {id: profile-name}
 - eraseText: 30
 - inputText: 'Ayesha Malik'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - scrollUntilVisible:
     element: {id: profile-save}
 - tapOn: {id: profile-save}
@@ -29,7 +29,7 @@ appId: com.caffeapp.staging
     visible: {id: toggle-hide-boards, checked: true}
     timeout: 15000
 # Both are kept after leaving.
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
@@ -41,7 +41,7 @@ appId: com.caffeapp.staging
     element: {id: toggle-hide-boards}
     centerElement: true
 - assertVisible: {id: toggle-hide-boards, checked: true}
-- back
+- runFlow: common/back.yaml
 # A notification: unread, opens the reward it is about, and is read after that.
 - extendedWaitUntil:
     visible: {id: home-check-in}
@@ -82,8 +82,27 @@ appId: com.caffeapp.staging
 - assertVisible: {id: help-answer-1}
 - scrollUntilVisible:
     element: {id: help-message}
-- back
-# Delete account: off until she says she understands, then the code, then Keep my account.
+- runFlow: common/back.yaml
+# Add another sign-in: she has Google, and Apple joins it.
+- extendedWaitUntil:
+    visible: {id: profile}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-add-sign-in}
+    direction: UP
+    centerElement: true
+- tapOn: {id: profile-add-sign-in}
+- extendedWaitUntil:
+    visible: {id: continue-apple}
+    timeout: 15000
+- assertNotVisible: {id: continue-google}
+- tapOn: {id: continue-apple}
+- extendedWaitUntil:
+    visible: {id: sign-in-added}
+    timeout: 15000
+- assertVisible: 'Apple is connected\.'
+- runFlow: common/back.yaml
+# Delete account: off until she says she understands, then the fresh sign-in, then Keep my account.
 - extendedWaitUntil:
     visible: {id: profile}
     timeout: 15000
@@ -106,16 +125,15 @@ appId: com.caffeapp.staging
     element: {id: delete-next}
 - tapOn: {id: delete-next}
 - extendedWaitUntil:
-    visible: {id: delete-account-code}
+    visible: {id: delete-account-confirm}
     timeout: 15000
-- hideKeyboard
 - scrollUntilVisible:
     element: {id: delete-keep}
 - tapOn: {id: delete-keep}
 - extendedWaitUntil:
     visible: {id: profile}
     timeout: 15000
-- assertNotVisible: {id: delete-account-code}
+- assertNotVisible: {id: delete-account-confirm}
 # Sign out asks first (7.11): staying keeps her here.
 - scrollUntilVisible:
     element: {id: sign-out}
@@ -140,17 +158,30 @@ appId: com.caffeapp.staging
 # A throwaway person signs in and deletes that account (7.7), here and in the first version.
 - runFlow:
     file: common/delete-throwaway.yaml
-    env: {PHONE: '3000000098'}
+    env: {PROVIDER: google}
+# The phone's Apple account is Ayesha's since she added it above, so it would open her account. A new
+# world makes it nobody's again.
 - runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Reset the world'
+- tapOn: 'Reset the world'
+- runFlow: common/preview-top.yaml
 - runFlow:
     file: common/preview-find.yaml
     env:
       TEXT: 'First version'
 - tapOn: 'First version'
-- back
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Signed out'
+- tapOn: 'Signed out'
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000
 - runFlow:
     file: common/delete-throwaway.yaml
-    env: {PHONE: '3000000097'}
+    env: {PROVIDER: apple}

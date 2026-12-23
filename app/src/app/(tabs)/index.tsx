@@ -4,7 +4,7 @@
 // In the first version the wallet is the ticket in the top bar, and there is no bell.
 import { useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CrashReport } from '../../components/CrashReport';
@@ -13,23 +13,26 @@ import { CardsSection } from '../../components/home/CardsSection';
 import { ChallengeSection, SuggestionSection } from '../../components/home/ChallengeSection';
 import { CheckInSection } from '../../components/home/CheckInSection';
 import { EventSection } from '../../components/home/EventSection';
-import { HomeHeader } from '../../components/home/HomeHeader';
+import { HomeBar, HomeHeader, styles as headerStyles } from '../../components/home/HomeHeader';
 import { HOME_PATHS, homeLinks, type HomeLinks } from '../../components/home/links';
 import { FirstReward, RewardsSection } from '../../components/home/RewardsSection';
 import { SeasonSection } from '../../components/home/SeasonSection';
 import { SignedOutSection } from '../../components/home/SignedOutSection';
 import { BlockTop } from '../../components/map/BlockTop';
-import { LoadingList, ReadFailed, SavedLine } from '../../components/states';
+import { HomeOutline } from '../../components/outlines/home';
+import { ReadFailed, SavedLine } from '../../components/states';
 import { WalletEmpty } from '../../components/wallet/WalletEmpty';
+import { ScreenScroll } from '../../components/ScreenScroll';
 import { signInHref } from '../../components/SignInGate';
 import { dataNow, useHome, type Home } from '../../data';
+import { startsAfresh } from '../../lib/afresh';
 import { getAppEnv } from '../../lib/appEnv';
 import { useAuthIfAny } from '../../lib/auth';
 import { useFirstVersion } from '../../lib/firstVersion';
 import { setRewardReady } from '../../lib/rewardDot';
-import { colors, screenGutter, space } from '../../theme';
+import { screenGutter, space } from '../../theme';
 
-export default function HomeScreen() {
+function HomeScreen() {
   const appEnv = getAppEnv();
   const router = useRouter();
   // Unknown outside the provider (tests of Home alone): treated as signed in.
@@ -43,17 +46,18 @@ export default function HomeScreen() {
   const open = (path: string) => () => router.navigate(path as Href);
   const data = loaded.status === 'ready' ? loaded.data : null;
   const signedOut = status === 'signedOut';
-  const ready = Boolean(data?.rewards.length);
+  const ready = Boolean(data?.rewards?.length);
+  // A copy that is still updating does not know (data/copies.ts).
+  const known = loaded.status === 'ready' && data?.rewards !== null;
 
   // For the ticket on the other tabs (3.13).
   useEffect(() => {
-    if (loaded.status === 'ready') setRewardReady(ready);
-  }, [loaded.status, ready]);
+    if (known) setRewardReady(ready);
+  }, [known, ready]);
 
   return (
-    <ScrollView
+    <ScreenScroll
       testID="home"
-      style={styles.screen}
       contentContainerStyle={[
         styles.content,
         { paddingTop: insets.top + space[2], paddingHorizontal: screenGutter(width) },
@@ -62,7 +66,15 @@ export default function HomeScreen() {
       {/* The night street behind the greeting (3.10). */}
       <BlockTop width={width} />
       {loaded.status === 'loading' || status === 'loading' ? (
-        <LoadingList />
+        <View style={headerStyles.block}>
+          <HomeBar
+            customer={null}
+            onProfile={open('/profile')}
+            onNotifications={open('/notifications')}
+            onWallet={firstVersion ? open(HOME_PATHS.wallet) : undefined}
+          />
+          <HomeOutline />
+        </View>
       ) : (
         <>
           {appEnv === 'prod' ? null : <CrashReport />}
@@ -95,7 +107,7 @@ export default function HomeScreen() {
       )}
       {/* Dev and staging: the way into the preview page; its status lines are there. */}
       <PreviewLink appEnv={appEnv} onPress={open('/preview')} />
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -112,14 +124,14 @@ function Sections({
 }) {
   const { nearby, rewards, nextEvent, cards, firstReward, challenge, suggestion, season } = data;
   // Nothing yet and no café known nearby: what a card is (10.2), so Home is not blank.
-  const bare = onFindCafe && !nearby && !rewards.length && !cards.length;
+  const bare = onFindCafe && !nearby && rewards?.length === 0 && !cards.length;
   return (
     <>
       {bare ? <WalletEmpty onFindCafe={onFindCafe} /> : null}
       {nearby ? (
         <CheckInSection nearby={nearby} now={now} onCheckIn={() => links.checkIn(nearby.cafe.id)} />
       ) : null}
-      {rewards.length ? <RewardsSection rewards={rewards} onOpen={links.wallet} /> : null}
+      {rewards?.length !== 0 ? <RewardsSection rewards={rewards} onOpen={links.wallet} /> : null}
       {nextEvent ? (
         <EventSection event={nextEvent} now={now} onOpen={() => links.event(nextEvent.id)} />
       ) : null}
@@ -147,12 +159,10 @@ function Sections({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
   content: {
     gap: space[6],
     paddingBottom: space[8],
   },
 });
+
+export default startsAfresh(HomeScreen);

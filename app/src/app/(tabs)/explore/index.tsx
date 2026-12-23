@@ -16,13 +16,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
 import { ExploreTop } from '../../../components/explore/ExploreTop';
+import { LocationOffBanner } from '../../../components/explore/LocationOffBanner';
+import { CafeSheetOutline } from '../../../components/outlines/cafe';
+import {
+  MapBuildingsOutline,
+  MapCardOutline,
+  useMapCardHeight,
+} from '../../../components/outlines/explore';
 import { useLargeText } from '../../../components/ui/textScale';
 import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
 import { useExploreState, type Selection } from '../../../components/explore/selection';
 import { cafeLook } from '../../../lib/cafeIcon';
 import { ScrollMap, type MapRow, type ScrollMapHandle } from '../../../components/map/ScrollMap';
-import { LoadingMapCard, ReadFailed, SavedLine } from '../../../components/states';
-import { Button, Text } from '../../../components/ui';
+import { ReadFailed, SavedLine } from '../../../components/states';
 import {
   dataNow,
   useExplore,
@@ -63,15 +69,7 @@ import { cafeAdditions } from '../../../lib/map/additions';
 import { frontRow } from '../../../lib/map/scroll';
 import { previewExplore, type ExplorePreview } from '../../../lib/preview';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
-import {
-  borderWidth,
-  colors,
-  explore as size,
-  radii,
-  screenGutter,
-  sheet,
-  space,
-} from '../../../theme';
+import { colors, explore as size, screenGutter, sheet } from '../../../theme';
 
 /** The café the preview page opens the sheet on. */
 const PREVIEW_CAFE = 'grove-coffee';
@@ -156,12 +154,19 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const data = loaded.status === 'ready' ? loaded.data : null;
 
   const [focusId, setFocusId] = useState<string | null>(start.focus);
+  // The café a person moved to on the kept copy: should the fresh answer put the cafés in another
+  // order, the map starts at that one and not at the front again.
+  const updating = loaded.status === 'ready' && loaded.updating === true;
+  const [reached, setReached] = useState<string | null>(null);
   const largeText = useLargeText();
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
   // line, and the front row standing on a changing height would jump during a flick.
-  const [cardSize, setCardSize] = useState({ kind: '', height: 0 });
+  // How tall a café's card usually is, until it is measured: the map does not move as it comes.
+  const usualCard = useMapCardHeight();
+  const [cardSize, setCardSize] = useState({ kind: 'cafe', height: usualCard });
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
+  const [bannerEnd, setBannerEnd] = useState(0);
   const map = useRef<ScrollMapHandle>(null);
   const sheetRef = useRef<CafeSheetHandle>(null);
   // Today as the data has it, for the events' days.
@@ -188,13 +193,35 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const sheetMax = view ? Math.round(view.height * size.sheetMaxShare) : window.height;
   const sheetPeek = Math.min(Math.round(window.height * sheet.peekFraction), sheetMax);
   const card = data && !sheetUp ? cardFor(data, filters, shownList, focus, today, follow) : null;
-  const cardHeight = card && cardSize.kind === card.kind ? cardSize.height : 0;
+  // 5.9: the banner over the top of the map, which the card never reaches.
+  const bannerUp = data !== null && !data.position && !sheetUp;
+  const cardMax = view ? cardMaxHeight(view.height, largeText, bannerUp ? bannerEnd : 0) : 0;
+  // Never more than it may be now: the banner may have come since the tallest was seen.
+  const cardHeight = card && cardSize.kind === card.kind ? Math.min(cardSize.height, cardMax) : 0;
   const covered = sheetUp
     ? (sheetHeight ?? sheetPeek) + size.sheetGap
     : cardHeight > 0
       ? cardHeight + size.cardGap
       : 0;
   const front = view ? frontRow(view.height, covered, sheetUp, largeText) : 0;
+
+  /** Where the nearest café will stand, so its outline is there from the start. */
+  const loadingFront = view
+    ? frontRow(
+        view.height,
+        selection ? sheetPeek + size.sheetGap : usualCard + size.cardGap,
+        selection !== null,
+        largeText,
+      )
+    : 0;
+  const first = shownList[0]?.id;
+  const focused = useCallback(
+    (id: string | null) => {
+      setFocusId(id);
+      setReached(updating && id !== first ? id : null);
+    },
+    [updating, first],
+  );
 
   const turnOn = useTurnOnLocation();
 
@@ -327,7 +354,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
               rows={NO_ROWS}
               width={view.width}
               height={view.height}
-              front={view.height / 2}
+              front={loadingFront}
               startId={null}
               reduceMotion
               onFocus={nothing}
@@ -335,7 +362,12 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
               onMark={nothing}
               onMore={nothing}
             />
-            <LoadingMapCard />
+            <MapBuildingsOutline width={view.width} height={view.height} front={loadingFront} />
+            {selection ? (
+              <CafeSheetOutline height={sheetPeek} most={sheetMax} />
+            ) : (
+              <MapCardOutline />
+            )}
           </>
         ) : null}
         {data && view ? (
@@ -346,32 +378,27 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             width={view.width}
             height={view.height}
             front={front}
-            startId={start.focus}
+            startId={reached ?? start.focus}
             reduceMotion={reduceMotion}
-            onFocus={setFocusId}
+            onFocus={focused}
             onOpen={openCafe}
             onMark={openMark}
             onMore={openMore}
           />
         ) : null}
 
-        {data && !data.position && !sheetUp ? (
-          <View testID="location-off" style={styles.banner}>
-            <Text variant="small" color="textMuted" style={styles.bannerText}>
-              <Text variant="small" weight="semibold">
-                Location is off.
-              </Text>{' '}
-              {/* No ranking to speak of before a café has its reviews. */}
-              {data.cafes.some(isRanked) ? 'Best ranked first, no walk times.' : 'No walk times.'}
-            </Text>
-            <Button label="Turn on" size="compact" onPress={turnOn} />
-          </View>
+        {bannerUp ? (
+          <LocationOffBanner
+            ranked={data.cafes.some(isRanked)}
+            onTurnOn={turnOn}
+            onEnd={setBannerEnd}
+          />
         ) : null}
 
         {card && view ? (
           <MapCard
             content={card}
-            maxHeight={cardMaxHeight(view.height, largeText)}
+            maxHeight={cardMax}
             onLayout={(event) => {
               const { kind } = card;
               const height = Math.round(event.nativeEvent.layout.height);
@@ -504,26 +531,6 @@ const styles = StyleSheet.create({
   },
   failed: {
     flexGrow: 1,
-  },
-  banner: {
-    position: 'absolute',
-    left: space[4],
-    right: space[4],
-    top: size.bannerTop,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    paddingVertical: space[2],
-    paddingLeft: space[4],
-    paddingRight: space[2],
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    borderRadius: radii.inner,
-    backgroundColor: colors.surface,
-  },
-  bannerText: {
-    flex: 1,
-    minWidth: 0,
   },
   above: {
     position: 'absolute',

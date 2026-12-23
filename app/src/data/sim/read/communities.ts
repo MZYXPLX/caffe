@@ -15,6 +15,7 @@ import type {
   CommunitySettings,
   EventButtonState,
   EventCard,
+  KnownEvent,
   EventCheckIn,
   EventPage,
   EventRequest,
@@ -101,7 +102,11 @@ export function myRsvp(
   return { status: row.status };
 }
 
-export function eventCardOf(world: World, event: SimCommunityEvent, now: number): EventCard | null {
+export function eventCardOf(
+  world: World,
+  event: SimCommunityEvent,
+  now: number,
+): KnownEvent | null {
   const part = world.communities;
   const community = communityOf(part, event.communityId);
   const cafe = cafeById(event.cafeId);
@@ -134,7 +139,7 @@ const cards = (world: World, events: SimCommunityEvent[], now: number) =>
   events.flatMap((e) => eventCardOf(world, e, now) ?? []);
 
 /** The button's state (12.7); null once the event has started. */
-export function buttonOf(card: EventCard, now: number): EventButtonState | null {
+export function buttonOf(card: KnownEvent, now: number): EventButtonState | null {
   if (card.phase === 'cancelled') return { kind: 'cancelled' };
   if (card.phase !== 'upcoming' || now >= msOf(card.startsAt)) return null;
   switch (card.mine.status) {

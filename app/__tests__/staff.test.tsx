@@ -52,6 +52,8 @@ import {
 import { fakeSupabase, type FakeOptions, type RpcAnswer } from '../testing/fakeSupabase';
 
 let mockPathname = '/counter';
+// Adding a customer by number is switched off (lib/phoneCodes); it is tested for the day it is on.
+jest.mock('../src/lib/phoneCodes', () => ({ PHONE_CODES: true }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn() }),
   usePathname: () => mockPathname,

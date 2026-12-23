@@ -15,6 +15,7 @@ import {
   walkText,
   type MainAction,
 } from '../../lib/cafe';
+import { knownPunches } from '../../lib/map/cafes';
 import {
   borderWidth,
   cafePage as size,
@@ -25,8 +26,9 @@ import {
   space,
   tapTarget,
 } from '../../theme';
+import { ScreenScroll } from '../ScreenScroll';
 import { Button, Heading, Icon, InnerBox, MiniPunchRow, Text } from '../ui';
-import { CafeHero } from './CafeHero';
+import { CafeHero, cafeHeroHeight } from './CafeHero';
 import { ReviewBlock } from './ReviewBlock';
 import { CafeChips, DetailLine, HereLine, MainActionButton } from './parts';
 
@@ -55,7 +57,7 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
 
   return (
     <View testID="cafe-page" style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScreenScroll headerHeight={cafeHeroHeight(width)} contentContainerStyle={styles.content}>
         <View>
           <CafeHero cafe={cafe} now={clock} width={width} />
           <View style={[styles.top, { top: insets.top }]}>
@@ -149,7 +151,11 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
             ) : (
               <View style={styles.yourCard}>
                 <Text variant="small">Your card</Text>
-                <MiniPunchRow punches={cafe.punches} slots={cafe.slots} testID="cafe-page-card" />
+                <MiniPunchRow
+                  punches={knownPunches(cafe)}
+                  slots={cafe.slots}
+                  testID="cafe-page-card"
+                />
               </View>
             )}
           </View>
@@ -187,7 +193,7 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
             </View>
           ) : null}
         </Section>
-      </ScrollView>
+      </ScreenScroll>
 
       <View style={[styles.action, pad]}>
         {here ? <HereLine name={cafe.name} /> : null}
@@ -367,7 +373,7 @@ function Rating({ page }: { page: CafePage }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

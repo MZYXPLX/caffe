@@ -47,6 +47,10 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 -- 1 has a card and a reward at the chain, 2 a card elsewhere and only used-up rewards, 3 is an admin.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '92300140000' || n from generate_series(1, 3) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.admins (user_id) values (pg_temp.uid(3));
 
 insert into public.brands (id, name, card_slots, reward_text) values

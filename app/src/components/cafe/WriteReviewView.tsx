@@ -3,14 +3,7 @@
 // the review (one per person per café). Close asks first if anything was changed.
 import { Check, Star, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -25,6 +18,7 @@ import { dayMonth } from '../../lib/dates';
 import { haptics } from '../../lib/haptics';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Button, FilterChip, Heading, Icon, Text } from '../ui';
 
 /** What overall stars mean, in words, for the line under them and for screen readers. */
@@ -85,6 +79,34 @@ function Stars({
   );
 }
 
+/** Its bar: the café's name joins it once it is known. */
+export function WriteTop({ title, onClose }: { title?: string; onClose: () => void }) {
+  return (
+    <View style={styles.top}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close"
+        onPress={onClose}
+        style={styles.topButton}
+        testID="write-close"
+      >
+        <Icon icon={X} />
+      </Pressable>
+      {title ? (
+        <Text
+          weight="semibold"
+          numberOfLines={2}
+          style={styles.topTitle}
+          accessibilityRole="header"
+        >
+          {title}
+        </Text>
+      ) : null}
+      <View style={styles.topButton} />
+    </View>
+  );
+}
+
 export function WriteReviewView({
   draft,
   kept,
@@ -125,23 +147,7 @@ export function WriteReviewView({
           : now,
     );
 
-  const header = (
-    <View style={styles.top}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-        onPress={close}
-        style={styles.topButton}
-        testID="write-close"
-      >
-        <Icon icon={X} />
-      </Pressable>
-      <Text weight="semibold" numberOfLines={2} style={styles.topTitle} accessibilityRole="header">
-        {`Review ${cafe.name}`}
-      </Text>
-      <View style={styles.topButton} />
-    </View>
-  );
+  const header = <WriteTop title={`Review ${cafe.name}`} onClose={close} />;
 
   if (access.kind !== 'open') {
     const why =
@@ -164,7 +170,7 @@ export function WriteReviewView({
 
   return (
     <View style={styles.screen} testID="write-review">
-      <ScrollView
+      <ScreenScroll
         contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -240,7 +246,7 @@ export function WriteReviewView({
             {`Your name shows with your review. ${cafe.name} can reply, but cannot edit or remove it.`}
           </Text>
         </View>
-      </ScrollView>
+      </ScreenScroll>
 
       <View style={[styles.action, pad]}>
         {asking ? (
@@ -287,7 +293,7 @@ export function WriteReviewView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

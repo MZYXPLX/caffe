@@ -101,9 +101,10 @@ create function pg_temp.not_covered() returns text language sql as $$
             or a.attname ~ '(^|_)phone$')
        and not exists (select 1 from pg_constraint c where c.contype = 'f' and c.conrelid = r.oid and a.attnum = any (c.conkey))
        and format('%s.%s.%s', r.relnamespace::regnamespace, r.relname, a.attname) not in (
-         -- The person themself, a café's own number, the invites (archived by number), the archive.
+         -- The person themself, a café's own number, the invites (archived by number), the archive, and the
+         -- bans, which outlast the account and go with the archive (test 71).
          'public.users.phone', 'public.cafes.phone', 'private.card_invites.phone',
-         'private.archived_accounts.user_id', 'private.archived_accounts.phone')
+         'private.archived_accounts.user_id', 'private.archived_accounts.phone', 'private.account_bans.user_id')
   ) t
 $$;
 select is(pg_temp.not_covered(), null, 'every table that points at a person goes into the archive; any named here does not');
@@ -121,6 +122,10 @@ drop table public.later_blocks, public.later_loose, public.later_keyless;
 -- Fixtures, as in test 34 -----------------------------------------------------------------------------
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '92300460000' || n from generate_series(1, 9) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users set display_name = 'Person ' || right(id::text, 1) where id in (select pg_temp.uid(n) from generate_series(2, 9) n);
 update public.users set display_name = 'Zarmina Q' where id = pg_temp.uid(1);
 insert into auth.sessions (id, user_id) values (gen_random_uuid(), pg_temp.uid(1)), (gen_random_uuid(), pg_temp.uid(1)), (gen_random_uuid(), pg_temp.uid(2));
@@ -155,6 +160,7 @@ select pg_temp.id('a1', c), pg_temp.uid(n) from (values (1, 1), (2, 1), (1, 2), 
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 select pg_temp.id('e1', n), pg_temp.id('a1', 2), pg_temp.id('c1', 3), 'Evening ' || n, now() + s, now() + s + interval '3 hours', 4, 'confirmed'
   from (values (1, interval '-1 hour'), (2, interval '5 days')) t(n, s);
+update public.events set walk_ins = true;
 insert into public.challenges (id, season_id, kind, params, title, short_title, xp, starts_at, ends_at)
 select pg_temp.id('ca', 1), s.id, 'new_cafes', '{"goal": 1}', 'Visit one new café', 'One new café', 80, s.starts_at, s.ends_at
   from public.seasons s where s.id = private.season_for('Lahore', now());

@@ -124,7 +124,7 @@ export function OwnerReportSentView({ onBack }: { onBack: () => void }) {
 
 const TILE = 72;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

@@ -103,7 +103,7 @@ function ChallengeRow({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   list: {
     gap: 10,
   },

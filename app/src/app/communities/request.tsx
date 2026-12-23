@@ -9,6 +9,7 @@ import {
 } from '../../components/communities/CommunityRequestViews';
 import { refusedText } from '../../components/communities/format';
 import { PageMessage } from '../../components/communities/parts';
+import { CommunityRequestOutline } from '../../components/outlines/communityForms';
 import { signInHref } from '../../components/SignInGate';
 import { communitiesData, useCommunityRequest, type CommunityRequest } from '../../data';
 import { useAuthIfAny } from '../../lib/auth';
@@ -30,6 +31,8 @@ export default function CommunityRequestScreen() {
     return (
       <PageMessage
         testID="community-request"
+        title="Communities"
+        outline={<CommunityRequestOutline />}
         status={loaded.status}
         missing="You have no request waiting."
         onBack={back}

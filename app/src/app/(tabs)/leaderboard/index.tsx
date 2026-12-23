@@ -9,14 +9,20 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import {
+  ChallengesOutline,
+  CommunityBoardOutline,
+  PeopleOutline,
+} from '../../../components/outlines/season';
 import { BoardPage } from '../../../components/season/BoardPage';
 import { ChallengeList } from '../../../components/season/ChallengeList';
 import { CommunitiesBoard, NoCommunityBoard } from '../../../components/season/CommunitiesBoard';
 import { SeasonTopBar, Waiting } from '../../../components/season/parts';
 import { PeopleBoard } from '../../../components/season/PeopleBoard';
-import { SavedLine } from '../../../components/states';
+import { ReadFailed, SavedLine } from '../../../components/states';
 import { Body, Button, LeaderboardSwitch, type LeaderboardView } from '../../../components/ui';
 import { dataNow, useCommunityBoard, useSeasonChallenges, useSeasonPeople } from '../../../data';
+import { startsAfresh } from '../../../lib/afresh';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { duration, space } from '../../../theme';
 
@@ -24,7 +30,7 @@ const VIEWS: LeaderboardView[] = ['people', 'communities', 'challenges'];
 const viewOf = (param: string | undefined): LeaderboardView =>
   VIEWS.find((v) => v === param) ?? 'people';
 
-export default function LeaderboardScreen() {
+function LeaderboardScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ show?: string; at?: string; season?: string }>();
   const [view, setView] = useState<LeaderboardView>(() => viewOf(params.show));
@@ -119,12 +125,13 @@ function People({
       </>
     );
   }
+  if (loaded.status === 'loading') return <PeopleOutline />;
   return (
     <ScrollView contentContainerStyle={styles.message}>
       {loaded.status === 'ready' ? (
         <SignInFirst text="Sign in to see the leaderboard." />
       ) : (
-        <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />
+        <ReadFailed onRetry={onRetry} />
       )}
     </ScrollView>
   );
@@ -135,7 +142,13 @@ type PartProps = { onOpen: (id: string) => void; onRetry: () => void };
 function Communities({ season, onOpen, onRetry }: PartProps & { season?: string }) {
   const loaded = useCommunityBoard(season);
   if (loaded.status !== 'ready') {
-    return <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />;
+    return (
+      <Waiting
+        failed={loaded.status === 'error'}
+        outline={<CommunityBoardOutline />}
+        onRetry={onRetry}
+      />
+    );
   }
   if (!loaded.data) return <SignInFirst text="Sign in to see the community board." />;
   if (loaded.data.rows.length === 0) return <NoCommunityBoard month={loaded.data.season} />;
@@ -150,7 +163,13 @@ function Communities({ season, onOpen, onRetry }: PartProps & { season?: string 
 function Challenges({ onOpen, onRetry }: PartProps) {
   const loaded = useSeasonChallenges();
   if (loaded.status !== 'ready') {
-    return <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />;
+    return (
+      <Waiting
+        failed={loaded.status === 'error'}
+        outline={<ChallengesOutline />}
+        onRetry={onRetry}
+      />
+    );
   }
   if (!loaded.data) {
     return <SignInFirst text="Sign in to take part in this month's challenges." />;
@@ -188,3 +207,5 @@ const styles = StyleSheet.create({
     paddingBottom: space[8],
   },
 });
+
+export default startsAfresh(LeaderboardScreen);

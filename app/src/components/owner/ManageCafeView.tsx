@@ -3,7 +3,15 @@
 // Commotion team changes. Until the first scan there are no numbers and no chart: a card says
 // what will show and offers to set up the counter phone.
 import type { LucideIcon } from 'lucide-react-native';
-import { Calendar, ChevronRight, Coffee, PaintRoller, Star, Users } from 'lucide-react-native';
+import {
+  Calendar,
+  ChevronRight,
+  Coffee,
+  PaintRoller,
+  Smartphone,
+  Star,
+  Users,
+} from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { ManageCafe, WeekFigure } from '../../data';
@@ -34,11 +42,19 @@ const HERO = { width: 390, height: 220 };
 const HUT = { top: 71.3, width: 110.4 };
 
 /** The café lit up on its street, as on the board. Decorative: the page says everything. */
+/** The street under the bar and where the café stands on it, for the page and its outline. */
+export function ownerHeroAt(width: number) {
+  const scale = width / HERO.width;
+  const iconWidth = HUT.width * scale;
+  return {
+    height: Math.round(HERO.height * scale),
+    icon: { width: iconWidth, left: width / 2 - iconWidth / 2, top: HUT.top * scale },
+  };
+}
+
 export function OwnerHero({ cafe }: { cafe: ManageCafe['cafe'] }) {
   const { width } = useWindowDimensions();
-  const scale = width / HERO.width;
-  const height = Math.round(HERO.height * scale);
-  const iconWidth = HUT.width * scale;
+  const { height, icon } = ownerHeroAt(width);
   return (
     <View
       pointerEvents="none"
@@ -52,8 +68,8 @@ export function OwnerHero({ cafe }: { cafe: ManageCafe['cafe'] }) {
         cafe={cafe}
         tone={hutTone(cafe)}
         focused
-        width={iconWidth}
-        style={{ position: 'absolute', left: width / 2 - iconWidth / 2, top: HUT.top * scale }}
+        width={icon.width}
+        style={{ position: 'absolute', left: icon.left, top: icon.top }}
       />
     </View>
   );
@@ -336,6 +352,13 @@ export function ManageCafeView({
             testID="owner-look"
           />
           <Row
+            icon={Smartphone}
+            title="Counter phone"
+            line="Set one up with a code, or turn one off"
+            onPress={onCounter}
+            testID="owner-counter-row"
+          />
+          <Row
             icon={Coffee}
             title="Punch card"
             line={`${manage.punchCard} · set by the Commotion team`}
@@ -369,7 +392,7 @@ export function ManageCafeView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   hero: {
     overflow: 'hidden',
     backgroundColor: colors.bg,

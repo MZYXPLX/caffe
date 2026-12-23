@@ -33,6 +33,10 @@ $$;
 
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230035000' || lpad(n::text, 2, '0') from generate_series(1, 12) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b1', 1), 'Job Brand', 6, '6 punches = 1 free drink');
 insert into public.cafes (id, brand_id, name, location, area, city, status) values
@@ -45,11 +49,13 @@ insert into public.cafe_staff (id, cafe_id, display_name, role) values
 select lives_ok($$ select cron.schedule('commotion-quarter-hour', '*/15 * * * *', 'select private.quarter_hour_job()') $$,
   'the migration can schedule the second job again');
 select results_eq($$ select jobname::text, schedule::text, active from cron.job where jobname like 'commotion-%' order by 1 $$,
-  $$ values ('commotion-daily-cafe-scores', '21 19 * * *', true), ('commotion-daily-close-seasons', '15 19 * * *', true),
+  $$ values ('commotion-chat-clean', '38 19 * * *', true), ('commotion-daily-cafe-scores', '21 19 * * *', true), ('commotion-daily-close-seasons', '15 19 * * *', true),
+    ('commotion-daily-erase-accounts', '36 19 * * *', true), ('commotion-daily-erase-files', '39 19 * * *', true),
     ('commotion-daily-find-flags', '33 19 * * *', true),
     ('commotion-daily-old-notifications', '24 19 * * *', true), ('commotion-daily-open-month', '18 19 * * *', true),
     ('commotion-daily-rewards-ending', '27 19 * * *', true), ('commotion-daily-season-ending', '30 19 * * *', true),
-    ('commotion-quarter-hour', '*/15 * * * *', true) $$,
+    ('commotion-pushes', '* * * * *', true),
+    ('commotion-quarter-hour', '*/15 * * * *', true), ('commotion-share-flags', '42 19 * * *', true) $$,
   'one schedule of each name');
 
 -- A reward that ends --------------------------------------------------------------------------
@@ -69,7 +75,7 @@ insert into public.notifications (user_id, kind, title, body, source_key, create
   (pg_temp.uid(10), 'punches', 'Old', '', 'old', now() - interval '30 days'),
   (pg_temp.uid(10), 'punches', 'Recent', 'Kept.', 'recent', now() - interval '29 days');
 
-select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags',
+select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending, season_ending, find_flags, erase_accounts, erase_files',
   'every step of the daily job goes well');
 select is(pg_temp.news(1), 'reward_ending | Your reward at Job Café ends in 7 days | 1 free drink. Redeem at the counter. | reward',
   'a reward that ends in 7 days');
@@ -228,7 +234,7 @@ insert into public.notifications (user_id, kind, title, body, source_key, create
 values (pg_temp.uid(11), 'punches', 'Old', '', 'old', now() - interval '31 days');
 select is(pg_temp.quarter(), 'lapse_requests P0001 broken for the test', 'lapsing fails');
 select matches(pg_temp.news(1), '^event ', 'and the reminder still goes');
-select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending P0001 broken for the test, season_ending, find_flags',
+select is(pg_temp.daily(), 'close_seasons, open_month, cafe_scores, old_notifications, rewards_ending P0001 broken for the test, season_ending, find_flags, erase_accounts, erase_files',
   'the rewards'' step fails, the others go on');
 select is(pg_temp.news(11), 'nothing', 'the old notification is gone');
 select is((select count(*) from private.daily_job_log where error = 'P0001 broken for the test'), 2::bigint, 'both failures are in the log');

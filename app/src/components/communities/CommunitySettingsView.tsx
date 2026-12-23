@@ -1,13 +1,14 @@
 // Your settings for one community (12.9) and Leave: are you sure (12.10). A switch changes at
 // once, with no Save. A follower sees Unfollow, with no check; an organiser cannot leave here.
 import { Calendar, ChevronLeft } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunitySettings } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Body, Button, CommunityMark, Heading, Icon, Text, ToggleRow } from '../ui';
 import { AskSheet } from './parts';
 
@@ -52,7 +53,7 @@ export function CommunitySettingsView({
 
   return (
     <View style={styles.screen} testID="community-settings">
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
+      <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
         <BlockTop />
         <View style={styles.top}>
           <Pressable
@@ -122,7 +123,7 @@ export function CommunitySettingsView({
             </Text>
           </View>
         </View>
-      </ScrollView>
+      </ScreenScroll>
 
       <View
         style={[
@@ -179,7 +180,7 @@ export function CommunitySettingsView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

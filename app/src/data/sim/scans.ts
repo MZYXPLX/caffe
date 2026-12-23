@@ -79,7 +79,7 @@ export function simulatedCodes(): SimulatedCode[] {
 
   return [
     ...customers.map((account) => ({
-      label: account.name ?? formatE164(account.phone),
+      label: account.name ?? (account.phone ? formatE164(account.phone) : 'No name yet'),
       note: noteFor(world, account.id, cafeId),
       problem: false,
       read: make((now, at) => codeOf(now, account.id, at)),

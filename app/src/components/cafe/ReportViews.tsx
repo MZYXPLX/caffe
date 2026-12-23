@@ -4,14 +4,7 @@
 // for themselves only.
 import { Check, X } from 'lucide-react-native';
 import { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { REPORT_REASONS, type ReportReason, type ReviewToReport } from '../../data';
@@ -27,11 +20,12 @@ import {
   typeScale,
 } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Button, Heading, Icon, Text } from '../ui';
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
-function CloseBar({ title, onClose }: { title?: string; onClose: () => void }) {
+export function CloseBar({ title, onClose }: { title?: string; onClose: () => void }) {
   return (
     <View style={styles.top}>
       <Pressable
@@ -69,7 +63,7 @@ export function ReportView({ review, onClose, onSend, sending, error }: ReportVi
 
   return (
     <View style={styles.screen} testID="report-review">
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
+      <ScreenScroll contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
         <BlockTop />
         <CloseBar title="Report a review" onClose={onClose} />
         <View style={[styles.body, pad]}>
@@ -122,7 +116,7 @@ export function ReportView({ review, onClose, onSend, sending, error }: ReportVi
             {`${firstName(review.author)} is not told who reported it.`}
           </Text>
         </View>
-      </ScrollView>
+      </ScreenScroll>
       <View style={[styles.action, pad]}>
         {error ? (
           <Text variant="small" color="danger">
@@ -187,7 +181,7 @@ export function ReportSentView({ author, hidden, onBack, onHide }: ReportSentVie
 
 const TILE = 72;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

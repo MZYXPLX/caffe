@@ -2,7 +2,7 @@
 // and the organiser's view (13.1), which is the same page with an Organiser chip and its tools.
 // Past events show how many came, never who.
 import { Bell, Check, ChevronRight, MessageCircle, Plus } from 'lucide-react-native';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPage, EventCard } from '../../data';
@@ -11,9 +11,10 @@ import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { CafeIcon } from '../ui/CafeIcon';
 import { useLargeText } from '../ui/textScale';
-import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Text } from '../ui';
+import { Body, Button, CommunityMark, Heading, Icon, NotYet, PressableScale, Text } from '../ui';
 import { whenLine } from './format';
 import { LinkLine, PhotoStrip, ScreenTop, SectionTitle } from './parts';
 
@@ -77,9 +78,8 @@ export function CommunityPageView({
     : members;
 
   return (
-    <ScrollView
+    <ScreenScroll
       testID="community-page"
-      style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
     >
       <BlockTop />
@@ -275,7 +275,7 @@ export function CommunityPageView({
           />
         ) : null}
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -404,7 +404,7 @@ function AlertsLine({ on, onChange }: { on: boolean; onChange: () => void }) {
 
 /**
  * Going (12.4, 12.5) for a member who has not answered, when the event is open to all, still to
- * come and has places left; See the event in every other case. Both open the event page.
+ * come and is known to have places left; See the event in every other case. Both open the event page.
  */
 export function offersGoing(event: EventCard, member: boolean): boolean {
   return (
@@ -412,6 +412,7 @@ export function offersGoing(event: EventCard, member: boolean): boolean {
     event.mine.status === 'none' &&
     event.audience === 'open' &&
     event.phase === 'upcoming' &&
+    event.placesLeft !== null &&
     event.placesLeft > 0
   );
 }
@@ -425,8 +426,7 @@ export function NextEventCard({
   member: boolean;
   onPress: () => void;
 }) {
-  const share = event.capacity > 0 ? Math.min(1, event.going / event.capacity) : 0;
-  const places = `${event.going} of ${event.capacity} going`;
+  const { going, capacity } = event;
   const large = useLargeText();
   return (
     <View style={styles.card} testID="next-event">
@@ -438,9 +438,15 @@ export function NextEventCard({
         <Text variant="small">{event.cafe.name}</Text>
       </View>
       <View style={large ? styles.placesStack : styles.placesRow}>
-        <Text variant="small" tabular style={large ? null : styles.flex}>
-          {places}
-        </Text>
+        {going === null ? (
+          <View style={large ? null : styles.flex}>
+            <NotYet width={110} height={20} />
+          </View>
+        ) : (
+          <Text variant="small" tabular style={large ? null : styles.flex}>
+            {`${going} of ${capacity} going`}
+          </Text>
+        )}
         {event.perk === 'double_punch' ? (
           <View style={styles.perk}>
             <Text variant="label" weight="semibold" color="pink">
@@ -449,14 +455,23 @@ export function NextEventCard({
           </View>
         ) : null}
       </View>
-      <View
-        style={styles.bar}
-        accessibilityRole="progressbar"
-        accessibilityLabel={places}
-        accessibilityValue={{ min: 0, max: event.capacity, now: event.going }}
-      >
-        <View style={[styles.barFill, { width: `${share * 100}%` }]} />
-      </View>
+      {going === null ? (
+        <View style={styles.bar} />
+      ) : (
+        <View
+          style={styles.bar}
+          accessibilityRole="progressbar"
+          accessibilityLabel={`${going} of ${capacity} going`}
+          accessibilityValue={{ min: 0, max: capacity, now: going }}
+        >
+          <View
+            style={[
+              styles.barFill,
+              { width: `${capacity > 0 ? Math.min(1, going / capacity) * 100 : 0}%` },
+            ]}
+          />
+        </View>
+      )}
       {offersGoing(event, member) ? (
         <Button label="Going" onPress={onPress} testID="welcome-going" />
       ) : (
@@ -477,11 +492,7 @@ export function NextEventCard({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
+export const styles = StyleSheet.create({
   content: {
     paddingBottom: space[8],
   },

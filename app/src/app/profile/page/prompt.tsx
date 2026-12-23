@@ -3,7 +3,8 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { PageShapes, PeopleScreen, PeopleTop, RowsCard } from '../../../components/people/parts';
+import { PromptsOutline } from '../../../components/outlines/people';
+import { PeopleScreen, PeopleTop, RowsCard } from '../../../components/people/parts';
 import { ReadFailed } from '../../../components/states';
 import { Heading, Icon, PressableScale, Text } from '../../../components/ui';
 import { PAGE_LIMITS, useMyPage } from '../../../data';
@@ -58,7 +59,7 @@ export default function PickPromptScreen() {
           })}
         </RowsCard>
       ) : loaded.status === 'loading' ? (
-        <PageShapes />
+        <PromptsOutline />
       ) : (
         <ReadFailed needs="Your page needs" />
       )}
@@ -66,7 +67,7 @@ export default function PickPromptScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   head: { gap: space[2] },
   row: {

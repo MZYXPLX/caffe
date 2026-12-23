@@ -33,15 +33,34 @@ const LOOK_PREVIEW = { width: 350, height: 220 };
 const HUT = { top: 46.9, width: 144 };
 const LABEL_BOTTOM = 42;
 
+/** The street and where the café stands on it, for the page and its outline: under the name. */
+export function lookAt(width: number) {
+  const scale = width / LOOK_PREVIEW.width;
+  const iconWidth = HUT.width * scale;
+  return {
+    scale,
+    height: Math.round(LOOK_PREVIEW.height * scale),
+    icon: { width: iconWidth, left: width / 2 - iconWidth / 2, top: HUT.top * scale },
+  };
+}
+
+/** Four buildings to a row, six paints. */
+export function useLookTiles() {
+  const { width } = useWindowDimensions();
+  const inner = width - 2 * screenGutter(width);
+  return {
+    tile: Math.floor((inner - 3 * space[3]) / 4),
+    swatch: Math.floor((inner - 5 * space[2]) / 6),
+  };
+}
+
 function Preview({ cafe, look }: { cafe: LookView['cafe']; look: CafeLook }) {
   const { width: screen } = useWindowDimensions();
   const width = screen - 2 * screenGutter(screen);
-  const scale = width / LOOK_PREVIEW.width;
-  const height = Math.round(LOOK_PREVIEW.height * scale);
-  const iconWidth = HUT.width * scale;
+  const { scale, height, icon } = lookAt(width);
   const [labelHeight, setLabelHeight] = useState(0);
   const labelTop = Math.max(space[2], LABEL_BOTTOM * scale - labelHeight);
-  const iconTop = Math.max(HUT.top * scale, labelTop + labelHeight + space[1]);
+  const iconTop = Math.max(icon.top, labelTop + labelHeight + space[1]);
   return (
     <View
       style={[styles.preview, { height }]}
@@ -54,8 +73,8 @@ function Preview({ cafe, look }: { cafe: LookView['cafe']; look: CafeLook }) {
       <CafeIcon
         cafe={{ ...cafe, look }}
         tone={hutTone(cafe)}
-        width={iconWidth}
-        style={{ position: 'absolute', left: width / 2 - iconWidth / 2, top: iconTop }}
+        width={icon.width}
+        style={{ position: 'absolute', left: icon.left, top: iconTop }}
       />
       <View
         style={[styles.label, { top: labelTop }]}
@@ -96,10 +115,7 @@ export function CafeLookView({
   const next = view.nextChangeAt ? new Date(view.nextChangeAt) : null;
   const locked = next !== null;
   const same = look.building === view.look.building && look.paint === view.look.paint;
-  const { width: screen } = useWindowDimensions();
-  const inner = screen - 2 * screenGutter(screen);
-  const tile = Math.floor((inner - 3 * space[3]) / 4);
-  const swatch = Math.floor((inner - 5 * space[2]) / 6);
+  const { tile, swatch } = useLookTiles();
 
   const action = saved ? (
     <Button label="Back to Manage café" variant="secondary" onPress={onBack} testID="look-back" />
@@ -223,7 +239,7 @@ export function CafeLookView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   head: {
     gap: space[1],
   },

@@ -4,7 +4,7 @@ The server half of the person page (boards 7.12 to 7.32) and of blocking and rep
 
 Everything here goes through functions. The tables are in the `private` schema and no client reads them. Every function of the app needs a signed-in person (`42501` otherwise) and returns JSON unless it says nothing.
 
-Until hangouts exist, nobody can open anybody else's page: `person_page` gives `unavailable` for every other person.
+Friends can open each other's page (`docs/contracts/friends.md`). Until hangouts exist nobody else can: `person_page` gives `unavailable` for every other person.
 
 ## Refusals
 
@@ -104,7 +104,7 @@ Each saves at once and returns `my_page()` as it is afterwards.
 - **Upload** with `supabase.storage.from('person-photos').upload('<own person id>/<new uuid>.jpg', ...)`, without `upsert`, then call `add_page_photo` with the same path. The end is `jpg`, `jpeg`, `png` or `webp`, in small letters. The upload is refused before the terms are accepted, while suspended, and after 30 files in a day. A file cannot be replaced or deleted by a client.
 - **Reading** is checked by a policy on the file, with the same check as the page (`private.may_open_page`). The policy was chosen over links made by the server because it needs no edge function and no secret key, and there is one check and not two. The app may make a link with `createSignedUrls(paths, 60)`: the policy is checked when the link is made, and the link works until it runs out, so keep it at 60 seconds or less.
 - Nobody can list a folder, not even their own. The paths come from `person_page` and `my_page`.
-- A photo that two different people reported is left out for others until the team has looked. Its owner still sees it and is told nothing, because in a small hangout that would point at who reported it. When the team removes it, the owner gets a notice with the reason.
+- A photo that two different people reported is left out for others. It shows again only when the team dismisses the reports. When the team suspends or bans its owner over a report on it, it stays left out for good, also after one report and after the suspension or the ban is lifted (`20270101160000_reported_photos.sql`). Its owner still sees it and is told nothing, because in a small hangout that would point at who reported it. When the team removes it, the owner gets a notice with the reason.
 
 ### Before the first hangout, photo or message
 
@@ -139,7 +139,7 @@ The reasons, word for word: `Not their own photo`, `It is not a real plan to mee
 
 ### The data export
 
-`my_data()` also has `page` (visibility, photos with their paths, prompts), `blocked_people`, `people_reports` (the person's own), `meeting_terms` and `suspensions`.
+`my_data()` also has `page` (visibility, photos with their paths, prompts), `blocked_people`, `people_reports` (the person's own), `meeting_terms` and `suspensions`. The parts of the later jobs are `friends` and `shared_punches` (`friends.md`), `verification` (`verification.md`), and `sign_ins`, `terms` and `review_terms` (`sign-in.md`).
 
 ## For the team (the admin)
 
@@ -158,7 +158,7 @@ A reason has 1 to 300 characters. The person reads it as written.
 
 - `open`: one entry per thing: `{kind, thing, person: {id, name, suspended} or null, name, answer_by, overdue, unsafe, held, reports, page}`. Overdue first, then those with "Makes me feel unsafe", then the one due soonest. `kind` is `person`, `photo`, `hangout` or `message`. `person` is null when they left; `name` is what it was. `held`: two people reported the photo, so others do not see it. `reports`: `[{id, reason, note, created_at, answer_by, snapshot}]`. `page`: what is on their page now, `{photos: [{id, path, held}], prompts: [{key, prompt, answer}]}`, or null.
 - `snapshot`: what was reported, as it was at that moment. For a person `{name, photos: [{id, path}], prompts}`, for a photo `{name, id, path}`.
-- `answered`: the last 50, `{id, kind, status, reason, name, answered_at, answered_by}`. `status` is `dismissed`, `photo_removed`, `prompt_cleared`, `suspended`, `hangout_removed` or `message_removed`.
+- `answered`: the last 50, `{id, kind, status, reason, name, answered_at, answered_by}`. `status` is `dismissed`, `photo_removed`, `prompt_cleared`, `suspended`, `banned`, `hangout_removed` or `message_removed`.
 - `suspended`: who is now, `{person_id, name, reason, since, by}`.
 - Who sent a report is not given, as with review reports.
 
@@ -166,7 +166,7 @@ The words the filter refuses are in `private.blocked_words`; `supabase/README.md
 
 ## For the hangouts job
 
-Replace these two with `create or replace`, with the same arguments and `security definer`. Nothing else has to change for pages to open.
+Replace these two with `create or replace`, with the same arguments and `security definer`. Nothing else has to change for pages to open. `hangout_tie` already says `together` for two friends (`docs/contracts/friends.md`): keep that when you replace it.
 
 | Function | Now | To become |
 |---|---|---|
@@ -199,5 +199,5 @@ New tables that point at a person need a foreign key that cascades or is set to 
 
 ## Known limits
 
-- An account made new after a deletion starts clean: blocks and a suspension belong to the old one, which the team can still read in the archive.
+- An account made new after a deletion starts clean: blocks and a suspension belong to the old one, which the team can still read in the archive for 30 days. A ban does not: `docs/contracts/erase-and-ban.md`.
 - The server cannot tell whose face is on a photo or how old a person is.

@@ -6,13 +6,15 @@ import type { Session } from '@supabase/supabase-js';
 import { getSecureItem, removeSecureItem } from './secureStorage';
 import { readSupabaseConfig } from './supabase';
 
-/** The auth client's own key for its session: sb-<project>-auth-token. */
+/** The auth client's own key for its session at a server: sb-<project>-auth-token. */
+export function sessionKeyOf(url: string): string {
+  const host = url.replace(/^[a-z]+:\/\//i, '').split(/[/:]/)[0]!;
+  return `sb-${host.split('.')[0]}-auth-token`;
+}
+
 function sessionKey(): string | null {
   try {
-    const host = readSupabaseConfig()
-      .url.replace(/^[a-z]+:\/\//i, '')
-      .split(/[/:]/)[0]!;
-    return `sb-${host.split('.')[0]}-auth-token`;
+    return sessionKeyOf(readSupabaseConfig().url);
   } catch {
     return null;
   }

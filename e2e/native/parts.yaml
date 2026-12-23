@@ -1,0 +1,13 @@
+# Not the app: app/testing/nativeParts.tsx, which asks every native package whether it is there
+# (`node e2e/run-ios.mjs parts`).
+appId: app.thecommotion.staging
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: 'Every native part answered'
+    timeout: 60000
+- extendedWaitUntil:
+    visible: '.*Chat drawn.*'
+    timeout: 15000

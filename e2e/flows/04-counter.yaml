@@ -1,8 +1,8 @@
 # The counter: name and PIN, scan, set two drinks, confirm, undo.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- assertVisible: '4 of 6'
+- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'
 - runFlow: common/counter-shift.yaml
 - tapOn: {id: scanner-simulate}
 - extendedWaitUntil:
@@ -36,8 +36,8 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'Ayesha Rana'
 - tapOn: 'Ayesha Rana'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000
-- assertVisible: '4 of 6'
+- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'

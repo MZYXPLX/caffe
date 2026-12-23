@@ -32,6 +32,10 @@ export type TextProps = RNTextProps & {
   tabular?: boolean;
 };
 
+/** The most a variant grows with the phone's text size. Undefined: as far as the phone asks. */
+export const maxTextScale = (variant: TypeVariant): number | undefined =>
+  variant === 'headline' || variant === 'cafeName' ? HEADING_MAX_FONT_SCALE : undefined;
+
 /**
  * Text in the Commotion type scale. Scales with the system font size; never give it a fixed
  * height, so the largest font does not clip. Headlines and café names stop at 150% (see
@@ -49,8 +53,7 @@ export function Text({
   const isHeading = HEADING_VARIANTS.includes(variant);
   const isLora = LORA_VARIANTS.includes(variant);
   const scale = typeScale[variant];
-  const capped = variant === 'headline' || variant === 'cafeName';
-  const maxScale = maxFontSizeMultiplier ?? (capped ? HEADING_MAX_FONT_SCALE : undefined);
+  const maxScale = maxFontSizeMultiplier ?? maxTextScale(variant);
   const preview = useTextScalePreview();
   const { fontScale } = useWindowDimensions();
   const previewScale = preview === 1 ? 1 : Math.min(preview, maxScale ?? preview);

@@ -5,6 +5,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Share } from 'react-native';
 
+import { CommunityOutline } from '../outlines/communities';
 import { CommunityPageView } from './CommunityPageView';
 import { FreshCommunityView } from './FreshCommunityView';
 import { PageMessage } from './parts';
@@ -67,6 +68,7 @@ export function CommunityPageScreen({
     return (
       <PageMessage
         testID="community-page"
+        outline={<CommunityOutline />}
         status={steps === 'loading' ? 'loading' : loaded.status}
         missing="This community is not available."
         onBack={back}

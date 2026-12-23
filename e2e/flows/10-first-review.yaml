@@ -1,7 +1,7 @@
 # A first review in the first version (D110): Ayesha has a visit to Oakline nine days ago and no review
 # yet. Post asks her to accept the review terms. Not now keeps what she wrote; Accept and post puts the
 # review on the page, first in the list. Editing it does not ask again.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/preview.yaml
@@ -10,7 +10,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'First version'
 - tapOn: 'First version'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-ticket}
     timeout: 15000
@@ -39,7 +39,7 @@ appId: com.caffeapp.staging
     centerElement: true
 - tapOn: {id: review-text}
 - inputText: 'Quiet upstairs in the afternoon'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 # Not now: nothing is posted, and the words are still there.
 - tapOn: {id: review-post}
 - extendedWaitUntil:
@@ -53,7 +53,7 @@ appId: com.caffeapp.staging
 # The words still had the cursor, so the phone brings the keyboard back over the button.
 - waitForAnimationToEnd:
     timeout: 5000
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - assertVisible: {id: write-review}
 - scrollUntilVisible:
     element: {id: review-text}

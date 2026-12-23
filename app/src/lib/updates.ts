@@ -1,4 +1,5 @@
 // Preview updates (D52): new JavaScript sent to the installed test build. See docs/PREVIEWS.md.
+import { reloadAppAsync } from 'expo';
 import * as Updates from 'expo-updates';
 import { useEffect } from 'react';
 import { AppState, DevSettings, Platform } from 'react-native';
@@ -20,7 +21,9 @@ export async function reloadApp(): Promise<void> {
     await Updates.reloadAsync();
     return;
   }
-  DevSettings.reload();
+  // A production build has updates off, and the dev menu's reload does nothing there.
+  if (__DEV__) DevSettings.reload();
+  else await reloadAppAsync();
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

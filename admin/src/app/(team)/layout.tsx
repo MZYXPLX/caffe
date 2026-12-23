@@ -9,7 +9,8 @@ import { signOut } from '../actions';
 
 export default async function TeamLayout({ children }: { children: ReactNode }) {
   const { user } = await requireAdmin();
-  const phone = user.phone ? formatE164(`+${user.phone.replace(/^\+/, '')}`) : '';
+  // Their own address; a number for a test account from before Google.
+  const account = user.email || (user.phone ? formatE164(`+${user.phone.replace(/^\+/, '')}`) : '');
 
   return (
     <>
@@ -19,7 +20,7 @@ export default async function TeamLayout({ children }: { children: ReactNode }) 
         </Link>
         <Nav />
         <div className="who">
-          <span className="muted small num">{phone}</span>
+          <span className="muted small num">{account}</span>
           <form action={signOut}>
             <button type="submit" className="link-button">
               Sign out

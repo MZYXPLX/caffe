@@ -14,7 +14,6 @@ import { addPagePhoto } from '../../../lib/pageChanges';
 import { pageRefusal } from '../../../lib/pageRefusal';
 import { CENTRED, coverSize, cropOf, largeEnough, PHOTO_SHAPE } from '../../../lib/photoCrop';
 import { keepPicked, pickedPhoto, pickPhoto, type PickedPhoto } from '../../../lib/pickPhoto';
-import { space } from '../../../theme';
 
 /** The middle of the photo, when it was not moved. */
 const middleOf = (photo: PickedPhoto) => {
