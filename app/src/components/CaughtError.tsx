@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { getAppEnv } from '../lib/appEnv';
 import { recordCrash } from '../lib/crashLog';
+import { reportError } from '../lib/crashReports';
 import { colors, space } from '../theme';
 import { Button, Heading, Text } from './ui';
 
@@ -18,6 +19,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 function CaughtError({ error, retry }: ErrorBoundaryProps) {
   const [text] = useState(() => {
     recordCrash(error, false);
+    reportError(error);
     return `${error.name}: ${error.message}`;
   });
   return (

@@ -37,6 +37,7 @@ jest.mock('../src/lib/crashLog', () => ({
 jest.mock('expo-router', () => ({
   Stack: () => mockScreen(),
   usePathname: () => '/',
+  useSegments: () => [],
 }));
 // What the layout mounts beside the navigator has its own tests.
 jest.mock('../src/components/PreviewBar', () => ({

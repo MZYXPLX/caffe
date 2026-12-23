@@ -218,7 +218,7 @@ Opening questions:
 | Other app performance data and Diagnostics | Sent by Google ML Kit, the face finder that guides the verification video | Yes (T7) | Required | N | ML Kit's own data disclosure page |
 | Device or other IDs | Push address, phone type, ML Kit per-installation id, Firebase installation id | Yes (T7) | Required | F, D, N | privacy, "Your phone"; `app/src/lib/push.ts` |
 
-Not collected: approximate and precise location (see 3.7, T3), race, religion, politics, sexual orientation, health, fitness, emails, SMS, audio, files, calendar, web browsing, installed apps, crash logs (no crash tool is in `app/package.json` today; Sentry and PostHog are planned and change these answers when added).
+Not collected: approximate and precise location (see 3.7, T3), race, religion, politics, sexual orientation, health, fitness, emails, SMS, audio, files, calendar, web browsing, installed apps, crash logs (Sentry is in the app but switched off, so nothing is sent; switching it on changes this answer to crash logs collected, not linked to a person, see `docs/contracts/native.md`; PostHog is planned and changes it too).
 
 ### 3.2 Apple: App Privacy
 
