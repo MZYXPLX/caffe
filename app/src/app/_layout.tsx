@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { Stack, usePathname } from 'expo-router';
+import { Stack, usePathname, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -19,6 +19,7 @@ import { TextScalePreviewContext } from '../components/ui/textScale';
 import { UpdateNotice } from '../components/UpdateNotice';
 import { getAppEnv } from '../lib/appEnv';
 import { installCrashCatcher, setCrashRoute } from '../lib/crashLog';
+import { setReportScreen, startCrashReports } from '../lib/crashReports';
 import { AuthProvider } from '../lib/auth';
 import { CounterGate, CounterProvider } from '../lib/counterMode';
 import { colors } from '../theme/colors';
@@ -26,18 +27,25 @@ import { fontAssets } from '../theme/fonts';
 
 // Keep the splash up until the fonts are ready, so no screen draws in a fallback face.
 SplashScreen.preventAutoHideAsync();
+// Crash reports to the team: off until app.config.ts has an address for them.
+startCrashReports();
 // Dev and staging: keep the error that closes the app, for the next launch to show on Home.
 installCrashCatcher();
 
 /** Dev and staging: a screen's error is kept and shown, with Try again (see CaughtError). */
 export { ErrorBoundary } from '../components/CaughtError';
 
-/** Keeps the crash catcher told which screen is showing. */
+/** Keeps the crash catcher and the crash reports told which screen is showing. */
 function TrackRoute() {
   const path = usePathname();
+  // The names of the screen's file, "communities/[id]", without what stands in the address.
+  const screen = useSegments().join('/');
   useEffect(() => {
     setCrashRoute(path);
   }, [path]);
+  useEffect(() => {
+    setReportScreen(screen.split('/').filter(Boolean));
+  }, [screen]);
   return null;
 }
 
