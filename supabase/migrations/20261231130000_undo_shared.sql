@@ -124,7 +124,8 @@ begin
   for v_share in
     select s.* from private.punch_shares s
      where s.visit_id = v_visit.id and s.taken_back is null
-     order by s.created_at, s.id
+     -- The newest first, so that taking one back moves none of the others into another card.
+     order by (select l.id from public.punch_ledger l where l.share_id = s.id and l.reason = 'share_out') desc
   loop
     select coalesce(sum(o.held - o.collected), 0)::integer into v_back
       from private.punch_sources(v_share.to_user, v_brand_id) o where o.share_id = v_share.id;
