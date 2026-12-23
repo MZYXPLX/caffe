@@ -66,7 +66,8 @@ const env = jest.mocked(getAppEnv);
 const google = jest.mocked(GoogleOneTapSignIn.presentExplicitSignIn);
 const IDS = { webClientId: 'web-id', iosClientId: 'ios-id' };
 const setIds = (ids: object | undefined) => {
-  (Constants.expoConfig!.extra as Record<string, unknown>).google = ids;
+  const config = Constants.expoConfig as { extra?: Record<string, unknown> };
+  config.extra = { ...config.extra, google: ids };
 };
 const TERMS = '2026-12-23';
 
