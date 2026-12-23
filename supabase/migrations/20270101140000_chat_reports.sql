@@ -67,10 +67,10 @@ begin
 end;
 $$;
 
--- A reported photo goes from every phone at once, and comes back when the team keeps it. Everybody is
--- told to look again but the person who sent it, and the numbers of the chat stay as they are, so
--- nothing on their phone changes until the team removes it. Only for a photo: that a message was
--- reported is nobody's to know.
+-- A reported photo goes from every phone at once, and comes back only when the team dismisses the report
+-- (private.chat_photo_held), so no other answer says anything here. Everybody is told to look again but
+-- the person who sent it, and the numbers of the chat stay as they are, so nothing on their phone
+-- changes until the team removes it. Only for a photo: that a message was reported is nobody's to know.
 create function private.chat_report_changed()
 returns trigger
 language plpgsql
@@ -81,7 +81,7 @@ declare
   v_message private.chat_messages;
   v_writer private.chat_members;
 begin
-  if tg_op = 'UPDATE' and old.status = new.status then
+  if tg_op = 'UPDATE' and (new.status <> 'dismissed' or old.status = 'dismissed') then
     return null;
   end if;
   select m.* into v_message from private.chat_messages m

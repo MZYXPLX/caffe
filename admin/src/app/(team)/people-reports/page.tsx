@@ -83,10 +83,13 @@ function ReportCard({
         </div>
       </div>
       {item.held ? (
-        <p>Two people reported this photo. Others do not see it until you answer.</p>
+        <p>Two people reported this photo, so others do not see it. Only Dismiss shows it again.</p>
       ) : null}
       {item.kind === 'message' && item.reports.some(({ snapshot }) => snapshot.photo) ? (
-        <p>It has a photo. Until you answer, only the person who sent it sees it.</p>
+        <p>
+          It has a photo, which only the person who sent it still sees. Only Dismiss shows it to the
+          others again.
+        </p>
       ) : null}
       <ul className="report-list">
         {item.reports.map((report) => (

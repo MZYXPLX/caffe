@@ -232,6 +232,95 @@ select is(pg_temp.seen(2, pg_temp.c(), 22) ->> 'state', 'removed', 'the sender s
 select is((select string_agg(n.title || ' | ' || n.body, ', ') from public.notifications n where n.user_id = pg_temp.uid(2)), 'The Commotion team removed a message you sent | Not a photo for here', 'and reads the reason, and nothing about who reported it');
 select ok(not exists (select 1 from public.notifications n where to_jsonb(n)::text like '%' || pg_temp.uid(1) || '%' or to_jsonb(n)::text like '%Person1%' or to_jsonb(n)::text like '%unsafe%'), 'nor what they said');
 
+-- What each answer does to a photo. Only "nothing was wrong" shows it again ----------------------
+create table private.test_group as select private.open_group_chat(pg_temp.uid(500), 'Walk', now() + interval '1 day') as g;
+create function pg_temp.g() returns uuid language sql as $$ select g from private.test_group $$;
+select private.join_group_chat(pg_temp.g(), pg_temp.uid(n)) from generate_series(1, 3) n;
+select ok(pg_temp.send(2, pg_temp.g(), k, '', null, pg_temp.photo(2)) like '{%', 'photo ' || k) from generate_series(31, 34) k;
+select ok(pg_temp.report(n, k) like '{%', 'reported by ' || n) from generate_series(31, 34) k, unnest(array[1, 3]) n;
+select is(pg_temp.files(k, array[1, 2, 3]), '010', 'hidden for the others: ' || k) from generate_series(31, 34) k;
+-- The reports on message k, from the people given.
+create function pg_temp.ids(k integer, people integer[]) returns uuid[] language sql as $$
+  select array_agg(r.id) from private.people_reports r where r.kind = 'message' and r.thing = pg_temp.msg(k)::text
+     and r.reporter_id in (select pg_temp.uid(n) from unnest(people) n)
+$$;
+create function pg_temp.team(q text, k integer, people integer[]) returns text language sql as $$
+  select pg_temp.act(9, format(q, pg_temp.uid(2), pg_temp.ids(k, people)))
+$$;
+select is(pg_temp.act(9, format('select public.team_dismiss_people_reports(%L)', pg_temp.ids(31, array[1]))) || ' ' || pg_temp.files(31, array[1, 2, 3]), '1 010', 'one of two dismissed: the other still holds it');
+select is(pg_temp.act(9, format('select public.team_dismiss_people_reports(%L)', pg_temp.ids(31, array[3]))) || ' ' || pg_temp.files(31, array[1, 2, 3]), '1 111', 'both dismissed: it shows again');
+select is(pg_temp.team('select public.team_suspend_person(%L, ''A reason'', %L)', 32, array[1, 3]) || pg_temp.files(32, array[1, 2, 3]), '010', 'suspended: it stays hidden');
+select is(pg_temp.seen(1, pg_temp.g(), 32) #>> '{photo,state}' || ' ' || (pg_temp.seen(2, pg_temp.g(), 32) #>> '{photo,state}'), 'hidden ok', 'in the chat too, and the sender still sees no difference');
+select is(pg_temp.act(9, format('select public.team_lift_suspension(%L)', pg_temp.uid(2))) || pg_temp.files(32, array[1, 2, 3]), '010', 'also when the suspension is lifted');
+select is(pg_temp.team('select public.team_ban_person(%L, ''A reason'', %L)', 33, array[1, 3]) || pg_temp.files(33, array[1, 3]), '00', 'banned: it stays hidden');
+select is(pg_temp.seen(3, pg_temp.g(), 33) #>> '{photo,state}', 'hidden', 'in the chat too');
+select is(pg_temp.act(9, format('select public.team_lift_ban(%L)', pg_temp.uid(2))) || pg_temp.files(33, array[1, 2, 3]), '010', 'also when the ban is lifted');
+select is(pg_temp.team('select public.team_suspend_person(%L, ''A reason'', %L)', 34, array[1])
+  || pg_temp.act(9, format('select public.team_dismiss_people_reports(%L)', pg_temp.ids(34, array[3]))) || ' ' || pg_temp.files(34, array[1, 2, 3]), '1 010', 'one answered with a suspension and one dismissed: hidden');
+select is(pg_temp.act(9, format('select public.team_remove_chat_message(%L, ''A reason'')', pg_temp.msg(34))) || pg_temp.files(34, array[1, 2, 3]), '000', 'removed later: gone, for the sender too');
+select is(pg_temp.act(9, format('select public.team_lift_suspension(%L)', pg_temp.uid(2))) || (pg_temp.seen(1, pg_temp.g(), 34) ->> 'state'), 'removed', 'and it does not come back');
+-- Words are not hidden by a report, so no answer brings any back.
+select ok(pg_temp.send(2, pg_temp.g(), 35, 'Only words') like '{%' and pg_temp.report(1, 35) like '{%', 'a message without a photo');
+select is(pg_temp.seen(3, pg_temp.g(), 35) ->> 'text', 'Only words', 'is there while it waits');
+select is(pg_temp.act(9, format('select public.team_remove_chat_message(%L, ''A reason'')', pg_temp.msg(35))) || (pg_temp.seen(3, pg_temp.g(), 35) ->> 'state'), 'removed', 'until the team removes it');
+select is(pg_temp.report(3, 35), 'P0002 not_found', 'then nobody reports it, and no answer can bring it back');
+
+-- The photos of a page, with the same rule. 1 has six, and 2 and 3 are friends of 1.
+insert into private.page_photos (id, user_id, path, position)
+select pg_temp.uid(600 + k), pg_temp.uid(1), pg_temp.uid(1) || '/' || pg_temp.uid(600 + k) || '.jpg', k from generate_series(1, 6) k;
+create function pg_temp.report_page(n integer, k integer) returns uuid language sql as $$
+  select (pg_temp.act(n, format('select public.report_page_photo(%L, ''Not their own photo'')', pg_temp.uid(600 + k)))::jsonb ->> 'id')::uuid
+$$;
+select pg_temp.befriend(1, n) from unnest(array[2, 3]) n where not private.are_friends(pg_temp.uid(1), pg_temp.uid(n));
+create table private.test_pages as
+  select k, n, pg_temp.report_page(n, k) as id from generate_series(1, 6) k, unnest(array[2, 3]) n where k <> 5 or n = 2;
+create function pg_temp.page_ids(p_k integer, p_people integer[]) returns uuid[] language sql as $$
+  select array_agg(t.id) from private.test_pages t where t.k = p_k and t.n = any (p_people)
+$$;
+-- Whether 2 and 3, and then 1 whose page it is, get the file.
+create function pg_temp.page_files(k integer) returns text language plpgsql as $$
+declare
+  r text := '';
+  n integer;
+begin
+  foreach n in array array[2, 3, 1] loop
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.uid(n), 'role', 'authenticated')::text, true);
+    r := r || private.may_read_photo(pg_temp.uid(1) || '/' || pg_temp.uid(600 + k) || '.jpg')::integer;
+  end loop;
+  return r;
+end $$;
+-- The photos that 2 finds on the page of 1.
+create function pg_temp.on_page() returns text language sql as $$
+  select coalesce(string_agg(right(p.value ->> 'id', 1), ' ' order by p.ordinality), 'none')
+    from jsonb_array_elements(pg_temp.act(2, format('select public.person_page(%L)', pg_temp.uid(1)))::jsonb -> 'photos') with ordinality p
+$$;
+select is(pg_temp.on_page() || ', ' || pg_temp.page_files(1) || ', ' || pg_temp.page_files(5), '5, 001, 111', 'two reports hide a photo, one does not');
+select is(pg_temp.act(9, format('select public.team_dismiss_people_reports(%L)', pg_temp.page_ids(1, array[2, 3]))) || ' ' || pg_temp.page_files(1), '2 111', 'dismissed: it shows again');
+select is(pg_temp.act(9, format('select public.team_suspend_person(%L, ''A reason'', %L)', pg_temp.uid(1), pg_temp.page_ids(2, array[2, 3]))) || pg_temp.page_files(2), '001', 'suspended: it stays hidden');
+select is(pg_temp.act(9, format('select public.team_lift_suspension(%L)', pg_temp.uid(1))) || pg_temp.page_files(2), '001', 'also when that is lifted');
+select is(pg_temp.act(9, format('select public.team_ban_person(%L, ''A reason'', %L)', pg_temp.uid(1), pg_temp.page_ids(3, array[2, 3]))) || pg_temp.page_files(3), '001', 'banned: it stays hidden');
+select is(pg_temp.act(9, format('select public.team_lift_ban(%L)', pg_temp.uid(1))) || pg_temp.page_files(3), '001', 'also when that is lifted');
+select is(pg_temp.act(9, format('select public.team_remove_page_photo(%L, ''A reason'')', pg_temp.uid(604))) || pg_temp.page_files(4), '000', 'removed: gone, for its owner too');
+select is(pg_temp.act(9, format('select public.team_suspend_person(%L, ''A reason'', %L)', pg_temp.uid(1), pg_temp.page_ids(5, array[2]) || pg_temp.page_ids(6, array[2]))) || pg_temp.page_files(5), '001', 'suspended over a photo that one person reported: it goes too');
+select is(pg_temp.act(9, format('select public.team_dismiss_people_reports(%L)', pg_temp.page_ids(6, array[3]))) || ' ' || pg_temp.page_files(6), '1 001', 'one answered with a suspension and one dismissed: hidden');
+select is(pg_temp.on_page(), '1', 'only the one that was dismissed is on the page');
+select is(pg_temp.act(9, format('select public.team_lift_suspension(%L)', pg_temp.uid(1))), '', 'lifted');
+
+-- Every answer there is, and so any that is added: only a dismissal lets go.
+create function pg_temp.holding() returns text language plpgsql as $$
+declare
+  s text;
+  r text := '';
+begin
+  foreach s in array array['photo_removed', 'prompt_cleared', 'suspended', 'banned', 'hangout_removed', 'message_removed', 'dismissed'] loop
+    update private.people_reports x set status = s where x.thing in (pg_temp.uid(601)::text, pg_temp.msg(31)::text);
+    if not private.photo_held(pg_temp.uid(601)) then r := r || ' page: ' || s; end if;
+    if not private.chat_photo_held(pg_temp.msg(31)) then r := r || ' chat: ' || s; end if;
+  end loop;
+  return btrim(r);
+end $$;
+select is(pg_temp.holding(), 'page: dismissed chat: dismissed', 'no other answer shows a photo again');
+
 -- After the end ---------------------------------------------------------------------------------
 select is(pg_temp.act(2, format('select public.block_person(%L)', pg_temp.uid(1))), '', '2 blocks 1');
 select is(pg_temp.report(1, 12)::jsonb ->> 'status', 'open', 'which does not keep 1 from reporting');

@@ -257,10 +257,10 @@ as $$
      and not exists (select 1 from private.chat_deleted d where d.member_id = p_me.id and d.message_id = p_message.id)
 $$;
 
--- Somebody reported this message, and the team has not looked yet or did in the last 7 days: whether
--- its photo shows may have changed. The numbers of the chat do not move for it, because the person who
--- sent the photo could see that something happened.
-create index people_reports_message_idx on private.people_reports (thing) where kind = 'message';
+-- Somebody reported this message, and no dismissal ended that, or one did in the last 7 days: whether its
+-- photo shows may have changed since a phone last looked. The numbers of the chat do not move for it,
+-- because the person who sent the photo could see that something happened.
+create index people_reports_thing_idx on private.people_reports (kind, thing);
 create function private.chat_photo_reported(p_message_id uuid)
 returns boolean
 language sql
@@ -270,7 +270,7 @@ set search_path = ''
 as $$
   select exists (select 1 from private.people_reports r
                   where r.kind = 'message' and r.thing = p_message_id::text
-                    and (r.status = 'open' or r.answered_at > now() - interval '7 days'))
+                    and (r.status <> 'dismissed' or r.answered_at > now() - interval '7 days'))
 $$;
 
 -- The last messages this person can see, the newest first: before a place, or changed since a rev. As
