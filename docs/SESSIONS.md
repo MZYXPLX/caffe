@@ -16,6 +16,11 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Links:** `/c/` one-time card, `/f/` friend, `/l/` team link and `/i/` community invite each have a page for a phone without the app, and the build writes the two `/.well-known/` files for `app.thecommotion` and its staging id.
 - **Checked:** `node --test web/site/site.test.mjs` (10 tests; CI does not run it), and every page in Chrome at 360 and 1280 wide and at 200% text. The policy was written against the migrations and the app's code, the child safety page against Google Play's policy page as read today.
 - **Left:** 16 gaps in the words and the Apple team id and Android certificates, for the owner, a lawyer and the PM, and the things to check against the app once sign-in, verification, chat, paid events and erasing are merged. Both lists are in `web/site/README.md`.
+## 24 Dec 2026: the chosen logo brought into the app (branch `logo-into-app`)
+
+- Done: merged `claude/commotion-logo-design-78d479` into a branch from `main`. All seven pictures in `app/assets/` are the chosen logo, including the notification icon (the mark replaces the cup from the sign-in job). The logo decision is D137, since `main` uses D135 and D136.
+- Left out: the branch's `design/logo/` row in the table in `CLAUDE.md`, which a helper does not edit. The PM can add it.
+- Left: check on the built app how the icon, splash and notification icon look; check the mark against registered logos before launch.
 
 ## 23 Dec 2026, helper (job 3, fourth helper: checks read, and what the verification offer sees)
 
