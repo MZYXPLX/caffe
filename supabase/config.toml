@@ -451,3 +451,7 @@ verify_jwt = false
 # newer kind, which is not a JWT; the function works with it, and any other key can do nothing.
 [functions.send-pushes]
 verify_jwt = false
+
+# The database checks the person's token (start_chat_photo).
+[functions.chat-photo]
+verify_jwt = false
