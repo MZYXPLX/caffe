@@ -82,6 +82,8 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Left:** `PUSHES_WORK` is still false. It needs remote notifications in `app.config.ts`, the Firebase and Apple keys, the set-up steps in `supabase/README.md` ("Pushes"), and a real push on both phones. Only tried against a stand-in for Expo.
 - **Worth knowing:** an owner's phone gets a token only once it shows a code or they tap Turn on notifications, because a phone an owner signs in on may be the counter.
 
+- **Android tap-through:** 14 of 14 flows pass on GitHub with the new id and packages. **iPhone:** waits until the Android version is merged. The simulator app compiled once; whether each package answers, and the flows, are not proven.
+- **Next:** the PM's steps for the first Android build are in `docs/PREVIEWS.md`, "The first Android build with the new id, in order".
 ## 23 Dec 2026, helper (deleted accounts erased after 30 days, and bans)
 
 - **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
