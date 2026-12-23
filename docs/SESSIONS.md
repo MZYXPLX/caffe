@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (deleted accounts erased after 30 days, and bans)
+
+- **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
+- **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
+- **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
+- **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
+
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
 - **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.

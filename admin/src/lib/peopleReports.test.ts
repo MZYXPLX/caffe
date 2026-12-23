@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { dbErrorMessage } from './dbErrors';
-import { goneSince, parseTeamReason, photoPaths, type ReportedThing } from './peopleReports';
+import { goneSince, parseTeamReason, personId, photoPaths, type ReportedThing } from './peopleReports';
 import { form } from './validation/testForm';
 
 const report = (snapshot: ReportedThing['reports'][number]['snapshot']) => ({
@@ -58,6 +58,20 @@ describe('what a report shows', () => {
   });
 });
 
+describe('whom a report is about', () => {
+  const photo = report({ name: 'Example Person', id: 'c', path: 'p1/c.jpg' });
+
+  it('is the person, also after they deleted their account', () => {
+    expect(personId(person)).toBe('p1');
+    expect(personId({ ...person, person: null })).toBe('p1');
+    expect(personId({ ...person, kind: 'photo', thing: 'c', person: null, reports: [photo] })).toBe('p1');
+  });
+
+  it('is nobody when the report does not say', () => {
+    expect(personId({ ...person, kind: 'message', thing: 'm1', person: null })).toBeNull();
+  });
+});
+
 describe('parseTeamReason', () => {
   it('needs a reason of up to 300 characters, counting a new line once', () => {
     const reason = `${'a'.repeat(149)}\r\n${'b'.repeat(150)}`;
@@ -81,4 +95,6 @@ it('has its own copy for what the server refuses', () => {
   expect(dbErrorMessage({ code: '55000', details: 'removed' })).toContain('photo');
   expect(dbErrorMessage({ code: '55000', details: 'already_suspended' })).toContain('suspended');
   expect(dbErrorMessage({ code: '55000', details: 'not_suspended' })).toContain('lifted');
+  expect(dbErrorMessage({ code: '55000', details: 'already_banned' })).toContain('banned');
+  expect(dbErrorMessage({ code: '55000', details: 'on_team' })).toContain('team');
 });
