@@ -60,7 +60,7 @@ The owner's changes of 19 and 20 Dec 2026 (D98) add 57 boards and change 33. The
 
 - [ ] **J1 New tabs and top bar**: 3.2, 3.12, 3.13; the wallet as a page (10.1, 10.2); the list button on the map; the top bars of Home, Explore, Communities and the Leaderboard views. Needs the owner's answer to question 11 on board 1.4.
 - [ ] **J2 People leaderboard**: 11.1 as on the sheet since 21 Dec 2026 (how many people are above and below you, then a scrolling list).
-- [ ] **J3 Organiser's way in and asking for a community**: 12.1, 12.2, 12.15 to 12.21, 13.1, 13.13. Needs the owner's answers to questions 1 to 3 on board 1.4.
+- [ ] **J3 Organiser's way in and asking for a community**: 12.1, 12.2, 12.15 to 12.21, 13.1, 13.13. Answered 23 Dec 2026 (D115); in progress.
 - [ ] **J4 Profile and notifications (N6b)**: 7.3 to 7.8, 7.10, 7.11, 18.3.
 - [ ] **J5 Person page**: 7.12 to 7.32. Starts only when the owner has answered all 18 questions on board 1.4. Nothing is built on a suggested answer.
 - [ ] **J6 Hangouts, part 1**: 21.1 to 21.9 and 21.21 to 21.24 (the tab, starting one, the page, asking to join).
@@ -134,7 +134,7 @@ These run beside the build and start now, because each takes weeks and the pilot
 - [ ] Google Play Console account (`docs/ACCOUNTS.md`).
 - [ ] Meta business verification for WhatsApp (`docs/ACCOUNTS.md`).
 - [ ] Trademark check of "Commotion" by a lawyer (`docs/BRAND-NAME.md`).
-- [ ] Answer the 18 questions on board 1.4: question 11 before J1, questions 1 to 3 before J3, all 18 before J5.
+- [ ] Answer the 18 questions on board 1.4: questions 1 to 3 answered 23 Dec 2026 (D115); question 11 before the rest of J1, the others before J5.
 - [ ] Answer the store-rule questions under M11b before J6.
 - Later: a WhatsApp number for help (before production), the Apple Developer account (before M14).
 
