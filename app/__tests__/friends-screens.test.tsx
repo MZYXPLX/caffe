@@ -19,10 +19,16 @@ import { simFriends } from '../src/data/sim/friendsSource';
 import { addFriend, areFriends } from '../src/data/sim/rules/friends';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { setConnection } from '../src/data/sim/connection';
+import { find, layOut, type Json } from '../testing/layout';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 jest.mock('../src/lib/useReduceMotion', () => ({ useReduceMotion: () => true }));
+const mockPhone = { width: 360, height: 640, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockPhone,
+}));
 jest.mock('../src/lib/auth', () => ({
   useAuth: () => ({ status: 'signedIn', userId: 'ayesha', phone: '923000000000' }),
   useAuthIfAny: () => null,
@@ -83,7 +89,10 @@ const orderOf = (...ids: string[]) => {
   return ids.map((id) => page.indexOf(`"testID":"${id}"`));
 };
 
-beforeEach(() => camera.__setPermission());
+beforeEach(() => {
+  camera.__setPermission();
+  mockPhone.fontScale = 1;
+});
 
 describe('the list', () => {
   it('says that only you see it, with no count, and leads to a page', async () => {
@@ -174,20 +183,89 @@ describe("a friend's code", () => {
   });
 
   it.each([
-    ['7.3 A code opened: added', 'You and Maham are friends'],
-    ['7.3 A code opened: friends already', 'You and Omar are friends already'],
-    ['7.3 A code opened: out of date', 'This code has run out'],
+    ['7.3 A code opened: it asks', 'Add Maham as a friend?'],
+    ['7.3 A code opened: friends already', 'This code cannot be used'],
+    ['7.3 A code opened: out of date', 'This code cannot be used'],
     ['7.3 A code opened: your own', 'This is your own code'],
     ['7.3 A code opened: somebody you blocked', 'You blocked Bilal'],
     ['7.3 A code opened: too many wrong codes', 'Too many codes that did not work'],
-    ['7.3 A code opened: your 20 for the day', 'You added 20 friends in a day'],
-    ['7.3 A code opened: their 20 for the day', 'They added 20 friends in a day'],
-    ['7.3 A code opened: no internet', 'Could not add your friend'],
+    ['7.3 A code opened: no internet', 'Could not open this link'],
+    ['7.3 Scanned: added', 'You and Maham are friends'],
+    ['7.3 Scanned: friends already', 'You and Omar are friends already'],
+    ['7.3 Scanned: out of date', 'This code has run out'],
+    ['7.3 Scanned: your 20 for the day', 'You added 20 friends in a day'],
+    ['7.3 Scanned: their 20 for the day', 'They added 20 friends in a day'],
     ['7.3 Scanned: not a friend code', 'This is not a friend code'],
     ['7.3 Scanned: a check-in code', 'This is a check-in code'],
   ])('%s', async (label, title) => {
     await show(label);
     expect(screen.getByText(title)).toBeOnTheScreen();
+  });
+
+  describe('opened as a link', () => {
+    const ASKS = '7.3 A code opened: it asks';
+    const friends = () => areFriends(world(), AYESHA.id, MAHAM_PAGE);
+
+    it('asks, and Not now adds nobody', async () => {
+      await show(ASKS);
+      expect(friends()).toBe(false);
+      await tap('friend-ask-not-now');
+      expect(screen.getByText('At /')).toBeOnTheScreen();
+      expect(friends()).toBe(false);
+      expect(world().friends.tries).toEqual([]);
+    });
+
+    it('adds them with the button', async () => {
+      await show(ASKS);
+      await fireEvent.press(screen.getByRole('button', { name: 'Add Maham' }));
+      await settle();
+      expect(screen.getByText('You and Maham are friends')).toBeOnTheScreen();
+      expect(friends()).toBe(true);
+    });
+
+    it('says so when the code ran out before the button', async () => {
+      await show('7.3 A code opened: runs out in 10 seconds');
+      expect(screen.getByTestId('friend-ask')).toBeOnTheScreen();
+      await settle(11_000);
+      await tap('friend-ask-add');
+      expect(screen.getByText('This code has run out')).toBeOnTheScreen();
+      expect(friends()).toBe(false);
+    });
+
+    it('stops asking once no code can work any more', async () => {
+      await show(ASKS);
+      await settle(5 * 60_000);
+      expect(screen.queryByTestId('friend-ask')).toBeNull();
+      expect(screen.getByText('This code has run out')).toBeOnTheScreen();
+      expect(friends()).toBe(false);
+    });
+
+    it('adds nobody when the button did not get there, and tries again', async () => {
+      await show(ASKS);
+      await act(async () => setConnection('offline'));
+      await tap('friend-ask-add');
+      expect(screen.getByText('Could not add your friend')).toBeOnTheScreen();
+      expect(friends()).toBe(false);
+      await act(async () => setConnection('online'));
+      await tap('add-retry');
+      expect(screen.getByText('You and Maham are friends')).toBeOnTheScreen();
+    });
+
+    it.each([1, 2])('fits a phone 360 wide with text at %s', async (fontScale) => {
+      mockPhone.fontScale = fontScale;
+      await show(ASKS);
+      const page = find(screen.toJSON() as unknown as Json, 'friend-ask')!;
+      const boxes = layOut(page, { width: 360, height: 640, fontScale });
+      for (const box of boxes) {
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(360);
+      }
+      const at = (testID: string) => boxes.find((box) => box.node.props.testID === testID)!;
+      const [yes, no] = [at('friend-ask-add'), at('friend-ask-not-now')];
+      expect(yes.height).toBeGreaterThanOrEqual(48);
+      expect(no.height).toBeGreaterThanOrEqual(48);
+      expect(no.y).toBeGreaterThanOrEqual(yes.y + yes.height);
+    });
   });
 
   it('does not count a check-in code or a menu as a wrong try', async () => {

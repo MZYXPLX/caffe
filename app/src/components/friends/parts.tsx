@@ -33,7 +33,7 @@ export function PersonCircle({
           style={StyleSheet.absoluteFill}
         />
       ) : (
-        <Text variant="label" weight="semibold">
+        <Text variant={size > 56 ? 'body' : 'label'} weight="semibold">
           {person.initials}
         </Text>
       )}

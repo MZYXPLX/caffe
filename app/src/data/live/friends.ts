@@ -4,9 +4,11 @@ import type { TypedSupabaseClient } from '../../lib/supabase';
 import { rewardItemOf } from './map';
 import type {
   AddFriendResult,
+  CodePerson,
   Friend,
   FriendsSource,
   FriendTag,
+  LookResult,
   PunchShare,
   ShareAnswer,
   ShareMade,
@@ -61,6 +63,12 @@ export type AddJson = {
   whose?: 'yours' | 'theirs';
 };
 
+export type LookJson = {
+  status: LookResult['status'];
+  person?: CodePerson;
+  try_again_at?: string;
+};
+
 type PhotoOf = (path: string | null) => string | null;
 const NO_PHOTOS: PhotoOf = () => null;
 
@@ -108,6 +116,20 @@ export function addResultOf(json: AddJson, photoOf: PhotoOf = NO_PHOTOS): AddFri
       return { status: json.status, tryAgainAt };
     case 'day_limit':
       return { status: json.status, whose: json.whose ?? 'yours', tryAgainAt };
+    default:
+      return { status: json.status };
+  }
+}
+
+export function lookResultOf(json: LookJson, photoOf: PhotoOf = NO_PHOTOS): LookResult {
+  switch (json.status) {
+    case 'person':
+    case 'you_blocked': {
+      const { name, initials, photo } = json.person!;
+      return { status: json.status, person: { name, initials, photo: photoOf(photo) } };
+    }
+    case 'wait':
+      return { status: json.status, tryAgainAt: json.try_again_at ?? '' };
     default:
       return { status: json.status };
   }
@@ -163,7 +185,7 @@ export function liveFriends({
   /** The photos of these people. One that got no link shows the initials. */
   async function photosFor(
     db: TypedSupabaseClient,
-    people: (FriendTag | null | undefined)[],
+    people: (CodePerson | null | undefined)[],
   ): Promise<PhotoOf> {
     const paths = [...new Set(people.flatMap((p) => p?.photo ?? []))];
     const missing = paths.filter((path) => (links.get(path)?.until ?? 0) < Date.now());
@@ -201,6 +223,14 @@ export function liveFriends({
       if (error) throw error;
       const json = data as { link: string; expires_at: string; refresh_at: string };
       return { link: json.link, expiresAt: json.expires_at, refreshAt: json.refresh_at };
+    },
+    async look(code) {
+      const db = await signedIn();
+      if (!db) return null;
+      const { data, error } = await db.rpc('look_at_friend_code', { p_code: code });
+      if (error) throw error;
+      const json = data as LookJson;
+      return lookResultOf(json, await photosFor(db, [json.person]));
     },
     async add(code) {
       const db = await signedIn();

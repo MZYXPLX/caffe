@@ -11,6 +11,7 @@ import ReportCommunityScreen from '../src/app/communities/report';
 import { offersGoing } from '../src/components/communities/CommunityPageView';
 import { signInHref } from '../src/components/SignInGate';
 import { playSignedOut } from '../src/data/sim/actions';
+import { simCommunities } from '../src/data/sim/communitySource';
 import { getAppEnv } from '../src/lib/appEnv';
 import { MARGIN_NOTES_EVENT } from '../src/data/invented';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
@@ -367,6 +368,20 @@ describe('12.11 report', () => {
     await settle();
     expect(world().reports).toHaveLength(1);
     expect(screen.getByText('Thank you for telling us')).toBeOnTheScreen();
+    // The same thing again while the first is open is the same report.
+    const { target } = world().reports[0]!;
+    expect(await simCommunities.report(target, 'Something else', '')).toEqual({ ok: true });
+    expect(world().reports).toHaveLength(1);
+  });
+
+  it('says why one was not taken', async () => {
+    const report = jest.spyOn(simCommunities, 'report');
+    report.mockResolvedValueOnce({ ok: false, reason: 'day' });
+    await show('12.11 Report a community or event', ReportCommunityScreen);
+    await fireEvent.press(screen.getByTestId('report-send'));
+    await settle();
+    expect(screen.getByText(/^You sent 50 reports in a day/)).toBeOnTheScreen();
+    report.mockRestore();
   });
 });
 

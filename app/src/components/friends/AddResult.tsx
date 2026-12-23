@@ -13,7 +13,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
-import { dataNow, friendsData, type AddFriendResult } from '../../data';
+import { dataNow, friendsData, type AddFriendResult, type CodePerson } from '../../data';
 import { failedText } from '../../lib/connection';
 import { FRIENDS_PATH, momentText, readFriendText } from '../../lib/friends';
 import { haptics } from '../../lib/haptics';
@@ -25,15 +25,35 @@ export type AddOutcome =
   | AddFriendResult
   /** Read by mistake, so nothing was asked of the server. */
   | { status: 'check_in' | 'not_ours' }
-  /** It did not get there. */
-  | { status: 'failed' };
+  /** A link whose code adds nobody, for whichever reason. */
+  | { status: 'unusable' }
+  | { status: 'you_blocked'; person: CodePerson }
+  /** It did not get there: adding, or with `opening` finding out whose code a link has. */
+  | { status: 'failed'; opening?: true };
+
+const notAFriendCode = (kind: 'check_in' | 'other'): AddOutcome => ({
+  status: kind === 'check_in' ? 'check_in' : 'not_ours',
+});
+
+/** Whose code a link has. It adds nobody. */
+async function lookByText(text: string): Promise<{ person: CodePerson } | { outcome: AddOutcome }> {
+  const read = readFriendText(text);
+  if (read.kind !== 'friend') return { outcome: notAFriendCode(read.kind) };
+  const failed = { outcome: { status: 'failed' as const, opening: true as const } };
+  try {
+    const found = await friendsData().look(read.code);
+    if (!found) return failed;
+    if (found.status === 'person') return { person: found.person };
+    return { outcome: found.status === 'wrong_code' ? { status: 'unusable' } : found };
+  } catch {
+    return failed;
+  }
+}
 
 /** Adds whoever a scanned text or a link belongs to. */
 export async function addByText(text: string): Promise<AddOutcome> {
   const read = readFriendText(text);
-  if (read.kind !== 'friend') {
-    return { status: read.kind === 'check_in' ? 'check_in' : 'not_ours' };
-  }
+  if (read.kind !== 'friend') return notAFriendCode(read.kind);
   try {
     return (await friendsData().add(read.code)) ?? { status: 'failed' };
   } catch {
@@ -41,17 +61,23 @@ export async function addByText(text: string): Promise<AddOutcome> {
   }
 }
 
-/** Runs `addByText` once at a time, and keeps what came of it. */
-export function useAddFriend(): {
-  outcome: AddOutcome | null;
+type Adding = {
   busy: boolean;
+  /** Whose code a link has, once looked at. */
+  person: CodePerson | null;
+  outcome: AddOutcome | null;
+};
+const NOTHING_YET: Adding = { busy: false, person: null, outcome: null };
+
+/** Looks and adds, one thing at a time, and keeps what came of it. */
+export function useAddFriend(): Adding & {
+  look: (text: string) => void;
   add: (text: string) => void;
+  /** The code cannot work any more. */
+  runOut: () => void;
   clear: () => void;
 } {
-  const [state, setState] = useState<{ busy: boolean; outcome: AddOutcome | null }>({
-    busy: false,
-    outcome: null,
-  });
+  const [state, setState] = useState(NOTHING_YET);
   const running = useRef(false);
   const showing = useRef(true);
   useEffect(() => {
@@ -60,18 +86,25 @@ export function useAddFriend(): {
       showing.current = false;
     };
   }, []);
-  const [actions] = useState(() => ({
-    add: (text: string) => {
+  const [actions] = useState(() => {
+    const run = (ask: () => Promise<Partial<Adding>>) => {
       if (running.current) return;
       running.current = true;
-      setState({ busy: true, outcome: null });
-      void addByText(text).then((outcome) => {
+      setState((was) => ({ ...was, busy: true, outcome: null }));
+      void ask().then((found) => {
         running.current = false;
-        if (showing.current) setState({ busy: false, outcome });
+        if (showing.current) setState((was) => ({ ...was, busy: false, ...found }));
       });
-    },
-    clear: () => setState({ busy: false, outcome: null }),
-  }));
+    };
+    return {
+      look: (text: string) => run(() => lookByText(text)),
+      add: (text: string) => run(async () => ({ outcome: await addByText(text) })),
+      runOut: () => {
+        if (!running.current) setState((was) => ({ ...was, outcome: { status: 'wrong_code' } }));
+      },
+      clear: () => setState(NOTHING_YET),
+    };
+  });
   return { ...state, ...actions };
 }
 
@@ -96,6 +129,12 @@ export function addWords(outcome: AddOutcome, now: Date): Words {
         icon: Clock,
         title: 'This code has run out',
         line: 'A friend code changes every few minutes. Ask your friend for the new one.',
+      };
+    case 'unusable':
+      return {
+        icon: Clock,
+        title: 'This code cannot be used',
+        line: 'It has run out, or you are friends already. A friend code changes every few minutes, so ask your friend for the new one.',
       };
     case 'yourself':
       return {
@@ -142,7 +181,7 @@ export function addWords(outcome: AddOutcome, now: Date): Words {
     case 'failed':
       return {
         icon: CircleAlert,
-        title: 'Could not add your friend',
+        title: outcome.opening ? 'Could not open this link' : 'Could not add your friend',
         line: failedText('Something went wrong on our side. Try again.'),
       };
   }

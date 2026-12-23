@@ -114,7 +114,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   verify: [pair("Verify it's you", 'your check', 'V1 The offer')],
   'friends/index': [pair('Friends', 'your friends', '7.3 Friends, the list')],
   'friends/code': [pair('My friend code', 'your friend code', '7.3 My friend code')],
-  'f/[code]': [pair("A friend's code opened", 'your friend', '7.3 A code opened: added')],
+  'f/[code]': [pair("A friend's code opened", 'your friend', '7.3 A code opened: it asks')],
   'share-punches/[visit]': [
     pair('Share punches', 'your order', '9.3 Share punches, choose friends'),
   ],

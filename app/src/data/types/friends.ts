@@ -26,6 +26,19 @@ export type AddFriendResult =
   | { status: 'wait'; tryAgainAt: string }
   | { status: 'day_limit'; whose: 'yours' | 'theirs'; tryAgainAt: string };
 
+/** Whose code a link is: as others see them, with no id, because nobody is added yet. */
+export type CodePerson = Omit<FriendTag, 'id'>;
+
+/**
+ * What looking at a code says, before anybody is added. `wrong_code` is every code that adds nobody
+ * and never says which: it ran out, never was one, or they are friends already.
+ */
+export type LookResult =
+  | { status: 'person'; person: CodePerson }
+  | { status: 'wrong_code' | 'yourself' }
+  | { status: 'you_blocked'; person: CodePerson }
+  | { status: 'wait'; tryAgainAt: string };
+
 /** An order of the last 24 hours, with what is left of it to share. */
 export type ShareOrder = {
   visitId: string;
@@ -99,6 +112,8 @@ export type SimulatedFriendCode = { label: string; note: string; read: () => Pro
 export type FriendsSource = {
   /** Null where there is no data or nobody is signed in, as everywhere below. */
   code(): Promise<FriendCode | null>;
+  /** Whose code it is. It adds nobody, and the code works on as before. */
+  look(code: string): Promise<LookResult | null>;
   add(code: string): Promise<AddFriendResult | null>;
   /** By name. */
   list(): Promise<Friend[] | null>;
@@ -129,6 +144,7 @@ const refused = async () => ({ ok: false as const, reason: 'signed_out' as const
 
 export const emptyFriends: FriendsSource = {
   code: none,
+  look: none,
   add: none,
   list: none,
   remove: async () => {},

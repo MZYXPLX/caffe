@@ -3,7 +3,7 @@
 // Going, a scan or a café's answer shows at once. Writes: `communitiesData()`.
 import { useCallback } from 'react';
 
-import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
+import { inFirstVersion, PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { dataSource } from './active';
 import type { CopyKey } from './copies';
 import { useNext } from './early';
@@ -43,6 +43,12 @@ export const useWholeCommunities = (): boolean => {
 /** Whether the community screens speak of pushes and alerts: only where they show everything, and only
  * once pushes work (D111). */
 export const useCommunityPushes = (): boolean => useWholeCommunities() && PUSHES_WORK;
+
+/** Whether a community and an event have their Report line: wherever this version opens its screen. */
+export const useReports = (): boolean => {
+  const firstVersion = useFirstVersion();
+  return !firstVersion || inFirstVersion('root', 'communities/report');
+};
 
 /** Whether an event has its waitlist, approval and organiser's tools, in the first version too. */
 export const useEventLife = (): boolean => communitiesData().eventLife;

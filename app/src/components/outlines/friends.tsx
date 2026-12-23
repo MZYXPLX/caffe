@@ -6,6 +6,7 @@ import { styles as list } from '../../app/friends';
 import { space } from '../../theme';
 import { QR_SIZE } from '../checkIn/PassCode';
 import { styles as result } from '../friends/AddResult';
+import { ASK_CIRCLE } from '../friends/AskFriend';
 import { styles as mine } from '../friends/FriendCodeView';
 import { styles as share } from '../friends/ShareView';
 import { MessageScreen, RowsCard, styles as people } from '../people/parts';
@@ -63,19 +64,23 @@ export const FriendCodeOutline = () => (
   </Outline>
 );
 
-/** What came of a friend's code, before it is known. */
-export const AddFriendOutline = () => (
+/** Whose code a link has, before it is known; without `asks`, what came of a scanned one. */
+export const AddFriendOutline = ({ asks = true }: { asks?: boolean }) => (
   <Outline name="your friend" style={people.middle}>
-    <View style={people.tile}>
-      <IconPlace size="tile" />
-    </View>
+    {asks ? (
+      <Round size={ASK_CIRCLE} />
+    ) : (
+      <View style={people.tile}>
+        <IconPlace size="tile" />
+      </View>
+    )}
     <Line variant="cafeName" width="82%" large={2} />
     <Line width="90%" lines={2} large={3} />
   </Outline>
 );
 
 /** The same as a whole screen, while a scanned or opened code is on its way to the server. */
-export const AddingFriend = ({ top }: { top: ReactNode }) => (
+export const AddingFriend = ({ top, asks = false }: { top: ReactNode; asks?: boolean }) => (
   <MessageScreen
     testID="friend-adding"
     top={top}
@@ -86,7 +91,7 @@ export const AddingFriend = ({ top }: { top: ReactNode }) => (
       </Outline>
     }
   >
-    <AddFriendOutline />
+    <AddFriendOutline asks={asks} />
   </MessageScreen>
 );
 

@@ -1,5 +1,6 @@
-// Report a community or event (12.11), then Report sent. Close goes back to the page.
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+// Report a community or event (12.11), then Report sent. Close goes back to the page. Signed out, the
+// person signs in first and comes back here.
+import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { PageMessage } from '../../components/communities/parts';
@@ -8,13 +9,24 @@ import {
   ReportCommunityView,
 } from '../../components/communities/ReportCommunityView';
 import { ReportCommunityOutline } from '../../components/outlines/communityForms';
+import { signInHref } from '../../components/SignInGate';
 import { communitiesData, useReportTarget } from '../../data';
+import { useAuthIfAny } from '../../lib/auth';
+import { failedText } from '../../lib/connection';
+
+const refusedText = (reason: string) =>
+  reason === 'day'
+    ? 'You sent 50 reports in a day. That is the limit. Try again tomorrow.'
+    : reason === 'not_found'
+      ? 'There is nothing to report here any more.'
+      : failedText('The report did not send. Try again.');
 
 export default function ReportCommunityScreen() {
   const router = useRouter();
   const { kind, id } = useLocalSearchParams<{ kind: 'community' | 'event'; id: string }>();
   const target = kind === 'event' ? 'event' : 'community';
   const loaded = useReportTarget(target, id);
+  const signedOut = useAuthIfAny()?.status === 'signedOut';
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +35,10 @@ export default function ReportCommunityScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/communities' as Href));
   const data = loaded.status === 'ready' ? loaded.data : null;
 
+  if (signedOut && id) {
+    const here = `/communities/report?kind=${target}&id=${encodeURIComponent(id)}`;
+    return <Redirect href={signInHref(here)} />;
+  }
   if (!data) {
     return (
       <PageMessage
@@ -50,10 +66,8 @@ export default function ReportCommunityScreen() {
         setError(null);
         communitiesData()
           .report({ kind: data.kind, id: data.id }, reason, note)
-          .then((done) =>
-            done.ok ? setSent(true) : setError('The report did not send. Try again.'),
-          )
-          .catch(() => setError('The report did not send. Try again.'))
+          .then((done) => (done.ok ? setSent(true) : setError(refusedText(done.reason))))
+          .catch(() => setError(refusedText('not_saved')))
           .finally(() => setSending(false));
       }}
     />

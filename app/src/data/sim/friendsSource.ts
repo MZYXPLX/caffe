@@ -11,6 +11,7 @@ import {
   endFriendship,
   FRIEND_LINK,
   friendsOf,
+  lookAtCode,
   NEW_FRIENDS,
 } from './rules/friends';
 import { passPayload } from './rules/loyalty';
@@ -119,6 +120,13 @@ export const simFriends: FriendsSource = {
       if (!me) return { patch: null, result: null };
       const { part, code } = codeNow(world.friends, me, worldNow(world), newCode());
       return { patch: { friends: part }, result: code };
+    }),
+  look: (text) =>
+    actOnWorld((world) => {
+      const me = world.auth.session?.userId;
+      if (!me) return { patch: null, result: null };
+      const { part, result } = lookAtCode(world, me, text, worldNow(world));
+      return { patch: { friends: part }, result };
     }),
   add: (text) =>
     actOnWorld((world) => {

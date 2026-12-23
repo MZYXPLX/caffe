@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { dbErrorMessage } from './dbErrors';
 import {
+  eventLine,
   goneSince,
   hangoutLine,
   parseTeamReason,
@@ -73,6 +74,29 @@ describe('what a report shows', () => {
     );
   });
 
+  it('says whose event it was, where, and for whom', () => {
+    const snapshot = {
+      name: 'Example evening',
+      community: 'Example Circle',
+      community_id: 'c1',
+      cafe: 'Example Café',
+      women_only: true,
+    };
+    expect(eventLine(report(snapshot))).toBe('Example Circle · Example Café · women only');
+    expect(eventLine(report({ ...snapshot, women_only: false }))).toBe(
+      'Example Circle · Example Café',
+    );
+    const event: ReportedThing = {
+      ...person,
+      kind: 'event',
+      thing: 'e1',
+      person: null,
+      page: null,
+      reports: [report(snapshot)],
+    };
+    expect(photoPaths([event])).toEqual([]);
+  });
+
   it('keeps what left the page after the report', () => {
     expect(goneSince(person)).toEqual({
       photos: [{ id: 'a', path: 'p1/a.jpg' }],
@@ -122,6 +146,7 @@ it('has its own copy for what the server refuses', () => {
   expect(dbErrorMessage({ code: '55000', details: 'already_suspended' })).toContain('suspended');
   expect(dbErrorMessage({ code: '55000', details: 'not_suspended' })).toContain('lifted');
   expect(dbErrorMessage({ code: '55000', details: 'already_banned' })).toContain('banned');
+  expect(dbErrorMessage({ code: '55000', details: 'report_answered' })).toContain('answered this');
   expect(dbErrorMessage({ code: '55000', details: 'on_team' })).toContain('team');
   expect(dbErrorMessage({ code: '55000', details: 'cancelled' })).toContain('hangout');
   expect(dbErrorMessage({ code: '55000', details: 'over' })).toContain('hangout');

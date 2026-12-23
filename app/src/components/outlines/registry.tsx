@@ -156,7 +156,7 @@ export const NO_OUTLINE: Record<string, string> = {
   'c/[code]': 'The card is being used, not read: it says so, and then shows what came of it.',
   'counter-setup': NOTHING_READ,
   'friends/scan':
-    'It opens on the camera. While a code is on its way it shows the outline of f/[code].',
+    'It opens on the camera. While a code is on its way it shows AddingFriend, as f/[code] does.',
   'i/[code]': 'A link that goes on to its invite.',
   'l/index': NOTHING_READ,
   'communities/submitted': SENT,

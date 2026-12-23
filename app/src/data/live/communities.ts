@@ -334,6 +334,42 @@ export function liveCommunities({
       };
     },
 
+    async reportTarget(kind, id) {
+      const me = await signedIn();
+      if (!me || !UUID.test(id)) return null;
+      if (kind === 'community') {
+        const { data, error } = await me.db
+          .from('communities')
+          .select('id, name')
+          .eq('id', id)
+          .maybeSingle();
+        if (error) throw error;
+        return data && { kind, id, name: data.name, community: data.name };
+      }
+      const { data, error } = await me.db.rpc('event_page', { p_event_id: id });
+      if (error) throw error;
+      const event = data as EventPageJson | null;
+      if (!event) return null;
+      const card = eventCardOf(event, new Date());
+      return { kind, id, name: card.title, community: card.community.name };
+    },
+
+    // Nothing on a screen changes with it, so nothing is read again.
+    async report({ kind, id }, reason, note) {
+      try {
+        const me = await signedIn();
+        if (!me) return { ok: false, reason: 'signed_out' };
+        const said = { p_reason: reason, p_note: note };
+        const { error } =
+          kind === 'event'
+            ? await me.db.rpc('report_event', { p_event_id: id, ...said })
+            : await me.db.rpc('report_community', { p_community_id: id, ...said });
+        return error ? refusal(error) : { ok: true };
+      } catch {
+        return { ok: false, reason: 'not_saved' };
+      }
+    },
+
     async settings(communityId) {
       const me = await signedIn();
       if (!me || !UUID.test(communityId)) return null;

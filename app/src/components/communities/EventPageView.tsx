@@ -39,14 +39,17 @@ export function EventPageView({
   page,
   busy = false,
   whole = true,
+  reports = whole,
   waitlist = whole,
   error = null,
   ...act
 }: {
   page: EventPage;
   busy?: boolean;
-  /** False leaves out Report, Help and checking in (not built yet). */
+  /** False leaves out Help and checking in (not built yet). */
   whole?: boolean;
+  /** False leaves out Report. */
+  reports?: boolean;
   /** False where a full event has no waitlist. */
   waitlist?: boolean;
   /** Why the last tap on the button was refused. */
@@ -136,7 +139,7 @@ export function EventPageView({
         ) : null}
         {error ? <ErrorLine text={error} testID="event-error" /> : null}
 
-        {whole ? (
+        {reports ? (
           <LinkLine
             label="Report this event"
             onPress={act.onReport}
