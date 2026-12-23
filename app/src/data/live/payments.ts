@@ -125,14 +125,15 @@ export function livePayments({
   }
 
   /** A write as the signed-in person. After an answer of the server the screens read again. */
-  async function write<T extends object>(
-    run: (me: Me) => Promise<PaymentResult<T>>,
-  ): Promise<PaymentResult<T>> {
+  async function write<R extends PaymentResult>(
+    run: (me: Me) => Promise<R>,
+  ): Promise<R | { ok: false; reason: string }> {
     try {
       const who = await me();
       if (!who) return { ok: false, reason: 'signed_out' };
       const result = await run(who);
-      if (result.ok || result.reason !== 'not_saved') changed();
+      const said: PaymentResult = result;
+      if (said.ok || said.reason !== 'not_saved') changed();
       return result;
     } catch {
       return { ok: false, reason: 'not_saved' };
