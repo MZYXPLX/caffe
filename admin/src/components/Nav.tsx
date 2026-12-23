@@ -7,6 +7,7 @@ const LINKS = [
   { href: '/brands', label: 'Brands' },
   { href: '/cafes', label: 'Cafés' },
   { href: '/communities', label: 'Communities' },
+  { href: '/community-requests', label: 'Community requests' },
   { href: '/reports', label: 'Review reports' },
   { href: '/challenges', label: 'Challenges' },
 ];

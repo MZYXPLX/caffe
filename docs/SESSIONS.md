@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (J3, asking for a community: server and admin)
+
+- Done: branch `j3-community-requests-server`: `20261224170000_community_requests.sql` (send, see and withdraw a request; the team's queue, approve and decline; the two notices; requests in the data export), test 47, and the admin's Community requests page. The Communities rules in `CLAUDE.md` and `spec/index.html` have the owner's three answers of 23 Dec.
+- Left: the app's screens (another branch), the migration on `caffe-dev`, and `private.community_requests` in the account archive of D114.
+- Worth knowing: a declined notice opens a new target, `{screen: 'communityRequest'}`. No local database was used: the tests ran in CI.
+
 ## 23 Dec 2026: PM 10, the wider first version merged
 
 - **Done:** flow 08 run once more, unchanged, on the owner's word: passed (271 s). [PR #192](https://github.com/MZYXPLX/caffe/pull/192) merged as `dd7cd2b` with everything built since the last preview. The 14 database changes were tried on `caffe-dev` without saving, then applied; sample announcements and past community events loaded; one preview update sent.

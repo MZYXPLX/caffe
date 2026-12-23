@@ -19,10 +19,17 @@ type CommunityFormProps = {
   action: FormAction;
   initial?: Record<string, string>;
   submitLabel: string;
+  /** Approving a request from the app: its name is fixed, and its sender becomes the organiser. */
+  fromRequest?: boolean;
 };
 
 /** Create or edit a community. */
-export function CommunityForm({ action, initial = {}, submitLabel }: CommunityFormProps) {
+export function CommunityForm({
+  action,
+  initial = {},
+  submitLabel,
+  fromRequest = false,
+}: CommunityFormProps) {
   const [state, formAction] = useActionState(action, initialFormState);
   const values = state.values ?? initial;
   const errors = state.errors ?? {};
@@ -38,7 +45,12 @@ export function CommunityForm({ action, initial = {}, submitLabel }: CommunityFo
           defaultValue={values.name}
           error={errors.name}
           maxLength={L.nameMax}
-          hint="As people see it. The app shows its initials until there is a mark."
+          readOnly={fromRequest}
+          hint={
+            fromRequest
+              ? 'As they sent it. It is fixed once approved.'
+              : 'As people see it. The app shows its initials until there is a mark.'
+          }
         />
         <Field
           label="Link name"
@@ -82,6 +94,16 @@ export function CommunityForm({ action, initial = {}, submitLabel }: CommunityFo
           maxLength={L.oftenMax}
           hint="For example Every Thursday."
         />
+        {fromRequest ? (
+          <Field
+            label="Organiser's name shown"
+            name="display_name"
+            defaultValue={values.display_name}
+            error={errors.display_name}
+            maxLength={ORGANISER_NAME_MAX}
+            hint="On the community's page, for the person who sent the request."
+          />
+        ) : null}
       </div>
       <TextAreaField
         label="About"
@@ -102,7 +124,10 @@ export function CommunityForm({ action, initial = {}, submitLabel }: CommunityFo
       />
       <div className="form-actions">
         <SubmitButton>{submitLabel}</SubmitButton>
-        <Link href="/communities" className="button secondary">
+        <Link
+          href={fromRequest ? '/community-requests' : '/communities'}
+          className="button secondary"
+        >
           Cancel
         </Link>
       </div>
