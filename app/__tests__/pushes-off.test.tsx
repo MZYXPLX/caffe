@@ -27,6 +27,8 @@ import { HIRA } from '../src/data/invented';
 import { playAsCustomer } from '../src/data/sim';
 import { AuthProvider } from '../src/lib/auth';
 import { PUSHES_WORK, setFirstVersion } from '../src/lib/firstVersion';
+import { refreshBadge, stopPushes, syncPush } from '../src/lib/push';
+import type { TypedSupabaseClient } from '../src/lib/supabase';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -103,6 +105,18 @@ const PROMISE =
 afterEach(() => setFirstVersion(false));
 
 it('is off', () => expect(PUSHES_WORK).toBe(false));
+
+it('asks the phone for no token, and gives the server none', async () => {
+  const client = { rpc: jest.fn(), auth: { getSession: jest.fn() } } as unknown as TypedSupabaseClient;
+  jest.mocked(PhoneNotifications.getPermissionsAsync).mockResolvedValueOnce({ granted: true } as never);
+  await syncPush(client);
+  await refreshBadge(client);
+  await stopPushes();
+  expect(client.rpc).not.toHaveBeenCalled();
+  expect(PhoneNotifications.getExpoPushTokenAsync).not.toHaveBeenCalled();
+  expect(PhoneNotifications.setBadgeCountAsync).not.toHaveBeenCalled();
+  jest.mocked(PhoneNotifications.getPermissionsAsync).mockReset();
+});
 
 describe.each([
   ['the whole app', false],

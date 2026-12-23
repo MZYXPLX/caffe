@@ -18,9 +18,14 @@ export type NoticeKind =
   /** Someone wants to join an approval event. */
   | 'organiser'
   /** An event request is waiting, or the team checked a report. */
-  | 'owner';
+  | 'owner'
+  /** Something waits for the Commotion team. */
+  | 'team';
 
-/** The screen it is about, as ids: the app knows its own routes, the server does not. */
+/**
+ * The screen it is about, as ids: the app knows its own routes, the server does not. The same goes
+ * for a push. How to add a kind or a screen: docs/contracts/pushes.md.
+ */
 export type NoticeTarget =
   | { screen: 'card' | 'reward' | 'reviews'; cafeId: string }
   | { screen: 'leaderboard' | 'challenges' }

@@ -794,7 +794,7 @@ Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account
 
 | Who | Functions |
 |---|---|
-| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `account_losses`, `my_data`, `delete_my_account` |
+| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `my_badge_count`, `account_losses`, `my_data`, `delete_my_account` |
 | Service role | `delete_old_notifications`, `claim_pushes`, `report_pushes`, `pushes_to_check`, `check_pushes` |
 
 **Deleting an account.** `delete_my_account()` works only on a session opened with a code in the last 5 minutes (the `amr` claim of the token), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".

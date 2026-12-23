@@ -28,7 +28,7 @@ perform private.tell(
 
 The first six are needed. Use names for the rest: `p_push_body => 'Open the app to read it.'`.
 
-- **Locked screen.** Anyone can read a push over someone's shoulder. If the title or the line says where an event or a hangout is, repeats what a person wrote, or says anything about verification, payment or a suspension, give `p_push_title` or `p_push_body` without it. Keep it short: over 140 characters is cut.
+- **Locked screen.** Anyone can read a push over someone's shoulder. If the title or the line says where an event or a hangout is, repeats what a person wrote, or says anything about verification, payment or a suspension, give `p_push_title` or `p_push_body` without it. Keep it short: over 140 characters is cut. Words that never change can be a row in `private.push_words` instead, by the first part of the source key.
 - **`p_about`.** When one of the two has hidden or blocked the other, nothing is written and nothing is sent. Leave it out where the person must hear it anyway, such as a host who has to answer.
 - **Taking it back.** Delete the row from `public.notifications` by its `source_key`. A push that has not gone yet does not go.
 - A push that was read in the app before it went does not go either.
@@ -43,7 +43,7 @@ perform private.push_only(p_user_id, p_kind, p_title, p_body, p_target, p_collap
 
 `p_collapse` names what it keeps up to date, for example `'chat:<hangout id>'`. A newer push with the same one takes the place of the older one, both while it waits and on the phone. So count the unread messages yourself and say the count: title "Board games after work", body "3 new messages". Never the text of a message. Call it once per message and person; muted chats and people who have the chat open are yours to leave out.
 
-The number on the app's icon counts unread rows of the list (`private.badge_count`). Chat adds its unread messages there.
+The number on the app's icon counts unread rows of the list (`private.badge_count`, which the app reads as `my_badge_count`). Chat adds its unread messages there.
 
 ## A new kind
 

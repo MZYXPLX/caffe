@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 5: real pushes)
+
+- **Done:** branch `job5-pushes`. Every notification also goes into an outbox, and the new edge function `send-pushes` carries it to Expo: urgent kinds within seconds of the commit, the rest at the next minute. Migrations `20261228100000` and `20261228110000`, tests 90 to 92. The app gives the server its token, shows a push that arrives while it is open as a banner, opens the right screen on a tap, and leaves nothing behind at sign-out. How another job adds a kind: `docs/contracts/pushes.md`.
+- **Words:** a push never says where an event is or repeats what somebody wrote. The list keeps the whole of it, but a new event there now names its neighbourhood, not its café.
+- **Left:** `PUSHES_WORK` is still false. It needs remote notifications in `app.config.ts`, the Firebase and Apple keys, the set-up steps in `supabase/README.md` ("Pushes"), and a real push on both phones. Only tried against a stand-in for Expo.
+- **Worth knowing:** an owner's phone gets a token only once it shows a code or they tap Turn on notifications, because a phone an owner signs in on may be the counter.
+
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
 - **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.
