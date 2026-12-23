@@ -227,14 +227,19 @@ describe('a scan on the server during an event', () => {
   });
 
   it.each([
-    ['not theirs', { can_check_in: false, reason: 'not_on_list' }, 'Not on the list for this event.'],
+    [
+      'not theirs',
+      { can_check_in: false, reason: 'not_on_list' },
+      'Not on the list for this event.',
+    ],
     ['already checked in to', { going: true, attended: true }, 'Already checked in.'],
   ])('is a normal visit when the event is %s', async (_, over, note) => {
     const calls = await scanned(scanAnswer([event(over)]), recorded(1));
     expect(await screen.findByText(note, { exact: false })).toBeOnTheScreen();
     expect(screen.queryByTestId('event-check-in-only')).toBeNull();
     // Never says they are not checked in when they are.
-    const lead = 'can_check_in' in over ? 'is not checked in' : 'is checked in to the event already';
+    const lead =
+      'can_check_in' in over ? 'is not checked in' : 'is checked in to the event already';
     expect(screen.getByText(lead, { exact: false })).toBeOnTheScreen();
     await press('event-add');
     expect(await screen.findByText('1 punch added for Ayesha Rana')).toBeOnTheScreen();
@@ -248,6 +253,32 @@ describe('a scan on the server during an event', () => {
       recorded(1),
     );
     expect(await screen.findByTestId('scan-redeem')).toBeOnTheScreen();
+  });
+
+  it('does not name an event for women over someone not on its list, and adds a normal visit', async () => {
+    const calls = await scanned(
+      scanAnswer([
+        event({ title: null, community_name: null, has_room: false, reason: 'not_on_list' }),
+      ]),
+      recorded(1),
+    );
+    expect(await screen.findByText('An event is on now')).toBeOnTheScreen();
+    expect(screen.getByText('Not on the list · Larkspur card 3 of 6')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(/^Not on the list for this event\. Add their drinks/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Margin Notes|December read|full/)).toBeNull();
+    expect(screen.queryByTestId('event-check-in-only')).toBeNull();
+    await press('event-add');
+    expect(await screen.findByText('1 punch added for Ayesha Rana')).toBeOnTheScreen();
+    expect(calls()).toEqual([PLAIN]);
+  });
+
+  it('names every other event, with the same words for whoever is not on its list', async () => {
+    await scanned(scanAnswer([event({ has_room: false, reason: 'not_on_list' })]), recorded(1));
+    expect(await screen.findByText('Margin Notes is on now')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Not on the list for this event\./)).toBeTruthy();
+    expect(screen.queryByText(/Event is full/)).toBeNull();
   });
 
   it('lets the barista pick between two events, opening on the one they are going to', async () => {

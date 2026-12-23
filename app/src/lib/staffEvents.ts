@@ -20,6 +20,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  */
 export function eventHeader(event: ScanEvent): { title: string; line: string } {
   const { going, checkedIn, walkIns } = event;
+  if (!event.community.name) {
+    return { title: 'An event is on now', line: 'Its name shows only for people on its list' };
+  }
   return {
     title: `${event.community.name} is on now`,
     line:
@@ -38,7 +41,7 @@ const STANDING: Record<ScanEvent['kind'], string> = {
 
 /** Under each community when two events are on: "December read · Going". */
 export const eventChoiceLine = (event: ScanEvent): string =>
-  `${event.title} · ${STANDING[event.kind]}`;
+  event.title ? `${event.title} · ${STANDING[event.kind]}` : STANDING[event.kind];
 
 /** Under the customer's name: where they stand with the event, then their card. */
 export function eventCustomerLine(event: ScanEvent, card: CardState): string {

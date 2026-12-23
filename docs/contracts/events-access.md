@@ -115,9 +115,11 @@ What only an owner or an organiser may ask answers `42501` for no event and for 
 
 `community_board` answers each person with the events they may know of. A verified woman's board counts every attendance. Everybody else's is counted, and ranked, without women-only events. `cafes` is empty for a person who is not verified. A closed season keeps both.
 
+`going_count(events)`, `places_left(events)` and `perk(events)` are the server's alone: the app reads these numbers in `event_page` and the lists.
+
 ## At the counter
 
-`staff_scan`: each item of `events` also has `can_check_in` and `reason`. For a customer whom this scan would not check in, `can_check_in` is false, `reason` is `not_on_list`, `going` and `has_room` are false and `perk` is `none`. **There is one reason for everybody:** no place, full, walk-ins off, declined, not verified, not a woman. Use the same words each time, for example "Not on the list for this event". Never guess at a cause on the screen.
+`staff_scan`: each item of `events` also has `can_check_in` and `reason`. For a customer whom this scan would not check in, `can_check_in` is false, `reason` is `not_on_list`, `going` and `has_room` are false and `perk` is `none`. **There is one reason for everybody:** no place, full, walk-ins off, declined, not verified, not a woman. Use the same words each time, for example "Not on the list for this event". Never guess at a cause on the screen. **A women-only event** has `title` and `community_name` null for such a customer: the screen says "Not on the list" and does not name it. `event` in the answer of `staff_record_visit` is the same.
 
 `staff_record_visit` with an event:
 
@@ -157,7 +159,7 @@ A reviewer in whose scope the person is, or an admin.
 | Notices: a new event, moved, a place, starting soon, an announcement, a café's answer | the café's name in most | the neighbourhood or the city for who is not verified, nothing for whom it is not available |
 | Notices that were there already | with the café's name | deleted, for who is not verified |
 | Pushes | without a place already (`docs/contracts/pushes.md`) | the same |
-| `my_data()` | the title and time of the person's own answers, never the café; the text of their notices | the same, and the notices are clean at the source. Open: the titles are as the organisers wrote them, so one that names the café or a neighbourhood with one café still does. `my_data` is redefined by the branch `server-joined` (`20270104100000_joined.sql`), which has to give `private.shown_title(e, private.event_access(v_user, e))` |
+| `my_data()` | the title and time of the person's own answers, never the café; the text of their notices | the same, and the notices are clean at the source. The titles are `private.shown_title`, as everywhere else. Of an event that is not available to them any more it has `answered_at` and nothing else |
 | `visits`, `punch_ledger`, `xp_ledger`, one's own rows | the café one was scanned at | the same: the person was there |
 | `counter_event_request(s)`, `owner_event_request(s)`, `owner_event_perk`, `staff_scan` | the café's own events, to its owner or counter phone | the same, plus `owner_event_run(p_event_id uuid) returns uuid[]` in place of reading `events` |
 | `season_board`, `person_page`, `my_past_seasons`, `my_challenges` | numbers of one's own, no event | the same |

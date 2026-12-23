@@ -663,10 +663,12 @@ export function eventScanViewOf(
   const scan = eventScanOf(part, cafeId, userId, now, (e) => mayAttend(world, e, userId));
   const community = scan && communityOf(part, scan.event.communityId);
   if (!scan || !community) return null;
+  // The barista is not told what an event for women is over somebody who is not on its list.
+  const unnamed = scan.event.audience === 'women' && scan.kind === 'notOnList';
   return {
     eventId: scan.event.id,
-    title: scan.event.title,
-    community: markOf(community),
+    title: unnamed ? '' : scan.event.title,
+    community: unnamed ? { name: null } : markOf(community),
     kind: scan.kind,
     checksIn: scan.checksIn,
     perk: scan.perk,

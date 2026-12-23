@@ -108,7 +108,7 @@ Nothing back. Call it with `seen` when the screen "Verify it's you" comes up, an
 
 ### Notices
 
-The answer comes as a notification of the kind `community` with the target `{"screen": "verification"}`. The app has no such screen yet: the app job adds it to `NoticeTarget`. A notice for a reviewer has no target, because the page is in the admin.
+The answer comes as a notification of the kind `community` with the target `{"screen": "verification"}`. The push for it says only "A message from the Commotion team". The app has no such screen yet: the app job adds it to `NoticeTarget`. A notice for a reviewer has no target, because the page is in the admin.
 
 ### Tests and previews
 
@@ -116,7 +116,7 @@ On a test database only (`private.test_database`), `test_set_my_verification(p_s
 
 ## For the team (the admin)
 
-A reviewer is not the same as an admin. The team gives the role in the SQL editor (`supabase/README.md`), each with a `scope`: `all`, `women` (only people who say they are a woman) or `others`. A reviewer sees, and is told about, only what is in their scope.
+A reviewer is not the same as an admin. The team gives the role in the SQL editor (`supabase/README.md`), each with a `scope`: `all`, `women` (only people who say they are a woman) or `others`, and takes it away on the admin's Team page (`team_remove_reviewer`, `docs/contracts/sign-in.md`). A reviewer sees, and is told about, only what is in their scope.
 
 | Function | Who | |
 |---|---|---|
@@ -170,7 +170,7 @@ The reasons are in `private.verification_reasons`: `face_not_clear`, `turns`, `p
 - **Deleted (archived):** the video and any picture that was not approved are asked away at once, in the transaction that deletes the account. The approved picture stays, readable by nobody, so that the account can be put back whole.
 - **Erased for good, 30 days later:** nothing has to be called. Every file here is `<person>/<try>/video` or `<person>/<try>/picture`, in the person's own folder, so `private.erase_archive` finds it in any bucket. The job above would find the picture as well, because by then it belongs to nothing.
 - The rows cascade from `public.users`, and are in the archive like every other table. No row that outlives the person says anything about them.
-- `private.verification_data(p_user uuid) returns jsonb` is for `my_data()`: the person's requests, without files and without who decided.
+- `private.verification_data(p_user uuid) returns jsonb` is `verification` in `my_data()`: the person's requests, without files and without who decided.
 
 ## Where an outside provider plugs in
 

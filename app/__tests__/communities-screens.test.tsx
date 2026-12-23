@@ -110,10 +110,7 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
 
   describe('the next event offers Going only to a member who can simply go', () => {
     /** Changes Margin Notes' next event in the world, then shows the board again. */
-    async function withEvent(
-      label: string,
-      change: { capacity?: number; approval?: boolean },
-    ) {
+    async function withEvent(label: string, change: { capacity?: number; approval?: boolean }) {
       const route = await openBoard(label);
       updateWorld((w) => ({
         communities: {
@@ -171,6 +168,7 @@ describe('12.3 to 12.5 and 12.8 the community page', () => {
       const base = {
         mine: { status: 'none' },
         audience: 'open',
+        approval: false,
         phase: 'upcoming',
         placesLeft: 3,
       } as never as Parameters<typeof offersGoing>[0];

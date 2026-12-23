@@ -334,8 +334,9 @@ export type EventRequest = {
 /** The counter's view of a scan during an event (17.2 to 17.4). */
 export type EventScanView = {
   eventId: string;
+  /** Empty, with no community's name, for one the counter may not name: see `ScanEvent`. */
   title: string;
-  community: CommunityMark;
+  community: CommunityMark | { name: null };
   /** `notOnList` is one answer for every reason: the barista is never told which. */
   kind: 'listed' | 'walkIn' | 'notOnList' | 'already';
   checksIn: boolean;

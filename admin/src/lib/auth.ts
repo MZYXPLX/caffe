@@ -1,12 +1,18 @@
 import type { User } from '@supabase/supabase-js';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
+import { accessOf, type Access } from './signIn';
 import { createSupabase, type AdminSupabase } from './supabase/server';
 
-export const NOT_ON_TEAM = 'This account is not on the Commotion team.';
+type Session = { supabase: AdminSupabase; user: User | null; access: Access; isAdmin: boolean };
 
-type Session = { supabase: AdminSupabase; user: User | null; isAdmin: boolean };
+/** Whether the signed-in person is on the Commotion team, by public.is_admin(). */
+export async function teamAccess(supabase: AdminSupabase): Promise<Access> {
+  const { data, error } = await supabase.rpc('is_admin');
+  return accessOf(data, error);
+}
 
 /** The signed-in person and whether they are on the Commotion team. Once per request. */
 export const getSession = cache(async (): Promise<Session> => {
@@ -14,19 +20,30 @@ export const getSession = cache(async (): Promise<Session> => {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { supabase, user: null, isAdmin: false };
-  const { data } = await supabase.rpc('is_admin');
-  return { supabase, user, isAdmin: data === true };
+  if (!user) return { supabase, user: null, access: 'not_on_team', isAdmin: false };
+  const access = await teamAccess(supabase);
+  return { supabase, user, access, isAdmin: access === 'team' };
 });
+
+/** Signs this browser out of the admin only, not the person's phones. Actions and routes only. */
+export async function endSession(supabase: AdminSupabase): Promise<void> {
+  await supabase.auth.signOut({ scope: 'local' });
+  // When Supabase could not be reached the session is still here. It must not stay.
+  const jar = await cookies();
+  for (const { name } of jar.getAll()) {
+    if (/^sb-.+-auth-token/.test(name)) jar.delete(name);
+  }
+}
 
 /**
  * For every admin page and action: the signed-in Commotion team member's client, or a redirect.
  * Row-level security enforces the same rule on every query; this only keeps others off the pages.
  */
 export async function requireAdmin(): Promise<{ supabase: AdminSupabase; user: User }> {
-  const { supabase, user, isAdmin } = await getSession();
+  const { supabase, user, access } = await getSession();
   if (!user) redirect('/sign-in');
-  if (!isAdmin) redirect('/not-on-team');
+  if (access === 'unknown') redirect('/sign-in?why=unreachable');
+  if (access !== 'team') redirect('/not-on-team');
   return { supabase, user };
 }
 

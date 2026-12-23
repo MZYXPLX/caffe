@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseCommunityForm, parseOrganiserForm, phoneEnding } from './community';
+import { parseCommunityForm } from './community';
 import { form } from './testForm';
 
 const good = {
@@ -60,32 +60,5 @@ describe('parseCommunityForm', () => {
     expect(errorsOf({ whatsapp: 'https://wa.me/923000000101' }).whatsapp).toMatch(
       /not a WhatsApp group link/,
     );
-  });
-});
-
-describe('parseOrganiserForm', () => {
-  it('reads the +92 number as E.164', () => {
-    expect(
-      parseOrganiserForm(form({ display_name: ' Hina ', role: 'co-host', phone: '0300 0000101' })),
-    ).toEqual({
-      ok: true,
-      data: { display_name: 'Hina', role: 'co-host', phone: '+923000000101' },
-    });
-  });
-
-  it('needs a name, a role and a number', () => {
-    const result = parseOrganiserForm(form({ display_name: '', role: 'owner', phone: '' }));
-    expect(result.ok ? {} : result.errors).toEqual({
-      display_name: 'Enter the name shown.',
-      role: 'Choose organiser or co-host.',
-      phone: 'Enter their mobile number.',
-    });
-  });
-});
-
-describe('phoneEnding', () => {
-  it('gives only the last 3 digits', () => {
-    expect(phoneEnding('+923000000101')).toBe('Ends in 101');
-    expect(phoneEnding(null)).toBe('No number');
   });
 });

@@ -97,7 +97,7 @@ $$;
 -- "can_check_in reason going has_room perk attended" of event e.
 create function pg_temp.sees(n integer, e integer) returns text language sql as $$
   select concat_ws(' ', x ->> 'can_check_in', coalesce(x ->> 'reason', '-'), x ->> 'going', x ->> 'has_room', x ->> 'perk', x ->> 'attended')
-    from jsonb_array_elements(public.staff_scan('tok-07', pg_temp.pass(n)) -> 'events') x where x ->> 'title' = 'Evening ' || e
+    from jsonb_array_elements(public.staff_scan('tok-07', pg_temp.pass(n)) -> 'events') x where x ->> 'id' = pg_temp.id('e', e)::text
 $$;
 create function pg_temp.scan(n integer, e integer, drinks integer, step integer default 0) returns text language sql as $$
   select concat_ws(' ', r ->> 'status', r ->> 'punches_added', r -> 'event' ->> 'attendance', r -> 'event' ->> 'xp', r -> 'event' ->> 'bonus_punches', r -> 'event' ->> 'no_xp_reason')
@@ -116,12 +116,25 @@ select is(pg_temp.sees(11, 2), 'true - false true none false', 'a walk-in, while
 select is(pg_temp.sees(21, 3), 'true - true true none false', 'a woman who walked in with the app');
 select ok(public.staff_scan('tok-07', pg_temp.pass(1))::text !~* 'verif|woman|women|declin', 'no word of why');
 
+-- What it is called: an event for women is not named at the counter over somebody who is not on its list.
+create function pg_temp.named(n integer, e integer) returns text language sql as $$
+  select concat_ws(' / ', coalesce(x ->> 'title', '-'), coalesce(x ->> 'community_name', '-'))
+    from jsonb_array_elements(public.staff_scan('tok-07', pg_temp.pass(n)) -> 'events') x where x ->> 'id' = pg_temp.id('e', e)::text
+$$;
+select is(pg_temp.named(w.n, w.e), w.said, 'named: ' || w.why)
+  from (values (11, 3, '- / -', 'not for a man at one for women'), (1, 3, '- / -', 'nor for somebody not verified'), (4, 3, '- / -', 'nor for its organiser, a man'),
+               (12, 3, '- / -', 'nor for a man with a place from before'), (21, 3, 'Evening 3 / Page Turners', 'for a woman with a place'),
+               (22, 3, 'Evening 3 / Page Turners', 'and for a woman who can walk in'), (3, 1, 'Evening 1 / Page Turners', 'one open to all, also for who is not on its list')) w(n, e, said, why);
+
 -- Recording ----------------------------------------------------------------------------------------------------
 select is(pg_temp.scan(2, 1, 2), 'recorded 4 true 30 2', 'a place: attendance, XP and the perk');
 select is(pg_temp.sees(2, 1), 'false - true true double_punch true', 'then they are in');
 select is(pg_temp.scan(1, 1, 2), 'recorded 2 false 0 0 not_on_list', 'not verified: punches as usual and no attendance, perk or XP for it');
 select is((select sum(x.delta)::integer from public.xp_ledger x where x.user_id = pg_temp.uid(1)), 60, 'and the XP of the drinks and the first visit');
 select is(pg_temp.scan(11, 3, 1), 'recorded 1 false 0 0 not_on_list', 'a man at one for women: the same answer');
+select is((select string_agg(coalesce(s.result #>> '{event,title}', '-') || ' ' || coalesce(s.result #>> '{event,community_name}', '-'), ', ' order by s.seq)
+             from private.visit_results s join public.visits v on v.id = s.visit_id where v.user_id in (pg_temp.uid(1), pg_temp.uid(11))),
+  'Evening 1 Page Turners, - -', 'and the one for women is not named in it either');
 select is(pg_temp.scan(13, 2, 1), 'recorded 1 false 0 0 not_on_list', 'declined: the same');
 select is(pg_temp.scan(3, 4, 1), 'recorded 1 false 0 0 not_on_list', 'full: the same');
 create temp table before_it as select (select count(*) from public.visits) as visits, (select count(*) from private.visit_results) as results;

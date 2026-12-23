@@ -34,7 +34,8 @@ export type ScanEvent = Omit<
   EventScanView,
   'community' | 'xp' | 'going' | 'checkedIn' | 'walkIns' | 'placesLeft'
 > & {
-  community: { name: string };
+  /** Null for one the counter may not name: an event for women, for someone not on its list. */
+  community: { name: string | null };
   xp: number | null;
   going: number | null;
   checkedIn: number | null;
@@ -219,11 +220,12 @@ function scanEvents(value: unknown): ScanEvent[] | null {
     if (!isObject(event)) return [];
     const eventId = text(event.id);
     const community = text(event.community_name);
-    if (!eventId || !community) return [];
+    const notListed = event.reason === 'not_on_list';
+    if (!eventId || (!community && !notListed)) return [];
     const kind =
       event.attended === true
         ? 'already'
-        : event.can_check_in === false
+        : event.can_check_in === false || notListed
           ? 'notOnList'
           : event.going === true
             ? 'listed'

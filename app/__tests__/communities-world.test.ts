@@ -46,6 +46,7 @@ import {
 import { passPayload } from '../src/data/sim/rules/loyalty';
 import { HOUR_MS, MINUTE_MS, windowOf } from '../src/data/sim/time';
 import type { CommunitiesPart, World } from '../src/data/sim/types';
+import { wholeEvent } from '../testing/wholeEvent';
 import { BOARD_START, homeView } from '../testing/world';
 
 const at = (hour: number, minute = 0, days = 0) =>
@@ -95,7 +96,7 @@ describe('the seed matches the boards', () => {
   });
 
   test('12.6: who is going shows only names chosen, the double punch, and Ayesha going', () => {
-    const page = eventPageOf(view, TONIGHT)!;
+    const page = wholeEvent(eventPageOf(view, TONIGHT));
     expect(page.shown.map((p) => p.name)).toEqual([
       'Zara Iqbal',
       'Omar Siddiqui',
@@ -654,7 +655,9 @@ describe('being there: the barista scan', () => {
       bonusPunches: 1,
       perk: 'double_punch',
     });
-    expect(eventPageOf({ world: after, now, position: null }, TONIGHT)!.checkedIn).toBe(true);
+    expect(wholeEvent(eventPageOf({ world: after, now, position: null }, TONIGHT)).checkedIn).toBe(
+      true,
+    );
     // A second scan for more drinks is a normal visit, no second check-in.
     const again = recordAt(after, JUNIPER, pass(now + MINUTE_MS), 1, now + MINUTE_MS);
     expect(again.result).not.toHaveProperty('event');
@@ -772,7 +775,7 @@ describe('the event button', () => {
   test('its states follow the RSVP', () => {
     const v = homeView('hira');
     const page = (part: CommunitiesPart, id: string) =>
-      eventPageOf({ ...v, world: { ...v.world, communities: part } }, id)!;
+      wholeEvent(eventPageOf({ ...v, world: { ...v.world, communities: part } }, id));
     expect(page(v.world.communities, 'open-verse-friday').button).toEqual({
       kind: 'going',
       placesLeft: 19,
@@ -801,7 +804,7 @@ describe('the event button', () => {
   });
 
   test('over: how many came, and "We did not see you" for someone going and not scanned', () => {
-    const after = eventPageOf({ ...view, now: at(23, 30) }, TONIGHT)!;
+    const after = wholeEvent(eventPageOf({ ...view, now: at(23, 30) }, TONIGHT));
     expect(after.phase).toBe('over');
     expect(after.button).toBeNull();
     expect(after.missed).toBe(true);

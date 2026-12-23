@@ -255,5 +255,6 @@ describe('the app', () => {
 
 it('a kind or a screen from a newer server has a bell and opens nothing', () => {
   expect(noticeLook('later' as NoticeKind)).toBe(noticeLook('team'));
+  expect(noticeLook('hangout')).not.toBe(noticeLook('team'));
   expect(noticeHref({ screen: 'later' } as unknown as NoticeTarget)).toBeNull();
 });
