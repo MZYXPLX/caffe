@@ -127,7 +127,7 @@ export function ShiftFlow({
   shift,
   cafeId,
   cafeName,
-  printedName,
+  cardName,
   lastVisit,
   onLastVisit,
   onActivity,
