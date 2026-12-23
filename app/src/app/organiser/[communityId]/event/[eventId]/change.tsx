@@ -10,8 +10,8 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../../../data';
 import { ChangeEventOutline } from '../../../../../components/outlines/organiser';
+import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../../../data';
 
 export default function ChangeEventScreen() {
   const { view, loaded, now, params, communityId, back } = useOrganiserRoute<{

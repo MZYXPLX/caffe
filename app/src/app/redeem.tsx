@@ -8,6 +8,7 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { FormScreen } from '../components/FormScreen';
+import { RedeemOutline } from '../components/outlines/pass';
 import { ReadFailed } from '../components/states';
 import { RedeemView } from '../components/wallet/RedeemView';
 import { dataNow, useRedeemPass, useRedeemScans } from '../data';
@@ -15,7 +16,6 @@ import { useAccountMoved } from '../lib/device';
 import { haptics } from '../lib/haptics';
 import { usePassWindow } from '../lib/usePassWindow';
 import { colors } from '../theme';
-import { RedeemOutline } from '../components/outlines/pass';
 
 export default function RedeemScreen() {
   const router = useRouter();

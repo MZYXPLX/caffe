@@ -9,13 +9,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ReadState } from '../../../components/account/parts';
 import { ErrorLine } from '../../../components/ErrorLine';
 import { FormScreen } from '../../../components/FormScreen';
+import { DeleteAccountOutline } from '../../../components/outlines/account';
 import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Card, EmptyState, Heading, Icon, Text } from '../../../components/ui';
 import { useAccountLosses, type AccountLosses } from '../../../data';
 import { useAuth } from '../../../lib/auth';
 import { useFirstVersion } from '../../../lib/firstVersion';
 import { colors, space } from '../../../theme';
-import { DeleteAccountOutline } from '../../../components/outlines/account';
 
 const some = (n: number, one: string, many: string) =>
   `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;

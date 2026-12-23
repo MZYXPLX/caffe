@@ -8,8 +8,8 @@ import type { Loaded, Wallet, WalletCard } from '../../data';
 import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
-import { ScreenScroll } from '../ScreenScroll';
 import { WalletOutline, WalletSummaryOutline } from '../outlines/wallet';
+import { ScreenScroll } from '../ScreenScroll';
 import { MyCodeButton, ReadFailed, SavedLine, useOffline } from '../states';
 import { CafeIcon } from '../ui/CafeIcon';
 import {

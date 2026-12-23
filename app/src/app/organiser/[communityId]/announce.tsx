@@ -6,8 +6,8 @@ import { PageMessage } from '../../../components/communities/parts';
 import { WriteAnnouncementView } from '../../../components/organiser/AnnounceViews';
 import { refusalText } from '../../../components/organiser/copy';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPushes } from '../../../data';
 import { AnnounceOutline } from '../../../components/outlines/organiser';
+import { communitiesData, useCommunityPushes } from '../../../data';
 
 export default function WriteAnnouncementScreen() {
   const { view, loaded, now, params, swap, back } = useOrganiserRoute<{

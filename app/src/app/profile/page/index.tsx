@@ -10,6 +10,7 @@ import {
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ErrorLine } from '../../../components/ErrorLine';
+import { YourPageOutline } from '../../../components/outlines/people';
 import { useMeetingGate } from '../../../components/people/MeetingGate';
 import { PeopleScreen, RowsCard } from '../../../components/people/parts';
 import { PersonPageView, useTickLine } from '../../../components/people/PersonPageView';
@@ -18,7 +19,6 @@ import { ReadFailed, SavedLine } from '../../../components/states';
 import { Icon, PressableScale, Text } from '../../../components/ui';
 import { peopleData, useOwnPage, type OpenPage } from '../../../data';
 import { borderWidth, colors, radii, space, tapTarget } from '../../../theme';
-import { YourPageOutline } from '../../../components/outlines/people';
 
 export default function YourPageScreen() {
   const router = useRouter();

@@ -20,22 +20,22 @@ import {
 } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import type { CafeLook } from '../../lib/cafeIcon';
+import { CounterCafeOutline, StaffListOutline } from '../outlines/counter';
 import { Body, Button, CafeIcon, Heading, Icon, Text, useLargeText } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { CounterPage } from './CounterPage';
 import { InitialsCircle } from './InitialsCircle';
-import { CounterCafeOutline, StaffListOutline } from '../outlines/counter';
 
 export type StaffList =
   | { status: 'loading' }
   | { status: 'ready'; staff: CounterStaffMember[]; look?: CafeLook | null }
   | { status: 'error' };
 
-/** "Shift ended." is read in a moment, and then it goes (canvas 19c, "notice fades"). */
 /** The café beside the title, and the initials beside each name. */
 export const NAME_ICON = 72;
 export const INITIALS_SIZE = 44;
 
+/** "Shift ended." is read in a moment, and then it goes (canvas 19c, "notice fades"). */
 export const ENDED_NOTICE_MS = 3000;
 
 const NOTICE: Record<ShiftNotice, string> = {

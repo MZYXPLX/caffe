@@ -11,11 +11,11 @@ import { useCounter } from '../../lib/counterMode';
 import type { CounterSource } from '../../lib/counterSource';
 import { useIdleLock } from '../../lib/useIdleLock';
 import { borderWidth, colors, radii, space } from '../../theme';
+import { TurnOffButtonOutline, TurnOffOutline } from '../outlines/counter';
 import { signInHref } from '../SignInGate';
 import { Body, Button, Heading, Icon } from '../ui';
 import { CounterPage, IconTile } from './CounterPage';
 import { useCounterBack } from './useCounterBack';
-import { TurnOffButtonOutline, TurnOffOutline } from '../outlines/counter';
 
 function TurnOffPage({
   cafeName,

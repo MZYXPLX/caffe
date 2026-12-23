@@ -17,19 +17,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
 import { ExploreTop } from '../../../components/explore/ExploreTop';
 import { LocationOffBanner } from '../../../components/explore/LocationOffBanner';
-import { useLargeText } from '../../../components/ui/textScale';
-import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
-import { useExploreState, type Selection } from '../../../components/explore/selection';
-import { cafeLook } from '../../../lib/cafeIcon';
-import { ScrollMap, type MapRow, type ScrollMapHandle } from '../../../components/map/ScrollMap';
 import { CafeSheetOutline } from '../../../components/outlines/cafe';
 import {
   MapBuildingsOutline,
   MapCardOutline,
   useMapCardHeight,
 } from '../../../components/outlines/explore';
+import { useLargeText } from '../../../components/ui/textScale';
+import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
+import { useExploreState, type Selection } from '../../../components/explore/selection';
+import { cafeLook } from '../../../lib/cafeIcon';
+import { ScrollMap, type MapRow, type ScrollMapHandle } from '../../../components/map/ScrollMap';
 import { ReadFailed, SavedLine } from '../../../components/states';
-import { Button, Text } from '../../../components/ui';
 import {
   dataNow,
   useExplore,

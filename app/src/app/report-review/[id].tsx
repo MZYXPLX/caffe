@@ -6,13 +6,13 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ReportSentView, ReportView } from '../../components/cafe/ReportViews';
+import { ReportReviewOutline } from '../../components/outlines/reviewForms';
 import { Body } from '../../components/ui';
 import { reviewsData, useReviewToReport, type ReportReason } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { failedText } from '../../lib/connection';
 import { haptics } from '../../lib/haptics';
 import { colors, space } from '../../theme';
-import { ReportReviewOutline } from '../../components/outlines/reviewForms';
 
 export default function ReportReviewScreen() {
   const router = useRouter();

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { CommunitySettingsView } from '../../../components/communities/CommunitySettingsView';
 import { PageMessage } from '../../../components/communities/parts';
 import { refusedText } from '../../../components/communities/format';
+import { CommunitySettingsOutline } from '../../../components/outlines/communityForms';
 import { signInHref } from '../../../components/SignInGate';
 import {
   communitiesData,
@@ -14,7 +15,6 @@ import {
   type CommunityResult,
 } from '../../../data';
 import { useAuthIfAny } from '../../../lib/auth';
-import { CommunitySettingsOutline } from '../../../components/outlines/communityForms';
 
 export default function CommunitySettingsScreen() {
   const router = useRouter();

@@ -3,12 +3,12 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { ReplyOutline } from '../../../../../components/outlines/owner';
 import { OwnerMessage, OwnerSignIn } from '../../../../../components/owner/parts';
 import { ReplyView } from '../../../../../components/owner/ReplyView';
 import { ownerData, useOwnerReview } from '../../../../../data';
 import { useAuth } from '../../../../../lib/auth';
 import { haptics } from '../../../../../lib/haptics';
-import { ReplyOutline } from '../../../../../components/outlines/owner';
 
 export default function ReplyScreen() {
   const router = useRouter();

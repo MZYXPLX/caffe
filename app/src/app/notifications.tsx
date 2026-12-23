@@ -7,12 +7,12 @@ import { StyleSheet, View } from 'react-native';
 import { groupNotices, NOTICE_LOOK, noticeHref, noticeTime } from '../components/account/notices';
 import { ReadState } from '../components/account/parts';
 import { FormScreen } from '../components/FormScreen';
+import { NotificationsOutline } from '../components/outlines/account';
 import { SignInGate } from '../components/SignInGate';
 import { Button, EmptyState, Heading, NotificationRow, Text } from '../components/ui';
 import { accountData, dataNow, useNotices, type Notice } from '../data';
 import { useAuth } from '../lib/auth';
 import { space } from '../theme';
-import { NotificationsOutline } from '../components/outlines/account';
 
 export default function NotificationsScreen() {
   const router = useRouter();

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ManageCafeOutline } from '../../../components/outlines/owner';
 import { ManageCafeView } from '../../../components/owner/ManageCafeView';
 import { OwnerMessage, OwnerSignIn } from '../../../components/owner/parts';
 import { Toast } from '../../../components/ui';
@@ -13,7 +14,6 @@ import { useManageCafe } from '../../../data';
 import { getAppEnv } from '../../../lib/appEnv';
 import { useAuth } from '../../../lib/auth';
 import { screenGutter, space } from '../../../theme';
-import { ManageCafeOutline } from '../../../components/outlines/owner';
 
 /** Until there is a real number, dev and staging say what would happen (as Help does, 7.10). */
 const SIMULATED_MESSAGE = 'Simulated: this opens WhatsApp with the Commotion team.';

@@ -23,6 +23,7 @@ import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
 import { ErrorLine } from '../components/ErrorLine';
 import { FormScreen } from '../components/FormScreen';
+import { NoticeSwitchesOutline, ProfileOutline } from '../components/outlines/account';
 import { SignInGate } from '../components/SignInGate';
 import { ReadFailed } from '../components/states';
 import {
@@ -60,7 +61,6 @@ import {
 } from '../lib/profile';
 import { initials } from '../lib/staffCopy';
 import { borderWidth, circle, colors, radii, space, tapTarget } from '../theme';
-import { NoticeSwitchesOutline, ProfileOutline } from '../components/outlines/account';
 
 export default function ProfileScreen() {
   const router = useRouter();

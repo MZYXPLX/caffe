@@ -5,13 +5,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { ReadState } from '../../components/account/parts';
 import { ErrorLine } from '../../components/ErrorLine';
+import { BlockedOutline } from '../../components/outlines/account';
 import { PeopleScreen, PeopleTop, RowsCard } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
 import { Button, Text } from '../../components/ui';
 import { peopleData, readAgain, useBlockedPeople, type BlockedPerson } from '../../data';
 import { failedText } from '../../lib/connection';
 import { borderWidth, circle, colors, space } from '../../theme';
-import { BlockedOutline } from '../../components/outlines/account';
 
 export default function BlockedScreen() {
   const router = useRouter();

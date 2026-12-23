@@ -2,6 +2,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { EditYourPageOutline } from '../../../components/outlines/people';
 import { EditPageView } from '../../../components/people/EditPageView';
 import { useMeetingGate } from '../../../components/people/MeetingGate';
 import { PeopleScreen, PeopleTop } from '../../../components/people/parts';
@@ -16,7 +17,6 @@ import {
   type PageChange,
 } from '../../../lib/pageChanges';
 import { pageRefusal } from '../../../lib/pageRefusal';
-import { EditYourPageOutline } from '../../../components/outlines/people';
 import { space } from '../../../theme';
 
 export default function EditPageScreen() {

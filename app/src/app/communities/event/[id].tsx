@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 
 import { EventPageView } from '../../../components/communities/EventPageView';
-import { EventOutline } from '../../../components/outlines/communities';
 import { AskSheet, PageMessage } from '../../../components/communities/parts';
+import { EventOutline } from '../../../components/outlines/communities';
 import { signInHref } from '../../../components/SignInGate';
 import { Body, Button, Text } from '../../../components/ui';
 import { refusedText } from '../../../components/communities/format';

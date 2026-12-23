@@ -255,7 +255,6 @@ const BADGE = 72;
 const NUMBER = 28;
 
 export const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
   content: { flexGrow: 1 },
   body: { flexGrow: 1, paddingTop: space[5], gap: space[5] },
   centred: { justifyContent: 'center' },

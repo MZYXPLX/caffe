@@ -6,13 +6,13 @@ import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { EditPageView } from '../../../components/organiser/EditPageView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
+import { EditPageOutline } from '../../../components/outlines/organiser';
 import {
   communitiesData,
   useCommunityPage,
   useCommunityRequest,
   useWholeCommunities,
 } from '../../../data';
-import { EditPageOutline } from '../../../components/outlines/organiser';
 
 /** The phone's own photo picker: no storage permission is needed for it. */
 async function pickImage(square: boolean): Promise<string | null> {
