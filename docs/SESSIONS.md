@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 24 Dec 2026: the chosen logo brought into the app (branch `logo-into-app`)
+
+- Done: merged `claude/commotion-logo-design-78d479` into a branch from `main`. All seven pictures in `app/assets/` are the chosen logo, including the notification icon (the mark replaces the cup from the sign-in job). The logo decision is D137, since `main` uses D135 and D136.
+- Left out: the branch's `design/logo/` row in the table in `CLAUDE.md`, which a helper does not edit. The PM can add it.
+- Left: check on the built app how the icon, splash and notification icon look; check the mark against registered logos before launch.
 ## 23 Dec 2026, helper (job 8: paid events, the server)
 
 - **Done:** branch `job8-paid-events-server` (234): migrations `20270105100000` to `20270105190000`, the edge function `payment-proof`, the admin page Paid events and the page of a reported payment, `docs/contracts/paid-events.md`. An allowed organiser sets a price, a refund rule and where to pay; a place is held for 24 hours, or 10 minutes while the event is on, while the person pays outside the app and sends a picture; three unpaid places at once at most; the host answers; refunds are written down by both sides. Commotion never holds money. The data export has a person's payments.
