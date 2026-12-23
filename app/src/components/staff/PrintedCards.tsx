@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import {
   canUndoCard,
-  cardName,
+  printedName,
   cardStanding,
   cardUndoTitle,
   drinkCount,
@@ -138,7 +138,7 @@ export function PrintedCardSet({
       }
     >
       <Card bordered padding="compact" style={styles.card}>
-        <Heading level="cafeName">{cardName(card)}</Heading>
+        <Heading level="cafeName">{printedName(card)}</Heading>
         <Body color="textMuted" tabular testID="printed-standing">
           {cardStanding(card)}
         </Body>
@@ -207,7 +207,7 @@ export function PrintedCardOn({
         <NoteBox
           icon={Check}
           tone="pink"
-          text={`${cardName(card)} is on for ${drinkCount(card.drinks ?? 1)}`}
+          text={`${printedName(card)} is on for ${drinkCount(card.drinks ?? 1)}`}
         />
       </View>
       <Body
@@ -263,13 +263,13 @@ export function PrintedCards({
       {list.on.length ? <Heading level="section">On now</Heading> : null}
       {list.on.map((card) => (
         <Card key={card.id} bordered padding="compact" style={styles.card}>
-          <Text weight="semibold">{cardName(card)}</Text>
+          <Text weight="semibold">{printedName(card)}</Text>
           <Body small color="textMuted" tabular>
             {cardStanding(card)}
           </Body>
           <Button
             testID={`printed-off-${card.number}`}
-            accessibilityLabel={`Switch off ${cardName(card)}`}
+            accessibilityLabel={`Switch off ${printedName(card)}`}
             variant="secondary"
             size="staff"
             label={working === card.id ? 'Switching off' : 'Switch off'}
@@ -286,7 +286,7 @@ export function PrintedCards({
         const left = undoMinutesLeft(Date.parse(card.usedAt ?? ''), now);
         return (
           <Card key={card.id} bordered padding="compact" style={styles.card}>
-            <Text weight="semibold">{`${cardName(card)}, ${drinkCount(card.drinks ?? 1)}`}</Text>
+            <Text weight="semibold">{`${printedName(card)}, ${drinkCount(card.drinks ?? 1)}`}</Text>
             <Body small color="textMuted" tabular>
               {[
                 card.customer ?? 'Commotion member',
@@ -299,7 +299,7 @@ export function PrintedCards({
             {canUndoCard(card, now) ? (
               <Button
                 testID={`printed-undo-${card.number}`}
-                accessibilityLabel={`Undo ${cardName(card)}, ${left} min left`}
+                accessibilityLabel={`Undo ${printedName(card)}, ${left} min left`}
                 variant="secondary"
                 size="staff"
                 icon={Undo2}

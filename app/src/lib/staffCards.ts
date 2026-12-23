@@ -37,7 +37,11 @@ export type SwitchOnResult =
   | NotHere
   | CallError;
 export type SwitchOffResult =
-  { status: 'off' | 'not_on'; card: StaffCard } | Finished | { status: 'not_found' } | CallError;
+  | { status: 'off'; card: StaffCard }
+  | { status: 'not_on'; card: StaffCard }
+  | Finished
+  | { status: 'not_found' }
+  | CallError;
 export type CardList = { status: 'ok'; on: StaffCard[]; used: StaffCard[] };
 
 type Json = Record<string, unknown>;
@@ -145,7 +149,7 @@ export const readCards = (source: CounterSource, shiftToken: string) =>
 
 // Copy ------------------------------------------------------------------------------------------
 
-export const cardName = (card: Pick<StaffCard, 'number'>) => `Printed card ${card.number}`;
+export const printedName = (card: Pick<StaffCard, 'number'>) => `Printed card ${card.number}`;
 
 export const drinkCount = (n: number) => `${n} ${n === 1 ? 'drink' : 'drinks'}`;
 
@@ -210,7 +214,7 @@ export function staffCardProblem(
       return {
         kind: 'used',
         title: 'Card already used',
-        message: `${cardName(card)} was used${at}. ${THROW_AWAY}${undo}`,
+        message: `${printedName(card)} was used${at}. ${THROW_AWAY}${undo}`,
       };
     }
     case 'over':

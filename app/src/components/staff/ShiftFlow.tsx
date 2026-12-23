@@ -62,7 +62,7 @@ import {
   switchOffFailed,
   switchOnCard,
   switchOnFailed,
-  cardName,
+  printedName,
   type CardList,
   type StaffCard,
 } from '../../lib/staffCards';
@@ -127,7 +127,7 @@ export function ShiftFlow({
   shift,
   cafeId,
   cafeName,
-  cardName,
+  printedName,
   lastVisit,
   onLastVisit,
   onActivity,
@@ -402,7 +402,7 @@ export function ShiftFlow({
     if (moved(at)) return undefined;
     if (result.status === 'off' || result.status === 'not_on') {
       toScanner({
-        text: `${cardName(card)} is off. Scan it to switch it on again today.`,
+        text: `${printedName(card)} is off. Scan it to switch it on again today.`,
         tone: 'text',
       });
       return undefined;
