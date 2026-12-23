@@ -8,6 +8,7 @@ import { redirectSystemPath } from '../src/app/+native-intent';
 import SignInScreen from '../src/app/sign-in/index';
 import SignInInviteScreen from '../src/app/sign-in/invite';
 import SignInNameScreen from '../src/app/sign-in/name';
+import { communitiesData } from '../src/data';
 import { MARGIN_NOTES } from '../src/data/invented';
 import {
   currentWorld,
@@ -163,13 +164,27 @@ describe('6.8 from a community invite link', () => {
     expect(await screen.findByTestId('redirect')).toHaveTextContent('"/sign-in"');
   });
 
-  it('keeps the invite without a connection, and opens it on trying again', async () => {
+  it('keeps the invite without a connection, and opens it once there is one', async () => {
     await loadWorld();
     await setConnection('offline');
     mockParams = { code: MARGIN_NOTES };
     await withAuth(<SignInInviteScreen />);
     expect(await screen.findByText(/^Could not reach Commotion/)).toBeOnTheScreen();
+    expect(screen.getByTestId('invite-again')).toBeOnTheScreen();
+    // Back online, the invite is read again by itself.
     await act(async () => void (await setConnection('online')));
+    expect(await screen.findByText('Margin Notes invited you to Commotion')).toBeOnTheScreen();
+  });
+
+  it('opens the invite on trying again, when nothing answered', async () => {
+    await loadWorld();
+    const read = jest.spyOn(communitiesData(), 'invite').mockRejectedValue(new Error('no answer'));
+    mockParams = { code: MARGIN_NOTES };
+    await withAuth(<SignInInviteScreen />);
+    expect(await screen.findByText(/^Could not reach Commotion/)).toBeOnTheScreen();
+    // The server answers again, and nothing reads until the person asks.
+    read.mockRestore();
+    expect(screen.queryByText('Margin Notes invited you to Commotion')).toBeNull();
     await fireEvent.press(screen.getByTestId('invite-again'));
     expect(await screen.findByText('Margin Notes invited you to Commotion')).toBeOnTheScreen();
   });

@@ -1,6 +1,6 @@
-// The four web links that open the app, opened while signed out: each is kept through signing in and
-// carried on afterwards, and one that has run out by then says so. A one-time card (/c/) and a
-// friend's code (/f/) have screens of their own jobs; here a plain one stands in for each. So does
+// The web links that open the app, opened while signed out: each is kept through signing in and
+// carried on afterwards, and one that has run out by then says so. A one-time card (/c/), a friend's
+// code (/f/) and later kinds (/go/) have screens of their own jobs; a plain one stands in here. So does
 // one for the check of a new person (/verify), which offers itself and is never opened by sign-in.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Stack, useLocalSearchParams, usePathname, type Href } from 'expo-router';
@@ -55,6 +55,7 @@ const app = {
   'communities/[id]': () => <Text>Community screen</Text>,
   'c/[code]': StandIn,
   'f/[code]': StandIn,
+  'go/event/[code]': StandIn,
   'i/[code]': InviteLink,
   'l/[code]': RoleLink,
   'sign-in/index': SignIn,
@@ -77,6 +78,7 @@ beforeEach(async () => {
 describe.each([
   ['a one-time card', '/c/CARD2345', 'Opened CARD2345'],
   ['a friend\u2019s code', '/f/FRND2345', 'Opened FRND2345'],
+  ['a later kind of link', '/go/event/EVNT2345', 'Opened EVNT2345'],
   ['a team link', `/l/${SIM_LINKS.organiser}`, 'Become a co-host of Margin Notes'],
 ])('%s', (_, path, words) => {
   /** Signed out, a link either shows a gate with a button or goes to sign-in by itself. */

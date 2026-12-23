@@ -23,8 +23,11 @@ export function isSignInWhy(value: string | undefined): value is SignInWhy {
   return value !== undefined && value in TITLES;
 }
 
-/** The web links that open the app: a one-time card, a friend's code, an invite, a team link. */
-const LINK_KINDS = ['/c/', '/f/', '/i/', '/l/'];
+/**
+ * The web links that open the app (LINK_PATHS in app.config.ts): a one-time card, a friend's code,
+ * an invite, a team link, and the spare for later kinds.
+ */
+const LINK_KINDS = ['/c/', '/f/', '/i/', '/l/', '/go/'];
 export const isLinkPath = (path: string) => LINK_KINDS.some((kind) => path.startsWith(kind));
 
 /**
