@@ -38,7 +38,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: answer-text}
 - inputText: 'Call 0300 1234567'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: answer-save}
 - extendedWaitUntil:
     visible: {id: answer-error}
@@ -46,7 +46,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: answer-text}
 - eraseText: 30
 - inputText: 'Where the good parathas are'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: answer-save}
 - extendedWaitUntil:
     visible: {id: edit-prompt-ask_me}

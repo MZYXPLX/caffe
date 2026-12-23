@@ -12,7 +12,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: phone-input}
 - inputText: ${PHONE}
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - tapOn: {id: send-code}
 - extendedWaitUntil:
     visible: {id: sim-banner}
@@ -31,7 +31,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: name-input}
 - inputText: 'Sana'
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - tapOn: {id: name-continue}
 - extendedWaitUntil:
     visible: '.*, Sana\.'
@@ -65,7 +65,7 @@ appId: app.thecommotion.staging
       - tapOn: {id: sim-banner}
 - tapOn: {id: delete-code}
 - inputText: ${output.code}
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element: {id: delete-confirm}
 - tapOn: {id: delete-confirm}
