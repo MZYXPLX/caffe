@@ -102,6 +102,14 @@ Deno.test('a picture in several scans', () => {
   );
 });
 
+Deno.test('one picture in a file, so its size is the one that was looked at', () => {
+  const large = part(0xc0, [8, 0xff, 0xff, 0xff, 0xff, 1, 1, 0x11, 0]);
+  const file = (...frames: number[][]) => Uint8Array.from([0xff, 0xd8, ...frames.flat(), ...SCAN, 0xff, 0xd9]);
+  equal(cleanJpeg(file(large))!.width, 65535, 'the size of one is read');
+  equal(cleanJpeg(file(large, FRAME)), null, 'a second one before the scan');
+  equal(cleanJpeg(file(large, SCAN, FRAME)), null, 'or after it');
+});
+
 Deno.test('refuses what is not a whole JPEG', () => {
   const whole = photo();
   equal(cleanJpeg(new Uint8Array()), null, 'nothing');
