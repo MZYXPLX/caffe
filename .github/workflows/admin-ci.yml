@@ -1,8 +1,10 @@
 name: Admin CI
 
 on:
+  # Once per change: the pull request, joined with main as GitHub joins them; after a merge, main.
+  # A pull request that clashes with main gets no run until main is brought in.
   push:
-    branches: ['**']
+    branches: [main]
     paths:
       - 'admin/**'
       # The admin uses the app's database types and keeps copies of two app files (see
