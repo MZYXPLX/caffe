@@ -1,6 +1,6 @@
 // The ways in, end to end on the simulated world, whose two buttons need no account. From the map
 // (6.9): Google, and back to what was tapped. From a community's link (6.8): Apple, a member at once,
-// the name (6.10), then the community (12.5). A new person is checked once where there is a check.
+// the name (6.10), then the community (12.5). The check of a new person is not opened from here.
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
@@ -31,12 +31,10 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 let mockParams: Record<string, string> = {};
-let mockRoutes: string[] = [];
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   return {
     useRouter: () => mockRouter,
-    useRootNavigationState: () => ({ routeNames: mockRoutes }),
     usePathname: () => '/sign-in',
     useLocalSearchParams: () => mockParams,
     Redirect: ({ href }: { href: unknown }) => (
@@ -56,7 +54,6 @@ beforeEach(async () => {
   secureStoreReset();
   jest.mocked(getAppEnv).mockReturnValue('staging');
   mockParams = {};
-  mockRoutes = [];
   await resetWorld();
   await simSignOut();
 });
@@ -87,23 +84,15 @@ describe('6.9 from the map', () => {
     ).toHaveLength(1);
   });
 
-  it('checks a new person once, where this version has a check, and nobody who comes back', async () => {
-    mockRoutes = ['(tabs)', 'verify/index'];
+  it('takes a new person to what they tapped, and leaves the check of them to its own screens', async () => {
     mockParams = { next: '/explore' };
     await withAuth(<SignInScreen />);
     await pick('google');
-    await waitFor(() =>
-      expect(mockRouter.push).toHaveBeenCalledWith({
-        pathname: '/verify',
-        params: { next: '/explore' },
-      }),
-    );
-    await screen.unmount();
-    await simSignOut();
-    mockRouter.push.mockClear();
-    await withAuth(<SignInScreen />);
-    await pick('google');
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/explore'));
+    // The verification screens offer themselves once, over the screen the person came to.
+    expect(mockRouter.push).not.toHaveBeenCalledWith(
+      expect.objectContaining({ pathname: '/verify' }),
+    );
   });
 
   it('says so without a connection, and stays', async () => {

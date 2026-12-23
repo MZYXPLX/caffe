@@ -1,6 +1,7 @@
 // The four web links that open the app, opened while signed out: each is kept through signing in and
 // carried on afterwards, and one that has run out by then says so. A one-time card (/c/) and a
-// friend's code (/f/) have screens of their own jobs; here a plain one stands in for each.
+// friend's code (/f/) have screens of their own jobs; here a plain one stands in for each. So does
+// one for the check of a new person (/verify), which offers itself and is never opened by sign-in.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Stack, useLocalSearchParams, usePathname, type Href } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -12,7 +13,6 @@ import SignIn from '../src/app/sign-in/index';
 import SignInInvite from '../src/app/sign-in/invite';
 import SignInName from '../src/app/sign-in/name';
 import { SignInGate } from '../src/components/SignInGate';
-import { Button } from '../src/components/ui';
 import { communitiesData } from '../src/data';
 import { MARGIN_NOTES } from '../src/data/invented';
 import { currentWorld, playSignedOut, resetWorld } from '../src/data/sim';
@@ -37,10 +37,9 @@ function StandIn() {
   );
 }
 function Verify() {
-  const { next } = useLocalSearchParams<{ next?: string }>();
   return (
     <View>
-      <Text>{`Checked, then ${next}`}</Text>
+      <Text>Verify it is you</Text>
     </View>
   );
 }
@@ -101,11 +100,13 @@ describe.each([
     expect(await screen.findByText(words)).toBeOnTheScreen();
   });
 
-  it('is handed to the check of a new person', async () => {
+  it('is carried on for a new person too, where this version has the check of new people', async () => {
     const view = await open(path, { ...app, verify: Verify });
     await toSignIn(view);
     await press('continue-google');
-    expect(await screen.findByText(`Checked, then ${path}`)).toBeOnTheScreen();
+    await waitFor(() => expect(view.getPathname()).toBe(path));
+    expect(await screen.findByText(words)).toBeOnTheScreen();
+    expect(screen.queryByText('Verify it is you')).toBeNull();
   });
 });
 
@@ -123,9 +124,7 @@ describe('a community\u2019s invite', () => {
     const view = await open(path);
     await screen.findByText('Margin Notes invited you to Commotion');
     const data = communitiesData();
-    jest
-      .spyOn(data, 'joinFromInvite')
-      .mockResolvedValueOnce({ ok: false, reason: 'not_found' });
+    jest.spyOn(data, 'joinFromInvite').mockResolvedValueOnce({ ok: false, reason: 'not_found' });
     jest.spyOn(data, 'invite').mockResolvedValue(null);
     const before = currentWorld()!.communities.memberships.length;
     await press('continue-google');

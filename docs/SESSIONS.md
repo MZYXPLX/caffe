@@ -2,10 +2,16 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 3 taken over: links kept through sign-in)
+
+- **Done:** branch `job3-signin-app`, pull request 229. The earlier helper's last commit is pushed: an invite that no longer works says so, and all four kinds of web link (`/c/`, `/f/`, `/i/`, `/l/`) are kept through signing in. The foundation branch is merged in again; the flows use its keyboard step, which also works on an iPhone.
+- **Changed:** sign-in no longer opens `/verify` itself. The verification screens offer the check themselves over the screen a new person came to, so opening it here as well would have shown it twice and lost the way back to a link (`app/src/lib/afterSignIn.ts`).
+- **Left:** as in the entry below. Nothing was run on this laptop: lint, type check and tests are read from CI.
+
 ## 23 Dec 2026, helper (job 3: the app half of Google and Apple sign-in)
 
 - **Done:** branch `job3-signin-app`. The two buttons on both platforms in place of the number and the code, the terms and the name after them, "Add another sign-in", deleting with a fresh sign-in in the app and on `web/delete-account`, one-time links (`/l/<code>`, or typed in Profile), community invites on `/i/<code>`, the counter phone set up with a short code from Manage café, and the hidden test login. The number and code screens and "Add a customer" are still in the repo behind `app/src/lib/phoneCodes.ts`. The simulated world has a Google and an Apple button that need no account.
-- **Worth knowing:** every phone is registered at sign-in now, an owner's too, or no push would reach them. A new person goes to `/verify` once when that screen exists (`app/src/lib/afterSignIn.ts`).
+- **Worth knowing:** every phone is registered at sign-in now, an owner's too, or no push would reach them.
 - **Left:** the client ids and the review database's two values (pull request). Nothing was tried with real Google or Apple keys, and the tap-through flows were rewritten but not run.
 
 ## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)

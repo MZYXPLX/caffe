@@ -1,29 +1,15 @@
 // Where a person goes once Google or Apple has signed them in: what is still to be asked (the terms,
-// their name), the check of a new person, then what they were doing.
-import { useRootNavigationState, useRouter, type Href } from 'expo-router';
+// their name), then what they were doing. A web link opened while signed out counts as that too.
+//
+// The check of a new person ("Verify it's you") is not opened from here. The verification screens
+// offer it themselves, once, over whatever screen the person came to, and closing it goes back to
+// that screen. Opening it here as well would show it twice and lose the way back to a link.
+import { useRouter, type Href } from 'expo-router';
 import { useCallback } from 'react';
 
 import { communitiesData } from '../data';
 import { onwardOf, tripParams, type SignInTrip } from './signIn';
 import type { SignUpStep } from './signUp';
-
-type NavState = { routeNames?: string[]; routes?: { state?: NavState }[] } | undefined;
-
-/** Every screen the app has at its first two levels, where the root screens are. */
-const screensOf = (state: NavState): string[] => [
-  ...(state?.routeNames ?? []),
-  ...(state?.routes ?? []).flatMap((route) => route.state?.routeNames ?? []),
-];
-
-/**
- * The check of a new person, once, right after their first sign-up: the verification screens'
- * `/verify`, with `next` for where they were going. Null while this version has no such screen.
- */
-export function verifyStep(state: NavState, next: string | null): Href | null {
-  const there = screensOf(state).some((name) => name === 'verify' || name === 'verify/index');
-  if (!there) return null;
-  return { pathname: '/verify', params: next ? { next } : {} } as unknown as Href;
-}
 
 /** The path a trip goes on to, as a link; null is Home. */
 export function onwardPath(trip: SignInTrip): string | null {
@@ -45,7 +31,6 @@ export type AfterTrip = SignInTrip & { first?: string };
  */
 export function useGoOn() {
   const router = useRouter();
-  const state = useRootNavigationState() as NavState;
   return useCallback(
     async (from: SignInTrip, { needs, first }: SignUpStep) => {
       let trip = from;
@@ -67,10 +52,8 @@ export function useGoOn() {
         return;
       }
       const next = onwardPath(trip);
-      const check = first ? verifyStep(state, next) : null;
-      if (check) router.push(check);
-      else if (next) router.push(next as Href);
+      if (next) router.push(next as Href);
     },
-    [router, state],
+    [router],
   );
 }
