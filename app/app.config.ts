@@ -143,6 +143,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-notifications',
       {
+        // Android shows this in the status bar: white on clear, tinted burgundy in the tray.
+        icon: './assets/notification-icon.png',
+        color: '#962D4F',
         enableRemoteNotifications: false,
       },
     ],
