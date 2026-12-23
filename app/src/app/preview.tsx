@@ -358,8 +358,9 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
   const now = new Date(worldNow(world));
   const sent = latestSent(world);
   const { services, side, counter } = world.settings;
+  // Never the name alone: that is what the button of the same person says, and a flow taps by it.
   const personLine = person
-    ? [person.name ?? 'No name yet', ...(person.phone ? [formatE164(person.phone)] : [])].join(', ')
+    ? `${person.name ?? 'No name yet'}, ${person.phone ? formatE164(person.phone) : 'no number'}`
     : 'Nobody is signed in.';
   const { phone } = world.counter;
   const pinsCafe =

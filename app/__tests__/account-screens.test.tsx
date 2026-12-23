@@ -18,7 +18,7 @@ import { groupNotices, noticeHref } from '../src/components/account/notices';
 import { TextScalePreviewContext } from '../src/components/ui/textScale';
 import { dataSource, type Notice } from '../src/data';
 import { HIRA } from '../src/data/invented';
-import { currentWorld, playAsCustomer, simSignInWith } from '../src/data/sim';
+import { currentWorld, playAsCustomer, playSignedOut, simSignInWith } from '../src/data/sim';
 import { targetOf } from '../src/data/sim/read/notifications';
 import { AuthProvider } from '../src/lib/auth';
 import { openBoard } from '../testing/world';
@@ -148,6 +148,17 @@ describe('Profile (7.3, 7.4)', () => {
     await act(async () => router.back());
     await settle();
     expect(screen.queryByTestId('profile-add-sign-in')).toBeNull();
+  });
+
+  it('opens the same account with the sign-in that was added, and never a new one', async () => {
+    await open('7.3 Profile and settings', '/profile/sign-ins');
+    await press('continue-apple');
+    await screen.findByText('Apple is connected.');
+    const people = currentWorld()!.auth.accounts.length;
+    await act(() => playSignedOut());
+    await act(async () => void (await simSignInWith('apple')));
+    expect(currentWorld()!.auth.session?.userId).toBe('ayesha');
+    expect(currentWorld()!.auth.accounts).toHaveLength(people);
   });
 
   it('says so when that sign-in has an account of its own', async () => {

@@ -9,6 +9,11 @@ appId: app.thecommotion.staging
     env:
       TEXT: 'Hina Saleem'
 - tapOn: 'Hina Saleem'
+# Home first, so that the owner's page lies over Home and not over the preview page.
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
 - openLink: caffe://owner/grove-coffee/counter
 - extendedWaitUntil:
     visible: {id: owner-counter-screen}
@@ -20,6 +25,11 @@ appId: app.thecommotion.staging
 - assertVisible: 'Works for [0-9]+:[0-9]+'
 - copyTextFrom: {id: counter-code}
 - evalScript: ${output.code = maestro.copiedText.replace(/[^A-Z0-9]/g, '')}
+# Off the owner's page before she signs out: left open, it would ask for a sign-in, as it should.
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: home}
+    timeout: 15000
 - runFlow: common/signed-out.yaml
 - openLink: caffe://counter-setup
 - extendedWaitUntil:

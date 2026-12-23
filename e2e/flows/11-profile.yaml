@@ -159,12 +159,25 @@ appId: app.thecommotion.staging
 - runFlow:
     file: common/delete-throwaway.yaml
     env: {PROVIDER: google}
+# The phone's Apple account is Ayesha's since she added it above, so it would open her account. A new
+# world makes it nobody's again.
 - runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Reset the world'
+- tapOn: 'Reset the world'
+- runFlow: common/preview-top.yaml
 - runFlow:
     file: common/preview-find.yaml
     env:
       TEXT: 'First version'
 - tapOn: 'First version'
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'Signed out'
+- tapOn: 'Signed out'
 - runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-signed-out}
