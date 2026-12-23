@@ -127,13 +127,13 @@ export function WalletList({
 function CardRow({ card, now, onPress }: { card: WalletCard; now: Date; onPress: () => void }) {
   const { brand, slots, rewards } = card;
   const face = cardFace(card);
-  const ready = rewards.length > 0;
+  const ready = Boolean(rewards?.length);
   const area = brandAreas(brand);
   const rule = cardRule(card);
-  const first = rewards[0];
+  const first = rewards?.[0];
   const notice = first ? expiryNotice(new Date(first.expiresAt), now, 'Reward expires') : null;
-  const counted = ready && !face.full ? `${spokenCount(face.punches, slots)}, reward ready` : null;
-  const label = [brand.name, area, counted ?? spokenCount(face.punches, slots), rule, notice]
+  const count = face.punches === null ? null : spokenCount(face.punches, slots);
+  const label = [brand.name, area, count, ready && !face.full ? 'reward ready' : null, rule, notice]
     .filter(Boolean)
     .join(', ');
 

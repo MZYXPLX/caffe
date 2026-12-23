@@ -124,7 +124,7 @@ function People({
       {loaded.status === 'ready' ? (
         <SignInFirst text="Sign in to see the leaderboard." />
       ) : (
-        <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />
+        <Waiting board failed={loaded.status === 'error'} onRetry={onRetry} />
       )}
     </ScrollView>
   );
@@ -135,7 +135,7 @@ type PartProps = { onOpen: (id: string) => void; onRetry: () => void };
 function Communities({ season, onOpen, onRetry }: PartProps & { season?: string }) {
   const loaded = useCommunityBoard(season);
   if (loaded.status !== 'ready') {
-    return <Waiting failed={loaded.status === 'error'} onRetry={onRetry} />;
+    return <Waiting board failed={loaded.status === 'error'} onRetry={onRetry} />;
   }
   if (!loaded.data) return <SignInFirst text="Sign in to see the community board." />;
   if (loaded.data.rows.length === 0) return <NoCommunityBoard month={loaded.data.season} />;

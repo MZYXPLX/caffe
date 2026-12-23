@@ -23,7 +23,7 @@ import {
 } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { Arrive, Button, Heading, PunchCups, RewardLine, Text } from '../ui';
+import { Arrive, Button, Heading, NotYet, PunchCups, RewardLine, Text } from '../ui';
 import { ActionBar, BackToWallet, CafeScene, RewardRow } from './parts';
 
 /** The hut beside a card's or reward's title (canvas 8b, 8c). */
@@ -74,7 +74,7 @@ export function CardDetail({
             cafe={brand.cafes[0] ?? brand}
             width={width}
             height={HEADER_HEIGHT}
-            rewardReady={rewards.length > 0}
+            rewardReady={Boolean(rewards?.length)}
           />
           <View style={[styles.headerBack, { top: insets.top + space[2], left: gutter }]}>
             <BackToWallet onPress={onBack} />
@@ -94,19 +94,30 @@ export function CardDetail({
           <View
             style={styles.punchCard}
             accessible
-            accessibilityLabel={`Punch card, ${face.punches} of ${slots}`}
+            accessibilityLabel={
+              face.punches === null ? 'Punch card' : `Punch card, ${face.punches} of ${slots}`
+            }
             testID="card-punches"
           >
             <View style={styles.punchHead}>
               <Heading level="section" accessibilityRole="none" style={styles.shrink}>
                 Punch card
               </Heading>
-              <Text variant="small" weight="semibold" color="pink" tabular>
-                {`${face.punches} of ${slots}`}
-              </Text>
+              {face.punches === null ? null : (
+                <Text variant="small" weight="semibold" color="pink" tabular>
+                  {`${face.punches} of ${slots}`}
+                </Text>
+              )}
             </View>
-            <PunchCups have={face.punches} total={slots} cols={6} tile={52} />
-            <RewardLine punches={face.punches} slots={slots} />
+            {face.punches === null ? (
+              // A kept copy cannot say whether the full card's reward still waits.
+              <NotYet width="100%" height={52 * Math.ceil(slots / 6)} />
+            ) : (
+              <>
+                <PunchCups have={face.punches} total={slots} cols={6} tile={52} />
+                <RewardLine punches={face.punches} slots={slots} />
+              </>
+            )}
           </View>
         </Arrive>
 
@@ -120,7 +131,9 @@ export function CardDetail({
 
         <View style={styles.section}>
           <Heading level="section">Rewards available</Heading>
-          {rewards.length ? (
+          {rewards === null ? (
+            <NotYet width="100%" height={72} style={styles.notYet} />
+          ) : rewards.length ? (
             rewards.map((reward) => (
               <RewardRow
                 key={reward.id}
@@ -214,6 +227,10 @@ function HistoryRow({ visit, card, last }: { visit: CardVisit; card: WalletCard;
 }
 
 const styles = StyleSheet.create({
+  notYet: {
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
   struck: {
     textDecorationLine: 'line-through',
   },

@@ -156,6 +156,10 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const data = loaded.status === 'ready' ? loaded.data : null;
 
   const [focusId, setFocusId] = useState<string | null>(start.focus);
+  // The café a person moved to on the kept copy: should the fresh answer put the cafés in another
+  // order, the map starts at that one and not at the front again.
+  const updating = loaded.status === 'ready' && loaded.updating === true;
+  const [reached, setReached] = useState<string | null>(null);
   const largeText = useLargeText();
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
@@ -195,6 +199,15 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       ? cardHeight + size.cardGap
       : 0;
   const front = view ? frontRow(view.height, covered, sheetUp, largeText) : 0;
+
+  const first = shownList[0]?.id;
+  const focused = useCallback(
+    (id: string | null) => {
+      setFocusId(id);
+      setReached(updating && id !== first ? id : null);
+    },
+    [updating, first],
+  );
 
   const turnOn = useTurnOnLocation();
 
@@ -346,9 +359,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             width={view.width}
             height={view.height}
             front={front}
-            startId={start.focus}
+            startId={reached ?? start.focus}
             reduceMotion={reduceMotion}
-            onFocus={setFocusId}
+            onFocus={focused}
             onOpen={openCafe}
             onMark={openMark}
             onMore={openMore}
