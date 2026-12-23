@@ -4,11 +4,7 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 
 import { Field, FormMessage, SelectField, SubmitButton, TextAreaField } from '@/components/form';
-import {
-  COMMUNITY_LIMITS,
-  COMMUNITY_TAGS,
-  ORGANISER_NAME_MAX,
-} from '@/lib/validation/community';
+import { COMMUNITY_LIMITS, COMMUNITY_TAGS, ORGANISER_NAME_MAX } from '@/lib/validation/community';
 import { initialFormState, type FormState } from '@/lib/validation/form';
 
 type FormAction = (prev: FormState, form: FormData) => Promise<FormState>;

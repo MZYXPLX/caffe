@@ -76,10 +76,7 @@ export default async function TeamPage() {
           nameHint="A note for this list. Only the team sees it, and the person who uses the link."
         />
         <h2>One-time links</h2>
-        <RoleLinkList
-          target={TEAM}
-          links={linksError ? null : (links as unknown as RoleLink[])}
-        />
+        <RoleLinkList target={TEAM} links={linksError ? null : (links as unknown as RoleLink[])} />
       </section>
     </>
   );

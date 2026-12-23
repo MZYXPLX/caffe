@@ -111,7 +111,9 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
             Could not load staff. Reload the page to try again.
           </p>
         ) : current.length === 0 ? (
-          <p className="empty">No staff yet. Make a link for the owner first, then add the baristas.</p>
+          <p className="empty">
+            No staff yet. Make a link for the owner first, then add the baristas.
+          </p>
         ) : (
           <div className="table-wrap">
             <table>
@@ -197,7 +199,10 @@ export default async function CafePage({ params }: PageProps<'/cafes/[id]'>) {
         />
 
         <h2>One-time links</h2>
-        <RoleLinkList target={target} links={linksError ? null : (links as unknown as RoleLink[])} />
+        <RoleLinkList
+          target={target}
+          links={linksError ? null : (links as unknown as RoleLink[])}
+        />
 
         {removed.length > 0 ? (
           <>

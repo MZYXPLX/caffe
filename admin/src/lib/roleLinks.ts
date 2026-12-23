@@ -115,7 +115,8 @@ const REFUSALS: Record<string, string> = {
     'Someone at this café already has that name. Add a surname or initial so the counter list can tell them apart.',
   full: 'This community has three organisers and co-hosts, the most it can have.',
   staff_gone: 'This person was removed or got an account in the meantime. Reload the page.',
-  closed: 'This link was used, withdrawn or had run out in the meantime. The list is up to date now.',
+  closed:
+    'This link was used, withdrawn or had run out in the meantime. The list is up to date now.',
 };
 
 type LinkErrorLike = { code?: string; message?: string; details?: string | null };

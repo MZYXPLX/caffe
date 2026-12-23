@@ -22,9 +22,7 @@ export async function GET(request: NextRequest): Promise<never> {
   const supabase = await createSupabase();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
-    redirect(
-      `/sign-in?why=${error.name === 'AuthRetryableFetchError' ? 'unreachable' : 'lost'}`,
-    );
+    redirect(`/sign-in?why=${error.name === 'AuthRetryableFetchError' ? 'unreachable' : 'lost'}`);
   }
 
   const access = await teamAccess(supabase);

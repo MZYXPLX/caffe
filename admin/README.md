@@ -21,12 +21,12 @@ Only an account on the Commotion team (a row in `public.admins`) gets in. Anyone
 
 Google never sees the admin's own address: it goes back to Supabase, and Supabase goes back to the admin. `<ref>` is the project in `SUPABASE_URL`. Do this for each project an admin signs in to.
 
-| Where | Add | For |
-|---|---|---|
-| Google Cloud, Clients, the **Web application** client, Authorised redirect addresses | `https://<ref>.supabase.co/auth/v1/callback` | a hosted project, wherever the admin runs. The app's sign-in uses the same one. |
-| The same | `http://127.0.0.1:54321/auth/v1/callback` | the local Supabase stack only |
-| Supabase, Authentication, URL Configuration, Redirect URLs | `http://localhost:3000/auth/callback` | the admin on your own machine |
-| The same | `https://<the admin's address>/auth/callback` | a hosted admin, later |
+| Where                                                                                | Add                                           | For                                                                             |
+| ------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------- |
+| Google Cloud, Clients, the **Web application** client, Authorised redirect addresses | `https://<ref>.supabase.co/auth/v1/callback`  | a hosted project, wherever the admin runs. The app's sign-in uses the same one. |
+| The same                                                                             | `http://127.0.0.1:54321/auth/v1/callback`     | the local Supabase stack only                                                   |
+| Supabase, Authentication, URL Configuration, Redirect URLs                           | `http://localhost:3000/auth/callback`         | the admin on your own machine                                                   |
+| The same                                                                             | `https://<the admin's address>/auth/callback` | a hosted admin, later                                                           |
 
 - The address must match to the letter. `localhost` and `127.0.0.1` are two addresses, and another port is another address.
 - For the local stack the list is `additional_redirect_urls` in `supabase/config.toml`. It has `http://127.0.0.1:3000/**` and not `localhost`.

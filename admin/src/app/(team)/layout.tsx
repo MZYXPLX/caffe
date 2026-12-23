@@ -10,8 +10,7 @@ import { signOut } from '../actions';
 export default async function TeamLayout({ children }: { children: ReactNode }) {
   const { user } = await requireAdmin();
   // Their own address; a number for a test account from before Google.
-  const account =
-    user.email || (user.phone ? formatE164(`+${user.phone.replace(/^\+/, '')}`) : '');
+  const account = user.email || (user.phone ? formatE164(`+${user.phone.replace(/^\+/, '')}`) : '');
 
   return (
     <>

@@ -18,7 +18,9 @@ export default async function EditStaffPage({ params }: PageProps<'/cafes/[id]/s
   const [{ data: member }, banned] = await Promise.all([
     supabase
       .from('cafe_staff')
-      .select('id, cafe_id, user_id, display_name, role, removed_at, users(display_name), cafes(name)')
+      .select(
+        'id, cafe_id, user_id, display_name, role, removed_at, users(display_name), cafes(name)',
+      )
       .eq('id', staffId)
       .eq('cafe_id', id)
       .maybeSingle(),
