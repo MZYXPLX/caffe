@@ -22,9 +22,9 @@ The owner's order. It replaces what was still open in J5 to J9, A4 to A6, B4, B6
 
 A day is one working day of a helper, with tests and a preview. The days are the PM's estimate of 23 Dec 2026, to be measured again after job 3. They assume the owner's accounts are ready on time (`ACCOUNTS.md`, section 4).
 
-- [ ] **Job 1 Records and what was left** (0.5): this direction in the records; a strip behind the phone's clock; the two large-text faults (5.9, 11.2). [PR #207](https://github.com/MZYXPLX/caffe/pull/207) merged 23 Dec 2026.
+- [x] **Job 1 Records and what was left** (0.5): this direction in the records; a strip behind the phone's clock; the two large-text faults (5.9, 11.2). [PR #207](https://github.com/MZYXPLX/caffe/pull/207) merged 23 Dec 2026. Preview sent 23 Dec 2026.
   *Exit: the owner has the preview, with a short list of what to try.*
-- [ ] **Job 2 Speed** (0.5) (D122).
+- [x] **Job 2 Speed** (0.5) (D122). Merged 23 and 24 Dec 2026, preview sent; not yet judged on the phone.
   *Exit: a screen opened before fills at once from its saved copy and refreshes quietly; a first open shows a grey outline.*
 - [ ] **Job 3 Sign-in** (2) (D120, D121): Google and Apple in the app, the admin and the deletion page; linking owners and organisers; the counter phone code; adding by number off; the hidden test login; erase after 30 days; the new app id in the same build.
   *Exit: a new person signs in with Google and with Apple on both platforms, an owner is linked and sets up a counter phone, and an account deleted 30 days ago is gone. No phone number is asked for anywhere.*
