@@ -33,6 +33,11 @@ export type CommunityPageActions = {
 };
 
 /** "Zara Iqbal and Omar Siddiqui"; "A, B and C". */
+/** What the server calls someone who no longer organises the community. */
+const FORMER = 'An organiser';
+const authorOf = ({ author, role }: { author: string; role: string }) =>
+  author === FORMER ? author : `${author}, ${role === 'organiser' ? 'organiser' : 'co-host'}`;
+
 const andList = (names: string[]) =>
   names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
@@ -247,7 +252,7 @@ export function CommunityPageView({
               {page.announcements.map((a) => (
                 <View key={a.id} style={styles.card} testID="announcement">
                   <Text variant="label" color="textMuted">
-                    {`${a.author}, ${a.role === 'organiser' ? 'organiser' : 'co-host'} · ${dayMonth(new Date(a.at))}`}
+                    {`${authorOf(a)} · ${dayMonth(new Date(a.at))}`}
                   </Text>
                   <Body>{a.text}</Body>
                 </View>

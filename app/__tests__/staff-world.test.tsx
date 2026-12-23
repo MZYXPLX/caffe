@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import * as SecureStore from 'expo-secure-store';
 
 import CounterScreen from '../src/app/counter';
+import { UpdateGate } from '../src/components/states/UpdateGate';
 import { HINA } from '../src/data/invented';
 import {
   BOARD_SECTIONS,
@@ -14,6 +15,7 @@ import {
   playAsCounter,
   playAsCustomer,
   setConnection,
+  setOldVersion,
   simCounterSource,
   simSource,
 } from '../src/data/sim';
@@ -30,6 +32,17 @@ import { openBoard, punchesOf } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 const mockEnv = jest.mocked(getAppEnv);
+
+// The version comes from the installed app.
+jest.mock('expo-constants', () => {
+  const actual = jest.requireActual('expo-constants');
+  const expoConfig = { ...actual.default.expoConfig, version: '1.0.0' };
+  return {
+    ...actual,
+    __esModule: true,
+    default: Object.create(actual.default, { expoConfig: { value: expoConfig } }),
+  };
+});
 
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
@@ -62,6 +75,7 @@ const App = () => (
   <AuthProvider>
     <CounterProvider>
       <CounterScreen />
+      <UpdateGate />
     </CounterProvider>
   </AuthProvider>
 );
@@ -100,6 +114,27 @@ async function simulate(label: string) {
 }
 
 // ---------------------------------------------------------------------------
+describe('a version the server no longer accepts (18.10)', () => {
+  const TITLE = 'Update Commotion to carry on';
+
+  it('never covers an open shift, and shows once the phone is back on the name list', async () => {
+    await onShift();
+    await act(() => setOldVersion(true));
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await simulate('Ayesha Rana');
+    await screen.findByTestId('scan-result');
+    await press('scan-add');
+    expect(await screen.findByText('1 punch added for Ayesha Rana')).toBeOnTheScreen();
+    expect(screen.queryByText(TITLE)).toBeNull();
+    await press('added-next');
+    await fireEvent.press(await screen.findByRole('button', { name: 'End shift' }));
+    expect(await screen.findByText(TITLE)).toBeOnTheScreen();
+    await act(() => setOldVersion(false));
+    expect(screen.queryByText(TITLE)).toBeNull();
+    expect(screen.getByText('Bilal Ahmed')).toBeOnTheScreen();
+  });
+});
+
 describe('a shift with one phone', () => {
   it('goes from scan to done in two taps', async () => {
     await onShift();

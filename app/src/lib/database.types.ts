@@ -1789,6 +1789,7 @@ export type Database = {
         Args: { p_answer: string; p_event_id: string; p_user_id: string }
         Returns: Json
       }
+      app_start: { Args: never; Returns: Json }
       cafe_page: { Args: { p_cafe_id: string }; Returns: Json }
       cafe_reviews: {
         Args: {

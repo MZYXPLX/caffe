@@ -10,6 +10,7 @@ import { useSpaceAbove } from '../src/components/SampleDataFrame';
 import { forgetRealDataForTests, setRealData } from '../src/data/realData';
 import { getAppEnv } from '../src/lib/appEnv';
 import { useSampleDataMark } from '../src/lib/sampleData';
+import { setOldestVersion } from '../src/lib/updateNeeded';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 const mockEnv = jest.mocked(getAppEnv);
@@ -22,6 +23,7 @@ jest.mock('../src/lib/auth', () => ({
 
 const mockAsk = jest.fn();
 const mockRpc = jest.fn((_name: string) => ({ abortSignal: mockAsk }));
+jest.mock('../src/lib/updateNeeded', () => ({ setOldestVersion: jest.fn() }));
 jest.mock('../src/lib/supabase', () => ({ getSupabase: () => ({ rpc: mockRpc }) }));
 
 let mockScreen: () => ReactElement;
@@ -55,8 +57,8 @@ jest.mock('../src/lib/counterMode', () => ({
 // On iOS a modal's sheet hides what is beside it from a screen reader; it is still drawn.
 const HIDDEN = { includeHiddenElements: true };
 
-const YES = { data: true, error: null };
-const NO = { data: false, error: null };
+const YES = { data: { test_database: true, oldest_version: null }, error: null };
+const NO = { data: { test_database: false, oldest_version: '1.2.0' }, error: null };
 const FAILED = { data: null, error: { code: 'PGRST202', message: 'no such function' } };
 
 let appStateChanged: (next: AppStateStatus) => void = () => {};
@@ -100,7 +102,7 @@ describe('when the mark shows', () => {
     test('shows while the server has not answered', async () => {
       mockAsk.mockReturnValue(new Promise(() => {}));
       const mark = await markNow();
-      expect(mockRpc).toHaveBeenCalledWith('is_test_database');
+      expect(mockRpc).toHaveBeenCalledWith('app_start');
       expect(mark.current).toBe(true);
     });
 
@@ -159,6 +161,30 @@ describe('when the mark shows', () => {
       expect(mockRpc).toHaveBeenCalledTimes(2);
       expect(mark.current).toBe(true);
     });
+  });
+});
+
+describe('the oldest version accepted (18.10)', () => {
+  beforeEach(() => jest.mocked(setOldestVersion).mockClear());
+
+  test('comes with the same one question', async () => {
+    mockEnv.mockReturnValue('prod');
+    mockAsk.mockResolvedValueOnce(FAILED).mockResolvedValue(NO);
+    await markNow();
+    expect(setOldestVersion).not.toHaveBeenCalled();
+    await comeBack();
+    await comeBack();
+    expect(jest.mocked(setOldestVersion).mock.calls).toEqual([['1.2.0']]);
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+  });
+
+  test('is none when the server sends none, and is left to the simulated world there', async () => {
+    mockClient = {};
+    await markNow();
+    expect(setOldestVersion).not.toHaveBeenCalled();
+    setRealData(true);
+    await markNow();
+    expect(setOldestVersion).toHaveBeenLastCalledWith(null);
   });
 });
 

@@ -1,5 +1,6 @@
 // Update Commotion (18.10): over everything while this version can no longer talk to the server. Not
-// without internet: the code still works then. The counter phone shows it under its burgundy band.
+// without internet: the code still works then. The counter phone shows it under its burgundy band,
+// and only while no shift is open: a barista is never cut off with a customer in front of them.
 import Constants from 'expo-constants';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { Download } from 'lucide-react-native';
@@ -57,10 +58,10 @@ export function UpdateNeeded({ onPreview }: { onPreview?: () => void }) {
 export function UpdateGate() {
   const needed = useUpdateNeeded();
   const offline = useNoInternet();
-  const { mode, config } = useCounter();
+  const { mode, config, shifts } = useCounter();
   const router = useRouter();
   const onPreview = usePathname().startsWith('/preview') && getAppEnv() !== 'prod';
-  if (!needed || offline || onPreview) return null;
+  if (!needed || offline || onPreview || (mode === 'on' && shifts.shift)) return null;
   const page = (
     <UpdateNeeded
       onPreview={getAppEnv() === 'prod' ? undefined : () => router.navigate('/preview' as Href)}

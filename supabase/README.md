@@ -592,6 +592,22 @@ They count over everyone's visits and return numbers, never who. Undone visits d
 - **Events:** confirmed, not over, starting within 7 Lahore days counting today. `day` 0 is today, also for one that began last night and is still on.
 - **Rating and rank:** `rating`, `rank_in_area` and `rank_in_city` are null and `reviews` is 0 until C3 fills them.
 
+## The oldest app version accepted (18.10)
+
+When a change to the server leaves old apps unable to work with it, set the oldest version that still can. Older apps then show "Update Commotion to carry on" in place of everything. Run it as `postgres` in the SQL editor; no app role can read or change the table (`private.app_versions`, one row):
+
+```
+update private.app_versions set oldest_accepted = '1.2.0';
+update private.app_versions set oldest_accepted = null;   -- every version may carry on
+select public.app_start();                                -- what the apps are told
+```
+
+- The number is the `version` in `app/app.config.ts` of the oldest build that works, two or three numbers. It is empty until someone sets it.
+- **Set it only when that version can be downloaded in every store the app is in.** Before that, people have nothing to update to. A version newer than any build shuts everyone out.
+- An app learns it when it next starts, with the question it asks then anyway, so one that stays open carries on until it is closed. Without internet the board never shows, and the check-in code works.
+- A counter phone shows it on the name list only, never while a shift is open.
+- A preview update keeps the version of the build it goes to, so it does not get anyone past the board.
+
 ## Sample data (C1, D105)
 
 `private.sample_load` fills a test database with a lived-in world: cafés and communities from two lists, and invented people with about two months of visits, punches, rewards and XP. **Test databases only, never production.** The lists hold real names, so they and the generated call stay outside this repository, which is public.
@@ -606,7 +622,7 @@ insert into private.test_database default values;
 
 No migration and no seed runs it. To take the mark off: `delete from private.test_database;`. No app role can call the loader or read its tables; only the database owner can.
 
-`is_test_database()` (migration `20261222240000_test_database_flag.sql`), open to signed-out people too, says whether the row is there and nothing else. The app shows its "Sample data" mark by it.
+`is_test_database()` (migration `20261222240000_test_database_flag.sql`), open to signed-out people too, says whether the row is there and nothing else. Since migration `20261224150000_oldest_app_version.sql` the app asks `app_start()` instead, which gives the same answer with the oldest version accepted, and shows its "Sample data" mark by it.
 
 ### Loading and unloading
 

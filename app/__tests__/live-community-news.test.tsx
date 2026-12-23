@@ -195,6 +195,13 @@ describe('the page', () => {
     ]);
   });
 
+  it('names nobody who no longer organises it', async () => {
+    answers.community_announcements = () =>
+      ok([{ ...news(), author: 'An organiser', role: 'organiser' }]);
+    await show(CommunityScreen, { id: ROOM });
+    expect(screen.getByText('An organiser · 20 Dec')).toBeOnTheScreen();
+  });
+
   it('has no Announcements part when there are none, and fails as a whole', async () => {
     answers.community_announcements = () => ok([]);
     await show(CommunityScreen, { id: ROOM });

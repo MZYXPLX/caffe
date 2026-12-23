@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (everything that waits, in one head)
+
+- Done: branch `all-23-dec`: pull requests 170, 172, 173, 174, 176 to 183 and 187 to 190 with `main`. It replaces them as the one to merge.
+- Where 187, 188 and 190 met: the leaderboard keeps its fixed top bar and long list, with the "No internet" line between them; a past month is not kept for offline. A phone that has heard its account moved to another phone shows no code from then on, also offline and after it was closed; one that has not heard still shows it, and the counter refuses it.
+- Board 18.10 has its server side: migration `20261224150000`, tests `45_oldest_app_version`, one row the team sets by hand (`supabase/README.md`). It comes with the question the app asks at its start anyway. The counter phone shows the board on the name list only.
+- A former organiser's announcement reads "An organiser" alone.
+- Left: flow 08 of the tap-through was not run; it waits for the owner (D106). The result of the others is in a comment on the pull request.
+
 ## 23 Dec 2026, helper (D10: what the server review left open)
 
 - Done: branch `d10-review-followups`, stacked on `d9-server-review` (pull request 189). Migration `20261224140000`, tests `44_review_followups`; tests 04, 31 and 35 follow the new rules.

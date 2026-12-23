@@ -1,6 +1,6 @@
-// Whether this version can no longer talk to the server (18.10). The server is to send the oldest
-// version it accepts; until it does nobody calls `setOldestVersion` but the preview page's switch, so
-// the screen never shows on real data.
+// Whether this version can no longer talk to the server (18.10). The server sends the oldest
+// version it accepts as the app starts (lib/sampleData), or none; on the simulated world the preview
+// page's switch does.
 import Constants from 'expo-constants';
 import { useSyncExternalStore } from 'react';
 
