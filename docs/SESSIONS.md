@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (one-time cards, the server and the print sheets)
+
+- **Done:** branch `job13-cards-server`. Printed cards for bills paid at the table: a barista switches one on, a customer scans it once, that day. Tables, the counter's and the customer's functions, the team's batches, tests 130 to 132, and in the admin a batch, its A4 sheet, withdrawing one, and the plain code for tables and the counter. Contract: `docs/contracts/one-time-cards.md`.
+- **How it is recorded:** through `private.record_visit_core`, called as it is, with a new `visits.method`, `card`. `staff_undo_visit` works unchanged.
+- **Left:** the counter and customer screens, the web page and app link for `/c/<code>`, and `/get`.
+- **To choose:** in the pull request (thrown away after one day, no attendance, three cards in a week for the flag, an hour at least).
+
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
 - **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.
