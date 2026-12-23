@@ -172,12 +172,14 @@ async function main() {
     await firstVersion(width, height);
     const list = boards();
     const startedAt = Date.now();
+    let afresh = true;
     for (const [index, label] of list.entries()) {
       const file = label.replace(/[^\w.]+/g, '-').slice(0, 60);
       const link = label.startsWith('/') ? label : `/preview?board=${encodeURIComponent(label)}`;
       // A link opens a new preview page over the last board. Now and then the app starts afresh, so
       // the pages under it do not pile up.
-      const cold = index % 12 === 0;
+      const cold = afresh || index % 12 === 0;
+      afresh = false;
       if (cold) shell(`am force-stop ${PACKAGE}`);
       shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${link}" ${PACKAGE}`);
       await sleep(cold ? 3000 : 1500);
@@ -191,11 +193,20 @@ async function main() {
         const next = JSON.stringify(nodes?.map((n) => [n.name, n.x1, n.y1, n.x2, n.y2]) ?? null);
         const words = nodes?.filter((n) => n.text).length ?? 0;
         const there = words > 0 && !nodes.some((n) => /^There is no board/.test(n.text) || (n.name === 'Preview' && n.y1 < height / 6));
+        // Some boards are only there in one of the two versions.
+        if (nodes?.some((n) => /^There is no board/.test(n.text))) {
+          afresh = true;
+          break;
+        }
         if (there && next === mark && (words > 6 || Date.now() - started > 9000)) break;
         // Something on it never rests, such as the pass timer: only its picture can be looked at.
         if (nodes === null && Date.now() - started > 15_000) break;
         mark = next;
         await sleep(300);
+      }
+      if (afresh) {
+        console.log(`${index + 1}/${list.length} ${label}: not a board of this version`);
+        continue;
       }
       const flags = new Set();
       const staff = Boolean(nodes?.some((n) => n.text === 'Staff mode'));

@@ -15,7 +15,7 @@ import {
   type Loaded,
   type ManagedNeed,
 } from '../../data';
-import { borderWidth, colors, explore, radii, screenGutter, space, tapTarget } from '../../theme';
+import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { LoadingList, ReadFailed, SavedLine } from '../states';
 import { BlockTop } from '../map/BlockTop';
 import { useLargeText } from '../ui/textScale';
@@ -54,6 +54,9 @@ export type CommunitiesTabViewProps = {
   /** False says nothing of the map, which does not show them yet. */
   whole?: boolean;
 };
+
+/** The word fits beside three icons at 360 wide. The headline under it says it at full size. */
+const BAR_TITLE_MAX = 1.35;
 
 export function CommunitiesTabView({
   loaded,
@@ -101,7 +104,7 @@ export function CommunitiesTabView({
           variant="topBar"
           weight="semibold"
           style={styles.flex}
-          maxFontSizeMultiplier={explore.maxLabelScale}
+          maxFontSizeMultiplier={BAR_TITLE_MAX}
         >
           Communities
         </Text>
