@@ -242,8 +242,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     // Pushes on both platforms: the iPhone push entitlement here, Firebase on Android through
     // google-services.json above. The icon and its colour are Android's (an iPhone shows the app's
-    // own icon): the app's cup in white, on the action colour. A push that names no channel goes to
-    // `events`; the app makes the channels (docs/contracts/pushes.md).
+    // own icon): the free seat mark in white, on the action colour. A push that names no
+    // channel goes to `events`; the app makes the channels (docs/contracts/pushes.md).
     [
       'expo-notifications',
       {

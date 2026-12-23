@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 24 Dec 2026: the chosen logo brought into the app (branch `logo-into-app`)
+
+- Done: merged `claude/commotion-logo-design-78d479` into a branch from `main`. All seven pictures in `app/assets/` are the chosen logo, including the notification icon (the mark replaces the cup from the sign-in job). The logo decision is D137, since `main` uses D135 and D136.
+- Left out: the branch's `design/logo/` row in the table in `CLAUDE.md`, which a helper does not edit. The PM can add it.
+- Left: check on the built app how the icon, splash and notification icon look; check the mark against registered logos before launch.
+
 ## 23 Dec 2026, helper (job 3, fourth helper: checks read, and what the verification offer sees)
 
 - **Done:** branch `job3-signin-app`, pull request 229. The hidden test login now compares the review database's host with production's, so a trailing slash or a capital letter cannot let production through. New tests follow every path the root layout sees after the buttons: Home never comes up between signing in, the name and a link, which the offer in 226 depends on.
