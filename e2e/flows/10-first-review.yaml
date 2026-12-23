@@ -39,7 +39,7 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: review-text}
 - inputText: 'Quiet upstairs in the afternoon'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 # Not now: nothing is posted, and the words are still there.
 - tapOn: {id: review-post}
 - extendedWaitUntil:
@@ -53,7 +53,7 @@ appId: app.thecommotion.staging
 # The words still had the cursor, so the phone brings the keyboard back over the button.
 - waitForAnimationToEnd:
     timeout: 5000
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - assertVisible: {id: write-review}
 - scrollUntilVisible:
     element: {id: review-text}

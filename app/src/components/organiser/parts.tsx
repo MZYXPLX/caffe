@@ -30,6 +30,7 @@ import {
 } from '../../theme';
 import { AskSheet, ScreenTop } from '../communities/parts';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Button, CafeIcon, Icon, PressableScale, Text, useLargeText } from '../ui';
 import {
   dayChoices,
@@ -67,7 +68,7 @@ export function OrganiserScreen({
   return (
     <View style={styles.screen} testID={testID}>
       {scroll ? (
-        <ScrollView
+        <ScreenScroll
           ref={scrollRef}
           contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
           keyboardShouldPersistTaps="handled"
@@ -75,7 +76,7 @@ export function OrganiserScreen({
           <BlockTop />
           <ScreenTop onBack={top.onBack} close={top.close} title={top.title} />
           {body}
-        </ScrollView>
+        </ScreenScroll>
       ) : (
         <View style={[styles.fill, { paddingTop: insets.top }]}>
           <BlockTop />

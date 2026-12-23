@@ -4,6 +4,7 @@ import { haptics } from '../../lib/haptics';
 import { borderWidth, colors, radii, tapTarget } from '../../theme';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
+import { useTextScale } from './textScale';
 
 export type LeaderboardView = 'people' | 'communities' | 'challenges';
 
@@ -14,8 +15,9 @@ export const LEADERBOARD_VIEWS: { key: LeaderboardView; label: string }[] = [
 ];
 
 /**
- * The labels grow to 120% and no further, as tab labels stay put: "Communities" must fit a third
- * of a 360 screen. The words are spoken in full at any size.
+ * The labels grow to 120% and no further, as tab labels stay put. A third of a 360 screen is still
+ * too narrow for "Communities" at that size once it is chosen, so from the first step up each
+ * segment is as wide as its word and the three share what is left.
  */
 const LABEL_MAX_SCALE = 1.2;
 
@@ -30,6 +32,7 @@ export type LeaderboardSwitchProps = {
  * the chosen one sits on surface with a 1px line border and weight 600.
  */
 export function LeaderboardSwitch({ value, onChange, testID }: LeaderboardSwitchProps) {
+  const grown = useTextScale() > 1;
   return (
     <View testID={testID} accessibilityRole="tablist" style={styles.switch}>
       {LEADERBOARD_VIEWS.map(({ key, label }) => {
@@ -46,7 +49,7 @@ export function LeaderboardSwitch({ value, onChange, testID }: LeaderboardSwitch
               haptics.light();
               onChange(key);
             }}
-            style={[styles.segment, chosen ? styles.chosen : null]}
+            style={[styles.segment, grown ? styles.byWord : null, chosen ? styles.chosen : null]}
           >
             <Text
               variant="label"
@@ -70,8 +73,11 @@ const styles = StyleSheet.create({
     borderRadius: radii.inner,
     backgroundColor: colors.surfaceInner,
   },
+  // Spelled out: with `flex: 1` the phone's layout takes an 'auto' basis for 0.
   segment: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     minWidth: 0,
     minHeight: tapTarget.regular - 6,
     alignItems: 'center',
@@ -80,6 +86,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.switchSegment,
     borderWidth: borderWidth.hairline,
     borderColor: 'transparent',
+  },
+  byWord: {
+    flexBasis: 'auto',
   },
   chosen: {
     backgroundColor: colors.surface,

@@ -34,6 +34,9 @@ export function heroAt(width: number) {
   };
 }
 
+/** How tall the picture is on a screen this wide. */
+export const cafeHeroHeight = (width: number) => heroAt(width).height;
+
 export function CafeHero({ cafe, now, width }: { cafe: MapCafe; now: number; width: number }) {
   const scale = width / BOARD.width;
   const { height, icon } = heroAt(width);

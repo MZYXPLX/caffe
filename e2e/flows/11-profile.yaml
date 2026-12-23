@@ -13,7 +13,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: profile-name}
 - eraseText: 30
 - inputText: 'Ayesha Malik'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - scrollUntilVisible:
     element: {id: profile-save}
 - tapOn: {id: profile-save}
@@ -108,7 +108,7 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: delete-account-code}
     timeout: 15000
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - scrollUntilVisible:
     element: {id: delete-keep}
 - tapOn: {id: delete-keep}

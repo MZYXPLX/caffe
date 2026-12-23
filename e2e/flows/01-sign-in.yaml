@@ -22,7 +22,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: phone-input}
 - inputText: '3000000099'
 # The keyboard covers the button on a small phone, so it is closed first.
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: send-code}
 - extendedWaitUntil:
     visible: {id: sim-banner}
@@ -38,7 +38,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: name-input}
 - inputText: 'Sana'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: name-continue}
 - extendedWaitUntil:
     visible: {id: home}

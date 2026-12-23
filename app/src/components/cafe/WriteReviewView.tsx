@@ -3,14 +3,7 @@
 // the review (one per person per café). Close asks first if anything was changed.
 import { Check, Star, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -25,6 +18,7 @@ import { dayMonth } from '../../lib/dates';
 import { haptics } from '../../lib/haptics';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Button, FilterChip, Heading, Icon, Text } from '../ui';
 
 /** What overall stars mean, in words, for the line under them and for screen readers. */
@@ -176,7 +170,7 @@ export function WriteReviewView({
 
   return (
     <View style={styles.screen} testID="write-review">
-      <ScrollView
+      <ScreenScroll
         contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -252,7 +246,7 @@ export function WriteReviewView({
             {`Your name shows with your review. ${cafe.name} can reply, but cannot edit or remove it.`}
           </Text>
         </View>
-      </ScrollView>
+      </ScreenScroll>
 
       <View style={[styles.action, pad]}>
         {asking ? (

@@ -1,0 +1,81 @@
+// The scroll container of a whole screen. Its content starts under the phone's clock and slides up
+// behind it, so a strip of bg stands there: the two never read over each other.
+import { forwardRef, type ComponentRef } from 'react';
+import { StyleSheet, View, type ScrollView, type ScrollViewProps } from 'react-native';
+import Animated, {
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { colors } from '../theme';
+
+export type ScreenScrollProps = Omit<ScrollViewProps, 'style' | 'horizontal' | 'onScroll'> & {
+  /**
+   * How far down the page a picture at its top reaches, on a page that opens with one behind the
+   * clock. The picture is never cut: the strip comes up only behind what follows it.
+   */
+  headerHeight?: number;
+};
+
+/**
+ * A full screen that scrolls, on bg. Use it in place of ScrollView wherever the content is padded
+ * by the top inset. A list under a bar that stays put does not need it.
+ */
+export const ScreenScroll = forwardRef<ComponentRef<typeof ScrollView>, ScreenScrollProps>(
+  function ScreenScroll({ headerHeight = 0, children, ...rest }, ref) {
+    const y = useSharedValue(0);
+    const onScroll = useAnimatedScrollHandler((event) => {
+      y.set(event.contentOffset.y);
+    });
+    return (
+      <View style={styles.screen}>
+        <Animated.ScrollView ref={ref} {...rest} onScroll={onScroll} scrollEventThrottle={16}>
+          {children}
+        </Animated.ScrollView>
+        <ClockStrip y={y} headerHeight={headerHeight} />
+      </View>
+    );
+  },
+);
+
+/**
+ * As tall as the top inset, so it covers a notch or a Dynamic Island too. It rises into place with
+ * the page: its top edge is where the page's own content begins, so at the top of a page the
+ * street or the picture behind the clock shows in full, and there is no edge to see.
+ */
+function ClockStrip({ y, headerHeight }: { y: SharedValue<number>; headerHeight: number }) {
+  const { top } = useSafeAreaInsets();
+  const from = Math.max(top, headerHeight);
+  const rise = useAnimatedStyle(() => ({
+    transform: [{ translateY: interpolate(y.value, [from - top, from], [top, 0], 'clamp') }],
+  }));
+  // Under the "Sample data" band there is no clock to cover: the band stands behind it.
+  if (top <= 0) return null;
+  return (
+    <View pointerEvents="none" style={[styles.clock, { height: top }]} testID="clock-strip">
+      <Animated.View style={[styles.strip, rise]} testID="clock-strip-fill" />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  clock: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    overflow: 'hidden',
+  },
+  strip: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.bg,
+  },
+});

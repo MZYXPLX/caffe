@@ -26,7 +26,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: ask-name}
 - inputText: 'Gulberg Chess Nights'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - scrollUntilVisible:
     element: {id: ask-kind-Games}
 - tapOn: {id: ask-kind-Games}
@@ -35,7 +35,7 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: ask-about}
 - inputText: 'A friendly chess night for all levels.'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 # Closed before it is sent: what was typed is there again.
 - scrollUntilVisible:
     element: {id: top-back}
@@ -53,7 +53,7 @@ appId: app.thecommotion.staging
     centerElement: true
 - tapOn: {id: ask-link}
 - inputText: 'instagram.com/example'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - scrollUntilVisible:
     element: {id: 'ask-people-10 to 30'}
 - tapOn: {id: 'ask-people-10 to 30'}

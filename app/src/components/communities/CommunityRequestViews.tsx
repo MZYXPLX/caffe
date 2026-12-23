@@ -2,7 +2,7 @@
 // Withdraw asked once, and not approved with the team's reason (12.21).
 import { Clock, Send } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityRequest } from '../../data';
@@ -10,6 +10,7 @@ import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { Body, Button, Heading, Icon, Text, useLargeText } from '../ui';
 import { AskSheet, ScreenTop } from './parts';
 
@@ -31,9 +32,8 @@ function RequestScreen({
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
   return (
-    <ScrollView
+    <ScreenScroll
       testID={testID}
-      style={styles.screen}
       contentContainerStyle={[
         styles.content,
         { paddingTop: insets.top, paddingBottom: insets.bottom + space[6] },
@@ -43,7 +43,7 @@ function RequestScreen({
       {top}
       <View style={[styles.body, pad, centred ? styles.centred : null]}>{children}</View>
       <View style={[styles.foot, pad]}>{foot}</View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 

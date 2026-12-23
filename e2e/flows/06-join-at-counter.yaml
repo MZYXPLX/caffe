@@ -9,7 +9,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: add-phone}
 - inputText: '3000000098'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - assertVisible: 'Their card starts with 1 punch.'
 - scrollUntilVisible:
     element: {id: add-send}
@@ -31,7 +31,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: home-sign-in}
 - tapOn: {id: phone-input}
 - inputText: '3000000098'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: send-code}
 - extendedWaitUntil:
     visible: '[0-9]{6} is your verification code.*'
@@ -46,7 +46,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: name-input}
 - inputText: 'Sana'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: name-continue}
 - extendedWaitUntil:
     visible: {id: home}
