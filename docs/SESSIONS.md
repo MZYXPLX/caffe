@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026: PM 10, the wider first version merged
+
+- **Done:** flow 08 run once more, unchanged, on the owner's word: passed (271 s). [PR #192](https://github.com/MZYXPLX/caffe/pull/192) merged as `dd7cd2b` with everything built since the last preview. The 14 database changes were tried on `caffe-dev` without saving, then applied; sample announcements and past community events loaded; one preview update sent.
+- **Checked on `caffe-dev`:** row counts and XP before and after, and the main reads as a test customer. Not checked: the first run of the scheduled jobs, and anything on a phone.
+- **Left:** the owner's phone check, and the open questions in `STATUS.md`.
+- **Worth knowing:** `e2e/run.mjs` needs a real copy of `app/node_modules` in the folder it runs from.
+
 ## 23 Dec 2026, helper (everything that waits, in one head)
 
 - Done: branch `all-23-dec`: pull requests 170, 172, 173, 174, 176 to 183 and 187 to 190 with `main`. It replaces them as the one to merge.
