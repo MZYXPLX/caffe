@@ -2,10 +2,10 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
-## 23 Dec 2026, helper (the server jobs as one: the chat and the events in)
+## 23 Dec 2026, helper (the server jobs as one: the chat, the events and the hangouts in)
 
-- **Done:** `server-joined` also holds the chat (225) and the events (228), and with the events the speed job (224), which they were built on. The seven alone are green at `cecd3ac`. Migration `20270104110000`: the data export has the person's chats, and gives an event's title as the person may read it. Migration `20270104120000`: a person can no longer read the internal key of their notices, which held the café of an event for an organiser who is not verified. Tests 111 and 140 follow the events' rules.
-- **Worth knowing:** nine functions and one constraint are defined by two or more of the new migrations; the list, and what each last version holds, is in the pull request. The chat's and the events' 13 migrations were read line by line. A new column on `public.notifications` is not readable by the app until it is granted.
+- **Done:** `server-joined` also holds the chat (225), the events (228) and the hangouts (233), and with the events the speed job (224), which they were built on. The seven alone are green at `cecd3ac`. Migration `20270104110000`: the data export has the person's chats, and gives an event's title as the person may read it. Migration `20270104120000`: a person can no longer read the internal key of their notices, which held the café of an event for an organiser who is not verified. Migration `20270104130000`: the export has the person's hangouts. Tests 111 and 140 follow the events' rules.
+- **Worth knowing:** ten functions and one constraint are defined by two or more of the new migrations; the list, and what each last version holds, is in the pull request. The chat's and the events' 13 migrations were read line by line; the hangouts' four were checked where they meet the others. A new column on `public.notifications` is not readable by the app until it is granted.
 - **Left:** on no hosted database. The steps for the test database and what the owner sets in Supabase are in the pull request.
 
 ## 23 Dec 2026, helper (the server jobs as one)
@@ -58,6 +58,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
 - **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
 - **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
+## 23 Dec 2026, helper (job 7, follow-up: a neighbourhood with one café)
+
+- **Done:** on `job7-events-server`. Where a neighbourhood has fewer than two live cafés, somebody who may not see the café reads the city instead: `private.area_tells` decides, `private.shown_area` and `private.gives_away` use it, in every event function, notice and announcement. Every refusal for an event that is not there or not available now has the same words, `owner_event_perk` and `owner_set_event_perk` too.
+- **Tests:** 26 (the perk), 104 (one café, two, a second that is a draft, on hold or in another city), 106 (a walk-in at a women-only event, and every function that takes an event's id against one that is not there), 107 (the scan), 108 (notices and pushes).
+- **Left:** `my_data` still gives event titles as written (it belongs to `server-joined`). A notice keeps the words it was written with when a café leaves later.
+
 ## 23 Dec 2026, helper (job 7: who sees an event and who may come, the server)
 
 - **Done:** branch `job7-events-server`. The contract `docs/contracts/events-access.md`, migrations `20261230100000` to `20261230150000`, tests 104 to 109. The server says where an event is to verified people only. Women-only events do not exist for anybody else, "18 and over" is gone, walk-ins and approval are switches of their own, and the scan checks in only who may come.

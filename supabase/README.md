@@ -609,7 +609,7 @@ To answer, update both columns. Changing `show_name` alone also counts as an ans
 
 Migrations `20261230100000` to `20261230150000`. The whole of it is in `docs/contracts/events-access.md`; read it before you write a function that touches events.
 
-- **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and neighbourhood) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
+- **Never say where an event is to somebody who is not verified.** Ask `private.event_access(user, event)`: `full`, `locked` (title, community, day and `private.shown_area(event, access)`: the neighbourhood, or the city when fewer than two active cafés are in it) or `none` (as if there were no such event). Ask `private.may_attend(user, event)` before you give anybody a place.
 - Read events with `community_events`, `event_page` and `my_events`. Take a walk-in place with `walk_in`.
 - An event is `open` or for `women`. `approval` and `walk_ins` are apart from that.
 

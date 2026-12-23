@@ -4,7 +4,8 @@
 -- New: community_events, event_page, my_events, event_check_in, owner_event_run.
 -- Replaced, otherwise as they were in their newest versions: explore_cafes, event_button,
 -- event_shown_going, my_rsvps, community_announcements, community_board, organiser_event_item,
--- event_request_item, event_join_requests, community_totals and freeze_community_board.
+-- event_request_item, event_join_requests, community_totals, freeze_community_board, owner_event_perk and
+-- owner_set_event_perk.
 
 -- ---------------------------------------------------------------------------
 -- The parts of an answer
@@ -56,7 +57,7 @@ as $$
            'status', private.event_state(p_event),
            'community', jsonb_build_object('id', m.id, 'name', m.name, 'kind', m.kind, 'mark', m.mark),
            'day', private.lahore_date(p_event.starts_at),
-           'area', c.area,
+           'area', private.shown_area(p_event, p_access),
            'mine', private.my_place(p_event, p_user))
          || case when p_access = 'full' then jsonb_build_object(
            'starts_at', p_event.starts_at,
@@ -263,6 +264,56 @@ as $$
     from public.events e
     join public.events o on o.id = e.id or (o.series_id = e.series_id and o.status = 'confirmed')
    where e.id = p_event_id and public.is_owner_at(e.cafe_id) and public.is_owner_at(o.cafe_id)
+$$;
+
+-- What the café gives people who come. No event and an event at another café get the same refusal, so
+-- nobody can tell that an event exists.
+-- none or double_punch.
+create or replace function public.owner_event_perk(p_event_id uuid)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_cafe uuid;
+begin
+  perform private.require_signed_in();
+  select e.cafe_id into v_cafe from public.events e where e.id = p_event_id;
+  perform private.cafe_owner_staff_id(v_cafe);
+  return coalesce((select p.perk from private.event_perks p
+                    where p.event_id = p_event_id and p.cafe_id = v_cafe), 'none');
+end;
+$$;
+
+-- Sets the perk until the event starts, and returns it.
+create or replace function public.owner_set_event_perk(p_event_id uuid, p_perk text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_event public.events;
+begin
+  perform private.require_signed_in();
+  select * into v_event from public.events e where e.id = p_event_id for share;
+  perform private.cafe_owner_staff_id(v_event.cafe_id);
+  if p_perk is null or p_perk not in ('none', 'double_punch') then
+    raise exception 'no such perk' using errcode = '22023';
+  end if;
+  if v_event.status not in ('requested', 'confirmed') or v_event.starts_at <= now() then
+    raise exception 'the perk can no longer change' using errcode = 'CF033';
+  end if;
+
+  insert into private.event_perks (event_id, cafe_id, perk, set_by)
+  values (p_event_id, v_event.cafe_id, p_perk, (select auth.uid()))
+  on conflict (event_id) do update
+    set cafe_id = excluded.cafe_id, perk = excluded.perk, set_by = excluded.set_by,
+        set_at = excluded.set_at;
+  return p_perk;
+end;
 $$;
 
 create or replace function public.event_button(p_event_id uuid)
@@ -486,10 +537,10 @@ as $$
     -- Not even an organiser is told where it is before they are verified, also not by what another
     -- organiser wrote.
     'title', private.shown_title(p_event, case when me.verified then 'full' end),
-    'description', case when me.verified or private.names_place(p_event.description, p_event.cafe_id) = '{}'
+    'description', case when me.verified or not private.gives_away(p_event.description, p_event.cafe_id)
       then p_event.description else '' end,
     'cafe_id', case when me.verified then p_event.cafe_id end,
-    'area', (select c.area from public.cafes c where c.id = p_event.cafe_id),
+    'area', private.shown_area(p_event, case when me.verified then 'full' end),
     'starts_at', p_event.starts_at,
     'ends_at', p_event.ends_at,
     'capacity', p_event.capacity,
@@ -621,7 +672,7 @@ set search_path = ''
 as $$
   select not private.is_verified(p_user) and exists (
     select 1 from (select distinct e.cafe_id from public.events e where e.community_id = p_announcement.community_id) k
-     where private.names_place(p_announcement.text, k.cafe_id) <> '{}')
+     where private.gives_away(p_announcement.text, k.cafe_id))
 $$;
 
 create or replace function public.community_announcements(p_community_id uuid)

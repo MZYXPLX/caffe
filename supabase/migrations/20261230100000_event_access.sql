@@ -43,7 +43,7 @@ drop policy "event_attendance: read own" on public.event_attendance;
 -- Who sees it
 -- ---------------------------------------------------------------------------
 
--- full: everything. locked: title, community, day and neighbourhood. none: as if there were no such event.
+-- full: everything. locked: title, community, day and private.shown_area. none: as if there were no such event.
 -- This one looks at the person only, for telling somebody about an event that has just gone.
 create function private.audience_access(p_user uuid, p_event public.events)
 returns text
@@ -110,7 +110,7 @@ begin
   if private.event_access(p_user, p_event) <> 'none' then
     perform private.require_verified(p_user);
   end if;
-  perform private.refuse_event('P0002', 'not_found', 'this event is not available to you');
+  perform private.refuse_event('P0002', 'not_found', 'no such event');
 end;
 $$;
 
@@ -141,7 +141,7 @@ set search_path = ''
 as $$
   with cafe as (
     select private.place_text(p_text) as said, c.address, array[c.name, c.short_name, b.name] as names,
-           -- The neighbourhood is not a secret, so it is not what gives a café away.
+           -- The neighbourhood in a café's name is not what tells it apart (private.gives_away has the rest).
            '( (the|cafe|caffe|coffee|house|bar|roasters|roastery|bakery|kitchen|lahore|'
              || replace(btrim(private.place_text(c.area)), ' ', '|') || ')(?= ))+' as common
       from public.cafes c join public.brands b on b.id = c.brand_id
@@ -171,6 +171,47 @@ as $$
   ], null)
 $$;
 
+-- Whether its neighbourhood is as good as the café's name: fewer than two active partner cafés are in it.
+-- The one place that decides. Counted at the moment of asking, so it follows cafés that join and leave.
+create function private.area_tells(p_cafe_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select (select count(*) from public.cafes o
+           where o.status = 'live' and o.city = c.city and o.area = c.area) < 2
+    from public.cafes c where c.id = p_cafe_id
+$$;
+
+-- What somebody with this access reads for the neighbourhood of an event: the city where it would tell.
+create function private.shown_area(p_event public.events, p_access text)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when p_access is distinct from 'full' and private.area_tells(c.id) then c.city else c.area end
+    from public.cafes c where c.id = p_event.cafe_id
+$$;
+
+-- Whether a text tells where the café is: by its name, its street, or a neighbourhood that is as good.
+create function private.gives_away(p_text text, p_cafe_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.names_place(p_text, p_cafe_id) <> '{}'
+      or exists (select 1 from public.cafes c
+                  where c.id = p_cafe_id and private.area_tells(c.id)
+                    and btrim(private.place_text(c.area)) <> ''
+                    and position(private.place_text(c.area) in private.place_text(p_text)) > 0)
+$$;
+
 -- The title for somebody with this access: the community's name where the title gives the place away.
 create function private.shown_title(p_event public.events, p_access text)
 returns text
@@ -179,7 +220,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select case when p_access is distinct from 'full' and private.names_place(p_event.title, p_event.cafe_id) <> '{}'
+  select case when p_access is distinct from 'full' and private.gives_away(p_event.title, p_event.cafe_id)
               then (select m.name from public.communities m where m.id = p_event.community_id)
               else p_event.title end
 $$;
@@ -188,5 +229,6 @@ revoke all on function
   private.audience_access(uuid, public.events), private.event_access(uuid, public.events),
   private.may_attend(uuid, public.events),
   private.require_may_attend(uuid, public.events), private.place_text(text),
-  private.names_place(text, uuid), private.shown_title(public.events, text)
+  private.names_place(text, uuid), private.shown_title(public.events, text), private.area_tells(uuid),
+  private.shown_area(public.events, text), private.gives_away(text, uuid)
   from public, anon, authenticated;
