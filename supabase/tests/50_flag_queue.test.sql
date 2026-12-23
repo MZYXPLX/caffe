@@ -135,7 +135,7 @@ insert into public.flags (kind, cafe_id, user_id, staff_id, visit_id, detail)
 select 'large_order', v.cafe_id, v.user_id, v.staff_id, v.id, '{"drinks": 12}' from public.visits v
  where v.user_id = pg_temp.uid(3) and v.undone_at is not null;
 select pg_temp.login(9);
-select is(pg_temp.queue('open', 'same_customer') -> 0 - 'id' - 'created_at',
+select is((pg_temp.queue('open', 'same_customer') -> 0) - 'id' - 'created_at',
   jsonb_build_object('kind', 'same_customer', 'status', 'open', 'detail', '{"days": 5, "visits": 6, "drinks": 6}'::jsonb,
     'cafe', jsonb_build_object('id', pg_temp.id('c1', 1), 'name', 'Flag Café 1'), 'barista', 'Barista One', 'customer', 'Sara',
     'event', null, 'undone', false, 'note', null, 'resolved_at', null, 'resolved_by', null), 'what a flag says, with a first name only');
