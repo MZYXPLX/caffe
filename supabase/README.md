@@ -137,7 +137,7 @@ If `supabase start` fails pulling `postgrest:v17.1`, the CLI is reading the host
 
 ```
 cd supabase/functions
-deno test send-sms/ staff-add-customer/
+deno test send-sms/ staff-add-customer/ verification-cleanup/
 ```
 
 Without Deno installed: `npx deno@2.5 test send-sms/ staff-add-customer/`, or `docker run --rm -v "$PWD:/fns" -w /fns denoland/deno:2.5.6 deno test send-sms/ staff-add-customer/`.
@@ -767,6 +767,52 @@ Migration `20261222210000_reviews_ranking.sql`. Every write goes through a funct
 - **Keeping it current:** a trigger recomputes the café's whole city inside every change to a review, and when a café opens, pauses or moves. Weights also fall with age, so the daily job runs `private.refresh_cafe_scores()` as well.
 - **Terms (D110):** migration `20261223180000_review_terms.sql`. A first review needs an acceptance. Someone whose review was up before there were any terms is not asked. `private.review_terms` is the one place for the version: `insert into private.review_terms (version) values ('2027-03-01');` asks everyone again at their next review or edit. The rules shown in the app are in `app/src/components/cafe/ReviewTermsSheet.tsx`.
 - **Burst:** 5 or more new reviews of one café within an hour write one `review_burst` row to `flags`.
+
+## Verifying people
+
+Migrations `20261229100000` to `20261229140000`, tests 100 to 103, the edge function `verification-cleanup`. What every function answers is in `docs/contracts/verification.md`.
+
+### Set up once per hosted project
+
+1. **Push the migrations:** `npx supabase db push`. They also make the two private buckets.
+2. **Deploy the function:** `npx supabase functions deploy verification-cleanup --no-verify-jwt`. It needs no secrets.
+3. **Tell the database where the project is,** in the SQL editor, so that the job every 10 minutes can call the function:
+   ```sql
+   select vault.create_secret('https://<project ref>.supabase.co', 'project_url');
+   ```
+   Without steps 2 and 3 the admin page still deletes each video with the decision. Only what that missed, tries that were abandoned and deleted accounts wait, and the admin page lists them.
+4. **Add the reviewers.** Being an admin is not enough, and a reviewer does not have to be an admin. The person signs in to the app once first. `scope` is `all`, `women` (only people who say they are a woman) or `others`:
+   ```sql
+   insert into private.verification_reviewers (user_id, scope)
+   values ('<user id>', 'all')
+   on conflict (user_id) do update set scope = excluded.scope;
+
+   -- Who has the role, and taking it away.
+   select u.display_name, r.* from private.verification_reviewers r join public.users u on u.id = r.user_id;
+   delete from private.verification_reviewers where user_id = '<user id>';
+   ```
+
+To see that it works: `select private.verification_cleanup();`, then `select * from private.verification_deletions;` a minute later. Rows that stay have the last error with them, or none when the function was never reached: `select status_code, error_msg from net._http_response order by created desc limit 5;`.
+
+### By hand
+
+- **The reasons for declining** are rows of `private.verification_reasons`. `active` false takes one off the list. The person reads the text.
+- **Taking an approval back.** There is no button. The person is not told, and has to be verified again:
+  ```sql
+  delete from private.verification_tries where user_id = '<user id>' and state = 'approved';
+  ```
+  Their picture then goes within 10 minutes.
+
+### Verified people on a test database
+
+These refuse unless the database is marked as a test database, and nobody is told anything:
+
+```sql
+select private.sample_verification(1);                                   -- the seed number: two in three sample people
+select private.sample_set_verification('<user id>', 'approved', true);   -- one person; true: a woman
+```
+
+The states are `not_started`, `waiting`, `approved` and `declined`. A tap-through sets its own account with the function `test_set_my_verification(state, woman)`. Call `sample_verification` after every `sample_load`. These people have no picture and no video, so a waiting one shows the reviewer what a missing video looks like.
 
 ## The café owner's area (C7)
 

@@ -25,8 +25,6 @@ A person gives a profile picture and a short live video, once. A reviewer compar
 
 For women-only events and hangouts, ask `is_verified_woman` and leave the thing out, or answer as if it is not available. Do not raise `CF104`: it would say why.
 
-Do not send a place, a time slot or a person's name together with `CF104`; it is raised before anything is read.
-
 ## Refusals
 
 A refusal is an error. Decide by the code and by `details`, which holds the word, never by the message.
@@ -41,7 +39,7 @@ A refusal is an error. Decide by the code and by `details`, which holds the word
 | `CF071` | `suspended` | The team suspended this person. |
 | `22023` | `woman`, `seconds`, `step`, `reason`, `note`, `state` | A value that should not have been sent. |
 | `P0002` | `not_found` | No such try, or not the caller's. |
-| `55000` | `answered`, `no_video` | For reviewers: somebody answered it in the meantime; it has no video to look at. |
+| `55000` | `answered`, `no_video` | For reviewers: somebody answered it in the meantime; the video or the picture is missing. |
 | `42501` | | Not signed in, banned, or not a reviewer. |
 
 ## For the app
@@ -129,7 +127,7 @@ A reviewer is not the same as an admin. The team gives the role in the SQL edito
 | `open_verification_video(p_try_id uuid)` | reviewer | Writes down who looked and when, and gives `{"bucket", "path"}`. Storage makes a link for that reviewer only in the two minutes after this call. `55000 no_video`. |
 | `decide_verification(p_try_id uuid, p_approve boolean, p_woman boolean default null, p_reason text default null, p_note text default '')` | reviewer | Approve needs `p_woman`, decline needs `p_reason`, and `p_note` too when the reason is `other`. Returns `{"state", "delete": [{"id", "bucket", "path"}]}`: the files to delete now. `55000 answered`, `55000 no_video`. |
 | `verification_files_to_delete()` | reviewer, admin, service role | `[{"id", "bucket", "path"}]`: every file that has to go and is still there. |
-| `verification_files_checked(p_ids uuid[], p_error text default null)` | reviewer, admin, service role | Call it after trying. The server looks for itself whether each file is gone, and gives how many are still there. |
+| `verification_files_checked(p_ids bigint[], p_error text default null)` | reviewer, admin, service role | Call it after trying. The server looks for itself whether each file is gone, and gives how many are still there. |
 
 `verification_request`:
 
