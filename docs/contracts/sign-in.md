@@ -22,6 +22,7 @@ A refusal is an error. Decide by the code and by `details`, which holds the word
 | `42501` | | Not signed in, or not allowed. |
 | `P0002` | `not_found` | No such café, community, staff entry or link. |
 | `55000` | `closed` | The link was used, withdrawn or has run out in the meantime. Load again. |
+| `55000` | `last_on_team` | Nobody would be left on the team. |
 
 A sign-up that the server refuses comes back from Supabase Auth, not from a function, so it has no such code. Look at `error.message` (native) or `error_description` in the address (web), which is exactly one of:
 
@@ -75,7 +76,7 @@ A person without a phone number can do everything. `users.phone` is null for the
 
 ### `leave_sign_up()`
 
-Deletes the caller's account when it was made less than a day ago with Google or Apple and never finished. Returns true when it did, false when there was nothing to undo. For somebody who backs out, and for the deletion page, where signing in makes an empty account when there was none.
+Deletes the caller's account when it was made less than a day ago with Google or Apple and never finished. It stays when it has a role of any kind (staff, organiser, team, verification reviewer), a visit, or punches from a friend. Returns true when it did, false when there was nothing to undo. For somebody who backs out, and for the deletion page, where signing in makes an empty account when there was none.
 
 ### Add another sign-in (Profile)
 
@@ -203,6 +204,18 @@ The phone field in `cafes/[id]/staff` and `team_add_organiser` go: with phone nu
 
 A person has no number to tell them apart by. In lists show the name, and for staff and organisers the café or community.
 
+### The team
+
+`42501` for anybody but the team. Migration `20270104100000`, test 140.
+
+| Function | |
+|---|---|
+| `team_remove_member(p_person_id uuid)` | Takes somebody off the team, also the caller. `P0002 not_found`, `55000 last_on_team`. The links they made that nobody used stop working. |
+| `team_remove_reviewer(p_person_id uuid)` | Takes somebody off the verifications. `P0002 not_found`. |
+| `team_roles()` | `{"reviewers": [{"person_id", "name", "scope", "since"}], "removed": [{"role", "name", "by", "at"}]}`: who checks verifications, and the last 50 who were taken off, the newest first. `role` is `team` or `reviewer`. |
+
+The members themselves are the rows of `public.admins`, which the team can read and nobody can write through the API: joining is by a link, leaving by the function above.
+
 ## For the deletion page
 
 `web/delete-account` keeps its steps and changes its first two.
@@ -247,4 +260,5 @@ Their contract is `docs/contracts/erase-and-ban.md`. How the two meet:
 - 18 or over is the person's word. The server cannot check it.
 - The terms have a version and no text yet: the owner's text belongs on the domain, and the app opens it.
 - A link gives the role to whoever uses it first. The team sees the name afterwards and can take the role away.
-- `my_data()` does not have the sign-ins and the accepted terms yet.
+- `my_data()` has `sign_ins` (`kind` and `since`, never an address), `terms` and `review_terms`.
+- The last member of the team can still delete their own account. The next member then comes from the SQL editor, like the first.

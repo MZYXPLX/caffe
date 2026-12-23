@@ -92,16 +92,9 @@ async function waitingRequests(
 
 /** The accepted events of the run this one belongs to, itself included. */
 async function runOf(db: TypedSupabaseClient, eventId: string): Promise<string[]> {
-  const one = await db.from('events').select('series_id').eq('id', eventId).maybeSingle();
-  if (one.error) throw one.error;
-  if (!one.data?.series_id) return [eventId];
-  const run = await db
-    .from('events')
-    .select('id')
-    .eq('series_id', one.data.series_id)
-    .eq('status', 'confirmed');
-  if (run.error) throw run.error;
-  return run.data.map((event) => event.id);
+  const { data, error } = await db.rpc('owner_event_run', { p_event_id: eventId });
+  if (error) throw error;
+  return data ?? [eventId];
 }
 
 export function liveOwner({

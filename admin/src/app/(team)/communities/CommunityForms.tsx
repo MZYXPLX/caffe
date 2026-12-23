@@ -4,13 +4,7 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 
 import { Field, FormMessage, SelectField, SubmitButton, TextAreaField } from '@/components/form';
-import {
-  COMMUNITY_LIMITS,
-  COMMUNITY_ROLES,
-  COMMUNITY_ROLE_LABELS,
-  COMMUNITY_TAGS,
-  ORGANISER_NAME_MAX,
-} from '@/lib/validation/community';
+import { COMMUNITY_LIMITS, COMMUNITY_TAGS, ORGANISER_NAME_MAX } from '@/lib/validation/community';
 import { initialFormState, type FormState } from '@/lib/validation/form';
 
 type FormAction = (prev: FormState, form: FormData) => Promise<FormState>;
@@ -130,54 +124,6 @@ export function CommunityForm({
         >
           Cancel
         </Link>
-      </div>
-    </form>
-  );
-}
-
-/** Add an organiser or co-host by mobile number. */
-export function OrganiserForm({ action }: { action: FormAction }) {
-  const [state, formAction] = useActionState(action, initialFormState);
-  const values = state.values ?? {};
-  const errors = state.errors ?? {};
-
-  return (
-    <form key={state.attempt} action={formAction} className="stack" noValidate>
-      <FormMessage state={state} />
-      <div className="grid-2">
-        <Field
-          label="Name shown"
-          name="display_name"
-          defaultValue={values.display_name}
-          error={errors.display_name}
-          maxLength={ORGANISER_NAME_MAX}
-          hint="On the community's page, for example Hina R."
-        />
-        <SelectField
-          label="Role"
-          name="role"
-          options={COMMUNITY_ROLES.map((role) => ({
-            value: role,
-            label: COMMUNITY_ROLE_LABELS[role],
-          }))}
-          defaultValue={values.role ?? 'organiser'}
-          error={errors.role}
-          hint="Both can do the same things in the app."
-        />
-      </div>
-      <Field
-        label="Their mobile number"
-        name="phone"
-        prefix="+92"
-        inputMode="tel"
-        autoComplete="off"
-        placeholder="300 1234567"
-        defaultValue={values.phone}
-        error={errors.phone}
-        hint="They must have signed in to the Commotion app once. After adding, only the last 3 digits show here."
-      />
-      <div className="form-actions">
-        <SubmitButton>Add</SubmitButton>
       </div>
     </form>
   );

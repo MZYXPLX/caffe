@@ -7,6 +7,8 @@ import { liveSource } from '../src/data/live/source';
 import { cafeOf, type CafeRow } from '../src/data/live/map';
 import type { Cafe } from '../src/data/types';
 import { cafeLook } from '../src/lib/cafeIcon';
+import { selected } from '../testing/embeds';
+import { eventItem } from '../testing/eventItems';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const CAFE = '22222222-2222-4222-8222-222222222222';
@@ -69,7 +71,6 @@ const tables: Record<string, Record<string, unknown>[]> = {
       kind: 'book',
       tag: 'Books',
       often: 'Weekly',
-      community_roles: [],
       area: 'Gulberg III',
       about: 'We read.',
       whatsapp: null,
@@ -79,24 +80,21 @@ const tables: Record<string, Record<string, unknown>[]> = {
   ],
   community_members: [{ community_id: COMMUNITY }],
   community_roles: [],
-  events: [
-    {
-      id: EVENT,
-      community_id: COMMUNITY,
-      cafe_id: CAFE,
-      title: 'Book night',
-      description: 'A quiet hour.',
-      starts_at: at(24),
-      ends_at: at(26),
-      capacity: 20,
-      status: 'confirmed',
-      going_count: 3,
-      places_left: 17,
-      audience: 'open',
-    },
-  ],
-  event_rsvps: [],
 };
+const event = eventItem(tables, {
+  id: EVENT,
+  community_id: COMMUNITY,
+  cafe_id: CAFE,
+  title: 'Book night',
+  description: 'A quiet hour.',
+  starts_at: at(24),
+  ends_at: at(26),
+  capacity: 20,
+  status: 'confirmed',
+  going_count: 3,
+  places_left: 17,
+  audience: 'open',
+});
 const explored = {
   id: CAFE,
   name: 'Grove Coffee',
@@ -124,23 +122,20 @@ const functions: Record<string, unknown> = {
   my_challenge_cafes: [],
   my_challenges: { season: '2026-12', xp_earned: 0, challenges: [] },
   season_board: null,
-  event_shown_going: [],
-  my_rsvps: [],
+  community_events: [event],
+  event_page: event,
+  my_events: [],
   community_announcements: [],
-  event_button: { mine: { status: 'none' }, button: { kind: 'going', places_left: 17 } },
 };
 
 /** As PostgREST answers: the rows of a table, each with only the columns in `select`. */
 async function network(input: unknown): Promise<Response> {
   const url = new URL(String(input));
   const name = url.pathname.split('/v1/')[1]!;
-  // A joined table, "community_roles(user_id)", by its name.
-  const columns = (url.searchParams.get('select') ?? '')
-    .split(',')
-    .map((c) => c.trim().replace(/\(.*/, ''));
+  const columns = url.searchParams.get('select') ?? undefined;
   const body = name.startsWith('rpc/')
     ? functions[name.slice(4)]
-    : (tables[name] ?? []).map((row) => Object.fromEntries(columns.map((c) => [c, row[c]])));
+    : (tables[name] ?? []).map((row) => selected(tables, name, row, columns));
   const text = JSON.stringify(body ?? null);
   return {
     ok: true,
@@ -179,9 +174,9 @@ it('shows a café with the same building and colour on every screen', async () =
     homeNearby: home?.nearby?.cafe,
     homeNearbyCard: home?.nearby?.card?.cafe,
     homeCard: home?.cards[0]?.cafe,
-    homeReward: home?.rewards[0]?.cafe,
+    homeReward: home?.rewards?.[0]?.cafe,
     wallet: wallet?.cards[0]?.brand.cafes[0],
-    walletReward: wallet?.cards[0]?.rewards[0]?.cafe,
+    walletReward: wallet?.cards[0]?.rewards?.[0]?.cafe,
     punchCard: (await liveSource.walletCard(CAFE))?.brand.cafes[0],
     cardCheckIn: await liveSource.cardCheckIn(CAFE),
     checkInPass: pass?.cafe,

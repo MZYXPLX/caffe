@@ -33,6 +33,10 @@ $$;
 
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230035000' || lpad(n::text, 2, '0') from generate_series(1, 12) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b1', 1), 'Job Brand', 6, '6 punches = 1 free drink');
 insert into public.cafes (id, brand_id, name, location, area, city, status) values
@@ -45,12 +49,13 @@ insert into public.cafe_staff (id, cafe_id, display_name, role) values
 select lives_ok($$ select cron.schedule('commotion-quarter-hour', '*/15 * * * *', 'select private.quarter_hour_job()') $$,
   'the migration can schedule the second job again');
 select results_eq($$ select jobname::text, schedule::text, active from cron.job where jobname like 'commotion-%' order by 1 $$,
-  $$ values ('commotion-daily-cafe-scores', '21 19 * * *', true), ('commotion-daily-close-seasons', '15 19 * * *', true),
+  $$ values ('commotion-chat-clean', '38 19 * * *', true), ('commotion-daily-cafe-scores', '21 19 * * *', true), ('commotion-daily-close-seasons', '15 19 * * *', true),
     ('commotion-daily-erase-accounts', '36 19 * * *', true), ('commotion-daily-erase-files', '39 19 * * *', true),
     ('commotion-daily-find-flags', '33 19 * * *', true),
     ('commotion-daily-old-notifications', '24 19 * * *', true), ('commotion-daily-open-month', '18 19 * * *', true),
     ('commotion-daily-rewards-ending', '27 19 * * *', true), ('commotion-daily-season-ending', '30 19 * * *', true),
-    ('commotion-quarter-hour', '*/15 * * * *', true) $$,
+    ('commotion-pushes', '* * * * *', true),
+    ('commotion-quarter-hour', '*/15 * * * *', true), ('commotion-share-flags', '42 19 * * *', true) $$,
   'one schedule of each name');
 
 -- A reward that ends --------------------------------------------------------------------------

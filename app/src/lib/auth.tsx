@@ -32,6 +32,7 @@ import { getCounterConfig } from './counter';
 import { ensureDeviceRegistered, revokeThisDevice } from './device';
 import { secondsLeft } from './otp';
 import { signInWithProvider } from './providerSignIn';
+import { syncPush } from './push';
 import { onReviewServer } from './reviewServer';
 import { forgetStoredSession, storedSession } from './savedSession';
 import { problemText, reasonOf, type Provider, type SignInReason } from './signInProblem';
@@ -194,7 +195,11 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
   useEffect(() => {
     if (!client || !userId) return;
     getCounterConfig()
-      .then((counter) => (counter ? null : ensureDeviceRegistered(client, userId)))
+      .then(async (counter) => {
+        if (counter) return;
+        await ensureDeviceRegistered(client, userId);
+        await syncPush(client);
+      })
       .catch((error: unknown) => {
         // Retried at the next start, and before a code shows.
         console.warn('Device registration failed', error);

@@ -189,8 +189,8 @@ jest.mock('expo-image-picker', () => ({
   })),
 }));
 
-// Notifications are native, and shown on the phone only: no push service. By default nobody has
-// been asked yet (18.3); scheduling returns an id and shows nothing.
+// Notifications are native. By default nobody has been asked yet (18.3), no push arrives and none
+// was tapped; scheduling returns an id and shows nothing.
 jest.mock('expo-notifications', () => {
   let next = 0;
   const subscription = () => ({ remove: jest.fn() });
@@ -214,6 +214,12 @@ jest.mock('expo-notifications', () => {
     dismissAllNotificationsAsync: jest.fn(async () => {}),
     addNotificationReceivedListener: jest.fn(subscription),
     addNotificationResponseReceivedListener: jest.fn(subscription),
+    addPushTokenListener: jest.fn(subscription),
+    getExpoPushTokenAsync: jest.fn(async () => ({ type: 'expo', data: 'ExponentPushToken[test]' })),
+    unregisterForNotificationsAsync: jest.fn(async () => {}),
+    setBadgeCountAsync: jest.fn(async () => true),
+    useLastNotificationResponse: jest.fn(() => null),
+    clearLastNotificationResponse: jest.fn(),
     AndroidImportance: { DEFAULT: 3, HIGH: 4 },
   };
 });

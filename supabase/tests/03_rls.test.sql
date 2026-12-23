@@ -345,9 +345,9 @@ select throws_ok($$ select private.check_staff_pin('f1000000-0000-4000-8000-0000
 select is(pg_temp.rows_changed($$ update public.cafe_staff set removed_at = now()
             where user_id = '22222222-2222-4222-8222-222222222222' $$), 1,
   'admin: removes staff');
-select lives_ok($$ insert into public.admins (user_id, added_by)
+select throws_ok($$ insert into public.admins (user_id, added_by)
   values ('11111111-1111-4111-8111-111111111111', '44444444-4444-4444-8444-444444444444') $$,
-  'admin: adds another admin');
+  '42501', null, 'admin: adds another admin with a one-time link only');
 select is(pg_temp.rows_changed($$ update public.users set display_name = 'Changed by admin'
             where id = '22222222-2222-4222-8222-222222222222' $$), 0,
   'admin: cannot edit another user''s profile');

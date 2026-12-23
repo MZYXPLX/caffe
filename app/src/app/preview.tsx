@@ -344,6 +344,8 @@ const CONNECTIONS: { label: string; connection: Connection }[] = [
   { label: 'No internet', connection: 'offline' },
   { label: 'Never opened', connection: 'nothingSaved' },
   { label: 'Server down', connection: 'down' },
+  { label: 'Slow', connection: 'slow' },
+  { label: 'Slow, first open', connection: 'slowFirst' },
 ];
 
 function WorldControls({ onCounter }: { onCounter: () => void }) {

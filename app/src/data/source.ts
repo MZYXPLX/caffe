@@ -93,10 +93,18 @@ export type DataSource = {
   turnOnLocation(): Promise<void>;
   /** Whether the phone may still be asked for location (18.1), or no longer asks (18.2). */
   locationState(): Promise<LocationState>;
-  /** The last answers kept on the phone, for a start with no internet (18.4). */
+  /**
+   * The last answers kept on the phone: they show first, and without internet (18.4). `useData` is
+   * the way to them, for what a copy may not say is taken out there (copies.ts).
+   */
   saved?: {
+    /**
+     * Asked for as a read starts and handed back with its answer, so what was read for one person is
+     * never kept for another, or after signing out. Null with nobody signed in: nothing is kept.
+     */
+    ticket(): Promise<string | null>;
     read(key: string): Promise<{ data: unknown; at: number } | null>;
-    write(key: string, data: unknown): Promise<void>;
+    write(key: string, data: unknown, ticket: string): Promise<void>;
   };
   /** Now, as the data has it. */
   now(): Date;

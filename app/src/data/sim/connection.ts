@@ -11,13 +11,19 @@ import { currentWorld, loadWorld, updateWorld, watchWorld, worldAllowed } from '
 import type { Connection, World } from './types';
 
 const connectionOf = (world: World | null): Connection => world?.settings.connection ?? 'online';
-const down = () => connectionOf(currentWorld()) !== 'online';
+const down = () => ['offline', 'nothingSaved', 'down'].includes(connectionOf(currentWorld()));
+/** Long enough on a slow connection to look at what shows meanwhile. */
+export const SLOW_ANSWER_MS = 3000;
+const answerWait = async () => {
+  if (!connectionOf(currentWorld()).startsWith('slow')) return;
+  await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
+};
 
 /** Tells the app's one connection hook what the world says. */
 function sync() {
   if (!worldAllowed() || realDataOn()) return;
   const connection = connectionOf(currentWorld());
-  setWorldConnection(connection === 'online' || connection === 'down');
+  setWorldConnection(connection !== 'offline' && connection !== 'nothingSaved');
   setOldestVersion(currentWorld()?.settings.oldVersion ? '999.0.0' : null);
 }
 
@@ -46,6 +52,7 @@ function switched<T extends object>(group: T, alone: readonly string[] = []): T 
         ? async (...args: unknown[]) => {
             await loadWorld();
             if (down()) throw new NoInternet();
+            await answerWait();
             return (value as (...a: unknown[]) => unknown)(...args);
           }
         : value;
@@ -113,11 +120,19 @@ export function withConnection(world: DataSource): DataSource {
     watchCheckIns: (cafeId, onScan) => onceOnline(() => world.watchCheckIns(cafeId, onScan)),
     watchRedeem: (cafeId, rewardId) => onceOnline(() => world.watchRedeem(cafeId, rewardId)),
     saved: {
+      ticket: async () => null,
       async read(key) {
         const now = await loadWorld();
-        if (connectionOf(now) !== 'offline') return null;
+        const connection = connectionOf(now);
+        if (connection !== 'offline' && connection !== 'slow') return null;
         const [name, id] = key.split(':');
-        const data = await (name === 'card' ? world.walletCard(id!) : kept[name!]?.());
+        const data = await (name === 'card'
+          ? world.walletCard(id!)
+          : name === 'cafe'
+            ? world.cafePage(id!)
+            : name === 'community'
+              ? world.communities.community(id!)
+              : kept[name!]?.());
         return data ? { data, at: now.settings.connectionAt ?? worldNow(now) } : null;
       },
       write: async () => {},

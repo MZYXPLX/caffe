@@ -20,7 +20,9 @@ export const ASK_LOCATION_ON_HOME: boolean = false;
  * Whether pushes reach a phone (D111). False, in every build: the push switches on Profile and the
  * alerts of a community are left out, with every sentence that promises a push, and the question about
  * notifications (18.3) never opens, so the phone is never asked. The list in the app (7.8) fills all
- * the same. True brings all of it back as it was built. Typed as a boolean, so both ways are checked.
+ * the same. True brings all of it back as it was built, gives the server this phone's token
+ * (lib/push.ts) and lets a push open its screen. It becomes true once a real push has arrived on an
+ * Android phone and an iPhone. Typed as a boolean, so both ways are checked.
  */
 export const PUSHES_WORK: boolean = false;
 

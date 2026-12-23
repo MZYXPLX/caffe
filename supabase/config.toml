@@ -160,7 +160,7 @@ site_url = "http://127.0.0.1:3000"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000", "http://127.0.0.1:3000/**", "caffe://**"]
+additional_redirect_urls = ["https://127.0.0.1:3000", "http://127.0.0.1:3000/**", "http://localhost:3000/**", "caffe://**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -469,4 +469,13 @@ verify_jwt = false
 # The function hands the person's token to the database, which checks it. The browser's question before
 # the request has no token.
 [functions.delete-account]
+verify_jwt = false
+
+# The database calls this, not a person, with the service role key in `apikey`. That key may be of the
+# newer kind, which is not a JWT; the function works with it, and any other key can do nothing.
+[functions.send-pushes]
+verify_jwt = false
+
+# The database checks the person's token (start_chat_photo).
+[functions.chat-photo]
 verify_jwt = false

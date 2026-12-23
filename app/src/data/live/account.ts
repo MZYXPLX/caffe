@@ -1,11 +1,10 @@
 // Profile's settings, notifications, exporting and deleting the account from the server (C8,
 // 20261223190000_notifications.sql and 20261223200000_delete_account.sql). The server writes the
 // notifications, decides when 18.3 is due and what deleting takes. Whether the phone shows
-// notifications is the phone's own answer. No push is sent yet, so no push token is stored, and a
-// photo has nowhere to go.
+// notifications is the phone's own answer, and lib/push.ts gives the server its push token. A photo
+// has nowhere to go.
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
-import { Linking, Platform } from 'react-native';
+import { Linking } from 'react-native';
 
 import { clearStoredDevice } from '../../lib/device';
 import { dayMonth } from '../../lib/dates';
@@ -15,6 +14,7 @@ import { onReviewServer, setReviewServer } from '../../lib/reviewServer';
 import type { SignInMethod } from '../../lib/signInMethods';
 import { PROVIDERS, reasonOf, type Provider } from '../../lib/signInProblem';
 import { mySignUp } from '../../lib/signUp';
+import { makeChannels, pushesTurnedOnBy, refreshBadge, syncPush } from '../../lib/push';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import {
   emptyAccount,
@@ -193,6 +193,11 @@ export function liveAccount({
       }));
   }
 
+  const read = async (call: Parameters<typeof asMe>[0]) => {
+    await write(call).catch(() => {});
+    const db = client();
+    if (db) void refreshBadge(db).catch(() => {});
+  };
   /** The last code that was right: a second try, after a lost answer, does not need a new one. */
   let checked: { code: string; userId: string; at: number } | null = null;
 
@@ -221,9 +226,9 @@ export function liveAccount({
       );
     },
     // When these do not reach the server the dots stay, which says it already.
-    markNoticeRead: (id) =>
-      write((db) => db.rpc('mark_notification_read', { p_id: Number(id) })).catch(() => {}),
-    markAllNoticesRead: () => write((db) => db.rpc('mark_all_notifications_read')).catch(() => {}),
+    markNoticeRead: (id) => read((db) => db.rpc('mark_notification_read', { p_id: Number(id) })),
+    markAllNoticesRead: () => read((db) => db.rpc('mark_all_notifications_read')),
+    noticeArrived: noticesChanged,
 
     async settings() {
       const [kept, allows] = await Promise.all([
@@ -246,6 +251,9 @@ export function liveAccount({
       write((db) => db.rpc('set_notice_switch', { p_switch: which, p_on: on })),
 
     async turnOnNotifications() {
+      const db = client();
+      const userId = db && (await signedInUser(db));
+      if (userId) pushesTurnedOnBy(userId);
       const now = await Notifications.getPermissionsAsync();
       if (!now.granted && !now.canAskAgain) {
         // Refused before: only the phone's settings can turn them on.
@@ -253,15 +261,10 @@ export function liveAccount({
         return;
       }
       if (!now.granted) {
-        // Android 13 asks only once the app has a channel.
-        if (Platform.OS === 'android') {
-          await Notifications.setNotificationChannelAsync('default', {
-            name: 'Commotion',
-            importance: AndroidImportance.DEFAULT,
-          });
-        }
+        await makeChannels();
         await Notifications.requestPermissionsAsync();
       }
+      if (db) void syncPush(db);
       noticesChanged();
     },
     async askDue() {

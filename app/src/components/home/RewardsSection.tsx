@@ -5,17 +5,25 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Home, ReadyReward } from '../../data';
 import { borderWidth, colors, home, radii, space } from '../../theme';
-import { Icon, Text } from '../ui';
+import { Icon, NotYet, Text } from '../ui';
 import { CardLink, HomeSection } from './shared';
 
 export function RewardsSection({
   rewards,
   onOpen,
 }: {
-  rewards: ReadyReward[];
+  /** Null while a kept copy cannot say whether they still wait: one grey row in their place. */
+  rewards: ReadyReward[] | null;
   /** Opens the reward (canvas 8c). */
   onOpen: (reward: ReadyReward) => void;
 }) {
+  if (!rewards) {
+    return (
+      <HomeSection title="Rewards">
+        <NotYet width="100%" height={72} style={styles.notYet} />
+      </HomeSection>
+    );
+  }
   return (
     <HomeSection title="Rewards ready">
       {rewards.map((reward) => {
@@ -69,6 +77,10 @@ export function FirstReward({ first }: { first: NonNullable<Home['firstReward']>
 }
 
 const styles = StyleSheet.create({
+  notYet: {
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
   reward: {
     minHeight: 64,
     paddingVertical: space[3],

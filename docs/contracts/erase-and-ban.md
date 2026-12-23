@@ -30,7 +30,7 @@ A banned person who still has an account is refused by Supabase itself (`banned_
 
 ### `private.archive_account(p_user_id uuid)` returns void
 
-Everything `delete_my_account()` does after the code check: the archive, the café's figures onto an empty account, and the sign-in. It checks nothing about who asks.
+Everything `delete_my_account()` does after the code check: the archive, the café's figures onto an empty account, and the sign-in. It checks nothing about who asks. Somebody with punches from friends and no visit of their own leaves those punches and rewards on an empty account in the same way.
 
 `delete_my_account()` is not changed here. When the sign-in job replaces it, the new body should be its own proof that the person is there, then `perform private.archive_account(private.require_signed_in());`. Two copies of the rest would drift apart. Two things to add there:
 
