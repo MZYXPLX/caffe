@@ -162,6 +162,7 @@ Answer: `200 {"id", "state": "sent"}`, `400` with the database's refusal (`code`
 | `CF195` | `no_hold` | No place is held for this person to pay for, or the time ran out. |
 | `CF196` | `no_proof`, `received`, `same` | `answer_payment`: there is no proof to answer, it was answered "Received", or that is the answer already. |
 | `CF197` | `no_refund` | `mark_refunded`, `confirm_refund`: there is nothing to mark or confirm. |
+| `CF073` | `words` | The words about refunds, or the note with "Not received", have a word that is not allowed. "A word here is not allowed on Commotion. Change it and try again." |
 | `22023` | `price`, `refund_rule`, `refund_text`, `method`, `account_name`, `account_number`, `bank`, `reason`, `note`, `problem` | An argument is not right. |
 | `P0002` | `not_found` | No such event or payment, or not this person's. |
 | `42501` | `not_organiser`, `signed_out` | As before. |

@@ -60,6 +60,7 @@ import {
 import { useAuth } from '../lib/auth';
 import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { forgetPageChanges } from '../lib/pageChanges';
+import { WORDS_REFUSED } from '../lib/pageRefusal';
 import { formatE164 } from '../lib/phone';
 import {
   cleanDisplayName,
@@ -67,6 +68,7 @@ import {
   useProfile,
   type Profile,
   type ProfilePatch,
+  type ProfileSaved,
 } from '../lib/profile';
 import { missingProviders } from '../lib/signInMethods';
 import { initials } from '../lib/staffCopy';
@@ -112,7 +114,7 @@ function ProfileEditor({
   save,
 }: {
   profile: Profile;
-  save: (patch: ProfilePatch) => Promise<boolean>;
+  save: (patch: ProfilePatch) => Promise<ProfileSaved>;
 }) {
   const router = useRouter();
   const { phone } = useAuth();
@@ -131,9 +133,12 @@ function ProfileEditor({
   async function saveName() {
     setSaving(true);
     setMessage(null);
-    const ok = await save({ display_name: name });
+    const done = await save({ display_name: name });
     setSaving(false);
-    setMessage(ok ? { kind: 'saved', text: 'Saved.' } : { kind: 'error', text: NOT_SAVED });
+    if (done.ok) setMessage({ kind: 'saved', text: 'Saved.' });
+    else {
+      setMessage({ kind: 'error', text: done.reason === 'words' ? WORDS_REFUSED : NOT_SAVED });
+    }
   }
 
   return (
@@ -349,7 +354,7 @@ function Privacy({
   save,
 }: {
   profile: Profile;
-  save: (patch: ProfilePatch) => Promise<boolean>;
+  save: (patch: ProfilePatch) => Promise<ProfileSaved>;
 }) {
   const [sending, setSending] = useState<ProfilePatch>({});
   const [failed, setFailed] = useState(false);
@@ -358,7 +363,7 @@ function Privacy({
   const change = async (patch: ProfilePatch) => {
     setFailed(false);
     setSending((was) => ({ ...was, ...patch }));
-    const ok = await save(patch);
+    const { ok } = await save(patch);
     setSending((was) => Object.fromEntries(Object.entries(was).filter(([key]) => !(key in patch))));
     if (!ok) setFailed(true);
   };

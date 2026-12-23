@@ -1,6 +1,7 @@
 // What the organiser's screens say about an event (13.5 to 13.12), and what a refusal from the
 // data layer means in words.
 import { failedText } from '../../lib/connection';
+import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import type { OrganiserEvent } from '../../data';
 import { dayMonth, daysBetween } from '../../lib/dates';
 import { timeRange } from '../communities/format';
@@ -98,6 +99,8 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
       return 'This event can no longer be changed.';
     case 'no_title':
       return 'Give the event a title.';
+    case 'words':
+      return WORDS_REFUSED;
     case 'about':
       return 'About is up to 400 characters.';
     case 'kind':

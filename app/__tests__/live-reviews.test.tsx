@@ -2,6 +2,7 @@
 // screens, against a stand-in for the server. A production build, so the source is the live one.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import OwnerReplyScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/reply';
 import OwnerReportScreen from '../src/app/owner/[cafeId]/reviews/[reviewId]/report';
 import ReviewsScreen from '../src/app/(tabs)/explore/reviews/[id]';
 import ReportReviewScreen from '../src/app/report-review/[id]';
@@ -9,6 +10,7 @@ import WriteReviewScreen from '../src/app/write-review/[id]';
 import { dataSource, ownerData, reviewsData, type CafePage, type MapCafe } from '../src/data';
 import { accessOf, PAGE, withReviews, withScore, type ScoreRow } from '../src/data/live/reviews';
 import { emptySource } from '../src/data/source';
+import { WORDS_REFUSED } from '../src/lib/pageRefusal';
 
 const id = (n: number, group = 1) =>
   `${String(n).padStart(8, '0')}-1111-4111-8111-${String(group).padStart(12, '0')}`;
@@ -544,7 +546,7 @@ describe('writing a review', () => {
     'is refused with %s, in the words the screen has',
     async (code) => {
       refuse = code;
-      expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false });
+      expect(await data().postReview(CAFE, INPUT)).toMatchObject({ ok: false });
       await show(WriteReviewScreen, { id: CAFE });
       await tap('overall-star-4');
       await tap('review-post');
@@ -554,6 +556,17 @@ describe('writing a review', () => {
       expect(mockRouter.back).not.toHaveBeenCalled();
     },
   );
+
+  it('says that a word is not allowed, and keeps the text', async () => {
+    refuse = 'CF073';
+    await show(WriteReviewScreen, { id: CAFE });
+    await tap('overall-star-4');
+    await fireEvent.changeText(screen.getByTestId('review-text'), 'Calm.');
+    await tap('review-post');
+    expect(screen.getByText(WORDS_REFUSED)).toBeTruthy();
+    expect(screen.getByTestId('review-text').props.value).toBe('Calm.');
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
 
   it('closes when the visit runs out while writing', async () => {
     await show(WriteReviewScreen, { id: CAFE });
@@ -683,6 +696,15 @@ describe('the café’s owner', () => {
     expect(await ownerData().deleteReply(review(1))).toEqual({ ok: false, reason: 'not_found' });
   });
 
+  it('says that a word in the reply is not allowed, and keeps the reply', async () => {
+    refuse = 'CF073';
+    await show(OwnerReplyScreen, { cafeId: CAFE, reviewId: review(1) });
+    await fireEvent.changeText(screen.getByTestId('reply-text'), 'Thank you.');
+    await tap('reply-post');
+    expect(screen.getByText(WORDS_REFUSED)).toBeTruthy();
+    expect(screen.getByTestId('reply-text').props.value).toBe('Thank you.');
+  });
+
   it('reports a review, which stays up', async () => {
     await show(OwnerReportScreen, { cafeId: CAFE, reviewId: review(1) });
     await fireEvent.press(screen.getByRole('radio', { name: 'Fake or spam' }));
@@ -702,6 +724,7 @@ describe('the café’s owner', () => {
     ['42501', 'not_owner'],
     ['P0002', 'not_found'],
     ['22023', 'length'],
+    ['CF073', 'words'],
     ['57014', 'not_saved'],
   ])('is refused with %s', async (code, reason) => {
     refuse = code;
