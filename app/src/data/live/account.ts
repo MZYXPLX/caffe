@@ -47,6 +47,18 @@ type DataJson = {
   challenges: { title: string; done: number; goal: number }[];
   reviews: { at: string; cafe: string; stars: number; tags: string[]; text: string }[];
   communities: { name: string; since: string }[];
+  /** Every request for a community they sent. Absent on a server without it. */
+  community_requests?: {
+    name: string;
+    kind: string;
+    about: string;
+    link: string;
+    people: string;
+    often: string;
+    status: string;
+    sent_at: string;
+    reason: string | null;
+  }[];
   events: { title: string; starts_at: string; answer: string; attended: boolean }[];
   notifications: { at: string; title: string; body: string }[];
 };
@@ -117,6 +129,14 @@ export function exportTextOf(data: DataJson): string {
     ...part(
       'Communities',
       data.communities.map((c) => `${c.name}, since ${day(c.since)}`),
+    ),
+    ...part(
+      'Communities asked for',
+      (data.community_requests ?? []).map((r) =>
+        [`${day(r.sent_at)}, ${r.name}, ${r.kind}, ${r.status}`, r.about, r.link, r.people, r.often]
+          .concat(r.reason ?? [])
+          .join(', '),
+      ),
     ),
     ...part(
       'Events',

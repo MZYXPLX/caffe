@@ -147,6 +147,8 @@ export type CommunityPage = {
     about: string;
     whatsapp: string | null;
     photos: number;
+    /** It supplied its own mark. Real data has nowhere to keep one yet. */
+    mark?: boolean;
   };
   organisers: { name: string; role: 'organiser' | 'cohost' }[];
   members: number;
@@ -182,7 +184,50 @@ export type CommunitiesTab = {
   /** Theirs: joined or followed, then by next event. */
   mine: CommunityRow[];
   discover: CommunityRow[];
+  /** The ones the person organises (12.15, 12.16); in no other part. Absent in an older saved copy. */
+  managed?: CommunityRow[];
+  /** Their request for a community, or null. Absent when it could not be read: then there is no +. */
+  request?: CommunityRequest | null;
   signedIn: boolean;
+};
+
+/** What a Managed by you row says first: people who wait, then a café that has not answered. */
+export type ManagedNeed = { kind: 'people'; count: number } | { kind: 'cafe'; cafe: string };
+
+/** Roughly how many people, and how often (12.17), as the form offers them. */
+export const REQUEST_PEOPLE = ['Under 10', '10 to 30', '30 to 100', 'Over 100'] as const;
+export const REQUEST_OFTEN = [
+  'Every week',
+  'Twice a month',
+  'Every month',
+  'Now and then',
+] as const;
+
+/** What a person fills in to ask for a community (12.17). `kind` is one of COMMUNITY_TAGS. */
+export type CommunityRequestInput = {
+  name: string;
+  kind: string;
+  about: string;
+  /** An Instagram or WhatsApp group link. */
+  link: string;
+  people: string;
+  often: string;
+};
+
+/** A person's request for a community (12.18 to 12.21): one at a time, answered by the team. */
+export type CommunityRequest = CommunityRequestInput & {
+  id: string;
+  status: 'waiting' | 'declined' | 'approved';
+  sentAt: string;
+  /** Seven days after it was sent. */
+  answerBy: string;
+  answeredAt: string | null;
+  /** Declined: why, in the team's own words. */
+  reason: string | null;
+  /** False once one was declined for breaking the rules: they cannot ask again. */
+  canSendAgain: boolean;
+  /** Approved: the community it became. */
+  communityId: string | null;
 };
 
 /** 12.9 and 12.10: one community's settings, and what leaving would leave. */

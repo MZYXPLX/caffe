@@ -45,6 +45,21 @@ async function asZara() {
   await playAsCustomer(ZARA);
 }
 
+/** Zara runs Open Verse as well (12.16). */
+async function asZaraOfTwo() {
+  await asZara();
+  await change((p) => ({
+    roles: [...p.roles, { communityId: 'open-verse', userId: ZARA, role: 'cohost' }],
+  }));
+}
+
+/** The Communities tab; `all` as after View all communities. */
+const tab = (all = false): BoardRoute => ({
+  pathname: '/communities',
+  params: { all: all ? '1' : '0', at: fresh() },
+  tab: true,
+});
+
 const at = (path: string, params: Record<string, string> = {}): BoardRoute => ({
   pathname: `/organiser/[communityId]${path}`,
   params: { communityId: MARGIN_NOTES, ...params, at: fresh() },
@@ -85,6 +100,8 @@ export const ORGANISER_SECTIONS: BoardSection[] = [
         params: { id: MARGIN_NOTES, at: fresh() },
         tab: true,
       })),
+      board('12.15 Communities tab: you organise one', asZara, () => tab(true)),
+      board('12.16 Communities tab: you organise two', asZaraOfTwo, () => tab()),
       board('13.2 Edit the page', asZara, () => at('/edit')),
       board('13.3 Write an announcement', asZara, () =>
         at('/announce', {

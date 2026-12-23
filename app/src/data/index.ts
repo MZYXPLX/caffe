@@ -28,7 +28,7 @@ export { dataSource } from './active';
 export { phonePosition, type LocationState } from './location';
 export { readAgain } from './useData';
 export type { DataSource, Topic } from './source';
-export { CHECK_IN_RADIUS_METRES, COMMUNITY_TAGS } from './types';
+export { CHECK_IN_RADIUS_METRES, COMMUNITY_TAGS, REQUEST_OFTEN, REQUEST_PEOPLE } from './types';
 export type {
   MapEvent,
   Announcement,
@@ -36,6 +36,8 @@ export type {
   CommunityBoard,
   CommunityMark,
   CommunityPage,
+  CommunityRequest,
+  CommunityRequestInput,
   CommunityRow,
   CommunitySettings,
   EventAudience,
@@ -48,6 +50,7 @@ export type {
   EventRequest,
   EventScanView,
   JoinRequest,
+  ManagedNeed,
   MyMembership,
   MyRsvp,
   OrganiserEvent,

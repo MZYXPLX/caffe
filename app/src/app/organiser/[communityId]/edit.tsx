@@ -6,7 +6,12 @@ import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { EditPageView } from '../../../components/organiser/EditPageView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
-import { communitiesData, useCommunityPage, useWholeCommunities } from '../../../data';
+import {
+  communitiesData,
+  useCommunityPage,
+  useCommunityRequest,
+  useWholeCommunities,
+} from '../../../data';
 
 /** The phone's own photo picker: no storage permission is needed for it. */
 async function pickImage(square: boolean): Promise<string | null> {
@@ -23,14 +28,24 @@ export default function EditPageScreen() {
   const { view, loaded, communityId, back } = useOrganiserRoute();
   const page = useCommunityPage(communityId);
   const whole = useWholeCommunities();
+  // Just approved: the About from the request waits here as a draft (13.13).
+  const noAbout = page.status === 'ready' && page.data?.community.about === '';
+  const asked = useCommunityRequest(noAbout);
+  const request = asked.status === 'ready' ? asked.data : null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!view || page.status !== 'ready' || !page.data) {
+  if (!view || page.status !== 'ready' || !page.data || (noAbout && asked.status === 'loading')) {
     return (
       <PageMessage
         testID="edit-page"
-        status={loaded.status === 'ready' ? page.status : loaded.status}
+        status={
+          loaded.status !== 'ready'
+            ? loaded.status
+            : noAbout && asked.status === 'loading'
+              ? 'loading'
+              : page.status
+        }
         missing={NOT_ORGANISER}
         onBack={() => back('page')}
       />
@@ -43,6 +58,7 @@ export default function EditPageScreen() {
       saving={saving}
       error={error}
       uploads={whole}
+      aboutDraft={request?.communityId === communityId ? request?.about : undefined}
       pickImage={pickImage}
       onClose={() => back('page')}
       onSave={async (input) => {

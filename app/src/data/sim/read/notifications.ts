@@ -102,6 +102,7 @@ export function targetOf(link: string | null): NoticeTarget | null {
   if (area === 'communities' && first === 'event' && second) {
     return { screen: 'event', eventId: second };
   }
+  if (area === 'communities' && first === 'request') return { screen: 'communityRequest' };
   if (area === 'communities' && first) return { screen: 'community', communityId: first };
   if (area === 'explore' && first === 'reviews' && second) {
     return { screen: 'reviews', cafeId: second };

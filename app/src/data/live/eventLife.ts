@@ -126,7 +126,7 @@ export async function nextEventAt(
 // ---------------------------------------------------------------------------------------------
 // The organiser's events
 
-type EventItem = {
+export type EventItem = {
   id: string;
   title: string;
   description: string;

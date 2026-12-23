@@ -8,6 +8,7 @@ import CommunitySettingsScreen from '../src/app/communities/[id]/settings';
 import EventScreen from '../src/app/communities/event/[id]';
 import { communitiesData, dataSource } from '../src/data';
 import { phaseOf } from '../src/data/live/communities';
+import { forgetAllCommunities } from '../src/lib/allCommunities';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const ME = id(1);
@@ -26,6 +27,8 @@ let mockUser: string | null;
 /** Set to fail every call, or the next rpc, as the server or the network would. */
 let offline: boolean;
 let refuse: string | null;
+/** What my_community_request answers. */
+let asked: Row | null;
 
 const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
 const rsvps = (event: unknown) =>
@@ -35,7 +38,11 @@ const rsvps = (event: unknown) =>
 function withCounts(table: string, row: Row): Row {
   if (table === 'communities') {
     const members = tables.community_members!.filter((m) => m.community_id === row.id);
-    return { ...row, member_count: members.length };
+    // With the person's own role in it, as the tab asks for it.
+    const roles = tables.community_roles!.filter(
+      (r) => r.community_id === row.id && r.user_id === mockUser,
+    );
+    return { ...row, member_count: members.length, community_roles: roles };
   }
   if (table === 'events') {
     const going = rsvps(row.id).length;
@@ -70,7 +77,11 @@ function mockFrom(table: string) {
   };
   const query = {
     select: () => query,
-    eq: (column: string, value: unknown) => (tests.push((r) => r[column] === value), query),
+    // A filter on a joined table keeps the row.
+    eq: (column: string, value: unknown) => (
+      tests.push((r) => column.includes('.') || r[column] === value),
+      query
+    ),
     gt: (column: string, value: string) => (tests.push((r) => String(r[column]) > value), query),
     in: (column: string, values: unknown[]) => (
       tests.push((r) => values.includes(r[column])),
@@ -118,10 +129,21 @@ function buttonAnswer(eventId: string) {
   };
 }
 
-async function mockRpc(name: string, args: { p_event_id: string }) {
+const sentRequests: unknown[] = [];
+async function mockRpc(name: string, args: { p_event_id: string; p_community_id?: string }) {
   if (offline) return { data: null, error: { message: 'Network request failed' } };
   if (name === 'event_button') return { data: buttonAnswer(args.p_event_id), error: null };
   if (name === 'community_announcements') return { data: [], error: null };
+  if (name === 'my_community_request') return { data: asked, error: null };
+  if (name === 'organiser_events') {
+    const events = tables.events!.filter((e) => e.community_id === args.p_community_id);
+    return { data: events.map((e) => ({ pending: 0, change: null, ...e, state: e.status })) };
+  }
+  if (name === 'submit_community_request' || name === 'withdraw_community_request') {
+    if (refuse) return { data: null, error: { code: refuse, details: 'name_taken', message: '' } };
+    sentRequests.push([name, args]);
+    return { data: null, error: null };
+  }
   if (name === 'my_rsvps') {
     const mine = tables.event_rsvps!.filter((r) => r.user_id === ME && r.status !== 'cancelled');
     return { data: mine.map((r) => ({ ...r, queue_position: null })), error: null };
@@ -209,6 +231,8 @@ beforeEach(() => {
   mockUser = ME;
   offline = false;
   refuse = null;
+  asked = null;
+  sentRequests.length = 0;
   tables = {
     communities: [
       community({}),
@@ -259,6 +283,80 @@ async function tapButton(name: string) {
   await fireEvent.press(screen.getByRole('button', { name }));
   await settle();
 }
+
+describe('asking for a community (12.17 to 12.21)', () => {
+  const input = {
+    name: 'Chess Nights',
+    kind: 'Games',
+    about: 'We play.',
+    link: 'instagram.com/example',
+    people: '10 to 30',
+    often: 'Every week',
+  };
+  const answer = {
+    id: id(9),
+    status: 'waiting',
+    ...input,
+    sent_at: '2026-12-20T09:00:00Z',
+    answer_by: '2026-12-27T09:00:00Z',
+    answered_at: null,
+    reason: null,
+    can_send_again: false,
+    community_id: null,
+  };
+
+  it('reads the request beside the rest of the tab', async () => {
+    asked = answer;
+    expect(await data().communityRequest()).toMatchObject({
+      status: 'waiting',
+      name: 'Chess Nights',
+      answerBy: '2026-12-27T09:00:00Z',
+      canSendAgain: false,
+    });
+    await show(CommunitiesScreen);
+    expect(screen.getByTestId('community-waiting')).toBeOnTheScreen();
+    expect(screen.queryByTestId('submit-community')).toBeNull();
+  });
+
+  it('offers the + to someone with no request, and names a refusal', async () => {
+    await show(CommunitiesScreen);
+    expect(screen.getByTestId('submit-community')).toBeOnTheScreen();
+    expect(await data().sendCommunityRequest(input)).toEqual({ ok: true });
+    expect(await data().withdrawCommunityRequest()).toEqual({ ok: true });
+    expect(sentRequests).toEqual([
+      ['submit_community_request', expect.objectContaining({ p_name: 'Chess Nights' })],
+      ['withdraw_community_request', undefined],
+    ]);
+    refuse = 'CF060';
+    expect(await data().sendCommunityRequest(input)).toEqual({ ok: false, reason: 'name_taken' });
+  });
+
+  it('lands the organiser of one on its page, with what waits on the tab after it', async () => {
+    tables.community_roles!.push({
+      community_id: ROOM,
+      user_id: ME,
+      role: 'co-host',
+      display_name: 'Ayesha Khan',
+      created_at: '2026-12-02',
+    });
+    tables.events!.push(event({ id: id(9), status: 'requested', pending: 0 }));
+    expect(await data().tab()).toMatchObject({
+      mine: [],
+      managed: [{ community: { name: 'Reading Room' } }],
+      discover: [{ community: { name: 'Canal Run' } }],
+    });
+    expect(await data().managedNeeds([ROOM])).toEqual({
+      [ROOM]: { kind: 'cafe', cafe: 'Grove Coffee' },
+    });
+    await show(CommunitiesScreen);
+    expect(screen.getByTestId('organiser-chip')).toBeOnTheScreen();
+    await tapButton('View all communities');
+    expect(screen.getByTestId(`managed-${ROOM}`)).toBeOnTheScreen();
+    expect(screen.getByText('Grove Coffee has not answered yet')).toBeOnTheScreen();
+    expect(screen.queryByTestId('submit-community')).toBeNull();
+    await act(async () => forgetAllCommunities());
+  });
+});
 
 describe('the reads', () => {
   it('lists every community, mine first by next event, and this week', async () => {

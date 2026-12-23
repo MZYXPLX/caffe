@@ -1,10 +1,11 @@
 // The router's tab bar drawn with Commotion's own (canvas TabBar): it only turns route names into
 // tabs and back. The first version has four: the wallet is the ticket in the top bar.
 import type { Tabs } from 'expo-router/js-tabs';
-import type { ComponentProps } from 'react';
+import { useEffect, type ComponentProps } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { tabShown } from '../lib/allCommunities';
 import { useFirstVersion } from '../lib/firstVersion';
 import { colors } from '../theme';
 import { TabBar, type TabKey } from './ui';
@@ -21,6 +22,8 @@ export function AppTabBar({ state, emitter, navigateToTab }: AppTabBarProps) {
   const current = state.routes[state.index]!;
   const firstVersion = useFirstVersion();
   const insets = useSafeAreaInsets();
+
+  useEffect(() => tabShown(current.name), [current.name]);
 
   function select(tab: TabKey) {
     const route = state.routes.find((r) => r.name === routeFor(tab));

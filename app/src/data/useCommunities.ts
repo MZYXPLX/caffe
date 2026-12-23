@@ -11,11 +11,13 @@ import type {
   CommunityBoard,
   CommunityMark,
   CommunityPage,
+  CommunityRequest,
   CommunitySettings,
   EventCheckIn,
   EventPage,
   EventRequest,
   JoinRequest,
+  ManagedNeed,
   OrganiserView,
   ReportTarget,
   SeasonId,
@@ -61,6 +63,14 @@ export const useCommunitiesTab = (): Loaded<CommunitiesTab | null> =>
 
 export const useCommunityPage = (id: string | undefined): Loaded<CommunityPage | null> =>
   useRead(() => (id ? communitiesData().community(id) : none()), [id]);
+
+/** The person's request for a community; `on` false asks nothing. */
+export const useCommunityRequest = (on = true): Loaded<CommunityRequest | null> =>
+  useRead(() => (on ? communitiesData().communityRequest() : none()), [on]);
+
+/** What waits in the communities they organise, for the rows of 12.15; no ids asks nothing. */
+export const useManagedNeeds = (ids: string[]): Loaded<Record<string, ManagedNeed> | null> =>
+  useRead(() => (ids.length ? communitiesData().managedNeeds(ids) : none()), ids);
 
 export const useEventPage = (id: string | undefined): Loaded<EventPage | null> =>
   useRead(() => (id ? communitiesData().event(id) : none()), [id]);

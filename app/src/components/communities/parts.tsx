@@ -15,11 +15,14 @@ import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
 export function ScreenTop({
   onBack,
   close = false,
+  backLabel,
   title,
   onShare,
 }: {
   onBack: () => void;
   close?: boolean;
+  /** Words beside the arrow, where Back always leads to one place (13.1). */
+  backLabel?: string;
   title?: string;
   onShare?: () => void;
 }) {
@@ -27,15 +30,20 @@ export function ScreenTop({
     <View style={styles.top}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={close ? 'Close' : 'Back'}
+        accessibilityLabel={backLabel ?? (close ? 'Close' : 'Back')}
         onPress={onBack}
-        style={styles.topButton}
+        style={backLabel ? styles.topWords : styles.topButton}
         testID="top-back"
       >
         <Icon icon={close ? X : ChevronLeft} />
+        {backLabel ? (
+          <Text variant="small" weight="semibold" style={styles.shrink}>
+            {backLabel}
+          </Text>
+        ) : null}
       </Pressable>
       {title ? (
-        <Text weight="semibold" accessibilityRole="header" style={styles.flex} numberOfLines={1}>
+        <Text weight="semibold" accessibilityRole="header" style={styles.flex} numberOfLines={2}>
           {title}
         </Text>
       ) : (
@@ -220,6 +228,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[1],
+  },
+  topWords: {
+    minHeight: tapTarget.regular,
+    maxWidth: '75%',
+    paddingLeft: space[3],
+    paddingRight: space[3],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  shrink: {
+    flexShrink: 1,
   },
   topButton: {
     width: tapTarget.regular,

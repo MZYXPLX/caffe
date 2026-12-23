@@ -12,11 +12,13 @@ const NAMES = [
   'challenges',
   'board',
   'review',
+  // What was typed on 12.17 and not sent yet.
+  'communityDraft',
 ] as const;
 export type SavedName = (typeof NAMES)[number];
 
 /** What changes with a scan is kept at once; the rest, some of it large, at most once a minute. */
-const AT_ONCE: readonly string[] = ['home', 'wallet', 'review'];
+const AT_ONCE: readonly string[] = ['home', 'wallet', 'review', 'communityDraft'];
 const EVERY_MS = 60_000;
 
 const keyOf = (name: string) => `caffe.saved.${name}`;

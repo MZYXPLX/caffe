@@ -14,6 +14,7 @@ import {
   eventRequestsAt,
   eventScanViewOf,
   joinRequestsOf,
+  managedNeedsOf,
   organiserViewOf,
   placeOf,
   inviteMarkOf,
@@ -42,6 +43,7 @@ import {
   welcomeShown,
   type Act,
 } from './rules/communities';
+import { requestFor, sendRequest, withdrawRequest } from './rules/communityRequests';
 import { actOnWorld, loadWorld } from './store';
 import type { World } from './types';
 
@@ -100,6 +102,14 @@ export const simCommunities: CommunitiesSource = {
   },
   joinFromInvite: (code) => act((w, u, now) => joinFromInvite(w.communities, code, u, now)),
 
+  communityRequest: async () => {
+    const { auth, communities } = await loadWorld();
+    return auth.session ? requestFor(communities, auth.session.userId) : null;
+  },
+  sendCommunityRequest: (input) => act((w, u, now) => sendRequest(w.communities, input, u, now)),
+  withdrawCommunityRequest: () => act((w, u) => withdrawRequest(w.communities, u)),
+
+  managedNeeds: async (ids) => managedNeedsOf(await view(), ids),
   organiser: async (id) => organiserViewOf(await view(), id),
   joinRequests: async (eventId) => {
     const world = await loadWorld();

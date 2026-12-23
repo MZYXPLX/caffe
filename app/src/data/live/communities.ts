@@ -8,7 +8,12 @@ import { daysBetween } from '../../lib/dates';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
-import { emptyCommunities, type CommunitiesSource, type CommunityResult } from '../communityTypes';
+import {
+  emptyCommunities,
+  managedNeedOf,
+  type CommunitiesSource,
+  type CommunityResult,
+} from '../communityTypes';
 import type {
   CommunityMark,
   CommunityRow,
@@ -16,11 +21,13 @@ import type {
   EventCard,
   EventPage,
   EventPhase,
+  ManagedNeed,
   MyMembership,
   MyRsvp,
   Place,
 } from '../types';
 import { announcementsOf, liveCommunityNews } from './communityNews';
+import { liveCommunityRequests, requestOf } from './communityRequests';
 import { liveEventCheckIn } from './eventCheckIn';
 import {
   buttonOf,
@@ -29,6 +36,7 @@ import {
   myRsvps,
   perkOf,
   refusal,
+  type EventItem,
   type ButtonJson,
 } from './eventLife';
 import { CAFE_COLUMNS, cafeOf, placeOf, type CafeRow } from './map';
@@ -242,6 +250,7 @@ export function liveCommunities({
     ...emptyCommunities,
     ...liveEventLife({ client, position, signedIn, write, changed }),
     ...liveCommunityNews({ signedIn, write }),
+    ...liveCommunityRequests({ signedIn, write }),
     eventCheckIn: liveEventCheckIn(signedIn, eventCardOf),
     whole: false,
     eventLife: true,
@@ -250,14 +259,21 @@ export function liveCommunities({
       const me = await signedIn();
       if (!me) return null;
       const now = new Date();
-      const [communities, members, events] = await Promise.all([
-        me.db.from('communities').select('id, name, kind, tag, often').order('name', {
-          ascending: true,
-        }),
+      const [communities, members, events, asked] = await Promise.all([
+        // With the person's own role in each, so who organises what is no request of its own.
+        me.db
+          .from('communities')
+          .select('id, name, kind, tag, often, community_roles(user_id)')
+          .eq('community_roles.user_id', me.userId)
+          .order('name', { ascending: true }),
         me.db.from('community_members').select('community_id').eq('user_id', me.userId),
         liveEvents(me, now),
+        me.db.rpc('my_community_request'),
       ]);
       const joined = new Set(rows(members).map((m) => m.community_id));
+      const runs = new Set(
+        rows(communities).flatMap((c) => (c.community_roles.length > 0 ? [c.id] : [])),
+      );
       const all = rows(communities).map((c): CommunityRow => ({
         community: markOf(c),
         tag: c.tag,
@@ -267,16 +283,21 @@ export function liveCommunities({
         me: joined.has(c.id) ? 'member' : 'none',
       }));
       const soonest = (r: CommunityRow) => (r.next ? Date.parse(r.next.startsAt) : Infinity);
-      const mine = all.filter((r) => r.me === 'member');
-      mine.sort((a, b) => (soonest(a) === soonest(b) ? 0 : soonest(a) - soonest(b)));
+      const byNext = (a: CommunityRow, b: CommunityRow) =>
+        soonest(a) === soonest(b) ? 0 : soonest(a) - soonest(b);
       return {
         week: events.filter(
           (e) =>
             daysBetween(now, new Date(e.startsAt)) < 7 &&
-            (joined.has(e.community.id) || HOLDS.includes(e.mine.status)),
+            (joined.has(e.community.id) ||
+              runs.has(e.community.id) ||
+              HOLDS.includes(e.mine.status)),
         ),
-        mine,
-        discover: all.filter((r) => r.me === 'none'),
+        mine: all.filter((r) => r.me === 'member' && !runs.has(r.community.id)).sort(byNext),
+        discover: all.filter((r) => r.me === 'none' && !runs.has(r.community.id)),
+        managed: all.filter((r) => runs.has(r.community.id)).sort(byNext),
+        // The rest of the tab shows without it.
+        ...(asked.error ? {} : { request: requestOf(asked.data) }),
         signedIn: true,
       };
     },
@@ -319,6 +340,41 @@ export function liveCommunities({
         announcements,
         signedIn: true,
       };
+    },
+
+    async managedNeeds(ids) {
+      const me = await signedIn();
+      if (!me) return null;
+      const lists = await Promise.all(
+        ids.map(async (id) => {
+          const { data, error } = await me.db.rpc('organiser_events', { p_community_id: id });
+          if (error) throw error;
+          return (data ?? []) as EventItem[];
+        }),
+      );
+      const waiting = lists.flat().filter((e) => e.state === 'requested' || e.change);
+      const cafes = waiting.length
+        ? rows(
+            await me.db
+              .from('cafes')
+              .select('id, name')
+              .in('id', [...new Set(waiting.map((e) => e.change?.cafe_id ?? e.cafe_id))]),
+          )
+        : [];
+      const cafe = (id: string) => cafes.find((c) => c.id === id)?.name ?? 'The café';
+      const needs: Record<string, ManagedNeed> = {};
+      ids.forEach((id, i) => {
+        const need = managedNeedOf(
+          lists[i]!.map((e) => ({
+            state: e.state,
+            pending: e.pending,
+            cafe: cafe(e.cafe_id),
+            changeCafe: e.change && cafe(e.change.cafe_id),
+          })),
+        );
+        if (need) needs[id] = need;
+      });
+      return needs;
     },
 
     async event(id): Promise<EventPage | null> {

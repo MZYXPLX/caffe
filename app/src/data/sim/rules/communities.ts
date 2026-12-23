@@ -972,7 +972,13 @@ export function answerEvent(
 // ---------------------------------------------------------------------------------------------
 // The page and announcements (13.2 to 13.4)
 
-export type PageEdit = { kind?: string; about?: string; whatsapp?: string | null; photos?: number };
+export type PageEdit = {
+  kind?: string;
+  about?: string;
+  whatsapp?: string | null;
+  photos?: number;
+  mark?: boolean;
+};
 
 /** A WhatsApp group invite link. */
 export const isWhatsAppGroupLink = (link: string) =>
@@ -1007,6 +1013,7 @@ export function editPage(
               kind: edit.kind?.trim() ?? c.kind,
               about: edit.about?.trim() ?? c.about,
               photos: edit.photos ?? c.photos,
+              ...(edit.mark ? { mark: true } : {}),
               whatsapp,
             }
           : c,

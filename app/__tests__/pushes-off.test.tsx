@@ -9,6 +9,9 @@ import { Text } from 'react-native';
 import CommunityScreen from '../src/app/(tabs)/communities/[id]';
 import AskNotifications from '../src/app/ask-notifications';
 import SettingsScreen from '../src/app/communities/[id]/settings';
+import RequestScreen from '../src/app/communities/request';
+import SubmitScreen from '../src/app/communities/submit';
+import SentScreen from '../src/app/communities/submitted';
 import EventScreen from '../src/app/communities/event/[id]';
 import Notifications from '../src/app/notifications';
 import EventsScreen from '../src/app/organiser/[communityId]';
@@ -46,6 +49,9 @@ const app = {
   'communities/[id]/index': CommunityScreen,
   'communities/[id]/settings': SettingsScreen,
   'communities/event/[id]': EventScreen,
+  'communities/submit': SubmitScreen,
+  'communities/submitted': SentScreen,
+  'communities/request': RequestScreen,
   'organiser/[communityId]/index': EventsScreen,
   'organiser/[communityId]/announce': AnnounceScreen,
   'organiser/[communityId]/posted': PostedScreen,
@@ -113,6 +119,10 @@ describe.each([
     ['12.9 Your settings for one community', 'community-settings'],
     ['12.10 Leave: are you sure', 'community-settings'],
     ['12.7 Event button: request sent', 'event-page'],
+    ['12.17 Submit your community', 'submit-community-form'],
+    ['12.18 Community sent', 'community-sent'],
+    ['12.20 Your request', 'community-request'],
+    ['12.21 Community not approved', 'community-declined'],
     ['13.3 Write an announcement', 'write-announcement'],
     ['13.4 Announcement posted', 'announcement-posted'],
     ['13.5 Propose an event', 'propose-event'],

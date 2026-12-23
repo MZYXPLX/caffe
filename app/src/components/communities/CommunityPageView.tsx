@@ -32,6 +32,9 @@ export type CommunityPageActions = {
   onOrganiser: (tool: 'propose' | 'edit' | 'announce' | 'events') => void;
 };
 
+/** An organiser's way back (13.1), always to the tab. */
+export const ALL_COMMUNITIES = 'View all communities';
+
 /** "Zara Iqbal and Omar Siddiqui"; "A, B and C". */
 /** What the server calls someone who no longer organises the community. */
 const FORMER = 'An organiser';
@@ -80,7 +83,11 @@ export function CommunityPageView({
       contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
     >
       <BlockTop />
-      <ScreenTop onBack={act.onBack} onShare={act.onShare} />
+      <ScreenTop
+        onBack={act.onBack}
+        backLabel={me.organiser ? ALL_COMMUNITIES : undefined}
+        onShare={act.onShare}
+      />
       <View style={[styles.body, { paddingHorizontal: gutter }]}>
         {page.welcome ? (
           <View style={styles.welcome} accessibilityRole="alert" testID="community-welcome">
@@ -409,7 +416,7 @@ export function offersGoing(event: EventCard, member: boolean): boolean {
   );
 }
 
-function NextEventCard({
+export function NextEventCard({
   event,
   member,
   onPress,

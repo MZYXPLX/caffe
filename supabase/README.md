@@ -506,6 +506,19 @@ Migration `20261222180000_event_attendance.sql`. `event_attendance` has one row 
 - **Perk:** with `double_punch` (migration `20261223150000_event_perk.sql`), every drink of the scan that marks the person is punched twice. Later scans at the same event, and people who are not marked, get one punch per drink. XP, `max_drinks_per_scan` and the `large_order` flag count drinks. Clients read it as `events?select=*,perk`.
 - **Undo:** `staff_undo_visit` also deletes the attendance and reverses its XP, and returns `event` (`id`, `title`). The next code can mark the person again.
 
+### Requests for a community
+
+A signed-in person asks for a community in the app (`20261224170000_community_requests.sql`): `submit_community_request(name, kind, about, link, people, often)`, `my_community_request()` and `withdraw_community_request()`. Requests are in `private.community_requests` and are never deleted: a withdrawn one keeps its row. The team answers within 7 days with `team_community_requests()`, `team_approve_community_request(...)` and `team_decline_community_request(request_id, reason, broke_rules)`, and the sender gets a notice.
+
+| Error | Meaning |
+|---|---|
+| `22023` | `name`, `kind`, `about`, `people` or `often` is missing, too long or not a kind |
+| `CF060 name_taken` | a listed community has this name, whatever its capitals and spaces |
+| `CF061 bad_link` | not an Instagram or WhatsApp group link |
+| `CF062 already_waiting` | one request at a time |
+| `CF063 already_organiser` | organisers and co-hosts ask the team for a second community |
+| `CF064 not_allowed` | an earlier request was declined for breaking the rules |
+
 ### Adding a community and an event by hand
 
 The admin site creates communities and sets their organisers, and organisers propose events in the app. By hand, use the SQL Editor (it runs as `postgres`). Organisers need an account first. A role does not make someone a member, so add both.
@@ -784,3 +797,12 @@ Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account
 | Service role | `delete_old_notifications` |
 
 **Deleting an account.** `delete_my_account()` works only on a session opened with a code in the last 5 minutes (the `amr` claim of the token), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".
+
+**Archived accounts (D114).** Migration `20261224160000_archive_account.sql`, test 46. Before anything changes, `delete_my_account()` writes every row it is about to delete or rewrite to `private.archived_accounts`. The rows are found from the foreign keys, so a new table is covered when its key to a person cascades or is set to null; test 46 names one that is not. The app cannot read the archive. To put an account back, in the SQL editor:
+
+```sql
+select id, phone, archived_at, restored_at from private.archived_accounts order by archived_at desc;
+select private.restore_account('<id>');
+```
+
+It tells nobody and gives back a list of what could not return, `[]` when everything did. It refuses an archive that was already put back (`CF052`) and a number that has a new account (`CF053`). The person signs in again with a code. How long archives are kept is not decided, so nothing removes them.

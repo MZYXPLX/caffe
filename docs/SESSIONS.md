@@ -2,6 +2,24 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (J3: asking for a community, the app)
+
+- **Done:** boards 12.1 and 12.2 (the + and the line), 12.15 to 12.21, 13.1 (landing and "View all communities") and 13.13, on simulated and real data, in the first version too. The draft is kept on the phone. Boards for every state on `/preview`; flow `13-ask-community.yaml` is new. The branch also holds `j3-community-requests-server` and `d114-archive-account`; their migrations must be on a server before the + shows there.
+- **Reads:** opening the Communities tab asks one thing more (`my_community_request`, beside the others). App start is unchanged: 13 and 26 requests.
+- **Checked:** all thirteen flows passed on the joined head `e57bc30` (2401 s), with CI green, the archive test 46 included. Not checked: anything on a phone or against a hosted database.
+- **Left:** the owner's look on the phone. Differences from the boards are in [PR #198](https://github.com/MZYXPLX/caffe/pull/198).
+## 23 Dec 2026, helper (J3, asking for a community: server and admin)
+
+- Done: branch `j3-community-requests-server`: `20261224170000_community_requests.sql` (send, see and withdraw a request; the team's queue, approve and decline; the two notices; requests in the data export), test 47, and the admin's Community requests page. The Communities rules in `CLAUDE.md` and `spec/index.html` have the owner's three answers of 23 Dec.
+- Left: the app's screens (another branch), the migration on `caffe-dev`, and `private.community_requests` in the account archive of D114.
+- Worth knowing: a declined notice opens a new target, `{screen: 'communityRequest'}`. No local database was used: the tests ran in CI.
+## 23 Dec 2026, helper (D114: deleting an account archives it)
+
+- Done: branch `d114-archive-account`. Migration `20261224160000`, tests `46_archive_account`; test 34 leaves the archive out of "nothing of them is left". What the app shows and asks is unchanged.
+- Every row a deletion takes or rewrites is written to `private.archived_accounts` first, found from the foreign keys. `private.restore_account(id)` puts it back from the SQL editor, tells nobody, and lists what no longer fits. How to use it is in `supabase/README.md`.
+- Not put back: open sign-ins and phone codes (the person signs in again), and a place at an event that has filled up since.
+- Left: the migration is on no hosted database yet. The owner decides how long archives are kept, and whether the wording in the app and on the account deletion page changes; the sentences are listed in the pull request.
+
 ## 23 Dec 2026: PM 10, the wider first version merged
 
 - **Done:** flow 08 run once more, unchanged, on the owner's word: passed (271 s). [PR #192](https://github.com/MZYXPLX/caffe/pull/192) merged as `dd7cd2b` with everything built since the last preview. The 14 database changes were tried on `caffe-dev` without saving, then applied; sample announcements and past community events loaded; one preview update sent.

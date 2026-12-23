@@ -121,14 +121,14 @@ There are two ways in.
 - Overall 1 to 5 stars, plus coffee, atmosphere and service, up to 3 tags and up to 600 characters.
 - Cafés can reply (up to 300 characters) and report; a report is answered within 3 days. Only the Commotion team removes reviews.
 - A customer can report a review, and hide one person's reviews and name for themselves only.
-- Deleting an account deletes that person's reviews.
+- Deleting an account takes that person's reviews out of the app and out of the café's score. They are archived with the account (D114).
 
 ### Trust
 - Staff cannot earn punches or XP at their own café, or review it.
 - Flag patterns such as one barista punching the same few customers, any scan of more than 10 drinks, or bursts of reviews.
 
 ### Communities
-- Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each. A signed-in person can ask for a community in the app, one request at a time; the team approves it or declines with a reason, and the person can send again. An organiser of one community lands on it when they open the Communities tab; with two or more they land on the tab (default).
+- Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each. A signed-in person can ask for a community in the app, one request at a time; the team approves it or declines with a reason within 7 days, and the person can send again, unless the request broke the rules. Someone who already organises a community asks the team for a second one, not the app. An organiser of one community lands on it when they open the Communities tab; with two or more they land on the tab, theirs on top.
 - Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name. Hidden is the default; the app asks once per person, at their first Going or Request to join (12.14), and the answer counts for every community until changed.
 - The page's About is up to 400 characters, with up to 6 photos.
 - Announcements from organisers only, one a day; messages about a changed or cancelled event do not count. No chat in a community; a community can link its WhatsApp group. The only chat in the app is inside a hangout.
@@ -166,6 +166,7 @@ There are two ways in.
 
 ### Account and notifications
 - Signing in on a new phone stops the old phone's code.
+- Deleting an account archives it: it is out of everyone's sight at once, the Commotion team can restore it, and nothing is erased (D114).
 - Notifications are kept for 30 days. Permission for them is asked for at most twice: the second time after the first full card.
 - Help is answered on WhatsApp, 12 to 8 pm every day, within a day. Until there is a real number the button is hidden in production, and launch needs one.
 
