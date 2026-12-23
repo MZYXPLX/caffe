@@ -441,9 +441,9 @@ describe('boards by number', () => {
   });
 
   // V boards are the verification screens, which are not on the sheet.
-  it('labels every board with a number that is on the sheet, or V', () => {
+  it('labels every board with a number that is on the sheet, or V or A', () => {
     for (const board of BOARD_SECTIONS.flatMap((section) => section.boards)) {
-      expect(board.number).toMatch(/^(([5-9]|1[0-8])\.\d+|V\d+)$/);
+      expect(board.number).toMatch(/^(([5-9]|1[0-8])\.\d+|[AV]\d+)$/);
       expect(board.label.startsWith(`${board.number} `)).toBe(true);
     }
   });

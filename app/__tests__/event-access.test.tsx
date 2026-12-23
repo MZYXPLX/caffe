@@ -143,9 +143,12 @@ describe('an organiser', () => {
 
 test('a copy on the phone has no time, café or women-only event', async () => {
   await openBoard('12.1 Communities tab');
-  const community = await simCommunities.community(TONIGHT);
-  expect(JSON.stringify(community)).toMatch(/Juniper/);
-  const kept = JSON.stringify(withoutPlaces(community));
+  const page = (await simCommunities.community(TONIGHT))!;
+  // What the community says of itself is its organisers' own words, for everybody to read.
+  const events = { ...page, community: { ...page.community, about: '' } };
+  expect(JSON.stringify(events)).toMatch(/Juniper/);
+  expect(JSON.stringify(events)).toMatch(/Women's reading/);
+  const kept = JSON.stringify(withoutPlaces(events));
   expect(kept).not.toMatch(/Juniper|Women's reading/);
   expect(kept).toMatch(/Margin Notes/);
 });
