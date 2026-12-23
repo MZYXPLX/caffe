@@ -14,8 +14,9 @@ import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../.
 import { AskSheet, ScreenTop } from '../communities/parts';
 import { BlockTop } from '../map/BlockTop';
 import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
-import { shortDay } from './copy';
+import { hostName, shortDay } from './copy';
 import { Field, Input, LeaveSheet, Notice, OrganiserScreen, Radio } from './parts';
+import { useWhereWarning } from './WhereWarning';
 
 export const ANNOUNCEMENT_MAX = 300;
 
@@ -64,6 +65,7 @@ export function WriteAnnouncementView({
   const [text, setText] = useState(draft);
   const [linked, setLinked] = useState<string | null>(eventId);
   const [picking, setPicking] = useState(false);
+  const where = useWhereWarning(view.community.id, view.community.name);
   const [leaving, setLeaving] = useState(false);
   const due = (id: string | null) => view.messagesDue?.some((m) => m.eventId === id) ?? false;
   const used = view.nextAnnouncementAt !== null;
@@ -92,7 +94,11 @@ export function WriteAnnouncementView({
           <Button
             label={blocked ? againText(view.nextAnnouncementAt!, now) : 'Post announcement'}
             disabled={!ready}
-            onPress={() => onPost(text.trim(), linked, !due(linked))}
+            onPress={() =>
+              void where.check({ message: text }, linked ? { eventId: linked } : {}, () =>
+                onPost(text.trim(), linked, !due(linked)),
+              )
+            }
             testID="announce-post"
           />
         </>
@@ -169,13 +175,14 @@ export function WriteAnnouncementView({
             <View style={styles.flex}>
               <Text>{e.title}</Text>
               <Text variant="label" color="textMuted">
-                {`${shortDay(e.startsAt)} · ${e.cafe.name}${e.state === 'cancelled' ? ' · Cancelled' : ''}`}
+                {`${shortDay(e.startsAt)} · ${hostName(e)}${e.state === 'cancelled' ? ' · Cancelled' : ''}`}
               </Text>
             </View>
             <Radio on={e.id === linked} />
           </Pressable>
         ))}
       </AskSheet>
+      {where.sheet}
       <LeaveSheet
         visible={leaving}
         title="Leave without posting?"

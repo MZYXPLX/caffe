@@ -5,11 +5,18 @@
 import type { CounterFunction } from '../../lib/counterSource';
 import type { World } from './types';
 
-/** The calls a counter phone makes: the server's functions, and staff-add-customer. */
-export type CallName = CounterFunction | 'add_customer';
+/**
+ * The calls a counter phone makes: the server's functions, and staff-add-customer. And the one a
+ * customer's phone makes with a printed card.
+ */
+export type CallName = CounterFunction | 'add_customer' | 'use_card';
 
 export type Meanwhile =
-  'offline' | 'inviteFails' | ((world: World, now: number) => Partial<World> | null);
+  | 'offline'
+  /** The server did it, and its answer never came. */
+  | 'answerLost'
+  | 'inviteFails'
+  | ((world: World, now: number) => Partial<World> | null);
 
 let next: { before: CallName; happens: Meanwhile } | null = null;
 let code: string | null = null;

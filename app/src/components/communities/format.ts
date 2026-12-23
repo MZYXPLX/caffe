@@ -15,8 +15,20 @@ export function timeRange(start: Date, end: Date): string {
   return `${sameHalf ? from.slice(0, -3) : from} to ${to}`;
 }
 
+type HasDay = Pick<EventCard, 'startsAt' | 'dayOnly'>;
+
+/** "today", "tomorrow", "Sat 31 Oct": the day of an event whose time is not known here. */
+function dayText(start: Date, now: Date): string {
+  const days = daysBetween(now, start);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  return `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+}
+const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
+
 /** "Tonight 9 pm", "Tomorrow 7 pm", "Tue 7 pm" this week, "Sat 31 Oct" later. */
-export function shortWhen(start: Date, now: Date): string {
+export function shortWhen(start: Date, now: Date, dayOnly = false): string {
+  if (dayOnly) return capital(dayText(start, now));
   const days = daysBetween(now, start);
   if (days === 0) return `${start.getHours() >= 17 ? 'Tonight' : 'Today'} ${clock(start)}`;
   if (days === 1) return `Tomorrow ${clock(start)}`;
@@ -25,7 +37,8 @@ export function shortWhen(start: Date, now: Date): string {
 }
 
 /** "Next: tonight, 9 pm", "Next: Sat 31 Oct" (12.1). */
-export function nextLine(start: Date, now: Date): string {
+export function nextLine(start: Date, now: Date, dayOnly = false): string {
+  if (dayOnly) return `Next: ${dayText(start, now)}`;
   const days = daysBetween(now, start);
   if (days === 0) return `Next: ${start.getHours() >= 17 ? 'tonight' : 'today'}, ${clock(start)}`;
   if (days === 1) return `Next: tomorrow, ${clock(start)}`;
@@ -36,17 +49,14 @@ export function nextLine(start: Date, now: Date): string {
 export const needsYou = (need: ManagedNeed | undefined): boolean => need !== undefined;
 
 /** The one thing a Managed by you row says (12.15): who waits, then the next event. */
-export function managedLine(
-  need: ManagedNeed | undefined,
-  next: Pick<EventCard, 'startsAt'> | null,
-  now: Date,
-): string {
+export function managedLine(need: ManagedNeed | undefined, next: HasDay | null, now: Date): string {
   if (need?.kind === 'people') {
     return `${need.count} ${need.count === 1 ? 'person' : 'people'} waiting for your answer`;
   }
   if (need) return `${need.cafe} has not answered yet`;
   if (!next) return 'No event planned';
   const start = new Date(next.startsAt);
+  if (next.dayOnly) return `Next event: ${dayText(start, now)}`;
   const days = daysBetween(now, start);
   const day =
     days === 0
@@ -59,10 +69,14 @@ export function managedLine(
   return `Next event: ${day}, ${clock(start)}`;
 }
 
-/** "Thu 29 Oct · 9 to 11 pm" on cards; "Thursday 29 Oct · 9 to 11 pm" on the event page. */
-export function whenLine(event: Pick<EventCard, 'startsAt' | 'endsAt'>, long = false): string {
+/**
+ * "Thu 29 Oct · 9 to 11 pm" on cards; "Thursday 29 Oct · 9 to 11 pm" on the event page. Only the day
+ * where the time is not known.
+ */
+export function whenLine(event: HasDay & Pick<EventCard, 'endsAt'>, long = false): string {
   const start = new Date(event.startsAt);
   const day = long ? longDay(start) : `${SHORT_DAYS[start.getDay()]} ${dayMonth(start)}`;
+  if (event.dayOnly) return day;
   return `${day} · ${timeRange(start, new Date(event.endsAt))}`;
 }
 
@@ -77,36 +91,33 @@ export function weekStatus(event: EventCard): { text: string | null; caution: bo
     case 'pending':
       return { text: 'Requested', caution: true };
     case 'going':
+      if (event.verification) return { text: 'Going', caution: false };
       if (event.going === null) return { text: null, caution: false };
       return { text: `${event.going} of ${event.capacity}`, caution: false };
     default:
+      if (event.verification) return { text: 'Verify to see where', caution: false };
       return { text: event.going === null ? null : `${event.going} going`, caution: false };
   }
 }
 
 /**
  * "14 of 20 going · open to all", and the other lines of 12.6, 12.7, 12.12 and 12.13. Null when it is
- * over and nobody counted who came. Without `whole` there is no walking in, and without `waitlist`
- * a full event is only full.
+ * over and nobody counted who came. Without `waitlist` a full event is only full.
  */
 export function placesLine(page: EventPage, whole = true, waitlist = whole): string | null {
   if (page.phase === 'over' && page.attended === null) return null;
   if (page.phase === 'over')
     return `${page.attended} ${page.attended === 1 ? 'person' : 'people'} came`;
-  if (page.phase === 'now' && !whole) return `${page.going} going`;
+  const women = page.audience === 'women' ? 'women only' : null;
   if (page.phase === 'now') {
-    return `${page.going} going · ${page.placesLeft > 0 ? 'walk-ins welcome' : 'full'}`;
+    const room = page.placesLeft === 0 ? 'full' : page.walkInOpen ? 'walk-ins welcome' : null;
+    return [`${page.going} going`, women, room].filter(Boolean).join(' · ');
   }
+  const approval = page.approval ? 'approval needed' : null;
   const who =
-    page.audience === 'women'
-      ? 'women-only, approval needed'
-      : page.audience === 'adults'
-        ? '18+, approval needed'
-        : page.placesLeft > 0
-          ? 'open to all'
-          : waitlist
-            ? 'waitlist open'
-            : 'full';
+    page.placesLeft === 0 && !approval
+      ? [women, waitlist ? 'waitlist open' : 'full'].filter(Boolean).join(', ')
+      : [women, approval].filter(Boolean).join(', ') || 'open to all';
   return `${page.going} of ${page.capacity} going · ${who}`;
 }
 
@@ -126,9 +137,15 @@ export function refusedText(reason: string): string {
     case 'not_open':
       return 'This event is not open any more.';
     case 'not_found':
-      return 'This event is not on Commotion.';
+      return "This event isn't available to you.";
     case 'declined':
       return 'The organisers could not give you a place.';
+    case 'no_walk_ins':
+      return 'This event takes no walk-ins.';
+    case 'not_on':
+      return 'You can walk in from 30 minutes before the start until the end.';
+    case 'verify':
+      return 'Verify it is you first.';
     case 'signed_out':
       return 'You are signed out. Sign in and try again.';
     default:
@@ -156,6 +173,14 @@ export function buttonLook(page: EventPage, whole = true, waitlist = whole): But
       xp: page.myAttendance?.xp,
     };
   }
+  if (page.button?.kind === 'walkIn') {
+    return {
+      kind: 'walkIn',
+      placesLeft: page.button.placesLeft,
+      until: clock(new Date(page.endsAt)),
+    };
+  }
+  if (page.button?.kind === 'walkedIn') return { kind: 'walkedIn', near: page.near };
   if (page.phase === 'now') {
     if (page.checkedIn || !whole) return null;
     if (page.mine.status === 'going') return { kind: 'now', until: clock(new Date(page.endsAt)) };
@@ -175,7 +200,10 @@ export function buttonLook(page: EventPage, whole = true, waitlist = whole): But
     case 'request':
       return {
         kind: 'approval',
-        note: `This event is ${page.audience === 'adults' ? '18+' : 'women-only'}, so the organisers approve each request before you are added.`,
+        note:
+          page.audience === 'women'
+            ? 'This event is for women. The organisers approve each request before you are added.'
+            : 'The organisers approve each request before you are added.',
       };
     case 'requestSent':
       return { kind: 'requested', organisers: orList(page.organisers) };

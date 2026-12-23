@@ -10,7 +10,7 @@ import { useCounterMode } from '../../lib/counterMode';
 import { isLinkPath } from '../../lib/signIn';
 
 /** Screens the result never opens over. */
-const WAIT_ON = ['/preview', '/counter', '/sign-in', '/gallery', '/leaderboard/result'];
+const WAIT_ON = ['/preview', '/counter', '/sign-in', '/gallery', '/leaderboard/result', '/verify'];
 
 export const resultMayOpenOver = (pathname: string): boolean =>
   !isLinkPath(pathname) &&

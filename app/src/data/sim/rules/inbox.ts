@@ -50,6 +50,7 @@ export type PushInput = {
   body: string;
   link: string | null;
   about?: string | null;
+  list?: SimPush['list'];
 };
 
 export function sendPush(inbox: InboxPart, push: PushInput, now: number, bannered = false) {

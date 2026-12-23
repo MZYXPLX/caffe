@@ -60,7 +60,7 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF070` | `terms` | The terms for meeting people come first | `people.md`, `hangouts.md` |
 | `CF071` | `suspended` | Suspended from hangouts, photos and messages; also from verification | `people.md`, `verification.md` |
 | `CF072` | `six_photos`, `three_prompts` | The page is full | `people.md` |
-| `CF073` | `words` | A word that is not allowed | `people.md` |
+| `CF073` | `words` | A word that is not allowed, in any text that strangers read | `people.md` |
 | `CF074` | `contact` | No phone numbers and no links | `people.md` |
 | `CF075` | `no_file` | No photo was uploaded at this path | `people.md` |
 | `CF100` | `banned` | The caller is banned. Any request can give it: sign them out | `erase-and-ban.md` |
@@ -73,7 +73,7 @@ A `CF` code has one meaning. A new job takes numbers that are not in this table 
 | `CF113` | `not_friends` | One of them is not a friend | `friends.md` |
 | `CF114` | `cannot_receive` | One of them cannot get punches from this café | `friends.md` |
 | `CF121` | `closed` | Nobody can write in this chat any more | `chat.md` |
-| `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once, or too many hangouts, requests or changes in a day; `hint` has the time from which it works again | `chat.md`, `hangouts.md` |
+| `CF122` | `minute`, `day`, `photos` | Too many messages, reactions or photos at once, or too much in a day: hangouts and what is asked for them, requests for a community, requests to cafés, reports, blocks, hides, proofs of payment; `hint` has the time from which it works again | `chat.md`, `hangouts.md`, `people.md` |
 | `CF123` | `deleted` | The message was deleted, so it takes no reply and no reaction | `chat.md` |
 | `CF160` | `waiting` | A verification is waiting for its answer | `verification.md` |
 | `CF161` | `limit` | Too many tries to be verified | `verification.md` |

@@ -17,6 +17,7 @@ import { Body, Card, Heading, Text } from '../ui';
 import { styles as notice } from '../ui/NotificationRow';
 import { styles as field } from '../ui/TextField';
 import { styles as toggle } from '../ui/Toggle';
+import { styles as verify } from '../verify/VerifyRow';
 import { Block, ButtonPlace, IconPlace, Line, Outline, Round } from './parts';
 
 /** A row that is drawn here opens nothing yet. */
@@ -191,6 +192,14 @@ export function ProfileOutline() {
           </View>
         </View>
       )}
+      <View style={verify.row}>
+        <IconPlace size="regular" />
+        <View style={verify.flex}>
+          <Line width={118} />
+          <Line variant="label" width="84%" large={2} />
+        </View>
+        <IconPlace />
+      </View>
       {firstVersion ? null : (
         <View style={profile.pageRow}>
           <IconPlace size="regular" />

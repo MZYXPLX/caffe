@@ -9,7 +9,8 @@ import EventScreen from '../src/app/communities/event/[id]';
 import { communitiesData, dataSource } from '../src/data';
 import { phaseOf } from '../src/data/live/eventLife';
 import { forgetAllCommunities } from '../src/lib/allCommunities';
-import { eventItem } from '../testing/eventItems';
+import { eventItem, lockedItem } from '../testing/eventItems';
+import { wholeEvent } from '../testing/wholeEvent';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const ME = id(1);
@@ -164,7 +165,9 @@ async function mockRpc(name: string, args: { p_event_id: string; p_community_id?
   const there = (row: Row) => tables.cafes!.some((c) => c.id === row.cafe_id);
   if (name === 'event_page') {
     const row = tables.events!.find((e) => e.id === args.p_event_id);
-    return { data: row && there(row) ? answerOf(row) : null, error: null };
+    // Signed out, a link says that there is an event, on a day, in a neighbourhood.
+    const answer = mockUser ? answerOf : (e: Row) => lockedItem(tables, e);
+    return { data: row && there(row) ? answer(row) : null, error: null };
   }
   if (name === 'community_events') {
     const open = tables.events!.filter(
@@ -444,8 +447,8 @@ describe('the reads', () => {
       cafeDetails: { name: 'Grove Coffee', punches: 2 },
     });
     await data().answerNameAsk(true);
-    const page = await data().event(EVENT);
-    expect(page!.shown.map((p) => p.id)).toEqual([ME, OTHER]);
+    const page = wholeEvent(await data().event(EVENT));
+    expect(page.shown.map((p) => p.id)).toEqual([ME, OTHER]);
     expect(page).toMatchObject({ hiddenGoing: 0, askName: false, myNameShown: true });
   });
 
@@ -500,7 +503,7 @@ describe('the writes', () => {
 
   it('goes and cancels, with the reason of a refusal', async () => {
     expect(await data().rsvp(EVENT)).toEqual({ ok: true, status: 'going', position: null });
-    expect((await data().event(EVENT))!.mine.status).toBe('going');
+    expect(wholeEvent(await data().event(EVENT)).mine.status).toBe('going');
     expect(await data().cancelRsvp(EVENT)).toEqual({ ok: true });
     for (const [code, reason] of [
       ['CF011', 'not_open'],

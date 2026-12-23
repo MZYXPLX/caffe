@@ -63,6 +63,7 @@ export function ManageEventOutline({ whole }: { whole: boolean }) {
         <Places chip />
         {whole ? <Line variant="small" width="76%" large={2} /> : null}
       </View>
+      <Line variant="small" width="58%" large={2} />
       <View style={manage.tools}>
         {Array.from({ length: whole ? 4 : 3 }, (_, i) => (
           <View key={i} style={[manage.tool, i > 0 ? manage.divider : null]}>

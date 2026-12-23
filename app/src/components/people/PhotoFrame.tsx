@@ -27,10 +27,13 @@ import { PhotoFill } from './parts';
 
 export function PhotoFrame({
   photo,
+  shape = PHOTO_SHAPE,
   onCrop,
 }: {
   /** Null on the board: a marked placeholder. */
   photo: PickedPhoto | null;
+  /** Width over height. */
+  shape?: number;
   /** The part in the frame, each time a finger lets go. */
   onCrop: (crop: Crop) => void;
 }) {
@@ -43,13 +46,13 @@ export function PhotoFrame({
         photo ? 'Your photo, inside the frame' : 'Your photo, placeholder, inside the frame'
       }
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={styles.frame}
+      style={[styles.frame, { aspectRatio: shape }]}
       testID="photo-frame"
     >
       {!photo ? (
         <PhotoFill photo={{ id: 'yours', uri: null }} words="Your photo" />
       ) : width > 0 ? (
-        <Movable key={photo.uri} photo={photo} width={width} onCrop={onCrop} />
+        <Movable key={photo.uri} photo={photo} shape={shape} width={width} onCrop={onCrop} />
       ) : null}
       {/* Thirds, to help place a face. */}
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -65,16 +68,18 @@ export function PhotoFrame({
 
 function Movable({
   photo,
+  shape,
   width,
   onCrop,
 }: {
   photo: PickedPhoto;
+  shape: number;
   width: number;
   onCrop: (crop: Crop) => void;
 }) {
-  const frame = useMemo(() => ({ width, height: width / PHOTO_SHAPE }), [width]);
+  const frame = useMemo(() => ({ width, height: width / shape }), [width, shape]);
   const cover = useMemo(() => coverSize(photo, frame), [photo, frame]);
-  const most = maxScale(photo);
+  const most = maxScale(photo, shape);
   const now = useSharedValue<Placement>(CENTRED);
   // Where it was as the fingers went down.
   const from = useSharedValue<Placement>(CENTRED);
@@ -133,7 +138,6 @@ function Movable({
 const styles = StyleSheet.create({
   frame: {
     width: '100%',
-    aspectRatio: PHOTO_SHAPE,
     borderRadius: radii.card,
     overflow: 'hidden',
     alignItems: 'center',

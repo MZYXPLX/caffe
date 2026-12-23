@@ -26,7 +26,11 @@ export type CounterFunction =
   | 'staff_scan'
   | 'staff_record_visit'
   | 'staff_redeem_reward'
-  | 'staff_undo_visit';
+  | 'staff_undo_visit'
+  | 'staff_card'
+  | 'staff_switch_on_card'
+  | 'staff_switch_off_card'
+  | 'staff_cards';
 
 export type FunctionArgs<N extends CounterFunction> = Functions[N]['Args'];
 export type FunctionReturns<N extends CounterFunction> = Functions[N]['Returns'];

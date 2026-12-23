@@ -15,6 +15,8 @@ import {
   visitPushes,
 } from './rules/inbox';
 import { attendWithVisit, eventScanOf, undoAttendance, type Attended } from './rules/communities';
+import { mayAttend } from './rules/eventAccess';
+import { sharesUndonePushes } from './rules/shares';
 import {
   brandById,
   cardOf,
@@ -141,7 +143,9 @@ export function recordAt(
   const pass = drinks === 0 ? verifyPass(payload, people.devices, now) : null;
   const checksIn =
     pass?.problem === null &&
-    eventScanOf(world.communities, shift.cafeId, pass.userId, now)?.checksIn === true;
+    eventScanOf(world.communities, shift.cafeId, pass.userId, now, (e) =>
+      mayAttend(world, e, pass.userId),
+    )?.checksIn === true;
   const recorded = staffRecordVisit(
     world.loyalty,
     people,
@@ -160,7 +164,9 @@ export function recordAt(
   // Being there, with the visit and in the same change: attendance, event XP and the perk.
   let communities = world.communities;
   if (visit) {
-    const done = attendWithVisit(world.communities, loyalty, visit.id, now);
+    const done = attendWithVisit(world.communities, loyalty, visit.id, now, (e, userId) =>
+      mayAttend(world, e, userId),
+    );
     if (done.attended) {
       ({ part: communities, loyalty } = done);
       result = withAttendance(result, done.attended, loyalty, visit.userId, visit.brandId, now);
@@ -235,7 +241,9 @@ export function undoAt(world: World, shift: Shift, visitId: string, now: number)
   const { loyalty, result } = staffUndoVisit(world.loyalty, people, shift, visitId, now);
   const visit =
     result.status === 'undone' ? loyalty.visits.find((v) => v.id === visitId) : undefined;
-  const inbox = visit ? undonePush(world.inbox, visit, now) : world.inbox;
+  const inbox = visit
+    ? sharesUndonePushes(undonePush(world.inbox, visit, now), loyalty, visit.id, now)
+    : world.inbox;
   // Being there goes with the visit; its event XP was reversed with the visit's.
   const communities = visit ? undoAttendance(world.communities, visit.id) : world.communities;
   return { patch: { loyalty, inbox, communities }, result };

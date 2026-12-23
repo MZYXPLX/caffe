@@ -7,7 +7,8 @@ import type { CafeHours } from '../../lib/eventHours';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
 import type { TypedSupabaseClient } from '../../lib/supabase';
-import type { CommunitiesSource, CommunityResult } from '../communityTypes';
+import type { CommunitiesSource, CommunityResult, TextWarning } from '../communityTypes';
+import { dayOnlyCafe } from '../eventDay';
 import type {
   Cafe,
   CommunityMark,
@@ -19,13 +20,13 @@ import type {
   KnownEvent,
   EventRequest,
   JoinRequest,
-  MyRsvp,
   NextEvent,
   OrganiserEvent,
   Place,
 } from '../types';
 import { cafeOf, type CafeRow } from './map';
 import { mapCafeOf, type ExploreRow } from './explore';
+import { myRsvpOf, type MineJson } from './myRsvp';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -38,6 +39,10 @@ const REFUSALS: Record<string, string> = {
   CF012: 'started',
   CF013: 'full',
   CF014: 'not_going',
+  CF015: 'declined',
+  CF164: 'verify',
+  CF170: 'no_walk_ins',
+  CF171: 'not_on',
 };
 
 /** The codes a refusal of ours comes with; any other failure did not get there. */
@@ -53,16 +58,7 @@ export function refusal(error: { code?: string; details?: string | null }) {
 // ---------------------------------------------------------------------------------------------
 // Where the person stands
 
-type MineJson = { status: string; position?: number | null };
-
-export const myRsvpOf = ({ status, position }: MineJson): MyRsvp =>
-  status === 'waitlist'
-    ? { status, position: position ?? 1 }
-    : status === 'going' || status === 'pending' || status === 'declined' || status === 'closed'
-      ? { status }
-      : { status: 'none' };
-
-/** The kinds this app can draw. "Verify to see where" and walk-ins have no screen here yet. */
+/** The kinds this app can draw. `verify` is a page of its own: LockedEvent. */
 const BUTTONS: string[] = [
   'going',
   'youAreGoing',
@@ -70,6 +66,8 @@ const BUTTONS: string[] = [
   'onWaitlist',
   'request',
   'requestSent',
+  'walkIn',
+  'walkedIn',
   'cancelled',
 ] satisfies EventButtonState['kind'][];
 
@@ -77,7 +75,9 @@ type ButtonJson = { kind: string; places_left?: number; position?: number };
 
 export function buttonOf(button: ButtonJson | null): EventButtonState | null {
   if (!button || !BUTTONS.includes(button.kind)) return null;
-  if (button.kind === 'going') return { kind: 'going', placesLeft: button.places_left ?? 0 };
+  if (button.kind === 'going' || button.kind === 'walkIn') {
+    return { kind: button.kind, placesLeft: button.places_left ?? 0 };
+  }
   if (button.kind === 'onWaitlist') return { kind: 'onWaitlist', position: button.position ?? 1 };
   return { kind: button.kind as 'youAreGoing' };
 }
@@ -85,10 +85,6 @@ export function buttonOf(button: ButtonJson | null): EventButtonState | null {
 /** What the host café gives at an event. A perk this app does not know is none. */
 export const perkOf = (perk: string | null | undefined): EventPerk =>
   perk === 'double_punch' ? perk : 'none';
-
-/** Until the screens say approval apart, an open event with approval shows as it did before. */
-const audienceOf = (audience: EventAudience, approval?: boolean): EventAudience =>
-  audience === 'open' && approval ? 'adults' : audience;
 
 /**
  * An event as community_events, event_page, my_events and event_check_in give it
@@ -115,6 +111,8 @@ type PlaceJson = {
   audience: EventAudience;
   approval: boolean;
   perk: string;
+  walk_ins: boolean;
+  walk_in_open: boolean;
 };
 /** For a verified person. */
 export type KnownJson = EventJson & PlaceJson;
@@ -161,7 +159,10 @@ export function knownEventOf(event: KnownJson, now: Date): KnownEvent {
     going: event.going,
     capacity: event.capacity,
     placesLeft: event.places_left,
-    audience: audienceOf(event.audience, event.approval),
+    audience: event.audience,
+    approval: event.approval,
+    walkIns: event.walk_ins,
+    walkInOpen: event.walk_in_open,
     perk: perkOf(event.perk),
     phase: phaseOf(event, now),
   };
@@ -169,19 +170,23 @@ export function knownEventOf(event: KnownJson, now: Date): KnownEvent {
 
 const LOCKED_PHASES = { confirmed: 'upcoming', cancelled: 'cancelled', done: 'over' } as const;
 
-/** For anybody. Not verified: the neighbourhood stands where the café's name does, the day has no time. */
+/** For anybody. Not verified: `area`, as it comes, stands where the café's name does, and no time. */
 export function eventCardOf(event: EventJson, now: Date): EventCard {
   if (isKnown(event)) return knownEventOf(event, now);
   return {
     ...sharedOf(event),
     verification: 'needed',
-    cafe: { id: '', name: event.area, shortName: event.area, area: event.area, city: '' },
+    dayOnly: true,
+    cafe: dayOnlyCafe(event.area),
     startsAt: `${event.day}T00:00:00+05:00`,
     endsAt: `${event.day}T23:59:59+05:00`,
     going: null,
     capacity: 0,
     placesLeft: null,
     audience: 'open',
+    approval: false,
+    walkIns: false,
+    walkInOpen: false,
     perk: 'none',
     phase: LOCKED_PHASES[event.status],
   };
@@ -202,6 +207,8 @@ export async function nextEventAt(db: TypedSupabaseClient): Promise<NextEvent | 
         community: next.community.name,
         cafe: next.cafe,
         startsAt: next.startsAt,
+        audience: next.audience,
+        ...(next.dayOnly ? { dayOnly: true, verification: next.verification } : {}),
       }
     : null;
 }
@@ -223,6 +230,7 @@ export type EventItem = {
   places_left: number;
   audience: EventAudience;
   approval?: boolean;
+  walk_ins?: boolean;
   perk?: string;
   repeat: 'none' | 'weekly' | 'monthly';
   state: OrganiserEvent['state'];
@@ -246,9 +254,9 @@ type ReachJson = {
   events: { id: string; what: 'cancelled' | 'changed' }[];
 };
 
-/** A café that is no longer live, or that this organiser is not told: they are not verified. */
-const goneCafe = (id: string | null): Cafe => ({
-  id: id ?? '',
+/** A café that is no longer live. */
+const goneCafe = (id: string): Cafe => ({
+  id,
   name: 'the café',
   shortName: 'the café',
   area: '',
@@ -261,7 +269,9 @@ function organiserEventOf(
   cafes: readonly Cafe[],
   now: Date,
 ): OrganiserEvent {
-  const cafeAt = (id: string | null) => cafes.find((c) => c.id === id) ?? goneCafe(id);
+  // Not told: this organiser is not verified.
+  const cafeAt = (id: string | null) =>
+    id === null ? dayOnlyCafe(item.area ?? '') : (cafes.find((c) => c.id === id) ?? goneCafe(id));
   const phase =
     item.state === 'done'
       ? 'over'
@@ -282,7 +292,11 @@ function organiserEventOf(
     going: item.going,
     capacity: item.capacity,
     placesLeft: item.places_left,
-    audience: audienceOf(item.audience, item.approval),
+    ...(item.cafe_id === null ? { verification: 'needed' as const } : {}),
+    audience: item.audience,
+    approval: item.approval ?? item.audience !== 'open',
+    walkIns: item.walk_ins ?? false,
+    walkInOpen: false,
     perk: perkOf(item.perk),
     phase,
     mine: { status: 'none' },
@@ -359,7 +373,8 @@ const requestOf = (r: RequestJson): EventRequest => ({
   startsAt: r.starts_at,
   endsAt: r.ends_at,
   capacity: r.capacity,
-  audience: audienceOf(r.audience, r.approval),
+  audience: r.audience,
+  approval: r.approval ?? r.audience !== 'open',
   repeat: r.repeat,
   note: r.note,
   answerBy: r.answer_by,
@@ -400,6 +415,8 @@ export function liveEventLife({
   CommunitiesSource,
   | 'rsvp'
   | 'cancelRsvp'
+  | 'walkIn'
+  | 'textWarnings'
   | 'organiser'
   | 'joinRequests'
   | 'propose'
@@ -424,6 +441,25 @@ export function liveEventLife({
         const { error } = await db.rpc('rsvp_cancel', { p_event_id: eventId });
         return error ? refusal(error) : { ok: true };
       }),
+
+    walkIn: (eventId) =>
+      write(async ({ db }) => {
+        const { error } = await db.rpc('walk_in', { p_event_id: eventId });
+        return error ? refusal(error) : { ok: true };
+      }),
+
+    // Only a warning: without an answer the words go out as they are.
+    async textWarnings(communityId, text, { cafeId, eventId } = {}) {
+      const me = await signedIn();
+      if (!me || !text.trim()) return [];
+      const { data, error } = await me.db.rpc('event_text_warnings', {
+        p_community_id: communityId,
+        p_text: text,
+        p_cafe_id: cafeId,
+        p_event_id: eventId,
+      });
+      return error || !Array.isArray(data) ? [] : (data as TextWarning[]);
+    },
 
     async organiser(communityId) {
       const me = await signedIn();
@@ -506,6 +542,8 @@ export function liveEventLife({
           p_audience: input.audience,
           p_repeat: input.repeat,
           p_note: input.note,
+          p_approval: input.approval,
+          p_walk_ins: input.walkIns,
         });
         if (error) return refusal(error);
         return { ok: true, eventIds: (data as { event_ids: string[] }).event_ids };
@@ -520,6 +558,7 @@ export function liveEventLife({
           p_cafe_id: input.cafeId,
           p_starts_at: at(input.startsAt),
           p_ends_at: at(input.endsAt),
+          p_walk_ins: input.walkIns,
         };
         const { data, error } = await db.rpc('change_event', args);
         if (error) return refusal(error);

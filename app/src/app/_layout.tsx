@@ -14,6 +14,7 @@ import { SampleDataFrame } from '../components/SampleDataFrame';
 import { SeasonResultOpener } from '../components/season/SeasonResultOpener';
 import { SimBanner } from '../components/SimBanner';
 import { UpdateGate } from '../components/states/UpdateGate';
+import { VerifyOffer } from '../components/verify/VerifyOffer';
 import { TextScalePreviewContext } from '../components/ui/textScale';
 import { UpdateNotice } from '../components/UpdateNotice';
 import { getAppEnv } from '../lib/appEnv';
@@ -93,6 +94,8 @@ export default function RootLayout() {
               <SimBanner />
               <TrackRoute />
               <SeasonResultOpener />
+              {/* "Verify it's you", once after signing up. */}
+              <VerifyOffer />
               {/* After the navigator: on a counter phone, keeps the app on the counter screen. */}
               <CounterGate />
               {/* After the navigator: a name left unanswered is asked again at the start (6.10). */}

@@ -3,6 +3,7 @@ import type { AuthPart } from './auth';
 import type { CataloguePart } from './catalogue';
 import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
+import type { FriendsPart } from './friends';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
 import type { OwnerPart } from '../owner';
@@ -10,6 +11,7 @@ import type { PagesPart } from './pages';
 import type { PersonPart } from './person';
 import type { ReviewsPart } from '../reviews';
 import type { SeasonPart } from './season';
+import type { VerificationPart } from './verification';
 
 /** Where the app's services come from: the world on the phone, or the caffe-dev test server. */
 export type Services = 'simulated' | 'server';
@@ -84,6 +86,8 @@ export type World = {
   owner: OwnerPart;
   person: PersonPart;
   pages: PagesPart;
+  verification: VerificationPart;
+  friends: FriendsPart;
 };
 
 export type PartName = keyof World;
@@ -103,6 +107,8 @@ export const PART_NAMES: readonly PartName[] = [
   'owner',
   'person',
   'pages',
+  'verification',
+  'friends',
 ];
 
 /**
@@ -122,11 +128,15 @@ export const PART_VERSIONS: Record<PartName, number> = {
   catalogue: 3,
   // 2: who accepted the review terms.
   reviews: 2,
-  communities: 1,
+  // 2: approval and walk-ins on every event.
+  communities: 2,
   season: 1,
   owner: 1,
   person: 1,
   pages: 1,
+  // 2: the communities' people are verified.
+  verification: 2,
+  friends: 1,
 };
 
 /** JSON, as the server's functions answer. */

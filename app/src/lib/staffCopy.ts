@@ -330,11 +330,11 @@ const ADD_WITHOUT_EVENT = 'Nothing was added. Scan again to add their drinks.';
 /** A scan or record that added nothing. */
 export function scanProblem(result: Refused, now = Date.now()): Problem {
   switch (result.status) {
-    case 'event_full':
+    case 'not_on_list':
       return {
         kind: 'event',
-        title: 'Event is full',
-        message: `There is no room for a walk-in. ${ADD_WITHOUT_EVENT}`,
+        title: 'Not on the list',
+        message: `They are not on the list for this event. ${ADD_WITHOUT_EVENT}`,
       };
     case 'event_not_here':
       return {

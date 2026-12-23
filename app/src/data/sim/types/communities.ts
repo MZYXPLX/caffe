@@ -56,8 +56,8 @@ export type SimEventStatus = 'requested' | 'confirmed' | 'declined' | 'cancelled
 
 export type EventRepeat = 'none' | 'weekly' | 'monthly';
 
-/** Who may come: open, or the organiser approves each person (women-only or 18+). */
-export type EventAudience = 'open' | 'women' | 'adults';
+/** Who may come. */
+export type EventAudience = 'open' | 'women';
 
 /** What the host café gives at the event. Only the café sets it. */
 export type EventPerk = 'none' | 'double_punch';
@@ -82,6 +82,9 @@ export type SimCommunityEvent = {
   /** 4 to 60. */
   capacity: number;
   audience: EventAudience;
+  /** The organisers answer each person. */
+  approval: boolean;
+  walkIns: boolean;
   repeat: EventRepeat;
   /** The events of one repeating run share it; the café says yes once for the run. */
   seriesId: string | null;
@@ -117,6 +120,8 @@ export type SimRsvp = {
   /** When the organiser moved them onto the waitlist: approval events go in this order (13.11). */
   queuedAt: string | null;
   changedAt: string;
+  /** Going by walking in: it can be given back while the event is on, until the scan. */
+  walkIn?: boolean;
 };
 
 /** Being there, from a barista's scan: unique on (eventId, userId), written with the visit. */

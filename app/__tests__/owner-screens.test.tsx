@@ -143,10 +143,39 @@ describe('14.3 Event request, more states', () => {
   });
 });
 
+describe('two requests waiting', () => {
+  it('answers the first to lapse, or opens the other from it', async () => {
+    await show('14.1 Manage café: two requests waiting', ManageCafeScreen);
+    expect(screen.getByText(/^2 requests waiting, answer by/)).toBeOnTheScreen();
+    const [first, second] = currentWorld()!
+      .communities.events.filter((e) => e.cafeId === GROVE && e.status === 'requested')
+      .map((e) => e.id);
+    await fireEvent.press(screen.getByTestId('owner-events'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/owner/[cafeId]/request/[eventId]',
+      params: { cafeId: GROVE, eventId: first },
+    });
+    await screen.unmount();
+
+    mockParams = { cafeId: GROVE, eventId: first! };
+    await render(<OwnerEventRequestScreen />);
+    await act(async () => {});
+    expect(screen.getByText(/Note from Noor Fatima, organiser/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Sunday writing hours' })).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'Board game afternoon' }));
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: '/owner/[cafeId]/request/[eventId]',
+      params: { cafeId: GROVE, eventId: second },
+    });
+  });
+});
+
 describe('14.3 Event request', () => {
   it('accepts with a double punch: the event is confirmed with the perk', async () => {
     await show('14.3 Event request', OwnerEventRequestScreen);
     expect(screen.getByRole('header', { name: 'Event request' })).toBeOnTheScreen();
+    // The only one waiting: nothing to choose between.
+    expect(screen.queryByTestId('request-waiting')).toBeNull();
     expect(screen.getByText('Sunday writing hours')).toBeOnTheScreen();
     expect(screen.getByText(/Note from Noor Fatima, organiser/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('perk-none'));

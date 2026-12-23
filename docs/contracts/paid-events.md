@@ -105,7 +105,7 @@ The full shape of an event (`events-access.md`) has two more keys. The locked sh
 | `walk_in(p_event_id uuid)` | verified | As before. On an event with a price it answers `"status": "held"` and `"payment"`. Show the price and the refund rule before the tap. |
 | `rsvp_cancel(p_event_id uuid)` | signed in | As before, for a held place too, a walk-in one also after the start. With a payment it also answers `"refund"`: null when no proof was sent, or the refund as above. Ask "Cancel and lose your place?" with the rule first. |
 | `my_payment(p_event_id uuid)` | signed in | The pay screen in one request, or null when the person has no payment at this event. Not a read-only function: each answer that has `details` is recorded. |
-| `start_payment_proof(p_event_id uuid)` | signed in | For the edge function only. `{"id", "path"}` while a proof can be sent. `finish_payment_proof(p_payment_id, p_path)` is for the server's key alone. |
+| `start_payment_proof(p_event_id uuid)` | signed in | For the edge function only. `{"id", "path"}` while a proof can be sent. `finish_payment_proof(p_payment_id, p_path)` is for the server's key alone. At most 30 in 24 hours, then `CF122` `day`. |
 | `confirm_refund(p_payment_id uuid)` | signed in | The refund arrived. From `owed`, `marked` or `reported`. Answers the payment as `my_payment` does, without `details`. |
 | `report_payment(p_payment_id uuid, p_problem text, p_note text default '')` | the person, or an organiser of the event | A report in the team's queue: `{"id", "status", "answer_by"}`. |
 | `my_payments()` | signed in | Every payment of the person that had a proof or is open, the newest first, each as in `my_payment` without `details`, with `"event": {"id", "title", "day", "status"}`. |
@@ -162,6 +162,7 @@ Answer: `200 {"id", "state": "sent"}`, `400` with the database's refusal (`code`
 | `CF195` | `no_hold` | No place is held for this person to pay for, or the time ran out. |
 | `CF196` | `no_proof`, `received`, `same` | `answer_payment`: there is no proof to answer, it was answered "Received", or that is the answer already. |
 | `CF197` | `no_refund` | `mark_refunded`, `confirm_refund`: there is nothing to mark or confirm. |
+| `CF073` | `words` | The words about refunds, or the note with "Not received", have a word that is not allowed. "A word here is not allowed on Commotion. Change it and try again." |
 | `22023` | `price`, `refund_rule`, `refund_text`, `method`, `account_name`, `account_number`, `bank`, `reason`, `note`, `problem` | An argument is not right. |
 | `P0002` | `not_found` | No such event or payment, or not this person's. |
 | `42501` | `not_organiser`, `signed_out` | As before. |

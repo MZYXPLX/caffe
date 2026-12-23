@@ -13,6 +13,7 @@ import type {
   EventCheckIn,
   EventPage,
   EventPerk,
+  LockedEvent,
   EventRequest,
   EventScanView,
   JoinRequest,
@@ -45,9 +46,15 @@ export type ProposeInput = {
   endsAt: number;
   capacity: number;
   audience: EventAudience;
+  /** The organisers answer each person. Fixed once it is proposed. */
+  approval: boolean;
+  walkIns: boolean;
   repeat: 'none' | 'weekly' | 'monthly';
   note: string;
 };
+
+/** What in an organiser's words says where an event is. A warning, never a refusal. */
+export type TextWarning = 'cafe' | 'street';
 
 /** What an organiser changes (13.8). A new time or café goes to the café as a new request. */
 export type ChangeInput = {
@@ -56,6 +63,7 @@ export type ChangeInput = {
   cafeId?: string;
   startsAt?: number;
   endsAt?: number;
+  walkIns?: boolean;
 };
 
 export type PageInput = {
@@ -79,7 +87,8 @@ export type CommunitiesSource = {
   // Customers
   tab(): Promise<CommunitiesTab | null>;
   community(id: string): Promise<CommunityPage | null>;
-  event(id: string): Promise<EventPage | null>;
+  /** Null for no such event and for one that is not for this person alike: the two are the same. */
+  event(id: string): Promise<EventPage | LockedEvent | null>;
   settings(communityId: string): Promise<CommunitySettings | null>;
   reportTarget(kind: 'community' | 'event', id: string): Promise<ReportTarget | null>;
   /** The community an invite link opens (6.8, 12.5); null for an unknown code. */
@@ -102,8 +111,10 @@ export type CommunitiesSource = {
   answerNameAsk(show: boolean): Promise<CommunityResult>;
   /** Going, Join waitlist or Request to join, by the event. */
   rsvp(eventId: string): Promise<CommunityResult<{ status: string; position: number | null }>>;
-  /** Cancel, Leave waitlist, or take back a request. */
+  /** Cancel, Leave waitlist, take back a request, or give back a place taken by walking in. */
   cancelRsvp(eventId: string): Promise<CommunityResult>;
+  /** Takes a place while the event is on, where walk-ins are on and there is room. */
+  walkIn(eventId: string): Promise<CommunityResult>;
   report(
     target: { kind: 'community' | 'event'; id: string },
     reason: CommunityReportReason,
@@ -126,6 +137,12 @@ export type CommunitiesSource = {
   managedNeeds(communityIds: string[]): Promise<Record<string, ManagedNeed> | null>;
   organiser(communityId: string): Promise<OrganiserView | null>;
   joinRequests(eventId: string): Promise<JoinRequest[] | null>;
+  /** What in these words says where the event is. Empty when nothing does, or it cannot be asked. */
+  textWarnings(
+    communityId: string,
+    text: string,
+    about?: { cafeId?: string; eventId?: string },
+  ): Promise<TextWarning[]>;
   propose(input: ProposeInput): Promise<CommunityResult<{ eventIds: string[] }>>;
   change(eventId: string, input: ChangeInput): Promise<CommunityResult<{ requested: boolean }>>;
   cancelEvent(eventId: string, reason: string, scope: 'one' | 'rest'): Promise<CommunityResult>;
@@ -181,6 +198,7 @@ export const emptyCommunities: CommunitiesSource = {
   answerNameAsk: refused,
   rsvp: refused,
   cancelRsvp: refused,
+  walkIn: refused,
   report: refused,
   welcomeShown: async () => {},
   joinFromInvite: refused,
@@ -190,6 +208,7 @@ export const emptyCommunities: CommunitiesSource = {
   managedNeeds: no,
   organiser: no,
   joinRequests: no,
+  textWarnings: async () => [],
   propose: refused,
   change: refused,
   cancelEvent: refused,

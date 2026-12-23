@@ -30,6 +30,7 @@ import { ScreenScroll } from '../ScreenScroll';
 import { Button, Heading, Icon, InnerBox, MiniPunchRow, Text } from '../ui';
 import { CafeHero, cafeHeroHeight } from './CafeHero';
 import { ReviewBlock } from './ReviewBlock';
+import { WalkIns, walkInsOf } from './WalkIns';
 import { CafeChips, DetailLine, HereLine, MainActionButton } from './parts';
 
 export type CafePageActions = {
@@ -41,6 +42,7 @@ export type CafePageActions = {
   onReviews: () => void;
   onWriteReview: () => void;
   onAction: (action: MainAction) => void;
+  onEvent: (eventId: string) => void;
 };
 
 export function CafePageView({ page, ...actions }: { page: CafePage } & CafePageActions) {
@@ -99,6 +101,12 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
             />
           ) : null}
         </View>
+
+        {walkInsOf(page.events ?? []).length ? (
+          <View style={[styles.section, pad]}>
+            <WalkIns events={page.events ?? []} onEvent={actions.onEvent} />
+          </View>
+        ) : null}
 
         {details.photos.length ? (
           <Photos captions={details.photos} cafe={cafe.shortName} gutter={gutter} width={width} />

@@ -1,0 +1,104 @@
+# Who sees what of an event, women-only events and walk-ins (boards A1 to A15 of the preview page). The
+# simulated reviewer checks the person, so one phone plays every kind of person.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+# Not verified: the event, its community, the day and the area. Never the time or the café.
+- openLink: caffe://preview?board=A1
+- extendedWaitUntil:
+    visible: {id: event-locked}
+    timeout: 60000
+- assertNotVisible: '.*Juniper.*'
+- assertNotVisible: '.*9 to 11 pm.*'
+# "Verify to see where" opens verification, and it comes back to the event.
+- scrollUntilVisible:
+    element: {id: locked-verify}
+- tapOn: {id: locked-verify}
+- extendedWaitUntil:
+    visible: {id: verify-offer}
+    timeout: 15000
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: event-locked}
+    timeout: 15000
+# Verified while it is open: the whole event shows.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'A verified woman'
+- tapOn: 'A verified woman'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: '.*9 to 11 pm.*'
+    timeout: 15000
+- assertNotVisible: {id: event-locked}
+# Waiting for the team: that, and no button to verify again.
+- openLink: caffe://preview?board=A2
+- extendedWaitUntil:
+    visible: {id: locked-waiting}
+    timeout: 60000
+- assertNotVisible: {id: locked-verify}
+# A place taken before: kept, and what it needs.
+- openLink: caffe://preview?board=A3
+- extendedWaitUntil:
+    visible: {id: locked-place}
+    timeout: 60000
+- assertVisible: 'You have a place.*'
+- scrollUntilVisible:
+    element: {id: locked-cancel}
+# A women-only event: its label for a woman, and nothing of it for anybody else.
+- openLink: caffe://preview?board=A8
+- extendedWaitUntil:
+    visible: '.*women only.*'
+    timeout: 60000
+- openLink: caffe://preview?board=A9
+- extendedWaitUntil:
+    visible: "This event isn't available to you."
+    timeout: 60000
+- assertNotVisible: '.*reading evening.*'
+# Walk in from the café's page, then the event says so, and the place can be given back.
+- openLink: caffe://preview?board=A10
+- extendedWaitUntil:
+    visible: {id: cafe-page}
+    timeout: 60000
+# Under the café's own words, so below the fold on a small phone.
+- scrollUntilVisible:
+    element: {id: walk-in-button-margin-notes}
+    centerElement: true
+- tapOn: {id: walk-in-button-margin-notes}
+- extendedWaitUntil:
+    visible: 'See the event'
+    timeout: 15000
+- tapOn: {id: walk-in-button-margin-notes}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Give the place back'
+- tapOn: 'Give the place back'
+- extendedWaitUntil:
+    visible: 'Walk in'
+    timeout: 15000
+# The organiser hears who is coming, and the notice opens the event.
+- openLink: caffe://preview?board=A13
+- extendedWaitUntil:
+    visible: '.*Hira is walking in.*'
+    timeout: 60000
+- tapOn: '.*Hira is walking in.*'
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+# The counter: not on the list, never why, and the drinks still go on.
+- openLink: caffe://preview?board=17.4&n=2
+- extendedWaitUntil:
+    visible: {id: event-scan}
+    timeout: 60000
+- assertVisible: '.*Not on the list for this event\..*'
+- assertNotVisible: '.*[Vv]erif.*'
+- scrollUntilVisible:
+    element: {id: event-add}
+- tapOn: {id: event-add}
+- extendedWaitUntil:
+    visible: {id: punches-added}
+    timeout: 15000

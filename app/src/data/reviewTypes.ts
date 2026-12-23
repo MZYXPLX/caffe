@@ -104,9 +104,14 @@ export type ReviewsSource = {
   reviewDraft(cafeId: string): Promise<ReviewDraft | null>;
   /**
    * Writes the customer's review, or edits it. Refused without access, or while there are terms to
-   * accept. `accept` is the version they just accepted, kept before the review is written.
+   * accept. `accept` is the version they just accepted, kept before the review is written. The reason
+   * is `words` when the text has a word that is not allowed.
    */
-  postReview(cafeId: string, input: ReviewInput, accept?: string): Promise<{ ok: boolean }>;
+  postReview(
+    cafeId: string,
+    input: ReviewInput,
+    accept?: string,
+  ): Promise<{ ok: boolean; reason?: string }>;
   reviewToReport(reviewId: string): Promise<ReviewToReport | null>;
   /** Reports a review; the reporter no longer sees it. */
   reportReview(reviewId: string, reason: ReportReason, note: string): Promise<{ ok: boolean }>;

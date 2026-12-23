@@ -36,11 +36,12 @@ it('gives a copy only to the person it is of', async () => {
 
 it('removes every copy at sign-out, also those of the person page', async () => {
   const names = ['home', 'wallet', 'explore', 'communities', 'people', 'challenges', 'board'];
-  for (const name of [...names, 'ownPage', 'myPage']) await writeSaved(name, AYESHA, { name });
+  names.push('ownPage', 'myPage', 'punchShares');
+  for (const name of names) await writeSaved(name, AYESHA, { name });
   await writeSaved('cafe:grove', AYESHA, { name: 'Grove' });
   expect(await inStore('ownPage')).toBe(true);
   await clearSaved();
-  for (const name of [...names, 'ownPage', 'myPage']) {
+  for (const name of names) {
     expect([name, await inStore(name)]).toEqual([name, false]);
     expect(await readSaved(name, AYESHA)).toBeNull();
   }

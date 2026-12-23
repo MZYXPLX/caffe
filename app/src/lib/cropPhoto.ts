@@ -1,16 +1,17 @@
-// Cuts a photo to its frame and makes it 1080 by 1350 before it is sent (7.26), with Skia, which
+// Cuts a photo to its frame and makes it 1080 wide before it is sent (7.26), with Skia, which
 // the app has already. The file that comes out holds the picture only: where and when it was taken
 // stays on the phone.
 import { FilterMode, ImageFormat, MipmapMode, Skia } from '@shopify/react-native-skia';
 
 import type { ReadyPhoto } from '../data/types/people';
-import { PHOTO_HEIGHT, PHOTO_WIDTH, type Crop } from './photoCrop';
+import { PHOTO_SHAPE, PHOTO_WIDTH, type Crop } from './photoCrop';
 
 const JPEG_QUALITY = 82;
 
-export async function cropPhoto(uri: string, crop: Crop): Promise<ReadyPhoto> {
+export async function cropPhoto(uri: string, crop: Crop, shape = PHOTO_SHAPE): Promise<ReadyPhoto> {
+  const photoHeight = Math.round(PHOTO_WIDTH / shape);
   const photo = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(uri));
-  const surface = Skia.Surface.Make(PHOTO_WIDTH, PHOTO_HEIGHT);
+  const surface = Skia.Surface.Make(PHOTO_WIDTH, photoHeight);
   if (!photo || !surface) throw new Error('The photo could not be read');
   const [width, height] = [photo.width(), photo.height()];
   surface
@@ -18,7 +19,7 @@ export async function cropPhoto(uri: string, crop: Crop): Promise<ReadyPhoto> {
     .drawImageRectOptions(
       photo,
       Skia.XYWHRect(crop.left * width, crop.top * height, crop.width * width, crop.height * height),
-      Skia.XYWHRect(0, 0, PHOTO_WIDTH, PHOTO_HEIGHT),
+      Skia.XYWHRect(0, 0, PHOTO_WIDTH, photoHeight),
       FilterMode.Linear,
       MipmapMode.Linear,
     );
