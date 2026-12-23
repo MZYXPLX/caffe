@@ -6,6 +6,10 @@
 -- the shared counter phone and a PIN. No admin is seeded; see supabase/README.md to make one.
 -- Local PINs: Hina Saleem 1111, Bilal Ahmed 2222, Sana Javed 3333. Local only, never real.
 
+-- The local stack keeps phone codes and test logins on, as the test database does. A new hosted database
+-- has both off (20261227100000_sign_up.sql).
+update private.sign_in_settings set phone_codes = true, test_logins = 'staff';
+
 insert into public.brands (id, name, card_slots, reward_text, max_drinks_per_scan) values
   ('a0000000-0000-4000-8000-000000000001', 'Grove Coffee', 8, '8 punches = 1 free drink', 20),
   ('a0000000-0000-4000-8000-000000000002', 'Juniper', 6, '6 punches = 1 free drink', 20),
