@@ -7,6 +7,7 @@ import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { ProposeEventView } from '../../../components/organiser/ProposeEventView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
+import { keepPrice } from '../../../components/payments/keptPrice';
 import { ProposeEventOutline } from '../../../components/outlines/organiser';
 import {
   communitiesData,
@@ -80,9 +81,10 @@ export default function ProposeEventScreen() {
                     .setPrice(eventId, price, input.repeat !== 'none')
                     .catch(() => ({ ok: false as const, reason: 'not_saved' }))
                 : null;
-            if (priced && !priced.ok) {
+            if (price && eventId && priced && !priced.ok) {
+              keepPrice(eventId, price);
               return swap('/organiser/[communityId]/event/[eventId]/price', {
-                eventId: eventId!,
+                eventId,
                 failed: priced.reason,
               });
             }

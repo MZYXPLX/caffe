@@ -441,9 +441,9 @@ describe('boards by number', () => {
   });
 
   // V boards are the verification screens, which are not on the sheet.
-  it('labels every board with a number that is on the sheet, or V or A', () => {
+  it('labels every board with a number that is on the sheet, or V, A or P', () => {
     for (const board of BOARD_SECTIONS.flatMap((section) => section.boards)) {
-      expect(board.number).toMatch(/^(([5-9]|1[0-8])\.\d+|[AV]\d+)$/);
+      expect(board.number).toMatch(/^(([5-9]|1[0-8])\.\d+|[AVP]\d+)$/);
       expect(board.label.startsWith(`${board.number} `)).toBe(true);
     }
   });
@@ -569,10 +569,12 @@ describe('a production build', () => {
       .map((file) => relative(src, join(src, file)).split(sep).join('/'))
       .sort();
     // Each checks the build first: sign-in, the profile and the counter phone (simulated sign-in
-    // only), the banner, the preview page and its part about verifying.
+    // only), the banner, the preview page and its parts about verifying and
+    // paid events.
     expect(users).toEqual([
       'app/preview.tsx',
       'components/SimBanner.tsx',
+      'components/payments/PaymentControls.tsx',
       'components/verify/VerificationControls.tsx',
       'lib/auth.tsx',
       'lib/counterSource.ts',

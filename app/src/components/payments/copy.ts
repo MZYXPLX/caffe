@@ -14,6 +14,7 @@ import type {
 } from '../../data';
 import { failedText } from '../../lib/connection';
 import { clock, daysBetween } from '../../lib/dates';
+import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { shortDay } from '../organiser/copy';
 
 /** "Rs 650", "Rs 1,500". */
@@ -355,6 +356,8 @@ export function paymentRefusal(reason: string): string {
       return 'Pick a reason.';
     case 'note':
       return 'Write a short note, up to 200 characters.';
+    case 'words':
+      return WORDS_REFUSED;
     case 'problem':
       return 'Pick what is wrong.';
     case 'too_big':

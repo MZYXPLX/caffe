@@ -13,9 +13,11 @@ import ManageEventScreen from '../src/app/organiser/[communityId]/event/[eventId
 import EventPaymentsScreen from '../src/app/organiser/[communityId]/event/[eventId]/payments';
 import EventPriceScreen from '../src/app/organiser/[communityId]/event/[eventId]/price';
 import ProposeEventScreen from '../src/app/organiser/[communityId]/propose';
+import { paymentsData } from '../src/data';
 import { playSignedOut, skipAhead } from '../src/data/sim/actions';
 import { answerAsOrganisers } from '../src/data/sim/paymentSource';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
+import { WORDS_REFUSED } from '../src/lib/pageRefusal';
 import { proofPicture } from '../src/lib/proofPicture';
 import { find, layOut, type Json } from '../testing/layout';
 import { openBoard } from '../testing/world';
@@ -344,6 +346,44 @@ describe('the organisers', () => {
     expect(currentWorld()!.payments.prices).toMatchObject([
       { eventId: SWAP, rs: 1500, refundRule: 'none' },
     ]);
+  });
+
+  it('are told when a word is not allowed, about refunds and in a note', async () => {
+    const no = { ok: false as const, reason: 'words' };
+    await show('P16 The price of an event', EventPriceScreen);
+    jest.spyOn(paymentsData(), 'setPrice').mockResolvedValueOnce(no);
+    await press('price-save');
+    expect(screen.getByText(WORDS_REFUSED)).toBeOnTheScreen();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    await screen.unmount();
+    await show('P18 Payments', EventPaymentsScreen);
+    await press(`not-received-${waiting()}`);
+    await press('reason-wrong_amount');
+    jest.spyOn(paymentsData(), 'answer').mockResolvedValueOnce(no);
+    await press('not-received-yes');
+    expect(screen.getByText(WORDS_REFUSED)).toBeOnTheScreen();
+    // The question stays open, with what they wrote.
+    expect(screen.getByTestId('reason-note')).toBeOnTheScreen();
+  });
+
+  it('keep the price they wrote when only the event was saved', async () => {
+    await show('P14 Propose an event with a price', ProposeEventScreen);
+    await fireEvent.changeText(screen.getByTestId('propose-title'), 'Quiet hour');
+    await fireEvent.changeText(screen.getByTestId('price-rs'), '800');
+    await fireEvent.changeText(screen.getByTestId('pay-name'), 'Zara Example');
+    await fireEvent.changeText(screen.getByTestId('pay-number'), '03000000000');
+    jest.spyOn(paymentsData(), 'setPrice').mockResolvedValueOnce({ ok: false, reason: 'words' });
+    await press('propose-send');
+    const [to] = mockRouter.replace.mock.calls.at(-1) as [{ params: Record<string, string> }];
+    // Never the account in the link.
+    expect(JSON.stringify(to)).not.toMatch(/03000000000|Zara Example/);
+    await screen.unmount();
+    mockParams = to.params;
+    await render(<EventPriceScreen />);
+    await settle();
+    expect(screen.getByText(/^The event went to the café without its price\./)).toBeOnTheScreen();
+    expect(screen.getByTestId('price-rs').props.value).toBe('800');
+    expect(screen.getByTestId('pay-number').props.value).toBe('03000000000');
   });
 
   it('propose an event with its price', async () => {

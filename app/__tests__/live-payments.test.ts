@@ -270,6 +270,13 @@ describe('the organisers', () => {
     expect(await payments().setPrice(EVENT, terms, false)).toMatchObject({
       reason: 'account_number',
     });
+    // The word filter, on the refund words and on the note with "Not received".
+    answers.set_event_price = no('CF073', 'words');
+    expect(await payments().setPrice(EVENT, terms, false)).toMatchObject({ reason: 'words' });
+    answers.answer_payment = no('CF073', 'words');
+    expect(
+      await payments().answer(PAYMENT, { received: false, reason: 'other', note: 'A note.' }),
+    ).toMatchObject({ reason: 'words' });
     rpc.mockRejectedValueOnce(new Error('offline'));
     expect(await payments().markRefunded(PAYMENT)).toEqual({ ok: false, reason: 'not_saved' });
   });

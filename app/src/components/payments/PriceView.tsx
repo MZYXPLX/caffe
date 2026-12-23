@@ -16,6 +16,7 @@ import { PriceFields, usePriceDraft } from './PriceFields';
 export function PriceView({
   event,
   terms,
+  draft = null,
   mayCharge,
   busy = false,
   error = null,
@@ -25,6 +26,8 @@ export function PriceView({
 }: {
   event: OrganiserEvent;
   terms: PriceTerms | null;
+  /** What was written with the event and is not saved yet. */
+  draft?: PriceTerms | null;
   /** False: our team has not switched on prices for this organiser. */
   mayCharge: boolean;
   busy?: boolean;
@@ -33,7 +36,7 @@ export function PriceView({
   onSave: (terms: PriceTerms, wholeRun: boolean) => void;
   onFree: (wholeRun: boolean) => void;
 }) {
-  const price = usePriceDraft(terms);
+  const price = usePriceDraft(draft ?? terms);
   const [scope, setScope] = useState<'one' | 'rest'>('one');
   const [asking, setAsking] = useState(false);
   const repeats = event.repeat !== undefined && event.repeat !== 'none';

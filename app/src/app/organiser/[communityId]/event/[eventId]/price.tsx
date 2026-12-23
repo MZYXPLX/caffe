@@ -9,6 +9,7 @@ import {
 } from '../../../../../components/organiser/useOrganiserRoute';
 import { PriceOutline } from '../../../../../components/outlines/payments';
 import { paymentRefusal } from '../../../../../components/payments/copy';
+import { forgetPrice, keptPrice } from '../../../../../components/payments/keptPrice';
 import { PriceView } from '../../../../../components/payments/PriceView';
 import {
   paymentsData,
@@ -52,6 +53,7 @@ export default function EventPriceScreen() {
       const done = await what();
       if (needsVerification(done)) return verify.open(() => void save(what));
       if (!done.ok) return setError(paymentRefusal(done.reason));
+      forgetPrice();
       back();
     } catch {
       setError(paymentRefusal('not_saved'));
@@ -64,6 +66,7 @@ export default function EventPriceScreen() {
     <PriceView
       event={event}
       terms={payments.data?.terms ?? null}
+      draft={keptPrice(event.id)}
       mayCharge={may.data}
       busy={busy || verify.checking}
       error={error ?? verify.error}
