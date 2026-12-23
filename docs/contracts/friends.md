@@ -1,0 +1,219 @@
+# Contract: friends and shared punches
+
+The server half of friends and of sharing an order's punches (owner's direction of 23 Dec 2026, section 6, which changes D40 and D41). Migrations `20261231100000` to `20261231190000`, tests 110 to 114. The app job builds on "Friends" and "Shared punches", the chat job on "For the chat job", the hangouts job on "For the hangouts job", the admin on "For the team".
+
+Everything goes through functions. The tables are in the `private` schema and no client reads them. Every function of the app needs a signed-in person (`42501` otherwise). Being verified is not needed for any of it.
+
+A person in an answer is always `{"id", "name", "initials", "photo"}`: the first name, and the path of the main photo or null. Load the photo as on the person page (`docs/contracts/people.md`, Photos).
+
+## Friends
+
+### `my_friend_code()`
+
+The code on this person's screen now.
+
+```json
+{
+  "code": "0f3c…",
+  "link": "https://thecommotion.app/f/0f3c…",
+  "expires_at": "2026-12-31T12:05:00+00:00",
+  "refresh_at": "2026-12-31T12:04:00+00:00"
+}
+```
+
+- Draw the QR from `link`, never from `code`: a phone without the app opens the link and lands on the install page. The person scans again after installing.
+- A code works for 5 minutes. Call again at `refresh_at` and draw the new one; the old one still works for its last minute, so the code on screen always works. Calling earlier gives the same code.
+- Several friends can scan the same code while it works. After `expires_at` nobody can.
+- `code` is 32 small letters and digits. Do not save it.
+
+### `add_friend(p_code text)`
+
+What the scanner calls. `p_code` is the code or the whole link. The two are friends at once; there is nothing to accept.
+
+It always answers, because a wrong try has to be counted. `status` says what happened:
+
+| `status` | Also in it | Meaning |
+|---|---|---|
+| `added` | `friend` | They are friends now. |
+| `already` | `friend` | They were friends. |
+| `wrong_code` | | The code ran out, was never one, or the other person cannot be added. It never says which. Say that the code has run out and to ask for the new one. |
+| `yourself` | | Their own code. |
+| `you_blocked` | `person` | The caller blocked this person. Unblock first. |
+| `wait` | `try_again_at` | 10 wrong codes in 15 minutes. |
+| `day_limit` | `whose`, `try_again_at` | 20 new friends in 24 hours. `whose` is `yours` or `theirs`. |
+
+The other phone is told nothing. While the code is on screen, read `my_friends()` every few seconds to show who was added.
+
+### `my_friends()`
+
+```json
+{
+  "count": 2,
+  "friends": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "since": "2026-12-31T12:01:00+00:00" }]
+}
+```
+
+By name. Nobody else can read the list or the count.
+
+### `remove_friend(p_person_id uuid)`
+
+Nothing back, also when they were not friends (any more): the app cannot tell, and need not. Nobody is told. It is gone for both. Punches shared before stay where they are.
+
+### What friends see of each other
+
+The person page, and no more: `person_page(p_person_id)` opens for a friend. Somebody whose page is `private` stays private for friends too, and one whose page is for people in their hangouts opens. `report_person` works for a friend.
+
+Blocking (`block_person`) ends the friendship for good: unblocking does not bring it back. Hiding does not end it, but the two cannot open each other's page.
+
+Deleting an account removes the friendships. Restoring it brings them back.
+
+## Shared punches
+
+The payer of an order gives some of its punches to friends. Only the punch moves. The visit, XP, challenges and attendance stay with the payer, and the café's numbers do not change.
+
+The rules:
+
+- Only punches of the person's own order, for 24 hours from the scan, and not of an order that was undone.
+- One punch per drink. The extra punches of an event's double punch stay with the payer, who came to the event.
+- A punch that was shared cannot be shared again, by anybody.
+- The punches on the running card go first. If there are not enough, the newest full card opens again and its reward goes away. A punch in a card whose reward was collected cannot be shared.
+- The friend's card fills and gives a reward as usual.
+- Somebody who works at any café of the brand cannot get its punches.
+- A share cannot be taken back by the payer. When the barista undoes the order, its shared punches come back from the friends.
+
+### Refusals
+
+An error. Decide by the code and by `details`, never by the message. Nothing was written.
+
+| Code | `details` | Meaning |
+|---|---|---|
+| `P0002` | `not_found` | No such order of theirs. |
+| `55000` | `undone` | The barista undid the order. |
+| `55000` | `changed` | The rewards that would go away are not the ones in `p_loses`. Load the preview again and ask again. |
+| `CF111` | `too_late` | The 24 hours are over. |
+| `CF112` | `not_enough` | Fewer punches are left to share than were asked for. |
+| `CF113` | `not_friends` | One of them is not a friend (any more). |
+| `CF114` | `cannot_receive` | One of them cannot get punches from this café. |
+| `22023` | `shares`, `yourself`, `request` | A value the app should not have sent. |
+
+### `my_shareable_orders()`
+
+The person's orders of the last 24 hours that have punches to share, or had some shared. The newest first.
+
+```json
+[{
+  "visit_id": "uuid",
+  "cafe": { "id": "uuid", "name": "Example Coffee" },
+  "brand_id": "uuid",
+  "at": "2026-12-31T10:00:00+00:00",
+  "until": "2027-01-01T10:00:00+00:00",
+  "drinks": 4,
+  "shared": 1,
+  "can_share": 3
+}]
+```
+
+`can_share` is 0 when nothing is left. After a scan, look for the new visit here to offer the sharing.
+
+### `share_options(p_visit_id uuid)`
+
+One order as above, with who can get its punches and who got some.
+
+```json
+{
+  "visit_id": "uuid", "cafe": {}, "brand_id": "uuid", "at": "", "until": "", "drinks": 4, "shared": 1, "can_share": 3,
+  "friends": [{ "id": "uuid", "name": "Example", "initials": "EP", "photo": null, "can_receive": true }],
+  "shares": [{ "id": "uuid", "person": { "id": "uuid", "name": "Example", "initials": "EP", "photo": null }, "punches": 1, "at": "" }]
+}
+```
+
+- `friends` is by name. Show those with `can_receive` false as not to be chosen, with "Can't get punches from this café". Never say why.
+- `person` in `shares` is null when they left, or when either blocked the other.
+- An undone or older order still opens, with `can_share` 0. `P0002` for one that is not theirs.
+
+### `share_preview(p_visit_id uuid, p_shares jsonb)`
+
+What sharing would do. It writes nothing. `p_shares` is `[{"person_id": "uuid", "punches": 2}, ...]`: 1 to 20 people, each once, 1 to 20 punches each.
+
+```json
+{
+  "punches": 3,
+  "can_share_after": 0,
+  "card": { "slots": 6, "punches": 3 },
+  "loses": [{ "id": "uuid", "reward_text": "6 punches = 1 free drink" }]
+}
+```
+
+- `card` is the payer's card afterwards.
+- `loses`: rewards that go away. **When it is not empty, say so and ask before sharing.**
+- The same refusals as sharing.
+
+### `share_punches(p_visit_id uuid, p_shares jsonb, p_loses uuid[], p_request_id uuid)`
+
+- `p_loses`: the ids of `loses` in the preview the person said yes to, `[]` for none.
+- `p_request_id`: a new uuid for each time the person confirms. Send the same one when trying again after a lost connection: it shares once and answers the same.
+
+```json
+{
+  "punches": 3,
+  "repeat": false,
+  "shares": [{ "id": "uuid", "person": {}, "punches": 3, "at": "" }],
+  "loses": [],
+  "card": { "brand_id": "uuid", "brand_name": "", "slots": 6, "reward_text": "", "punches": 3, "rewards_ready": 0, "rewards": [] }
+}
+```
+
+`card` is the payer's card now. What the friend's card looks like is never in an answer.
+
+The friend gets a notice of the kind `punches`, with the target `{"screen": "card" | "reward", "cafeId"}`, and `reward_ready` when it filled the card.
+
+- In the list: "Sara shared 2 punches with you", and under it "At Example Coffee. 4 more for your reward." It says "A friend" when the payer gave no name, when either hid or blocked the other, and once the payer has left.
+- The push names nobody: "2 punches from a friend at Example Coffee", "4 more for your reward."
+
+### `my_punch_shares(p_brand_id uuid default null)`
+
+What the person gave and got, the newest first, at most 100. For the card's history in Wallet: without it the visits there do not add up to the card.
+
+```json
+[{
+  "id": "uuid", "way": "given", "person": {}, "punches": 2, "taken_back": 0,
+  "cafe": { "id": "uuid", "name": "Example Coffee" }, "brand_id": "uuid", "at": "",
+  "visit_id": "uuid"
+}]
+```
+
+- `way` is `given` or `received`. `visit_id` is there only for `given`.
+- `taken_back`: how many of them came back when the order was undone.
+- `person` is null when they left, or when either blocked the other.
+
+### What other readers see
+
+- `punch_ledger` has three new reasons. `share_out`: minus the punches given, on the payer's rows, with the visit. `share_in`: plus the punches got, on the friend's rows, with no visit. `card_open`: plus a card's slots, when a full card opens again; `reverses` is the row of the full card. `share_id` says which share. The app's reads by `visit`, `event_perk` and `card_full` stay right.
+- A reward that went away has `voided_at`, as after an undo.
+- A card that a friend's punches started has no visit. `cards.created_at` is when they came.
+- `staff_undo_visit` answers as before. When some of the visit's punches were shared it also has `shared_back`, the punches taken from friends, and `shared_kept`, those that stayed because the friend had collected the reward.
+
+## For the chat job
+
+| Function | |
+|---|---|
+| `private.are_friends(a uuid, b uuid) returns boolean` | False for a block between them, somebody who left, and yourself. |
+
+- Friendships are rows of `private.friends (person_a, person_b, created_at)`, the smaller id first. Removing, blocking and deleting an account all delete the row: a trigger `after delete on private.friends` closes the chat in every case.
+- Becoming friends again makes a new row with a new `created_at`.
+
+## For the hangouts job
+
+`private.hangout_tie` now says `together` for two friends, and that is what opens the page, the photos and `report_person` for them. **Keep that line when you replace the function**; test 110 fails without it.
+
+## For the team
+
+| Flag in `team_flags()` | `customer` | `detail` |
+|---|---|---|
+| `share_kept` | the friend | `punches`: a barista undid an order and these stayed with a friend who had collected the reward |
+| `share_ring` | one of them | `days`, `people`, `punches`: this person gave to and got from the same 1 to 3 people on 5 or more of the last 7 days |
+| `share_receiver` | who got them | `received`, `bought`, `people`: 10 or more punches in 30 days, and at least 3 times the drinks they bought |
+
+`cafe` is null for the last two. A flag never refuses anything. The last two are looked for once a night by the job `commotion-share-flags`.
+
+Who shared what with whom, and when, is in `private.punch_shares`, one row per share; the ledger rows of each have its `share_id`.
