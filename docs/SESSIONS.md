@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 7, follow-up: a neighbourhood with one café)
+
+- **Done:** on `job7-events-server`. Where a neighbourhood has fewer than two live cafés, somebody who may not see the café reads the city instead: `private.area_tells` decides, `private.shown_area` and `private.gives_away` use it, in every event function, notice and announcement. Every refusal for an event that is not there or not available now has the same words, `owner_event_perk` and `owner_set_event_perk` too.
+- **Tests:** 26 (the perk), 104 (one café, two, a second that is a draft, on hold or in another city), 106 (a walk-in at a women-only event, and every function that takes an event's id against one that is not there), 107 (the scan), 108 (notices and pushes).
+- **Left:** `my_data` still gives event titles as written (it belongs to `server-joined`). A notice keeps the words it was written with when a café leaves later.
+
 ## 23 Dec 2026, helper (job 7: who sees an event and who may come, the server)
 
 - **Done:** branch `job7-events-server`. The contract `docs/contracts/events-access.md`, migrations `20261230100000` to `20261230150000`, tests 104 to 109. The server says where an event is to verified people only. Women-only events do not exist for anybody else, "18 and over" is gone, walk-ins and approval are switches of their own, and the scan checks in only who may come.

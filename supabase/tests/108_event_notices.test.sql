@@ -59,7 +59,12 @@ insert into public.cafes (id, brand_id, name, short_name, location, area, addres
   (pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
    extensions.st_point(74.3417, 31.5133, 4326)::extensions.geography, 'Gulberg III', '12-B, Copperfield Road, Gulberg III', 'live'),
   (pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
-   extensions.st_point(74.40, 31.47, 4326)::extensions.geography, 'DHA Phase 5', '4 Willow Lane, DHA Phase 5', 'live');
+   extensions.st_point(74.40, 31.47, 4326)::extensions.geography, 'DHA Phase 5', '4 Willow Lane, DHA Phase 5', 'live'),
+  -- A second café in each neighbourhood, so that naming it tells nobody which one.
+  (pg_temp.id('c', 8), pg_temp.id('b', 2), 'Bramble Rooms', null,
+   extensions.st_point(74.35, 31.52, 4326)::extensions.geography, 'Gulberg III', '9 Larch Road, Gulberg III', 'live'),
+  (pg_temp.id('c', 9), pg_temp.id('b', 2), 'Thimble Corner', null,
+   extensions.st_point(74.41, 31.48, 4326)::extensions.geography, 'DHA Phase 5', '2 Alder Lane, DHA Phase 5', 'live');
 insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
   (pg_temp.id('f', 1), pg_temp.id('c', 1), 'Bilal', 'barista', null),
   (pg_temp.id('f', 2), pg_temp.id('c', 1), 'Hina', 'barista', pg_temp.uid(6)),
@@ -118,7 +123,40 @@ update public.events set cafe_id = pg_temp.id('c', 2), starts_at = '2031-06-06 1
 select ok(pg_temp.heard(2, 'moved') ~ '^December read has moved / It is now Fri 6 Jun, 6 pm at Quince Café\.', 'moved: the new café, for a verified person');
 select ok(pg_temp.heard(1, 'moved') ~ '^December read has moved / It is now Fri 6 Jun, in DHA Phase 5\. Verify to see where\.', 'the neighbourhood for who is not');
 select ok(pg_temp.heard(2, 'moved') !~ 'Her stories' and pg_temp.heard(3, 'moved') ~ 'Her stories', 'a man with a place at one for women is not told about it');
-select ok(not exists (select 1 from private.push_outbox o where concat(o.title, o.body) ~* 'quince|lantern'), 'no push says where');
+select ok(exists (select 1 from private.push_outbox) and not exists (select 1 from private.push_outbox o where concat(o.title, o.body) ~* 'quince|lantern'), 'no push says where');
+
+-- One active café in the neighbourhood: the city --------------------------------------------------------------------
+insert into public.cafes (id, brand_id, name, short_name, location, area, address, status) values
+  (pg_temp.id('c', 3), pg_temp.id('b', 2), 'Juniper Room', null,
+   extensions.st_point(74.30, 31.55, 4326)::extensions.geography, 'Copse End', '7 Rowan Lane, Copse End', 'live'),
+  (pg_temp.id('c', 4), pg_temp.id('b', 1), 'Sorrel and Rye', null,
+   extensions.st_point(74.31, 31.55, 4326)::extensions.geography, 'Copse End', '9 Rowan Lane, Copse End', 'paused');
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience)
+select pg_temp.id('e', n), pg_temp.id('a', 1), pg_temp.id('c', 3), t, '2031-07-03 18:00+05', '2031-07-03 20:00+05', 10, 'requested', 'open'
+  from (values (6, 'Winter read'), (7, 'A walk in Copse End'), (8, 'Spring read')) x(n, t);
+delete from public.notifications;
+delete from private.push_outbox;
+update public.events set status = 'confirmed' where id = pg_temp.id('e', 6);
+update public.events set status = 'confirmed' where id = pg_temp.id('e', 7);
+select is(pg_temp.heard(1, 'new_event'), 'Page Turners has a new event / Winter read, Thu 3 Jul, in Lahore. Verify to see where. + Page Turners has a new event / Page Turners, Thu 3 Jul, in Lahore. Verify to see where.',
+  'one café: a new event is in the city, and a title that names the neighbourhood is not told');
+select ok(pg_temp.heard(2, 'new_event') ~ 'Winter read, Thu 3 Jul, 6 pm, in Copse End\.', 'a verified person reads the neighbourhood');
+insert into public.event_rsvps (event_id, user_id, status) values (pg_temp.id('e', 6), pg_temp.uid(1), 'pending'), (pg_temp.id('e', 7), pg_temp.uid(1), 'pending');
+update public.event_rsvps set status = 'going' where event_id in (pg_temp.id('e', 6), pg_temp.id('e', 7));
+select ok(pg_temp.heard(1, 'answer') ~ 'Winter read, Thu 3 Jul, in Lahore\. Verify to see where\.', 'one café: a place');
+update public.events set starts_at = '2031-07-04 18:00+05', ends_at = '2031-07-04 20:00+05' where id in (pg_temp.id('e', 6), pg_temp.id('e', 7));
+select ok(pg_temp.heard(1, 'moved') ~ 'Winter read has moved / It is now Fri 4 Jul, in Lahore\. Verify to see where\. You keep your place\.', 'one café: a new time');
+update public.events set status = 'cancelled', cancelled_at = now(), cancelled_by = pg_temp.uid(4), cancel_reason = 'Copse End is flooded' where id = pg_temp.id('e', 7);
+select ok(pg_temp.heard(1, 'cancelled') ~ 'The organisers cancelled this event\.', 'one café: called off');
+select is((select count(*) from public.notifications x where x.user_id in (pg_temp.uid(1), pg_temp.uid(7)) and x::text ~* 'copse'), 0::bigint, 'none of their notices names the neighbourhood');
+select ok((select count(*) from private.push_outbox o join public.notifications x on x.id = o.notification_id where x.user_id = pg_temp.uid(1)) >= 5, 'each notice had its push');
+select is((select count(*) from private.push_outbox o join public.notifications x on x.id = o.notification_id where x.user_id in (pg_temp.uid(1), pg_temp.uid(7)) and o::text ~* 'copse'), 0::bigint, 'nor does a push');
+update public.cafes set status = 'live' where id = pg_temp.id('c', 4);
+delete from public.notifications;
+update public.events set status = 'confirmed' where id = pg_temp.id('e', 8);
+select ok(pg_temp.heard(1, 'new_event') ~ 'Spring read, Thu 3 Jul, in Copse End\. Verify to see where\.$', 'two cafés: the neighbourhood');
+delete from public.notifications;
+delete from private.push_outbox;
 update public.events set status = 'cancelled', cancelled_at = now(), cancelled_by = pg_temp.uid(4), cancel_reason = 'Quince Café is closed' where id = pg_temp.id('e', 1);
 select ok(pg_temp.heard(2, 'cancelled') ~ 'Quince Café is closed', 'cancelled: the reason, for a verified person');
 select ok(pg_temp.heard(1, 'cancelled') ~ 'December read is cancelled / The organisers cancelled this event\.', 'and without what the organiser wrote for who is not');
