@@ -52,8 +52,7 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 - **Waiting on the owner's side:** the Terms and Privacy pages, the account deletion page (`ACCOUNT-DELETION-PAGE.md`), hosting for the admin site, the WhatsApp help number.
 - **The PM keeps going (D113):** paused design jobs go on, except hangouts, chat and the person page. The team's account deletion page is dropped (D112, PR 185 closed).
 - **For the owner, from the review:** change the hosted test sign-in codes in the Supabase dashboard and turn the Email provider off (asked 23 Dec); before real customers, a higher hourly limit for sign-in messages with a captcha, and a code life of 5 minutes or less. To decide: what happens to a counter phone when the café's last owner is removed; a daily limit on customers added by phone; a flag for one barista punching the same few people. New limit to confirm: 30 wrong PINs in 6 hours lock a counter phone.
-- **Running now (23 Dec, three helpers, Opus):** `d114-archive-account` (Delete account keeps a full copy and can be put back, D114); `j3-community-requests-server` (asking for a community: server and admin page) and `j3-community-requests-app` (its screens), both D115. Then one joined version, all flows, and the owner's word for the merge.
-- **Asked, not answered:** a small web page where a person deletes their own account with a code (D112; Google Play requires a way without the app); the app's words on the Delete account screens, now that a copy is kept for good (D114).
+- **The PM works on its own (D116, D117):** it makes the open calls, merges on green checks and passing flows, updates `caffe-dev` and sends previews. Order: join and test `d114-archive-account` (#197), `j3-community-requests-server` (#196) and `j3-community-requests-app` (#198, the joined head); `web-delete-account` (the web page and the app's words); `m12-trust` (flags, limits, admin queue); small screens and largest text; person page, then hangouts and chat, switched off in the first version; security, speed and launch checks.
 - **Test organiser:** on the owner's word the second test number is an organiser of one sample community on `caffe-dev`.
 - **Branches:** finished ones are deleted when their pull request merges (the owner, 22 Dec: "Delete completed branches, too may branches increase uncertainty"). `n6b-profile` is left: an early unmerged start on C8, three small files, not needed now that C8 is merged; deleting it needs the owner's word.
 - **Next:** C8 (profile and notifications).
@@ -198,8 +197,8 @@ Open work, all paused:
 ## Blocked on the owner
 
 - **What the app needs from the owner and the brain session, with dates** (D101): `ACCOUNTS.md`, section 5. First needed, for A4 on about 24 Dec 2026: the two approved WhatsApp templates, the token and phone number ID in Supabase secrets, and the domain. The 18 questions and the store-rule questions below wait with J1 to J9.
-- **The 18 questions on board 1.4** (D99): 1 to 3 are answered (D115); question 11 before the rest of J1, all 18 before J5. Nothing is built on a suggested answer.
-- **Store-rule questions for hangouts**, before J6: blocking a person, the terms step, how fast and by whom reports about people are answered, photo checks, the store category and the lowest age (`MILESTONES.md`, M11b).
+- **The 18 questions on board 1.4** are settled as defaults (D115, D117); the owner can change any.
+- **Store-rule questions for hangouts** are settled as defaults (D117), except the store category.
 - **The owner's jobs, started 21 Dec 2026:** the pilot area, 3 to 5 pilot cafés, 2 communities, and the Google Play account, the Meta verification and the trademark check listed below, all moved to now.
 - A WhatsApp number for help (7.10) before production.
 - Trademark check of "Commotion" by a lawyer before launch, and the domains in `docs/BRAND-NAME.md`.
