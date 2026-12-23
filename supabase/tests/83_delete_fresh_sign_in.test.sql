@@ -26,10 +26,6 @@ begin
   perform set_config('role', 'postgres', true);
   return r;
 end $$;
-end $$;
-
-update private.sign_in_settings set phone_codes = false, test_logins = 'none';
-insert into auth.users (id, email, phone, created_at, raw_app_meta_data, raw_user_meta_data)
 
 update private.sign_in_settings set phone_codes = false, test_logins = 'none';
 -- Accounts of ten days. 4 has a number, 5 is a test login.

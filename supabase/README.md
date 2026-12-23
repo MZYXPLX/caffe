@@ -121,7 +121,7 @@ Before using the admin against caffe-dev, push migrations `20261213130000_staff_
 
 ## Signing in with Google and Apple
 
-By the owner's direction of 23 Dec 2026. What the app, the admin and the deletion page call is in `docs/contracts/sign-in.md`. The phone sign-in below stays in the repo, switched off.
+By the owner's direction of 23 Dec 2026 (D120). What the app, the admin and the deletion page call is in `docs/contracts/sign-in.md`. The phone sign-in below stays in the repo, switched off.
 
 ### Three databases
 
@@ -147,24 +147,24 @@ A new database starts with both closed. One that is marked as the test database 
 
 ### What the owner enters
 
-Do this once for production and once for the test database: each has its own project address, `<ref>.supabase.co`. First make the app id `app.thecommotion` final, because the keys are bound to it.
+Click by click it is in `docs/SETUP-KEYS.md`; this is the list of what has to be there, and why. Once for the test database and once for production: each has its own address, `<ref>.supabase.co`. The app id is `app.thecommotion`, and `app.thecommotion.staging` for the test app (D132).
 
 **Google** (Google Cloud Console, Google Auth Platform)
 
 1. Branding: the name Commotion, the support address, `thecommotion.app`, and the addresses of the privacy policy and the terms. Audience: External, then publish it.
-2. Clients, three of them:
+2. Clients, of three kinds:
    - **Web application.** Authorised redirect address: `https://<ref>.supabase.co/auth/v1/callback`. Gives a client id and a secret.
-   - **iOS.** Bundle id `app.thecommotion`.
-   - **Android.** Package `app.thecommotion`, with the SHA-1 of the signing key: one client for the EAS key and one for Google Play's own (Play Console, App integrity).
+   - **iOS.** One for each app id.
+   - **Android.** One for each app id and signing key, by its SHA-1. Google Play signs with a key of its own, which is one more.
 3. Supabase, Authentication, Providers, Google: on. Client IDs: the web one **first**, then the others, with commas. Secret: the web one's. **Skip nonce checks: on**, because Google's library for the app sends none.
 
 **Apple** (developer.apple.com, Certificates, Identifiers and Profiles)
 
-1. App ID `app.thecommotion` with Sign in with Apple switched on.
-2. A Services ID, for example `app.thecommotion.web`, for browsers and Android. Configure it: the App ID above, domain `<ref>.supabase.co`, return address `https://<ref>.supabase.co/auth/v1/callback`. Both projects can go in one Services ID.
+1. Both app ids with Sign in with Apple switched on.
+2. A Services ID, for example `app.thecommotion.web`, for browsers and Android. Configure it: the app id `app.thecommotion`, domain `<ref>.supabase.co`, return address `https://<ref>.supabase.co/auth/v1/callback`. Both projects can go in one Services ID.
 3. A key with Sign in with Apple. Download the `.p8` file: Apple gives it once. Keep it with the passwords, never in the repo. Note its key id and the team id.
 4. Make the secret from the key, with the tool in Supabase's guide "Login with Apple" (it runs in the browser). **It lasts six months at most.** Put the date in the calendar: when it runs out, Apple sign-in on Android and the web stops. The iPhone's own sheet does not need it.
-5. Supabase, Authentication, Providers, Apple: on. Client IDs: the Services ID **first**, then `app.thecommotion`. Secret: the one just made.
+5. Supabase, Authentication, Providers, Apple: on. Client IDs: the Services ID **first**, then both app ids. Secret: the one just made.
 
 **The rest of the Supabase dashboard**, Authentication:
 
@@ -190,6 +190,8 @@ npx supabase secrets set WEB_ORIGINS=https://thecommotion.app
 npx supabase secrets set APPLE_TEAM_ID=... APPLE_KEY_ID=... APPLE_APP_ID=app.thecommotion APPLE_SERVICES_ID=app.thecommotion.web
 npx supabase secrets set APPLE_PRIVATE_KEY="$(cat AuthKey_XXXXXXXXXX.p8)"
 ```
+
+On the test database `APPLE_APP_ID` is `app.thecommotion.staging`.
 
 Until the Apple values are set it deletes the account and answers `"apple": "not_revoked"`.
 

@@ -26,10 +26,6 @@ begin
   perform set_config('role', 'postgres', true);
   return r;
 end $$;
-end $$;
-
-update private.sign_in_settings set phone_codes = false, test_logins = 'none';
-insert into auth.users (id, email, phone, created_at, raw_app_meta_data, raw_user_meta_data)
 
 insert into auth.users (id, phone) values (pg_temp.uid(1), '923008400001'), (pg_temp.uid(2), '923008400002');
 insert into public.admins (user_id) values (pg_temp.uid(2));
