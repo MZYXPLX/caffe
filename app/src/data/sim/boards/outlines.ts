@@ -114,9 +114,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'write-review/[id]': [pair('Write a review', 'your review', '8.11 Write a review')],
   'report-review/[id]': [pair('Report a review', 'the review to report', '8.12 Report a review')],
   'l/[code]': [pair('One-time link', 'your link', '6.8 One-time link, what it does')],
-  counter: [
-    pair('Counter, tap your name', 'the staff list', '15.6 Counter, tap your name'),
-  ],
+  counter: [pair('Counter, tap your name', 'the staff list', '15.6 Counter, tap your name')],
 };
 
 export const outlineLabel = ({ name }: OutlinePair, loaded = false) =>

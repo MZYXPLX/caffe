@@ -24,11 +24,7 @@ export default function SignInsScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile' as Href))}
     >
       <Heading accessibilityRole="header">Add another sign-in</Heading>
-      <SignInGate
-        title="Sign in first"
-        next="/profile/sign-ins"
-        outline={<SignInsOutline />}
-      >
+      <SignInGate title="Sign in first" next="/profile/sign-ins" outline={<SignInsOutline />}>
         <Methods />
       </SignInGate>
     </FormScreen>

@@ -230,11 +230,7 @@ export function ProfileOutline() {
           onPress={nothing}
           divider
         />
-        <LinkRow
-          icon={Smartphone}
-          label="Make this a café's counter phone"
-          onPress={nothing}
-        />
+        <LinkRow icon={Smartphone} label="Make this a café's counter phone" onPress={nothing} />
       </Group>
       <Group title="Leaderboard">
         <TogglePlace
