@@ -2,6 +2,15 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (an outline for each screen)
+
+- **Done:** branch `job2-skeletons`, stacked on `job2-speed`. Every screen that waits for data has its own grey outline instead of one shared list: it shows after 150 ms, is drawn from the screen's own styles, and is heard once. How to make one is in `docs/contracts/outlines.md`.
+- **To look at it:** on `/preview`, "Outlines while a screen loads" has every screen as its outline and loaded.
+- **The rule:** a new page goes in `app/src/components/outlines/registry.tsx`, with its outline or the reason it needs none, or a test fails.
+- **New for tests only:** `yoga-layout`, to compare where an outline and its screen land at 360 wide and at 200% text.
+- **Found by measuring:** lines came out 0 high beside a baseline, a page longer than the phone squeezed its lines, and all reviews, search, the pass, the profile and one challenge moved as they loaded. Fixed, and so are the names on the community board at 200% text, which had no height.
+- **Left:** the steps of signing in keep their spinner until the sign-in job draws theirs. Nobody has looked at the outlines on a phone. What a person or an event may or may not have (a perk, a community you share, a long name) still moves what is under it.
+
 ## 23 Dec 2026, helper (the server jobs as one: the chat, the events and the hangouts in)
 
 - **Done:** `server-joined` also holds the chat (225), the events (228) and the hangouts (233), and with the events the speed job (224), which they were built on. The seven alone are green at `cecd3ac`. Migration `20270104110000`: the data export has the person's chats, and gives an event's title as the person may read it. Migration `20270104120000`: a person can no longer read the internal key of their notices, which held the café of an event for an organiser who is not verified. Migration `20270104130000`: the export has the person's hangouts. Migration `20270104140000`: the number going, the places left and the perk of an event are for the server's functions only; the export says of an event that is not available any more only that the person answered one, and when; the counter does not name an event for women over somebody who is not on its list, and says "Not on the list". The app knows the notice kind `hangout`, and a kind it does not know shows its words and opens nothing. The flows bring the test menu's buttons to the middle before a tap. Tests 111 and 140 follow the events' rules.

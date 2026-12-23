@@ -4,13 +4,8 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { UserRound } from 'lucide-react-native';
 import { useState } from 'react';
 
-import {
-  MessageScreen,
-  Middle,
-  PageShapes,
-  PeopleScreen,
-  PeopleTop,
-} from '../../../components/people/parts';
+import { ReportPersonOutline } from '../../../components/outlines/people';
+import { MessageScreen, Middle, PeopleScreen, PeopleTop } from '../../../components/people/parts';
 import {
   PersonReportSentView,
   PersonReportView,
@@ -85,7 +80,7 @@ export default function ReportPersonScreen() {
     ) : (
       <PeopleScreen top={top} testID="person-report">
         {loaded.status === 'loading' ? (
-          <PageShapes />
+          <ReportPersonOutline />
         ) : (
           <ReadFailed plain needs="A person page needs" />
         )}

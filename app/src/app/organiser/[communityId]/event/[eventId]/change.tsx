@@ -10,6 +10,7 @@ import {
   NOT_ORGANISER,
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
+import { ChangeEventOutline } from '../../../../../components/outlines/organiser';
 import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../../../data';
 
 export default function ChangeEventScreen() {
@@ -29,6 +30,9 @@ export default function ChangeEventScreen() {
     return (
       <PageMessage
         testID="change-event"
+        close
+        title="Change details"
+        outline={<ChangeEventOutline />}
         status={loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
         onBack={() => back()}

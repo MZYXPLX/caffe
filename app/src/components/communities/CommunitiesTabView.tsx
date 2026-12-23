@@ -16,8 +16,8 @@ import {
   type ManagedNeed,
 } from '../../data';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { CommunitiesOutline } from '../outlines/communities';
 import { ReadFailed, SavedLine } from '../states';
-import { CommunitiesOutline } from '../states/outlines';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { useLargeText } from '../ui/textScale';
@@ -166,11 +166,7 @@ export function CommunitiesTabView({
 
       <View style={[styles.body, { paddingHorizontal: gutter }]}>
         <SavedLine loaded={loaded} what="communities" />
-        {loaded.status === 'loading' ? (
-          <CommunitiesOutline />
-        ) : loaded.status === 'error' ? (
-          <ReadFailed />
-        ) : null}
+        {loaded.status === 'error' ? <ReadFailed /> : null}
 
         {loaded.status === 'ready' && !tab && onSignIn ? (
           <View style={styles.note} testID="communities-sign-in">
@@ -259,6 +255,7 @@ export function CommunitiesTabView({
         ) : null}
       </View>
 
+      {loaded.status === 'loading' ? <CommunitiesOutline /> : null}
       {tab && tab.mine.length > 0 ? (
         <View style={styles.block}>
           <View style={{ paddingHorizontal: gutter }}>
@@ -439,7 +436,7 @@ function DiscoverRow({ row, onPress }: { row: CommunityRow; onPress: () => void 
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   content: {
     paddingBottom: space[8],
   },

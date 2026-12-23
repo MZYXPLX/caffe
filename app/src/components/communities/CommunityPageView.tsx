@@ -492,7 +492,7 @@ export function NextEventCard({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   content: {
     paddingBottom: space[8],
   },

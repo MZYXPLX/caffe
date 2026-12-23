@@ -2,6 +2,8 @@
 // counts at the front (5.1); a café opens Explore with that café at the front.
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 
+import { FooterOutline } from '../../../../components/outlines/parts';
+import { ChallengeOutline } from '../../../../components/outlines/season';
 import { ChallengeView } from '../../../../components/season/ChallengeView';
 import { BackBar, SeasonPage, Waiting } from '../../../../components/season/parts';
 import { Body, Button } from '../../../../components/ui';
@@ -44,6 +46,8 @@ export default function ChallengeScreen() {
             onPress={() => onMap(first.cafe.id)}
             testID="challenge-map"
           />
+        ) : loaded.status === 'loading' ? (
+          <FooterOutline name="the challenge" words={208} />
         ) : undefined
       }
     >
@@ -53,7 +57,7 @@ export default function ChallengeScreen() {
       ) : loaded.status === 'ready' ? (
         <Body color="textMuted">This challenge is not running this season.</Body>
       ) : (
-        <Waiting failed={loaded.status === 'error'} />
+        <Waiting failed={loaded.status === 'error'} outline={<ChallengeOutline />} />
       )}
     </SeasonPage>
   );

@@ -94,7 +94,7 @@ function XpChip({ xp }: { xp: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   card: {
     gap: space[3],
   },

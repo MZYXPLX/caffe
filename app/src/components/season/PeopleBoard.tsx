@@ -73,6 +73,18 @@ function rowHeights(scale: number) {
   };
 }
 
+/** How the board stands at this text size, in the room between the bars: for it and its outline. */
+export function boardLayout(scale: number, room: number) {
+  return {
+    rows: rowHeights(scale),
+    gap: ROW_GAP,
+    /** The top three are rows, not steps. */
+    listed: scale >= LARGE_TEXT,
+    /** The month and the top three scroll with the list. */
+    together: scale >= LARGE_TEXT || room < ROOM + ROOM_FOR_TEXT * Math.max(0, scale - 1),
+  };
+}
+
 export function PeopleBoard({
   people,
   now,
@@ -89,10 +101,7 @@ export function PeopleBoard({
   const items: Item[] =
     you?.kind === 'notYet' ? [...people.list, { notYet: you.name }] : people.list;
   const mine = items.findIndex((item) => 'notYet' in item || item.you);
-  const rows = rowHeights(scale);
-  const together =
-    scale >= LARGE_TEXT ||
-    height - insets.top - insets.bottom < ROOM + ROOM_FOR_TEXT * Math.max(0, scale - 1);
+  const { rows, together, listed } = boardLayout(scale, height - insets.top - insets.bottom);
 
   const list = useRef<FlatList<Item>>(null);
   /** The top three's height while they scroll with the list. */
@@ -152,7 +161,7 @@ export function PeopleBoard({
         }
       />
       {people.top.length ? (
-        scale >= LARGE_TEXT ? (
+        listed ? (
           <View style={styles.rows} accessibilityLabel={topLabel(people.top)} testID="season-top">
             {people.top.map((p) => (
               <PlaceRow
@@ -334,7 +343,7 @@ function Podium({ top }: { top: BoardPlace[] }) {
 const shownName = (p: BoardPlace) =>
   p.hidden ? HIDDEN_MEMBER : p.you ? `${p.name} (you)` : p.name;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   board: {
     flex: 1,
   },
