@@ -36,6 +36,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **To look at it:** two boards on `/preview`, Connection "Slow" and "Slow, first open".
 - **Left:** the server functions that would save more requests are listed in the pull request. No migration was written. Nobody has looked at it on a phone.
 
+## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
+
+- **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
+- **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
+- **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
+- **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.

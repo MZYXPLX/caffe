@@ -1,5 +1,5 @@
 # Opens Grove's counter phone and starts a barista's shift with the invented PIN the preview shows.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: preview.yaml
 - runFlow:

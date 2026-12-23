@@ -1,8 +1,10 @@
 # Preview updates
 
-The owner's phone has the **preview build**, Commotion staging (`com.caffeapp.staging`). Builds made before 16 Dec 2026 are called Caffe staging. Workers send new screens to it over the air with EAS Update (D52): no computer and no reinstall, unless native code changes.
+The owner's phones have the **preview build**, Commotion staging (`app.thecommotion.staging`, on Android and iPhone). Workers send new screens to it over the air with EAS Update (D52): no computer and no reinstall, unless native code changes.
 
-There is **one preview channel**, so the newest update wins. Publishing replaces what was on the phone, including another branch's screens. Before publishing, merge the latest `main` into your branch, and publish only when the PM asks (one worker at a time, D46).
+Until Dec 2026 the app id was `com.caffeapp.staging`. That app is a separate one to the phone: it gets no more updates, and both answer the app's own links, so delete it once the new one is installed.
+
+There is **one preview channel** for both platforms, so the newest update wins. Publishing replaces what was on the phones, including another branch's screens. Before publishing, merge the latest `main` into your branch, and publish only when the PM asks (one worker at a time, D46).
 
 ## Publish an update
 
@@ -26,8 +28,8 @@ The message is your branch and the step, for example `s2-staff: step 2: code cou
 
 1. stops if `app/` has uncommitted changes;
 2. sets `APP_ENV=staging`, as the preview build does;
-3. stops if the latest preview build cannot run this code (see "When a new build is needed");
-4. runs `eas update --channel preview --environment preview --platform android`. The Supabase URL and key come from the EAS `preview` environment; local `.env` files are ignored.
+3. for each platform that has a preview build, stops if the latest one cannot run this code (see "When a new build is needed"). A platform with no preview build yet is left out and named;
+4. runs `eas update --channel preview --environment preview` for those platforms, both at once when both have a build. The Supabase URL and key come from the EAS `preview` environment; local `.env` files are ignored.
 
 Do not run `eas update --channel preview` by hand: without `APP_ENV=staging` it publishes a dev configuration that the phone never receives.
 
@@ -60,27 +62,116 @@ npx -y eas-cli update:insights <update group id>     # launches and crashes
 
 ## When a new build is needed
 
-An update carries only JavaScript and assets. Each build has a **runtime version**, a fingerprint of everything native (`runtimeVersion: { policy: 'fingerprint' }` in `app.config.ts`), and only receives updates with the same one. So an update can never land on a build with different native code; it is simply not delivered.
+An update carries only JavaScript and assets. Each build has a **runtime version**, a fingerprint of everything native (`runtimeVersion: { policy: 'fingerprint' }` in `app.config.ts`), and only receives updates with the same one. So an update can never land on a build with different native code; it is simply not delivered. Android and iPhone have different fingerprints, so each platform's build is checked on its own.
 
 The fingerprint changes, and a new build is needed, when you:
 
 - add, remove or upgrade a package with native code (most things `npx expo install` adds), or upgrade the Expo SDK;
 - change the app config: name, icons, splash screen, plugins, permissions, app id, `extra` or update settings;
-- change the `scripts` in `app/package.json` or `app/.gitignore` (the fingerprint includes both).
+- change `app/eas.json`, `app/.gitignore` or the `scripts` in `app/package.json` (the fingerprint includes all three).
 
-`npm run publish:preview -- --check` tells you which case you are in.
+`npm run publish:preview -- --check` tells you which case you are in. What the current build already holds, so that no new build is needed for it, is in `docs/contracts/native.md`.
 
-To make the build, with your work committed, from `app/`:
+## Before a build
+
+A person installs each of these builds by hand, so have everything in it first. Without the client ids a staging or production build stops at its first step on the EAS machine. Without `google-services.json` it goes on with a warning in its log, and that build takes no pushes on Android.
+
+| What | Where it goes |
+|---|---|
+| The Google **web client id** | `GOOGLE_WEB_CLIENT_ID` in `app/app.config.ts` |
+| The Google **iPhone client ids**, one for staging and one for prod | `GOOGLE_IOS_CLIENT_IDS` in `app/app.config.ts` |
+| Firebase's **`google-services.json`** | on EAS, never in this repo: see below |
+| The **app icon and splash** | `app/assets/`. Still Expo's template on 23 Dec 2026 |
+
+To see whether anything is missing, from `app/`:
+
+```sh
+EAS_BUILD=true APP_ENV=staging npx expo config --type public
+```
+
+It prints the config, or "Not ready to build" with what is missing. The owner's steps for the Google and Firebase values are in `docs/SETUP-KEYS.md`.
+
+**To add `google-services.json`** (once, when the owner has handed it over; one file covers staging and prod). Keep it outside the repo and, from `app/`, logged in to EAS:
+
+```sh
+npx -y eas-cli env:create --scope project --environment preview --environment production --name GOOGLE_SERVICES_JSON --type file --visibility sensitive --value <path to the file> --non-interactive
+npx -y eas-cli env:list --environment preview      # GOOGLE_SERVICES_JSON must be in the list
+```
+
+Add `--force` to replace it later. EAS then gives it to every build by itself. It is left out of the fingerprint, so nobody needs a copy to publish an update, and an update reaches builds with and without it. For a build on your own computer, put a copy at `app/google-services.json`, which git ignores.
+
+## Make a build
+
+With your work committed, from `app/`:
 
 ```sh
 npx -y eas-cli build --platform android --profile preview --non-interactive
+npx -y eas-cli build --platform ios --profile preview --non-interactive      # only after the first iPhone build, below
 ```
 
-It takes a while, so run it in the background. Send the PM the build page link. The owner opens it on the phone and installs the APK over the old app; updates published for the older build no longer reach it.
+It takes a while, so run it in the background. Send the PM the build page link. The owner opens it on the phone and installs the app; updates published for the older build no longer reach it.
+
+| Profile | Android | iPhone |
+|---|---|---|
+| `development` | APK with the developer menu | the same, for a registered iPhone |
+| `development-simulator` | | for the simulator on a Mac |
+| `preview` | APK, takes preview updates | for a registered iPhone, takes preview updates |
+| `preview-simulator` | | for the simulator on a Mac |
+| `production` | app bundle for Google Play | for the App Store and TestFlight |
+
+GitHub also builds the simulator app for free, without EAS (`.github/workflows/ios-simulator.yml`, see `e2e/README.md`).
+
+### The first iPhone build
+
+It needs the owner's paid Apple Developer membership. These commands ask questions and need the owner's Apple sign-in with its 6-digit code, so the owner runs them in a real terminal, from `app/`. Nobody else types the Apple password, and it is not stored in this repo.
+
+1. **Register the iPhone:**
+
+   ```sh
+   npx -y eas-cli device:create
+   ```
+
+   Sign in to Apple when asked, choose **Website**, and open the address it prints on the iPhone. Allow the profile to download, then install it in Settings, General, VPN & Device Management.
+2. **Build:**
+
+   ```sh
+   npx -y eas-cli build --platform ios --profile preview
+   ```
+
+   Answer yes when it offers to log in to Apple, to make a **distribution certificate** and a **provisioning profile**, and to set up **push notifications** (the push key). Choose the iPhone from the list. EAS makes the app id `app.thecommotion.staging` at Apple and switches on Sign in with Apple, push notifications and associated domains by itself, from the app config.
+3. **Install:** open the build page on the iPhone and tap **Install**. An iPhone on iOS 16 or later then asks for **Developer Mode**: Settings, Privacy & Security, Developer Mode, on, restart. On a new Apple membership a phone can take a day or more before Apple lets it install.
+
+After that `--non-interactive` builds work without the owner, until a new iPhone is added: register it (step 1), then run step 2 again and choose both phones. The same first run is needed once for `--profile production`, before TestFlight.
+
+### The Android signing certificate's SHA-1
+
+Google asks for it when the owner makes the Android sign-in client (`docs/SETUP-KEYS.md`, C1). It belongs to the signing key EAS keeps for one app id, so the old id's value is of no use. It is typed into Google Cloud only and never goes into the app, so **the build does not have to wait for it**, but Google sign-in on Android fails until it is there.
+
+**Without a build.** Making the key and making a build are separate steps. The commands ask questions, so run them in a real terminal, from `app/`, logged in to EAS:
+
+```sh
+npx -y eas-cli credentials:configure-build --platform android --profile preview
+```
+
+When it asks, let it **generate a new Android keystore**. That makes the key for `app.thecommotion.staging` and nothing else. Then:
+
+```sh
+npx -y eas-cli credentials --platform android
+```
+
+Choose `preview`. It prints the key's details, with **SHA1 Fingerprint** among them. Leave with Ctrl+C. The same page is on expo.dev: the project, **Credentials**, Android, `app.thecommotion.staging`.
+
+**From a finished build,** with no questions, on the machine with the emulator tools:
+
+```sh
+C:/Android/jdk-17/bin/java -jar C:/Android/Sdk/build-tools/35.0.0/lib/apksigner.jar verify --print-certs <the apk>
+```
+
+For the store version do the same with `--profile production`, and add a second value: Google Play signs the app again with its own key, shown in the Play Console under App integrity once the first build is uploaded.
 
 ## Undo a bad update
 
-Either publish an earlier good update again, or go back to the code in the build. From `app/`, with the group id from `update:list` and the runtime version from `npm run publish:preview -- --check` ("Latest preview build"):
+Either publish an earlier good update again, or go back to the code in the build. From `app/`, with the group id from `update:list` and the runtime version from `npm run publish:preview -- --check` ("latest preview build"; one for each platform):
 
 ```sh
 npx -y eas-cli update:republish --group <group id> --destination-channel preview --message "back to <step>" --non-interactive

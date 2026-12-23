@@ -2,7 +2,7 @@
 # opens its screen and is read, Help, Delete account up to the code and back out, the check before
 # signing out. Then a new number signs in and deletes that account for good (7.7), and once more in the
 # first version (D111).
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - tapOn: {id: home-profile}
@@ -13,7 +13,7 @@ appId: com.caffeapp.staging
 - tapOn: {id: profile-name}
 - eraseText: 30
 - inputText: 'Ayesha Malik'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - scrollUntilVisible:
     element: {id: profile-save}
 - tapOn: {id: profile-save}
@@ -29,7 +29,7 @@ appId: com.caffeapp.staging
     visible: {id: toggle-hide-boards, checked: true}
     timeout: 15000
 # Both are kept after leaving.
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
@@ -41,7 +41,7 @@ appId: com.caffeapp.staging
     element: {id: toggle-hide-boards}
     centerElement: true
 - assertVisible: {id: toggle-hide-boards, checked: true}
-- back
+- runFlow: common/back.yaml
 # A notification: unread, opens the reward it is about, and is read after that.
 - extendedWaitUntil:
     visible: {id: home-check-in}
@@ -82,7 +82,7 @@ appId: com.caffeapp.staging
 - assertVisible: {id: help-answer-1}
 - scrollUntilVisible:
     element: {id: help-message}
-- back
+- runFlow: common/back.yaml
 # Delete account: off until she says she understands, then the code, then Keep my account.
 - extendedWaitUntil:
     visible: {id: profile}
@@ -108,7 +108,7 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: delete-account-code}
     timeout: 15000
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - scrollUntilVisible:
     element: {id: delete-keep}
 - tapOn: {id: delete-keep}
@@ -147,7 +147,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'First version'
 - tapOn: 'First version'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000

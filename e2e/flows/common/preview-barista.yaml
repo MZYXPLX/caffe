@@ -1,6 +1,6 @@
 # The preview page, scrolled to the simulated barista: the button under the drink chips is in view, so the chips are too.
 # The page is long: the timeout is a limit for a slow run, not a wait.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: preview.yaml
 - scrollUntilVisible:

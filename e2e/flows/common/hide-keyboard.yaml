@@ -1,0 +1,10 @@
+# Closes the keyboard where it can be closed without leaving the field. An iPhone's number keys have no
+# key for that, so there the flow goes on with the keyboard open: the next tap proves that a person can
+# still reach the button.
+appId: app.thecommotion.staging
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard

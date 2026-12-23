@@ -1,5 +1,5 @@
 # A barista adds a number; the customer signs in with it and finds the card with its first punch.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/counter-shift.yaml
@@ -9,7 +9,7 @@ appId: com.caffeapp.staging
     timeout: 15000
 - tapOn: {id: add-phone}
 - inputText: '3000000098'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - assertVisible: 'Their card starts with 1 punch.'
 - scrollUntilVisible:
     element: {id: add-send}
@@ -24,14 +24,14 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'Signed out'
 - tapOn: 'Signed out'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000
 - tapOn: {id: home-sign-in}
 - tapOn: {id: phone-input}
 - inputText: '3000000098'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: send-code}
 - extendedWaitUntil:
     visible: '[0-9]{6} is your verification code.*'
@@ -46,7 +46,7 @@ appId: com.caffeapp.staging
     timeout: 15000
 - tapOn: {id: name-input}
 - inputText: 'Sana'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: name-continue}
 - extendedWaitUntil:
     visible: {id: home}

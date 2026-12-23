@@ -20,13 +20,13 @@ npm start                    # Expo dev server; press a for Android, w for web
 
 `APP_ENV` picks the environment: `dev` (default), `staging` or `prod`. It is read in `app.config.ts` and sets the app name, the Android package and iOS bundle id, and `extra.appEnv`:
 
-| APP_ENV   | App name          | App id                                         |
-| --------- | ----------------- | ---------------------------------------------- |
-| `dev`     | Commotion dev     | `com.caffeapp.dev`                             |
-| `staging` | Commotion staging | `com.caffeapp.staging`                         |
-| `prod`    | Commotion         | `com.caffeapp` (placeholder, D42 is undecided) |
+| APP_ENV   | App name          | App id                     |
+| --------- | ----------------- | -------------------------- |
+| `dev`     | Commotion dev     | `app.thecommotion.dev`     |
+| `staging` | Commotion staging | `app.thecommotion.staging` |
+| `prod`    | Commotion         | `app.thecommotion`         |
 
-Different ids mean all three can be installed on one phone. Do not upload a `prod` build to Google Play or the App Store until D42 is decided: the id is permanent once uploaded.
+Different ids mean all three can be installed on one phone. The `prod` id is permanent once a build is uploaded to Google Play or the App Store. What the native build holds (packages, permissions, links) is in `docs/contracts/native.md`.
 
 In dev and staging the home screen shows a small line under "Commotion" with the environment and whether Supabase answered, for example "dev · server reachable", and a second line naming the running update or "Built-in code". Production shows nothing extra. For example:
 
@@ -58,11 +58,11 @@ Both `development` and `preview` point at `caffe-dev` for now. Staging and produ
 
 The app is linked to the EAS project `@mzyxplx/caffe` (id in `app.config.ts`). Profiles in `eas.json`:
 
-| Profile       | APP_ENV   | Output             | Use                                                                       |
-| ------------- | --------- | ------------------ | ------------------------------------------------------------------------- |
-| `development` | `dev`     | Android APK        | Development client. Loads JavaScript from `npm start` on your computer.   |
-| `preview`     | `staging` | Android APK        | Standalone build for test phones. Takes updates on the `preview` channel. |
-| `production`  | `prod`    | Android app bundle | Defined only. Do not build or upload until D42 is decided.                |
+| Profile       | APP_ENV   | Output                            | Use                                                                       |
+| ------------- | --------- | --------------------------------- | ------------------------------------------------------------------------- |
+| `development` | `dev`     | Android APK, iPhone app           | Development client. Loads JavaScript from `npm start` on your computer.   |
+| `preview`     | `staging` | Android APK, iPhone app           | Standalone build for test phones. Takes updates on the `preview` channel. |
+| `production`  | `prod`    | For Google Play and the App Store | Defined only. Do not build or upload until the PM says so.                |
 
 Log in once with `npx eas-cli login` (each person uses their own Expo account, added to the project). Then, in `app/`:
 
