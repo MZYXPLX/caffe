@@ -31,6 +31,7 @@ const REFUSAL_COPY: Record<string, string> = {
   already_banned: 'This person is banned already. Reload the page.',
   not_banned: 'This ban was lifted in the meantime. Reload the page.',
   on_team: 'This person is on the Commotion team. Take them off the team first.',
+  last_on_team: 'This is the only person on the team. Add somebody else first.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {

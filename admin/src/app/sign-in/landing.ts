@@ -1,5 +1,3 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-
 import type { Access } from '@/lib/signIn';
 import type { AdminSupabase } from '@/lib/supabase/server';
 
@@ -15,10 +13,7 @@ export type Landing = Access | 'reviewer';
  */
 export async function landingOf(supabase: AdminSupabase, access: Access): Promise<Landing> {
   if (access !== 'not_on_team') return access;
-  // From the verification job, so the database types may not have it yet.
-  const { data, error } = await (supabase as unknown as SupabaseClient).rpc(
-    'is_verification_reviewer',
-  );
+  const { data, error } = await supabase.rpc('is_verification_reviewer');
   // PGRST202: this database has no verification, so nobody checks it.
   if (error) return error.code === 'PGRST202' ? 'not_on_team' : 'unknown';
   return data === true ? 'reviewer' : 'not_on_team';

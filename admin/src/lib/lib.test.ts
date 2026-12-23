@@ -74,6 +74,7 @@ describe('dbErrorMessage', () => {
     expect(copy('23514', 'three_already')).toMatch(/the most it can have/);
     expect(copy('23514', 'last_one')).toMatch(/only person running this community/);
     expect(copy('P0002', 'not_found')).toMatch(/no longer exists/);
+    expect(copy('55000', 'last_on_team')).toMatch(/Add somebody else first/);
   });
 
   it('explains a link name that is taken', () => {

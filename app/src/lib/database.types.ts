@@ -2424,6 +2424,7 @@ export type Database = {
         Returns: Json
       }
       team_people_reports: { Args: never; Returns: Json }
+      team_remove_member: { Args: { p_person_id: string }; Returns: undefined }
       team_remove_organiser: {
         Args: { p_community_id: string; p_last_ok: boolean; p_user_id: string }
         Returns: undefined
@@ -2433,11 +2434,16 @@ export type Database = {
         Returns: undefined
       }
       team_remove_review: { Args: { p_review_id: string }; Returns: Json }
+      team_remove_reviewer: {
+        Args: { p_person_id: string }
+        Returns: undefined
+      }
       team_review_reports: { Args: never; Returns: Json }
       team_role_links: {
         Args: { p_cafe_id?: string; p_community_id?: string }
         Returns: Json
       }
+      team_roles: { Args: never; Returns: Json }
       team_show_community: {
         Args: { p_community_id: string }
         Returns: undefined
