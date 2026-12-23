@@ -13,6 +13,18 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - New flags, looked for once a night, so a scan does no extra work: one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. At most 50 customers a day are added by number at one café; the counter phone says so.
 - Hiding a community cancels its coming events in the same step.
 - Left: photos and community marks (there is no file storage yet), and adding a person to the team, still need a developer. The migrations are on no hosted database. The admin pages were not looked at in a browser.
+## 23 Dec 2026, helper (J5: the person page, the app)
+
+- **Done:** boards 7.12 to 7.32 with the way in from Profile, and for D117 Block with People you blocked, and the terms with the 18 or over confirmation before a first photo (`useMeetingGate` in `components/people/MeetingGate.tsx`, ready for hangouts). Simulated and real data. All of it is left out of the first version. Boards for every state on `/preview`; flow `14-person-page.yaml` is new. The branch also holds `j5-people-server`.
+- **Photos:** picked with the phone's own picker, cut to 4:5 and made 1080 by 1350 with Skia before they are sent. No new package and no new permission.
+- **Checked:** type check, lint and tests in CI only. Not checked: flow 14 has never run, picking and cropping a real photo, dragging photos, or anything on a phone or a hosted database.
+- **Left:** a tap-through run, the request behind a page (7.15) on the server with hangouts, and the owner's look. Differences from the boards are in the pull request.
+## 23 Dec 2026, helper (J5: the person page and safety, server and admin)
+
+- **Done:** branch `j5-people-server`: migrations `20261225200000` to `20261225230000`, tests 60 to 62, the admin's People reports page, and the contract `docs/contracts/people.md` for the app and for the hangouts server job. It has the person page, photos in a private bucket, terms with 18 or over, blocks, reports, suspension, a word filter, the data export and the archive.
+- **Until hangouts exist** a page opens for nobody but its owner. The hangouts job replaces `private.hangout_tie` and `private.hangouts_been_to`, and pages open.
+- **Chosen here:** photos are read through a storage policy with the page's own check; the owner of a photo held back after two reports is not told; the switch has a third value, `private`, that no board draws; notices about a removed photo have no target yet.
+- **Left:** the app's screens, the migrations on `caffe-dev`, and the team's real word list, which must stay out of this repo. No local database was used: the tests ran in CI.
 
 ## 23 Dec 2026, helper (J3: asking for a community, the app)
 

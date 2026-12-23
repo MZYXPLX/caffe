@@ -53,6 +53,7 @@ import {
   type WalletRows,
   PUNCH_REASONS,
 } from './map';
+import { livePeople } from './people';
 import { liveReviews, withReviews } from './reviews';
 
 /** How often a code screen asks the server whether the barista has scanned. */
@@ -110,6 +111,9 @@ const changed = () => [...listeners.keys()].forEach((listener) => listener());
 /** Only what shows notifications and their settings: Home and Explore do not read again for them. */
 const noticesChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('notices') && listener());
+/** Only the person pages read again: a photo or a block changes nothing Home and Explore show. */
+const peopleChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('people') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -498,6 +502,7 @@ export const liveSource: DataSource = {
   ...withChallenges(rankedReads, challenges.counting),
   account: liveAccount({ client, signedInUser, noticesChanged }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
+  people: livePeople({ client, signedInUser, peopleChanged }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

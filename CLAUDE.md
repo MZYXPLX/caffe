@@ -167,6 +167,11 @@ There are two ways in.
 - A white tick beside the name means a barista has scanned this person at a partner café or event.
 - A person can make their page private; others then see only that it is private.
 - Anyone can report a page or a photo, and hide a person for themselves only. Only the Commotion team removes a photo.
+- A person can block another: the two then see nothing of each other, and the blocked person is not told. A café's score does not change.
+- Before a first hangout, photo or message a person accepts the terms for meeting people and confirms they are 18 or over (D117).
+- A report about a person, photo, hangout or message is answered within 24 hours. A photo that two different people reported is hidden until the team looks; its owner is not told that.
+- The team can remove a photo or an answer, and suspend a person from hangouts, photos and messages. The person reads the reason. Nothing removed is erased (D114).
+- No phone numbers or links in a prompt answer. A private list of words is refused, without saying which word.
 
 ### Account and notifications
 - Signing in on a new phone stops the old phone's code.

@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+
+import { dbErrorMessage } from './dbErrors';
+import { goneSince, parseTeamReason, photoPaths, type ReportedThing } from './peopleReports';
+import { form } from './validation/testForm';
+
+const report = (snapshot: ReportedThing['reports'][number]['snapshot']) => ({
+  id: 'r1',
+  reason: 'Rude or hateful',
+  note: '',
+  created_at: '2026-12-23T10:00:00Z',
+  answer_by: '2026-12-24T10:00:00Z',
+  snapshot,
+});
+
+const person: ReportedThing = {
+  kind: 'person',
+  thing: 'p1',
+  name: 'Example Person',
+  person: { id: 'p1', name: 'Example Person', suspended: false },
+  answer_by: '2026-12-24T10:00:00Z',
+  overdue: false,
+  unsafe: false,
+  held: false,
+  reports: [
+    report({
+      name: 'Example Person',
+      photos: [
+        { id: 'a', path: 'p1/a.jpg' },
+        { id: 'b', path: 'p1/b.jpg' },
+      ],
+      prompts: [{ key: 'reading', prompt: 'I am reading', answer: 'Before' }],
+    }),
+    report({ name: 'Example Person', photos: [{ id: 'a', path: 'p1/a.jpg' }] }),
+  ],
+  page: {
+    photos: [{ id: 'b', path: 'p1/b.jpg' }],
+    prompts: [{ key: 'reading', prompt: 'I am reading', answer: 'After' }],
+  },
+};
+
+describe('what a report shows', () => {
+  it('asks for each photo once', () => {
+    const photo: ReportedThing = {
+      ...person,
+      kind: 'photo',
+      reports: [report({ name: 'Example Person', id: 'c', path: 'p1/c.jpg' })],
+    };
+    expect(photoPaths([person, photo])).toEqual(['p1/a.jpg', 'p1/b.jpg', 'p1/c.jpg']);
+  });
+
+  it('keeps what left the page after the report', () => {
+    expect(goneSince(person)).toEqual({
+      photos: [{ id: 'a', path: 'p1/a.jpg' }],
+      prompts: [{ key: 'reading', prompt: 'I am reading', answer: 'Before' }],
+    });
+    expect(goneSince({ ...person, person: null, page: null }).photos).toHaveLength(2);
+  });
+});
+
+describe('parseTeamReason', () => {
+  it('needs a reason of up to 300 characters, counting a new line once', () => {
+    const reason = `${'a'.repeat(149)}\r\n${'b'.repeat(150)}`;
+    expect(parseTeamReason(form({ reason, answers: 'yes' }))).toEqual({
+      ok: true,
+      data: { reason: reason.replace('\r\n', '\n'), answers: true },
+    });
+    expect(parseTeamReason(form({ reason: `${reason}c` })).ok).toBe(false);
+    expect(parseTeamReason(form({ reason: ' ' })).ok).toBe(false);
+  });
+
+  it('leaves the reports open only when asked to', () => {
+    expect(parseTeamReason(form({ reason: 'Rude', answers: 'no' }))).toMatchObject({
+      data: { answers: false },
+    });
+    expect(parseTeamReason(form({ reason: 'Rude' }))).toMatchObject({ data: { answers: true } });
+  });
+});
+
+it('has its own copy for what the server refuses', () => {
+  expect(dbErrorMessage({ code: '55000', details: 'removed' })).toContain('photo');
+  expect(dbErrorMessage({ code: '55000', details: 'already_suspended' })).toContain('suspended');
+  expect(dbErrorMessage({ code: '55000', details: 'not_suspended' })).toContain('lifted');
+});

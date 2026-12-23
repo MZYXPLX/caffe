@@ -125,6 +125,9 @@ export const opacity = {
   expired: 0.12,
 } as const;
 
+/** bg at 80%: the flat band behind a name on a photo, so the name always passes 4.5 to 1 (7.12). */
+export const photoBand = 'rgba(9, 12, 16, 0.8)';
+
 /** The one shadow: a sheet over the map, 0 -12 32, black at 50% (canvas tokens, Elevation). */
 export const sheetShadow = '0px -12px 32px rgba(0, 0, 0, 0.5)';
 

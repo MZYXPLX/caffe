@@ -807,3 +807,23 @@ select private.restore_account('<id>');
 ```
 
 It tells nobody and gives back a list of what could not return, `[]` when everything did. It refuses an archive that was already put back (`CF052`) and a number that has a new account (`CF053`). The person signs in again with a code. How long archives are kept is not decided, so nothing removes them.
+
+## People: the page, photos, blocks and reports (M11b)
+
+Migrations `20261225200000_people_tables.sql`, `20261225210000_person_page.sql`, `20261225220000_people_reports.sql` and `20261225230000_people_blocked_and_data.sql`, tests 60 to 62. Every function with its answers and refusals, and what the hangouts job replaces, is in `docs/contracts/people.md`. The first version of the app does not use any of it.
+
+**Photos** are in the private storage bucket `person-photos`, which the migration makes with its two policies. Check after a push to a hosted project that the bucket is there and not public. A database without the storage service skips the bucket and still migrates.
+
+**Words that are refused** in prompt answers, hangout titles and messages are in `private.blocked_words`. This repo is public, so it holds only a stand-in. The team keeps its own list outside the repo and adds it in the SQL editor, on each project:
+
+```sql
+insert into private.blocked_words (word) values ('first word'), ('a few words together') on conflict do nothing;
+delete from private.blocked_words where word = 'blockedwordexample';
+select word from private.blocked_words order by word;
+```
+
+Whole words match, whatever the capitals and punctuation. "cat" does not refuse "category", so add each form of a word. The person is not told which word it was.
+
+**New terms for meeting people:** `insert into private.meeting_terms (version) values ('2027-03-01');`. Everybody is asked again.
+
+**Changing the prompts** people pick from: `private.page_prompt_choices`. Set `active` to false to take one off the list; answers already on a page stay.
