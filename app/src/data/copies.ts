@@ -17,6 +17,7 @@ import type {
   Wallet,
   WalletCard,
 } from './types';
+import type { PunchShare } from './types/friends';
 import type { MyPage, PersonPage } from './types/people';
 import { dayOnlyCafe, dayOf, endOfDay, namesPlace } from './eventDay';
 
@@ -31,6 +32,11 @@ export type Kept = {
   board: CommunityBoard;
   ownPage: PersonPage;
   myPage: MyPage;
+  /**
+   * What the person gave and got: lines of a card's history, true whenever they are read. The friends
+   * themselves have no copy, for either side can end it unseen. Nor has an order that can be shared.
+   */
+  punchShares: PunchShare[];
   /** From the wallet's copy. */
   card: WalletCard;
   /** This launch only, as `community`. An event's page has no copy: it is all places and buttons. */
@@ -45,7 +51,10 @@ export type CopyKey<T> = {
   [N in KeptName]: Same<Kept[N], NonNullable<T>> extends true ? N | `${N}:${string}` : never;
 }[KeptName];
 
-/** Never from a copy, however it is marked: places at an event, its button, who is checked, a code. */
+/**
+ * Never from a copy, however it is marked: places at an event, its button, who is checked, a code, and
+ * whether an order's punches can still be shared, and with whom.
+ */
 export const NEVER_FROM_A_COPY = [
   'placesLeft',
   'going',
@@ -53,6 +62,8 @@ export const NEVER_FROM_A_COPY = [
   'verified',
   'verification',
   'codeFor',
+  'canShare',
+  'canReceive',
 ] as const;
 
 /**

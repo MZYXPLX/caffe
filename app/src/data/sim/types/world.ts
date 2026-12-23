@@ -3,6 +3,7 @@ import type { AuthPart } from './auth';
 import type { CataloguePart } from './catalogue';
 import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
+import type { FriendsPart } from './friends';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
 import type { OwnerPart } from '../owner';
@@ -86,6 +87,7 @@ export type World = {
   person: PersonPart;
   pages: PagesPart;
   verification: VerificationPart;
+  friends: FriendsPart;
 };
 
 export type PartName = keyof World;
@@ -106,6 +108,7 @@ export const PART_NAMES: readonly PartName[] = [
   'person',
   'pages',
   'verification',
+  'friends',
 ];
 
 /**
@@ -133,6 +136,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   pages: 1,
   // 2: the communities' people are verified.
   verification: 2,
+  friends: 1,
 };
 
 /** JSON, as the server's functions answer. */

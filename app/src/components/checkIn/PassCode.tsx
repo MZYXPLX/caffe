@@ -21,10 +21,13 @@ export function ChangingCode({
   codeFor,
   window,
   name = 'pass',
+  label,
 }: {
   codeFor: (window: number) => string;
   window: number;
   name?: string;
+  /** What a screen reader says the code is. Left out: the check-in code. */
+  label?: string;
 }) {
   const [layers, setLayers] = useState({ top: window, under: window });
   const fade = useSharedValue(1);
@@ -50,7 +53,12 @@ export function ChangingCode({
         </View>
       ) : null}
       <Animated.View style={look} testID={`${name}-code-top`}>
-        <QrCode value={codeFor(layers.top)} size={QR_SIZE} testID={`${name}-qr`} />
+        <QrCode
+          value={codeFor(layers.top)}
+          size={QR_SIZE}
+          accessibilityLabel={label}
+          testID={`${name}-qr`}
+        />
       </Animated.View>
     </View>
   );

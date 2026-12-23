@@ -21,6 +21,7 @@ import {
 } from './communityForms';
 import { StaffListOutline } from './counter';
 import { MapCardOutline, RankedListOutline, SearchOutline } from './explore';
+import { AddFriendOutline, FriendCodeOutline, FriendsOutline, ShareOutline } from './friends';
 import { HomeOutline } from './home';
 import {
   AnnounceOutline,
@@ -133,6 +134,10 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'person/[id]/index': { 'the page': () => <PersonOutline /> },
   'person/[id]/report': { 'the report': () => <ReportPersonOutline /> },
   verify: { 'your check': () => <VerifyOutline /> },
+  'friends/index': { 'your friends': () => <FriendsOutline /> },
+  'friends/code': { 'your friend code': () => <FriendCodeOutline /> },
+  'f/[code]': { 'your friend': () => <AddFriendOutline /> },
+  'share-punches/[visit]': { 'your order': () => <ShareOutline /> },
   'write-review/[id]': { 'your review': () => <WriteReviewOutline onClose={back} /> },
   'report-review/[id]': { 'the review to report': () => <ReportReviewOutline onClose={back} /> },
   'l/[code]': { 'your link': () => <RoleLinkOutline /> },
@@ -149,6 +154,8 @@ export const NO_OUTLINE: Record<string, string> = {
   '+native-intent': 'It shows nothing: it sorts the links that open the app.',
   '+not-found': 'It goes on to Home at once.',
   'counter-setup': NOTHING_READ,
+  'friends/scan':
+    'It opens on the camera. While a code is on its way it shows the outline of f/[code].',
   'i/[code]': 'A link that goes on to its invite.',
   'l/index': NOTHING_READ,
   'communities/submitted': SENT,

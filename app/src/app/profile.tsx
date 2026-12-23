@@ -16,6 +16,7 @@ import {
   Smartphone,
   Store,
   Trash2,
+  Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, Share, StyleSheet, View } from 'react-native';
@@ -60,6 +61,7 @@ import {
 } from '../data';
 import { useAuth } from '../lib/auth';
 import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
+import { FRIENDS_PATH } from '../lib/friends';
 import { forgetPageChanges } from '../lib/pageChanges';
 import { formatE164 } from '../lib/phone';
 import {
@@ -203,6 +205,13 @@ function ProfileEditor({
       {PUSHES_WORK ? <Notifications {...account} /> : null}
       {firstVersion ? null : (
         <Group title="People">
+          <LinkRow
+            icon={Users}
+            label="Friends"
+            onPress={() => router.push(FRIENDS_PATH as Href)}
+            divider
+            testID="profile-friends"
+          />
           <LinkRow
             icon={Ban}
             label="People you blocked"

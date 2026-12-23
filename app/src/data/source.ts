@@ -19,8 +19,9 @@ import type {
   WalletCard,
 } from './types';
 import { emptyAccount, type AccountSource } from './types/account';
-import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
+import { emptyFriends, type FriendsSource } from './types/friends';
 import { emptyPeople, type PeopleSource } from './types/people';
+import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
 import { emptySeason } from './types/season';
 import { emptyVerification, type VerificationSource } from './types/verification';
 
@@ -127,6 +128,8 @@ export type DataSource = {
   people: PeopleSource;
   /** "Verify it's you": the picture, the live video and the team's answer. */
   verification: VerificationSource;
+  /** Friends, and sharing punches with them (D128). */
+  friends: FriendsSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -158,4 +161,5 @@ export const emptySource: DataSource = {
   roleLinks: emptyRoleLinks,
   people: emptyPeople,
   verification: emptyVerification,
+  friends: emptyFriends,
 };

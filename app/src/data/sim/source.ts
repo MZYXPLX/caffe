@@ -35,6 +35,7 @@ import { simAccount } from './accountSource';
 import { simRoleLinks } from './roleLinks';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
+import { simFriends } from './friendsSource';
 import { simPeople } from './peopleSource';
 import { simReviews } from './reviewSource';
 import { simSeason } from './seasonSource';
@@ -57,7 +58,7 @@ const PARTS: Record<Topic, PartName[]> = {
   notices: ['inbox', 'auth', 'person'],
   reviews: ['reviews'],
   season: ['season'],
-  people: ['pages'],
+  people: ['pages', 'friends'],
   verification: ['verification'],
 };
 
@@ -228,6 +229,7 @@ const world: DataSource = withSavedLooks({
   roleLinks: simRoleLinks,
   people: simPeople,
   verification: simVerification,
+  friends: simFriends,
 
   now: () => {
     const world = currentWorld();

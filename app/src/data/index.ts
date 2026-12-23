@@ -117,6 +117,8 @@ export * from './types/people';
 export * from './usePeople';
 export * from './types/verification';
 export * from './useVerification';
+export * from './types/friends';
+export * from './useFriends';
 
 /** Now, as the data has it: the simulated world's clock in dev and staging. */
 export const dataNow = (): Date => dataSource().now();

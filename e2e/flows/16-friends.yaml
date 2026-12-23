@@ -1,0 +1,112 @@
+# Friends and shared punches (D128) on one phone: my code, a scan, a friend removed, an order shared
+# with the warning that a reward goes away, and what the friend sees. The simulated scan stands in for
+# the camera, so the camera is not asked for.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+- tapOn: {id: home-profile}
+- extendedWaitUntil:
+    visible: {id: profile}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
+- tapOn: {id: profile-friends}
+- extendedWaitUntil:
+    visible: {id: friend-hira}
+    timeout: 15000
+- tapOn: {id: friends-code}
+- extendedWaitUntil:
+    visible: {id: friend-qr}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: friend-timer}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: friends-scan}
+    timeout: 15000
+- tapOn: {id: friends-scan}
+- extendedWaitUntil:
+    visible: {id: friend-simulate}
+    timeout: 15000
+- tapOn: {id: friend-simulate}
+- extendedWaitUntil:
+    visible: {id: 'friend-code-Maham Iqbal'}
+    timeout: 15000
+- tapOn: {id: 'friend-code-Maham Iqbal'}
+- extendedWaitUntil:
+    visible: 'You and Maham are friends'
+    timeout: 15000
+- tapOn: {id: add-friends}
+- extendedWaitUntil:
+    visible: {id: 'friend-more-p:maham-iqbal'}
+    timeout: 15000
+# Removed again, quietly.
+- tapOn: {id: 'friend-more-p:maham-iqbal'}
+- extendedWaitUntil:
+    visible: 'Maham is not told, and your chat closes.'
+    timeout: 15000
+- tapOn: {id: remove-confirm}
+- extendedWaitUntil:
+    notVisible: {id: 'friend-more-p:maham-iqbal'}
+    timeout: 15000
+- assertVisible: {id: friend-hira}
+# An order of 3 fills the card: a reward, and 1 punch on a new card.
+- runFlow: common/preview-barista.yaml
+- tapOn: '3'
+- openLink: caffe://
+- extendedWaitUntil:
+    visible: {id: check-in}
+    timeout: 15000
+- tapOn: {id: check-in}
+- extendedWaitUntil:
+    visible: {id: check-in-success}
+    timeout: 30000
+- scrollUntilVisible:
+    element: {id: success-share}
+    centerElement: true
+- tapOn: {id: success-share}
+- extendedWaitUntil:
+    visible: {id: share-to-hira}
+    timeout: 15000
+- tapOn: {id: share-to-hira}
+- extendedWaitUntil:
+    visible: {id: share-count-hira-more}
+    timeout: 15000
+- tapOn: {id: share-count-hira-more}
+- scrollUntilVisible:
+    element: {id: share-loses}
+    centerElement: true
+- scrollUntilVisible:
+    element: {id: share-confirm}
+# It opens only once the app has asked what sharing does to the card.
+- extendedWaitUntil:
+    visible: {id: share-confirm, enabled: true}
+    timeout: 15000
+- assertVisible: 'Share 2 punches and lose the reward'
+- tapOn: {id: share-confirm}
+- extendedWaitUntil:
+    visible: '2 punches shared'
+    timeout: 15000
+- tapOn: {id: share-see-card}
+- scrollUntilVisible:
+    element: {id: card-share-given}
+- assertVisible: 'Shared 2 punches with Hira.*'
+# What the friend sees: the notice, and the line on her card.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: '7.8 Notifications, punches from a friend'
+- tapOn: '7.8 Notifications, punches from a friend'
+- extendedWaitUntil:
+    visible: '.*Ayesha shared 2 punches with you.*'
+    timeout: 15000
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: '10.3 Card, a shared order undone'
+- tapOn: '10.3 Card, a shared order undone'
+- scrollUntilVisible:
+    element: {id: card-share-undone}

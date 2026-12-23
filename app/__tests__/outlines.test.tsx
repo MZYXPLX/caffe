@@ -69,6 +69,7 @@ describe('every page', () => {
       'app/sign-in/name.tsx',
       'app/sign-in/welcome.tsx',
       // The camera starts; "Checking the code".
+      'components/friends/FriendCamera.tsx',
       'components/staff/Scanner.tsx',
       'components/staff/ShiftScreens.tsx',
     ]);

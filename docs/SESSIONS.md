@@ -3,6 +3,24 @@
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
 ## 23 Dec 2026: who sees an event, women-only events and walk-ins (branch `job7-events-app`)
+## 24 Dec 2026, helper (friends and shared punches, joined with main)
+
+- **Done:** `main` merged into `job10-friends-app`. A friend's link opened while signed out goes through sign-in as the team's links do. Each page has its outline. Of friends and shares the phone keeps only the lines of a card's history, removed at sign-out; whether an order can still be shared is never shown without internet. After somebody scans your code the list behind it is read again. The spare link `/go/friend/` is gone: the build takes `/f/` itself.
+- **Checked:** see pull request 230 for the checks and the flows. Nothing was seen on a phone, and no two phones have scanned each other.
+- **Left:** hidden in the first version, as the other people features are. The website has no page under `/f/` for people without the app.
+
+## 23 Dec 2026, helper (friends and shared punches, the app)
+
+- **Done:** branch `job10-friends-app`, on `job4-foundation` and `job10-friends-server`. Friends from Profile (my code, scan, list, remove), a friend's code as a link, sharing an order's punches from the check-in success screen and the card, and where punches came from in the card's history. Live source, simulated source with a scan for one phone, boards under "Friends" and "Share punches" on `/preview`, flow `e2e/flows/16-friends.yaml`.
+- **Checked:** type check, lint and the tests it touches. The flow has not run yet, and nothing was seen on a phone.
+- **Left:** links to `/f/` do not open the app yet, because the build only takes `/c` and `/go`. All of it is hidden in the first version, as the other people features are.
+
+## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
+
+- **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
+- **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
+- **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
+- **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
 ## 24 Dec 2026: the chosen logo brought into the app (branch `logo-into-app`)
 
 - Done: merged `claude/commotion-logo-design-78d479` into a branch from `main`. All seven pictures in `app/assets/` are the chosen logo, including the notification icon (the mark replaces the cup from the sign-in job). The logo decision is D137, since `main` uses D135 and D136.
