@@ -22,6 +22,25 @@ export type ReportSnapshot = {
   path?: string;
   photos?: PagePhoto[];
   prompts?: PagePrompt[];
+  /** A message: the kind of chat, and whether a photo is with it. Its words are not here. */
+  chat?: 'friends' | 'group';
+  photo?: boolean;
+};
+
+/** The copy a report about a message made, from team_open_chat_report (docs/contracts/chat.md). */
+export type ChatReportCopy = {
+  id: string;
+  messages: {
+    reported: boolean;
+    /** Null when they left Commotion. */
+    from: { id: string; name: string } | null;
+    at: string;
+    text: string;
+    photo: { path: string; width: number; height: number } | null;
+    state: 'ok' | 'deleted' | 'removed';
+  }[];
+  /** Everybody who opened it, the last one first. */
+  opened: { by: string | null; at: string }[];
 };
 
 export type PeopleReport = {
@@ -108,6 +127,8 @@ export const PHOTO_LINK_SECONDS = 600;
 
 export const REMOVE_PHOTO_CONFIRM =
   'Remove this photo? Nobody sees it any more, every open report on it is answered, and its owner reads your reason as you wrote it. This cannot be undone.';
+export const REMOVE_MESSAGE_CONFIRM =
+  'Remove this message? Nobody in the chat sees it any more, every open report on it is answered, and its writer reads your reason as you wrote it. This cannot be undone.';
 export const CLEAR_PROMPT_CONFIRM =
   'Remove this answer? The person reads your reason as you wrote it, and can write a new answer.';
 export const SUSPEND_CONFIRM =

@@ -19,6 +19,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Done:** branch `job3-signin-server`. The contract is `docs/contracts/sign-in.md`. Migrations `20261227100000` to `20261227150000`, tests 80 to 85, and an edge function `delete-account` that also ends the link with Apple. The terms with 18 or over, one-time links for owners, baristas, organisers, co-hosts and the team, a code that sets up the counter phone, deletion by a fresh Google or Apple sign-in, phone codes behind one switch, and test logins that never reach the team.
 - **Worth knowing:** adding a second sign-in looks like a fresh sign-in in Supabase's token, so one that was added less than a day ago does not count for deleting. Built on the erase and ban branch: `delete_my_account` is `private.require_fresh_sign_in()` and then its `private.archive_account`.
 - **Left:** the app and admin screens, the web page, and the owner's keys (`supabase/README.md`, "What the owner enters"). Nothing was tried against real Google or Apple keys, and the migrations are on no hosted database.
+## 23 Dec 2026, helper (job 11: chat, server)
+
+- **Done:** the server half of the chat (D129), on branch `job11-chat-server`, which stands on `job10-friends-server` with `job5-pushes` merged in. Contract: `docs/contracts/chat.md`. One to one between friends and groups for the hangouts job; messages, photos, answers, reactions, sent, delivered and read with a switch, typing, unread counts, mute, deleting, paging, limits; one push per chat without words. Live over one private line for each person, sent by the database without any text. An edge function takes the hidden details out of every photo. Reports copy the message and up to 5 around it; the team opens the copy, which is logged, and nothing else. The admin page People reports shows it.
+- **Fixed after:** a reported photo, in a chat and on a person's page, shows again only when the team dismisses the report. Before, suspending or banning somebody over it brought it back (`private.photo_held`, replaced in `20270101160000_reported_photos.sql`).
+- **Checked:** pgTAP tests 120 to 124 and the function's tests in CI. Not checked: Realtime between two real phones, and the photo function on the hosted project.
+- **Left:** the chat screens; `private.my_chat_data` into `my_data()`; the kind `message` in the app's push code; deploying `chat-photo` and switching off public access in Realtime (`supabase/README.md`, "Chat").
 
 ## 23 Dec 2026, helper (friends and shared punches, the server)
 
