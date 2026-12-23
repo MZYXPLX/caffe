@@ -166,6 +166,12 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: 'Grove Coffee as a kiosk in denim.*'
     direction: UP
+# The way back scrolls with the page: up to the very top, and still before the tap.
+- scrollUntilVisible:
+    element: {id: owner-back}
+    direction: UP
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn: {id: owner-back}
 # (f) The counter code. Flow 15 types it on the counter phone.
 - extendedWaitUntil:
@@ -182,7 +188,8 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: counter-code}
     timeout: 15000
-- assertVisible: 'Works for [0-9]+:[0-9]+'
+- scrollUntilVisible:
+    element: 'Works for [0-9]+:[0-9]+'
 # (g) What customers see: Ayesha reads the café's reply, and the event with its perk.
 - runFlow: common/preview.yaml
 - runFlow:
@@ -201,6 +208,7 @@ appId: app.thecommotion.staging
 - scrollUntilVisible:
     element: 'Free parking behind the plaza after 5'
     centerElement: true
+# Its first line, just over the words.
 - assertVisible: 'Reply from Grove Coffee'
 # The review Grove reported is still up for everyone.
 - scrollUntilVisible:
