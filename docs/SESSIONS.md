@@ -2,6 +2,37 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 3, fourth helper: checks read, and what the verification offer sees)
+
+- **Done:** branch `job3-signin-app`, pull request 229. The hidden test login now compares the review database's host with production's, so a trailing slash or a capital letter cannot let production through. New tests follow every path the root layout sees after the buttons: Home never comes up between signing in, the name and a link, which the offer in 226 depends on.
+- **Outlines:** merged with the loading outlines from `main`. The pages of this job that wait have their own: a one-time link, the owner's counter phone, Add another sign-in and the last step of Delete account. The profile's outline shows the sign-ins too. The counter set-up reads nothing any more, so its outline and the one of the owner's check on the counter phone are gone.
+- **Flows:** the first run on GitHub passed 12 of 15. The three red ones were not faults of the app. 06 tapped the line that says who is on the phone, which read the same as the button; the preview page now adds "no number" to it. 11 signed in with the Apple account that Ayesha had added a minute earlier, so it rightly opened hers; the flow starts a new world first. 15 signed the owner out with her own page open, which rightly asks for a sign-in; the flow leaves that page first.
+- **Left:** nothing was seen on a phone and no real Google or Apple sign-in has happened. The results of the checks and of each flow are in the pull request.
+
+## 23 Dec 2026, helper (job 3, third helper: the last red test, and ready to join the verification screens)
+
+- **Done:** branch `job3-signin-app`, pull request 229. The one red test was wrong, not the app: the invite reads again by itself when the connection is back, so "Try again" was already gone. Two tests replace it, one for each way back. A `/go/` link counts as a link through sign-in, like the other four.
+- **Changed:** the season result's list of screens it waits on is back to one line, and web links are left out through `isLinkPath` instead. The verification branch (226) adds `/verify` to that same line, so the two now join without a clash there.
+- **Left:** six other files still clash with 226 when the two are joined (imports, the generated database types, two tests and two flows); how to settle each is in the pull request. Real Google and Apple keys, a real phone and the review database's two values are still open. Nothing was run on this laptop: checks and flows are read from GitHub.
+
+## 23 Dec 2026, helper (job 3 taken over: links kept through sign-in)
+
+- **Done:** branch `job3-signin-app`, pull request 229. The earlier helper's last commit is pushed: an invite that no longer works says so, and all four kinds of web link (`/c/`, `/f/`, `/i/`, `/l/`) are kept through signing in. The foundation branch is merged in again; the flows use its keyboard step, which also works on an iPhone.
+- **Changed:** sign-in no longer opens `/verify` itself. The verification screens offer the check themselves over the screen a new person came to, so opening it here as well would have shown it twice and lost the way back to a link (`app/src/lib/afterSignIn.ts`).
+- **Left:** as in the entry below. Nothing was run on this laptop: lint, type check and tests are read from CI.
+
+## 23 Dec 2026, helper (job 3: the app half of Google and Apple sign-in)
+
+- **Done:** branch `job3-signin-app`. The two buttons on both platforms in place of the number and the code, the terms and the name after them, "Add another sign-in", deleting with a fresh sign-in in the app and on `web/delete-account`, one-time links (`/l/<code>`, or typed in Profile), community invites on `/i/<code>`, the counter phone set up with a short code from Manage café, and the hidden test login. The number and code screens and "Add a customer" are still in the repo behind `app/src/lib/phoneCodes.ts`. The simulated world has a Google and an Apple button that need no account.
+- **Worth knowing:** every phone is registered at sign-in now, an owner's too, or no push would reach them.
+- **Left:** the client ids and the review database's two values (pull request). Nothing was tried with real Google or Apple keys, and the tap-through flows were rewritten but not run.
+
+## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
+
+- **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
+- **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
+- **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
+- **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
 ## 23 Dec 2026, helper (an outline for each screen)
 
 - **Done:** branch `job2-skeletons`, stacked on `job2-speed`. Every screen that waits for data has its own grey outline instead of one shared list: it shows after 150 ms, is drawn from the screen's own styles, and is heard once. How to make one is in `docs/contracts/outlines.md`.
@@ -61,6 +92,8 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Left:** `PUSHES_WORK` is still false. It needs remote notifications in `app.config.ts`, the Firebase and Apple keys, the set-up steps in `supabase/README.md` ("Pushes"), and a real push on both phones. Only tried against a stand-in for Expo.
 - **Worth knowing:** an owner's phone gets a token only once it shows a code or they tap Turn on notifications, because a phone an owner signs in on may be the counter.
 
+- **Android tap-through:** 14 of 14 flows pass on GitHub with the new id and packages. **iPhone:** waits until the Android version is merged. The simulator app compiled once; whether each package answers, and the flows, are not proven.
+- **Next:** the PM's steps for the first Android build are in `docs/PREVIEWS.md`, "The first Android build with the new id, in order".
 ## 23 Dec 2026, helper (deleted accounts erased after 30 days, and bans)
 
 - **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.

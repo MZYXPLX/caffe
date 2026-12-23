@@ -32,6 +32,17 @@ export type SimShift = {
   expiresAt: string;
 };
 
+/** A code that sets a counter phone up, as private.counter_codes: one a café. */
+export type SimCounterCode = {
+  cafeId: string;
+  /** 8 letters and digits, with no dash. */
+  code: string;
+  createdBy: string;
+  expiresAt: string;
+  /** Wrong tries that began like it did. */
+  tries: number;
+};
+
 /** The counter phone (D44): the server's side of it, and what the phone itself keeps. */
 export type CounterPart = {
   /** By staff id. */
@@ -40,6 +51,6 @@ export type CounterPart = {
   shifts: SimShift[];
   /** The counter phone's own set-up, which it keeps until it is told it is no longer the counter. */
   phone: CounterConfig | null;
-  /** Who signed in on the counter phone, to turn counter mode off. */
-  session: { userId: string; deviceId: string } | null;
+  /** Codes that owners have made. Absent until the first. */
+  codes?: SimCounterCode[];
 };

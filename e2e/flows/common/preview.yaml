@@ -1,5 +1,5 @@
 # The preview page: who is on the phone, the counter and the simulated barista.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - openLink: caffe://preview
 - extendedWaitUntil:

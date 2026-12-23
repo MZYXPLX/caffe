@@ -1,5 +1,5 @@
 # The preview page keeps its scroll place and is long: go back to the top, so a scroll down finds anything.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - repeat:
     times: 6

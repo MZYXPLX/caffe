@@ -1,0 +1,102 @@
+// Signing in to the server with Google or Apple, and adding the other one to an account
+// (docs/contracts/sign-in.md). The phone's own sheet where there is one; Apple on Android is a web
+// page that comes back through the app's own link.
+import type { Session } from '@supabase/supabase-js';
+import * as WebBrowser from 'expo-web-browser';
+
+import { phoneConnected } from './connection';
+import { appleSheet, googleSheet, HAS_APPLE_SHEET, type SheetAnswer } from './nativeSheets';
+import { reasonOf, SignInProblem, type Provider } from './signInProblem';
+import type { TypedSupabaseClient } from './supabase';
+
+/** Where the browser hands back. The app opens no screen for it (app/+native-intent.tsx). */
+export const RETURN_LINK = 'caffe://sign-in/return';
+
+export type FreshSession = {
+  session: Session;
+  /** What `delete-account` needs to end the link with Apple: from the sheet, or from the browser. */
+  apple: { code: string; client: 'app' } | { refresh_token: string; client: 'web' } | null;
+};
+
+const wordOf = (link: string, name: string): string | null => {
+  // After ? or #: a refusal can come in either.
+  const found = new RegExp(`[?&#]${name}=([^&#]*)`).exec(link);
+  return found ? decodeURIComponent(found[1]!.replace(/\+/g, ' ')) : null;
+};
+
+/** Opens Apple's page and trades what it brings back for a session. */
+async function appleInBrowser(
+  client: TypedSupabaseClient,
+  start: (options: { redirectTo: string; skipBrowserRedirect: true }) => Promise<{
+    data: { url?: string | null } | null;
+    error: unknown;
+  }>,
+): Promise<FreshSession> {
+  const { data, error } = await start({ redirectTo: RETURN_LINK, skipBrowserRedirect: true });
+  if (error) throw error;
+  if (!data?.url) throw new SignInProblem('failed');
+  const back = await WebBrowser.openAuthSessionAsync(data.url, RETURN_LINK);
+  if (back.type !== 'success') throw new SignInProblem('cancelled');
+  const code = wordOf(back.url, 'code');
+  if (!code || wordOf(back.url, 'error')) {
+    const message = wordOf(back.url, 'error_description') ?? '';
+    if (wordOf(back.url, 'error') === 'access_denied' && !message.includes('sign_up_')) {
+      throw new SignInProblem('cancelled');
+    }
+    throw { message, code: wordOf(back.url, 'error_code') };
+  }
+  const traded = await client.auth.exchangeCodeForSession(code);
+  if (traded.error) throw traded.error;
+  const { session } = traded.data;
+  const token = session.provider_refresh_token;
+  return { session, apple: token ? { refresh_token: token, client: 'web' } : null };
+}
+
+async function withProvider(
+  client: TypedSupabaseClient,
+  provider: Provider,
+  adding: boolean,
+  onSheet?: (answer: SheetAnswer) => Promise<void>,
+): Promise<FreshSession> {
+  if (!phoneConnected()) throw new SignInProblem('network');
+  if (provider === 'apple' && !HAS_APPLE_SHEET) {
+    return appleInBrowser(client, (options) =>
+      adding
+        ? client.auth.linkIdentity({ provider, options })
+        : client.auth.signInWithOAuth({ provider, options }),
+    );
+  }
+  const answer = await (provider === 'apple' ? appleSheet() : googleSheet());
+  await onSheet?.(answer);
+  const given = { provider, token: answer.token, nonce: answer.nonce };
+  const { data, error } = await (adding
+    ? client.auth.linkIdentity(given)
+    : client.auth.signInWithIdToken(given));
+  if (error) throw error;
+  const session = 'session' in data ? data.session : null;
+  if (!session) throw new SignInProblem('failed');
+  return {
+    session,
+    apple: answer.appleCode ? { code: answer.appleCode, client: 'app' } : null,
+  };
+}
+
+/** Everything that goes wrong comes out as a SignInProblem. */
+const plainly = <T>(work: Promise<T>): Promise<T> =>
+  work.catch((error: unknown) => {
+    const reason = reasonOf(error);
+    if (reason === 'failed') console.warn('Sign-in failed', error);
+    throw new SignInProblem(reason);
+  });
+
+/** `onSheet` runs before the server is asked: Apple's name comes once, and must not be lost. */
+export const signInWithProvider = (
+  client: TypedSupabaseClient,
+  provider: Provider,
+  onSheet?: (answer: SheetAnswer) => Promise<void>,
+): Promise<FreshSession> => plainly(withProvider(client, provider, false, onSheet));
+
+export const linkProvider = (
+  client: TypedSupabaseClient,
+  provider: Provider,
+): Promise<FreshSession> => plainly(withProvider(client, provider, true));

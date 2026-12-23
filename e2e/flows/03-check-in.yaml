@@ -1,12 +1,12 @@
 # The check-in code shows; then the barista scans it and the punch lands: 4 of 6 becomes 5 of 6.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- assertVisible: '4 of 6'
+- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'
 # First with nobody scanning, so the code stays up to be checked.
 - runFlow: common/preview-barista.yaml
 - tapOn: '0'
-- back
+- runFlow: common/back.yaml
 - tapOn: {id: check-in}
 - extendedWaitUntil:
     visible: {id: check-in-pass}
@@ -16,11 +16,11 @@ appId: com.caffeapp.staging
 - assertVisible: {id: pass-timer}
 - assertNotVisible: {id: check-in-success}
 - tapOn: {id: pass-close}
-- assertVisible: '4 of 6'
+- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'
 # Then the barista scans one drink.
 - runFlow: common/preview-barista.yaml
 - tapOn: '1'
-- back
+- runFlow: common/back.yaml
 - tapOn: {id: check-in}
 - extendedWaitUntil:
     visible: {id: check-in-success}
@@ -33,4 +33,4 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000
-- assertVisible: '5 of 6'
+- assertVisible: '5 of 6|Grove Coffee, .*, 5 of 6 punches, .*'

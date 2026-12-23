@@ -1,7 +1,7 @@
 # The first version (D100, D101, D110): Home, Explore, Communities and Leaderboard, the wallet as the
 # ticket in the top bar, and nothing unfinished within reach. A customer who is no owner and no
 # organiser sees neither area. Then the switch goes off and the five tabs are back.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - assertVisible: {id: tab-bar}
@@ -14,7 +14,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'First version'
 - tapOn: 'First version'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
@@ -53,7 +53,7 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: wallet}
     timeout: 15000
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: leaderboard}
     timeout: 15000
@@ -71,15 +71,15 @@ appId: com.caffeapp.staging
     timeout: 15000
 # Back from there shows Home first, then the list, then the tab it was opened on. The stop at Home is the
 # tabs' own rule as it is today, not one from the design sheet: change this step if the app changes.
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: notifications}
     timeout: 15000
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: leaderboard}
     timeout: 15000
@@ -96,7 +96,7 @@ appId: com.caffeapp.staging
 - assertNotVisible: {id: organiser-tools}
 - assertNotVisible: {id: organiser-chip}
 # Back to the list: a tab keeps the page that was open in it, and the last check looks for the list.
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
@@ -121,7 +121,7 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: delete-account}
     timeout: 15000
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: profile}
     timeout: 15000
@@ -163,11 +163,11 @@ appId: com.caffeapp.staging
 - extendedWaitUntil:
     visible: {id: card-detail}
     timeout: 15000
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: wallet}
     timeout: 15000
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
@@ -179,7 +179,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'Whole app'
 - tapOn: 'Whole app'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: 'Explore'
     timeout: 15000

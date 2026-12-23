@@ -1,6 +1,6 @@
 # The tap-through (D102)
 
-Fourteen flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
+Fifteen flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
 
 ## Run it
 
@@ -50,6 +50,28 @@ npx -y eas-cli build:view <build id> --json   # artifacts.buildUrl is the APK
 curl -L -o C:/Android/apk/commotion-preview-<first 8 of the id>.apk "<buildUrl>"
 ```
 
+## On the iPhone simulator
+
+The same flows, on a GitHub Mac, with no Apple account and no secrets (`.github/workflows/ios-simulator.yml`). It does not run on every push. Start it either way:
+
+- put the label `iphone` on a pull request (`gh pr edit <number> --add-label iphone`); it then runs again after each push to it, and a new push stops the run before it. Another label on the pull request does neither;
+- in Actions, **iPhone simulator**, **Run workflow**, choose the branch, and name flows (`01 08`), leave it empty for all, or write `none` for the packages check alone. This way works only once the workflow file is on `main`.
+
+One Mac does all of it, one step after the other: it builds the app or fetches it, puts the commit's JavaScript in, asks every native package whether it is there (`app/testing/nativeParts.tsx`) and then runs the flows. With the native app kept, a run takes about as long as its flows; the build adds about 25 minutes.
+
+- **The native app is kept between runs** as the artifact `iphone-native-xcode<version>-v1-<fingerprint>`, for 30 days, straight after the build. So it is built only when native code changed, a run that is stopped later has still kept it, and a pull request, a branch and `main` all find the same one. It is not in the cache on purpose: the repository's cache is full (10 GB) and drops what was used longest ago.
+- **GitHub's Macs can be scarce.** A job that gets no Mac within 15 minutes gives up with "The job was not acquired by Runner of type hosted". Nothing is wrong with the workflow then: start it again with `gh run rerun <run id> --failed`, as often as it takes.
+- **Reading it:** the job's log has one line per flow (`PASS` or `FAIL`, the time and the failed step) and the last steps of a failure. The run's page has the same as a table. The artifact `failed-flows` holds the files below for every failed flow, with `app.log` in place of `logcat.txt`; the packages check is the folder `parts`, where each package has a line "<name>: ok", "<name>: waiting" or "<name>: failed, <error>".
+
+On a Mac with Xcode: `node e2e/run-ios.mjs flows <the .app> 01`.
+
+For a flow to work on both phones:
+
+- `back` is Android only. Use `common/back.yaml` (`back.yaml` from inside `common/`), which swipes from the left edge on an iPhone.
+- Texts inside something you can tap are hidden on an iPhone when it has its own spoken label. Check the label there: `'4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'` takes either.
+- `hideKeyboard` fails on an iPhone's number keys. Use `common/hide-keyboard.yaml`.
+- An iPhone keeps its keychain when an app's data is cleared, so a fresh start needs `clearKeychain: true` beside `clearState: true` (`common/start.yaml` has both).
+
 ## Reading a failure
 
 `e2e/.out/fail/<flow>/` (ignored by git) holds, for a failed flow only:
@@ -65,12 +87,12 @@ curl -L -o C:/Android/apk/commotion-preview-<first 8 of the id>.apk "<buildUrl>"
 
 ## Adding or changing a flow
 
-A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
+A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
 
 - Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.
 - Check what matters (the right card, the punch count before and after), not only that a tap worked.
-- On this small phone the keyboard covers a form's bottom button: `hideKeyboard` before tapping it. Buttons below the fold need `scrollUntilVisible`.
+- On this small phone the keyboard covers a form's bottom button: run `common/hide-keyboard.yaml` before tapping it. Buttons below the fold need `scrollUntilVisible`.
 - The simulated barista scans and redeems 2.5 seconds after a code shows. To check the code itself, turn that off on the preview page first (see `03-check-in.yaml` and `05-redeem.yaml`).
 - To write a flow, keep the emulator up (`--keep`) and use `C:\Android\maestro\bin\maestro.bat --device emulator-5580 hierarchy --compact`.
 
@@ -79,7 +101,7 @@ A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps a
 The preview build holds `arm64-v8a` libraries only (`app/eas.json`), and a PC runs x86_64. Android 14's emulator image translates them, with two gaps that `run.mjs` covers:
 
 1. The app looks for its libraries unpacked, so `device/libs.sh` unpacks them after each install.
-2. The translation gets `Math.random` wrong inside the JavaScript engine (it returns numbers like 9.3e24, which made a sign-in code unreadable), so `device/prelude.js` replaces it in the test bundle. Phones are not affected.
+2. The translation gets `Math.random` wrong inside the JavaScript engine (it returns numbers like 9.3e24, which once made a sign-in code unreadable), so `device/prelude.js` replaces it in the test bundle. Phones are not affected.
 
 Android 11's image does not work: it crashes on an instruction it cannot translate. Treat a failure that looks like impossible arithmetic as a possible third gap, and check it on a phone before calling it a bug.
 

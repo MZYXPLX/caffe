@@ -154,4 +154,15 @@ describe('11.6 the season is over', () => {
     expect(resultMayOpenOver('/sign-in/code')).toBe(false);
     expect(resultMayOpenOver('/leaderboard/result/2026-12')).toBe(false);
   });
+
+  test('never opens over a web link being opened, of any kind', () => {
+    for (const path of ['/c/CARD2345', '/f/FRND2345', '/i/margin-notes', '/l/K7P4-8QMX-2RTN']) {
+      expect(resultMayOpenOver(path)).toBe(false);
+    }
+    expect(resultMayOpenOver('/go/event/EVNT2345')).toBe(false);
+    // Screens whose names only start with the same letter are not links.
+    expect(resultMayOpenOver('/communities')).toBe(true);
+    expect(resultMayOpenOver('/leaderboard')).toBe(true);
+    expect(resultMayOpenOver('/friends')).toBe(true);
+  });
 });

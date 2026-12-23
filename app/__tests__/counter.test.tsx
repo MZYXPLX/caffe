@@ -13,7 +13,6 @@ import { AppState, StyleSheet, Text } from 'react-native';
 
 import CounterScreen from '../src/app/counter';
 import CounterSetupScreen from '../src/app/counter-setup';
-import ProfileScreen from '../src/app/profile';
 import { nextPin, PinDots, PinPad } from '../src/components/PinPad';
 import { AuthProvider } from '../src/lib/auth';
 import {
@@ -273,14 +272,13 @@ describe('counter mode routing', () => {
     ['/gallery', 'on', null],
     ['/previews', 'on', '/counter'],
     ['/counter', 'on', null],
-    ['/sign-in', 'on', null],
-    ['/sign-in/code', 'on', null],
+    // Nobody signs in on the counter phone.
+    ['/sign-in', 'on', '/counter'],
+    ['/l/K7P48QMX2RTN', 'on', '/counter'],
     ['/counter', 'off', '/'],
     ['/counter-setup', 'off', null],
     ['/', 'off', null],
     ['/profile', 'off', null],
-    ['/counter', 'ended', null],
-    ['/', 'ended', null],
   ])('%s in mode %s goes to %s', (pathname, mode, target) => {
     expect(counterRedirect(pathname, mode)).toBe(target);
   });
@@ -289,11 +287,7 @@ describe('counter mode routing', () => {
     mockEnv.mockReturnValue('prod');
     expect(counterRedirect('/preview', 'on')).toBe('/counter');
     expect(counterRedirect('/gallery', 'on')).toBe('/counter');
-    expect(counterRedirect('/sign-in', 'on')).toBeNull();
-    for (const mode of ['on', 'ended'] as const) {
-      expect(previewBarShows('/counter', mode)).toBe(false);
-      expect(previewBarShows('/sign-in', mode)).toBe(false);
-    }
+    expect(previewBarShows('/counter', 'on')).toBe(false);
   });
 
   it('opens the counter screen on launch when the phone is a counter', async () => {
@@ -524,150 +518,85 @@ describe('counter screen', () => {
     expect(await getCounterConfig()).toBeNull();
   });
 
-  it('sends someone who wants to turn counter mode off to sign in as an owner', async () => {
+  it('says how to turn counter mode off, and signs nobody in for it', async () => {
     await renderWithCounter(<CounterScreen />, { rpcs: counterRpcs() });
     await fireEvent.press(await screen.findByTestId('counter-turn-off'));
-    expect(screen.getByText(/Only an owner of Larkspur Coffee/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('counter-owner-sign-in'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
-  });
-
-  it('goes from a phone that was turned off to sign-in, over Home', async () => {
-    await renderWithCounter(
-      <>
-        <CounterScreen />
-        <CounterGate />
-      </>,
-      { rpcs: { counter_staff: () => ({ error: { code: 'CF001', message: 'not a counter' } }) } },
-    );
-    await fireEvent.press(await screen.findByTestId('counter-revoked-continue'));
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
-  });
-
-  it('lets a signed-in owner turn counter mode off, then signs them out and says so', async () => {
-    const fake = await renderWithCounter(<CounterScreen />, {
-      session: fakeSession(),
-      rpcs: {
-        ...counterRpcs(),
-        is_owner_at: () => ({ data: true }),
-        revoke_counter_device: () => ({}),
-      },
-    });
-    await fireEvent.press(await screen.findByTestId('counter-confirm-turn-off'));
-    expect(await screen.findByText('You turned off counter mode')).toBeOnTheScreen();
-    expect(fake.rpc).toHaveBeenCalledWith('revoke_counter_device', {
-      p_counter_device_id: CONFIG.deviceId,
-    });
-    expect(fake.auth.signOut).toHaveBeenCalled();
-    expect(await getCounterConfig()).toBeNull();
-    await fireEvent.press(screen.getByTestId('counter-ended-home'));
-    await waitFor(() => expect(screen.getByTestId('mode')).toHaveTextContent('off'));
+    expect(
+      screen.getByText(/^Only an owner of Larkspur Coffee can turn it off, on their own phone/),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('counter-keep'));
+    expect(await screen.findByText('Bilal')).toBeOnTheScreen();
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
-  it('lets the owner try again when the phone cannot forget its set-up', async () => {
+  it('signs out somebody an older version left signed in on the counter phone', async () => {
     const fake = await renderWithCounter(<CounterScreen />, {
       session: fakeSession(),
-      rpcs: {
-        ...counterRpcs(),
-        is_owner_at: () => ({ data: true }),
-        revoke_counter_device: () => ({ data: null }),
-      },
+      rpcs: counterRpcs(),
     });
-    const forget = jest
-      .spyOn(SecureStore, 'deleteItemAsync')
-      .mockRejectedValueOnce(new Error('keystore'));
-    await fireEvent.press(await screen.findByTestId('counter-confirm-turn-off'));
-    expect(await screen.findByText(counterCopy.other)).toBeOnTheScreen();
-    expect(fake.auth.signOut).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('counter-confirm-turn-off'));
-    expect(await screen.findByText('You turned off counter mode')).toBeOnTheScreen();
-    expect(fake.auth.signOut).toHaveBeenCalled();
-    forget.mockRestore();
-  });
-
-  it('keeps counter mode, and the owner signed in, when turning it off fails', async () => {
-    const fake = await renderWithCounter(<CounterScreen />, {
-      session: fakeSession(),
-      rpcs: {
-        ...counterRpcs(),
-        is_owner_at: () => ({ data: true }),
-        revoke_counter_device: () => ({ error: { code: '', message: 'fetch failed' } }),
-      },
-    });
-    await fireEvent.press(await screen.findByTestId('counter-confirm-turn-off'));
-    expect(await screen.findByText(counterCopy.network)).toBeOnTheScreen();
-    expect(screen.getByTestId('mode')).toHaveTextContent('on');
-    expect(fake.auth.signOut).not.toHaveBeenCalled();
-    expect(await getCounterConfig()).toEqual(CONFIG);
-  });
-
-  it('signs out anyone else who signs in on the counter phone', async () => {
-    const fake = await renderWithCounter(<CounterScreen />, {
-      session: fakeSession(),
-      rpcs: { ...counterRpcs(), is_owner_at: () => ({ data: false }) },
-    });
-    expect(await screen.findByText('This account cannot turn off counter mode.')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('counter-keep'));
-    await waitFor(() => expect(fake.auth.signOut).toHaveBeenCalled());
+    await waitFor(() => expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' }));
     expect(await screen.findByText('Bilal')).toBeOnTheScreen();
     expect(screen.getByTestId('mode')).toHaveTextContent('on');
+    // Their check-in code was never on this phone.
+    expect(fake.rpc).not.toHaveBeenCalledWith('register_device', expect.anything());
   });
 });
 
 // ---------------------------------------------------------------------------
 describe('setting up the counter', () => {
-  const owner: FakeOptions = {
-    session: fakeSession(),
-    ownedCafes: [{ cafe_id: CONFIG.cafeId, cafes: { name: 'Larkspur Coffee' } }],
-    rpcs: {
-      register_counter_device: () => ({
-        data: [{ counter_device_id: CONFIG.deviceId, counter_secret: CONFIG.secret }],
-      }),
-    },
+  const answers = (data: unknown, error: RpcAnswer['error'] = null): FakeOptions => ({
+    rpcs: { use_counter_code: () => ({ data, error }) },
+  });
+  const done = answers({
+    status: 'ok',
+    counter_device_id: CONFIG.deviceId,
+    counter_secret: CONFIG.secret,
+    cafe_name: CONFIG.cafeName,
+  });
+  const type = async (code: string) => {
+    await fireEvent.changeText(await screen.findByTestId('counter-setup-code'), code);
+    await fireEvent.press(screen.getByTestId('counter-setup-button'));
   };
-
-  it('shows owners the set-up card in Profile', async () => {
-    mockPathname = '/profile';
-    await renderWithCounter(<ProfileScreen />, owner);
-    await fireEvent.press(await screen.findByText('Set up this phone as the counter'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/counter-setup');
-  });
-
-  it('shows no set-up card to people who own no café', async () => {
-    mockPathname = '/profile';
-    await renderWithCounter(<ProfileScreen />, { session: fakeSession() });
-    expect(await screen.findByTestId('profile-name')).toBeOnTheScreen();
-    expect(screen.queryByTestId('profile-counter')).toBeNull();
-  });
-
-  it('registers the phone, keeps the secret, signs the owner out and turns counter mode on', async () => {
+  beforeEach(() => {
     mockPathname = '/counter-setup';
-    const fake = await renderWithCounter(<CounterSetupScreen />, owner);
-    expect(await screen.findByText(/Baristas at Larkspur Coffee/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('counter-setup-confirm-button'));
+  });
+
+  it('takes the code with nobody signed in, keeps the secret and turns counter mode on', async () => {
+    const fake = await renderWithCounter(<CounterSetupScreen />, done);
+    expect(await screen.findByTestId('counter-setup-button')).toBeDisabled();
+    await type('k7p4 8qmx');
     await waitFor(() => expect(screen.getByTestId('mode')).toHaveTextContent('on'));
-    expect(fake.rpc).toHaveBeenCalledWith('register_counter_device', { p_cafe_id: CONFIG.cafeId });
-    expect(fake.auth.signOut).toHaveBeenCalled();
-    expect(await getCounterConfig()).toEqual(CONFIG);
+    expect(fake.rpc).toHaveBeenCalledWith('use_counter_code', { p_code: 'K7P48QMX' });
+    // The server names the café and sends no id for it.
+    const { cafeId: _, ...kept } = CONFIG;
+    expect(await getCounterConfig()).toEqual(kept);
   });
 
-  it('stays signed in and says so when set-up fails', async () => {
-    mockPathname = '/counter-setup';
+  it('warns whoever is signed in, and signs them out once it is set up', async () => {
     const fake = await renderWithCounter(<CounterSetupScreen />, {
-      ...owner,
-      rpcs: { register_counter_device: () => ({ error: { code: '42501', message: 'no' } }) },
+      ...done,
+      session: fakeSession(),
     });
-    await fireEvent.press(await screen.findByTestId('counter-setup-confirm-button'));
-    expect(await screen.findByTestId('counter-setup-error')).toBeOnTheScreen();
-    expect(fake.auth.signOut).not.toHaveBeenCalled();
-    expect(screen.getByTestId('mode')).toHaveTextContent('off');
+    expect(await screen.findByTestId('counter-setup-signed-in')).toBeOnTheScreen();
+    await type('K7P4-8QMX');
+    await waitFor(() => expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' }));
+    await waitFor(() => expect(screen.getByTestId('mode')).toHaveTextContent('on'));
   });
 
-  it('tells someone who owns no café that only an owner can set up the counter', async () => {
-    mockPathname = '/counter-setup';
-    await renderWithCounter(<CounterSetupScreen />, { session: fakeSession() });
-    expect(await screen.findByText('Only a café owner can do this')).toBeOnTheScreen();
+  it.each<[string, FakeOptions, RegExp]>([
+    ['a wrong code', answers({ status: 'wrong_code' }), /code is not right/],
+    ['too many tries', answers({ status: 'too_many_tries' }), /no longer works/],
+    ['a code that ran out', answers({ status: 'expired' }), /has run out/],
+    ['no connection', answers(null, { code: '', message: 'fetch failed' }), /connection/i],
+  ])('says so for %s, and changes nothing', async (_, options, words) => {
+    const fake = await renderWithCounter(<CounterSetupScreen />, {
+      ...options,
+      session: fakeSession(),
+    });
+    await type('K7P4-8QMX');
+    expect(await screen.findByText(words)).toBeOnTheScreen();
+    expect(screen.getByTestId('mode')).toHaveTextContent('off');
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+    expect(await getCounterConfig()).toBeNull();
   });
 });

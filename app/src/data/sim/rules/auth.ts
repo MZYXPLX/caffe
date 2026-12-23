@@ -1,7 +1,11 @@
-// Sign-in, simulated (D63): any +92 number works. A code goes out as a simulated WhatsApp message,
-// and the waits and refusals follow the server's (supabase/config.toml: one code a minute per
-// number, codes good for 10 minutes). Signing in registers a phone with its check-in secret, as
-// register_device does; signing out revokes it, as revoke_device does. Pure, like the loyalty rules.
+// Sign-in, simulated (D63). The Google and Apple buttons sign in one invented account each, with no
+// sheet and nothing real behind them. With phone codes on (lib/phoneCodes), any +92 number works
+// too: a code goes out as a simulated WhatsApp message, and the waits and refusals follow the
+// server's (supabase/config.toml: one code a minute per number, codes good for 10 minutes). Signing
+// in registers a phone with its check-in secret, as register_device does; signing out revokes it, as
+// revoke_device does. Pure, like the loyalty rules.
+import type { SignInMethod } from '../../../lib/signInMethods';
+import type { Provider } from '../../../lib/signInProblem';
 import { base32Encode } from '../../../lib/totp';
 import type { AuthPart, SimAccount, SimDevice } from '../types';
 
@@ -77,23 +81,84 @@ export function registerDevice(
   return { auth: { ...auth, devices: [...auth.devices, made] }, device: made };
 }
 
-/** A new account for a number, with no name yet. */
+/** A new account: for a number, with no name yet, or from a sign-in. */
 export function createAccount(
   auth: AuthPart,
-  phone: string,
+  phone: string | null,
   now: number,
+  from: Partial<Pick<SimAccount, 'name' | 'signIns'>> = {},
 ): { auth: AuthPart; account: SimAccount } {
   const seq = auth.seq + 1;
   const account: SimAccount = {
     id: `u${seq}`,
     phone,
     name: null,
+    ...from,
     area: 'Gulberg III',
     showName: false,
     hiddenFromBoards: false,
     createdAt: iso(now),
   };
   return { auth: { ...auth, seq, accounts: [...auth.accounts, account] }, account };
+}
+
+/**
+ * The Google and the Apple account on the simulated phone. Google gives a name; Apple gives none
+ * here, so the name question (6.10) is seen too.
+ */
+const ON_THIS_PHONE: Record<Provider, { email: string; name: string | null }> = {
+  google: { email: 'mina.farooqi@example.com', name: 'Mina Farooqi' },
+  apple: { email: 'example@privaterelay.appleid.com', name: null },
+};
+
+/** How an account signs in. The invented people have a Google account each. */
+export const signInsOf = (account: SimAccount): SignInMethod[] =>
+  account.signIns ?? [
+    {
+      provider: 'google',
+      email: `${(account.name ?? 'someone').toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`,
+      addedAt: account.createdAt,
+    },
+  ];
+
+const ownerOf = (auth: AuthPart, provider: Provider): SimAccount | undefined =>
+  auth.accounts.find((a) =>
+    signInsOf(a).some((m) => m.provider === provider && m.email === ON_THIS_PHONE[provider].email),
+  );
+
+const onThisPhone = (provider: Provider, now: number): SignInMethod => ({
+  provider,
+  email: ON_THIS_PHONE[provider].email,
+  addedAt: iso(now),
+});
+
+/** Continue with Google or Apple: the account it belongs to, or a new one. Signs no phone in. */
+export function accountFor(
+  auth: AuthPart,
+  provider: Provider,
+  now: number,
+): { auth: AuthPart; account: SimAccount; created: boolean } {
+  const known = ownerOf(auth, provider);
+  if (known) return { auth, account: known, created: false };
+  const { name } = ON_THIS_PHONE[provider];
+  const made = createAccount(auth, null, now, { name, signIns: [onThisPhone(provider, now)] });
+  return { ...made, created: true };
+}
+
+/** Add another sign-in; null when it has an account of its own. */
+export function addSignIn(
+  auth: AuthPart,
+  userId: string,
+  provider: Provider,
+  now: number,
+): AuthPart | null {
+  if (ownerOf(auth, provider)) return null;
+  return {
+    ...auth,
+    accounts: auth.accounts.map((a) =>
+      a.id === userId ? { ...a, signIns: [...signInsOf(a), onThisPhone(provider, now)] } : a,
+    ),
+  };
 }
 
 /** Checks a code and uses it up: a new number becomes a new account. Signs no phone in. */

@@ -59,7 +59,7 @@ export type SignInGateProps = {
 export function SignInGate({
   children,
   title = 'Sign in to continue',
-  body = 'Use your mobile number. We will send a 6-digit code by WhatsApp or SMS.',
+  body = 'Use your Google or Apple account.',
   next,
   outline,
 }: SignInGateProps) {

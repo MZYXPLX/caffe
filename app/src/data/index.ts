@@ -109,6 +109,7 @@ export * from './useSeason';
 export * from './ownerTypes';
 export * from './useOwner';
 export * from './types/account';
+export * from './types/roleLinks';
 export * from './types/notifications';
 export * from './useAccount';
 export * from './types/people';

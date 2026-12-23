@@ -1,7 +1,7 @@
 # Communities: join one, say you are going to its next event, cancel, leave. Every count is checked
 # before and after. Hira is in no community and was never asked about showing her name, so the
 # question (12.14) comes at her first Going and never again. Then the same in the first version.
-appId: com.caffeapp.staging
+appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
 - runFlow: common/preview.yaml
@@ -10,7 +10,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'Hira Javed'
 - tapOn: 'Hira Javed'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: '.*, Hira\.'
     timeout: 15000
@@ -43,7 +43,7 @@ appId: com.caffeapp.staging
     env:
       TEXT: 'First version'
 - tapOn: 'First version'
-- back
+- runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: communities}
     timeout: 15000
