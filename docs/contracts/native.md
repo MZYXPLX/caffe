@@ -41,7 +41,8 @@ Drawing a QR code needs nothing new: `src/components/ui/QrCode.tsx` does it. Sca
 
 ## Pushes
 
-- Both platforms are set for remote notifications. Android needs `google-services.json` in the build, and both need their key at Expo (`docs/SETUP-KEYS.md`). Without the file, asking for a push token on Android fails; everything else works.
+- Both platforms are set for remote notifications. Android needs `google-services.json` in the build (`docs/PREVIEWS.md`), and both need their key at Expo (`docs/SETUP-KEYS.md`). Without the file, asking for a push token on Android fails; everything else works.
+- On Android the icon is the app's cup in white (`assets/notification-icon.png`) on the action colour, and a push that names no channel goes to `events`. The app has to make that channel itself (`docs/contracts/pushes.md`).
 - `Notifications.getExpoPushTokenAsync({ projectId })` after the permission is given. An iPhone shows its question once only, and has no sentence of ours in it: explain first on our own screen.
 - Pushes that wake the app without showing anything are not switched on for iPhone.
 

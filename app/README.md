@@ -58,11 +58,11 @@ Both `development` and `preview` point at `caffe-dev` for now. Staging and produ
 
 The app is linked to the EAS project `@mzyxplx/caffe` (id in `app.config.ts`). Profiles in `eas.json`:
 
-| Profile       | APP_ENV   | Output             | Use                                                                       |
-| ------------- | --------- | ------------------ | ------------------------------------------------------------------------- |
-| `development` | `dev`     | Android APK, iPhone app | Development client. Loads JavaScript from `npm start` on your computer.   |
-| `preview`     | `staging` | Android APK, iPhone app | Standalone build for test phones. Takes updates on the `preview` channel. |
-| `production`  | `prod`    | For Google Play and the App Store | Defined only. Do not build or upload until the PM says so. |
+| Profile       | APP_ENV   | Output                            | Use                                                                       |
+| ------------- | --------- | --------------------------------- | ------------------------------------------------------------------------- |
+| `development` | `dev`     | Android APK, iPhone app           | Development client. Loads JavaScript from `npm start` on your computer.   |
+| `preview`     | `staging` | Android APK, iPhone app           | Standalone build for test phones. Takes updates on the `preview` channel. |
+| `production`  | `prod`    | For Google Play and the App Store | Defined only. Do not build or upload until the PM says so.                |
 
 Log in once with `npx eas-cli login` (each person uses their own Expo account, added to the project). Then, in `app/`:
 
