@@ -280,7 +280,7 @@ begin
     end if;
   end loop;
   -- Each kind of step has to have happened, or the check above says little.
-  return 'sound after ' || steps || case when v_done ?& array['visit', 'share', 'refused share', 'collect', 'undone', 'reward_used'] then '' else ', but only ' || v_done end;
+  return 'sound after ' || steps || case when v_done ?& array['visit', 'share', 'refused share', 'collect', 'undone', 'reward_used'] then '' else ', but only ' || v_done::text end;
 end $$;
 select is(pg_temp.many(400), 'sound after 400', 'no punch is lost or made');
 select ok((select count(*) > 0 from public.flags f where f.kind = 'share_kept' and f.user_id in (select pg_temp.uid(n) from generate_series(31, 34) n)), 'and some undos met a collected reward');

@@ -128,7 +128,7 @@ One order as above, with who can get its punches and who got some.
 ```
 
 - `friends` is by name. Show those with `can_receive` false as not to be chosen, with "Can't get punches from this café". Never say why.
-- `person` in `shares` is null when they left.
+- `person` in `shares` is null when they left, or when either blocked the other.
 - An undone or older order still opens, with `can_share` 0. `P0002` for one that is not theirs.
 
 ### `share_preview(p_visit_id uuid, p_shares jsonb)`
@@ -181,7 +181,7 @@ What the person gave and got, the newest first, at most 100. For the card's hist
 
 - `way` is `given` or `received`. `visit_id` is there only for `given`.
 - `taken_back`: how many of them came back when the order was undone.
-- `person` is null when they left.
+- `person` is null when they left, or when either blocked the other.
 
 ### What other readers see
 

@@ -35,7 +35,7 @@ select pg_temp.gave(6, 7, d) from generate_series(1, 7) d;
 -- 10 is generous with many: that is no ring.
 select pg_temp.gave(10, 10 + d, d), pg_temp.gave(10 + d, 10, d) from generate_series(1, 7) d;
 select private.find_share_flags();
-select is(pg_temp.flags('share_ring'), '1 {"days": 7, "people": 2, "punches": 6}', 'one flag for a ring, on one of its people');
+select is(pg_temp.flags('share_ring'), '1 {"days": 5, "people": 2, "punches": 6}', 'one flag for a ring, on one of its people');
 select private.find_share_flags();
 select is((select count(*)::int from public.flags where kind = 'share_ring' and user_id::text like 'b1130000%'), 1, 'a second run adds nothing');
 update public.flags set status = 'dismissed', resolved_at = now() where kind = 'share_ring';

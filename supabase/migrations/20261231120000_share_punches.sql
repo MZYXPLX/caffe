@@ -121,6 +121,16 @@ $$;
 -- Reads
 -- ---------------------------------------------------------------------------
 
+-- The other person of a share that was made before. Null when they left or either blocked the other (D117).
+create function private.share_person(p_viewer uuid, p_person uuid)
+returns jsonb
+language sql
+stable
+set search_path = ''
+as $$
+  select case when not private.blocked_between(p_viewer, p_person) then private.person_tag(p_viewer, p_person) end
+$$;
+
 create function private.order_item(p_visit public.visits)
 returns jsonb
 language sql
@@ -177,7 +187,7 @@ begin
                      not private.is_brand_staff(f.friend_id, v_brand_id) as can_receive
                 from private.friends_of(v_user) f) t),
     'shares', (
-      select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'person', private.person_tag(v_user, s.to_user),
+      select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'person', private.share_person(v_user, s.to_user),
                                                    'punches', s.punches, 'at', s.created_at)
                                 order by s.created_at, s.id), '[]'::jsonb)
         from private.punch_shares s where s.visit_id = v_visit.id));
@@ -197,7 +207,7 @@ begin
   return (
     select coalesce(jsonb_agg(
              jsonb_build_object('id', t.id, 'way', t.way,
-               'person', private.person_tag(v_user, case t.way when 'given' then t.to_user else t.from_user end),
+               'person', private.share_person(v_user, case t.way when 'given' then t.to_user else t.from_user end),
                'punches', t.punches, 'taken_back', coalesce(t.taken_back, 0),
                'cafe', jsonb_build_object('id', c.id, 'name', c.name), 'brand_id', t.brand_id, 'at', t.created_at)
              -- The friend made no visit, and the payer's is not theirs to know.
@@ -300,7 +310,7 @@ $$;
 
 revoke all on function
   private.read_shares(uuid, jsonb), private.own_order(uuid, uuid), private.share_until(public.visits),
-  private.plan_share(uuid, uuid, jsonb), private.order_item(public.visits)
+  private.plan_share(uuid, uuid, jsonb), private.share_person(uuid, uuid), private.order_item(public.visits)
   from public, anon, authenticated;
 revoke all on function
   public.my_shareable_orders(), public.share_options(uuid), public.my_punch_shares(uuid),

@@ -256,6 +256,10 @@ select is(pg_temp.card(3), '3/6', 'the punches stay');
 insert into v values ('m', pg_temp.visit(1, 1, 1));
 select is(pg_temp.share(1, pg_temp.v('m'), '3:1'), 'CF113 not_friends', 'and there are no more');
 
+select pg_temp.act(4, format('select public.block_person(%L)', pg_temp.uid(1)));
+select is((select string_agg(coalesce(s -> 'person' ->> 'name', '-'), ' ' order by s ->> 'punches', s -> 'person' ->> 'name') from jsonb_array_elements(pg_temp.act(1, format('select public.my_punch_shares(%L)', pg_temp.uid(101)))::jsonb) s),
+  'P02 - P03', 'after a block the share stays in the list without the name');
+
 -- Who can call and read what ----------------------------------------------------------------------------------
 select is(pg_temp.act(0, q), '42501', 'signed out: ' || q)
   from unnest(array['select public.my_shareable_orders()', 'select public.share_options(null)', 'select public.my_punch_shares()',
