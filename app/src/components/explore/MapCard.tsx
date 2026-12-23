@@ -597,10 +597,23 @@ const styles = StyleSheet.create({
  */
 export const LARGE_TEXT_CARD_SHARE = 0.72;
 
-/** The card never takes more than this share of the map. */
-export function cardMaxHeight(mapHeight: number, largeText = false): number {
-  const usual = Math.round(mapHeight * explore.cardMaxShare);
-  if (!largeText) return usual;
-  const clear = mapHeight - FRONT_HIGHEST_LARGE - FRONT_OVER_SHEET;
-  return Math.max(usual, Math.min(Math.round(mapHeight * LARGE_TEXT_CARD_SHARE), clear));
+/** Under the banner on a short map, the card keeps this much with large text: the café's name. */
+export const LARGE_TEXT_CARD_LEAST = 160;
+
+/**
+ * The card never takes more than this share of the map. `bannerEnd` is how far down the map
+ * "Location is off" reaches (5.9): with large text the two share the height, and the card, which
+ * scrolls, stays clear of the banner, which does not.
+ */
+export function cardMaxHeight(mapHeight: number, largeText = false, bannerEnd = 0): number {
+  const under = Math.max(0, mapHeight - bannerEnd);
+  const most = (height: number) => {
+    const usual = Math.round(height * explore.cardMaxShare);
+    if (!largeText) return usual;
+    const clear = height - FRONT_HIGHEST_LARGE - FRONT_OVER_SHEET;
+    return Math.max(usual, Math.min(Math.round(height * LARGE_TEXT_CARD_SHARE), clear));
+  };
+  if (bannerEnd <= 0) return most(mapHeight);
+  const wanted = largeText ? Math.max(most(under), LARGE_TEXT_CARD_LEAST) : most(mapHeight);
+  return Math.max(0, Math.min(wanted, under - explore.cardGap - space[2]));
 }

@@ -1,13 +1,14 @@
 // Wallet, all punch cards (canvas 8a): the cards in the board's order, each with its cups and what
 // it gives, and a line that points to the leaderboard for the XP the same visits earned.
 import { Bell } from 'lucide-react-native';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Loaded, Wallet, WalletCard } from '../../data';
 import { brandAreas, cardFace, cardRule, expiryNotice, walletSummary } from '../../lib/wallet';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { LoadingList, MyCodeButton, ReadFailed, SavedLine, useOffline } from '../states';
 import { CafeIcon } from '../ui/CafeIcon';
 import {
@@ -59,9 +60,8 @@ export function WalletList({
   const offline = useOffline();
 
   return (
-    <ScrollView
+    <ScreenScroll
       testID="wallet"
-      style={styles.screen}
       contentContainerStyle={[
         styles.content,
         { paddingTop: insets.top + space[2], paddingHorizontal: screenGutter(width) },
@@ -119,7 +119,7 @@ export function WalletList({
 
       {cards.length && onLeaderboard ? <XpLine onPress={onLeaderboard} /> : null}
       {offline && loaded.status === 'ready' && cards.length ? <MyCodeButton primary /> : null}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -192,10 +192,6 @@ function XpLine({ onPress }: { onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
   content: {
     flexGrow: 1,
     gap: space[4],
