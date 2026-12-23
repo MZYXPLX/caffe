@@ -546,7 +546,10 @@ describe('writing a review', () => {
     'is refused with %s, in the words the screen has',
     async (code) => {
       refuse = code;
-      expect(await data().postReview(CAFE, INPUT)).toMatchObject({ ok: false });
+      expect(await data().postReview(CAFE, INPUT)).toEqual({
+        ok: false,
+        reason: expect.any(String),
+      });
       await show(WriteReviewScreen, { id: CAFE });
       await tap('overall-star-4');
       await tap('review-post');
@@ -584,13 +587,13 @@ describe('writing a review', () => {
       access: { kind: 'signedOut' },
       mine: null,
     });
-    expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false });
+    expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false, reason: 'signed_out' });
     expect(calls.map((c) => c.name)).toEqual(['cafe_page']);
   });
 
   it('is not posted offline, and nothing is thrown', async () => {
     offline = true;
-    expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false });
+    expect(await data().postReview(CAFE, INPUT)).toEqual({ ok: false, reason: 'not_saved' });
     await expect(data().reviewDraft(CAFE)).rejects.toBeTruthy();
   });
 
