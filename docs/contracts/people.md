@@ -18,7 +18,7 @@ A refusal is an error. Decide by the code and by `details`, which holds the word
 | `CF073` | `words` | The text has a word the team does not allow. The app does not know which one. |
 | `CF074` | `contact` | "Leave out phone numbers and links" (7.25). |
 | `CF075` | `no_file` | No photo was uploaded at this path. |
-| `22023` | `path`, `answer`, `prompt`, `visibility`, `reason`, `note`, `version`, `adult`, `yourself`, `reports`, `word` | A value the app should not have sent. |
+| `22023` | `path`, `answer`, `prompt`, `visibility`, `reason`, `note`, `version`, `adult`, `yourself`, `reports` | A value the app should not have sent. |
 | `P0002` | `not_found` | No such person, photo or prompt, or not one the caller may act on. Never says which. |
 | `55000` | `changed`, `removed`, `already_suspended`, `not_suspended` | Something changed in the meantime. Load again. |
 
