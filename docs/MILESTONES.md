@@ -94,20 +94,20 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 - [x] B2 Attendance at the scan (`b2-attendance`, Opus, 1 day). The staff scan takes tonight's event and 0 drinks, and writes attendance in the same transaction as the visit. Server half merged 22 Dec 2026 ([PR #104](https://github.com/MZYXPLX/caffe/pull/104)), about 138,000 tokens; the counter screen merged the same day (#126). Not yet seen on a phone.
 - [x] B3 The community page, the event page, Going and Cancel on real data; the Communities tab comes back (`b3-communities-live`, Opus, 1 day). Merged 22 Dec 2026 ([PR #136](https://github.com/MZYXPLX/caffe/pull/136)).
 - [ ] B4 A plain share link (`b4-share-link`, Sonnet, 0.5 day). It opens the community in the app, or a small web page for people without the app. No deferred deep link. Needs the domain.
-- [ ] B5 Communities and events created by hand by the team (`b5-by-hand`, Sonnet, 0.5 day).
+- [x] B5 Communities and events created by hand by the team (`b5-by-hand`, Sonnet, 0.5 day). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #181); not yet seen on a phone.
 - [ ] B6 A dry run with one real event, and its fixes (0.5 day).
   *Exit: a person opens a share link, joins, taps Going, and is scanned at the café as attending.*
 
 **Left out of the first version:** hangouts and their chat, and the person page. Explore, café pages, reviews and ranking, the leaderboard, challenges, Manage café and the organiser tools (with the waitlist, approvals and announcements) are in it since 23 Dec 2026 (D110). The SMS fallback is written only if Meta has not approved by 28 Dec 2026 (D101): half a day more.
 
 **Part D, the wider first version (D110; about 4.5 working days of helper jobs, the PM's estimate of 23 Dec 2026):** the screens and most of the server exist from Part C. Before the first real customer, beside A4 to A6.
-- [ ] D1 The tabs and screens on, and every one checked with 3 to 5 cafés, no ranks and few people; Manage café and the organiser tools open for the people who have the role (`d1-first-version-tabs`, Opus, 1.5 days).
-- [ ] D2 The daily job that closes ended seasons (`d2-daily-job`, 0.5 day). `public.close_ended_seasons()` exists; nothing calls it yet.
-- [ ] D3 Admin page for review reports, remove and dismiss (`d3-admin-pages`, 0.5 day). `public.team_close_report` exists.
-- [ ] D4 Admin page to create challenges (same branch as D3, 0.5 day). `public.create_challenge` and `set_challenge_active` exist.
-- [ ] D5 The terms step before a first review, kept on the server (`d5-review-terms`, 0.5 day). It needs the real terms page (`ACCOUNTS.md`, section 5, item 10) before real customers.
-- [ ] D6 Scheduled jobs beside the daily one: reminders, lapsing event requests with a notice to the organisers, clearing notifications after 30 days (`d6-scheduled-jobs`, 0.5 day).
-- [ ] D7 Notifications and Delete account open in the first version; push switches and the permission question hidden until pushes work (D111; in the joined branch, 0.5 day).
+- [x] D1 The tabs and screens on, and every one checked with 3 to 5 cafés, no ranks and few people; Manage café and the organiser tools open for the people who have the role (`d1-first-version-tabs`, Opus, 1.5 days). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #177); not yet seen on a phone.
+- [x] D2 The daily job that closes ended seasons (`d2-daily-job`, 0.5 day). `public.close_ended_seasons()` exists; nothing calls it yet. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #178); not yet seen on a phone.
+- [x] D3 Admin page for review reports, remove and dismiss (`d3-admin-pages`, 0.5 day). `public.team_close_report` exists. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #176); not yet seen on a phone.
+- [x] D4 Admin page to create challenges (same branch as D3, 0.5 day). `public.create_challenge` and `set_challenge_active` exist. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #176); not yet seen on a phone.
+- [x] D5 The terms step before a first review, kept on the server (`d5-review-terms`, 0.5 day). It needs the real terms page (`ACCOUNTS.md`, section 5, item 10) before real customers. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #178); not yet seen on a phone.
+- [x] D6 Scheduled jobs beside the daily one: reminders, lapsing event requests with a notice to the organisers, clearing notifications after 30 days (`d6-scheduled-jobs`, 0.5 day). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #182); not yet seen on a phone.
+- [x] D7 Notifications and Delete account open in the first version; push switches and the permission question hidden until pushes work (D111; in the joined branch, 0.5 day). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #183); not yet seen on a phone.
   *Exit: with 3 to 5 cafés and few people, a customer opens every tab, reviews a café after accepting the terms, and the team answers a report and creates a challenge without touching the database.*
 
 **Part C, the full app on the server (D105; about 12 working days of helper jobs, the PM's rough estimate of 22 Dec 2026, to be measured again after C2):** the owner wants the test build to read every screen from the server, with sample data in the test database, "as close to a real app as possible". It runs beside Parts A and B from 22 Dec 2026. Test database and test builds only; production keeps the first-version shape until each part is ready for real customers.
@@ -115,11 +115,11 @@ It covers the app only. Meta, Google Play, the domain and an SMS provider are wi
 - [x] C1b The "Sample data" mark (`c1b-sample-mark`, Opus, 0.5 day). A job of its own on the owner's word of 22 Dec 2026: in a test build reading a database marked as a test database, every screen carries a visible "Sample data" mark. It is finished before the first preview update that shows real names. Merged 22 Dec 2026 ([PR #129](https://github.com/MZYXPLX/caffe/pull/129)).
 - [x] C2 Explore map, list, search and the café page from the server (`c2-explore-live`, Opus, 1 day). The `cafes` table gets its building and colour. Merged 22 Dec 2026 (server #108, app #144, sample looks #142); not yet seen on a phone.
 - [x] C3 Reviews and ranking, server and screens (`c3-reviews-ranking`, Opus, 2 days). Merged 22 Dec 2026 (server #114, app #148, sample reviews #154); not yet seen on a phone.
-- [ ] C4 Leaderboard and seasons (`c4-leaderboard-live`, Opus, 1 day). People board, past seasons and the season result merged 22 Dec 2026 (server #115, app #156); the community board has no server side yet.
+- [x] C4 Leaderboard and seasons (`c4-leaderboard-live`, Opus, 1 day). People board, past seasons and the season result merged 22 Dec 2026 (server #115, app #156); the community board followed on 23 Dec. Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #172); not yet seen on a phone.
 - [x] C5 Challenges, server and screens (`c5-challenges`, Opus, 1.5 days). Merged 22 Dec 2026 (server #120, app #147); not yet seen on a phone.
-- [ ] C6 The rest of communities: the organiser area, announcements, the waitlist, approvals and the community board (`c6-communities-rest`, Opus, 2.5 days, after Part B).
+- [x] C6 The rest of communities: the organiser area, announcements, the waitlist, approvals and the community board (`c6-communities-rest`, Opus, 2.5 days, after Part B). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #172); not yet seen on a phone.
 - [x] C7 The café owner area from the server (`c7-owner-live`, Opus, 1 day). Merged 23 Dec 2026 (server #163, app #168); not yet seen on a phone.
-- [ ] C8 Profile and notifications, screens and server (`c8-profile-notifications`, Opus, 2 days; the screens are not built yet, N6b).
+- [x] C8 Profile and notifications, screens and server (`c8-profile-notifications`, Opus, 2 days). Merged 23 Dec 2026 in [PR #192](https://github.com/MZYXPLX/caffe/pull/192) (from #174 and #179); not yet seen on a phone.
   *Exit: on the test build with real data chosen, every tab is back and every screen the app has reads from the server, with nothing from the simulated world.*
 
 Not in Part C: hangouts and the person page (no screens and no server yet, M11b).
