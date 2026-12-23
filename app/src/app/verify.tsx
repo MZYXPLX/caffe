@@ -29,11 +29,7 @@ export default function VerifyScreen() {
           />
         }
       >
-        <SignInGate
-          title="Sign in to verify it's you"
-          next="/verify"
-          outline={<VerifyOutline />}
-        >
+        <SignInGate title="Sign in to verify it's you" next="/verify" outline={<VerifyOutline />}>
           {null}
         </SignInGate>
       </PeopleScreen>
