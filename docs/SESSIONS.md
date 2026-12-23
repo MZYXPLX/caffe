@@ -5,7 +5,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 ## 23 Dec 2026, helper (job 8: paid events, the server)
 
 - **Done:** branch `job8-paid-events-server` (234): migrations `20270105100000` to `20270105190000`, the edge function `payment-proof`, the admin page Paid events and the page of a reported payment, `docs/contracts/paid-events.md`. An allowed organiser sets a price, a refund rule and where to pay; a place is held for 24 hours, or 10 minutes while the event is on, while the person pays outside the app and sends a picture; three unpaid places at once at most; the host answers; refunds are written down by both sides. Commotion never holds money. The data export has a person's payments.
-- **Tests:** 141 to 146 and the function's own. They found two faults: the waitlist's loop broke "Going" for every event, and a cancelled event told people with a held place twice. Test 24 no longer fails when a night job runs in the middle of it.
+- **Tests:** 141 to 146 and the function's own. They found two faults: the waitlist's loop broke "Going" for every event, and a cancelled event told people with a held place twice. Tests 20, 22, 23, 24, 28, 31 and 35 no longer depend on whether a scheduled job runs in the middle of them.
 - **Not checked:** nothing on a hosted project, on a phone or in a browser, and no real picture through the function.
 - **Left:** the app's screens; the notice kind `payment` and the screens `payment` and `eventPayments` in the app's push code; deploying `payment-proof` (`supabase/README.md`, "Paid events"); a lawyer's look at the points in the pull request.
 
