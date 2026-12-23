@@ -1,6 +1,6 @@
 # Setting up sign-in and notifications
 
-Do parts A and B now, in order. Part C comes later. Allow about 45 minutes for A and B.
+Do parts A and B now, in order. Allow about 45 minutes for them. Parts C and D come when the PM says so, and part E later.
 
 **Words used here**
 - **Client ID:** a public label for one app. Safe to send in chat.
@@ -131,30 +131,218 @@ If Google says key creation is blocked by a policy, stop and tell the PM.
 
 **Part B is done when** the PM has `google-services.json` and both app names in Expo show an FCM V1 key.
 
-## C. Later (outline only, full steps will follow)
+## C. Supabase settings (test project)
 
-### C1. Android sign-in clients (later, when I send you two values)
+**Wait for the PM to say the new server work is on the test project.** Before that, the things named below do not exist. Do the steps in this order. Allow about 30 minutes.
+
+All of this is in the test project, at `https://supabase.com/dashboard/project/vfnsrvfjghouoldjxmpr`. The production project will need the same steps later.
+
+Where a step says "may be named", the label could not be checked against Supabase's pages. If you cannot find it, send the PM a screenshot that shows no secret.
+
+### C1. The two secrets in the Vault
+The Vault is Supabase's locked store. It comes first because without these two values no notification goes out, no file is erased, and new sign-ups can fail.
+
+1. Open the Vault (the menu may be named **Integrations**, **Vault**, or **Project Settings**, **Vault**).
+2. If `project_url` and `service_role_key` are both already listed, go to C2. If one is there, add only the other.
+3. Click the button to add a secret (it may be named **Add new secret**).
+4. In **Name** (the label may differ) type:
+```
+project_url
+```
+5. In the value box paste:
+```
+https://vfnsrvfjghouoldjxmpr.supabase.co
+```
+6. Save. You should see `project_url` in the list.
+7. In a second browser tab, open **Settings**, **API Keys**.
+8. Find **Secret keys** (the section may be named differently) and copy the secret key, which starts `sb_secret_`. Use the copy button and do not reveal it on screen.
+9. Back in the Vault tab, add another secret. In **Name** type:
+```
+service_role_key
+```
+10. Paste the key into the value box and save. You should see both names in the list.
+11. Copy any other piece of text, so the key is no longer on your clipboard.
+
+**This key can read and change everything.** It goes from the API Keys page to the Vault page and nowhere else: never into a chat, a file, an email or a screenshot. If it does, tell the PM and it will be replaced.
+
+### C2. The sign-up check ("Before User Created")
+This refuses banned people and sign-ups by email address. **Do it before turning on Email in C3**, or for a while anybody could make an account with an email address.
+
+1. Click **Authentication**, then **Hooks** (it may be named **Auth Hooks**).
+2. Click the button to add a hook (it may be named **Add a new hook**) and choose **Before User Created**.
+3. For the type, choose **Postgres** (it may be shown as **SQL**).
+4. For the schema, choose `private`.
+5. For the function, choose `before_user_created`.
+6. Make sure the hook is switched on, then save (the button may be named **Create hook**). You should see **Before User Created** listed as enabled.
+
+If `before_user_created` is not offered, stop and tell the PM.
+
+### C3. Sign-in providers
+1. Click **Authentication**, **Sign In / Providers**.
+2. Click **Google**. Check it is still on, with the three client IDs (A5). Change nothing.
+3. **Apple waits for the Apple account.** Skip it now. It is step E2.
+4. Click **Email**. Turn on the switch for the email provider (it may be named **Enable Email provider**). Change nothing else there. Click **Save**. You should see Email marked as enabled.
+
+Email is for the hidden test logins only. The app and the check in C2 do not let anyone else sign up with it.
+
+### C4. Sign-up settings and addresses
+1. On **Sign In / Providers**, turn on **Allow manual linking**. This lets a person add Google or Apple to the account they already have.
+2. Turn on **Allow new users to sign up** (or check it is on).
+3. Save (the button may be named **Save changes**).
+4. Under **Authentication**, click **URL Configuration**.
+5. In **Site URL** type this, then save:
+```
+https://thecommotion.app
+```
+6. Under **Redirect URLs**, click the button to add an address (it may be named **Add URL**), paste this, and save. It is for the app:
+```
+caffe://**
+```
+7. Add this one the same way. It is for the admin when it runs on a computer:
+```
+http://localhost:3000/auth/callback
+```
+
+Both should show in the list, exactly as written. Two more come later, when the PM sends them: the page for deleting an account, and the admin once it is on the web (its address ends `/auth/callback`).
+
+### C5. Realtime
+Realtime is what delivers chat messages as they arrive.
+
+1. Open **Realtime**, then its **Settings** page.
+2. Turn **Allow public access** off (the full label may be **Allow public access to channels**).
+3. Save (the button may be named **Save changes**). The switch should stay off when you reload the page.
+
+### C6. Secrets of the server functions
+1. Open `https://supabase.com/dashboard/project/vfnsrvfjghouoldjxmpr/functions/secrets` (**Edge Function Secrets**).
+2. In **Key** type:
+```
+WEB_ORIGINS
+```
+3. In **Value** type this, the web address allowed to ask for an account to be deleted:
+```
+https://thecommotion.app
+```
+4. Click **Save**. You should see `WEB_ORIGINS` in the list.
+
+The rest wait for the Apple account. After E2, add each in the same way:
+
+| Key | What the value holds | Secret? |
+|---|---|---|
+| `APPLE_TEAM_ID` | The 10 character Team ID of your Apple developer account | No |
+| `APPLE_KEY_ID` | The Key ID of the Sign in with Apple key | No |
+| `APPLE_APP_ID` | `app.thecommotion.staging` (on production, `app.thecommotion`) | No |
+| `APPLE_SERVICES_ID` | The Services ID you made in E2, for example `app.thecommotion.web` | No |
+| `APPLE_PRIVATE_KEY` | Everything in the downloaded `.p8` file, including the BEGIN and END lines. Open it with Notepad and copy all of it | **Yes** |
+
+Until they are there, deleting an account still works, but the link with Apple is not ended. `EXPO_ACCESS_TOKEN` is optional: skip it unless the PM asks.
+
+### C7. The list of refused words
+These words are refused in prompt answers, hangout titles and messages. The repository is public and holds only a made-up stand-in. **The real list never goes in the repository, a pull request or a chat with the PM.** Keep your own copy somewhere private.
+
+1. Click **SQL Editor** and open a new query.
+2. Paste this, and replace the two examples with your own words or phrases. Each goes in its own quotes and brackets, with a comma between. Write an apostrophe twice (`''`).
+```
+insert into private.blocked_words (word) values ('first word'), ('a few words together') on conflict do nothing;
+delete from private.blocked_words where word = 'blockedwordexample';
+```
+3. Click **Run**. You should see that it succeeded. If the editor warns that the query deletes rows, confirm it.
+4. To check, replace the text with this and click **Run**. You should see your words.
+```
+select word from private.blocked_words order by word;
+```
+5. Delete the query from the editor's list if it was saved there, and do not send a screenshot of it.
+
+To add more later, run the first line again with the new words.
+
+### C8. Make yourself the first member of the team
+Do this after Google works and the PM has given you the admin (running, with its address).
+
+1. In **SQL Editor**, open a new query. Paste this and replace `YOUR NAME` with your own name or sign-in address, typed by you. It is only a note of who the code is for.
+```
+select private.new_role_link('team', 'YOUR NAME');
+```
+2. Click **Run**. The result holds a `code`.
+3. On the admin's sign-in page, open **I have a one-time code to join the team**, type the code, and sign in with Google.
+4. The next page shows whom the code is for and which account you used. Check both, then press **Join the team**.
+
+The code works once, for 7 days. **Never send it to anyone:** whoever uses it joins the team.
+
+**Part C is done when** C1 to C5, C7 and C8 are done and `WEB_ORIGINS` is saved. Tell the PM "done". There is nothing else to send.
+
+## D. Expo (notifications)
+
+Expo is the service that sends the app's notifications. Both keys here **are secret**. You upload them yourself on `https://expo.dev` and never send them to anyone.
+
+### D1. Android: the Firebase key
+This is step B4. If both app names already show an FCM V1 key, there is nothing to do. To check: `https://expo.dev`, project **caffe**, **Project settings**, **Credentials**, **Android**, then each app name.
+
+### D2. iPhone: Apple's push key
+**Waits for the Apple account.**
+
+1. At `https://developer.apple.com/account`, under **Certificates, Identifiers & Profiles**, click **Keys**, then the **+** button.
+2. Type the key name `Commotion push`, and tick **Apple Push Notifications service (APNs)** (if it asks for more choices, ask the PM).
+3. Click **Continue**, then **Register**.
+4. Click **Download**. Apple gives the file only once. Note the **Key ID** shown, and your **Team ID**.
+5. On `https://expo.dev`, open the project **caffe**, **Project settings**, **Credentials**.
+6. Under **iOS**, choose `app.thecommotion.staging`. If it is not listed, add it (the button may be named **Add application identifier**).
+7. Find the push key part (it may be named **Push Key** under **Service credentials**) and click to add a key (it may be named **Add a push key**).
+8. Upload the `.p8` file, type the **Key ID** and **Team ID** if asked, and save. You should see the Key ID shown for the app.
+9. Do steps 6 to 8 for `app.thecommotion`, choosing the key you already uploaded.
+10. Move the file to where you keep passwords, and delete it from Downloads and the Recycle Bin.
+
+If Expo's page does not offer this, tell the PM. There is another way, run from the PM's computer with you signing in.
+
+## E. Later
+
+### E1. Android sign-in clients (later, when I send you two values)
 The PM sends two SHA-1 values (fingerprints of the key that signs the Android app), saying which app each belongs to.
 1. Google Cloud, **Clients**, **Create client**, **Android**: enter the package name and its SHA-1. One client for each pair.
 2. Add the new client IDs to the end of **Client IDs** in Supabase (A5), with commas. **Save**.
-3. Google Play signs the store version with its own key, so there will be one more SHA-1 and client after C3.
+3. Google Play signs the store version with its own key, so there will be one more SHA-1 and client after E3.
 
 **Done when** Google sign-in works on an Android phone.
 
-### C2. Apple (after Apple approves the account)
+### E2. Apple sign-in (after Apple approves the account)
 At `https://developer.apple.com/account`, under **Certificates, Identifiers & Profiles**:
 1. **Identifiers:** an **App ID** for `app.thecommotion` and one for `app.thecommotion.staging`, each with **Sign In with Apple** and **Push Notifications** ticked.
-2. A **Services ID** (used for Apple sign-in on Android), with the same Supabase callback address as in A3.
-3. **Keys:** a **Sign in with Apple** key. The downloaded file is secret and can be downloaded only once. It is used to make a secret for Supabase that must be renewed every 6 months.
-4. In Supabase, turn on **Apple** and enter the Services ID first, then the two app IDs.
-5. A push key, added in Expo (**Credentials**, iOS). Secret.
-6. Register your iPhone by opening a link the PM sends you on the iPhone.
+2. **Identifiers:** a **Services ID**, for example `app.thecommotion.web` (used for Apple sign-in on Android and the web). Turn on **Sign In with Apple** for it and click **Configure**. Choose the app `app.thecommotion`. In the domain box type `vfnsrvfjghouoldjxmpr.supabase.co`. In the return address box type:
+```
+https://vfnsrvfjghouoldjxmpr.supabase.co/auth/v1/callback
+```
+3. **Keys:** a **Sign in with Apple** key. Download the `.p8` file. It is **secret** and can be downloaded only once. Keep it with your passwords. Note its **Key ID** and your **Team ID**.
+4. In Chrome or Firefox (not Safari), open `https://supabase.com/docs/guides/auth/social-login/auth-apple` and find the tool that makes the secret. Give it your **Team ID**, the Services ID and the `.p8` file, and make the secret. The page says no keys leave your browser. Do not send the secret to anyone.
+5. **Put a reminder in your calendar for 5 months from today.** The secret lasts 6 months at most, and then Apple sign-in on Android and the web stops.
+6. In Supabase, **Authentication**, **Sign In / Providers**, click **Apple** and turn it on (the switch may be named **Enable Sign in with Apple**).
+7. In **Client IDs** paste, with the Services ID first:
+```
+app.thecommotion.web,app.thecommotion,app.thecommotion.staging
+```
+8. In the secret box (it may be named **Secret Key (for OAuth)**) paste the secret from step 4. Click **Save**.
+9. Add the five `APPLE_` secrets (C6), then the push key (D2).
+10. Register your iPhone by opening a link the PM sends you on the iPhone.
 
 **Done when** Apple sign-in and a test notification work on your iPhone.
 
-### C3. Google Play (after the account is verified)
+### E3. Google Play (after the account is verified)
 1. In `https://play.google.com/console`, **Create app**, named Commotion.
 2. **Testing**, **Closed testing**: make a tester email list and upload the build the PM hands you.
 3. Send testers the opt-in link. A personal account needs at least 12 testers opted in for 14 days in a row before the app can go public.
 
 **Done when** the testers have installed the app and the 14 days are running.
+
+## Summary of parts C and D
+
+Times are rough.
+
+| Step | Who | How long | What it unlocks |
+|---|---|---|---|
+| C1 Vault secrets | Owner | 5 min | Erasing photos, pushes |
+| C2 Sign-up check | Owner | 3 min | Safe sign-up, needed before email |
+| C3 Providers | Owner | 5 min | Sign-in with Google (and test logins) |
+| C4 Linking and addresses | Owner | 5 min | Sign-in with Google, in the app and the admin |
+| C5 Realtime | Owner | 2 min | Keeps chat private |
+| C6 Function secrets | Owner | 3 min now, 5 min after Apple | Deleting an account from the web; ending the Apple link |
+| C7 Refused words | Owner or team | As long as the list takes | Chat and hangout titles filtered |
+| C8 First team member | Owner, after the PM gives the admin | 5 min | The admin |
+| D1 Firebase key | Owner (step B4) | 2 min to check | Pushes on Android, including chat |
+| D2 Apple push key | Owner, after Apple | 10 min | Pushes on iPhone, including chat |
