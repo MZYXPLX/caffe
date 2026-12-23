@@ -6,9 +6,10 @@ import { Check, Users } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { ShareView } from '../../components/friends/ShareView';
+import { ShareOutline } from '../../components/outlines/friends';
 import { MessageScreen, Middle, PeopleScreen, PeopleTop } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
-import { LoadingList, ReadFailed } from '../../components/states';
+import { ReadFailed } from '../../components/states';
 import { Button } from '../../components/ui';
 import { dataNow, useShareOptions, type ShareDone } from '../../data';
 import { namesText, punchesText, sharePath } from '../../lib/friends';
@@ -58,9 +59,13 @@ export default function SharePunchesScreen() {
   const options = loaded.status === 'ready' ? loaded.data : null;
   return (
     <PeopleScreen top={<PeopleTop title="Share punches" onBack={back} />} testID="share-punches">
-      <SignInGate title="Sign in to share punches" next={sharePath(visit)}>
+      <SignInGate
+        title="Sign in to share punches"
+        next={sharePath(visit)}
+        outline={<ShareOutline />}
+      >
         {loaded.status === 'loading' ? (
-          <LoadingList label="Loading your order" />
+          <ShareOutline />
         ) : loaded.status === 'error' ? (
           <ReadFailed plain needs="Sharing punches needs" onRetry={retry} />
         ) : options ? (

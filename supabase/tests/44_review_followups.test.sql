@@ -59,6 +59,10 @@ $$;
 -- 1 owns café 1, 2 to 4 are customers, 5 is on the team, 6 once owned café 1, 7 to 9 run a community.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230044000' || lpad(n::text, 2, '0') from generate_series(1, 12) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users u set display_name = 'Account ' || n from generate_series(1, 12) n where u.id = pg_temp.uid(n);
 insert into public.admins (user_id) values (pg_temp.uid(5));
 insert into public.brands (id, name, card_slots, reward_text) values
@@ -172,9 +176,9 @@ select is((select string_agg((a ->> 'text') || ': ' || (a ->> 'author'), ', ' or
 select pg_temp.as_postgres();
 
 -- Asking to join again --------------------------------------------------------------------------
-insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience)
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience, approval)
 select pg_temp.id('e1', n), pg_temp.id('a1', 1), pg_temp.id('c1', 1), 'Follow evening ' || n, now() + interval '3 days',
-       now() + interval '3 days 2 hours', 8, 'confirmed', 'women' from generate_series(1, 2) n;
+       now() + interval '3 days 2 hours', 8, 'confirmed', 'women', true from generate_series(1, 2) n;
 create function pg_temp.told(n int) returns bigint language sql as $$
   select count(*) from public.notifications x where x.user_id = pg_temp.uid(n) and x.title like 'Someone wants to join Follow evening%'
 $$;

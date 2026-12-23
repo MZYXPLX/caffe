@@ -49,8 +49,12 @@ export function isOpen(world: World, chat: SimChat, now: number): boolean {
   );
 }
 
-const seenBy = (chat: SimChat, member: SimChatMember) =>
-  chat.messages.filter((m) => m.seq > member.from && !m.goneFor.includes(member.id));
+/** What somebody who left wrote goes out of sight with them. */
+const seenBy = (world: World, chat: SimChat, member: SimChatMember) =>
+  chat.messages.filter(
+    (m) =>
+      m.seq > member.from && !m.goneFor.includes(member.id) && !world.pages.left.includes(m.from),
+  );
 
 const chatJson = (world: World, chat: SimChat, me: string, now: number): Chat => {
   const mine = memberOf(chat, me)!;
@@ -67,8 +71,9 @@ const chatJson = (world: World, chat: SimChat, me: string, now: number): Chat =>
     muted: mine.muted,
     unread: Math.min(
       100,
-      seenBy(chat, mine).filter((m) => m.from !== me && m.seq > mine.read && m.state === 'ok')
-        .length,
+      seenBy(world, chat, mine).filter(
+        (m) => m.from !== me && m.seq > mine.read && m.state === 'ok',
+      ).length,
     ),
     rev: chat.rev,
     at: chat.at,
@@ -93,7 +98,12 @@ export function messageJson(
   const answered = message.replyTo && chat.messages.find((m) => m.id === message.replyTo);
   const member = memberOf(chat, me);
   const quoted =
-    answered && answered.state === 'ok' && answered.seq > (member?.from ?? 0) ? answered : null;
+    answered &&
+    answered.state === 'ok' &&
+    answered.seq > (member?.from ?? 0) &&
+    !world.pages.left.includes(answered.from)
+      ? answered
+      : null;
   const mine = message.from === me;
   const hidden = photo && photo.hidden && !mine;
   const by = Object.entries(fine ? message.reactions : {});
@@ -141,7 +151,7 @@ export function listOf(world: World, me: string, now: number): ChatList {
     .flatMap((one): ChatInList[] => {
       const chat = chatFor(world, me, one.id);
       if (!chat) return [];
-      const last = seenBy(chat, memberOf(chat, me)!).at(-1);
+      const last = seenBy(world, chat, memberOf(chat, me)!).at(-1);
       // A chat with a friend that nobody wrote in yet is not in the list.
       if (!last && chat.kind === 'friends') return [];
       return [
@@ -166,7 +176,7 @@ export function pageOf(
 ): ChatAnswer<ChatPage> {
   const chat = chatFor(world, me, chatId);
   if (!chat) return no('not_found');
-  const all = seenBy(chat, memberOf(chat, me)!).filter((m) => m.seq < before);
+  const all = seenBy(world, chat, memberOf(chat, me)!).filter((m) => m.seq < before);
   return ok({
     chat: chatJson(world, chat, me, now),
     messages: all
@@ -180,7 +190,7 @@ export function pageOf(
 export function changesOf(world: World, me: string, chatId: string, now: number, since: number) {
   const chat = chatFor(world, me, chatId);
   if (!chat) return no('not_found');
-  const changed = seenBy(chat, memberOf(chat, me)!).filter((m) => m.rev > since);
+  const changed = seenBy(world, chat, memberOf(chat, me)!).filter((m) => m.rev > since);
   return ok({
     chat: chatJson(world, chat, me, now),
     messages: changed.reverse().map((m) => messageJson(world, chat, m, me)),
@@ -259,7 +269,16 @@ export function put(
   const seq = chat.seq + 1;
   const { id, clientId = id, text, photoId = null, replyTo = null } = message;
   const added: SimChatMessage = {
-    ...{ id, clientId, seq, rev: chat.rev + 1, at, from, state: 'ok', text, photoId, replyTo },
+    id,
+    clientId,
+    seq,
+    rev: chat.rev + 1,
+    at,
+    from,
+    state: 'ok',
+    text,
+    photoId,
+    replyTo,
     reactions: {},
     goneFor: [],
   };
@@ -312,7 +331,7 @@ export function send(
 function find(world: World, me: string, messageId: string) {
   const chat = world.chats.chats.find((c) => c.messages.some((m) => m.id === messageId));
   const seen = chat && chatFor(world, me, chat.id);
-  const message = seen && seenBy(seen, memberOf(seen, me)!).find((m) => m.id === messageId);
+  const message = seen && seenBy(world, seen, memberOf(seen, me)!).find((m) => m.id === messageId);
   return message ? { chat: seen, message } : null;
 }
 

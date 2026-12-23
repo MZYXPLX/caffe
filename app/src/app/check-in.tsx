@@ -10,6 +10,7 @@ import { EventSuccessView } from '../components/checkIn/EventSuccessView';
 import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { PassView } from '../components/checkIn/PassView';
 import { FormScreen } from '../components/FormScreen';
+import { PassOutline } from '../components/outlines/pass';
 import { MY_CODE, ReadFailed } from '../components/states';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import {
@@ -89,7 +90,7 @@ export default function CheckInScreen() {
     );
   }
   if (pass.status === 'loading') {
-    return <View style={styles.loading} accessible accessibilityLabel="Loading" />;
+    return <PassOutline own={Boolean(own) && !cafe} onClose={leave} />;
   }
   if (pass.status === 'error') {
     return (

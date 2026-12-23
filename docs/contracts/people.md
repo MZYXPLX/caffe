@@ -139,7 +139,7 @@ The reasons, word for word: `Not their own photo`, `It is not a real plan to mee
 
 ### The data export
 
-`my_data()` also has `page` (visibility, photos with their paths, prompts), `blocked_people`, `people_reports` (the person's own), `meeting_terms` and `suspensions`.
+`my_data()` also has `page` (visibility, photos with their paths, prompts), `blocked_people`, `people_reports` (the person's own), `meeting_terms` and `suspensions`. The parts of the later jobs are `friends` and `shared_punches` (`friends.md`), `verification` (`verification.md`), and `sign_ins`, `terms` and `review_terms` (`sign-in.md`).
 
 ## For the team (the admin)
 

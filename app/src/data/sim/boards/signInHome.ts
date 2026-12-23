@@ -1,7 +1,9 @@
 // Boards of pages 6 (Sign in) and 7 (Home, profile and notifications), and 18.3.
 import { PUSHES_WORK } from '../../../lib/firstVersion';
+import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { AYESHA, HINA, HIRA, MARGIN_NOTES } from '../../invented';
 import { playAsCustomer, setLocation, simSaveProfile, simSendCode, simSignOut } from '../actions';
+import { SIM_LINKS } from '../roleLinks';
 import { changePerson } from '../rules/person';
 import { currentWorld, updateWorld } from '../store';
 import { board, fresh, none, type BoardRoute, type BoardSection } from './kit';
@@ -50,9 +52,12 @@ async function nothingSent() {
   updateWorld((world) => ({ inbox: { ...world.inbox, pushes: [] } }));
 }
 
-export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
+const link = (code: string): BoardRoute => ({ pathname: '/l/[code]', params: { code } });
+
+/** Signing in with a number and a code, and the counter's invite: switched off (lib/phoneCodes). */
+const PHONE_SECTIONS: BoardSection[] = [
   {
-    title: 'Sign in',
+    title: 'Sign in with a phone number',
     note: 'Hira was added at the Grove counter a few minutes ago; these open her invite on a signed-out phone. Any +92 number signs in: the code comes as a WhatsApp message on the banner at the top.',
     boards: [
       board('6.1 Landing from the WhatsApp link', signedOut, () => ({
@@ -60,19 +65,11 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         params: { invite: hiraInvite() },
       })),
       board('6.2 Phone number, from the invite', signedOut, () => ({
-        pathname: '/sign-in',
+        pathname: '/sign-in/phone',
         params: { invite: hiraInvite() },
       })),
-      board('6.8 Invite link from Margin Notes', signedOut, () => ({
-        pathname: '/sign-in/invite',
-        params: { code: MARGIN_NOTES },
-      })),
-      board('6.9 Phone number, from Check in on the map', signedOut, () => ({
-        pathname: '/sign-in',
-        params: { why: 'checkIn', next: '/explore' },
-      })),
       board('6.3 Phone number, asked too soon', signedOut, () => ({
-        pathname: '/sign-in',
+        pathname: '/sign-in/phone',
         params: { invite: hiraInvite(), preview: 'tooSoon' },
       })),
       board(
@@ -105,20 +102,43 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         }),
       ),
       board(
-        '6.10 Your name, then the card',
-        async () => {
-          await playAsCustomer(HIRA.id);
-          await simSaveProfile(HIRA.id, { display_name: null });
-        },
-        () => ({ pathname: '/sign-in/name', params: { invite: hiraInvite() } }),
-      ),
-      board(
         '6.7 Welcome, card ready',
         () => playAsCustomer(HIRA.id),
         () => ({ pathname: '/sign-in/welcome', params: { invite: hiraInvite() } }),
       ),
     ],
   },
+];
+
+export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
+  {
+    title: 'Sign in',
+    note: 'The Google button signs in a new person called Mina Farooqi, and Apple one whose name did not come. Neither needs an account. The one-time codes are invented.',
+    boards: [
+      board('6.9 Sign in, from Check in on the map', signedOut, () => ({
+        pathname: '/sign-in',
+        params: { why: 'checkIn', next: '/explore' },
+      })),
+      board('6.8 Invite link from Margin Notes', signedOut, () => ({
+        pathname: '/sign-in/invite',
+        params: { code: MARGIN_NOTES },
+      })),
+      board(
+        '6.10 Your name',
+        async () => {
+          await playAsCustomer(HIRA.id);
+          await simSaveProfile(HIRA.id, { display_name: null });
+        },
+        () => ({ pathname: '/sign-in/name' }),
+      ),
+      board('6.9 The terms have changed', none, () => ({ pathname: '/sign-in/terms' })),
+      board('6.9 The hidden test login', signedOut, () => ({ pathname: '/sign-in/email' })),
+      board('6.8 One-time link, what it does', none, () => link(SIM_LINKS.organiser)),
+      board('6.8 One-time link, used already', none, () => link(SIM_LINKS.used)),
+      board('6.8 One-time link, type the code', none, () => ({ pathname: '/l' })),
+    ],
+  },
+  ...(PHONE_CODES ? PHONE_SECTIONS : []),
   {
     title: 'Home',
     boards: [
@@ -148,12 +168,22 @@ export const SIGN_IN_HOME_SECTIONS: BoardSection[] = [
         () => playAsCustomer(HINA.id),
         () => ({ pathname: '/profile/delete' }),
       ),
-      board(
-        '7.6 Delete account, confirm with a code',
-        () =>
-          simSendCode(currentWorld()?.auth.accounts.find((a) => a.id === AYESHA.id)?.phone ?? ''),
-        () => ({ pathname: '/profile/delete/code', params: { sentAt: String(Date.now()) } }),
-      ),
+      board('7.3 Profile, add another sign-in', none, () => ({ pathname: '/profile/sign-ins' })),
+      board('7.6 Delete account, make sure it is you', none, () => ({
+        pathname: '/profile/delete/confirm',
+      })),
+      ...(PHONE_CODES
+        ? [
+            board(
+              '7.6 Delete account, confirm with a code',
+              () =>
+                simSendCode(
+                  currentWorld()?.auth.accounts.find((a) => a.id === AYESHA.id)?.phone ?? '',
+                ),
+              () => ({ pathname: '/profile/delete/code', params: { sentAt: String(Date.now()) } }),
+            ),
+          ]
+        : []),
       board('7.7 Delete account, done', signedOut, () => ({ pathname: '/profile/delete/done' })),
       board('7.8 Notifications', none, () => ({ pathname: '/notifications' })),
       board('7.8 Notifications, nothing yet', nothingSent, () => ({ pathname: '/notifications' })),

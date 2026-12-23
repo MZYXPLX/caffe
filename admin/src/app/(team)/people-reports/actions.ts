@@ -60,10 +60,11 @@ export async function openChatReport(reportId: string): Promise<OpenedCopy> {
 type TeamStep =
   | { step: 'photo'; photoId: string }
   | { step: 'message'; messageId: string }
+  | { step: 'hangout'; hangoutId: string }
   | { step: 'prompt'; personId: string; prompt: string }
   | { step: 'suspend' | 'ban'; personId: string };
 
-/** Removes a photo or a message, clears an answer, suspends or bans the person, with a reason. */
+/** Removes a photo or a message, ends a hangout, clears an answer, suspends or bans the person, with a reason. */
 export async function takeStep(
   step: TeamStep,
   reportIds: string[],
@@ -92,16 +93,18 @@ export async function takeStep(
             p_message_id: step.messageId,
             ...shared,
           })
-        : step.step === 'prompt'
-          ? await supabase.rpc('team_clear_page_prompt', {
-              p_person_id: step.personId,
-              p_prompt: step.prompt,
-              ...shared,
-            })
-          : await supabase.rpc(step.step === 'ban' ? 'team_ban_person' : 'team_suspend_person', {
-              p_person_id: step.personId,
-              ...shared,
-            });
+        : step.step === 'hangout'
+          ? await supabase.rpc('team_end_hangout', { p_hangout_id: step.hangoutId, ...shared })
+          : step.step === 'prompt'
+            ? await supabase.rpc('team_clear_page_prompt', {
+                p_person_id: step.personId,
+                p_prompt: step.prompt,
+                ...shared,
+              })
+            : await supabase.rpc(step.step === 'ban' ? 'team_ban_person' : 'team_suspend_person', {
+                p_person_id: step.personId,
+                ...shared,
+              });
   if (error) return fail({ message: dbErrorMessage(error) });
 
   revalidatePath(PAGE);

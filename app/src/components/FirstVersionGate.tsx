@@ -1,9 +1,10 @@
-// Keeps the first version to its own screens. It wraps every screen of a navigator, so a deep link,
+// Keeps the first version to its own screens, and every version away from the phone number screens
+// while phone codes are off. It wraps every screen of a navigator, so a deep link,
 // a typed route or a tap left over somewhere never draws a hidden screen: it goes to Home.
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, type ReactElement, type ReactNode } from 'react';
 
-import { inFirstVersion, useFirstVersion } from '../lib/firstVersion';
+import { inFirstVersion, switchedOff, useFirstVersion } from '../lib/firstVersion';
 import { TrackScreen } from './states';
 
 function GoHome() {
@@ -16,15 +17,23 @@ function GoHome() {
   return null;
 }
 
-function Gate({ allowed, children }: { allowed: boolean; children: ReactNode }) {
+function Gate({
+  allowed,
+  off = false,
+  children,
+}: {
+  allowed: boolean;
+  off?: boolean;
+  children: ReactNode;
+}) {
   const on = useFirstVersion();
-  return on && !allowed ? <GoHome /> : children;
+  return off || (on && !allowed) ? <GoHome /> : children;
 }
 
 type LayoutProps = { route: { name: string }; navigation?: unknown; children: ReactElement };
 
 export const gateRootScreen = ({ route, navigation, children }: LayoutProps) => (
-  <Gate allowed={inFirstVersion('root', route.name)}>
+  <Gate allowed={inFirstVersion('root', route.name)} off={switchedOff(route.name)}>
     <TrackScreen navigation={navigation}>{children}</TrackScreen>
   </Gate>
 );

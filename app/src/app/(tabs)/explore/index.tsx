@@ -17,12 +17,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
 import { ExploreTop } from '../../../components/explore/ExploreTop';
 import { LocationOffBanner } from '../../../components/explore/LocationOffBanner';
+import { CafeSheetOutline } from '../../../components/outlines/cafe';
+import {
+  MapBuildingsOutline,
+  MapCardOutline,
+  useMapCardHeight,
+} from '../../../components/outlines/explore';
 import { useLargeText } from '../../../components/ui/textScale';
 import { cardMaxHeight, MapCard, type CardContent } from '../../../components/explore/MapCard';
 import { useExploreState, type Selection } from '../../../components/explore/selection';
 import { cafeLook } from '../../../lib/cafeIcon';
 import { ScrollMap, type MapRow, type ScrollMapHandle } from '../../../components/map/ScrollMap';
-import { LoadingMapCard, ReadFailed, SavedLine } from '../../../components/states';
+import { ReadFailed, SavedLine } from '../../../components/states';
 import {
   dataNow,
   useExplore,
@@ -148,11 +154,17 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
   const data = loaded.status === 'ready' ? loaded.data : null;
 
   const [focusId, setFocusId] = useState<string | null>(start.focus);
+  // The café a person moved to on the kept copy: should the fresh answer put the cafés in another
+  // order, the map starts at that one and not at the front again.
+  const updating = loaded.status === 'ready' && loaded.updating === true;
+  const [reached, setReached] = useState<string | null>(null);
   const largeText = useLargeText();
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
   // The card's height for each kind of card, kept at the tallest seen: cafés' cards differ by a
   // line, and the front row standing on a changing height would jump during a flick.
-  const [cardSize, setCardSize] = useState({ kind: '', height: 0 });
+  // How tall a café's card usually is, until it is measured: the map does not move as it comes.
+  const usualCard = useMapCardHeight();
+  const [cardSize, setCardSize] = useState({ kind: 'cafe', height: usualCard });
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
   const [bannerEnd, setBannerEnd] = useState(0);
   const map = useRef<ScrollMapHandle>(null);
@@ -192,6 +204,24 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
       ? cardHeight + size.cardGap
       : 0;
   const front = view ? frontRow(view.height, covered, sheetUp, largeText) : 0;
+
+  /** Where the nearest café will stand, so its outline is there from the start. */
+  const loadingFront = view
+    ? frontRow(
+        view.height,
+        selection ? sheetPeek + size.sheetGap : usualCard + size.cardGap,
+        selection !== null,
+        largeText,
+      )
+    : 0;
+  const first = shownList[0]?.id;
+  const focused = useCallback(
+    (id: string | null) => {
+      setFocusId(id);
+      setReached(updating && id !== first ? id : null);
+    },
+    [updating, first],
+  );
 
   const turnOn = useTurnOnLocation();
 
@@ -324,7 +354,7 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
               rows={NO_ROWS}
               width={view.width}
               height={view.height}
-              front={view.height / 2}
+              front={loadingFront}
               startId={null}
               reduceMotion
               onFocus={nothing}
@@ -332,7 +362,12 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
               onMark={nothing}
               onMore={nothing}
             />
-            <LoadingMapCard />
+            <MapBuildingsOutline width={view.width} height={view.height} front={loadingFront} />
+            {selection ? (
+              <CafeSheetOutline height={sheetPeek} most={sheetMax} />
+            ) : (
+              <MapCardOutline />
+            )}
           </>
         ) : null}
         {data && view ? (
@@ -343,9 +378,9 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             width={view.width}
             height={view.height}
             front={front}
-            startId={start.focus}
+            startId={reached ?? start.focus}
             reduceMotion={reduceMotion}
-            onFocus={setFocusId}
+            onFocus={focused}
             onOpen={openCafe}
             onMark={openMark}
             onMore={openMore}

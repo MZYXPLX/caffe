@@ -1,10 +1,10 @@
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useAuth } from '../lib/auth';
 import type { SignInWhy } from '../lib/signIn';
-import { colors, space } from '../theme';
+import { space } from '../theme';
 import { Body, Button, Card, Heading } from './ui';
 
 // D45: the app opens without sign-in. Anything that needs an account asks at the first action
@@ -51,27 +51,24 @@ export type SignInGateProps = {
   body?: string;
   /** Where to return after signing in. Defaults to the current screen. */
   next?: string;
+  /** The outline of what it guards, for the moment before it is known who is signed in. */
+  outline: ReactNode;
 };
 
 /** Shows its children when signed in; otherwise a short card that leads to sign-in. */
 export function SignInGate({
   children,
   title = 'Sign in to continue',
-  body = 'Use your mobile number. We will send a 6-digit code by WhatsApp or SMS.',
+  body = 'Use your Google or Apple account.',
   next,
+  outline,
 }: SignInGateProps) {
   const { status } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   if (status === 'signedIn') return <>{children}</>;
-  if (status === 'loading') {
-    return (
-      <View style={styles.loading} testID="sign-in-gate-loading">
-        <ActivityIndicator color={colors.text} accessibilityLabel="Loading" />
-      </View>
-    );
-  }
+  if (status === 'loading') return <>{outline}</>;
   return (
     <Card style={styles.card} testID="sign-in-gate">
       <Heading level="section">{title}</Heading>
@@ -84,9 +81,5 @@ export function SignInGate({
 const styles = StyleSheet.create({
   card: {
     gap: space[3],
-  },
-  loading: {
-    paddingVertical: space[8],
-    alignItems: 'center',
   },
 });

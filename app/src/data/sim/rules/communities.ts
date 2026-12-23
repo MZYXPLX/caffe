@@ -327,7 +327,7 @@ export function memberCount(part: CommunitiesPart, communityId: string): number 
 // ---------------------------------------------------------------------------------------------
 // Invite links
 
-export const inviteLink = (code: string) => `https://commotion.app/c/${code}`;
+export const inviteLink = (code: string) => `https://thecommotion.app/i/${code}`;
 
 export const inviteOf = (part: CommunitiesPart, code: string) =>
   part.invites.find((i) => i.code === code);

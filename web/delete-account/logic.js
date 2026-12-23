@@ -1,86 +1,73 @@
-// The page's logic without the page: number tidying, what an answer from the server means, the words
-// for it and the order of the steps. A plain script in the browser (window.DeleteAccount) and a
+// The page's logic without the page: what comes back from Google or Apple, what an answer from the
+// server means, the words for it and the order of the steps. A plain script in the browser (window.DeleteAccount) and a
 // module for `node --test`.
 (function () {
   'use strict';
 
   const words = {
-    wrongCode: 'That code is wrong or has expired. Check the digits or send a new code.',
-    incomplete: 'Type all 6 digits.',
-    tooMany: 'Too many tries. Wait a minute, then try again.',
-    offline: 'Could not reach Commotion. Check your connection and try again.',
+    cancelled: 'You did not finish signing in. Nothing was deleted.',
+    noAccount: 'There is no Commotion account with this sign-in. Try the other button, if you used that one in the app.',
+    banned: 'This account was banned from Commotion, so there is nothing to delete here. Message the Commotion team if you think this is a mistake.',
+    signInFailed: 'Could not sign you in. Nothing was deleted. Try again.',
     unavailable: 'Accounts cannot be deleted from this page at the moment. Nothing was deleted.',
     notSetUp: 'This page is not set up yet. Nothing can be deleted from it.',
-    fresh: 'A new code is needed. Send one and enter it. Nothing was deleted.',
+    fresh: 'Sign in once more to go on. Nothing was deleted.',
+    newSignIn:
+      'You added this sign-in to your account less than a day ago. Use your older one, or try again tomorrow. Nothing was deleted.',
     lossesFailed: 'Could not load what you have. Nothing was deleted. Check your connection and try again.',
     deleteFailed:
       'Could not confirm that your account was deleted. Check your connection and press the button again. If it already went through, this page will say so.',
     tickFirst: 'Tick the box first.',
   };
 
-  // As app/src/lib/phone.ts.
-  function nationalDigits(raw) {
-    const trimmed = String(raw).trim();
-    let digits = trimmed.replace(/\D/g, '');
-    if (trimmed.startsWith('+')) {
-      if (digits.startsWith('92')) digits = digits.slice(2);
-    } else if (digits.startsWith('0092')) {
-      digits = digits.slice(4);
-    } else if (digits.length === 12 && digits.startsWith('92')) {
-      digits = digits.slice(2);
-    }
-    return digits;
+  /** Where a button goes: the sign-in service, which comes back to this page. */
+  function signInAddress(supabaseUrl, provider, page) {
+    const query = new URLSearchParams({ provider, redirect_to: page });
+    return `${supabaseUrl.replace(/\/$/, '')}/auth/v1/authorize?${query}`;
   }
 
-  /** +923001234567 for a valid mobile, otherwise null. */
-  function normaliseMobile(raw) {
-    let digits = nationalDigits(raw);
-    if (digits.length === 11 && digits.startsWith('03')) digits = digits.slice(1);
-    return /^3\d{9}$/.test(digits) ? `+92${digits}` : null;
+  /**
+   * What the sign-in service put in the page's address on the way back: null for nothing. Apple's
+   * refresh token ends the link with Apple. Google sends none, as this page does not ask for one.
+   */
+  function comeBack(hash, search) {
+    const part = new URLSearchParams(String(hash).replace(/^#/, ''));
+    const query = new URLSearchParams(String(search));
+    const token = part.get('access_token');
+    if (token) return { token, apple: part.get('provider_refresh_token') };
+    const error = part.get('error') || query.get('error');
+    const said = `${error || ''} ${part.get('error_description') || query.get('error_description') || ''}`;
+    if (!error && !said.trim()) return null;
+    if (/banned/.test(said)) return { problem: 'banned' };
+    if (/sign_up_closed/.test(said)) return { problem: 'noAccount' };
+    return { problem: /access_denied|cancel/i.test(said) ? 'cancelled' : 'signInFailed' };
   }
-
-  function mobileError(raw) {
-    if (normaliseMobile(raw)) return null;
-    return nationalDigits(raw).startsWith('0')
-      ? 'Leave out the first 0. Type 10 digits starting with 3.'
-      : 'Type 10 digits starting with 3.';
-  }
-
-  const showMobile = (e164) => `+92 ${e164.slice(3, 6)} ${e164.slice(6)}`;
-
-  const codeDigits = (raw) => String(raw).replace(/\D/g, '').slice(0, 6);
 
   const errorCode = (body) => (body && (body.error_code || body.code)) || '';
 
-  /**
-   * After asking for a code. The answer on screen must not tell whether the number has an account, and
-   * a number without one is refused by the server: so every refusal that can depend on the number
-   * reads as sent. Only refusals that are the same for every number are shown.
-   */
-  function sendOutcome(status, body) {
-    const code = errorCode(body);
-    if (code === 'over_request_rate_limit') return 'tooMany';
-    if (status === 401 || code === 'phone_provider_disabled') return 'unavailable';
-    return 'sent';
-  }
-
-  function verifyOutcome(status, body) {
-    if (status === 200 && body && body.access_token) return 'ok';
-    if (status === 429) return 'tooMany';
-    if (status === 400 || status === 403 || status === 422) return 'wrong';
-    return 'unavailable';
-  }
-
-  /** For account_losses and delete_my_account. */
+  /** For my_sign_up, leave_sign_up, account_losses and delete_my_account. */
   function rpcOutcome(status, body) {
     if (status >= 200 && status < 300) return 'ok';
     const code = errorCode(body);
-    if (code === 'CF050' || status === 401) return 'fresh';
+    if (code === 'CF050') return body.details === 'new_sign_in' ? 'newSignIn' : 'fresh';
     if (code === 'CF051') return 'blocked';
+    if (code === 'CF100') return 'banned';
     // There is no such account any more: an earlier try worked and its answer was lost.
     if (code === '42501') return 'gone';
+    if (status === 401) return 'fresh';
     if (status === 404) return 'unavailable';
     return 'failed';
+  }
+
+  /**
+   * For the delete-account function: the same, and 'direct' when it was not reached or failed itself.
+   * Then delete_my_account is asked, which makes the same checks but cannot tell Apple.
+   */
+  function deleteOutcome(status, body) {
+    if (status >= 200 && status < 300) return 'ok';
+    const refusal = body && body.error;
+    if (!refusal || !refusal.code || refusal.code === 'server_error') return 'direct';
+    return rpcOutcome(status, refusal);
   }
 
   function blockedText(blocked) {
@@ -113,17 +100,16 @@
       events > 0
         ? `Your ${events === 1 ? 'place' : 'places'} at ${some(events, 'event', 'events')}, offered to the waitlist`
         : null,
-      'Your name, photo and mobile number',
+      'Your name and photo',
     ].filter((line) => line !== null);
   }
 
   // The order of the steps: what may follow what.
   const STEPS = {
-    number: ['code'],
-    code: ['number', 'review', 'blocked', 'done'],
-    review: ['number', 'code', 'blocked', 'done'],
-    blocked: ['number'],
-    done: ['number'],
+    start: ['review', 'blocked', 'done'],
+    review: ['start', 'blocked', 'done'],
+    blocked: ['start'],
+    done: ['start'],
   };
 
   const canGo = (from, to) => (STEPS[from] || []).includes(to);
@@ -139,14 +125,10 @@
 
   const api = {
     words,
-    nationalDigits,
-    normaliseMobile,
-    mobileError,
-    showMobile,
-    codeDigits,
-    sendOutcome,
-    verifyOutcome,
+    signInAddress,
+    comeBack,
     rpcOutcome,
+    deleteOutcome,
     blockedText,
     lossLines,
     canGo,

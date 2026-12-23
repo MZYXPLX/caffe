@@ -15,7 +15,7 @@ import { chatEngine } from '../src/data';
 import { OMAR_PAGE } from '../src/data/invented';
 import { CHATS_SECTIONS } from '../src/data/sim/boards/chats';
 import { OMAR_CHAT } from '../src/data/sim/seed/chats';
-import { currentWorld } from '../src/data/sim/store';
+import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -168,7 +168,7 @@ describe('a chat', () => {
 describe('where nobody can write', () => {
   it.each([
     ['21.15 Chat closed, no longer friends', /are not friends now/],
-    ['21.15 Chat closed, the hangout is over', /closes 24 hours after the start/],
+    ['21.15 Chat closed, the hangout is over', /The hangout is over, or was cancelled/],
     ['21.15 Chat closed, the account was deleted', /Nobody can write here any more/],
     ['21.15 Chat, stopped by the team', /broke the rules/],
   ])('%s', async (label, words) => {
@@ -182,6 +182,21 @@ describe('where nobody can write', () => {
     expect(screen.getByTestId('composer-text')).toBeOnTheScreen();
     await settle(62_000);
     expect(screen.queryByTestId('composer-text')).toBeNull();
+  });
+
+  it('stays right when the other one deletes their account while it is open', async () => {
+    await show('21.14 Chat with a friend');
+    await fireEvent(screen.getByTestId(`message-${OMAR_CHAT}-6`), 'longPress');
+    await settle();
+    expect(screen.getByTestId('menu-reply')).toBeOnTheScreen();
+    await act(async () => {
+      updateWorld(({ pages }) => ({ pages: { ...pages, left: [OMAR_PAGE] } }));
+    });
+    await settle();
+    expect(screen.queryByTestId('menu-reply')).toBeNull();
+    expect(screen.queryByText('I can keep a table by the window.')).toBeNull();
+    expect(screen.getByText('Yes, on Tuesday. Very fruity, I liked it.')).toBeOnTheScreen();
+    expect(screen.getByText('This account was deleted')).toBeOnTheScreen();
   });
 
   it('is not there after a block', async () => {

@@ -32,9 +32,12 @@ export type CardState = {
  */
 export type ScanEvent = Omit<
   EventScanView,
-  'community' | 'xp' | 'going' | 'checkedIn' | 'walkIns' | 'placesLeft'
+  'community' | 'kind' | 'xp' | 'going' | 'checkedIn' | 'walkIns' | 'placesLeft'
 > & {
-  community: { name: string };
+  /** Null for one the counter may not name: an event for women, for someone not on its list. */
+  community: { name: string | null };
+  /** `notListed`: the server gives one reason for everybody it would not check in, and no cause. */
+  kind: EventScanView['kind'] | 'notListed';
   xp: number | null;
   going: number | null;
   checkedIn: number | null;
@@ -211,7 +214,14 @@ function passProblem(data: Json): PassProblem | null {
 }
 
 /** Who is likeliest to be meant when two events are on: the one they said they are going to. */
-const KIND_ORDER: ScanEvent['kind'][] = ['listed', 'already', 'walkIn', 'approvalOnly', 'full'];
+const KIND_ORDER: ScanEvent['kind'][] = [
+  'listed',
+  'already',
+  'walkIn',
+  'approvalOnly',
+  'full',
+  'notListed',
+];
 
 function scanEvents(value: unknown): ScanEvent[] | null {
   if (!Array.isArray(value)) return null;
@@ -219,7 +229,8 @@ function scanEvents(value: unknown): ScanEvent[] | null {
     if (!isObject(event)) return [];
     const eventId = text(event.id);
     const community = text(event.community_name);
-    if (!eventId || !community) return [];
+    const notListed = event.reason === 'not_on_list';
+    if (!eventId || (!community && !notListed)) return [];
     const kind =
       event.attended === true
         ? 'already'
@@ -227,7 +238,9 @@ function scanEvents(value: unknown): ScanEvent[] | null {
           ? 'listed'
           : event.has_room === true
             ? 'walkIn'
-            : 'full';
+            : notListed
+              ? 'notListed'
+              : 'full';
     const checksIn = kind === 'listed' || kind === 'walkIn';
     return [
       {

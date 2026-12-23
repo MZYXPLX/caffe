@@ -9,7 +9,7 @@ export const OMAR_CHAT = 'chat-omar';
 export const HIRA_CHAT = 'chat-hira';
 export const GROUP_CHAT = 'chat-group';
 
-type Line = readonly [from: string, minutesAgo: number, text: string, photoId?: string];
+export type Line = readonly [from: string, minutesAgo: number, text: string, photoId?: string];
 
 export function written(chat: SimChat, start: number, lines: readonly Line[]): SimChat {
   return lines.reduce(

@@ -28,7 +28,12 @@ import {
 } from '../../../components/explore/SearchPanel';
 import { useExploreState } from '../../../components/explore/selection';
 import { ViewSwitch } from '../../../components/explore/ViewSwitch';
-import { LoadingList, NoticeBox, ReadFailed } from '../../../components/states';
+import {
+  ListHeadingOutline,
+  RankedListOutline,
+  SearchOutline,
+} from '../../../components/outlines/explore';
+import { NoticeBox, ReadFailed } from '../../../components/states';
 import { Body, FilterChip, Icon, Text } from '../../../components/ui';
 import {
   dataNow,
@@ -66,6 +71,8 @@ type Params = {
   scope?: string;
   /** Opens in search with this typed. */
   search?: string;
+  /** Preview only: opens in search, with nothing typed yet. */
+  typing?: string;
   /** Preview only: Open now on to begin with, as board 5a draws it. */
   open?: string;
   /** Preview only: start afresh each time. */
@@ -82,7 +89,7 @@ export default function CafeListScreen() {
   // A state chosen on the preview page starts afresh each time.
   return (
     <CafeList
-      key={[params.at, params.area, params.scope, params.search].join(' ')}
+      key={[params.at, params.area, params.scope, params.search, params.typing].join(' ')}
       params={params}
     />
   );
@@ -99,7 +106,7 @@ function CafeList({ params }: { params: Params }) {
   const { filters, setFilters, select, setFocusOn } = useExploreState();
 
   const [scope, setScope] = useState<ListScope>(() => startScope(params));
-  const [searching, setSearching] = useState(params.search !== undefined);
+  const [searching, setSearching] = useState((params.search ?? params.typing) !== undefined);
   const [query, setQuery] = useState(params.search ?? '');
   const [typeAtOnce, setTypeAtOnce] = useState(false);
 
@@ -252,13 +259,17 @@ function CafeList({ params }: { params: Params }) {
         }}
       />
 
-      {list ? <ListHeading list={list} onChange={() => search(false)} /> : null}
+      {list ? (
+        <ListHeading list={list} onChange={() => search(false)} />
+      ) : loaded.status === 'loading' ? (
+        <ListHeadingOutline />
+      ) : null}
     </View>
   );
 
   const rows: ReactNode =
     loaded.status === 'loading' ? (
-      <LoadingList />
+      <RankedListOutline />
     ) : loaded.status === 'error' ? (
       <ReadFailed />
     ) : !list ? (
@@ -344,7 +355,7 @@ function SearchBody({
   const found = useCafeSearch(query);
   const offline = useNoInternet();
   const now = dataNow();
-  if (found.status === 'loading') return null;
+  if (found.status === 'loading') return <SearchOutline />;
   if (found.status === 'error') {
     return (
       <ScrollView testID="search-failed" keyboardShouldPersistTaps="handled">

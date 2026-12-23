@@ -9,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { ReadState } from '../../components/account/parts';
 import { ChatCircle, GroupCircle, Unread } from '../../components/chats/parts';
 import { ErrorLine } from '../../components/ErrorLine';
+import { ChatsOutline } from '../../components/outlines/chats';
 import { PeopleScreen, PeopleTop, RowsCard } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
 import { EmptyState, Icon, PressableScale, Text, ToggleRow } from '../../components/ui';
@@ -29,7 +30,11 @@ export default function ChatsScreen() {
         />
       }
     >
-      <SignInGate title="Sign in to read your messages" next={CHATS_PATH}>
+      <SignInGate
+        title="Sign in to read your messages"
+        next={CHATS_PATH}
+        outline={<ChatsOutline />}
+      >
         <Chats />
       </SignInGate>
     </PeopleScreen>
@@ -46,7 +51,7 @@ function Chats() {
     return (
       <ReadState
         status={status === 'error' ? 'error' : 'loading'}
-        loading="Loading your messages"
+        outline={<ChatsOutline />}
         onRetry={() => void chatEngine.refreshList()}
       />
     );
@@ -142,7 +147,7 @@ function ChatInListRow({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   row: {
     minHeight: 72,
     paddingVertical: space[3],

@@ -208,7 +208,7 @@ export function PersonReportSentView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   head: { gap: 6 },
   group: { gap: space[2] },

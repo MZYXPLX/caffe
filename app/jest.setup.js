@@ -363,3 +363,55 @@ jest.mock('expo-network', () => {
       [...listeners].forEach((listener) => listener({ ...online, ...state })),
   };
 });
+
+// The sheets of Google and Apple are native, and so is the browser. By default the person picks an
+// account and it works; a test changes an answer with mockResolvedValueOnce.
+jest.mock('react-native-nitro-google-signin', () => ({
+  __esModule: true,
+  GoogleOneTapSignIn: {
+    configure: jest.fn(),
+    presentExplicitSignIn: jest.fn(async () => ({
+      type: 'success',
+      data: { idToken: 'google-token' },
+    })),
+  },
+  statusCodes: {
+    SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED',
+    PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE',
+    DEVELOPER_ERROR: 'DEVELOPER_ERROR',
+  },
+}));
+jest.mock('expo-apple-authentication', () => {
+  const React = require('react');
+  return {
+    __esModule: true,
+    isAvailableAsync: jest.fn(async () => true),
+    signInAsync: jest.fn(async () => ({
+      identityToken: 'apple-token',
+      authorizationCode: 'apple-code',
+      fullName: { givenName: null, familyName: null },
+      email: null,
+    })),
+    AppleAuthenticationButton: (props) => React.createElement('AppleAuthenticationButton', props),
+    AppleAuthenticationButtonType: { SIGN_IN: 0, CONTINUE: 1, SIGN_UP: 2 },
+    AppleAuthenticationButtonStyle: { WHITE: 0, WHITE_OUTLINE: 1, BLACK: 2 },
+    AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
+  };
+});
+jest.mock('expo-web-browser', () => ({
+  __esModule: true,
+  openBrowserAsync: jest.fn(async () => ({ type: 'opened' })),
+  openAuthSessionAsync: jest.fn(async () => ({ type: 'cancel' })),
+}));
+jest.mock('expo-crypto', () => {
+  const crypto = require('crypto');
+  return {
+    __esModule: true,
+    getRandomValues: (array) => crypto.webcrypto.getRandomValues(array),
+    getRandomBytesAsync: async (size) => new Uint8Array(crypto.randomBytes(size)),
+    randomUUID: () => crypto.randomUUID(),
+    digest: (algorithm, data) => crypto.webcrypto.subtle.digest(algorithm, data),
+    digestStringAsync: async (_, text) => crypto.createHash('sha256').update(text).digest('hex'),
+    CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  };
+});

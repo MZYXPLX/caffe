@@ -115,13 +115,13 @@ export function closedText(chat: Chat): { title: string; body: string } {
   if (chat.kind === 'group') {
     return {
       title: 'This chat is closed',
-      body: 'A hangout chat closes 24 hours after the start. You can read it for 30 more days.',
+      body: 'The hangout is over, or was cancelled. You can read the chat for 30 days after it closed.',
     };
   }
   if (!chat.person) {
     return {
       title: 'This account was deleted',
-      body: 'Nobody can write here any more. The messages go within 30 days.',
+      body: 'Nobody can write here any more.',
     };
   }
   return {

@@ -113,6 +113,8 @@ function mockAnswer(name: string) {
       return ok(toOpen);
     case 'mark_season_result_seen':
       return ok(true);
+    case 'my_events':
+      return ok([]);
   }
   throw new Error(`No stand-in for ${name}`);
 }

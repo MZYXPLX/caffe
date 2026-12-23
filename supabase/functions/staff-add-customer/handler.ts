@@ -12,6 +12,7 @@
 //             has_app          the customer has the app: scan their pass instead
 //             too_many_drinks  more than the brand allows in one go (max_drinks)
 //             undone           a repeat of a request whose visit was undone since
+//             phone_off        phone numbers are switched off on this server
 //           401 { error: { code: 'CF003' } } when the shift has ended: unlock the counter again
 //           400 for a malformed request, 405 for anything but POST, 500 or 502 when it failed
 

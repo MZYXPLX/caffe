@@ -8,7 +8,7 @@ import { setConnection } from '../connection';
 import { worldNow } from '../counter';
 import { newChat } from '../rules/chats';
 import { blockPerson, SIM_MEETING_TERMS } from '../rules/pages';
-import { GROUP_CHAT, HIRA_CHAT, OMAR_CHAT, written } from '../seed/chats';
+import { GROUP_CHAT, HIRA_CHAT, OMAR_CHAT, written, type Line } from '../seed/chats';
 import { updateWorld } from '../store';
 import { DAY_MS, MINUTE_MS } from '../time';
 import type { ChatsPart, SimChat } from '../types';
@@ -48,7 +48,12 @@ const writes = (chatId: string, text: string) => {
   updateWorld((world) => {
     const at = new Date(worldNow(world)).toISOString();
     chatEngine.add({
-      ...{ clientId: `board-${fresh()}-${number}`, chatId, text, photo: null, reply: null, at },
+      clientId: `board-${fresh()}-${number}`,
+      chatId,
+      text,
+      photo: null,
+      reply: null,
+      at,
     });
     return null;
   });
@@ -110,7 +115,7 @@ export const CHATS_SECTIONS: BoardSection[] = [
             written(
               newChat(c.id, [AYESHA.id, OMAR_PAGE], c.at),
               now,
-              Array.from({ length: LONG }, (_, i) => [
+              Array.from({ length: LONG }, (_, i): Line => [
                 i % 3 === 0 ? AYESHA.id : OMAR_PAGE,
                 (LONG - i) * 37,
                 LINES[i % LINES.length]!,

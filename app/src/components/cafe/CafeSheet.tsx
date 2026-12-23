@@ -25,6 +25,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { MapCafe, MapEvent, Place } from '../../data';
+import { knownPunches } from '../../lib/map/cafes';
 import {
   hoursLine,
   hoursStatus,
@@ -327,7 +328,11 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
             ) : (
               <>
                 <Text variant="small">Your card</Text>
-                <MiniPunchRow punches={cafe.punches} slots={cafe.slots} testID="cafe-sheet-card" />
+                <MiniPunchRow
+                  punches={knownPunches(cafe)}
+                  slots={cafe.slots}
+                  testID="cafe-sheet-card"
+                />
               </>
             )}
           </InnerBox>
@@ -343,7 +348,7 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
   );
 });
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   sheet: {
     position: 'absolute',
     left: space[4],

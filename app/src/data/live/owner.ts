@@ -92,16 +92,9 @@ async function waitingRequests(
 
 /** The accepted events of the run this one belongs to, itself included. */
 async function runOf(db: TypedSupabaseClient, eventId: string): Promise<string[]> {
-  const one = await db.from('events').select('series_id').eq('id', eventId).maybeSingle();
-  if (one.error) throw one.error;
-  if (!one.data?.series_id) return [eventId];
-  const run = await db
-    .from('events')
-    .select('id')
-    .eq('series_id', one.data.series_id)
-    .eq('status', 'confirmed');
-  if (run.error) throw run.error;
-  return run.data.map((event) => event.id);
+  const { data, error } = await db.rpc('owner_event_run', { p_event_id: eventId });
+  if (error) throw error;
+  return data ?? [eventId];
 }
 
 export function liveOwner({
@@ -109,7 +102,7 @@ export function liveOwner({
   signedInUser,
   changed,
   cafePage,
-}: ReviewTools): Pick<OwnerSource, 'cafes' | 'manage' | 'look' | 'saveLook' | 'setEventPerk'> {
+}: ReviewTools): Omit<OwnerSource, 'reviews' | 'review' | 'reply' | 'deleteReply' | 'report'> {
   /** The client while someone is signed in, or null. */
   async function signedIn() {
     const db = client();
@@ -193,6 +186,83 @@ export function liveOwner({
         );
         const failed = saved.find(({ error }) => error);
         return failed ? refused(failed.error) : { ok: true };
+      } catch {
+        return refused(null);
+      }
+    },
+
+    async counterCafes() {
+      const db = client();
+      const me = db && (await signedInUser(db));
+      if (!db || !me) return null;
+      const { data, error } = await db
+        .from('cafe_staff')
+        .select('cafe_id, cafes(name)')
+        .eq('user_id', me)
+        .eq('role', 'owner')
+        .is('removed_at', null);
+      if (error) throw error;
+      return data
+        .map((row) => ({ id: row.cafe_id, name: row.cafes?.name ?? '' }))
+        .filter((cafe) => cafe.name !== '')
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
+
+    async counter(cafeId) {
+      const db = client();
+      const me = db && (await signedInUser(db));
+      if (!db || !me || !UUID.test(cafeId)) return null;
+      const [mine, phones] = await Promise.all([
+        // Not owner_cafe: a café sets its counter up before it is open to customers.
+        db
+          .from('cafe_staff')
+          .select('cafes(name)')
+          .eq('user_id', me)
+          .eq('cafe_id', cafeId)
+          .eq('role', 'owner')
+          .is('removed_at', null)
+          .maybeSingle(),
+        db
+          .from('counter_devices')
+          .select('id, created_at, last_used_at')
+          .eq('cafe_id', cafeId)
+          .is('revoked_at', null)
+          .order('created_at', { ascending: false }),
+      ]);
+      if (mine.error) throw mine.error;
+      if (phones.error) throw phones.error;
+      const cafeName = mine.data?.cafes?.name;
+      if (!cafeName) return null;
+      return {
+        cafeName,
+        phones: phones.data.map((p) => ({
+          id: p.id,
+          since: p.created_at,
+          lastUsedAt: p.last_used_at,
+        })),
+      };
+    },
+
+    async makeCounterCode(cafeId) {
+      try {
+        const db = await signedIn();
+        if (!db) return { ok: false, reason: 'signed_out' };
+        const { data, error } = await db.rpc('make_counter_code', { p_cafe_id: cafeId });
+        if (error) return refused(error);
+        const { code, expires_at: expiresAt } = data as { code: string; expires_at: string };
+        return { ok: true, code, expiresAt };
+      } catch {
+        return refused(null);
+      }
+    },
+
+    async turnOffCounter(phoneId) {
+      try {
+        const db = await signedIn();
+        if (!db) return { ok: false, reason: 'signed_out' };
+        const { error } = await db.rpc('revoke_counter_device', { p_counter_device_id: phoneId });
+        // Already gone is as good as turned off.
+        return error && error.code !== 'P0002' ? refused(error) : { ok: true };
       } catch {
         return refused(null);
       }

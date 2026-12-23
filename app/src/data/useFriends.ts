@@ -1,7 +1,7 @@
 // Friends and shared punches for the screens (D128).
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import { onBackOnline } from '../lib/connection';
+import { onBackOnline, useOnline } from '../lib/connection';
 import { OnScreen } from '../lib/onScreen';
 import { dataSource } from './active';
 import type { Topic } from './source';
@@ -11,7 +11,7 @@ import { SLOW_MS, useData, type Loaded } from './useData';
 /** The writes, the code and the preview of a share. */
 export const friendsData = (): FriendsSource => dataSource().friends;
 
-/** Only the person sees this list. Not kept on the phone. */
+/** Only the person sees this list. Not kept on the phone (copies.ts). */
 export function useFriends(): Loaded<Friend[] | null> {
   const load = useCallback(() => friendsData().list(), []);
   return useData(load, ['account', 'people']);
@@ -85,11 +85,15 @@ export function useFresh<T>(
 
 const NO_ORDERS: ShareOrder[] = [];
 
-/** The orders whose punches the person can share at this moment; none while that is not known. */
+/**
+ * The orders whose punches the person can share at this moment; none while that is not known, as
+ * without internet, when a barista may have undone one.
+ */
 export function useShareOrders(on = true): ShareOrder[] {
   const load = useCallback(() => (on ? friendsData().orders() : Promise.resolve(null)), [on]);
   const { loaded } = useFresh(load);
-  return loaded.status === 'ready' ? (loaded.data ?? NO_ORDERS) : NO_ORDERS;
+  const online = useOnline();
+  return online && loaded.status === 'ready' ? (loaded.data ?? NO_ORDERS) : NO_ORDERS;
 }
 
 /** One order, with who can get its punches; null when it is not theirs. */

@@ -11,6 +11,7 @@ import { FRIENDS_SECTIONS } from './friends';
 import type { Board, BoardSection } from './kit';
 import { MAP_SECTIONS } from './map';
 import { ORGANISER_OWNER_SECTIONS } from './organiserOwner';
+import { outlineSections } from './outlines';
 import { OWNER_SECTIONS } from './owner';
 import { PEOPLE_SECTIONS } from './people';
 import { SEASON_SECTIONS } from './season';
@@ -20,7 +21,7 @@ import { STATES_SECTIONS } from './states';
 export type { Board, BoardRoute, BoardSection } from './kit';
 
 /** Every board, in the sheet's page order. */
-export const BOARD_SECTIONS: BoardSection[] = [
+const SHEET_SECTIONS: BoardSection[] = [
   ...MAP_SECTIONS,
   ...SIGN_IN_HOME_SECTIONS,
   ...PEOPLE_SECTIONS,
@@ -34,6 +35,11 @@ export const BOARD_SECTIONS: BoardSection[] = [
   ...OWNER_SECTIONS,
   ...COUNTER_STAFF_SECTIONS,
   ...STATES_SECTIONS,
+];
+
+export const BOARD_SECTIONS: BoardSection[] = [
+  ...SHEET_SECTIONS,
+  ...outlineSections(SHEET_SECTIONS),
 ];
 
 /**

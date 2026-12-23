@@ -24,7 +24,6 @@ import {
   useOpenChat,
   useWaiting,
   type ChatAnswer,
-  type ChatMessage,
   type HeldChat,
   type OpenChat,
   type Waiting,
@@ -44,6 +43,7 @@ import {
 import { failedText, useOnline } from '../../lib/connection';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ReadState } from '../account/parts';
+import { ChatOutline } from '../outlines/chats';
 import { useMeetingGate } from '../people/MeetingGate';
 import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../people/parts';
 import { Button, Icon, Text } from '../ui';
@@ -79,7 +79,7 @@ export function ChatView({ id, onBack }: { id: string; onBack: () => void }) {
     <PeopleScreen top={top} testID="chat-loading">
       <ReadState
         status={open.status === 'error' ? 'error' : 'loading'}
-        loading="Loading the chat"
+        outline={<ChatOutline />}
         onRetry={() => void chatEngine.catchUp(id)}
       />
     </PeopleScreen>
@@ -121,8 +121,8 @@ function Ready({
   const closed = useClosed(held);
   const list = useRef<ChatHandle | null>(null);
   const [step, setStep] = useState<ChatMenuStep>(null);
-  const [picked, setPicked] = useState<ChatRow | null>(null);
-  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const [replyId, setReplyId] = useState<string | null>(null);
   const [putBack, setPutBack] = useState<{ text: string; key: string } | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -135,6 +135,11 @@ function Ready({
     () => makeRows(chat, messages, waiting, me),
     [makeRows, chat, messages, waiting, me],
   );
+  // Looked up each time: a message can go at any moment, with its writer or by the team, and its menu
+  // or the answer to it goes with it.
+  const picked = rows.find((r) => r.rowKey === pickedKey) ?? null;
+  const setPicked = (row: ChatRow | null) => setPickedKey(row?.rowKey ?? null);
+  const replyTo = messages.find((m) => m.id === replyId && m.state === 'ok') ?? null;
   // Where the new ones began as the chat was opened. It stays there while the chat is open.
   const [firstNew] = useState(() => {
     const others = messages.filter((m) => !m.mine);
@@ -279,7 +284,7 @@ function Ready({
       },
       at: dataNow().toISOString(),
     });
-    setReplyTo(null);
+    setReplyId(null);
   };
 
   const why = closed
@@ -328,11 +333,11 @@ function Ready({
           renderWallpaper={null}
           messagesContainerStyle={{ paddingHorizontal: gutter }}
           renderMessage={renderMessage}
-          renderDay={({ createdAt }) => <DayLine at={new Date(createdAt)} />}
+          renderDay={renderDay}
           isDayAnimationEnabled={false}
           renderChatEmpty={() => <Nothing name={title} group={chat.kind === 'group'} />}
           firstUnreadMessageId={firstNew}
-          renderUnreadSeparator={() => <Line text="New messages" />}
+          renderUnreadSeparator={renderNew}
           loadEarlierMessagesProps={{
             isAvailable: more,
             isLoading: open.older === 'loading',
@@ -365,7 +370,7 @@ function Ready({
                   replyTo={replyTo}
                   replyName={replyTo ? nameOf(replyTo.from) : ''}
                   putBack={putBack}
-                  onNoReply={() => setReplyTo(null)}
+                  onNoReply={() => setReplyId(null)}
                   onSend={send}
                 />
               )}
@@ -386,7 +391,7 @@ function Ready({
           )
         }
         onReply={() => {
-          setReplyTo(picked!.message);
+          setReplyId(picked!.message!.id);
           setPicked(null);
         }}
         onCopy={() => {
@@ -514,6 +519,12 @@ function Top({
 function DayLine({ at }: { at: Date }) {
   return <Line text={dayText(at, dataNow())} />;
 }
+
+// Always the same functions: a new one would draw every day line again.
+const renderDay = ({ createdAt }: { createdAt: Date | number }) => (
+  <DayLine at={new Date(createdAt)} />
+);
+const renderNew = () => <Line text="New messages" />;
 
 function Line({ text }: { text: string }) {
   return (

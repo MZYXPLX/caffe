@@ -82,11 +82,12 @@ if (process.env.EAS_BUILD === 'true' && appEnv !== 'dev') {
   }
 }
 
-// Web links that open the app: /c/ is a community's invite, /go/ is for every later kind of link
-// (/go/friend/..., /go/card/...), so a new kind needs no new build. Everything else on the site
-// stays in the browser. iPhones read the same list from the site itself (docs/contracts/native.md).
+// Web links that open the app: a one-time card, a friend code, a community's invite, a one-time team
+// link, and /go/ as the spare for later kinds, since a new path needs a new build. Everything else on
+// the site, /get included, stays in the browser. iPhones read the same list from the site itself
+// (docs/contracts/native.md).
 const LINK_DOMAIN = 'thecommotion.app';
-const LINK_PATHS = ['/c/', '/go/'];
+const LINK_PATHS = ['/c/', '/f/', '/i/', '/l/', '/go/'];
 
 // Same values as `bg` and `action` in src/theme/colors.ts. Native config cannot import the theme.
 const BG = '#090C10';
@@ -241,8 +242,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     // Pushes on both platforms: the iPhone push entitlement here, Firebase on Android through
     // google-services.json above. The icon and its colour are Android's (an iPhone shows the app's
-    // own icon): the app's cup in white, on the action colour. A push that names no channel goes to
-    // `events`; the app makes the channels (docs/contracts/pushes.md).
+    // own icon): the free seat mark in white, on the action colour. A push that names no
+    // channel goes to `events`; the app makes the channels (docs/contracts/pushes.md).
     [
       'expo-notifications',
       {

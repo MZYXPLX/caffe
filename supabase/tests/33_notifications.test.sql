@@ -63,6 +63,10 @@ $$;
 -- members, the rest customers. Events: 1 is on; 2 (4 places) and 3 (approval) are ahead.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230033000' || lpad(n::text, 2, '0') from generate_series(1, 26) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users set display_name = 'Qandeel' || substr(id::text, 35, 2)
  where id in (select pg_temp.uid(n) from generate_series(1, 26) n);
 insert into public.devices (id, user_id, platform)
@@ -91,8 +95,8 @@ insert into public.community_roles (community_id, user_id, role, display_name) v
   (pg_temp.id('a1', 1), pg_temp.uid(22), 'co-host', 'Co-host');
 insert into public.community_members (community_id, user_id)
 select pg_temp.id('a1', 1), pg_temp.uid(n) from unnest(array[5, 6, 21]) n;
-insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience)
-select pg_temp.id('e1', n), pg_temp.id('a1', 1), pg_temp.id('c1', 1), title, now() + s, now() + s + interval '3 hours', places, 'confirmed', who
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience, approval, walk_ins)
+select pg_temp.id('e1', n), pg_temp.id('a1', 1), pg_temp.id('c1', 1), title, now() + s, now() + s + interval '3 hours', places, 'confirmed', who, who = 'women', true
   from (values (1, 'On now', interval '-1 hour', 40, 'open'), (2, 'Small table', interval '5 days', 4, 'open'),
                (3, 'Ladies only', interval '6 days', 4, 'women')) t(n, title, s, places, who);
 delete from public.notifications;

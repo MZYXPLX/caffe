@@ -7,11 +7,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { MessageFriend } from '../../../components/chats/MessageButton';
 import { ErrorLine } from '../../../components/ErrorLine';
+import { PersonOutline } from '../../../components/outlines/people';
 import {
   firstNameOf,
   MessageScreen,
   Middle,
-  PageShapes,
   PeopleScreen,
   PeopleTop,
   TopIcon,
@@ -60,7 +60,7 @@ export default function PersonScreen() {
   if (loaded.status === 'loading' || show === 'loading') {
     return (
       <PeopleScreen top={top} testID="person-page">
-        <PageShapes />
+        <PersonOutline />
       </PeopleScreen>
     );
   }

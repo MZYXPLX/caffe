@@ -121,6 +121,32 @@ It takes a while, so run it in the background. Send the PM the build page link. 
 
 GitHub also builds the simulator app for free, without EAS (`.github/workflows/ios-simulator.yml`, see `e2e/README.md`).
 
+### The first Android build with the new id, in order
+
+Only step 8 costs anything. EAS's Free plan includes 15 Android and 15 iPhone builds a month (expo.dev/pricing, read on 23 Dec 2026); what is left shows on expo.dev under the account's **Billing**. Count a build that fails as used.
+
+Make the signing keys first (steps 1 to 3). They do not need the Google client ids, and with their SHA-1 values the owner does everything at Google in one sitting. Run the commands from `app/` on an up to date `main`, after `npm ci`. Steps 2 and 3 ask questions, so they need a real terminal; the PM or the owner can type them.
+
+| | Who | Step | Cost |
+|---|---|---|---|
+| 1 | PM | `npx -y eas-cli whoami`: must name an account with access to the project | none |
+| 2 | PM or owner | `npx -y eas-cli credentials:configure-build --platform android --profile preview`. Answer **yes** to "Generate a new Android Keystore?". If it says "Using Keystore from configuration" instead, the key exists already | none |
+| 3 | PM or owner | `npx -y eas-cli credentials --platform android`, choose `preview`: check that it names `app.thecommotion.staging`, and copy **SHA1 Fingerprint**. Do steps 2 and 3 again with `production` for `app.thecommotion` | none |
+| 4 | Owner | In one sitting: parts A and B of `docs/SETUP-KEYS.md`, then E1 with the two SHA-1 values. Sends the three client ids and `google-services.json` | none |
+| 5 | PM | Put the ids in `GOOGLE_WEB_CLIENT_ID` and `GOOGLE_IOS_CLIENT_IDS` in `app/app.config.ts`; add `google-services.json` with `env:create` ("Before a build") | none |
+| 6 | Owner, PM | Put the real **app icon and splash** in `app/assets/`. They are still Expo's template, and native: changing them later takes another build and another install | none |
+| 7 | PM | Merge that, then `EAS_BUILD=true APP_ENV=staging npx expo config --type public`: must print the config, not "Not ready to build" | none |
+| 8 | PM | `npx -y eas-cli build --platform android --profile preview --non-interactive` | **one Android build** |
+| 9 | PM | Read the SHA-1 from the finished APK (the `apksigner` line below): it must be the one from step 3 | none |
+
+The Android build also stops without the staging iPhone client id, because both platforms share one config. **`--non-interactive` does not refuse when there is no key: it makes one without asking** (read in the code of eas-cli 28.5.0). So skipping step 2 breaks nothing, but the SHA-1 then comes only once the build has started.
+
+Until step 8 is done, `publish:preview` refuses code from `main` for Android: the last preview build has the old id and other native code.
+
+Then point `BUILD_ID` and the file name in `e2e/run.mjs` at the new APK, for tap-throughs on the laptop. The ones on GitHub build their own app and need nothing.
+
+**On the owner's phone, once:** open the build page, install the new Commotion staging, sign in again, and delete the old one. The two sit side by side until then, and may both answer the app's links. The old app keeps the last update it got and still opens, but gets no more updates, and stops working wherever the server moves on. Nothing on the account is lost: it lives on the server.
+
 ### The first iPhone build
 
 It needs the owner's paid Apple Developer membership. These commands ask questions and need the owner's Apple sign-in with its 6-digit code, so the owner runs them in a real terminal, from `app/`. Nobody else types the Apple password, and it is not stored in this repo.
@@ -145,7 +171,7 @@ After that `--non-interactive` builds work without the owner, until a new iPhone
 
 ### The Android signing certificate's SHA-1
 
-Google asks for it when the owner makes the Android sign-in client (`docs/SETUP-KEYS.md`, C1). It belongs to the signing key EAS keeps for one app id, so the old id's value is of no use. It is typed into Google Cloud only and never goes into the app, so **the build does not have to wait for it**, but Google sign-in on Android fails until it is there.
+Google asks for it when the owner makes the Android sign-in client (`docs/SETUP-KEYS.md`, E1). It belongs to the signing key EAS keeps for one app id, so the old id's value is of no use. It is typed into Google Cloud only and never goes into the app, so **the build does not have to wait for it**, but Google sign-in on Android fails until it is there.
 
 **Without a build.** Making the key and making a build are separate steps. The commands ask questions, so run them in a real terminal, from `app/`, logged in to EAS:
 
@@ -153,7 +179,7 @@ Google asks for it when the owner makes the Android sign-in client (`docs/SETUP-
 npx -y eas-cli credentials:configure-build --platform android --profile preview
 ```
 
-When it asks, let it **generate a new Android keystore**. That makes the key for `app.thecommotion.staging` and nothing else. Then:
+Answer **yes** to "Generate a new Android Keystore?". That makes the key for `app.thecommotion.staging` and nothing else. Then:
 
 ```sh
 npx -y eas-cli credentials --platform android

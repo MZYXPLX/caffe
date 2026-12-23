@@ -1,22 +1,22 @@
-// The page itself. It talks to Supabase with fetch and keeps the session in one variable: nothing is
-// written to storage or cookies, and leaving or closing the page forgets it.
+// The page itself. Google or Apple signs the person in on their own page and sends them back here with
+// the session in the address, which is read once and cleared. The page talks to Supabase with fetch and
+// keeps the session in one variable: nothing is written to storage or cookies, and leaving or closing
+// the page forgets it.
 (function () {
   'use strict';
 
   const logic = window.DeleteAccount;
   const { words } = logic;
   const config = window.COMMOTION_CONFIG;
-  const RESEND_SECONDS = 60;
 
   const $ = (id) => document.getElementById(id);
 
-  let step = 'number';
-  let phone = null;
+  let step = 'start';
   let token = null;
+  /** Apple's own token: with it the link between Apple and Commotion ends too. */
+  let apple = null;
   let losses = null;
   let busy = false;
-  let waitUntil = 0;
-  let timer = null;
 
   function request(path, body, extra) {
     return fetch(config.supabaseUrl.replace(/\/$/, '') + path, {
@@ -69,7 +69,6 @@
       button.textContent = on ? label : button.dataset.label;
     }
     if (!on) tickChanged();
-    if (!on) countDown();
   }
 
   /** Signs this session out, if there is one, and forgets it. */
@@ -79,91 +78,65 @@
       request('/auth/v1/logout?scope=local', {}, { keepalive: true }).catch(() => {});
     }
     token = null;
+    apple = null;
     losses = null;
   }
 
   function startOver() {
     forget();
-    phone = null;
-    waitUntil = 0;
-    for (const input of document.querySelectorAll('#flow input')) {
-      input.value = '';
-      input.checked = false;
-    }
+    $('understood').checked = false;
+    $('retry').hidden = true;
     tickChanged();
-    show('number');
+    show('start');
   }
 
-  function countDown() {
-    clearTimeout(timer);
-    const left = Math.ceil((waitUntil - Date.now()) / 1000);
-    $('resend').disabled = busy || left > 0;
-    $('countdown').textContent = left > 0 ? `You can ask for a new code in ${left} seconds.` : '';
-    if (left > 0) timer = setTimeout(countDown, 1000);
+  /** Back at the buttons, with why. */
+  function startWith(problem) {
+    startOver();
+    say('start-error', words[problem]);
   }
 
-  async function sendCode(button, errorId) {
-    say(errorId, '');
-    working(true, button, 'Sending');
-    // create_user false: this page never makes an account.
-    const answer = await post('/auth/v1/otp', { phone, create_user: false });
-    working(false, button);
-    if (!answer) return say(errorId, words.offline);
-    const outcome = logic.sendOutcome(answer.status, answer.data);
-    if (outcome !== 'sent') return say(errorId, words[outcome]);
-    waitUntil = Date.now() + RESEND_SECONDS * 1000;
-    $('code').value = '';
-    $('code-sent').textContent =
-      `If ${logic.showMobile(phone)} has a Commotion account, we have sent it a 6-digit code on WhatsApp.`;
-    show('code');
-    countDown();
-  }
-
-  function onNumber(event) {
-    event.preventDefault();
+  function signIn(provider) {
     if (busy) return;
-    const raw = $('phone').value;
-    const error = logic.mobileError(raw);
-    $('phone').setAttribute('aria-invalid', String(Boolean(error)));
-    if (error) {
-      say('number-error', error);
-      return $('phone').focus();
-    }
-    phone = logic.normaliseMobile(raw);
-    sendCode($('send'), 'number-error');
+    forget();
+    window.location.assign(
+      logic.signInAddress(config.supabaseUrl, provider, window.location.origin + window.location.pathname),
+    );
   }
 
-  async function onCode(event) {
-    event.preventDefault();
-    if (busy) return;
-    // Signed in already: only loading what goes has to be tried again.
-    if (token) return load($('check'), 'code-error');
-    const code = logic.codeDigits($('code').value);
-    if (code.length < 6) return say('code-error', words.incomplete);
-    say('code-error', '');
-    working(true, $('check'), 'Checking');
-    const answer = await post('/auth/v1/verify', { type: 'sms', phone, token: code });
-    working(false, $('check'));
-    if (!answer) return say('code-error', words.offline);
-    const outcome = logic.verifyOutcome(answer.status, answer.data);
-    if (outcome !== 'ok') {
-      say('code-error', outcome === 'wrong' ? words.wrongCode : words[outcome]);
-      // Checking switched the button off, which loses the keyboard's place on the page.
-      return $('code').focus();
+  /** Just signed in: is there an account at all? Signing in makes an empty one when there was none. */
+  async function begin() {
+    say('start-error', '');
+    $('retry').hidden = true;
+    $('start-loading').hidden = false;
+    working(true);
+    const mine = await post('/rest/v1/rpc/my_sign_up', {});
+    let problem = mine ? null : 'lossesFailed';
+    if (mine) {
+      const outcome = logic.rpcOutcome(mine.status, mine.data);
+      if (outcome === 'banned' || outcome === 'fresh') problem = outcome;
+      else if (outcome === 'ok' && mine.data && mine.data.finished === false) {
+        const left = await post('/rest/v1/rpc/leave_sign_up', {});
+        if (left && left.data === true) problem = 'noAccount';
+      }
     }
-    token = answer.data.access_token;
-    await load($('check'), 'code-error');
+    working(false);
+    $('start-loading').hidden = true;
+    if (!problem) return load(null, 'start-error');
+    if (problem !== 'lossesFailed') return startWith(problem);
+    say('start-error', words.lossesFailed);
+    $('retry').hidden = false;
   }
 
   async function load(button, errorId) {
     working(true, button, 'Loading');
     const answer = await post('/rest/v1/rpc/account_losses', {});
     working(false, button);
-    if (!answer) return say(errorId, words.lossesFailed);
-    const outcome = logic.rpcOutcome(answer.status, answer.data);
-    if (outcome === 'gone') return finish();
-    if (outcome === 'fresh') return askAgain();
+    const outcome = answer ? logic.rpcOutcome(answer.status, answer.data) : 'failed';
+    if (outcome === 'gone') return finish(false);
+    if (outcome === 'fresh' || outcome === 'newSignIn' || outcome === 'banned') return startWith(outcome);
     if (outcome !== 'ok' || !answer.data) {
+      $('retry').hidden = step !== 'start';
       return say(errorId, outcome === 'unavailable' ? words.unavailable : words.lossesFailed);
     }
     losses = answer.data;
@@ -180,25 +153,16 @@
     show('review');
   }
 
-  function askAgain() {
-    forget();
-    $('code').value = '';
-    show('code');
-    say('code-error', words.fresh);
-    countDown();
-  }
-
   function blocked(by) {
     forget();
     $('blocked-text').textContent = logic.blockedText(by);
     show('blocked');
   }
 
-  function finish() {
+  /** appleLeft: Apple still lists the app under the person's name. */
+  function finish(appleLeft) {
     forget();
-    phone = null;
-    $('phone').value = '';
-    $('code').value = '';
+    $('apple-left').hidden = !appleLeft;
     show('done');
   }
 
@@ -212,32 +176,43 @@
     if (!$('understood').checked) return say('review-error', words.tickFirst);
     say('review-error', '');
     working(true, $('delete'), 'Deleting');
-    const answer = await post('/rest/v1/rpc/delete_my_account', {});
+    let answer = await post(
+      '/functions/v1/delete-account',
+      apple ? { apple: { refresh_token: apple, client: 'web' } } : {},
+    );
+    let outcome = answer ? logic.deleteOutcome(answer.status, answer.data) : 'direct';
+    let appleLeft = Boolean(answer && answer.data && answer.data.apple === 'not_revoked');
+    if (outcome === 'direct') {
+      answer = await post('/rest/v1/rpc/delete_my_account', {});
+      outcome = answer ? logic.rpcOutcome(answer.status, answer.data) : 'failed';
+      appleLeft = Boolean(apple);
+    }
     working(false, $('delete'));
-    if (!answer) return say('review-error', words.deleteFailed);
-    const outcome = logic.rpcOutcome(answer.status, answer.data);
-    if (outcome === 'ok' || outcome === 'gone') return finish();
-    if (outcome === 'fresh') return askAgain();
+    if (outcome === 'ok' || outcome === 'gone') return finish(appleLeft);
+    if (outcome === 'fresh' || outcome === 'newSignIn' || outcome === 'banned') return startWith(outcome);
     // Ask again what stands in the way, to name it.
     if (outcome === 'blocked') return load($('delete'), 'review-error');
     say('review-error', outcome === 'unavailable' ? words.unavailable : words.deleteFailed);
   }
 
+  // Read once, and out of the address and the history before anything else happens.
+  const back = logic.comeBack(window.location.hash, window.location.search);
+  if (back) window.history.replaceState(null, '', window.location.pathname);
+
   if (!logic.isConfigured(config)) {
-    say('number-error', words.notSetUp);
-    $('send').disabled = true;
-    $('number-form').addEventListener('submit', (event) => event.preventDefault());
+    say('start-error', words.notSetUp);
+    for (const button of document.querySelectorAll('[data-provider]')) button.disabled = true;
     return;
   }
 
-  $('number-form').addEventListener('submit', onNumber);
-  $('code-form').addEventListener('submit', onCode);
+  for (const button of document.querySelectorAll('[data-provider]')) {
+    button.addEventListener('click', () => signIn(button.dataset.provider));
+  }
+  $('retry').addEventListener('click', () => {
+    if (!busy && token) begin();
+  });
   $('review-form').addEventListener('submit', onDelete);
   $('understood').addEventListener('change', tickChanged);
-  $('resend').addEventListener('click', () => {
-    forget();
-    sendCode($('resend'), 'code-error');
-  });
   for (const button of document.querySelectorAll('[data-start-over]')) {
     button.addEventListener('click', startOver);
   }
@@ -245,4 +220,13 @@
   window.addEventListener('pagehide', () => {
     if (token) startOver();
   });
+
+  if (back && back.token) {
+    token = back.token;
+    apple = back.apple;
+    show('start');
+    begin();
+  } else if (back) {
+    startWith(back.problem);
+  }
 })();

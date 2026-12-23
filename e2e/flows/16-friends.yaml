@@ -6,8 +6,11 @@ appId: app.thecommotion.staging
 - runFlow: common/start.yaml
 - tapOn: {id: home-profile}
 - extendedWaitUntil:
-    visible: {id: profile-friends}
+    visible: {id: profile}
     timeout: 15000
+- scrollUntilVisible:
+    element: {id: profile-friends}
+    centerElement: true
 - tapOn: {id: profile-friends}
 - extendedWaitUntil:
     visible: {id: friend-hira}
@@ -16,7 +19,8 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: friend-qr}
     timeout: 15000
-- assertVisible: {id: friend-timer}
+- scrollUntilVisible:
+    element: {id: friend-timer}
 - runFlow: common/back.yaml
 - extendedWaitUntil:
     visible: {id: friends-scan}
@@ -75,6 +79,11 @@ appId: app.thecommotion.staging
     centerElement: true
 - scrollUntilVisible:
     element: {id: share-confirm}
+# It opens only once the app has asked what sharing does to the card.
+- extendedWaitUntil:
+    visible: {id: share-confirm, enabled: true}
+    timeout: 15000
+- assertVisible: 'Share 2 punches and lose the reward'
 - tapOn: {id: share-confirm}
 - extendedWaitUntil:
     visible: '2 punches shared'
@@ -91,7 +100,7 @@ appId: app.thecommotion.staging
       TEXT: '7.8 Notifications, punches from a friend'
 - tapOn: '7.8 Notifications, punches from a friend'
 - extendedWaitUntil:
-    visible: 'Ayesha shared 2 punches with you.*'
+    visible: '.*Ayesha shared 2 punches with you.*'
     timeout: 15000
 - runFlow: common/preview.yaml
 - runFlow:

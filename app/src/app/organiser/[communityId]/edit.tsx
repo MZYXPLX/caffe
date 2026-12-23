@@ -6,6 +6,7 @@ import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { EditPageView } from '../../../components/organiser/EditPageView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
+import { EditPageOutline } from '../../../components/outlines/organiser';
 import {
   communitiesData,
   useCommunityPage,
@@ -39,6 +40,9 @@ export default function EditPageScreen() {
     return (
       <PageMessage
         testID="edit-page"
+        close
+        title="Edit page"
+        outline={<EditPageOutline uploads={whole} />}
         status={
           loaded.status !== 'ready'
             ? loaded.status

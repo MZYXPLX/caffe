@@ -36,7 +36,7 @@ appId: app.thecommotion.staging
     visible: 'Omar.*(Good idea|on my way|Fine by me|Thank you|ask the others).*'
     timeout: 20000
 # Hold his last message: a reaction, then an answer to it.
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - longPressOn: 'Omar.*(Good idea|on my way|Fine by me|Thank you|ask the others).*'
 - extendedWaitUntil:
     visible: {id: react-heart}

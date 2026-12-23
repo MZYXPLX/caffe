@@ -18,6 +18,7 @@ import { MessageButton } from '../../components/chats/MessageButton';
 import { AskSheet } from '../../components/communities/parts';
 import { ErrorLine } from '../../components/ErrorLine';
 import { PersonCircle, WaysToAdd } from '../../components/friends/parts';
+import { FriendsOutline } from '../../components/outlines/friends';
 import { PeopleScreen, PeopleTop, RowsCard, TopIcon } from '../../components/people/parts';
 import { SignInGate } from '../../components/SignInGate';
 import { Body, Button, EmptyState, Icon, PressableScale, Text } from '../../components/ui';
@@ -40,7 +41,11 @@ export default function FriendsScreen() {
         />
       }
     >
-      <SignInGate title="Sign in to see your friends" next={FRIENDS_PATH}>
+      <SignInGate
+        title="Sign in to see your friends"
+        next={FRIENDS_PATH}
+        outline={<FriendsOutline />}
+      >
         <MessagesRow />
         <WaysToAdd />
         <FriendsList />
@@ -80,7 +85,7 @@ function FriendsList() {
   const [leaving, setLeaving] = useState<Friend | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (loaded.status !== 'ready') {
-    return <ReadState status={loaded.status} loading="Loading your friends" onRetry={readAgain} />;
+    return <ReadState status={loaded.status} outline={<FriendsOutline />} onRetry={readAgain} />;
   }
   const friends = loaded.data ?? [];
   if (friends.length === 0) {
@@ -189,7 +194,7 @@ function RemoveSheet({ friend, onClose }: { friend: Friend | null; onClose: () =
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   messages: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   list: { gap: space[3] },
   private: { flexDirection: 'row', alignItems: 'center', gap: space[2] },

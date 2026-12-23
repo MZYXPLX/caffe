@@ -7,7 +7,7 @@ import { CodeInput, cleanCode } from '../src/components/ui';
 import { SignInGate, signInHref, useRequireSignIn } from '../src/components/SignInGate';
 import ProfileScreen from '../src/app/profile';
 import SignInCodeScreen from '../src/app/sign-in/code';
-import SignInPhoneScreen from '../src/app/sign-in/index';
+import SignInPhoneScreen from '../src/app/sign-in/phone';
 import { AuthProvider, useAuth } from '../src/lib/auth';
 import {
   authCopy,
@@ -16,12 +16,12 @@ import {
   verifyCodeError,
   waitSeconds,
 } from '../src/lib/authErrors';
-import { saveCounterConfig, type CounterConfig } from '../src/lib/counter';
-import { ensureDeviceRegistered, getDeviceSecret, getStoredDevice } from '../src/lib/device';
+import { saveCounterConfig } from '../src/lib/counter';
+import { getDeviceSecret, getStoredDevice } from '../src/lib/device';
 import { RESEND_SECONDS, secondsLeft } from '../src/lib/otp';
 import { formatE164, formatPkMobile, normalisePkMobile, pkMobileError } from '../src/lib/phone';
 import { getSecureItem, removeSecureItem, setSecureItem } from '../src/lib/secureStorage';
-import { fakeSession, fakeSupabase, TEST_PHONE, TEST_USER_ID } from '../testing/fakeSupabase';
+import { fakeSession, fakeSupabase, TEST_PHONE } from '../testing/fakeSupabase';
 
 const mockRouter = {
   push: jest.fn(),
@@ -208,7 +208,7 @@ describe('session and device', () => {
       expect(await hook.result.current.verifyCode(TEST_PHONE, '482913')).toEqual({ ok: true });
     });
     await waitFor(() =>
-      expect(fake.rpc).toHaveBeenCalledWith('register_device_on_sign_in', { p_platform: 'ios' }),
+      expect(fake.rpc).toHaveBeenCalledWith('register_device', { p_platform: 'ios' }),
     );
     await waitFor(async () => expect(await getDeviceSecret()).toBe('JBSWY3DPEHPK3PXP'));
     expect((await getStoredDevice())?.id).toBe('d0000000-0000-4000-8000-000000000001');
@@ -226,32 +226,23 @@ describe('session and device', () => {
     expect(await getStoredDevice()).toBeNull();
   });
 
-  it('registers no phone for an owner at sign-in, and none on a counter phone', async () => {
-    // The server answers an owner with no row.
+  it("registers an owner's phone at sign-in like anyone's, and none on a counter phone", async () => {
+    // An owner who never shows a check-in code still gets pushes there.
     const owner = fakeSupabase({
-      session: fakeSession(),
-      rpcs: { register_device_on_sign_in: () => ({ data: [] }) },
+      session: fakeSession(''),
+      ownedCafes: [{ cafe_id: 'c-1', cafes: { name: 'Grove Coffee' } }],
     });
     const view = await render(
       <AuthProvider client={owner.client}>
         <Status />
       </AuthProvider>,
     );
-    await waitFor(() => expect(owner.rpc).toHaveBeenCalledTimes(1));
-    expect(await getStoredDevice()).toBeNull();
-    // The first code they open registers it.
-    await ensureDeviceRegistered(owner.client, TEST_USER_ID);
-    expect(owner.rpc).toHaveBeenLastCalledWith('register_device', { p_platform: 'ios' });
-    expect((await getStoredDevice())?.userId).toBe(TEST_USER_ID);
+    await waitFor(async () => expect(await getStoredDevice()).not.toBeNull());
+    expect(owner.rpc.mock.calls.map(([name]) => name)).toEqual(['register_device']);
     await view.unmount();
 
     secureStoreReset();
-    await saveCounterConfig({
-      deviceId: 'd-counter',
-      secret: 's',
-      cafeId: 'c-1',
-      cafeName: 'Grove Coffee',
-    } as CounterConfig);
+    await saveCounterConfig({ deviceId: 'd-counter', secret: 's', cafeName: 'Grove Coffee' });
     const counter = fakeSupabase({ session: fakeSession() });
     await render(
       <AuthProvider client={counter.client}>
@@ -307,7 +298,7 @@ describe('sign-in gate (D45)', () => {
     const fake = fakeSupabase();
     await render(
       <AuthProvider client={fake.client}>
-        <SignInGate>
+        <SignInGate outline={<Text>Its outline</Text>}>
           <Text>Secret page</Text>
         </SignInGate>
       </AuthProvider>,
@@ -322,12 +313,13 @@ describe('sign-in gate (D45)', () => {
     const fake = fakeSupabase({ session: fakeSession() });
     await render(
       <AuthProvider client={fake.client}>
-        <SignInGate>
+        <SignInGate outline={<Text>Its outline</Text>}>
           <Text>Secret page</Text>
         </SignInGate>
       </AuthProvider>,
     );
     expect(await screen.findByText('Secret page')).toBeOnTheScreen();
+    expect(screen.queryByText('Its outline')).toBeNull();
   });
 
   it('requireSignIn returns false and opens sign-in when signed out', async () => {
@@ -488,6 +480,7 @@ describe('profile', () => {
       </AuthProvider>,
     );
     const name = await screen.findByTestId('profile-name');
+    // An account from before Google and Apple still shows its number.
     expect(screen.getByTestId('profile-phone')).toHaveTextContent('+92 300 0000001');
     expect(screen.queryByTestId('profile-save')).toBeNull();
     await fireEvent.changeText(name, '  Ayesha   Rana ');
@@ -516,7 +509,7 @@ describe('profile', () => {
     await fireEvent.press(await screen.findByTestId('sign-out'));
     // The check of 7.11 comes first: nothing has happened yet.
     expect(fake.auth.signOut).not.toHaveBeenCalled();
-    expect(screen.getByText(/kept under \+92\s300\s0000001/)).toBeOnTheScreen();
+    expect(screen.getByText(/kept in your account/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('sign-out-confirm'));
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
     expect(fake.rpc).toHaveBeenCalledWith('revoke_device', expect.anything());

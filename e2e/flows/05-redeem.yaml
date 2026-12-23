@@ -11,7 +11,8 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: wallet}
     timeout: 15000
-- tapOn: 'Lantern'
+# The card is one button: an iPhone shows its spoken label in place of the name inside it.
+- tapOn: 'Lantern|Lantern, .*'
 - extendedWaitUntil:
     visible: {id: reward-ready}
     timeout: 15000

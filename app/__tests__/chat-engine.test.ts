@@ -186,8 +186,18 @@ describe('the live line', () => {
 });
 
 const plain = (id: string, seq: number, rev: number, text = id): ChatMessage => ({
-  ...{ id, seq, rev, text, clientId: null, at: '2026-12-23T10:00:00Z', from: 'a', mine: false },
-  ...{ state: 'ok', photo: null, reply: null, reactions: [] },
+  id,
+  seq,
+  rev,
+  text,
+  clientId: null,
+  at: '2026-12-23T10:00:00Z',
+  from: 'a',
+  mine: false,
+  state: 'ok',
+  photo: null,
+  reply: null,
+  reactions: [],
 });
 
 describe('putting answers together', () => {
@@ -214,14 +224,32 @@ describe('putting answers together', () => {
 describe('the server’s answers', () => {
   it('reads a chat and a message', () => {
     const chat = chatOf({
-      ...{ id: 'c', kind: 'group', state: 'open', title: 'Chess', hangout_id: 'h' },
-      ...{ closes_at: '2026-12-24T10:00:00Z', person: null, count: 2, muted: false, unread: 1 },
-      ...{ rev: 4, at: '2026-12-23T10:00:00Z' },
+      id: 'c',
+      kind: 'group',
+      state: 'open',
+      title: 'Chess',
+      hangout_id: 'h',
+      closes_at: '2026-12-24T10:00:00Z',
+      person: null,
+      count: 2,
+      muted: false,
+      unread: 1,
+      rev: 4,
+      at: '2026-12-23T10:00:00Z',
     });
     expect(chat).toMatchObject({ hangoutId: 'h', closesAt: '2026-12-24T10:00:00Z', people: [] });
     const read = messageOf({
-      ...{ id: 'm', client_id: 'k', seq: 1, rev: 2, at: '2026-12-23T10:00:00Z', from: 'a' },
-      ...{ mine: true, state: 'ok', text: null, photo: null, reply: { state: 'unavailable' } },
+      id: 'm',
+      client_id: 'k',
+      seq: 1,
+      rev: 2,
+      at: '2026-12-23T10:00:00Z',
+      from: 'a',
+      mine: true,
+      state: 'ok',
+      text: null,
+      photo: null,
+      reply: { state: 'unavailable' },
       reactions: [
         { reaction: 'heart', count: 1, mine: true, people: ['a'] },
         { reaction: 'a-later-one', count: 1, mine: false, people: ['b'] },

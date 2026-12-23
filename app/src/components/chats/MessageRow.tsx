@@ -266,7 +266,7 @@ function WaitingPhoto({ waiting }: { waiting: Waiting }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { alignItems: 'flex-start', gap: space[1], paddingBottom: space[2] },
   mine: { alignItems: 'flex-end' },

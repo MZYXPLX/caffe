@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 
 import { dataSource } from './active';
 import type {
+  CounterPhones,
   LookView,
   ManageCafe,
   OwnedCafe,
@@ -23,6 +24,12 @@ const none = () => Promise.resolve(null);
 
 export function useOwnedCafes(): Loaded<OwnedCafe[] | null> {
   const load = useCallback(() => ownerData().cafes(), []);
+  return useData(load, ['account']);
+}
+
+/** The cafés whose counter phone the person can set up, open to customers or not yet. */
+export function useCounterCafes(): Loaded<OwnedCafe[] | null> {
+  const load = useCallback(() => ownerData().counterCafes(), []);
   return useData(load, ['account']);
 }
 
@@ -46,6 +53,12 @@ export function useOwnerReview(
   reviewId: string | undefined,
 ): Loaded<(OwnerReview & { cafeId: string; cafeName: string }) | null> {
   const load = useCallback(() => (reviewId ? ownerData().review(reviewId) : none()), [reviewId]);
+  return useData(load, TOPICS);
+}
+
+/** The café's counter phones, for its owner. */
+export function useCounterPhones(cafeId: string | undefined): Loaded<CounterPhones | null> {
+  const load = useCallback(() => (cafeId ? ownerData().counter(cafeId) : none()), [cafeId]);
   return useData(load, TOPICS);
 }
 

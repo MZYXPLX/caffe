@@ -7,8 +7,9 @@ import CommunityScreen from '../src/app/(tabs)/communities/[id]';
 import CommunitySettingsScreen from '../src/app/communities/[id]/settings';
 import EventScreen from '../src/app/communities/event/[id]';
 import { communitiesData, dataSource } from '../src/data';
-import { phaseOf } from '../src/data/live/communities';
+import { phaseOf } from '../src/data/live/eventLife';
 import { forgetAllCommunities } from '../src/lib/allCommunities';
+import { eventItem } from '../testing/eventItems';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const ME = id(1);
@@ -34,25 +35,37 @@ const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
 const rsvps = (event: unknown) =>
   tables.event_rsvps!.filter((r) => r.event_id === event && r.status === 'going');
 
-/** The computed fields the server selects beside a row. */
+/** The computed fields the server selects beside a row, and the rows it puts inside it. */
 function withCounts(table: string, row: Row): Row {
   if (table === 'communities') {
     const members = tables.community_members!.filter((m) => m.community_id === row.id);
-    // With the person's own role in it, as the tab asks for it.
-    const roles = tables.community_roles!.filter(
-      (r) => r.community_id === row.id && r.user_id === mockUser,
-    );
-    return { ...row, member_count: members.length, community_roles: roles };
+    return {
+      ...row,
+      member_count: members.length,
+      community_roles: tables.community_roles!.filter((r) => r.community_id === row.id),
+      community_members: members,
+    };
   }
   if (table === 'events') {
     const going = rsvps(row.id).length;
-    return { ...row, going_count: going, places_left: (row.capacity as number) - going };
+    const [community] = tables.communities!.filter((c) => c.id === row.community_id);
+    const [cafe] = tables.cafes!.filter((c) => c.id === row.cafe_id);
+    const cards = tables.cards!.filter((c) => c.user_id === mockUser);
+    return {
+      ...row,
+      going_count: going,
+      places_left: (row.capacity as number) - going,
+      communities: community ? withCounts('communities', community) : null,
+      cafes: cafe ? { ...cafe, brands: { cards } } : null,
+    };
   }
   return row;
 }
 
 function mockFrom(table: string) {
   const tests: ((row: Row) => boolean)[] = [];
+  /** Filters on the rows inside, such as `community_roles.user_id`: they keep the row itself. */
+  const inside: { of: string; column: string; value: unknown }[] = [];
   let sort: { column: string; up: boolean } | null = null;
   let change: 'delete' | Row | null = null;
   const run = () => {
@@ -68,7 +81,14 @@ function mockFrom(table: string) {
       return { data: gone, error: null };
     }
     if (change) found.forEach((row) => Object.assign(row, change));
-    const data = found.map((row) => withCounts(table, row));
+    const data = found.map((row) => {
+      const whole = withCounts(table, row);
+      for (const { of, column, value } of inside) {
+        const rows = whole[of];
+        if (Array.isArray(rows)) whole[of] = rows.filter((r: Row) => r[column] === value);
+      }
+      return whole;
+    });
     if (sort) {
       const { column, up } = sort;
       data.sort((a, b) => String(a[column]).localeCompare(String(b[column])) * (up ? 1 : -1));
@@ -77,11 +97,12 @@ function mockFrom(table: string) {
   };
   const query = {
     select: () => query,
-    // A filter on a joined table keeps the row.
-    eq: (column: string, value: unknown) => (
-      tests.push((r) => column.includes('.') || r[column] === value),
-      query
-    ),
+    eq: (path: string, value: unknown) => {
+      const [of, column] = path.split('.') as [string, string?];
+      if (column) inside.push({ of, column, value });
+      else tests.push((r) => r[path] === value);
+      return query;
+    },
     gt: (column: string, value: string) => (tests.push((r) => String(r[column]) > value), query),
     in: (column: string, values: unknown[]) => (
       tests.push((r) => values.includes(r[column])),
@@ -113,26 +134,48 @@ function mockFrom(table: string) {
   return query;
 }
 
-/** event_button for the open events here (supabase/tests has the server's own). */
-function buttonAnswer(eventId: string) {
-  const row = tables.events!.find((e) => e.id === eventId);
-  if (!row) return null;
-  const { places_left } = withCounts('events', row);
-  const going = rsvps(eventId).some((r) => r.user_id === ME);
+/** The event as the server gives it to ME (supabase/tests has the server's own). */
+function answerOf(row: Row): Row {
+  const counted = withCounts('events', row);
+  const going = rsvps(row.id).some((r) => r.user_id === ME);
   const started = Date.parse(row.starts_at as string) <= Date.now();
-  const kind = going ? 'youAreGoing' : (places_left as number) > 0 ? 'going' : 'joinWaitlist';
-  return {
-    audience: 'open',
+  const left = (counted.places_left as number) > 0;
+  const kind = going ? 'youAreGoing' : left ? 'going' : 'joinWaitlist';
+  const named = (id: unknown) => tables.users!.find((u) => u.id === id)!;
+  const shown = rsvps(row.id)
+    .map((r) => named(r.user_id))
+    .filter((u) => u.show_name);
+  const me = named(ME);
+  const roles = tables.community_roles!.filter((r) => r.community_id === row.community_id);
+  return eventItem(tables, counted, {
+    organisers: roles.map((r) => ({ name: r.display_name, role: r.role })),
+    organiser: roles.some((r) => r.user_id === ME),
+    shown: shown.map((u) => ({ user_id: u.id, name: u.display_name })),
+    show_name: { show: me.show_name, asked: me.show_name_asked },
     mine: { status: going ? 'going' : 'none' },
     button: row.status === 'cancelled' ? { kind: 'cancelled' } : started ? null : { kind },
-    cancelled: null,
-  };
+  });
 }
 
 const sentRequests: unknown[] = [];
 async function mockRpc(name: string, args: { p_event_id: string; p_community_id?: string }) {
   if (offline) return { data: null, error: { message: 'Network request failed' } };
-  if (name === 'event_button') return { data: buttonAnswer(args.p_event_id), error: null };
+  // Neither function gives an event at a café that is not live here.
+  const there = (row: Row) => tables.cafes!.some((c) => c.id === row.cafe_id);
+  if (name === 'event_page') {
+    const row = tables.events!.find((e) => e.id === args.p_event_id);
+    return { data: row && there(row) ? answerOf(row) : null, error: null };
+  }
+  if (name === 'community_events') {
+    const open = tables.events!.filter(
+      (e) =>
+        there(e) &&
+        e.status === 'confirmed' &&
+        Date.parse(e.ends_at as string) > Date.now() &&
+        (!args.p_community_id || e.community_id === args.p_community_id),
+    );
+    return { data: open.map(answerOf), error: null };
+  }
   if (name === 'community_announcements') return { data: [], error: null };
   if (name === 'my_community_request') return { data: asked, error: null };
   if (name === 'organiser_events') {
@@ -143,17 +186,6 @@ async function mockRpc(name: string, args: { p_event_id: string; p_community_id?
     if (refuse) return { data: null, error: { code: refuse, details: 'name_taken', message: '' } };
     sentRequests.push([name, args]);
     return { data: null, error: null };
-  }
-  if (name === 'my_rsvps') {
-    const mine = tables.event_rsvps!.filter((r) => r.user_id === ME && r.status !== 'cancelled');
-    return { data: mine.map((r) => ({ ...r, queue_position: null })), error: null };
-  }
-  if (name === 'event_shown_going') {
-    const shown = rsvps(args.p_event_id).flatMap((r) => {
-      const user = tables.users!.find((u) => u.id === r.user_id);
-      return user?.show_name ? [{ user_id: user.id, name: user.display_name }] : [];
-    });
-    return { data: shown, error: null };
   }
   if (refuse) return { data: null, error: { code: refuse, message: 'refused' } };
   tables.event_rsvps = tables.event_rsvps!.filter(

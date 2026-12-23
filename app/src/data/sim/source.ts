@@ -32,6 +32,7 @@ import {
   type View,
 } from './read';
 import { simAccount } from './accountSource';
+import { simRoleLinks } from './roleLinks';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
 import { simChats } from './chatsSource';
@@ -224,6 +225,7 @@ const world: DataSource = withSavedLooks({
   season: simSeason,
   owner: simOwner,
   account: simAccount,
+  roleLinks: simRoleLinks,
   people: simPeople,
   friends: simFriends,
   chats: simChats,

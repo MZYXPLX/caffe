@@ -195,6 +195,8 @@ export function createChatEngine(source: () => ChatsSource) {
     for (const message of before?.messages ?? []) {
       const path = message.photo?.path;
       const now = held.messages.find((m) => m.id === message.id);
+      // An older one that is not in this page is not gone.
+      if (held.more && message.seq < (held.messages.at(-1)?.seq ?? 0)) continue;
       if (path && now?.photo?.state !== 'ok') {
         files.delete(`chat ${path}`);
         dropPhoto(`chat-${path}`);
@@ -263,6 +265,8 @@ export function createChatEngine(source: () => ChatsSource) {
       .catch(() => null);
     const held = state.chats[id]?.held;
     if (born !== life || !held) return;
+    // The page was read again meanwhile: these would leave a gap.
+    if (held.messages.at(-1)?.id !== oldest.id) return setChat(id, { older: 'idle' });
     if (!answer?.ok) return setChat(id, { older: 'error' });
     const { messages, more } = answer.data;
     setChat(id, {
@@ -605,6 +609,8 @@ export function createChatEngine(source: () => ChatsSource) {
         const left = (shown.get(id) ?? 1) - 1;
         if (left > 0) return void shown.set(id, left);
         shown.delete(id);
+        // The next time the page is read whole: what went with somebody who left is in no list of changes.
+        stale.add(id);
         sayOpen(id, false);
         listSoonAgain();
       };
