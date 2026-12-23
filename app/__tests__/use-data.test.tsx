@@ -1,17 +1,22 @@
-// useData: which of several overlapping reads shows (the fix for slow loading on real data).
+// useData: which of several overlapping reads shows (the fix for slow loading on real data), and the
+// kept copy that shows first (owner's direction 2).
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
-import type { Topic } from '../src/data/source';
-import { useData } from '../src/data/useData';
+import type { DataSource, Topic } from '../src/data/source';
+import type { Wallet } from '../src/data/types';
+import { COPY_FIRST_MS, readAgain, SLOW_MS, useData, type Loaded } from '../src/data/useData';
+import { setWorldConnection } from '../src/lib/connection';
 
 let mockChanged: () => void = () => {};
+let mockSaved: DataSource['saved'];
 jest.mock('../src/data/active', () => ({
   dataSource: () => ({
     watch: (_topics: Topic[], onChange: () => void) => {
       mockChanged = onChange;
       return () => {};
     },
+    saved: mockSaved,
   }),
 }));
 
@@ -78,4 +83,122 @@ it('never shows a result for an earlier load', async () => {
   expect(shown()).toBe('loading');
   await act(async () => after.reads[0]!.answer('right'));
   expect(shown()).toBe('right');
+});
+
+describe('with a kept copy', () => {
+  type Answer = { answer: (data: Wallet | null) => void; fail: (error: Error) => void };
+  const card = (punches: number, reward = false) =>
+    ({
+      brand: { id: 'grove' },
+      punches,
+      slots: 6,
+      rewards: reward ? [{ id: 'r-1' }] : [],
+    }) as unknown as Wallet['cards'][number];
+  let loaded: Loaded<Wallet | null>;
+  let reads: Answer[];
+  let load: () => Promise<Wallet | null>;
+  function WalletScreen() {
+    loaded = useData(load, TOPICS, 'wallet');
+    return null;
+  }
+  const open = () => render(<WalletScreen />);
+  let write: jest.Mock;
+  const keep = (copy: { data: Wallet; at: number } | null, ticket: string | null = 'ayesha') => {
+    mockSaved = { ticket: async () => ticket, read: async () => copy, write };
+  };
+  const AT = Date.now() - 60_000;
+
+  beforeEach(() => {
+    reads = [];
+    write = jest.fn(async () => {});
+    load = () => new Promise((answer, fail) => reads.push({ answer, fail }));
+  });
+  afterEach(() => {
+    mockSaved = undefined;
+    jest.useRealTimers();
+  });
+
+  it('shows it at once without its rewards, then the answer in its place, and keeps that', async () => {
+    keep({ data: { cards: [card(3, true)] }, at: AT });
+    await open();
+    expect(loaded).toEqual({
+      status: 'ready',
+      data: { cards: [expect.objectContaining({ punches: 3, rewards: null })] },
+      updating: true,
+    });
+    const fresh = { cards: [card(4, true)] };
+    await act(async () => reads[0]!.answer(fresh));
+    expect(loaded).toEqual({ status: 'ready', data: fresh });
+    expect(write).toHaveBeenCalledWith('wallet', fresh, 'ayesha');
+  });
+
+  it('draws nothing again when the answer is the same', async () => {
+    keep({ data: { cards: [card(3)] }, at: AT });
+    await open();
+    const before = loaded.status === 'ready' && loaded.data;
+    await act(async () => reads[0]!.answer({ cards: [card(3)] }));
+    expect(loaded).toEqual({ status: 'ready', data: { cards: [card(3)] } });
+    expect(loaded.status === 'ready' && loaded.data).toBe(before);
+  });
+
+  it('says how old it is once the answer fails, and shows the rewards under that line', async () => {
+    keep({ data: { cards: [card(3, true)] }, at: AT });
+    await open();
+    await act(async () => reads[0]!.fail(new Error('down')));
+    expect(loaded).toEqual({ status: 'ready', data: { cards: [card(3, true)] }, asOf: AT });
+    // Try again keeps it on screen.
+    await act(async () => readAgain());
+    expect(reads).toHaveLength(2);
+    expect(loaded).toMatchObject({ status: 'ready', asOf: AT });
+    await act(async () => reads[1]!.answer({ cards: [] }));
+    expect(loaded).toEqual({ status: 'ready', data: { cards: [] } });
+  });
+
+  it('says so too after 10 seconds without an answer, and as the internet goes', async () => {
+    jest.useFakeTimers();
+    keep({ data: { cards: [card(3)] }, at: Date.now() - 60_000 });
+    const view = await open();
+    expect(loaded).toMatchObject({ updating: true });
+    await act(async () => jest.advanceTimersByTimeAsync(SLOW_MS));
+    expect(loaded).toMatchObject({ status: 'ready', asOf: expect.any(Number) });
+    expect(loaded).not.toHaveProperty('updating');
+    await view.unmount();
+
+    await open();
+    expect(loaded).toMatchObject({ updating: true });
+    await act(async () => setWorldConnection(false));
+    expect(loaded).toMatchObject({ status: 'ready', asOf: expect.any(Number) });
+    await act(async () => setWorldConnection(true));
+  });
+
+  it('waits for the answer with none kept, or one from more than a week ago', async () => {
+    keep(null);
+    const view = await open();
+    expect(loaded).toEqual({ status: 'loading' });
+    await view.unmount();
+    const old = Date.now() - COPY_FIRST_MS - 1000;
+    keep({ data: { cards: [card(3)] }, at: old });
+    await open();
+    expect(loaded).toEqual({ status: 'loading' });
+    // Without an answer an old one is better than nothing, as long as it says its age.
+    await act(async () => reads[1]!.fail(new Error('down')));
+    expect(loaded).toMatchObject({ status: 'ready', asOf: old });
+  });
+
+  it('never puts the copy over an answer that came first', async () => {
+    let give = (_: { data: Wallet; at: number }) => {};
+    keep(null);
+    mockSaved!.read = () => new Promise((resolve) => (give = resolve));
+    await open();
+    await act(async () => reads[0]!.answer({ cards: [card(5)] }));
+    await act(async () => give({ data: { cards: [card(3)] }, at: AT }));
+    expect(loaded).toEqual({ status: 'ready', data: { cards: [card(5)] } });
+  });
+
+  it('keeps nothing with nobody signed in', async () => {
+    keep(null, null);
+    await open();
+    await act(async () => reads[0]!.answer({ cards: [] }));
+    expect(write).not.toHaveBeenCalled();
+  });
 });
