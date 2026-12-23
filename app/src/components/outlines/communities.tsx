@@ -173,7 +173,7 @@ export function EventOutline() {
             </View>
             <View style={event.rows}>
               {(['72%', '58%', '64%'] as const).map((words, i) => (
-                <View key={words} style={[event.infoRow, i > 0 ? event.divider : null]}>
+                <View key={words} style={[parts.infoRow, i > 0 ? parts.divider : null]}>
                   <IconPlace size="small" />
                   <Line width={words} large={2} />
                 </View>

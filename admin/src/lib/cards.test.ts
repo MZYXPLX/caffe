@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { batchName, cardLink, GET_LINK, pagesOf, parseCardCount } from './cards';
+import { batchName, cardLink, pagesOf, parseCardCount } from './cards';
 import { qrCode } from './qr';
 import { form } from './validation/testForm';
 
@@ -28,12 +28,11 @@ describe('the print sheet', () => {
 });
 
 describe('qrCode', () => {
-  it('stays coarse enough for a phone: 33 modules for a card, fewer for the plain code', () => {
+  it('stays coarse enough for a phone: 33 modules for a card', () => {
     expect(qrCode(cardLink('0123456789abcdef0123456789abcdef')).size).toBe(33);
-    expect(qrCode(GET_LINK).size).toBeLessThan(33);
   });
   it('starts with the corner square', () => {
-    expect(qrCode(GET_LINK).path.startsWith('M0 0h7v1h-7z')).toBe(true);
+    expect(qrCode(cardLink('0'.repeat(32))).path.startsWith('M0 0h7v1h-7z')).toBe(true);
   });
   it('draws every code differently', () => {
     expect(qrCode(cardLink('0'.repeat(32))).path).not.toBe(qrCode(cardLink('1'.repeat(32))).path);

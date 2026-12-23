@@ -10,6 +10,7 @@ import { FormScreen } from '../../components/FormScreen';
 import { Body, Button, Heading, TextField } from '../../components/ui';
 import { useGoOn, type AfterTrip } from '../../lib/afterSignIn';
 import { useAuth } from '../../lib/auth';
+import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { useProfile } from '../../lib/profile';
 import { cleanName, NAME_MAX, onwardOf } from '../../lib/signIn';
 import { colors, space } from '../../theme';
@@ -20,7 +21,7 @@ export default function SignInNameScreen() {
   const { state, save } = useProfile();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const goOn = useGoOn();
 
   if (status === 'signedOut') return <Redirect href={'/' as Href} />;
@@ -41,10 +42,12 @@ export default function SignInNameScreen() {
   async function submit() {
     if (!clean || saving) return;
     setSaving(true);
-    setFailed(false);
-    if (await save({ display_name: clean })) {
-      await goOn(trip, { needs: null, first: first === '1' });
-    } else setFailed(true);
+    setError(null);
+    const done = await save({ display_name: clean });
+    if (done.ok) await goOn(trip, { needs: null, first: first === '1' });
+    else {
+      setError(done.reason === 'words' ? WORDS_REFUSED : 'Could not save your name. Try again.');
+    }
     setSaving(false);
   }
 
@@ -54,7 +57,7 @@ export default function SignInNameScreen() {
       street
       footer={
         <>
-          {failed ? <ErrorLine text="Could not save your name. Try again." /> : null}
+          {error ? <ErrorLine text={error} /> : null}
           <Button
             label={saving ? 'Saving' : 'Continue'}
             onPress={submit}

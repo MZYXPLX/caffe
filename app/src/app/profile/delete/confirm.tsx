@@ -13,8 +13,10 @@ import { ProviderButtons } from '../../../components/signIn/ProviderButtons';
 import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Heading, Icon, TextField } from '../../../components/ui';
 import { accountData, useSignIns, type DeleteResult, type Proof } from '../../../data';
+import { useAuth } from '../../../lib/auth';
 import { proofProvider } from '../../../lib/signInMethods';
 import { problemText, providerName } from '../../../lib/signInProblem';
+import { forgetOffer } from '../../../lib/verify/offered';
 import { space } from '../../../theme';
 
 const NOT_YET = 'Your account cannot be deleted from the app yet. Nothing was deleted.';
@@ -53,6 +55,7 @@ export default function DeleteAccountConfirmScreen() {
 
 function Confirm() {
   const router = useRouter();
+  const { userId } = useAuth();
   const { loaded, retry } = useSignIns();
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState<'signIn' | 'delete' | null>(null);
@@ -94,6 +97,7 @@ function Confirm() {
       .deleteAccount()
       .catch(() => null);
     if (result?.ok) {
+      if (userId) forgetOffer(userId).catch(() => {});
       // The account is gone and the phone signed out: nothing of it stays behind this screen.
       router.dismissTo('/' as Href);
       router.push({

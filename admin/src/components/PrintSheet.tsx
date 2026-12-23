@@ -4,14 +4,7 @@ import './print.css';
 
 import type { ReactNode } from 'react';
 
-import {
-  cardLink,
-  CARDS_PER_PAGE,
-  GET_LINK,
-  pagesOf,
-  TABLE_CODES_PER_PAGE,
-  type PrintedCard,
-} from '@/lib/cards';
+import { cardLink, CARDS_PER_PAGE, pagesOf, type PrintedCard } from '@/lib/cards';
 import { qrCode } from '@/lib/qr';
 
 /** The white edge a camera needs around a code, in modules. */
@@ -81,32 +74,6 @@ export function CardSheet({ cafeName, cards }: { cafeName: string; cards: Printe
           ))}
         </div>
       ))}
-    </div>
-  );
-}
-
-/** The plain code for tables and the counter, four to a page, all the same. */
-export function TableCodeSheet({ cafeName }: { cafeName: string }) {
-  return (
-    <div className="print-sheet">
-      <div className="print-page table-codes">
-        {Array.from({ length: TABLE_CODES_PER_PAGE }, (_, at) => (
-          <div className="print-item" key={at}>
-            <QrCode value={GET_LINK} label="Code that opens the Commotion app’s page" />
-            <div className="print-words">
-              <p className="print-name">{cafeName}</p>
-              <Cups />
-              <p>
-                Every drink is a punch on your card. Scan this to get the app, then show your code
-                at the counter when you pay.
-              </p>
-              <p className="print-foot">
-                <b>Commotion</b> · thecommotion.app
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

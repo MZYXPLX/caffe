@@ -14,6 +14,7 @@ import { signInsOf } from './auth';
 import { cancelRsvp } from './communities';
 import { seasonBoard } from './loyalty';
 import { forgetPages, pageOf } from './pages';
+import { forgetVerification } from './verification';
 
 export const MAX_ASKS = 2;
 
@@ -52,6 +53,7 @@ export const SWITCH_OF: Record<PushKind, NoticeSwitch | null> = {
   redeemed: 'rewards',
   challenge: 'challenges',
   event: 'events',
+  walk_in: null,
   season: 'season',
   community: null,
   review: null,
@@ -202,6 +204,7 @@ export function deletePerson(world: World, userId: string, now: number): Partial
     },
     person: { people: without(world.person.people, userId) },
     pages: forgetPages(world.pages, userId),
+    verification: forgetVerification(world.verification, userId),
   };
 }
 

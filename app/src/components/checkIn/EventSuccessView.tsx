@@ -2,6 +2,7 @@
 // event and its community, the punches (doubled when the café gives that), and the XP for the
 // event and for drinks shown apart, in cyan. A scan with no drinks still counts as being there.
 // The same moment as 9.3: cups land one by one, then the XP counts up.
+import { Users } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -48,12 +49,15 @@ export function EventSuccessView({
   onSeeCard,
   onSeeReward,
   onBackToEvent,
+  onShare,
 }: {
   visit: CheckInVisit;
   check: EventCheckIn;
   onSeeCard: () => void;
   onSeeReward: () => void;
   onBackToEvent: () => void;
+  /** Given while punches of this order can be shared (D128). */
+  onShare?: () => void;
 }) {
   const { event } = check;
   const community = event.community.name;
@@ -130,6 +134,16 @@ export function EventSuccessView({
         <Text variant="label" color="textMuted">
           {`Counts toward ${community} on the community board.`}
         </Text>
+
+        {onShare ? (
+          <Button
+            variant="secondary"
+            icon={Users}
+            label="Share punches with friends"
+            onPress={onShare}
+            testID="success-share"
+          />
+        ) : null}
       </SuccessLayout>
     </Animated.View>
   );

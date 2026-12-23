@@ -31,6 +31,8 @@ export type FakeOptions = {
   verifyError?: { code?: string; status?: number; name?: string } | null;
   sendError?: { code?: string; status?: number; name?: string } | null;
   profile?: { display_name: string | null; show_name: boolean; hidden_from_boards: boolean };
+  /** What the server refuses a change to the profile with. */
+  updateError?: { code: string; details?: string; message: string };
   /** Rows the owner query on cafe_staff returns (counter set-up). */
   ownedCafes?: { cafe_id: string; cafes: { name: string } | null }[];
   /** Answers for named RPCs, such as counter_staff or counter_unlock. */
@@ -172,15 +174,18 @@ export function fakeSupabase(options: FakeOptions = {}) {
       };
       return list;
     }
+    let refused: FakeOptions['updateError'] | null = null;
     const builder = {
       select: () => builder,
       eq: () => builder,
       update: (patch: object) => {
+        refused = options.updateError ?? null;
+        if (refused) return builder;
         updates.push(patch);
         profile = { ...profile, ...patch };
         return builder;
       },
-      single: async () => ({ data: profile, error: null }),
+      single: async () => ({ data: refused ? null : profile, error: refused }),
     };
     return builder;
   });

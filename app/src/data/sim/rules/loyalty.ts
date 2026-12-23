@@ -16,6 +16,14 @@ import {
 } from '../../invented';
 import { DAY_MS, MINUTE_MS, dayKey, dayStart, seasonKey, windowOf } from '../time';
 import { passCode } from '../../../lib/totp';
+import {
+  brandById,
+  cardOf,
+  punchSources,
+  readyRewardsOf,
+  takeFromCard,
+  takeSharesBack,
+} from './cards';
 import { payChallenges } from './challenges';
 import type {
   Json,
@@ -29,6 +37,8 @@ import type {
   VisitMethod,
   XpRow,
 } from '../types';
+
+export { brandById, cardOf, readyRewardsOf } from './cards';
 
 export const XP_PER_DRINK = 10;
 /** Per customer, per café, per day: only the first 2 check-ins earn, and across them 3 drinks. */
@@ -67,10 +77,6 @@ export function brandOfCafe(cafeId: string): BrandTerms {
   const brand = BRANDS.find((b) => b.cafeIds.includes(cafeId));
   if (!brand) throw new LoyaltyError('22023', `no brand for café ${cafeId}`);
   return brand;
-}
-
-export function brandById(brandId: string): BrandTerms | undefined {
-  return BRANDS.find((b) => b.id === brandId);
 }
 
 function cafeOf(cafeId: string) {
@@ -141,29 +147,6 @@ export function customerName(people: People, userId: string): string {
 /** private.is_brand_staff: staff of any café of the brand, by their own account. */
 export function isBrandStaff(userId: string, brand: BrandTerms): boolean {
   return STAFF.some((s) => s.userId === userId && !s.left && brand.cafeIds.includes(s.cafeId));
-}
-
-export function cardOf(loyalty: LoyaltyPart, userId: string, brandId: string): SimCard | undefined {
-  return loyalty.cards.find((c) => c.userId === userId && c.brandId === brandId);
-}
-
-/** Rewards ready to use: not redeemed, not voided, not expired. The first to expire first. */
-export function readyRewardsOf(
-  loyalty: LoyaltyPart,
-  userId: string,
-  brandId: string,
-  now: number,
-): SimReward[] {
-  return loyalty.rewards
-    .filter(
-      (r) =>
-        r.userId === userId &&
-        r.brandId === brandId &&
-        r.redeemedAt === null &&
-        r.voidedAt === null &&
-        msOf(r.expiresAt) > now,
-    )
-    .sort((a, b) => msOf(a.expiresAt) - msOf(b.expiresAt) || a.id.localeCompare(b.id));
 }
 
 /** private.card_state: the card at a brand, as the counter shows it. */
@@ -627,7 +610,7 @@ export function staffRedeemReward(
  * staff_undo_visit: a visit recorded at this café at most 10 minutes ago, not undone yet, still
  * the customer's latest at the brand, with none of its rewards redeemed. Its punches, rewards and
  * XP are all taken back, so the customer is as if it never happened, for the daily caps and a
- * later first-visit bonus too. Its code window stays used, and any flag it raised stays.
+ * later first-visit bonus too, and the friends it was shared with give their punches back. Its code window stays used, and any flag it raised stays.
  */
 export function staffUndoVisit(
   loyalty: LoyaltyPart,
@@ -650,9 +633,11 @@ export function staffUndoVisit(
     .filter((v) => v.userId === visit.userId && v.brandId === visit.brandId && v.undoneAt === null)
     .at(-1);
   if (latest?.id !== visit.id) return { loyalty, result: { status: 'not_latest' } };
-  if (loyalty.rewards.some((r) => r.visitId === visit.id && r.redeemedAt !== null)) {
-    return { loyalty, result: { status: 'reward_used' } };
-  }
+  // What the customer still has of its punches, without those they shared. When a reward they went
+  // into was used, the visit stands.
+  const brand = brandById(visit.brandId)!;
+  const own = punchSources(loyalty, visit.userId, brand, now).find((s) => s.visitId === visit.id);
+  if (own && own.collected > 0) return { loyalty, result: { status: 'reward_used' } };
 
   const at = iso(now);
   let next = loyalty;
@@ -663,25 +648,18 @@ export function staffUndoVisit(
     undoRows.push({ ...row, id, delta: -row.delta, source: 'undo', at, reverses: row.id });
   }
   const xpRemoved = undoRows.reduce((sum, row) => sum - row.delta, 0);
-  const voided = loyalty.rewards
-    .filter((r) => r.visitId === visit.id)
-    .map((r) => r.id)
-    .sort();
+  // The punches that are left of it come off the card, which opens the cards they filled.
+  const taken = takeFromCard(next, visit.userId, brand, own?.held ?? 0, now);
+  const back = takeSharesBack(taken.loyalty, visit.id, now);
+  next = back?.loyalty ?? taken.loyalty;
 
   next = {
     ...next,
     visits: next.visits.map((v) =>
       v.id === visit.id ? { ...v, undoneAt: at, undoneStaffId: shift.staffId } : v,
     ),
-    cards: next.cards.map((c) =>
-      c.userId === visit.userId && c.brandId === visit.brandId
-        ? { ...c, punches: c.punches - visit.punchesNet }
-        : c,
-    ),
-    rewards: next.rewards.map((r) => (r.visitId === visit.id ? { ...r, voidedAt: at } : r)),
     xp: [...next.xp, ...undoRows],
   };
-  const brand = brandById(visit.brandId)!;
   return {
     loyalty: next,
     result: {
@@ -689,9 +667,10 @@ export function staffUndoVisit(
       visit_id: visit.id,
       customer: { display_name: customerName(people, visit.userId) },
       punches_removed: visit.drinks,
-      rewards_voided: voided,
+      rewards_voided: [...taken.voided].sort(),
       xp_removed: xpRemoved,
       card: cardState(next, visit.userId, brand, now),
+      ...(back ? { shared_back: back.back, shared_kept: back.kept } : {}),
     },
   };
 }

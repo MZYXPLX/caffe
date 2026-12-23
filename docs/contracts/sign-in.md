@@ -62,6 +62,7 @@ Records that the person accepted the terms and is 18 or over, with the version a
 - `p_name`: what Apple's own sheet gave. **Apple gives it only at the very first sign-in**, so keep it in secure storage until this call has worked. For Google, and for Apple in the browser, leave it out: the server takes the name they sent.
 - It fills an empty name and never changes one. Later changes go as now, by updating `users.display_name`.
 - 1 to 60 characters; longer is cut, empty counts as none. `22023 version` when the version is not the current one (load `sign_in_options` again), `22023 adult` unless `p_adult` is true.
+- A name with a word that is not allowed is left empty, never refused, so nobody is kept from signing in: `name` is then null and the app asks for one. Saving a name with such a word in `users.display_name` answers `CF073` `words` (`people.md`).
 - Calling it twice changes nothing.
 
 ### `my_sign_up()`
@@ -69,7 +70,7 @@ Records that the person accepted the terms and is 18 or over, with the version a
 After signing in, and at every start of the app: `{"terms": null, "name": "Example Person", "finished": true, "test_login": false}`.
 
 - `terms`: the version to accept, null when there is nothing to accept. When a new version comes, everybody gets it here: show the terms with one button, then call `finish_sign_up`. Accounts made with a phone number get it once too.
-- `name` null: show the name screen, because neither Apple nor Google gave one.
+- `name` null: show the name screen, because neither Apple nor Google gave one that could be used.
 - `finished` false: they never accepted any version.
 
 A person without a phone number can do everything. `users.phone` is null for them: never show an empty number.

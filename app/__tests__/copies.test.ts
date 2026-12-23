@@ -36,6 +36,7 @@ const READS: { [N in KeptName]: () => Promise<Kept[N] | null> } = {
   board: () => simSource.communities.board(),
   ownPage: () => simSource.people.own(),
   myPage: () => simSource.people.myPage(),
+  punchShares: () => simSource.friends.history(),
   card: () => simSource.walletCard(id),
   cafe: () => simSource.cafePage(id),
   community: async () => {
@@ -77,6 +78,13 @@ describe('a kept copy', () => {
     const found = await Promise.all(Object.values(READS).map((read) => read()));
     const names = new Set(fields(found).map((field) => field.name));
     for (const name of ['placesLeft', 'going', 'rewards', 'scanned']) expect(names).toContain(name);
+  });
+
+  it('never says that punches can still be shared, or with whom', () => {
+    const order = { visitId: 'v', canShare: 3, friends: [{ id: 'hira', canReceive: true }] };
+    const shown = { visitId: 'v', canShare: null, friends: [{ id: 'hira', canReceive: null }] };
+    expect(fromCopy(order, false)).toEqual(shown);
+    expect(fromCopy(order, true)).toEqual(shown);
   });
 
   it('keeps an empty list and a plain no, and everything else as it was', () => {

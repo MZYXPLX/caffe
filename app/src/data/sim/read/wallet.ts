@@ -8,6 +8,7 @@ import type {
   KnownCard,
   WalletReward,
 } from '../../types';
+import { sharesOf } from '../rules/cards';
 import {
   brandById,
   cardOf,
@@ -49,7 +50,11 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): KnownCard |
       cafe: asCafe(cafeById(r.cafeId) ?? nearest),
     }),
   );
-  if (visits.length === 0 && rewards.length === 0) return null;
+  // A friend's punches can start a card before the first visit.
+  const given = sharesOf(world.loyalty).some(
+    (s) => s.to === card.userId && s.brandId === brand.id && s.takenBack !== s.punches,
+  );
+  if (visits.length === 0 && rewards.length === 0 && !given) return null;
   const firstLive = visits[0]?.id;
   const history: CardVisit[] = world.loyalty.visits
     .filter((v) => v.userId === card.userId && v.brandId === brand.id)
@@ -58,7 +63,8 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): KnownCard |
       at: v.at,
       punches: v.drinks,
       by: staffName(v.staffId),
-      joined: v.id === firstLive,
+      joined: v.id === firstLive && v.method !== 'card',
+      ...(v.method === 'card' ? { printed: true as const } : {}),
       cafe: asCafe(cafeById(v.cafeId) ?? nearest),
       ...(v.undoneAt
         ? { undone: { reason: `Taken back by ${staffName(v.undoneStaffId) ?? 'the barista'}` } }
@@ -137,11 +143,17 @@ export function checkInPassOf(
 }
 
 /** A visit just recorded from the pass, as the success screen shows it (canvas 7b). */
-export function checkInVisitOf(world: World, visit: SimVisit, now: number): CheckInVisit | null {
+export function checkInVisitOf(
+  world: World,
+  visit: SimVisit,
+  now: number,
+  /** The punches on the card right after it; without it, those on the card now. */
+  punchesAfter?: number,
+): CheckInVisit | null {
   const brand = brandById(visit.brandId);
   const cafe = cafeById(visit.cafeId);
   if (!brand || !cafe) return null;
-  const after = cardOf(world.loyalty, visit.userId, brand.id)?.punches ?? 0;
+  const after = punchesAfter ?? cardOf(world.loyalty, visit.userId, brand.id)?.punches ?? 0;
   const added = world.loyalty.xp
     .filter((row) => row.visitId === visit.id && row.source !== 'undo')
     .reduce((sum, row) => sum + row.delta, 0);
@@ -154,6 +166,7 @@ export function checkInVisitOf(world: World, visit: SimVisit, now: number): Chec
     visitId: visit.id,
     cafe: asCafe(cafe),
     confirmedBy: staffName(visit.staffId) ?? 'the barista',
+    ...(visit.method === 'card' ? { printed: true as const } : {}),
     at: visit.at,
     punches: visit.drinks,
     card: { slots: brand.slots, punchesBefore: after - visit.punchesNet },

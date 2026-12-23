@@ -1,6 +1,6 @@
 // Check-in success (canvas 7b): what the barista's scan added. Punches land on the card one by
 // one; a full card turns into a reward and the rest go on a new card; XP counts up apart, in cyan.
-import { Check } from 'lucide-react-native';
+import { Check, Users } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
@@ -208,10 +208,13 @@ export function SuccessView({
   visit,
   onSeeReward,
   onDone,
+  onShare,
 }: {
   visit: CheckInVisit;
   onSeeReward: () => void;
   onDone: () => void;
+  /** Given while punches of this order can be shared (D128). */
+  onShare?: () => void;
 }) {
   const land = landPunches(
     visit.card.punchesBefore,
@@ -253,7 +256,7 @@ export function SuccessView({
           </View>
           <Heading level="cafeName">{headline}</Heading>
           <Body small color="textMuted">
-            {`Confirmed by ${visit.confirmedBy} at the counter · ${clock(new Date(visit.at))}`}
+            {`${visit.printed ? 'From a printed card' : `Confirmed by ${visit.confirmedBy} at the counter`} · ${clock(new Date(visit.at))}`}
           </Body>
         </View>
 
@@ -262,6 +265,16 @@ export function SuccessView({
         {land.rewards > 0 ? <RewardReady visit={visit} land={land} motion={motion} /> : null}
 
         <XpEarned visit={visit} start={motion.landed} reduceMotion={motion.reduceMotion} />
+
+        {onShare ? (
+          <Button
+            variant="secondary"
+            icon={Users}
+            label="Share punches with friends"
+            onPress={onShare}
+            testID="success-share"
+          />
+        ) : null}
       </SuccessLayout>
     </Animated.View>
   );

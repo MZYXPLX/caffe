@@ -1060,7 +1060,7 @@ Migrations `20261225200000_people_tables.sql`, `20261225210000_person_page.sql`,
 
 **Photos** are in the private storage bucket `person-photos`, which the migration makes with its two policies. Check after a push to a hosted project that the bucket is there and not public. A database without the storage service skips the bucket and still migrates.
 
-**Words that are refused** in prompt answers, hangout titles and messages are in `private.blocked_words`. This repo is public, so it holds only a stand-in. The team keeps its own list outside the repo and adds it in the SQL editor, on each project:
+**Words that are refused** in every text that strangers read (names, reviews and replies, communities, announcements, events, prompt answers, hangouts, messages) are in `private.blocked_words`. Migration `20270112100000_words_everywhere.sql`, test 160; the list of functions is in `docs/contracts/people.md`. This repo is public, so it holds only a stand-in. The team keeps its own list outside the repo and adds it in the SQL editor, on each project:
 
 ```sql
 insert into private.blocked_words (word) values ('first word'), ('a few words together') on conflict do nothing;

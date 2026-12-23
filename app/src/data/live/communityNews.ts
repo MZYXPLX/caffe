@@ -30,8 +30,9 @@ export async function announcementsOf(
     author: a.author,
     role: a.role === 'co-host' ? 'cohost' : 'organiser',
     at: a.at,
-    text: a.text ?? 'It says where an event is. Verify to read it.',
+    text: a.text ?? '',
     eventId: a.event_id,
+    ...(a.text === null ? { needsVerification: true } : {}),
   }));
 }
 

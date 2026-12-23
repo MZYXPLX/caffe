@@ -1,6 +1,5 @@
-/* Sheets to print on A4: one-time cards, and the plain code for tables and the counter. White paper
-   and dark ink, so a black and white printer does well too. On screen the pages lie one under the
-   other; on paper they are all there is. */
+/* One-time cards to print on A4. White paper and dark ink, so a black and white printer does well
+   too. On screen the pages lie one under the other; on paper they are all there is. */
 
 @page {
   size: A4;
@@ -32,10 +31,6 @@
 
 .print-page.cards {
   grid-template-rows: repeat(4, 1fr);
-}
-
-.print-page.table-codes {
-  grid-template-rows: repeat(2, 1fr);
 }
 
 /* A cut line around each one. Neighbours share theirs. */
@@ -95,40 +90,6 @@
 .print-page.cards .print-foot {
   font-size: 9pt;
   line-height: 12pt;
-}
-
-.print-page.table-codes .print-item {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 5mm;
-  padding: 6mm;
-}
-
-.print-page.table-codes .print-qr {
-  width: 62mm;
-  height: 62mm;
-}
-
-.print-page.table-codes .print-words {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3mm;
-  max-width: 78mm;
-  font-size: 12pt;
-  line-height: 16pt;
-}
-
-.print-page.table-codes .print-name {
-  font-size: 18pt;
-  line-height: 22pt;
-}
-
-.print-page.table-codes .print-foot {
-  font-size: 10pt;
-  line-height: 13pt;
 }
 
 @media print {

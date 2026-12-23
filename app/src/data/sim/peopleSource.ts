@@ -2,6 +2,7 @@
 // data source.
 import type { PeopleResult, PeopleSource } from '../types/people';
 import { worldNow } from './counter';
+import { endFriendship } from './rules/friends';
 import {
   acceptMeetingTerms,
   accessOf,
@@ -70,7 +71,15 @@ export const simPeople: PeopleSource = {
     await act((w, me) => ({ part: markPhotoAsked(w.pages, me), result: { ok: true } }));
   },
 
-  block: (id) => act((w, me) => blockPerson(w, me, id)),
+  // A block ends a friendship for good: unblocking does not bring it back.
+  block: (id) =>
+    actOnWorld<PeopleResult>((world) => {
+      const me = world.auth.session?.userId;
+      if (!me) return { patch: null, result: { ok: false, reason: 'signed_out' } };
+      const { part, result } = blockPerson(world, me, id);
+      const friends = endFriendship(world.friends, me, id);
+      return { patch: result.ok ? { pages: part, friends } : null, result };
+    }),
   unblock: (id) => act((w, me) => unblockPerson(w.pages, me, id)),
   hide: (id) => act((w, me) => hidePerson(w, me, id)),
   blocked: () => forMe(blockedBy),

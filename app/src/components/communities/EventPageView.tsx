@@ -2,7 +2,6 @@
 // (12.13) and cancelled. Who is going shows only people who chose to show their name; once it is
 // over, only how many came. The name question (12.14) is the screen's, through `askName`.
 import { Calendar, Check, MapPin, Users } from 'lucide-react-native';
-import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,7 +15,7 @@ import { ErrorLine } from '../ErrorLine';
 import { useLargeText } from '../ui/textScale';
 import { EventScene } from './EventScene';
 import { buttonLook, placesLine, whenLine } from './format';
-import { LinkLine, ScreenTop } from './parts';
+import { InfoRow, LinkLine, ScreenTop } from './parts';
 
 export type EventPageActions = {
   onClose: () => void;
@@ -25,7 +24,7 @@ export type EventPageActions = {
   onCafe: () => void;
   /** Going, Cancel, Join waitlist, Leave waitlist or Request to join: the button's one action. */
   onButton: () => void;
-  /** Check in or Walk in: the customer's code (9.1). */
+  /** Check in: the customer's code (9.1). */
   onCheckIn: () => void;
   /** Away from the café: Google Maps with the walk. */
   onRoute: () => void;
@@ -150,25 +149,6 @@ export function EventPageView({
   );
 }
 
-function InfoRow({
-  icon,
-  text,
-  divider = false,
-}: {
-  icon: LucideIcon;
-  text: string;
-  divider?: boolean;
-}) {
-  return (
-    <View style={[styles.infoRow, divider ? styles.divider : null]}>
-      <Icon icon={icon} size="small" />
-      <Text tabular style={styles.flex}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
 function WhoIsGoing({ page, onShowName }: { page: EventPage; onShowName: () => void }) {
   const large = useLargeText();
   const others = page.hiddenGoing;
@@ -262,22 +242,13 @@ function Action({
             {`On now, until ${until}`}
           </Text>
         </View>
-        {!whole ? null : page.walkIn ? (
-          <>
-            <Button
-              label={page.near ? 'Walk in' : 'Route'}
-              onPress={page.near ? onCheckIn : onRoute}
-              testID="walk-in"
-            />
-            <Text variant="small" color="textMuted">
-              {page.near
-                ? 'There is room. The barista scans your code at the counter. You can come without a drink.'
-                : 'There is room. Check in shows when you are at the café.'}
-            </Text>
-          </>
-        ) : (
+        {page.mine.status === 'going' ? null : (
           <Text variant="small" color="textMuted">
-            Every place is taken tonight.
+            {page.placesLeft === 0
+              ? 'Every place is taken.'
+              : page.walkIns
+                ? 'You cannot walk in to this event.'
+                : 'This event takes no walk-ins.'}
           </Text>
         )}
       </View>
@@ -328,7 +299,12 @@ function Action({
           ) : null}
         </View>
       ) : null}
-      <EventButton state={look} onPress={press} testID="event-button" />
+      <EventButton
+        state={look}
+        onPress={press}
+        onCheckIn={page.near ? onCheckIn : onRoute}
+        testID="event-button"
+      />
       {codeNote ? (
         <Text variant="small" color="textMuted" style={styles.centred}>
           At the event, show your check-in code to the barista.
@@ -370,17 +346,6 @@ export const styles = StyleSheet.create({
   },
   rows: {
     paddingHorizontal: space[4],
-  },
-  infoRow: {
-    minHeight: tapTarget.regular + 2,
-    paddingVertical: space[3],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[4],
-  },
-  divider: {
-    borderTopWidth: borderWidth.hairline,
-    borderTopColor: colors.line,
   },
   perk: {
     padding: space[4],

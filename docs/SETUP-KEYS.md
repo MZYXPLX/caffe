@@ -240,7 +240,7 @@ The rest wait for the Apple account. After E2, add each in the same way:
 Until they are there, deleting an account still works, but the link with Apple is not ended. `EXPO_ACCESS_TOKEN` is optional: skip it unless the PM asks.
 
 ### C7. The list of refused words
-These words are refused in prompt answers, hangout titles and messages. The repository is public and holds only a made-up stand-in. **The real list never goes in the repository, a pull request or a chat with the PM.** Keep your own copy somewhere private.
+These words are refused in names, reviews and replies, community pages, announcements, events, prompt answers, hangouts and messages. Only whole words count: "cat" does not refuse "category". Leave out words that are also ordinary names. The repository is public and holds only a made-up stand-in. **The real list never goes in the repository, a pull request or a chat with the PM.** Keep your own copy somewhere private.
 
 1. Click **SQL Editor** and open a new query.
 2. Paste this, and replace the two examples with your own words or phrases. Each goes in its own quotes and brackets, with a comma between. Write an apostrophe twice (`''`).
@@ -351,7 +351,7 @@ Times are rough.
 | C4 Linking and addresses | Owner | 5 min | Sign-in with Google, in the app and the admin |
 | C5 Realtime | Owner | 2 min | Keeps chat private |
 | C6 Function secrets | Owner | 3 min now, 5 min after Apple | Deleting an account from the web; ending the Apple link |
-| C7 Refused words | Owner or team | As long as the list takes | Chat and hangout titles filtered |
+| C7 Refused words | Owner or team | As long as the list takes | Everything people write for others filtered |
 | C8 First team member | Owner, after the PM gives the admin | 5 min | The admin |
 | D1 Firebase key | Owner (step B4) | 2 min to check | Pushes on Android, including chat |
 | D2 Apple push key | Owner, after Apple | 10 min | Pushes on iPhone, including chat |
