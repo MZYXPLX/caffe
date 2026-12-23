@@ -180,6 +180,7 @@ select is(pg_temp.files(20, array[1, 2, 3, 4, 8, 9, 0]), '1100000', 'the two ope
 select set_config('storage.operation', 'storage.object.list', true);
 select is(pg_temp.files(20, array[1, 2]), '00', 'nobody lists a folder');
 select set_config('storage.operation', '', true);
+create table private.test_rev (rev bigint, sender jsonb);
 -- Everything the sender's phone can ask, and who hears something on the live line.
 create function pg_temp.sender() returns jsonb language sql as $$
   select jsonb_build_array(pg_temp.page(2, pg_temp.c()), pg_temp.act(2, format('select public.chat_changes(%L, 0)', pg_temp.c()))::jsonb,
@@ -197,7 +198,7 @@ create function pg_temp.heard() returns text language sql as $$
   select coalesce(string_agg(right(l.who::text, 1) || ' ' || (l.payload ->> 'what'), ', '), 'nothing') from private.test_line l
 $$;
 select pg_temp.reads(n, pg_temp.c()) from generate_series(1, 2) n;
-create table private.test_rev as select c.rev, pg_temp.sender() as sender from private.chats c where c.id = pg_temp.c();
+insert into private.test_rev select c.rev, pg_temp.sender() from private.chats c where c.id = pg_temp.c();
 delete from private.test_line;
 select is(pg_temp.report(1, 20)::jsonb ->> 'status', 'open', '1 reports it');
 select is(pg_temp.heard(), '1 messages', 'the line tells everybody but the sender');
