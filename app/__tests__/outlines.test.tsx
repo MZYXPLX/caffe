@@ -99,7 +99,7 @@ describe('the outlines', () => {
       // The accents have meanings, and nothing here has any yet.
       const tree = JSON.stringify(view.toJSON());
       for (const accent of ['#FF7ABF', '#74E4DF', '#962D4F', '#F2B66D', '#FF8F8F']) {
-        expect(JSON.stringify(outline.props.children ?? '') + tree).not.toContain(accent);
+        expect(tree).not.toContain(accent);
       }
       const drawing = tree.split(name).join('').split(name.replace(/\s+/g, '-')).join('');
       expect(trees.get(drawing)).toBeUndefined();

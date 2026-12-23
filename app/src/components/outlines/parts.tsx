@@ -156,21 +156,24 @@ export function Line({
   const height = useLineHeight(variant, lineHeight);
   const count = useLargeText() ? large : lines;
   const wide = typeof width === 'number' ? (width * height) / lineHeight : width;
+  const bar = Math.round(height * 0.6);
+  // The bars lie over the line and its height is given: a row that lines its words up by their
+  // baseline measures a line before anything inside it is laid out, and would come out 0 high.
   return (
-    <View style={[{ width: wide }, styles.line, style]}>
+    <View style={[{ width: wide, height: height * count }, lineStyle, style]}>
       {Array.from({ length: count }, (_, i) => (
-        <View key={i} style={[styles.row, { height }]}>
-          <View
-            style={[
-              styles.bar,
-              tone(on),
-              {
-                height: Math.round(height * 0.6),
-                width: count > 1 && i === count - 1 ? '64%' : '100%',
-              },
-            ]}
-          />
-        </View>
+        <View
+          key={i}
+          style={[
+            styles.bar,
+            tone(on),
+            {
+              top: i * height + (height - bar) / 2,
+              height: bar,
+              width: count > 1 && i === count - 1 ? '64%' : '100%',
+            },
+          ]}
+        />
       ))}
     </View>
   );
@@ -332,14 +335,16 @@ export const ChipPlace = ({ words = 32 }: { words?: number }) => (
   </View>
 );
 
+/** What every `Line` is dressed in, for the test that measures the outlines. */
+export const lineStyle: ViewStyle = { maxWidth: '100%', flexShrink: 1 };
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { flex: 1, overflow: 'hidden' },
   at: { position: 'absolute' },
   unseen: { opacity: 0 },
-  line: { maxWidth: '100%', flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
-  bar: { borderRadius: radii.bar },
+  bar: { position: 'absolute', left: 0, borderRadius: radii.bar },
   mark: {
     borderWidth: borderWidth.strong,
     borderColor: colors.line,

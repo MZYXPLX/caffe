@@ -10,7 +10,7 @@ export type OutlinePair = { name: string; says: string; of: string };
 const pair = (name: string, says: string, of: string): OutlinePair => ({ name, says, of });
 
 export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
-  '(tabs)/index': [pair('Home', 'Home', '7.1 Home, a returning customer')],
+  '(tabs)/index': [pair('Home', 'Home', '7.1 Home, not near a café')],
   '(tabs)/explore/index': [
     pair('Explore map', 'the map', '5.1 Explore, the map'),
     pair('Café sheet at its peek', 'the café', '5.3 Explore, café sheet at peek'),

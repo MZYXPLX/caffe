@@ -19,6 +19,11 @@ const answerWait = async () => {
   await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
 };
 
+/** For what is read beside the source: it waits on a first open only. */
+export const simFirstAnswer = async () => {
+  if (connectionOf(await loadWorld()) === 'slowFirst') await answerWait();
+};
+
 /** Tells the app's one connection hook what the world says. */
 function sync() {
   if (!worldAllowed() || realDataOn()) return;
@@ -101,9 +106,7 @@ export function withConnection(world: DataSource): DataSource {
     myPage: () => world.people.myPage(),
   };
   /** The code needs nobody, once the phone has its secret: only the very first one is waited for. */
-  const firstCode = async () => {
-    if (connectionOf(await loadWorld()) === 'slowFirst') await answerWait();
-  };
+  const firstCode = simFirstAnswer;
   return {
     ...switched(world, PHONE_ALONE),
     checkInPass: (cafeId) => firstCode().then(() => world.checkInPass(cafeId)),

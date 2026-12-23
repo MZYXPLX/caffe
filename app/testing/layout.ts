@@ -20,17 +20,27 @@ import Yoga, {
   type Node as YogaNode,
 } from 'yoga-layout/sync';
 
+import { lineStyle } from '../src/components/outlines/parts';
+
 export type Json = {
   type: string;
   props: Record<string, unknown>;
   children: (Json | string)[] | null;
 };
 type Style = Record<string, unknown>;
-export type Phone = { width: number; height: number; fontScale: number };
+export type Phone = {
+  width: number;
+  height: number;
+  fontScale: number;
+  /** Every text on one line, so that how long the words happen to be changes no height. */
+  oneLine?: boolean;
+};
 /** A box, in points from the top left of the page. */
 export type Box = {
   node: Json;
   style: Style;
+  /** The place in the list of the box around it, or -1. */
+  parent: number;
   x: number;
   y: number;
   width: number;
@@ -109,6 +119,7 @@ function setText(text: string, style: Style, scale: number, room: number, most: 
   const space = wide(' ');
   let lines = 0;
   let widest = 0;
+  if (most === 1) return { width: Math.min(Math.ceil(wide(text)), room), height: line };
   for (const part of text.split('\n')) {
     let at = 0;
     lines++;
@@ -232,6 +243,9 @@ export function layOut(json: Json, phone: Phone): Box[] {
       ...styleOf(props.style),
       ...extra,
     };
+    if (phone.oneLine && wears(props.style, lineStyle)) {
+      style.height = (style.height as number) / (one.children ?? []).length;
+    }
     dress(node, style);
     const me = drawn.push({ node, json: one, style, parent }) - 1;
 
@@ -240,7 +254,7 @@ export function layOut(json: Json, phone: Phone): Box[] {
       const scale = props.allowFontScaling === false ? 1 : Math.min(phone.fontScale, most);
       const text =
         one.type === 'Text' ? words(one) : String(props.value || props.placeholder || ' ');
-      const lines = (props.numberOfLines as number | undefined) || Infinity;
+      const lines = phone.oneLine ? 1 : (props.numberOfLines as number | undefined) || Infinity;
       node.setMeasureFunc((width, mode) =>
         setText(text, style, scale, mode === MeasureMode.Undefined ? Infinity : width, lines),
       );
@@ -256,8 +270,14 @@ export function layOut(json: Json, phone: Phone): Box[] {
       if (typeof child === 'string') return;
       // What is inside a drawing (an icon, the map) has no place of its own.
       if (/^(RNSVG|Skia|Canvas)/.test(one.type)) return;
-      const content = scrolls && i === all.length - 1 ? inner : {};
-      node.insertChild(build(child, me, content), node.getChildCount());
+      if (scrolls && i === all.length - 1) {
+        // The content of a scroll view is the box its `contentContainerStyle` dresses.
+        const style = [props.contentContainerStyle, child.props.style];
+        child = { ...child, props: { ...child.props, style } };
+        node.insertChild(build(child, me, inner), node.getChildCount());
+        return;
+      }
+      node.insertChild(build(child, me), node.getChildCount());
     });
     return node;
   };
@@ -270,6 +290,7 @@ export function layOut(json: Json, phone: Phone): Box[] {
     boxes.push({
       node: one,
       style,
+      parent,
       x: from.x + node.getComputedLeft(),
       y: from.y + node.getComputedTop(),
       width: node.getComputedWidth(),
@@ -280,15 +301,9 @@ export function layOut(json: Json, phone: Phone): Box[] {
   return boxes;
 }
 
-const inside = (value: unknown, style: object): boolean =>
-  value === style || (Array.isArray(value) && value.some((one) => inside(one, style)));
-
-/** The boxes drawn with this style of the app, in the order they are drawn. */
-export const drawnWith = (boxes: Box[], style: object): Box[] =>
-  boxes.filter(
-    ({ node }) =>
-      inside(node.props.style, style) || inside(node.props.contentContainerStyle, style),
-  );
+/** Whether what a part wears has this style of the app in it. */
+export const wears = (value: unknown, style: object): boolean =>
+  value === style || (Array.isArray(value) && value.some((one) => wears(one, style)));
 
 /** The first part of the tree with this test id. */
 export function find(json: Json | string | null, testID: string): Json | null {
