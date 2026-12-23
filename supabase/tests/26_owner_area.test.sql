@@ -3,7 +3,7 @@
 -- edges of days and of the 30 days are exact.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(83);
+select plan(86);
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('26000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
