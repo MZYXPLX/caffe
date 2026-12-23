@@ -25,7 +25,7 @@ An error. Decide by the code and by `details`, never by the message. Nothing was
 | `CF071` | `suspended` | The team suspended this person. They can read and not write. |
 | `CF073` | `words` | The text has a word the team does not allow. The server does not say which one, and the app should not guess. |
 | `CF100` | `banned` | As everywhere. |
-| `22023` | `text`, `photo`, `reply`, `reaction`, `client_id`, `title`, `closes_at` | A value the app should not have sent. |
+| `22023` | `text`, `photo`, `reply`, `reaction`, `client_id`, `yourself`, `reason`, `note`, `title`, `closes_at` | A value the app should not have sent. |
 
 A message that was refused stays on the phone as not sent. Send it again after the reason is gone, with the same client id.
 
@@ -208,7 +208,7 @@ The team can read a reported message and what was copied with it, and no other. 
 | `team_remove_chat_message(p_message_id uuid, p_reason text, p_report_ids uuid[] default '{}')` | Takes a reported message away from everybody, answers its reports with `message_removed` and tells its writer the reason. `P0002` for a message nobody reported, `55000 removed`. |
 | `team_dismiss_people_reports`, `team_suspend_person`, `team_ban_person` | As before. After a dismissal a hidden photo shows again. |
 
-A photo in the copy opens with `createSignedUrls(['<path>'], 60)` on `chat-photos`, for whoever opened that report and only while the copy is there. `photo` is `{"path", "width", "height"}` or null.
+A photo in the copy opens with `createSignedUrls` on `chat-photos`, only for whoever opened that report, and only while the copy is there. `photo` is `{"path", "width", "height"}` or null.
 
 ## Why it is built this way
 

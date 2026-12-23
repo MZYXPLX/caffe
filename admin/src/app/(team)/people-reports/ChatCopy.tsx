@@ -18,8 +18,8 @@ export function ChatCopy({ reportId }: { reportId: string }) {
     return (
       <div className="stack">
         <p className="muted small">
-          You see this message and up to 5 before and after it, as they were when it was reported. It
-          is written down that you opened it.
+          You see this message and up to 5 before and after it, as they were when it was reported.
+          It is written down that you opened it.
         </p>
         {message ? (
           <p className="error" role="alert">

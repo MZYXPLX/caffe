@@ -130,8 +130,8 @@ select is_empty($$ select p.proname from pg_proc p where p.pronamespace in ('pub
   'and none of them asks for the team instead');
 select is_empty($$ select v.schemaname, v.viewname from pg_views v where v.schemaname in ('public', 'private') and v.definition ~ '\mchats?(_|\M)' $$, 'there is no view of a chat');
 select is(pg_temp.act(9, 'select public.my_chats()')::jsonb -> 'chats', '[]', 'the team has no chats of others in its list');
-select is_empty(format($$ select q from unnest(array['select text from private.chat_messages', 'select text from private.chat_report_messages', 'select private.my_chat_data(%L)',
-  'delete from private.chat_report_openings', 'insert into private.chat_report_openings (report_id) values (%L)']) q where pg_temp.act(9, q) not like '42501%%' $$, pg_temp.uid(1), pg_temp.report_of(6)), 'nor another way to the tables, or to the log');
+select is_empty($$ select q from unnest(array['select text from private.chat_messages', 'select text from private.chat_report_messages', 'select private.my_chat_data(null)',
+  'delete from private.chat_report_openings', 'insert into private.chat_report_openings (report_id) values (null)']) q where pg_temp.act(9, q) not like '42501%' $$, 'nor another way to the tables, or to the log');
 
 -- Removing it -----------------------------------------------------------------------------------
 delete from public.notifications;
