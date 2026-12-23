@@ -98,7 +98,7 @@ export function MainActionButton({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   mainAction: {
     paddingHorizontal: space[3],
   },

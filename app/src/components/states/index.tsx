@@ -1,17 +1,10 @@
 // The states every screen shares (page 18): the line over what was saved (18.4), nothing saved to
-// show (18.6), the grey shapes while something loads (18.7, 18.8) and a read that failed (18.9).
+// show (18.6) and a read that failed (18.9). What shows while something loads is each screen's own
+// outline: components/outlines (18.7, 18.8).
 import { useRouter, type Href } from 'expo-router';
 import { CircleAlert, WifiOff, type LucideIcon } from 'lucide-react-native';
 import { useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import {
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type DimensionValue,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dataNow, readAgain, type Loaded } from '../../data';
@@ -19,16 +12,8 @@ import { useAuthIfAny } from '../../lib/auth';
 import { useNoInternet, useOnline } from '../../lib/connection';
 import { clock, dayMonth, daysBetween } from '../../lib/dates';
 import { OnScreen, type ScreenFocus } from '../../lib/onScreen';
-import {
-  borderWidth,
-  colors,
-  duration,
-  explore,
-  radii,
-  screenGutter,
-  sheet,
-  space,
-} from '../../theme';
+import { loadFailed } from '../../lib/outlineVoice';
+import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { Body, Button, Heading, Icon, Text } from '../ui';
 
 /** The barista's code with no café in particular: it is the same at every one. */
@@ -202,6 +187,7 @@ export function ReadFailed({
   children?: ReactNode;
 }) {
   const offline = useNoInternet();
+  useEffect(loadFailed, []);
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const offersCode = code && !signedOut;
   const body = offline
@@ -238,6 +224,7 @@ export function ReadFailed({
 /** One part of a screen failed: only that part says so (18.9, odd cases). */
 export function PartFailed({ onRetry = readAgain }: { onRetry?: () => void }) {
   const offline = useNoInternet();
+  useEffect(loadFailed, []);
   return (
     <View testID="part-failed" style={styles.part}>
       <Text color="textMuted" accessibilityRole="alert">
@@ -245,78 +232,6 @@ export function PartFailed({ onRetry = readAgain }: { onRetry?: () => void }) {
       </Text>
       <Button variant="secondary" size="compact" label="Try again" onPress={onRetry} />
     </View>
-  );
-}
-
-export const Block = ({ width, height }: { width: DimensionValue; height: number }) => (
-  <View style={[styles.block, { width, height }]} />
-);
-
-/**
- * Shows after 300 ms: a quick answer never flashes grey. With less motion asked for it fades too, for
- * 120 ms as the boards allow, or it would show at once.
- */
-const late = () => FadeIn.delay(300).duration(duration.fast).reduceMotion(ReduceMotion.Never);
-
-/** Grey shapes while a screen has nothing to show yet, said as one thing: "Loading". */
-export function Outline({
-  label = 'Loading',
-  style,
-  children,
-}: {
-  label?: string;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  return (
-    <View
-      testID="loading-list"
-      accessible
-      accessibilityLabel={label}
-      accessibilityState={{ busy: true }}
-      accessibilityLiveRegion="polite"
-    >
-      <Animated.View entering={late()} style={style}>
-        {children}
-      </Animated.View>
-    </View>
-  );
-}
-
-/** Grey shapes where the cards will be (18.7): no spinner and no shimmer. */
-export function LoadingList({ label = 'Loading', rows = 3 }: { label?: string; rows?: number }) {
-  return (
-    <Outline label={label} style={styles.list}>
-      {Array.from({ length: rows }, (_, i) => (
-        <View key={i} style={styles.card}>
-          <View style={styles.lines}>
-            <Block width="70%" height={22} />
-            <Block width="45%" height={14} />
-            <Block width="85%" height={14} />
-          </View>
-          <View style={styles.picture} />
-        </View>
-      ))}
-    </Outline>
-  );
-}
-
-/** The map's card while the cafés are on their way (18.8). */
-export function LoadingMapCard() {
-  return (
-    <Animated.View
-      testID="loading-map-card"
-      entering={late()}
-      accessible
-      accessibilityLiveRegion="polite"
-      accessibilityLabel="Finding cafés near you"
-      style={styles.mapCard}
-    >
-      <View style={styles.handle} />
-      <Block width="60%" height={30} />
-      <Block width="80%" height={16} />
-      <Block width="48%" height={14} />
-    </Animated.View>
   );
 }
 
@@ -361,41 +276,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space[3],
-  },
-  block: { borderRadius: radii.chip, backgroundColor: colors.surfaceInner },
-  list: { gap: 10 },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[4],
-    padding: space[4],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-  },
-  lines: { flex: 1, gap: 10 },
-  picture: {
-    width: 60,
-    height: 60,
-    borderRadius: radii.inner,
-    backgroundColor: colors.surfaceInner,
-  },
-  mapCard: {
-    position: 'absolute',
-    left: space[4],
-    right: space[4],
-    bottom: explore.cardGap,
-    gap: space[3],
-    paddingTop: 10,
-    paddingHorizontal: space[5],
-    paddingBottom: space[5],
-    borderRadius: radii.card,
-    backgroundColor: colors.surface,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: sheet.handleWidth,
-    height: sheet.handleHeight,
-    borderRadius: radii.barThin,
-    backgroundColor: colors.line,
   },
 });

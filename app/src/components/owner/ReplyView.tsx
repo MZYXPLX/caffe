@@ -113,7 +113,7 @@ export function ReplyView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   review: {
     marginTop: space[2],
     gap: space[4],

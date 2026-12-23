@@ -2,7 +2,7 @@
 // is back here when a shift ended or nobody used it.
 import { Check, ChevronRight, Users } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { counterCopy, type CounterStaffMember } from '../../lib/counter';
@@ -20,6 +20,7 @@ import {
 } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import type { CafeLook } from '../../lib/cafeIcon';
+import { CounterCafeOutline, StaffListOutline } from '../outlines/counter';
 import { Body, Button, CafeIcon, Heading, Icon, Text, useLargeText } from '../ui';
 import { focusRingStyle, useFocusRing } from '../ui/focus';
 import { CounterPage } from './CounterPage';
@@ -29,6 +30,10 @@ export type StaffList =
   | { status: 'loading' }
   | { status: 'ready'; staff: CounterStaffMember[]; look?: CafeLook | null }
   | { status: 'error' };
+
+/** The café beside the title, and the initials beside each name. */
+export const NAME_ICON = 72;
+export const INITIALS_SIZE = 44;
 
 /** "Shift ended." is read in a moment, and then it goes (canvas 19c, "notice fades"). */
 export const ENDED_NOTICE_MS = 3000;
@@ -81,14 +86,14 @@ export function NameList({
             testID="counter-cafe-icon"
             cafe={{ id: cafeId, name: cafeName, look: list.look }}
             tone="white"
-            width={72}
+            width={NAME_ICON}
           />
+        ) : cafeId && list.status === 'loading' ? (
+          <CounterCafeOutline />
         ) : null}
       </View>
       {list.status === 'loading' ? (
-        <View style={styles.loading}>
-          <ActivityIndicator color={colors.text} accessibilityLabel="Loading the staff list" />
-        </View>
+        <StaffListOutline />
       ) : list.status === 'error' ? (
         <View style={styles.error}>
           <ErrorLine text="Could not load the staff list. Check the connection and try again." />
@@ -144,7 +149,7 @@ function NameRow({
         focused ? focusRingStyle() : null,
       ]}
     >
-      <InitialsCircle name={member.displayName} size={44} />
+      <InitialsCircle name={member.displayName} size={INITIALS_SIZE} />
       <View style={[styles.who, large ? styles.whoLarge : null]}>
         <Text weight="semibold" style={large ? null : styles.name}>
           {member.displayName}
@@ -206,7 +211,7 @@ function TurnOffLink({ onPress }: { onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -215,10 +220,6 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
-  },
-  loading: {
-    paddingVertical: space[8],
-    alignItems: 'center',
   },
   error: {
     gap: space[4],

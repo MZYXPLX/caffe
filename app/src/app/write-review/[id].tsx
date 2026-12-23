@@ -6,7 +6,8 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { ReviewTermsSheet } from '../../components/cafe/ReviewTermsSheet';
 import { WriteReviewView } from '../../components/cafe/WriteReviewView';
-import { LoadingList, ReadFailed } from '../../components/states';
+import { WriteReviewOutline } from '../../components/outlines/reviewForms';
+import { ReadFailed } from '../../components/states';
 import { Body } from '../../components/ui';
 import { reviewsData, useReviewDraft, type ReviewInput } from '../../data';
 import { noInternet } from '../../lib/connection';
@@ -56,12 +57,11 @@ export default function WriteReviewScreen() {
     }
   }
 
+  if (loaded.status === 'loading') return <WriteReviewOutline onClose={close} />;
   if (loaded.status !== 'ready' || !loaded.data) {
     return (
       <ScrollView style={styles.back} contentContainerStyle={styles.screen} testID="write-review">
-        {loaded.status === 'loading' ? (
-          <LoadingList />
-        ) : loaded.status === 'error' ? (
+        {loaded.status === 'error' ? (
           <ReadFailed />
         ) : (
           <Body color="textMuted">This café is not on Commotion.</Body>

@@ -22,6 +22,7 @@ export const SEARCH_LABEL = 'Search cafés or neighbourhoods';
 /** A neighbourhood row (canvas 5b: 56) and a café row (64). */
 const HOOD_ROW = 56;
 const CAFE_ROW = 64;
+export const SEARCH_ICON = 40;
 
 /** What is picked now, so Change can mark it: a neighbourhood's name, or null for the city. */
 export type Picked = { area: string | null };
@@ -245,7 +246,7 @@ function CafeRow({
     >
       <CafeIcon
         cafe={cafe}
-        width={40}
+        width={SEARCH_ICON}
         tone={hutTone(cafe)}
         closed={hoursStatus(cafe, now) === 'closed'}
       />
@@ -292,7 +293,7 @@ function NoResults({ query, onClear }: { query: string; onClear: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

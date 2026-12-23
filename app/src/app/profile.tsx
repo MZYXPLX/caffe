@@ -23,8 +23,13 @@ import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
 import { ErrorLine } from '../components/ErrorLine';
 import { FormScreen } from '../components/FormScreen';
+import {
+  HomeAreaOutline,
+  NoticeSwitchesOutline,
+  ProfileOutline,
+} from '../components/outlines/account';
 import { SignInGate } from '../components/SignInGate';
-import { LoadingList, ReadFailed } from '../components/states';
+import { ReadFailed } from '../components/states';
 import {
   Body,
   Button,
@@ -71,7 +76,7 @@ export default function ProfileScreen() {
       street={!firstVersion}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
     >
-      <SignInGate title="Sign in to see your profile" next="/profile">
+      <SignInGate title="Sign in to see your profile" next="/profile" outline={<ProfileOutline />}>
         <ProfileForm />
       </SignInGate>
     </FormScreen>
@@ -81,13 +86,7 @@ export default function ProfileScreen() {
 function ProfileForm() {
   const { state, reload, save } = useProfile();
 
-  if (state.status === 'loading') {
-    return (
-      <View style={styles.loading}>
-        <LoadingList label="Loading your profile" />
-      </View>
-    );
-  }
+  if (state.status === 'loading') return <ProfileOutline />;
   if (state.status === 'error') {
     return (
       <View style={styles.section}>
@@ -173,6 +172,7 @@ function ProfileEditor({
           </View>
         </View>
         {settings ? <HomeArea settings={settings} /> : null}
+        {!firstVersion && account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       </View>
       <YourCafeCard />
       <Privacy profile={profile} save={save} />
@@ -391,7 +391,9 @@ function Notifications({ loaded, retry }: Retryable<AccountSettings | null>) {
         <View style={styles.unready}>
           <ReadState
             status={loaded.status}
-            loading="Loading your notification settings"
+            outline={
+              <NoticeSwitchesOutline rows={NOTICE_SWITCHES.map((which) => SWITCH_ROWS[which])} />
+            }
             part
             onRetry={retry}
           />
@@ -647,7 +649,7 @@ function YourCafeCard() {
 
 const PHOTO = 72;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   pageRow: {
     minHeight: 64,
     paddingVertical: 10,
@@ -727,9 +729,5 @@ const styles = StyleSheet.create({
   },
   answers: {
     gap: 10,
-  },
-  loading: {
-    paddingVertical: space[8],
-    alignItems: 'center',
   },
 });

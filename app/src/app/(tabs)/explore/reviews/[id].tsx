@@ -5,7 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ReviewsView } from '../../../../components/cafe/ReviewsView';
-import { LoadingList, ReadFailed } from '../../../../components/states';
+import { ReviewsOutline } from '../../../../components/outlines/cafe';
+import { ReadFailed } from '../../../../components/states';
 import { Body, TopBar } from '../../../../components/ui';
 import { useCafeReviews, type ReviewSort } from '../../../../data';
 import { colors, space } from '../../../../theme';
@@ -27,15 +28,17 @@ export default function ReviewsScreen() {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]} testID="reviews-screen">
         <TopBar kind="pushed" title="Reviews" onBack={back} />
-        <View style={styles.message}>
-          {loaded.status === 'loading' ? (
-            <LoadingList />
-          ) : loaded.status === 'error' ? (
-            <ReadFailed />
-          ) : (
-            <Body color="textMuted">This café is not on Commotion.</Body>
-          )}
-        </View>
+        {loaded.status === 'loading' ? (
+          <ReviewsOutline />
+        ) : (
+          <View style={styles.message}>
+            {loaded.status === 'error' ? (
+              <ReadFailed />
+            ) : (
+              <Body color="textMuted">This café is not on Commotion.</Body>
+            )}
+          </View>
+        )}
       </View>
     );
   }

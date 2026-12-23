@@ -179,7 +179,8 @@ export function SubmitCommunityView({
 }
 
 /** One of a few, as chips that wrap. */
-function Choices({
+/** Also drawn, with nothing chosen, while the draft is read. */
+export function Choices({
   label,
   options,
   value,
@@ -189,8 +190,8 @@ function Choices({
   label: string;
   options: readonly string[];
   value: string;
-  onChange: (value: string) => void;
-  testID: string;
+  onChange?: (value: string) => void;
+  testID?: string;
 }): ReactNode {
   return (
     <View style={styles.choices}>
@@ -203,8 +204,8 @@ function Choices({
             key={option}
             label={option}
             selected={option === value}
-            onPress={() => onChange(option)}
-            testID={`${testID}-${option}`}
+            onPress={() => onChange?.(option)}
+            testID={testID ? `${testID}-${option}` : undefined}
           />
         ))}
       </View>

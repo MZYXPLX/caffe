@@ -4,6 +4,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
+import { EventRequestOutline } from '../../../../components/outlines/owner';
 import { answeredText, EventRequestView } from '../../../../components/owner/EventRequestView';
 import { OwnerMessage, OwnerSignIn } from '../../../../components/owner/parts';
 import {
@@ -71,6 +72,7 @@ export default function OwnerEventRequestScreen() {
         }
         onBack={back}
         testID="owner-request-message"
+        outline={<EventRequestOutline />}
       />
     );
   }
