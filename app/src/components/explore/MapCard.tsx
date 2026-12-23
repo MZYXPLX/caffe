@@ -330,7 +330,7 @@ const where = (cafe: MapCafe) =>
 function mapButton(event: MapEvent, going: number): EventButtonState {
   const { capacity, mine, placesLeft = capacity - going } = event;
   // Their place shows on the event's page: the card says Going for everybody (5.6).
-  if (mine?.status === 'going') return { kind: 'open' };
+  if (mine?.status === 'going' || mine?.status === 'held') return { kind: 'open' };
   if (mine?.status === 'waitlist') return { kind: 'waitlisted', position: mine.position };
   if (event.walkInOpen && placesLeft && mine?.status !== 'declined') {
     return { kind: 'walkIn', placesLeft, until: timeOfDay(event.ends) };

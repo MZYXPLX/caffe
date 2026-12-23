@@ -27,6 +27,9 @@ export type PushKind =
   | 'event'
   /** To the organisers: somebody is walking in. */
   | 'walk_in'
+  /** The person's own payment at an event, and to the organisers what waits for them. */
+  | 'payment'
+  | 'hosting'
   | 'community'
   /** A café replied to the customer's review (14.5). */
   | 'review';

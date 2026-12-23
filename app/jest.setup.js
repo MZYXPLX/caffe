@@ -189,6 +189,12 @@ jest.mock('expo-image-picker', () => ({
   })),
 }));
 
+// The clipboard is native: what is copied goes nowhere.
+jest.mock('expo-clipboard', () => ({
+  __esModule: true,
+  setStringAsync: jest.fn(async () => true),
+}));
+
 // Notifications are native. By default nobody has been asked yet (18.3), no push arrives and none
 // was tapped; scheduling returns an id and shows nothing.
 jest.mock('expo-notifications', () => {

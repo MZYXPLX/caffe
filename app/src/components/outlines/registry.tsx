@@ -32,6 +32,7 @@ import {
   OrganiserEventsOutline,
   ProposeEventOutline,
 } from './organiser';
+import { PaymentsOutline, PayOutline, PriceOutline } from './payments';
 import {
   CafeLookOutline,
   EventRequestOutline,
@@ -93,6 +94,7 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'check-in': { 'your code': () => <PassOutline own={false} onClose={back} /> },
   redeem: { 'your reward': () => <RedeemOutline onClose={back} /> },
   'communities/event/[id]': { 'the event': () => <EventOutline /> },
+  'communities/pay/[id]': { 'your payment': () => <PayOutline /> },
   'communities/[id]/settings': {
     'your settings': () => <CommunitySettingsOutline whole pushes />,
   },
@@ -109,6 +111,8 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'organiser/[communityId]/event/[eventId]/change': {
     'the event details': () => <ChangeEventOutline />,
   },
+  'organiser/[communityId]/event/[eventId]/price': { 'the price': () => <PriceOutline /> },
+  'organiser/[communityId]/event/[eventId]/payments': { payments: () => <PaymentsOutline /> },
   'organiser/[communityId]/event/[eventId]/requests': {
     'who wants to join': () => <ApproveOutline />,
   },

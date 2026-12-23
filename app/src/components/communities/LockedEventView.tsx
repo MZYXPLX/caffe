@@ -26,6 +26,7 @@ export type LockedEventActions = {
 
 const PLACE = {
   going: { said: 'You have a place', give: 'Give up my place' },
+  held: { said: 'Your place is held', give: 'Give up my place' },
   waitlist: { said: 'You are on the waitlist', give: 'Leave waitlist' },
   pending: { said: 'Request sent', give: 'Take back my request' },
 } as const;
@@ -49,7 +50,9 @@ export function LockedEventView({
   const open = card.phase === 'upcoming';
   const { status } = card.mine;
   const place =
-    status === 'going' || status === 'waitlist' || status === 'pending' ? PLACE[status] : null;
+    status === 'going' || status === 'held' || status === 'waitlist' || status === 'pending'
+      ? PLACE[status]
+      : null;
 
   return (
     <ScreenScroll

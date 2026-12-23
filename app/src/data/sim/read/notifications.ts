@@ -93,6 +93,8 @@ const KIND: Record<PushKind, NoticeKind> = {
   season: 'season',
   event: 'event',
   walk_in: 'walk_in',
+  payment: 'payment',
+  hosting: 'organiser',
   community: 'community',
   review: 'review_reply',
 };
@@ -100,10 +102,19 @@ const KIND: Record<PushKind, NoticeKind> = {
 /** What a push's link is about, as the server would name it. */
 export function targetOf(link: string | null): NoticeTarget | null {
   const [path = '', query] = (link ?? '').split('?');
-  const [area, first, second] = path.split('/').filter(Boolean).map(decodeURIComponent);
+  const [area, first, second, third, fourth] = path
+    .split('/')
+    .filter(Boolean)
+    .map(decodeURIComponent);
   if (area === 'wallet' && first) return { screen: second ? 'reward' : 'card', cafeId: first };
   if (area === 'communities' && first === 'event' && second) {
     return { screen: 'event', eventId: second };
+  }
+  if (area === 'communities' && first === 'pay' && second) {
+    return { screen: 'payment', eventId: second };
+  }
+  if (area === 'organiser' && first && second === 'event' && third && fourth === 'payments') {
+    return { screen: 'eventPayments', communityId: first, eventId: third };
   }
   if (area === 'verify') return { screen: 'verification' };
   if (area === 'communities' && first === 'request') return { screen: 'communityRequest' };
