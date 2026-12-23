@@ -400,8 +400,12 @@ describe('the hidden test login', () => {
   it('is never production under another name, nor in any other build', () => {
     reviewBuild();
     const before = process.env.EXPO_PUBLIC_SUPABASE_URL;
-    process.env.EXPO_PUBLIC_SUPABASE_URL = REVIEW;
-    expect(reviewConfig()).toBeNull();
+    for (const same of [REVIEW, `${REVIEW}/`, 'https://Review.example.co', `${REVIEW}:443/`]) {
+      process.env.EXPO_PUBLIC_SUPABASE_URL = same;
+      expect(reviewConfig()).toBeNull();
+    }
+    process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://production.example.co';
+    expect(reviewConfig()).toEqual({ url: REVIEW, anonKey: 'public' });
     if (before === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
     else process.env.EXPO_PUBLIC_SUPABASE_URL = before;
     SecureStore.setItem('caffe.review', 'yes');

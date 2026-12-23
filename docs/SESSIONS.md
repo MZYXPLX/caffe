@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 3, fourth helper: checks read, and what the verification offer sees)
+
+- **Done:** branch `job3-signin-app`, pull request 229. The hidden test login now compares the review database's host with production's, so a trailing slash or a capital letter cannot let production through. New tests follow every path the root layout sees after the buttons: Home never comes up between signing in, the name and a link, which the offer in 226 depends on.
+- **Left:** nothing was seen on a phone and no real Google or Apple sign-in has happened. The results of the checks and of each flow are in the pull request.
+
 ## 23 Dec 2026, helper (job 3, third helper: the last red test, and ready to join the verification screens)
 
 - **Done:** branch `job3-signin-app`, pull request 229. The one red test was wrong, not the app: the invite reads again by itself when the connection is back, so "Try again" was already gone. Two tests replace it, one for each way back. A `/go/` link counts as a link through sign-in, like the other four.

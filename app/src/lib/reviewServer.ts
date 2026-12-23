@@ -8,13 +8,21 @@ import { getAppEnv } from './appEnv';
 
 const KEY = 'caffe.review';
 
+/** The host alone: a trailing slash or a capital letter does not make it another database. */
+const hostOf = (url: string | undefined) =>
+  (url ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/[/:?#].*$/, '');
+
 /** The review database, or null when this build does not know it. Public values, not secrets. */
 export function reviewConfig(): { url: string; anonKey: string } | null {
   // Literal reads, or Expo does not inline them.
   const url = process.env.EXPO_PUBLIC_REVIEW_SUPABASE_URL;
   const anonKey = process.env.EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY;
   // Filled in with production's own address by mistake: then there is no test login at all.
-  if (!url || !anonKey || url === process.env.EXPO_PUBLIC_SUPABASE_URL) return null;
+  if (!url || !anonKey || hostOf(url) === hostOf(process.env.EXPO_PUBLIC_SUPABASE_URL)) return null;
   return { url, anonKey };
 }
 

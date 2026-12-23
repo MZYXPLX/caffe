@@ -5,6 +5,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Stack, useLocalSearchParams, usePathname, type Href } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import InviteLink from '../src/app/i/[code]';
@@ -44,10 +45,21 @@ function Verify() {
   );
 }
 
+/** Every path the root layout sees, as the offer of the check and the season result do. */
+const seen: string[] = [];
+function Paths() {
+  const path = usePathname();
+  useEffect(() => {
+    seen.push(path);
+  }, [path]);
+  return null;
+}
+
 const app = {
   _layout: () => (
     <AuthProvider>
       <Stack screenOptions={{ headerShown: false }} />
+      <Paths />
     </AuthProvider>
   ),
   index: () => <Text>Home screen</Text>,
@@ -94,12 +106,16 @@ describe.each([
   it('is carried on after signing in and giving a name', async () => {
     const view = await open(path);
     await toSignIn(view);
+    seen.length = 0;
     await press('continue-apple');
     await waitFor(() => expect(view.getPathname()).toBe('/sign-in/name'));
     await fireEvent.changeText(await screen.findByTestId('name-input'), 'Sana Iqbal');
     await press('name-continue');
     await waitFor(() => expect(view.getPathname()).toBe(path));
     expect(await screen.findByText(words)).toBeOnTheScreen();
+    // Home lies under both screens and is never the one in front: what opens by itself over Home
+    // would come between the person and their link.
+    expect(seen).toEqual(['/sign-in/name', path]);
   });
 
   it('is carried on for a new person too, where this version has the check of new people', async () => {
@@ -110,6 +126,18 @@ describe.each([
     expect(await screen.findByText(words)).toBeOnTheScreen();
     expect(screen.queryByText('Verify it is you')).toBeNull();
   });
+});
+
+it('a new person comes to Home only after giving a name', async () => {
+  const view = await open('/sign-in');
+  await settle();
+  seen.length = 0;
+  await press('continue-apple');
+  await waitFor(() => expect(view.getPathname()).toBe('/sign-in/name'));
+  await fireEvent.changeText(await screen.findByTestId('name-input'), 'Sana Iqbal');
+  await press('name-continue');
+  await waitFor(() => expect(view.getPathname()).toBe('/'));
+  expect(seen).toEqual(['/sign-in/name', '/']);
 });
 
 describe('a community\u2019s invite', () => {
