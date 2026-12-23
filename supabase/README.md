@@ -914,12 +914,12 @@ Migrations `20261223190000_notifications.sql` and `20261223200000_delete_account
 
 - **`notifications`** has one row for each thing told to one person, written by triggers in the same transaction as the thing itself. `source_key` names the happening, so nothing is told twice. A person reads their own of the last 30 days. What happened more than a day ago is not told, and the sample data functions tell nobody anything (`private.sample_guard`).
 - **By the scheduled jobs:** a reward that ends in 7 days, a season that ends in 2 days and an event that starts in 3 hours are written there, and what is older than 30 days is deleted (see "The scheduled jobs").
-- **Pushes:** none are sent. `set_push_token(device_id, token)` stores a phone's token, and null removes it. A sender must follow the person's switches (`private.person_settings`) and `devices.revoked_at`.
+- **Pushes:** see "Pushes" below. `set_push_token(device_id, token)` stores a phone's token, and null removes it. `revoke_device` and registering another phone remove it too.
 
 | Who | Functions |
 |---|---|
-| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `account_losses`, `my_data`, `delete_my_account` |
-| Service role | `delete_old_notifications` |
+| Signed-in person | `mark_notification_read`, `mark_all_notifications_read`, `my_settings`, `set_home_area`, `set_notice_switch`, `notice_ask_due`, `mark_notice_asked`, `set_push_token`, `my_badge_count`, `account_losses`, `my_data`, `delete_my_account` |
+| Service role | `delete_old_notifications`, `claim_pushes`, `report_pushes`, `pushes_to_check`, `check_pushes` |
 
 **Deleting an account.** `delete_my_account()` works only on a session opened with Google or Apple in the last 5 minutes (the `amr` claim of the token; `private.require_fresh_sign_in()` has the exceptions), and refuses the only owner of a café or the only organiser of a community. Everything of the person goes. Their visits, punches, rewards and attendance stay as figures of the café and the community, on a new account with no name, number or way to sign in (`raw_app_meta_data` has `stands_in`). A staff row of theirs stays as "Former staff".
 
@@ -954,6 +954,43 @@ select * from private.files_to_erase;  -- what is waiting; empty is good
 ```sql
 delete from private.banned_identities where hash = private.identity_hash('google', '<their Google id>');
 ```
+
+## Pushes
+
+Migrations `20261228100000_push_outbox.sql` and `20261228110000_push_words.sql`, the edge function `send-pushes`, tests 90 to 92 and `send-pushes/handler.test.ts`. How a job adds a kind of push: `docs/contracts/pushes.md`.
+
+`private.tell` writes the notification and a row in `private.push_outbox`, in the transaction of the thing itself. `send-pushes` claims rows and sends them through Expo's push service. It is called in two ways: by `pg_net` for an urgent kind, which sends its request only after the commit, so the push leaves within seconds; and by the cron job `commotion-pushes` every minute, for the rest and for anything a call missed. A row belongs to the run that claimed it, so two runs never send the same one.
+
+**Setting it up on a hosted project (for the PM).** Until this is done nothing is sent, and the list in the app fills as before.
+
+1. Apply the migrations.
+2. `npx supabase functions deploy send-pushes --no-verify-jwt`. The database has no user session: it sends the service role key, and the function works with the key it is given, so any other key can do nothing.
+3. The vault needs `project_url` and `service_role_key`, the same two as for erasing files (see "Erased after 30 days" above). Where they are there already, there is nothing to do.
+4. The keys, once: the Firebase service account for Android and Apple's push key, both in the Expo project (`npx eas-cli credentials`). Without them Expo answers `InvalidCredentials` in its receipts.
+5. Optional: turn on "Enhanced security for push notifications" in the Expo project and `npx supabase secrets set EXPO_ACCESS_TOKEN=...`, so that a stolen token is of no use to anyone.
+
+**A test push to one person**, whose phone has allowed notifications:
+
+```sql
+select private.tell('<user id>', 'team', 'A test push', 'Tap to open the app.', null, 'test:' || now());
+```
+
+**What happened to the last ones.** Rows stay for 3 days.
+
+```sql
+select created_at, kind, status, error, attempts from private.push_outbox order by id desc limit 50;
+select id, status_code, error_msg, created from net._http_response order by id desc limit 10;
+```
+
+| `status` | Meaning |
+|---|---|
+| `waiting`, `sending` | On its way. |
+| `sent` | Expo took it. Its receipt is read after 15 minutes. |
+| `accepted` | Apple or Google took it. |
+| `dropped` | It should not go any more: `error` says why (read already, taken back, switched off, replaced by a newer one, no phone, too late). |
+| `failed` | It could not go: `error` has Expo's reason. `DeviceNotRegistered` also takes the token off the phone's row. |
+
+**To stop all pushes:** `npx supabase functions delete send-pushes`. What waits is dropped once it is too late, and the list in the app goes on. Leave the vault alone: erasing files needs it.
 
 ## People: the page, photos, blocks and reports (M11b)
 
