@@ -39,6 +39,10 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 -- 7 one too many, 8 an admin.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230011100' || lpad(n::text, 2, '0') from generate_series(1, 8) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users set display_name = 'Person ' || right(id::text, 1) where id::text like '11000000-%';
 update public.users set show_name = true, show_name_asked = true where id = pg_temp.uid(2);
 update public.users set show_name = false, show_name_asked = true where id = pg_temp.uid(3);

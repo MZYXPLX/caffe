@@ -122,6 +122,10 @@ drop table public.later_blocks, public.later_loose, public.later_keyless;
 -- Fixtures, as in test 34 -----------------------------------------------------------------------------
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '92300460000' || n from generate_series(1, 9) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users set display_name = 'Person ' || right(id::text, 1) where id in (select pg_temp.uid(n) from generate_series(2, 9) n);
 update public.users set display_name = 'Zarmina Q' where id = pg_temp.uid(1);
 insert into auth.sessions (id, user_id) values (gen_random_uuid(), pg_temp.uid(1)), (gen_random_uuid(), pg_temp.uid(1)), (gen_random_uuid(), pg_temp.uid(2));

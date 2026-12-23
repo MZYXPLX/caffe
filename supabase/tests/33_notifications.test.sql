@@ -63,6 +63,10 @@ $$;
 -- members, the rest customers. Events: 1 is on; 2 (4 places) and 3 (approval) are ahead.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230033000' || lpad(n::text, 2, '0') from generate_series(1, 26) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users set display_name = 'Qandeel' || substr(id::text, 35, 2)
  where id in (select pg_temp.uid(n) from generate_series(1, 26) n);
 insert into public.devices (id, user_id, platform)

@@ -66,7 +66,8 @@ create trigger verification_places
   after insert or update of state, woman on private.verification_tries
   for each row execute function private.verification_places();
 
--- The approval in use of a person this caller looks after: a reviewer in their scope, or an admin.
+-- The approval in use of a person this caller looks after: a reviewer in their scope, or an admin. Never
+-- one's own.
 create function private.approved_verification(p_person uuid, p_lock boolean)
 returns private.verification_tries
 language plpgsql
@@ -80,7 +81,7 @@ begin
     perform 1 from public.users u where u.id = p_person for update;
   end if;
   select x.* into t from private.verification_tries x where x.user_id = p_person and x.state = 'approved';
-  if t.id is null or not private.is_person(p_person)
+  if t.id is null or not private.is_person(p_person) or p_person = (select auth.uid())
      or not (private.may_review((select auth.uid()), t.says_woman) or public.is_admin()
              or coalesce((select auth.role()), '') = 'service_role') then
     perform private.refuse_event('P0002', 'not_found', 'no such verified person');
@@ -129,7 +130,7 @@ begin
       from (
         select t.*, private.customer_name(t.user_id) as name
           from private.verification_tries t
-         where t.state = 'approved' and private.is_person(t.user_id)
+         where t.state = 'approved' and private.is_person(t.user_id) and t.user_id is distinct from v_me
            and (v_all or private.may_review(v_me, t.says_woman))
            and position(v_search in private.plain_words(private.customer_name(t.user_id))) > 0
          order by t.decided_at desc, t.id limit 50

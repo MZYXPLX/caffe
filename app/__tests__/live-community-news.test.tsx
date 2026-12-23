@@ -180,12 +180,11 @@ describe('the page', () => {
     expect([...requests].sort()).toEqual([
       'communities',
       'community_announcements',
+      'community_events',
       'community_members',
       'community_roles',
-      'events',
       // Only for an organiser whose page has no event or no About: is it just approved (13.13)?
       'my_community_request',
-      'my_rsvps',
       'users',
     ]);
     // The roles and the membership are the second round, as before.

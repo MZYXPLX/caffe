@@ -32,6 +32,10 @@ end $$;
 
 -- 1 owns both cafés, 2 organises, 3 is a member who goes, 4 asks to join.
 insert into auth.users (id, phone) select pg_temp.id('00', n), '9230092000' || lpad(n::text, 2, '0') from generate_series(1, 5) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.devices (id, user_id, platform, push_token)
 select pg_temp.id('d1', n), pg_temp.id('00', n), 'ios', 'ExponentPushToken[w' || n || ']' from generate_series(1, 5) n;
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Quiet Brand', 6, '6 punches = 1 free drink');

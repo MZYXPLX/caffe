@@ -13,7 +13,9 @@ import type {
   CommunityMark,
   EventAudience,
   EventButtonState,
+  EventCard,
   EventPerk,
+  EventPhase,
   EventRequest,
   JoinRequest,
   MyRsvp,
@@ -22,7 +24,6 @@ import type {
   Place,
 } from '../types';
 import { mapCafeOf, type ExploreRow } from './explore';
-import { cafeOf, type CafeRow } from './map';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -38,7 +39,7 @@ const REFUSALS: Record<string, string> = {
 };
 
 /** The codes a refusal of ours comes with; any other failure did not get there. */
-const OURS = /^(42501|P0002|22023|CF0\d\d)$/;
+const OURS = /^(42501|P0002|22023|CF\d\d\d)$/;
 
 /** Why the server said no, in the word the screens know. */
 export function refusal(error: { code?: string; details?: string | null }) {
@@ -59,66 +60,146 @@ export const myRsvpOf = ({ status, position }: MineJson): MyRsvp =>
       ? { status }
       : { status: 'none' };
 
-/** event_button: the button's state and what the event's page says around it. */
-export type ButtonJson = {
-  audience: EventAudience;
-  mine: MineJson;
-  button: { kind: EventButtonState['kind']; places_left?: number; position?: number } | null;
-  cancelled: { by: string | null; at: string; reason: string | null } | null;
-};
+/** The kinds this app can draw. "Verify to see where" and walk-ins have no screen here yet. */
+const BUTTONS: string[] = [
+  'going',
+  'youAreGoing',
+  'joinWaitlist',
+  'onWaitlist',
+  'request',
+  'requestSent',
+  'cancelled',
+] satisfies EventButtonState['kind'][];
 
-export function buttonOf(button: ButtonJson['button']): EventButtonState | null {
-  if (!button) return null;
+type ButtonJson = { kind: string; places_left?: number; position?: number };
+
+export function buttonOf(button: ButtonJson | null): EventButtonState | null {
+  if (!button || !BUTTONS.includes(button.kind)) return null;
   if (button.kind === 'going') return { kind: 'going', placesLeft: button.places_left ?? 0 };
   if (button.kind === 'onWaitlist') return { kind: 'onWaitlist', position: button.position ?? 1 };
-  return { kind: button.kind };
+  return { kind: button.kind as 'youAreGoing' };
 }
 
 /** What the host café gives at an event. A perk this app does not know is none. */
 export const perkOf = (perk: string | null | undefined): EventPerk =>
   perk === 'double_punch' ? perk : 'none';
 
-/** The person's own places, waitlist spots and requests, by event. */
-export const myRsvps = (db: TypedSupabaseClient): Promise<Map<string, MyRsvp>> =>
-  Promise.resolve(
-    db.rpc('my_rsvps').then(({ data, error }) => {
-      if (error) throw error;
-      return new Map(
-        data.map((r) => [r.event_id, myRsvpOf({ status: r.status, position: r.queue_position })]),
-      );
-    }),
-  );
+/** Until the screens say approval apart, an open event with approval shows as it did before. */
+const audienceOf = (audience: EventAudience, approval?: boolean): EventAudience =>
+  audience === 'open' && approval ? 'adults' : audience;
 
-/** The next event the person is going to, for Home: one request, with the event inside it. */
-export async function nextEventAt(
-  db: TypedSupabaseClient,
-  userId: string,
-  cafes: Promise<CafeRow[]>,
-): Promise<NextEvent | null> {
-  const [mine, all] = await Promise.all([
-    db
-      .from('event_rsvps')
-      .select('events!inner(id, title, starts_at, cafe_id, communities!inner(name))')
-      .eq('user_id', userId)
-      .eq('status', 'going')
-      .eq('events.status', 'confirmed')
-      .gt('events.ends_at', new Date().toISOString()),
-    cafes,
-  ]);
-  if (mine.error) throw mine.error;
-  const next = mine.data
-    .flatMap(({ events: e }) => {
-      const cafe = all.find((c) => c.id === e.cafe_id);
-      return cafe ? [{ e, cafe }] : [];
-    })
-    .sort((a, b) => Date.parse(a.e.starts_at) - Date.parse(b.e.starts_at))[0];
+/**
+ * An event as community_events, event_page, my_events and event_check_in give it
+ * (docs/contracts/events-access.md). For a person who is not verified `verify` is true and only the
+ * first block is there: never where it is, and the day without a time.
+ */
+export type EventJson = {
+  id: string;
+  title: string;
+  verify: boolean;
+  status: 'confirmed' | 'cancelled' | 'done';
+  community: { id: string; name: string; kind: string };
+  day: string;
+  area: string;
+  mine: MineJson;
+} & Partial<EventPlaceJson>;
+type EventPlaceJson = {
+  starts_at: string;
+  ends_at: string;
+  cafe: CafeJson;
+  going: number;
+  capacity: number;
+  places_left: number;
+  audience: EventAudience;
+  approval: boolean;
+  perk: string;
+};
+type CafeJson = {
+  id: string;
+  brand_id: string;
+  name: string;
+  short_name: string;
+  area: string;
+  city: string;
+};
+
+/** event_page in full. Locked, it has no more than EventJson and a button. */
+export type EventPageJson = Omit<EventJson, 'cafe'> & {
+  cafe: CafeJson & { address: string | null; lat: number; lon: number };
+  description: string;
+  button: ButtonJson | null;
+  cancelled: { by: string | null; at: string; reason: string | null } | null;
+};
+
+/** On now from the start itself: the server takes Going and Cancel until then. */
+export function phaseOf(
+  event: { status: string; starts_at: string; ends_at: string },
+  now: Date,
+): EventPhase {
+  if (event.status === 'cancelled') return 'cancelled';
+  if (event.status === 'done' || Date.parse(event.ends_at) <= now.getTime()) return 'over';
+  return Date.parse(event.starts_at) <= now.getTime() ? 'now' : 'upcoming';
+}
+
+export function eventCardOf(event: EventJson, now: Date): EventCard {
+  const { cafe, starts_at: startsAt, ends_at: endsAt } = event;
+  const shared = {
+    id: event.id,
+    title: event.title,
+    community: { ...event.community, initials: initials(event.community.name) },
+    mine: myRsvpOf(event.mine),
+  };
+  if (event.verify || !cafe || !startsAt || !endsAt) {
+    // The neighbourhood stands where the café's name does, and the day has no time.
+    return {
+      ...shared,
+      verify: true,
+      cafe: { id: '', name: event.area, shortName: event.area, area: event.area, city: '' },
+      startsAt: `${event.day}T00:00:00+05:00`,
+      endsAt: `${event.day}T23:59:59+05:00`,
+      going: 0,
+      capacity: 0,
+      placesLeft: 0,
+      audience: 'open',
+      perk: 'none',
+      phase: event.status === 'confirmed' ? 'upcoming' : event.status === 'done' ? 'over' : 'cancelled',
+    };
+  }
+  return {
+    ...shared,
+    cafe: {
+      id: cafe.id,
+      name: cafe.name,
+      shortName: cafe.short_name,
+      area: cafe.area,
+      city: cafe.city,
+    },
+    startsAt,
+    endsAt,
+    going: event.going ?? 0,
+    capacity: event.capacity ?? 0,
+    placesLeft: event.places_left ?? 0,
+    audience: audienceOf(event.audience ?? 'open', event.approval),
+    perk: perkOf(event.perk),
+    phase: phaseOf({ status: event.status, starts_at: startsAt, ends_at: endsAt }, now),
+  };
+}
+
+/** The next event the person is going to, for Home. */
+export async function nextEventAt(db: TypedSupabaseClient): Promise<NextEvent | null> {
+  const { data, error } = await db.rpc('my_events');
+  if (error) throw error;
+  const now = new Date();
+  const next = (data as EventJson[])
+    .map((e) => eventCardOf(e, now))
+    .find((e) => e.mine.status === 'going');
   return next
     ? {
-        id: next.e.id,
-        title: next.e.title,
-        community: next.e.communities.name,
-        cafe: cafeOf(next.cafe),
-        startsAt: next.e.starts_at,
+        id: next.id,
+        title: next.title,
+        community: next.community.name,
+        cafe: next.cafe,
+        startsAt: next.startsAt,
       }
     : null;
 }
@@ -130,13 +211,16 @@ export type EventItem = {
   id: string;
   title: string;
   description: string;
-  cafe_id: string;
+  /** Null for an organiser who is not verified; `area` is the neighbourhood. */
+  cafe_id: string | null;
+  area?: string;
   starts_at: string;
   ends_at: string;
   capacity: number;
   going: number;
   places_left: number;
   audience: EventAudience;
+  approval?: boolean;
   perk?: string;
   repeat: 'none' | 'weekly' | 'monthly';
   state: OrganiserEvent['state'];
@@ -146,7 +230,7 @@ export type EventItem = {
   locked: boolean;
   answer_by: string | null;
   decline_reason: string | null;
-  change: { cafe_id: string; starts_at: string; ends_at: string; answer_by: string } | null;
+  change: { cafe_id: string | null; starts_at: string; ends_at: string; answer_by: string } | null;
 };
 
 /**
@@ -160,9 +244,9 @@ type ReachJson = {
   events: { id: string; what: 'cancelled' | 'changed' }[];
 };
 
-/** A café that is no longer live, which the organiser cannot read. */
-const goneCafe = (id: string): Cafe => ({
-  id,
+/** A café that is no longer live, or that this organiser is not told: they are not verified. */
+const goneCafe = (id: string | null): Cafe => ({
+  id: id ?? '',
   name: 'the café',
   shortName: 'the café',
   area: '',
@@ -175,7 +259,7 @@ function organiserEventOf(
   cafes: readonly Cafe[],
   now: Date,
 ): OrganiserEvent {
-  const cafeAt = (id: string) => cafes.find((c) => c.id === id) ?? goneCafe(id);
+  const cafeAt = (id: string | null) => cafes.find((c) => c.id === id) ?? goneCafe(id);
   const phase =
     item.state === 'done'
       ? 'over'
@@ -196,7 +280,7 @@ function organiserEventOf(
     going: item.going,
     capacity: item.capacity,
     placesLeft: item.places_left,
-    audience: item.audience,
+    audience: audienceOf(item.audience, item.approval),
     perk: perkOf(item.perk),
     phase,
     mine: { status: 'none' },
@@ -247,6 +331,7 @@ type RequestJson = {
   ends_at: string;
   capacity: number;
   audience: EventAudience;
+  approval?: boolean;
   repeat: EventRequest['repeat'];
   note: string;
   answer_by: string;
@@ -272,7 +357,7 @@ const requestOf = (r: RequestJson): EventRequest => ({
   startsAt: r.starts_at,
   endsAt: r.ends_at,
   capacity: r.capacity,
-  audience: r.audience,
+  audience: audienceOf(r.audience, r.approval),
   repeat: r.repeat,
   note: r.note,
   answerBy: r.answer_by,

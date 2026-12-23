@@ -33,6 +33,10 @@ $$;
 
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230035000' || lpad(n::text, 2, '0') from generate_series(1, 12) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.brands (id, name, card_slots, reward_text) values
   (pg_temp.id('b1', 1), 'Job Brand', 6, '6 punches = 1 free drink');
 insert into public.cafes (id, brand_id, name, location, area, city, status) values

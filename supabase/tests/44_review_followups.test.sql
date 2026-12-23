@@ -59,6 +59,10 @@ $$;
 -- 1 owns café 1, 2 to 4 are customers, 5 is on the team, 6 once owned café 1, 7 to 9 run a community.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230044000' || lpad(n::text, 2, '0') from generate_series(1, 12) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users u set display_name = 'Account ' || n from generate_series(1, 12) n where u.id = pg_temp.uid(n);
 insert into public.admins (user_id) values (pg_temp.uid(5));
 insert into public.brands (id, name, card_slots, reward_text) values

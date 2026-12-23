@@ -1,0 +1,162 @@
+-- The notices about events: by each person's own access, on the list and on a locked screen.
+begin;
+create extension if not exists pgtap with schema extensions;
+select * from no_plan();
+
+create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
+  select ('08000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
+$$;
+create function pg_temp.id(kind text, n integer) returns uuid language sql immutable as $$
+  select (kind || '0800000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
+$$;
+create function pg_temp.login(n integer) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', pg_temp.uid(n), 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+create function pg_temp.login_anon() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '{"role": "anon"}', true);
+  perform set_config('role', 'anon', true);
+end $$;
+-- One value as person n; 0 is signed out.
+create function pg_temp.as_person(n integer, q text) returns text language plpgsql as $$
+declare v text;
+begin
+  if n = 0 then perform pg_temp.login_anon(); else perform pg_temp.login(n); end if;
+  begin
+    execute q into v;
+  exception when others then
+    get stacked diagnostics v = pg_exception_detail;
+    v := sqlstate || ' ' || coalesce(nullif(v, ''), sqlerrm);
+  end;
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+  return v;
+end $$;
+create function pg_temp.verify(n integer, woman boolean) returns void language sql as $$
+  insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+  values (pg_temp.uid(n), array['straight', 'left', 'right'], now(), 'approved', woman, 8, now(), now(), woman)
+$$;
+grant execute on all functions in schema pg_temp to anon, authenticated;
+
+-- People: 1 not verified, 2 a verified man, 3 a verified woman, 4 the organiser (a verified man), 5 the
+-- co-host, who is not verified, 6 a barista of the host café with an account, not verified, 7 a verified
+-- woman who was banned, 8 the host café's owner, 9 an admin, 11 to 14 more men, 21 to 24 more women.
+insert into auth.users (id, phone)
+select pg_temp.uid(n), '923008000' || lpad(n::text, 3, '0') from generate_series(1, 24) n;
+update public.users set display_name = 'Person' || right(id::text, 2) || ' Example' where id::text like '08000000-%';
+select pg_temp.verify(n, false) from unnest(array[2, 4, 11, 12, 13, 14]) n;
+select pg_temp.verify(n, true) from unnest(array[3, 7, 21, 22, 23, 24]) n;
+update auth.users set banned_until = now() + interval '100 years' where id = pg_temp.uid(7);
+insert into public.admins (user_id) values (pg_temp.uid(9));
+
+insert into public.brands (id, name, card_slots, reward_text) values
+  (pg_temp.id('b', 1), 'Lantern Roasters', 8, '8 punches = 1 free drink'),
+  (pg_temp.id('b', 2), 'Second Brand', 8, '8 punches = 1 free drink');
+insert into public.cafes (id, brand_id, name, short_name, location, area, address, status) values
+  (pg_temp.id('c', 1), pg_temp.id('b', 1), 'Lantern Coffee House', 'Lantern',
+   extensions.st_point(74.3417, 31.5133, 4326)::extensions.geography, 'Gulberg III', '12-B, Copperfield Road, Gulberg III', 'live'),
+  (pg_temp.id('c', 2), pg_temp.id('b', 2), 'Quince Café', null,
+   extensions.st_point(74.40, 31.47, 4326)::extensions.geography, 'DHA Phase 5', '4 Willow Lane, DHA Phase 5', 'live');
+insert into public.cafe_staff (id, cafe_id, display_name, role, user_id) values
+  (pg_temp.id('f', 1), pg_temp.id('c', 1), 'Bilal', 'barista', null),
+  (pg_temp.id('f', 2), pg_temp.id('c', 1), 'Hina', 'barista', pg_temp.uid(6)),
+  (pg_temp.id('f', 3), pg_temp.id('c', 1), 'Omar', 'owner', pg_temp.uid(8));
+insert into public.communities (id, name, slug, kind, tag, area, often) values
+  (pg_temp.id('a', 1), 'Page Turners', 'page-turners-08', 'Book circle', 'Books', 'Gulberg III', 'Every Thursday');
+insert into public.community_roles (community_id, user_id, role, display_name) values
+  (pg_temp.id('a', 1), pg_temp.uid(4), 'organiser', 'Organiser'),
+  (pg_temp.id('a', 1), pg_temp.uid(5), 'co-host', 'Co-host');
+
+insert into public.community_members (community_id, user_id) select pg_temp.id('a', 1), pg_temp.uid(n) from unnest(array[1, 2, 3, 7]) n;
+insert into public.devices (id, user_id, platform, push_token, created_at)
+select pg_temp.id('d', n), pg_temp.uid(n), 'ios', 'ExponentPushToken[t' || n || ']', now() - interval '1 hour' from generate_series(1, 9) n;
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience)
+select pg_temp.id('e', n), pg_temp.id('a', 1), pg_temp.id('c', 1), t, '2031-06-05 18:00+05', '2031-06-05 20:00+05', 10, 'requested', au
+  from (values (1, 'December read', 'open'), (2, 'Her stories', 'women'), (3, 'Poems at Lantern', 'open')) x(n, t, au);
+insert into public.event_requests (event_id, kind, cafe_id, starts_at, ends_at, requested_by, answer_by)
+select e.id, 'new', e.cafe_id, e.starts_at, e.ends_at, pg_temp.uid(4), now() + interval '2 days' from public.events e where e.community_id = pg_temp.id('a', 1);
+delete from public.notifications;
+delete from private.push_outbox;
+
+-- "title / body" of the notices of person n whose key starts so, then the push.
+create function pg_temp.heard(n integer, k text) returns text language sql as $$
+  select string_agg(x.title || ' / ' || x.body, ' + ' order by x.id) from public.notifications x where x.user_id = pg_temp.uid(n) and split_part(x.source_key, ':', 1) = k
+$$;
+create function pg_temp.pushed(n integer, k text) returns text language sql as $$
+  select string_agg(o.title || ' / ' || o.body, ' + ' order by o.id) from private.push_outbox o join public.notifications x on x.id = o.notification_id
+   where x.user_id = pg_temp.uid(n) and split_part(x.source_key, ':', 1) = k
+$$;
+
+-- A new event ------------------------------------------------------------------------------------------------
+update public.events set status = 'confirmed' where id = pg_temp.id('e', 1);
+select ok(pg_temp.heard(2, 'new_event') ~ 'December read, Thu 5 Jun, 6 pm, in Gulberg III\.$', 'a verified member: the time and the neighbourhood');
+select ok(pg_temp.heard(1, 'new_event') ~ 'December read, Thu 5 Jun, in Gulberg III\. Verify to see where\.$', 'not verified: the day and the neighbourhood');
+select is(pg_temp.heard(7, 'new_event'), pg_temp.heard(1, 'new_event'), 'a banned member: the same');
+delete from public.notifications;
+update public.events set status = 'confirmed' where id = pg_temp.id('e', 2);
+select is(pg_temp.heard(1, 'new_event') || pg_temp.heard(2, 'new_event') || pg_temp.heard(7, 'new_event'), null, 'one for women: nobody else hears of it');
+select ok(pg_temp.heard(3, 'new_event') ~ 'Her stories', 'a verified woman does');
+delete from public.notifications;
+update public.events set status = 'confirmed' where id = pg_temp.id('e', 3);
+select ok(pg_temp.heard(1, 'new_event') !~* 'lantern' and pg_temp.pushed(1, 'new_event') !~* 'lantern' and pg_temp.heard(1, 'new_event') ~ 'Page Turners',
+  'a title that names the café is the community''s name for who is not verified');
+
+-- A place, a move, a cancelled event --------------------------------------------------------------------------------
+delete from public.notifications;
+insert into public.event_rsvps (event_id, user_id, status, queued_at) select pg_temp.id('e', e), pg_temp.uid(n), 'waitlist', now()
+  from (values (1, 1), (1, 2), (2, 2), (2, 3)) x(e, n);
+update public.event_rsvps set status = 'going', queued_at = null where user_id <> pg_temp.uid(11);
+select is((select count(*) from public.notifications x where x.user_id = pg_temp.uid(1) and x::text ~* 'lantern'), 0::bigint, 'a place, not verified: not where');
+select ok(exists (select 1 from public.notifications x where x.user_id = pg_temp.uid(2) and x.body ~ 'Lantern'), 'verified: at the café');
+delete from public.notifications;
+update public.events set cafe_id = pg_temp.id('c', 2), starts_at = '2031-06-06 18:00+05', ends_at = '2031-06-06 20:00+05' where id in (pg_temp.id('e', 1), pg_temp.id('e', 2));
+select ok(pg_temp.heard(2, 'moved') ~ '^December read has moved / It is now Fri 6 Jun, 6 pm at Quince Café\.', 'moved: the new café, for a verified person');
+select ok(pg_temp.heard(1, 'moved') ~ '^December read has moved / It is now Fri 6 Jun, in DHA Phase 5\. Verify to see where\.', 'the neighbourhood for who is not');
+select ok(pg_temp.heard(2, 'moved') !~ 'Her stories' and pg_temp.heard(3, 'moved') ~ 'Her stories', 'a man with a place at one for women is not told about it');
+select ok(not exists (select 1 from private.push_outbox o where concat(o.title, o.body) ~* 'quince|lantern'), 'no push says where');
+update public.events set status = 'cancelled', cancelled_at = now(), cancelled_by = pg_temp.uid(4), cancel_reason = 'Quince Café is closed' where id = pg_temp.id('e', 1);
+select ok(pg_temp.heard(2, 'cancelled') ~ 'Quince Café is closed', 'cancelled: the reason, for a verified person');
+select ok(pg_temp.heard(1, 'cancelled') ~ 'December read is cancelled / The organisers cancelled this event\.', 'and without what the organiser wrote for who is not');
+
+-- Soon --------------------------------------------------------------------------------------------------------------------
+delete from public.notifications;
+update public.events set starts_at = now() + interval '1 hour', ends_at = now() + interval '3 hours' where id = pg_temp.id('e', 3);
+insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e', 3), pg_temp.uid(n), 'going' from unnest(array[1, 2]) n on conflict do nothing;
+delete from public.notifications;
+select private.tell_events_soon();
+select ok(pg_temp.heard(2, 'event_soon') ~ 'at Lantern Coffee House, .* / Show your code at the counter\.', 'soon: where, for a verified person');
+select ok(pg_temp.heard(1, 'event_soon') ~ 'Verify to see where, and to be let in\.' and pg_temp.heard(1, 'event_soon') !~* 'lantern', 'and what to do, for who is not');
+
+-- The café's answer and a request that ran out ------------------------------------------------------------------------------
+delete from public.notifications;
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status) values
+  (pg_temp.id('e', 5), pg_temp.id('a', 1), pg_temp.id('c', 1), 'June read', '2031-06-12 18:00+05', '2031-06-12 20:00+05', 10, 'requested');
+insert into public.event_requests (event_id, kind, cafe_id, starts_at, ends_at, requested_by, answer_by)
+values (pg_temp.id('e', 5), 'new', pg_temp.id('c', 1), '2031-06-12 18:00+05', '2031-06-12 20:00+05', pg_temp.uid(4), now() + interval '2 days');
+delete from public.notifications;
+update public.event_requests set status = 'declined', reason = 'Lantern has a private party', answered_by = pg_temp.id('f', 3), answered_at = now() where event_id = pg_temp.id('e', 5);
+select ok(pg_temp.heard(4, 'cafe_answer') ~ '^Lantern Coffee House declined June read / Lantern has a private party', 'the organiser reads the café''s answer');
+select ok(pg_temp.heard(5, 'cafe_answer') ~ '^The café declined June read / Verify to read why\.', 'a co-host who is not verified does not read which café');
+
+-- Announcements -------------------------------------------------------------------------------------------------------------------
+delete from public.notifications;
+insert into public.announcements (community_id, author_id, event_id, text, created_at) values
+  (pg_temp.id('a', 1), pg_temp.uid(4), null, 'We meet at Lantern again.', now()),
+  (pg_temp.id('a', 1), pg_temp.uid(4), pg_temp.id('e', 2), 'Bring a story.', now() - interval '2 days');
+select ok(pg_temp.heard(2, 'announcement') ~ 'We meet at Lantern again\.' and pg_temp.heard(2, 'announcement') !~ 'Bring a story', 'a verified man: the text, and nothing about one for women');
+select ok(pg_temp.heard(1, 'announcement') ~ 'It says where an event is\. Verify to read it\.' and pg_temp.heard(1, 'announcement') !~* 'lantern', 'not verified: not the text');
+select ok(pg_temp.heard(3, 'announcement') ~ 'Bring a story\.', 'a verified woman: both');
+
+-- What was there before is cleaned up ------------------------------------------------------------------------------------------------
+delete from public.notifications;
+insert into public.notifications (user_id, kind, title, body, target, source_key)
+select pg_temp.uid(n), 'event', 'An evening', b, jsonb_build_object('screen', 'event', 'eventId', pg_temp.id('e', e)), k || ':' || e || ':' || n
+  from (values (1, 'At Lantern.', 3, 'answer'), (1, 'Anything', 3, 'cancelled'), (2, 'At Lantern.', 3, 'answer'), (2, 'Anything', 2, 'cancelled'), (3, 'Anything', 2, 'cancelled')) x(n, b, e, k);
+select is(private.forget_event_notices(null), 2, 'one that says where, and one about an event for women');
+select is((select string_agg(right(x.user_id::text, 2) || ' ' || x.source_key, ', ' order by x.source_key) from public.notifications x), '01 cancelled:3:1, 03 cancelled:2:3, 02 answer:3:2'::text, 'the others stay');
+
+select * from finish();
+rollback;

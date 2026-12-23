@@ -33,12 +33,12 @@ const HOME_LOAD = [
   'brands',
   'cafes',
   'cards',
-  // The next event they are going to, sent at the same moment as the cards (C6).
-  'event_rsvps',
   'punch_ledger',
   'rewards',
   // The person's challenges and place on the leaderboard, sent at the same moment as the cards.
   'rpc/my_challenges',
+  // The next event they are going to, sent at the same moment as the cards (C6).
+  'rpc/my_events',
   'rpc/season_board',
   'users',
   'visits',
@@ -86,7 +86,7 @@ const answers = (): Record<string, unknown> => ({
   visits: [
     { id: 'v-1', cafe_id: CAFE, created_at: WHEN, drinks: 1, method: 'phone', undone_at: null },
   ],
-  event_rsvps: [],
+  'rpc/my_events': [],
   punch_ledger: [{ visit_id: 'v-1', delta: 1, reason: 'visit' }],
   cafe_scores: [],
   'rpc/explore_cafes': [
@@ -232,7 +232,7 @@ it('asks for the challenges and the leaderboard beside the first reads, not afte
   await wait(SERVER_MS - 10);
   expect(asked).toEqual(
     expect.arrayContaining([
-      'event_rsvps',
+      'rpc/my_events',
       'rpc/my_challenges',
       'rpc/my_challenge_cafes',
       'rpc/season_board',

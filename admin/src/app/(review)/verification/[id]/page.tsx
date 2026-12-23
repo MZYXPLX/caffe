@@ -6,6 +6,7 @@ import { dbErrorMessage } from '@/lib/dbErrors';
 import { formatDate, formatDateTime } from '@/lib/format';
 import type { AdminSupabase } from '@/lib/supabase/server';
 import {
+  changeLabel,
   EARLIER_STATES,
   PICTURE_BUCKET,
   PICTURE_LINK_SECONDS,
@@ -13,6 +14,7 @@ import {
   VIDEO_LINK_SECONDS,
   waitedFor,
   type EarlierRequest,
+  type VerificationChange,
   type VerificationRequest,
   type VideoView,
 } from '@/lib/verification';
@@ -53,7 +55,13 @@ function Views({ views }: { views: VideoView[] }) {
   );
 }
 
-function Earlier({ requests }: { requests: EarlierRequest[] }) {
+function Earlier({
+  requests,
+  changes,
+}: {
+  requests: EarlierRequest[];
+  changes: VerificationChange[];
+}) {
   return (
     <section className="card">
       <div>
@@ -85,6 +93,11 @@ function Earlier({ requests }: { requests: EarlierRequest[] }) {
           ))}
         </ul>
       )}
+      {changes.map((change) => (
+        <p key={change.at}>
+          {formatDateTime(change.at)}. {changeLabel(change)}
+        </p>
+      ))}
     </section>
   );
 }
@@ -186,7 +199,7 @@ export default async function VerifyPersonPage({ params }: { params: Promise<{ i
         </section>
       </div>
 
-      <Earlier requests={request.earlier} />
+      <Earlier requests={request.earlier} changes={request.changes} />
     </>
   );
 }

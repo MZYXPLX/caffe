@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { dbErrorMessage } from './dbErrors';
 import { form } from './validation/testForm';
 import {
+  changeLabel,
   deleteFiles,
   parseApproval,
+  parseChange,
   parseDecline,
   turnsLabel,
   waitedFor,
@@ -105,5 +107,29 @@ describe('deleting', () => {
       [[2], 'refused'],
     ]);
     expect(left).toBe(2);
+  });
+});
+
+describe('a decision that is changed later', () => {
+  it('needs a note that fits', () => {
+    expect(parseChange(form({ note: '  ' }))).toEqual({
+      ok: false,
+      errors: { note: 'Write why, for the rest of the team.' },
+    });
+    expect(parseChange(form({ note: 'a'.repeat(301) })).ok).toBe(false);
+    expect(parseChange(form({ note: 'Wrong\r\nperson' }))).toEqual({
+      ok: true,
+      data: { note: 'Wrong\nperson' },
+    });
+  });
+
+  it('says what was changed, by whom and why', () => {
+    const change = { note: 'Wrong person', at: '', approved_at: null, approved_by: null };
+    expect(changeLabel({ ...change, change: 'taken_back', by: 'Sana' })).toBe(
+      'Approval taken back by Sana: Wrong person',
+    );
+    expect(changeLabel({ ...change, change: 'not_woman', by: null })).toBe(
+      'Corrected to not a woman by a former reviewer: Wrong person',
+    );
   });
 });

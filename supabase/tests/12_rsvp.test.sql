@@ -45,6 +45,10 @@ grant execute on all functions in schema pg_temp to anon, authenticated;
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230011200' || lpad(n::text, 2, '0') from generate_series(1, 6) n;
 
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
+
 update public.users set display_name = 'Person ' || right(id::text, 1) where id::text like '11000000-%';
 
 insert into public.brands (id, name, card_slots, reward_text) values

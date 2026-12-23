@@ -81,6 +81,10 @@ $$;
 -- has café 3. Customer 20 is the community's organiser, 21 its co-host, 22 a barista at café 1.
 insert into auth.users (id, phone)
 select pg_temp.uid(n), '9230013000' || lpad(n::text, 2, '0') from generate_series(1, 30) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into public.devices (id, user_id, platform)
 select pg_temp.dev(n), pg_temp.uid(n), 'android' from generate_series(1, 30) n;
 insert into private.device_secrets (device_id, totp_secret)
@@ -128,6 +132,7 @@ select pg_temp.ev(n), 'a1300000-0000-4000-8000-000000000001', pg_temp.cafe(c), '
     (8, 1, interval '-1 hour', interval '1 hour', 40, 'cancelled'),
     (9, 1, interval '-10 minutes', interval '1 hour', 4, 'confirmed')
   ) t(n, c, s, e, cap, st);
+update public.events set walk_ins = true;
 insert into public.event_rsvps (event_id, user_id, status) values
   (pg_temp.ev(1), pg_temp.uid(1), 'going'), (pg_temp.ev(1), pg_temp.uid(8), 'cancelled'),
   (pg_temp.ev(9), pg_temp.uid(10), 'going'), (pg_temp.ev(9), pg_temp.uid(11), 'going'),

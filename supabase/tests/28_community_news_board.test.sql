@@ -67,6 +67,10 @@ $$;
 
 -- Fixtures: 10 and 11 run community 1, 12 runs community 2, 13 is a member of 1, 14 of nothing.
 insert into auth.users (id, phone) select pg_temp.uid(n), '9230028000' || lpad(n::text, 2, '0') from generate_series(1, 29) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update public.users u set display_name = 'Person ' || n from generate_series(1, 29) n where u.id = pg_temp.uid(n);
 insert into public.brands (id, name, card_slots, reward_text) values (pg_temp.id('b1', 1), 'Host Brand', 6, '6 punches = 1 free drink');
 insert into public.cafes (id, brand_id, name, location, area, city, status)
@@ -89,6 +93,7 @@ select pg_temp.id('e1', n), pg_temp.id('a1', m), pg_temp.id('c1', c), 'Evening '
   from (values (1, 1, 1, 1, 'confirmed'), (2, 2, 1, 1, 'confirmed'), (3, 3, 1, 1, 'confirmed'), (4, 3, 2, 1, 'confirmed'), (5, 3, 3, 1, 'confirmed'),
     (6, 4, 1, 0, 'confirmed'), (7, 2, 1, 1, 'confirmed'), (8, 3, 1, 1, 'confirmed'),
     (20, 1, 1, 2, 'cancelled'), (21, 1, 1, 3, 'confirmed'), (22, 1, 1, 4, 'requested'), (23, 1, 1, 5, 'confirmed')) t(n, m, c, d, status);
+update public.events set walk_ins = true;
 update public.events set cancelled_at = now() - interval '1 minute' where id = pg_temp.id('e1', 20);
 insert into public.event_requests (event_id, kind, cafe_id, starts_at, ends_at, answer_by, status, answered_at)
 select e.id, 'change', e.cafe_id, e.starts_at, e.ends_at, now() + interval '1 day', 'accepted', now() - interval '1 minute'

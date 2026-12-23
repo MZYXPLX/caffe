@@ -33,6 +33,7 @@ export const NOTICE_LOOK: Record<NoticeKind, Look> = {
   event: { icon: Calendar, tone: 'white' },
   community: { icon: Users, tone: 'white' },
   organiser: { icon: Users, tone: 'white' },
+  walk_in: { icon: Users, tone: 'white' },
   owner: { icon: Store, tone: 'white' },
   team: { icon: Bell, tone: 'white' },
 };

@@ -7,8 +7,9 @@ import CommunityScreen from '../src/app/(tabs)/communities/[id]';
 import CommunitySettingsScreen from '../src/app/communities/[id]/settings';
 import EventScreen from '../src/app/communities/event/[id]';
 import { communitiesData, dataSource } from '../src/data';
-import { phaseOf } from '../src/data/live/communities';
+import { phaseOf } from '../src/data/live/eventLife';
 import { forgetAllCommunities } from '../src/lib/allCommunities';
+import { eventItem } from '../testing/eventItems';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const ME = id(1);
@@ -113,26 +114,38 @@ function mockFrom(table: string) {
   return query;
 }
 
-/** event_button for the open events here (supabase/tests has the server's own). */
-function buttonAnswer(eventId: string) {
-  const row = tables.events!.find((e) => e.id === eventId);
-  if (!row) return null;
-  const { places_left } = withCounts('events', row);
-  const going = rsvps(eventId).some((r) => r.user_id === ME);
+/** The event as the server gives it to ME (supabase/tests has the server's own). */
+function answerOf(row: Row): Row {
+  const counted = withCounts('events', row);
+  const going = rsvps(row.id).some((r) => r.user_id === ME);
   const started = Date.parse(row.starts_at as string) <= Date.now();
-  const kind = going ? 'youAreGoing' : (places_left as number) > 0 ? 'going' : 'joinWaitlist';
-  return {
-    audience: 'open',
+  const left = (counted.places_left as number) > 0;
+  const kind = going ? 'youAreGoing' : left ? 'going' : 'joinWaitlist';
+  return eventItem(tables, counted, {
     mine: { status: going ? 'going' : 'none' },
     button: row.status === 'cancelled' ? { kind: 'cancelled' } : started ? null : { kind },
-    cancelled: null,
-  };
+  });
 }
 
 const sentRequests: unknown[] = [];
 async function mockRpc(name: string, args: { p_event_id: string; p_community_id?: string }) {
   if (offline) return { data: null, error: { message: 'Network request failed' } };
-  if (name === 'event_button') return { data: buttonAnswer(args.p_event_id), error: null };
+  // Neither function gives an event at a café that is not live here.
+  const there = (row: Row) => tables.cafes!.some((c) => c.id === row.cafe_id);
+  if (name === 'event_page') {
+    const row = tables.events!.find((e) => e.id === args.p_event_id);
+    return { data: row && there(row) ? answerOf(row) : null, error: null };
+  }
+  if (name === 'community_events') {
+    const open = tables.events!.filter(
+      (e) =>
+        there(e) &&
+        e.status === 'confirmed' &&
+        Date.parse(e.ends_at as string) > Date.now() &&
+        (!args.p_community_id || e.community_id === args.p_community_id),
+    );
+    return { data: open.map(answerOf), error: null };
+  }
   if (name === 'community_announcements') return { data: [], error: null };
   if (name === 'my_community_request') return { data: asked, error: null };
   if (name === 'organiser_events') {
@@ -143,10 +156,6 @@ async function mockRpc(name: string, args: { p_event_id: string; p_community_id?
     if (refuse) return { data: null, error: { code: refuse, details: 'name_taken', message: '' } };
     sentRequests.push([name, args]);
     return { data: null, error: null };
-  }
-  if (name === 'my_rsvps') {
-    const mine = tables.event_rsvps!.filter((r) => r.user_id === ME && r.status !== 'cancelled');
-    return { data: mine.map((r) => ({ ...r, queue_position: null })), error: null };
   }
   if (name === 'event_shown_going') {
     const shown = rsvps(args.p_event_id).flatMap((r) => {

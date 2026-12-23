@@ -26,7 +26,8 @@ revoke all on function private.may_check_in(uuid, public.events) from public, an
 create or replace function public.staff_scan(p_shift_token text, p_payload text)
 returns jsonb
 language plpgsql
-stable
+-- A new secret can be written here, so the API must not give it a read-only transaction.
+volatile
 security definer
 set search_path = ''
 as $$

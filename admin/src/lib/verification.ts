@@ -49,7 +49,29 @@ export type VerificationRequest = {
   picture_in_use: string | null;
   views: VideoView[];
   earlier: EarlierRequest[];
+  /** What the team changed after an earlier approval. */
+  changes: VerificationChange[];
   reasons: { key: string; text: string }[];
+};
+
+export type VerificationChange = {
+  change: 'taken_back' | 'woman' | 'not_woman';
+  note: string;
+  at: string;
+  by: string | null;
+  approved_at: string | null;
+  approved_by: string | null;
+};
+
+export type VerifiedPerson = {
+  person_id: string;
+  name: string;
+  approved_at: string;
+  approved_by: string | null;
+  woman: boolean;
+  says_woman: boolean;
+  picture: string | null;
+  changes: VerificationChange[];
 };
 
 export type UndeletedFile = {
@@ -85,8 +107,26 @@ export const EARLIER_STATES = {
   declined: 'Declined',
 } as const;
 
+/** What was changed, by whom and why, for the team. */
+export function changeLabel(change: VerificationChange): string {
+  const what = {
+    taken_back: 'Approval taken back',
+    woman: 'Corrected to a woman',
+    not_woman: 'Corrected to not a woman',
+  }[change.change];
+  return `${what} by ${change.by ?? 'a former reviewer'}: ${change.note}`;
+}
+
+export const TAKE_BACK_CONFIRM =
+  'Take this approval back? Every place they hold at an event to come is given up at once. They are told, and can send a new video.';
+export const CORRECT_CONFIRM = {
+  woman: 'Correct this to a woman? They will see events and hangouts for women only.',
+  notWoman:
+    'Correct this to not a woman? They give up their places at events for women only at once, and do not see those events any more.',
+} as const;
+
 export const APPROVE_CONFIRM =
-  'Approve this person? They can join and start events and hangouts, and the video is deleted. This cannot be undone here.';
+  'Approve this person? They can join and start events and hangouts, and the video is deleted. It can be taken back under Verified people.';
 export const DECLINE_CONFIRM =
   'Decline this request? The person reads your reason and can try again. The video and the picture are deleted.';
 
@@ -137,6 +177,16 @@ export function parseDecline(form: FormSource): Parsed<{ reason: string; note: s
   else if (reason === 'other' && !note) errors.note = 'Write what the reason is.';
   if (failed(errors)) return { ok: false, errors };
   return { ok: true, data: { reason, note } };
+}
+
+/** Why something is changed after the decision. Only the team reads it. */
+export function parseChange(form: FormSource): Parsed<{ note: string }> {
+  const errors: FieldErrors = {};
+  const note = text(form, 'note').replace(/\r\n/g, '\n');
+  if (!note) errors.note = 'Write why, for the rest of the team.';
+  else if (note.length > NOTE_MAX) errors.note = `Keep the note to ${NOTE_MAX} characters or fewer.`;
+  if (failed(errors)) return { ok: false, errors };
+  return { ok: true, data: { note } };
 }
 
 type Failure = { message: string } | null;

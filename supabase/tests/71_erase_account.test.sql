@@ -39,6 +39,10 @@ create function pg_temp.step() returns text language sql as $$
 $$;
 
 insert into auth.users (id, phone) select pg_temp.uid(n), '92300710000' || n from generate_series(1, 7) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 update auth.users set email = 'zq71@example.com' where id = pg_temp.uid(1);
 update public.users set display_name = 'Zarmina Q' where id = pg_temp.uid(1);
 insert into auth.identities (id, provider_id, user_id, provider, identity_data, created_at, updated_at) values

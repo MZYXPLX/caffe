@@ -80,6 +80,11 @@ export type EventCard = {
   perk: EventPerk;
   phase: EventPhase;
   mine: MyRsvp;
+  /**
+   * The person is not verified: "Verify to see where". `cafe` is only the neighbourhood, `startsAt`
+   * only the day, and the numbers are not known.
+   */
+  verify?: boolean;
 };
 
 /** A person who chose to show their name. */
