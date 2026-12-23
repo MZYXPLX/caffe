@@ -1,0 +1,74 @@
+name: The phone for the Android flows
+description: >-
+  Fetches the emulator, its Android 14 image, Maestro and the phone saved just after its first start.
+  Makes them when there are none. Needs a checkout and Node.
+inputs:
+  key:
+    description: The cache key. Raise the number in it to make the phone again.
+    required: true
+  keep:
+    description: Save a phone made here for later runs. Only for main, as it is over 4 GB of 10.
+    default: 'false'
+  only-to-keep:
+    description: Do nothing but make and save a missing phone, without fetching one that is there.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Fetch the phone made before
+      id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          /usr/local/lib/android/sdk/emulator
+          /usr/local/lib/android/sdk/system-images/android-34
+          /home/runner/e2e-android
+        key: ${{ inputs.key }}
+        lookup-only: ${{ inputs.only-to-keep }}
+    - name: Decide whether to make one
+      if: steps.cache.outputs.cache-hit != 'true' && (inputs.only-to-keep != 'true' || inputs.keep == 'true')
+      shell: bash
+      run: echo 'MAKE_PHONE=true' >> "$GITHUB_ENV"
+    # The same phone as on the laptop: e2e/README.md, "Set it up again".
+    - name: Install the emulator, Android 14 and Maestro
+      if: env.MAKE_PHONE == 'true'
+      env:
+        MAESTRO_VERSION: 2.14.0
+        MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        IMAGE: 'system-images;android-34;google_apis;x86_64'
+      shell: bash
+      run: |
+        mkdir -p "$E2E_ANDROID/avd"
+        curl -fsSL -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+        echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c
+        unzip -q "$RUNNER_TEMP/maestro.zip" -d "$E2E_ANDROID"
+        tools=$(ls -d "$ANDROID_HOME"/cmdline-tools/latest/bin)
+        (yes || true) | "$tools/sdkmanager" emulator "$IMAGE" > "$RUNNER_TEMP/sdk.log" || { tail -20 "$RUNNER_TEMP/sdk.log"; exit 1; }
+        export ANDROID_AVD_HOME="$E2E_ANDROID/avd"
+        echo no | "$tools/avdmanager" create avd -n commotion -k "$IMAGE" -d small_phone
+        config="$ANDROID_AVD_HOME/commotion.avd/config.ini"
+        for line in hw.ramSize=2048 vm.heapSize=256M disk.dataPartition.size=3G hw.audioInput=no hw.audioOutput=no hw.camera.back=none hw.sdCard=no hw.keyboard=yes; do
+          sed -i "/^${line%%=*} *=/d" "$config"
+          echo "$line" >> "$config"
+        done
+        cat "$config"
+    - name: Start it once and save it
+      if: env.MAKE_PHONE == 'true'
+      shell: bash
+      run: |
+        sudo chmod 666 /dev/kvm
+        "$ANDROID_HOME/emulator/emulator" -version | head -1
+        node e2e/run.mjs --phone
+        du -sh "$E2E_ANDROID"/* "$E2E_ANDROID"/avd/commotion.avd/* "$ANDROID_HOME/emulator" "$ANDROID_HOME/system-images"
+    - if: failure() && env.MAKE_PHONE == 'true'
+      shell: bash
+      run: tail -60 e2e/.out/emulator.log
+    - name: Keep the phone for next time
+      if: env.MAKE_PHONE == 'true' && inputs.keep == 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          /usr/local/lib/android/sdk/emulator
+          /usr/local/lib/android/sdk/system-images/android-34
+          /home/runner/e2e-android
+        key: ${{ inputs.key }}
