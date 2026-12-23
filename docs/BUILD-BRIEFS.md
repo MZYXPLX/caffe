@@ -164,7 +164,7 @@ Rules in `CLAUDE.md` under "Hangouts". The exact place never reaches a person th
 
 ## First usable version (D100, D101)
 
-The build order above (D99) is paused. These jobs connect what is already built to the server, for a version real cafés and organisers can use. Order, days and exit checks are in `MILESTONES.md`. "For every job" above still holds. The app only: nothing here sets up Meta, Google Play or a domain (`ACCOUNTS.md`, section 5).
+The build order above (D99) is paused. These jobs connect what is already built to the server, for a version real cafés and organisers can use. Order, days and exit checks are in `MILESTONES.md`. "For every job" above still holds. The app only: nothing here sets up Meta, Google Play or a domain (`ACCOUNTS.md`, section 4). Since 23 Dec 2026 the build order is at the top of `MILESTONES.md` (D119), and nothing sends WhatsApp or SMS (D120).
 
 | Job | Branch | Model to start on |
 |---|---|---|
