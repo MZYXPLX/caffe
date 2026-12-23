@@ -57,13 +57,15 @@ The same flows, on a GitHub Mac, with no Apple account and no secrets (`.github/
 - put the label `iphone` on a pull request; it then runs again after each push to it;
 - in Actions, **iPhone simulator**, **Run workflow**, choose the branch, and name flows (`01 02`) or leave it empty for all.
 
-Two jobs: the first builds the app, puts the commit's JavaScript in and keeps the result as an artifact; the second asks every native package whether it is there (`app/testing/nativeParts.tsx`), then runs the flows. The native half is built only when native code changed (it is kept in the cache by its fingerprint); a run on `main` makes one that every branch can use. The run's page has a table of what passed. For a failure, download `failed-flows`: the same files as below, with `app.log` in place of `logcat.txt`.
+The first job builds the app, puts the commit's JavaScript in and keeps the result as an artifact. Then five run side by side: one asks every native package whether it is there (`app/testing/nativeParts.tsx`), and four share the flows. The native half is built only when native code changed (it is kept in the cache by its fingerprint); a run on `main` makes one that every branch can use. The run's page has a table of what passed. For a failure, download the `failed-flows` of that job: the same files as below, with `app.log` in place of `logcat.txt`.
 
 On a Mac with Xcode: `node e2e/run-ios.mjs flows <the .app> 01`.
 
 For a flow to work on both phones:
 
 - `back` is Android only. Use `common/back.yaml` (`back.yaml` from inside `common/`), which swipes from the left edge on an iPhone.
+- Texts inside something you can tap are hidden on an iPhone when it has its own spoken label. Check the label there: `'4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'` takes either.
+- `hideKeyboard` fails on an iPhone's number keys. Use `common/hide-keyboard.yaml`.
 - An iPhone keeps its keychain when an app's data is cleared, so a fresh start needs `clearKeychain: true` beside `clearState: true` (`common/start.yaml` has both).
 
 ## Reading a failure
@@ -86,7 +88,7 @@ A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps a
 - Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.
 - Check what matters (the right card, the punch count before and after), not only that a tap worked.
-- On this small phone the keyboard covers a form's bottom button: `hideKeyboard` before tapping it. Buttons below the fold need `scrollUntilVisible`.
+- On this small phone the keyboard covers a form's bottom button: run `common/hide-keyboard.yaml` before tapping it. Buttons below the fold need `scrollUntilVisible`.
 - The simulated barista scans and redeems 2.5 seconds after a code shows. To check the code itself, turn that off on the preview page first (see `03-check-in.yaml` and `05-redeem.yaml`).
 - To write a flow, keep the emulator up (`--keep`) and use `C:\Android\maestro\bin\maestro.bat --device emulator-5580 hierarchy --compact`.
 

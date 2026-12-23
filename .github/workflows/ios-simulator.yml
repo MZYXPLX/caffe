@@ -104,8 +104,13 @@ jobs:
           retention-days: 7
 
   flows:
-    name: Tap-through on the iPhone simulator
+    name: iPhone simulator, ${{ matrix.part }}
     needs: build
+    # Side by side, so a run is not over an hour long.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [native packages, 1/4, 2/4, 3/4, 4/4]
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -133,17 +138,19 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
           tar -xf app-under-test/app.tar -C app-under-test
       - name: Ask every native package whether it is there
+        if: matrix.part == 'native packages'
         run: node e2e/run-ios.mjs parts app-under-test/*.app
       - name: Run the flows
-        if: ${{ !cancelled() }}
+        if: matrix.part != 'native packages'
         env:
           FLOWS: ${{ inputs.flows }}
+          PART: ${{ matrix.part }}
         # Unquoted on purpose: each word is one flow.
-        run: node e2e/run-ios.mjs flows app-under-test/*.app $FLOWS
+        run: node e2e/run-ios.mjs flows app-under-test/*.app $FLOWS --part "$PART"
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !success() }}
         with:
-          name: failed-flows
+          name: failed-flows-${{ strategy.job-index }}
           path: e2e/.out/fail-ios
           include-hidden-files: true
           if-no-files-found: ignore

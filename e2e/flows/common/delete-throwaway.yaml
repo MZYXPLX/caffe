@@ -16,7 +16,7 @@ appId: app.thecommotion.staging
     commands:
       - tapOn: {id: name-input}
       - inputText: 'Sana'
-      - hideKeyboard
+      - runFlow: hide-keyboard.yaml
       - tapOn: {id: name-continue}
 - extendedWaitUntil:
     visible: '.*, (Sana|Mina)\.'

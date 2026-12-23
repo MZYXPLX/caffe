@@ -27,7 +27,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: counter-setup-code}
 - inputText: 'AAAAAAAA'
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: counter-setup-button}
 - extendedWaitUntil:
     visible: '.*code is not right.*'
@@ -35,7 +35,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: counter-setup-code}
 - eraseText: 10
 - inputText: ${output.code}
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: counter-setup-button}
 - extendedWaitUntil:
     visible: {id: counter-names}

@@ -82,12 +82,12 @@ if (process.env.EAS_BUILD === 'true' && appEnv !== 'dev') {
   }
 }
 
-// Web links that open the app: /i/ is a community's invite, /l/ a one-time link that gives a role,
-// /c/ a one-time card, /f/ a friend's code, and /go/ is for every later kind of link, so a new kind
-// needs no new build. Everything else on the site stays in the browser. iPhones read the same list
-// from the site itself (docs/contracts/native.md).
+// Web links that open the app: a one-time card, a friend code, a community's invite, a one-time team
+// link, and /go/ as the spare for later kinds, since a new path needs a new build. Everything else on
+// the site, /get included, stays in the browser. iPhones read the same list from the site itself
+// (docs/contracts/native.md).
 const LINK_DOMAIN = 'thecommotion.app';
-const LINK_PATHS = ['/i/', '/l/', '/c/', '/f/', '/go/'];
+const LINK_PATHS = ['/c/', '/f/', '/i/', '/l/', '/go/'];
 
 // Same values as `bg` and `action` in src/theme/colors.ts. Native config cannot import the theme.
 const BG = '#090C10';

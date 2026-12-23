@@ -25,7 +25,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: name-input}
 - inputText: 'Sana'
 # The keyboard covers the button on a small phone, so it is closed first.
-- hideKeyboard
+- runFlow: common/hide-keyboard.yaml
 - tapOn: {id: name-continue}
 - extendedWaitUntil:
     visible: {id: home}
