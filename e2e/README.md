@@ -1,6 +1,6 @@
 # The tap-through (D102)
 
-Thirteen flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
+Fourteen flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
 
 ## Run it
 
@@ -24,6 +24,9 @@ robocopy "<other checkout>\app\node_modules" "<this checkout>\app\node_modules" 
 It prints which commit it is testing, a hash of the bundle and how many of its modules are this checkout's `app/src` (it stops if any is another's), one line per flow (pass or fail, seconds, the failing step) and exits 1 on a failure. A full run takes about 25 to 30 minutes, so run it in the background.
 
 If the emulator does not come up within 90 seconds of starting from the snapshot, the run stops it (with its qemu process), renames the snapshot's folder to `e2e-aside-<date-time>` (never deletes it), says so, and starts once more cold, with a five-minute limit; the app is then installed again, which saves a new snapshot. A run that gives up stops the emulator it started, and no other.
+
+`node e2e/small-screens.mjs --one` looks at the first version's screens at 360 wide with the largest text (`--font 1` for normal text), on an emulator left up with `--keep`: it opens the preview page's boards, scrolls each to its end and lists text that is cut, squeezed or overlapping and small tap targets.
+It points at places only (extra touch room and the simulated banner look like faults), so look at its pictures in `e2e/.out/small/`; a full pass takes about an hour, single boards (`node e2e/small-screens.mjs 8.5 9.`) seconds each, and a stopped run needs `adb shell settings put system font_scale 1.0`.
 
 On the preview page, find things with `common/preview-find.yaml` (words) or `common/preview-find-id.yaml` (testID). A second look from the top of the page, or a step that only warned, is printed under the flow's line even when the flow passes.
 

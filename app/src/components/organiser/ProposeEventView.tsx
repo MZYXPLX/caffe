@@ -13,7 +13,7 @@ import type {
   ProposeInput,
 } from '../../data';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
-import { Button, Heading, Icon, Text } from '../ui';
+import { Button, Heading, Icon, Text, useLargeText } from '../ui';
 import { requestChip, shortDay } from './copy';
 import { CafeChoice, Field, Input, OrganiserScreen, Segments, WhenFields } from './parts';
 import { fitTimes, firstTimes, midnight, timesOpen } from './when';
@@ -116,6 +116,7 @@ export function ProposeEventView({
   onBack: () => void;
   onSend: (input: ProposeInput, cafeName: string) => void;
 }) {
+  const large = useLargeText();
   const from = draft.from ?? null;
   const cafes = cafeOrder(view.cafes, theirCafes);
   const firstCafe = cafes.find((c) => c.id === from?.cafe.id) ?? cafes[0];
@@ -317,11 +318,15 @@ export function ProposeEventView({
               return (
                 <View
                   key={e.id}
-                  style={[styles.request, i > 0 ? styles.divider : null]}
+                  style={[
+                    styles.request,
+                    large ? styles.requestStacked : null,
+                    i > 0 ? styles.divider : null,
+                  ]}
                   accessible
                   accessibilityLabel={`${e.title}, ${e.cafe.name}, ${shortDay(e.startsAt)}, ${chip.text}`}
                 >
-                  <View style={styles.requestTitle}>
+                  <View style={large ? null : styles.requestTitle}>
                     <Text weight="semibold">{e.title}</Text>
                     <Text variant="small" color="textMuted">
                       {`${e.cafe.name} · ${shortDay(e.startsAt)}`}
@@ -402,6 +407,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: space[3],
+  },
+  requestStacked: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: space[2],
   },
   divider: {
     borderTopWidth: borderWidth.hairline,

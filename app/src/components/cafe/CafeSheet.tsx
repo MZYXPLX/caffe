@@ -39,6 +39,7 @@ import { fadeTo, springConfig, stretch } from '../../lib/motion';
 import { colors, explore, radii, sheet, sheetShadow, space, tapTarget } from '../../theme';
 import { FLICK_SPEED, rubberBand, SHEET_GO_ON } from '../../theme/motion';
 import { Heading, InnerBox, MiniPunchRow, Text } from '../ui';
+import { useLargeText } from '../ui/textScale';
 import { CafeChips, DetailLine, HereLine, MainActionButton } from './parts';
 
 export type CafeSheetProps = {
@@ -246,6 +247,8 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
 
   const action = mainAction(position, cafe, now, events);
   const here = isHere(position, cafe);
+  // With large text only the button stays put: the line above it would leave the name no room.
+  const large = useLargeText();
   const status = hoursStatus(cafe, now);
   const rating = [ratingText(cafe), here ? null : walkText(cafe.walkMinutes)]
     .filter(Boolean)
@@ -328,10 +331,11 @@ export const CafeSheet = forwardRef<CafeSheetHandle, CafeSheetProps>(function Ca
               </>
             )}
           </InnerBox>
+          {here && large ? <HereLine name={cafe.name} /> : null}
         </ScrollView>
 
         <View style={styles.bottom}>
-          {here ? <HereLine name={cafe.name} /> : null}
+          {here && !large ? <HereLine name={cafe.name} /> : null}
           <MainActionButton action={action} cafe={cafe} onPress={onAction} />
         </View>
       </Animated.View>

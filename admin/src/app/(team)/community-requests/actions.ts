@@ -42,6 +42,14 @@ export async function approveRequest(
   redirect(`/communities/${communityId}`);
 }
 
+/** Undoes "it broke the rules": the sender can ask again. The answer itself stays. */
+export async function allowRequest(requestId: string): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc('team_allow_community_request', { p_request_id: requestId });
+  revalidatePath('/community-requests');
+  return error ? { attempt: 1, message: dbErrorMessage(error) } : { attempt: 1 };
+}
+
 export async function declineRequest(
   requestId: string,
   prev: FormState,

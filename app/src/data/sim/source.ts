@@ -34,6 +34,7 @@ import {
 import { simAccount } from './accountSource';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
+import { simPeople } from './peopleSource';
 import { simReviews } from './reviewSource';
 import { simSeason } from './seasonSource';
 import { passPayload } from './rules/loyalty';
@@ -54,6 +55,7 @@ const PARTS: Record<Topic, PartName[]> = {
   notices: ['inbox', 'auth', 'person'],
   reviews: ['reviews'],
   season: ['season'],
+  people: ['pages'],
 };
 
 /** The last time the phone was asked where it is, and for which setting of the world. */
@@ -220,6 +222,7 @@ const world: DataSource = withSavedLooks({
   season: simSeason,
   owner: simOwner,
   account: simAccount,
+  people: simPeople,
 
   now: () => {
     const world = currentWorld();

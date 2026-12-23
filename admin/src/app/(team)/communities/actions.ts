@@ -48,6 +48,22 @@ export async function saveCommunity(
   return { attempt: prev.attempt + 1, notice: 'Changes saved.' };
 }
 
+/** Hides a community and cancels its coming events, in one transaction. Nothing is deleted. */
+export async function hideCommunity(communityId: string): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc('team_hide_community', { p_community_id: communityId });
+  refresh(communityId);
+  return error ? { attempt: 1, message: dbErrorMessage(error) } : { attempt: 1 };
+}
+
+/** Shows a hidden community again. The events that were cancelled stay cancelled. */
+export async function showCommunity(communityId: string): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc('team_show_community', { p_community_id: communityId });
+  refresh(communityId);
+  return error ? { attempt: 1, message: dbErrorMessage(error) } : { attempt: 1 };
+}
+
 /** Adds an organiser or co-host by mobile number. They become a member too. */
 export async function addOrganiser(
   communityId: string,

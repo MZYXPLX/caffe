@@ -5,6 +5,7 @@ import type { Challenge, ChallengeSuggestion } from '../../data';
 import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, home, radii, space } from '../../theme';
 import { Button, Text } from '../ui';
+import { useLargeText } from '../ui/textScale';
 import { CardLink, HomeSection } from './shared';
 
 export function ChallengeSection({
@@ -17,6 +18,7 @@ export function ChallengeSection({
   count: number;
   onOpen: () => void;
 }) {
+  const large = useLargeText();
   const { title, xp, done, goal, unit, endsAt } = challenge;
   const progress = `${done} of ${goal} ${unit}`;
   const ends = `Ends ${dayMonth(new Date(endsAt))}`;
@@ -31,8 +33,8 @@ export function ChallengeSection({
         style={styles.card}
         testID="home-challenge"
       >
-        <View style={styles.top}>
-          <Text weight="semibold" style={styles.title}>
+        <View style={[styles.top, large ? styles.stacked : null]}>
+          <Text weight="semibold" style={large ? null : styles.title}>
             {title}
           </Text>
           <XpChip xp={xp} />
@@ -63,11 +65,12 @@ export function SuggestionSection({
   suggestion: ChallengeSuggestion;
   onStart: () => void;
 }) {
+  const large = useLargeText();
   return (
     <HomeSection title="A challenge to start">
       <View style={[styles.card, styles.suggestion]} testID="home-suggestion">
-        <View style={styles.top}>
-          <View style={styles.title}>
+        <View style={[styles.top, large ? styles.stacked : null]}>
+          <View style={large ? null : styles.title}>
             <Text weight="semibold">{suggestion.title}</Text>
             <Text variant="small" color="textMuted">
               {suggestion.note}
@@ -101,13 +104,17 @@ const styles = StyleSheet.create({
     borderRadius: radii.card,
     backgroundColor: colors.surface,
   },
-  // With large text the chip drops under the title rather than off the card.
   top: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: space[3],
+  },
+  // With large text the chip goes under the title, so a long word keeps the whole width.
+  stacked: {
+    flexDirection: 'column',
+    justifyContent: 'flex-start',
   },
   title: {
     flexGrow: 1,

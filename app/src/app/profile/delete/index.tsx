@@ -122,7 +122,8 @@ function WhatGoes() {
   return (
     <>
       <Body small>
-        This removes your data from Commotion and from every café. It cannot be undone.
+        This closes your account and removes you from Commotion and from every café. You cannot undo
+        it yourself. We keep a copy that only the Commotion team can open.
       </Body>
       <Card bordered style={styles.card}>
         <Heading level="section">You lose</Heading>
@@ -153,7 +154,7 @@ function WhatGoes() {
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: understood }}
-          accessibilityLabel="I understand that my rewards and punches are gone for good."
+          accessibilityLabel="I understand that I lose my rewards and punches."
           onPress={() => setUnderstood((was) => !was)}
           style={styles.tick}
           testID="delete-understood"
@@ -161,9 +162,7 @@ function WhatGoes() {
           <View style={[styles.box, understood ? styles.boxOn : null]}>
             {understood ? <Icon icon={Check} size="small" color="bg" /> : null}
           </View>
-          <Text style={styles.flex}>
-            I understand that my rewards and punches are gone for good.
-          </Text>
+          <Text style={styles.flex}>I understand that I lose my rewards and punches.</Text>
         </Pressable>
       )}
       <View style={styles.actions}>

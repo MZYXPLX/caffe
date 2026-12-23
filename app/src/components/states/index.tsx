@@ -180,6 +180,7 @@ export function ReadFailed({
   note,
   onRetry = readAgain,
   code = true,
+  plain = false,
   children,
 }: {
   /** "The map needs": what cannot show without internet. */
@@ -189,13 +190,15 @@ export function ReadFailed({
   onRetry?: () => void;
   /** Offers the check-in code to someone signed in. */
   code?: boolean;
+  /** Always needs the internet, and shows Try again alone (7.30). */
+  plain?: boolean;
   children?: ReactNode;
 }) {
   const offline = useNoInternet();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const offersCode = code && !signedOut;
   const body = offline
-    ? `${needs} the internet the first time.${offersCode ? ' Your check-in code works without it.' : ''}`
+    ? `${needs} the internet${plain ? '' : ' the first time'}.${offersCode ? ' Your check-in code works without it.' : ''}`
     : 'The problem is on our side. Your punches, rewards and XP are safe.';
   return (
     <View testID={offline ? 'offline-full' : 'load-error'} style={styles.failed}>
@@ -211,8 +214,14 @@ export function ReadFailed({
         </Body>
       </View>
       <View style={styles.actions}>
-        <Button testID="try-again" label="Try again" onPress={onRetry} />
-        {offersCode ? <MyCodeButton /> : null}
+        <Button
+          testID="try-again"
+          label="Try again"
+          variant={plain ? 'secondary' : 'primary'}
+          size={plain ? 'compact' : 'regular'}
+          onPress={onRetry}
+        />
+        {offersCode && !plain ? <MyCodeButton /> : null}
         {children}
       </View>
     </View>

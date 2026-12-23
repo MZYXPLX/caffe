@@ -429,6 +429,8 @@ export type Database = {
           about: string
           area: string
           created_at: string
+          hidden_at: string | null
+          hidden_by: string | null
           id: string
           kind: string
           mark: string | null
@@ -444,6 +446,8 @@ export type Database = {
           about?: string
           area: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           kind: string
           mark?: string | null
@@ -458,6 +462,8 @@ export type Database = {
           about?: string
           area?: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           kind?: string
           mark?: string | null
@@ -468,7 +474,15 @@ export type Database = {
           tag?: string
           whatsapp?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "communities_hidden_by_fkey"
+            columns: ["hidden_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       community_members: {
         Row: {
@@ -932,8 +946,10 @@ export type Database = {
           cafe_id: string | null
           created_at: string
           detail: Json
+          event_id: string | null
           id: string
           kind: string
+          note: string | null
           resolved_at: string | null
           resolved_by: string | null
           staff_id: string | null
@@ -945,8 +961,10 @@ export type Database = {
           cafe_id?: string | null
           created_at?: string
           detail?: Json
+          event_id?: string | null
           id?: string
           kind: string
+          note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           staff_id?: string | null
@@ -958,8 +976,10 @@ export type Database = {
           cafe_id?: string | null
           created_at?: string
           detail?: Json
+          event_id?: string | null
           id?: string
           kind?: string
+          note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           staff_id?: string | null
@@ -973,6 +993,13 @@ export type Database = {
             columns: ["cafe_id"]
             isOneToOne: false
             referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flags_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
           {
@@ -1782,14 +1809,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_meeting_terms: {
+        Args: { p_adult: boolean; p_version: string }
+        Returns: undefined
+      }
       accept_review_terms: { Args: { p_version: string }; Returns: undefined }
       account_losses: { Args: never; Returns: Json }
+      add_page_photo: { Args: { p_path: string }; Returns: Json }
       announcement_reach: { Args: { p_community_id: string }; Returns: Json }
       answer_join_request: {
         Args: { p_answer: string; p_event_id: string; p_user_id: string }
         Returns: Json
       }
       app_start: { Args: never; Returns: Json }
+      block_person: { Args: { p_person_id: string }; Returns: undefined }
       cafe_page: { Args: { p_cafe_id: string }; Returns: Json }
       cafe_reviews: {
         Args: {
@@ -1944,6 +1977,7 @@ export type Database = {
           error: true
         } & "the function public.going_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      hide_person: { Args: { p_person_id: string }; Returns: undefined }
       hide_review_author: { Args: { p_review_id: string }; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
@@ -1953,16 +1987,19 @@ export type Database = {
       mark_all_notifications_read: { Args: never; Returns: undefined }
       mark_notice_asked: { Args: never; Returns: undefined }
       mark_notification_read: { Args: { p_id: number }; Returns: undefined }
+      mark_photo_asked: { Args: never; Returns: undefined }
       mark_season_result_seen: {
         Args: { p_city: string; p_season: string }
         Returns: boolean
       }
+      meeting_access: { Args: never; Returns: Json }
       member_count: {
         Args: { "": Database["public"]["Tables"]["communities"]["Row"] }
         Returns: {
           error: true
         } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      my_blocked_people: { Args: never; Returns: Json }
       my_challenge_cafes: {
         Args: { p_city: string }
         Returns: {
@@ -1975,6 +2012,7 @@ export type Database = {
       my_challenges: { Args: { p_city: string }; Returns: Json }
       my_community_request: { Args: never; Returns: Json }
       my_data: { Args: never; Returns: Json }
+      my_page: { Args: never; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
       my_rsvps: {
         Args: never
@@ -1986,6 +2024,7 @@ export type Database = {
       }
       my_settings: { Args: never; Returns: Json }
       notice_ask_due: { Args: never; Returns: boolean }
+      order_page_photos: { Args: { p_photo_ids: string[] }; Returns: Json }
       organiser_events: { Args: { p_community_id: string }; Returns: Json }
       owner_answer_event: {
         Args: { p_accept: boolean; p_event_id: string; p_reason?: string }
@@ -2040,6 +2079,7 @@ export type Database = {
           error: true
         } & "the function public.perk with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      person_page: { Args: { p_person_id: string }; Returns: Json }
       places_left: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
@@ -2102,6 +2142,16 @@ export type Database = {
           totp_secret: string
         }[]
       }
+      remove_page_photo: { Args: { p_photo_id: string }; Returns: Json }
+      remove_page_prompt: { Args: { p_prompt: string }; Returns: Json }
+      report_page_photo: {
+        Args: { p_note?: string; p_photo_id: string; p_reason: string }
+        Returns: Json
+      }
+      report_person: {
+        Args: { p_note?: string; p_person_id: string; p_reason: string }
+        Returns: Json
+      }
       report_review: {
         Args: { p_note?: string; p_reason: string; p_review_id: string }
         Returns: Json
@@ -2134,6 +2184,11 @@ export type Database = {
         Args: { p_on: boolean; p_switch: string }
         Returns: undefined
       }
+      set_page_prompt: {
+        Args: { p_answer: string; p_prompt: string }
+        Returns: Json
+      }
+      set_page_visibility: { Args: { p_visibility: string }; Returns: Json }
       set_push_token: {
         Args: { p_device_id: string; p_token: string }
         Returns: undefined
@@ -2218,6 +2273,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      team_allow_community_request: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
+      team_answer_flag: {
+        Args: { p_answer: string; p_flag_id: string; p_note?: string }
+        Returns: undefined
+      }
       team_approve_community_request: {
         Args: {
           p_about: string
@@ -2233,6 +2296,15 @@ export type Database = {
         Returns: string
       }
       team_challenges: { Args: never; Returns: Json }
+      team_clear_page_prompt: {
+        Args: {
+          p_person_id: string
+          p_prompt: string
+          p_reason: string
+          p_report_ids?: string[]
+        }
+        Returns: undefined
+      }
       team_close_report: { Args: { p_report_id: string }; Returns: Json }
       team_community_requests: { Args: never; Returns: Json }
       team_decline_community_request: {
@@ -2243,16 +2315,41 @@ export type Database = {
         }
         Returns: undefined
       }
+      team_dismiss_people_reports: {
+        Args: { p_report_ids: string[] }
+        Returns: number
+      }
       team_dismiss_reports: {
         Args: { p_report_ids: string[] }
         Returns: number
       }
+      team_flags: { Args: never; Returns: Json }
+      team_hide_community: { Args: { p_community_id: string }; Returns: number }
+      team_lift_suspension: {
+        Args: { p_person_id: string }
+        Returns: undefined
+      }
+      team_people_reports: { Args: never; Returns: Json }
       team_remove_organiser: {
         Args: { p_community_id: string; p_last_ok: boolean; p_user_id: string }
         Returns: undefined
       }
+      team_remove_page_photo: {
+        Args: { p_photo_id: string; p_reason: string; p_report_ids?: string[] }
+        Returns: undefined
+      }
       team_remove_review: { Args: { p_review_id: string }; Returns: Json }
       team_review_reports: { Args: never; Returns: Json }
+      team_show_community: {
+        Args: { p_community_id: string }
+        Returns: undefined
+      }
+      team_suspend_person: {
+        Args: { p_person_id: string; p_reason: string; p_report_ids?: string[] }
+        Returns: undefined
+      }
+      unblock_person: { Args: { p_person_id: string }; Returns: undefined }
+      unhide_person: { Args: { p_person_id: string }; Returns: undefined }
       withdraw_community_request: { Args: never; Returns: undefined }
     }
     Enums: {

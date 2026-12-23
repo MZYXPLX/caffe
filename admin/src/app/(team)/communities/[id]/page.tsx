@@ -4,9 +4,17 @@ import { notFound } from 'next/navigation';
 
 import { RowAction } from '@/components/RowAction';
 import { requireAdmin } from '@/lib/auth';
+import { formatDate } from '@/lib/format';
 import { COMMUNITY_ROLE_LABELS, ORGANISERS_MAX, phoneEnding } from '@/lib/validation/community';
 
-import { addOrganiser, removeOrganiser, saveCommunity, setOrganiserRole } from '../actions';
+import {
+  addOrganiser,
+  hideCommunity,
+  removeOrganiser,
+  saveCommunity,
+  setOrganiserRole,
+  showCommunity,
+} from '../actions';
 import { CommunityForm, OrganiserForm } from '../CommunityForms';
 
 export const metadata: Metadata = { title: 'Community · Commotion admin' };
@@ -16,7 +24,7 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
   const { supabase } = await requireAdmin();
   const { data: community } = await supabase
     .from('communities')
-    .select('id, name, slug, kind, tag, area, often, about, whatsapp, member_count')
+    .select('id, name, slug, kind, tag, area, often, about, whatsapp, member_count, hidden_at')
     .eq('id', id)
     .maybeSingle();
   if (!community) notFound();
@@ -26,7 +34,14 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
     .select('user_id, display_name, role, users(phone)')
     .eq('community_id', community.id)
     .order('created_at');
+  const { count: coming } = await supabase
+    .from('events')
+    .select('id', { count: 'exact', head: true })
+    .eq('community_id', community.id)
+    .in('status', ['requested', 'confirmed'])
+    .gt('ends_at', new Date().toISOString());
   const members = community.member_count ?? 0;
+  const hidden = community.hidden_at;
 
   return (
     <>
@@ -37,7 +52,8 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
           </p>
           <h1>{community.name}</h1>
           <p className="muted">
-            {community.kind} · {community.area} · {members} {members === 1 ? 'member' : 'members'}
+            {community.kind} · {community.area} · {members} {members === 1 ? 'member' : 'members'}{' '}
+            {hidden ? <span className="chip warn">Hidden</span> : null}
           </p>
         </div>
       </div>
@@ -56,7 +72,8 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
           <>
             {organisers.length === 0 ? (
               <p className="empty">
-                Nobody runs this community, and it shows in the app. Add an organiser.
+                Nobody runs this community{hidden ? '' : ', and it shows in the app'}. Add an
+                organiser.
               </p>
             ) : (
               <div className="table-wrap">
@@ -144,6 +161,38 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
             whatsapp: community.whatsapp ?? '',
           }}
         />
+      </section>
+
+      <section className="card" aria-labelledby="hide-title">
+        <h2 id="hide-title">{hidden ? 'Hidden from the app' : 'Hide from the app'}</h2>
+        {hidden ? (
+          <>
+            <p className="muted small">
+              Hidden since {formatDate(hidden)}. Nobody in the app sees it, its organisers cannot
+              run it and nobody can join. Its members and history are kept. The events that were
+              cancelled stay cancelled when you show it again.
+            </p>
+            <RowAction action={showCommunity.bind(null, community.id)} label="Show again" />
+          </>
+        ) : (
+          <>
+            <p className="muted small">
+              It leaves every list, the leaderboard and the map, and its page is no longer
+              available. Its coming events are cancelled, and everybody going is told. Its members
+              and history are kept, and you can show it again.
+            </p>
+            <RowAction
+              action={hideCommunity.bind(null, community.id)}
+              label="Hide community"
+              variant="danger"
+              confirm={`Hide ${community.name}? ${
+                coming
+                  ? `${coming === 1 ? 'Its 1 coming event is' : `Its ${coming} coming events are`} cancelled for good, and everybody going is told.`
+                  : 'It has no coming events.'
+              } You can show the community again later.`}
+            />
+          </>
+        )}
       </section>
     </>
   );

@@ -20,8 +20,12 @@ const REFUSAL_COPY: Record<string, string> = {
   three_already: 'This community has three organisers and co-hosts, the most it can have.',
   name_taken: 'A community in the app already has this name.',
   not_waiting: 'This request was answered or withdrawn in the meantime. Go back to the list.',
+  flag_answered: 'Somebody on the team answered this flag in the meantime. Reload the page.',
   last_one:
     'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
+  removed: 'This photo was removed before. Reload the page.',
+  already_suspended: 'This person is suspended already. Reload the page.',
+  not_suspended: 'This suspension was lifted in the meantime. Reload the page.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {
