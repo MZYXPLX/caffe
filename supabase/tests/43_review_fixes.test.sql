@@ -46,6 +46,24 @@ create function pg_temp.scan(p_pass text) returns text language sql as $$
   select coalesce(a.v ->> 'reason', a.v ->> 'status')
     from (select public.staff_scan(pg_temp.got('shift'), pg_temp.got(p_pass)) as v) a
 $$;
+-- The same try many times over, one after another. How many of them gave this answer.
+create function pg_temp.unlocks(p_phone text, n int, p_pin text, p_times int, p_answer text) returns int
+language plpgsql as $$
+declare v_same int := 0;
+begin
+  for i in 1 .. p_times loop
+    if pg_temp.unlock(p_phone, n, p_pin) = p_answer then v_same := v_same + 1; end if;
+  end loop;
+  return v_same;
+end $$;
+create function pg_temp.scans(p_pass text, p_times int, p_answer text) returns int language plpgsql as $$
+declare v_same int := 0;
+begin
+  for i in 1 .. p_times loop
+    if pg_temp.scan(p_pass) = p_answer then v_same := v_same + 1; end if;
+  end loop;
+  return v_same;
+end $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
 -- Fixtures (as postgres) ------------------------------------------------------
@@ -96,8 +114,7 @@ select ok(not has_table_privilege(r, t, 'select') and not has_table_privilege(r,
 -- Wrong PINs on one phone ---------------------------------------------------------------
 -- Four each for seven people blocks nobody by the older rule.
 select pg_temp.login_anon();
-select is((select count(*)::int from generate_series(1, 7) n, generate_series(1, 4)
-            where pg_temp.unlock('phone1', n, '0000') = 'wrong_pin'), 28,
+select is((select sum(pg_temp.unlocks('phone1', n, '0000', 4, 'wrong_pin'))::int from generate_series(1, 7) n), 28,
   'PIN: four wrong ones each are counted, and block nobody');
 select is(pg_temp.unlock('phone1', 8, '0000'), 'wrong_pin', 'PIN: the 29th wrong one on this phone');
 select is(pg_temp.unlock('phone1', 9, '1009'), 'ok', 'PIN: a right one still opens a shift');
@@ -121,7 +138,7 @@ select is((select count(*)::int from private.counter_pin_failures), 1, 'PIN: old
 select is((select p.provolatile::text from pg_proc p where p.oid = 'public.staff_scan(text, text)'::regprocedure), 'v',
   'code: a scan may write, so the API gives it a transaction that can');
 select pg_temp.login_anon();
-select is((select count(*)::int from generate_series(1, 29) where pg_temp.scan('wrong2') = 'code'), 29,
+select is(pg_temp.scans('wrong2', 29, 'code'), 29,
   'code: wrong ones are refused');
 select is(pg_temp.scan('pass2'), 'ok', 'code: a right one is taken after 29');
 select is(pg_temp.scan('wrong2'), 'code', 'code: the 30th wrong one');
