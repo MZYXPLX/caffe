@@ -38,6 +38,7 @@ const ROOT_SCREENS = [
   'profile/delete/code',
   'profile/delete/done',
   'notifications',
+  'verify',
   ...(PUSHES_WORK ? ['ask-notifications'] : []),
   'counter',
   'counter-setup',

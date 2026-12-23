@@ -12,6 +12,7 @@ import type { InboxPart, PersonPart, PushKind, SimPerson, SimPush, World } from 
 import { cancelRsvp } from './communities';
 import { seasonBoard } from './loyalty';
 import { forgetPages, pageOf } from './pages';
+import { forgetVerification } from './verification';
 
 export const MAX_ASKS = 2;
 
@@ -200,6 +201,7 @@ export function deletePerson(world: World, userId: string, now: number): Partial
     },
     person: { people: without(world.person.people, userId) },
     pages: forgetPages(world.pages, userId),
+    verification: forgetVerification(world.verification, userId),
   };
 }
 
