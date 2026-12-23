@@ -25,6 +25,7 @@ import {
   goingText,
   knownPunches,
   rewardReady,
+  timeOfDay,
   type Tone,
 } from '../../lib/map/cafes';
 import { FRONT_HIGHEST_LARGE, FRONT_OVER_SHEET } from '../../lib/map/scroll';

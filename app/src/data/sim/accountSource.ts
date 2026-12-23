@@ -16,6 +16,7 @@ import {
 } from './rules/person';
 import { actOnWorld, loadWorld } from './store';
 import type { SimPerson, World } from './types';
+import { pictureOf } from './verificationSource';
 
 const AREAS = [...new Set(CITY_CAFES.map((c) => c.area))].sort((a, b) => a.localeCompare(b));
 

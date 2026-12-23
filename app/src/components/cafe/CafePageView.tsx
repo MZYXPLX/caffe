@@ -102,9 +102,9 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
           ) : null}
         </View>
 
-        {walkInsOf(page.events).length ? (
+        {walkInsOf(page.events ?? []).length ? (
           <View style={[styles.section, pad]}>
-            <WalkIns events={page.events} onEvent={actions.onEvent} />
+            <WalkIns events={page.events ?? []} onEvent={actions.onEvent} />
           </View>
         ) : null}
 
