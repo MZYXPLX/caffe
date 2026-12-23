@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (three screen faults from the sweep on PR 207)
+
+- **Done:** branch `job1-screens`. `components/ScreenScroll.tsx` is the scroll container of a whole screen: a strip of bg as tall as the top inset covers what slides behind the phone's clock. Every page that scrolled under the clock uses it, and a test fails if a new one does not. The café page, a card's page and the check-in success keep their picture whole at the top.
+- **Also:** "Location is off" (5.9) puts Turn on under its words with large text, and the card stays clear of it; the leaderboard switch (11.2) gives each word its own width once text is larger than usual.
+- **Worth knowing:** in the banner words stop growing at 150%, as the rest of the top of the map does. With the "Sample data" band on, the band stands behind the clock and the strip is not drawn.
+- **Left:** a look on a phone. Nothing was looked at on a screen.
+
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
 - **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.
