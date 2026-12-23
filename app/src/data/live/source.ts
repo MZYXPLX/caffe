@@ -51,6 +51,7 @@ import {
   type WalletRows,
 } from './map';
 import { livePeople } from './people';
+import { liveVerification } from './verification';
 import { liveReviews, withReviews } from './reviews';
 
 /** How often a code screen asks the server whether the barista has scanned. */
@@ -113,6 +114,9 @@ const noticesChanged = () =>
 /** Only the person pages read again: a photo or a block changes nothing Home and Explore show. */
 const peopleChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('people') && listener());
+/** Only the screens that show how the person's check stands read again. */
+const verificationChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('verification') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -501,6 +505,7 @@ export const liveSource: DataSource = {
   account: liveAccount({ client, signedInUser, noticesChanged }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),
   people: livePeople({ client, signedInUser, peopleChanged }),
+  verification: liveVerification({ client, signedInUser, changed, verificationChanged }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

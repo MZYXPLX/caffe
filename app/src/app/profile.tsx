@@ -1,7 +1,6 @@
 // Profile and settings (7.3), and the café owner's variant (7.4). A switch changes at once; the
 // name has its own Save. The first version (D110, D111) keeps the name, the number, the two privacy
 // switches, Your café, Delete account and Sign out. Your page and People you blocked come with hangouts.
-import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
   Ban,
@@ -36,11 +35,13 @@ import {
   TextField,
   ToggleRow,
 } from '../components/ui';
+import { VerifyRow } from '../components/verify/VerifyRow';
 import {
   accountData,
   NOTICE_SWITCHES,
   useAccountSettings,
   useOwnedCafes,
+  useVerification,
   type AccountSettings,
   type NoticeSwitch,
   type Retryable,
@@ -59,6 +60,7 @@ import {
   type ProfilePatch,
 } from '../lib/profile';
 import { initials } from '../lib/staffCopy';
+import { CHANGE_PICTURE } from '../lib/verify/gate';
 import { borderWidth, circle, colors, radii, space, tapTarget } from '../theme';
 
 export default function ProfileScreen() {
@@ -113,6 +115,8 @@ function ProfileEditor({
   const firstVersion = useFirstVersion();
   // One read for the photo, the neighbourhood and the notification switches.
   const account = useAccountSettings(!firstVersion || PUSHES_WORK);
+  // One read for the picture and the row about the check.
+  const checked = useVerification();
   const settings = !firstVersion && account.loaded.status === 'ready' ? account.loaded.data : null;
   const [draftName, setDraftName] = useState(profile.display_name ?? '');
   const [saving, setSaving] = useState(false);
@@ -131,7 +135,14 @@ function ProfileEditor({
 
   return (
     <View style={styles.section}>
-      {firstVersion ? null : <PhotoAndName name={profile.display_name} settings={settings} />}
+      {firstVersion ? null : (
+        <PhotoAndName
+          name={profile.display_name}
+          settings={settings}
+          approved={checked.status === 'ready' ? (checked.data?.picture ?? null) : null}
+        />
+      )}
+      <VerifyRow loaded={checked} />
       {firstVersion ? null : <YourPageRow />}
       <View style={styles.fields}>
         <TextField
@@ -194,38 +205,26 @@ function ProfileEditor({
   );
 }
 
-/** The person's photo or initials, large, and their name. */
+/** The person's approved picture or initials, large, and their name. A new one needs a new video. */
 function PhotoAndName({
   name,
   settings,
+  approved,
 }: {
   name: string | null;
   settings: AccountSettings | null;
+  /** The picture our team approved. */
+  approved: string | null;
 }) {
-  const [failed, setFailed] = useState(false);
-
-  async function change() {
-    setFailed(false);
-    try {
-      const picked = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-      const uri = picked.canceled ? null : picked.assets[0]?.uri;
-      if (uri) await accountData().setPhoto(uri);
-    } catch {
-      setFailed(true);
-    }
-  }
+  const router = useRouter();
+  const photo = approved ?? settings?.photo ?? null;
 
   return (
     <View style={styles.field}>
       <View style={styles.person}>
         <View style={styles.photo} importantForAccessibility="no-hide-descendants">
-          {settings?.photo ? (
-            <Image source={{ uri: settings.photo }} style={styles.picture} testID="profile-photo" />
+          {photo ? (
+            <Image source={{ uri: photo }} style={styles.picture} testID="profile-photo" />
           ) : (
             <Text variant="code">{initials(name ?? '')}</Text>
           )}
@@ -234,21 +233,20 @@ function PhotoAndName({
           <Heading level="cafeName" accessibilityRole="header">
             {name ?? 'Your name'}
           </Heading>
-          {settings?.canChangePhoto ? (
+          {settings ? (
             <Pressable
               accessibilityRole="button"
-              onPress={() => void change()}
+              onPress={() => router.push(CHANGE_PICTURE)}
               style={styles.link}
               testID="profile-change-photo"
             >
               <Text variant="small" weight="semibold" style={styles.underline}>
-                {settings.photo ? 'Change photo' : 'Add a photo'}
+                {photo ? 'Change photo' : 'Add a photo'}
               </Text>
             </Pressable>
           ) : null}
         </View>
       </View>
-      {failed ? <ErrorLine text="Could not change your photo. Try again." /> : null}
     </View>
   );
 }

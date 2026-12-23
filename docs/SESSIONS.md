@@ -36,12 +36,24 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **To look at it:** two boards on `/preview`, Connection "Slow" and "Slow, first open".
 - **Left:** the server functions that would save more requests are listed in the pull request. No migration was written. Nobody has looked at it on a phone.
 
+## 23 Dec 2026, helper (job 6: verifying people, the app)
+
+- **Done:** branch `job6-verification-app`. The screen `/verify` with the offer, the picture, the private question, the live video with its turns, sending and the answers; one gate for other screens (`app/src/lib/verify/gate.ts`); a row on Profile; the offer once after signing in. 28 boards, V1 to V28 on `/preview`, as these screens are not on the design sheet. New flow `15-verify`.
+- **Not tried on a phone:** filming while the phone reads the face, playing the video back, and which way an iPhone counts a turn. A test build shows the angle under the picture.
+- **Next:** events and hangouts call the gate.
+
 ## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
 
 - **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
 - **Checked by:** the Android APK job and a new iPhone simulator workflow that also runs the tap-through. Results are in the pull request.
 - **Do not merge until the PM says so:** the installed test app gets no preview updates after it.
 - **Needed before the build:** the Google client ids, `google-services.json` and real app icons (`docs/PREVIEWS.md`, "Before a build").
+## 23 Dec 2026, helper (job 6: verifying people, the server and the admin page)
+
+- **Done:** branch `job6-verification-server`. The contract `docs/contracts/verification.md`, migrations `20261229100000` to `20261229140000`, tests 100 to 103, and the page Verification in the admin with a role of its own, the reviewer.
+- **Files:** the video goes with the decision. The database keeps a list of what has to go, asks storage for it in the same transaction with the vault secrets of the erase job (PR 215), and a row leaves the list only when storage no longer has the file.
+- **Not checked:** the admin page in a browser, and a real upload and a real delete in storage, which need a hosted project.
+- **Left:** the app's screens, the set-up in `supabase/README.md` under "Verifying people", and `my_data()`, which should add `private.verification_data`. There is no button to take an approval back.
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.

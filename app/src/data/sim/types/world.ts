@@ -10,6 +10,7 @@ import type { PagesPart } from './pages';
 import type { PersonPart } from './person';
 import type { ReviewsPart } from '../reviews';
 import type { SeasonPart } from './season';
+import type { VerificationPart } from './verification';
 
 /** Where the app's services come from: the world on the phone, or the caffe-dev test server. */
 export type Services = 'simulated' | 'server';
@@ -84,6 +85,7 @@ export type World = {
   owner: OwnerPart;
   person: PersonPart;
   pages: PagesPart;
+  verification: VerificationPart;
 };
 
 export type PartName = keyof World;
@@ -103,6 +105,7 @@ export const PART_NAMES: readonly PartName[] = [
   'owner',
   'person',
   'pages',
+  'verification',
 ];
 
 /**
@@ -127,6 +130,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   owner: 1,
   person: 1,
   pages: 1,
+  verification: 1,
 };
 
 /** JSON, as the server's functions answer. */
