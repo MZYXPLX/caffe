@@ -53,6 +53,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.5.x
-      - run: deno lint _shared/ send-sms/ staff-add-customer/ send-pushes/
-      - run: deno check send-sms/index.ts staff-add-customer/index.ts send-pushes/index.ts
-      - run: deno test send-sms/ staff-add-customer/ send-pushes/
+      - run: deno lint _shared/ send-sms/ staff-add-customer/ send-pushes/ chat-photo/
+      - run: deno check send-sms/index.ts staff-add-customer/index.ts send-pushes/index.ts chat-photo/index.ts
+      - run: deno test send-sms/ staff-add-customer/ send-pushes/ chat-photo/

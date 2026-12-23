@@ -1853,9 +1853,19 @@ export type Database = {
         }
         Returns: Json
       }
+      chat_changes: {
+        Args: { p_chat_id: string; p_since: number }
+        Returns: Json
+      }
+      chat_page: {
+        Args: { p_before?: number; p_chat_id: string; p_limit?: number }
+        Returns: Json
+      }
+      chat_typing: { Args: { p_chat_id: string }; Returns: undefined }
       check_pushes: { Args: { p_receipts: Json }; Returns: number }
       check_request: { Args: never; Returns: undefined }
       claim_pushes: { Args: { p_limit?: number }; Returns: Json }
+      clear_chat: { Args: { p_chat_id: string }; Returns: undefined }
       close_ended_seasons: { Args: never; Returns: number }
       community_announcements: {
         Args: { p_community_id: string }
@@ -1926,6 +1936,10 @@ export type Database = {
         Args: { p_announcement_id: string }
         Returns: boolean
       }
+      delete_chat_message: {
+        Args: { p_everyone: boolean; p_message_id: string }
+        Returns: undefined
+      }
       delete_my_account: { Args: never; Returns: undefined }
       delete_my_review: { Args: { p_cafe_id: string }; Returns: undefined }
       delete_old_notifications: { Args: never; Returns: number }
@@ -1978,6 +1992,11 @@ export type Database = {
           slots: number
         }[]
       }
+      finish_chat_photo: {
+        Args: { p_height: number; p_photo_id: string; p_width: number }
+        Returns: boolean
+      }
+      friend_chat: { Args: { p_person_id: string }; Returns: Json }
       going_count: {
         Args: { "": Database["public"]["Tables"]["events"]["Row"] }
         Returns: {
@@ -1992,6 +2011,10 @@ export type Database = {
       is_test_database: { Args: never; Returns: boolean }
       lapse_event_requests: { Args: never; Returns: number }
       mark_all_notifications_read: { Args: never; Returns: undefined }
+      mark_chat_read: {
+        Args: { p_chat_id: string; p_seq: number }
+        Returns: number
+      }
       mark_notice_asked: { Args: never; Returns: undefined }
       mark_notification_read: { Args: { p_id: number }; Returns: undefined }
       mark_photo_asked: { Args: never; Returns: undefined }
@@ -2006,6 +2029,10 @@ export type Database = {
           error: true
         } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      mute_chat: {
+        Args: { p_chat_id: string; p_muted: boolean }
+        Returns: undefined
+      }
       my_badge_count: { Args: never; Returns: number }
       my_blocked_people: { Args: never; Returns: Json }
       my_challenge_cafes: {
@@ -2018,6 +2045,7 @@ export type Database = {
         }[]
       }
       my_challenges: { Args: { p_city: string }; Returns: Json }
+      my_chats: { Args: never; Returns: Json }
       my_community_request: { Args: never; Returns: Json }
       my_data: { Args: never; Returns: Json }
       my_friend_code: { Args: never; Returns: Json }
@@ -2134,6 +2162,10 @@ export type Database = {
         Args: { p_area?: string; p_city?: string }
         Returns: Json
       }
+      react_to_chat_message: {
+        Args: { p_message_id: string; p_reaction: string }
+        Returns: Json
+      }
       register_counter_device: {
         Args: { p_cafe_id: string }
         Returns: {
@@ -2158,6 +2190,10 @@ export type Database = {
       remove_friend: { Args: { p_person_id: string }; Returns: undefined }
       remove_page_photo: { Args: { p_photo_id: string }; Returns: Json }
       remove_page_prompt: { Args: { p_prompt: string }; Returns: Json }
+      report_chat_message: {
+        Args: { p_message_id: string; p_note?: string; p_reason: string }
+        Returns: Json
+      }
       report_page_photo: {
         Args: { p_note?: string; p_photo_id: string; p_reason: string }
         Returns: Json
@@ -2192,8 +2228,22 @@ export type Database = {
         Returns: Json
       }
       season_result_to_open: { Args: { p_city: string }; Returns: string }
+      send_chat_message: {
+        Args: {
+          p_chat_id: string
+          p_client_id: string
+          p_photo_id?: string
+          p_reply_to?: string
+          p_text?: string
+        }
+        Returns: Json
+      }
       set_challenge_active: {
         Args: { p_active: boolean; p_challenge_id: string }
+        Returns: undefined
+      }
+      set_chat_open: {
+        Args: { p_chat_id: string; p_open: boolean }
         Returns: undefined
       }
       set_hidden_from_boards: { Args: { p_hidden: boolean }; Returns: boolean }
@@ -2211,6 +2261,7 @@ export type Database = {
         Args: { p_device_id: string; p_token: string }
         Returns: undefined
       }
+      set_show_read: { Args: { p_on: boolean }; Returns: undefined }
       set_staff_pin: {
         Args: { p_cafe_staff_id: string; p_pin: string }
         Returns: undefined
@@ -2285,6 +2336,7 @@ export type Database = {
         Args: { p_shift_token: string; p_visit_id: string }
         Returns: Json
       }
+      start_chat_photo: { Args: never; Returns: Json }
       submit_community_request: {
         Args: {
           p_about: string
@@ -2367,7 +2419,16 @@ export type Database = {
         Args: { p_person_id: string }
         Returns: undefined
       }
+      team_open_chat_report: { Args: { p_report_id: string }; Returns: Json }
       team_people_reports: { Args: never; Returns: Json }
+      team_remove_chat_message: {
+        Args: {
+          p_message_id: string
+          p_reason: string
+          p_report_ids?: string[]
+        }
+        Returns: undefined
+      }
       team_remove_organiser: {
         Args: { p_community_id: string; p_last_ok: boolean; p_user_id: string }
         Returns: undefined

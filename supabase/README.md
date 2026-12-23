@@ -397,6 +397,7 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
 | `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
 | `commotion-daily-find-flags` | 19:33 (00:33) | `private.daily_step('find_flags')`: `private.find_flags()`, the patterns looked for once a night for the team's queue (`team_flags()`): one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. |
+| `commotion-chat-clean` | 19:38 (00:38) | `private.clean_chats_job()`: `private.clean_chats()`, what of the chats is past its time. In the log as `clean_chats`. |
 | `commotion-daily-erase-accounts` | 19:36 (00:36) | `private.daily_step('erase_accounts')`: erases for good the accounts that were deleted 30 days ago. One that fails is named in the log by its archive's id, and the others still go. |
 | `commotion-daily-erase-files` | 19:39 (00:39) | `private.daily_step('erase_files')`: asks the storage service to delete their files, and looks whether the ones of last night are gone. |
 | `commotion-share-flags` | 19:42 (00:42) | `private.share_flags_job()`: `private.find_share_flags()`, two patterns in shared punches for the team's queue. In the log as `find_share_flags`. |
@@ -900,3 +901,21 @@ Migrations `20261231100000_friends.sql` to `20261231140000_share_flags.sql`, tes
 - **Which punch is where:** `private.punch_sources` puts punches into cards in the order they came. Punches in a card whose reward was collected cannot be shared, and an undo does not take them back.
 - **Locks:** a share and an undo take the lock of the visit's shares first (`private.lock_shares`), then the locks of everybody in it, always in the same order (`private.lock_punches`). Anything new that moves the punches of more than one person must do the same. Test 114 runs pairs of them at once in two sessions.
 - **Who shared what:** `select * from private.punch_shares where from_user = '<id>' or to_user = '<id>' order by created_at;` in the SQL editor.
+
+## Chat
+
+Migrations `20270101100000_chat_tables.sql` to `20270101150000_chat_keeping.sql`, the edge function `chat-photo`, tests 120 to 124. The contract, with the reasons and the numbers for the free plan, is `docs/contracts/chat.md`.
+
+**Setting it up on a hosted project**
+
+1. Push the migrations. The bucket `chat-photos` and the policy on `realtime.messages` come with them. Check that both are there: `select policyname from pg_policies where tablename = 'messages' and schemaname = 'realtime';` gives `chat: only your own line`. Without it nobody hears anything, and the chat still works from one opening to the next.
+2. `npx supabase functions deploy chat-photo --no-verify-jwt`. It needs no secret: Supabase gives it the address and the keys. The database checks the person's token.
+3. In the dashboard, Realtime, Settings: switch off "Allow public access". The chat uses private channels only, and nothing else uses Realtime.
+
+**The live line.** Each person has one private topic, `chat:<their id>`. `private.chat_line` is the only place that sends, and it never sends words. A new thing to say to a phone goes through `private.chat_ping`, which leaves out banned people and an account that is being put back.
+
+**What the team can see.** Only what `team_open_chat_report` gives: the copy that a report made. Each opening is a row in `private.chat_report_openings`. Do not add a function, a view or a page that opens a chat; test 123 fails when a function reads one without asking who is in it. The SQL editor can read every table, as it can everywhere: only the owner has it, and it is not for reading chats.
+
+**Words that are refused** are the ones in `private.blocked_words`, above.
+
+**How long things are kept** is in `private.clean_chats`, four lines at its top. The limits on sending are in `public.send_chat_message`, `react_to_chat_message` and `start_chat_photo`.
