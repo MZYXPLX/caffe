@@ -10,6 +10,7 @@ import { ownerData, useCafeLook } from '../../../data';
 import type { CafeLook } from '../../../lib/cafeIcon';
 import { useAuth } from '../../../lib/auth';
 import { haptics } from '../../../lib/haptics';
+import { CafeLookOutline } from '../../../components/outlines/owner';
 
 const REFUSED: Record<string, string> = {
   too_soon: 'You changed the look less than 30 days ago.',
@@ -53,6 +54,7 @@ export default function CafeLookScreen() {
         missing="Only the owner of this café can change how it looks."
         onBack={back}
         testID="cafe-look-message"
+        outline={<CafeLookOutline />}
       />
     );
   }

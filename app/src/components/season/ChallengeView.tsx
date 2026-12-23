@@ -146,7 +146,7 @@ export function ChallengeView({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   head: {
     gap: space[2],
   },

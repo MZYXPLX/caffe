@@ -20,6 +20,7 @@ import { previewExpired } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
 import { cardHref, rewardHref } from '../lib/wallet';
 import { colors } from '../theme';
+import { PassOutline } from '../components/outlines/pass';
 
 export default function CheckInScreen() {
   const router = useRouter();
@@ -62,7 +63,7 @@ export default function CheckInScreen() {
     );
   }
   if (pass.status === 'loading') {
-    return <View style={styles.loading} accessible accessibilityLabel="Loading" />;
+    return <PassOutline own={Boolean(own) && !cafe} onClose={leave} />;
   }
   if (pass.status === 'error') {
     return (

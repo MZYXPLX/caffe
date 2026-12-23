@@ -15,6 +15,7 @@ import {
   walkText,
   type MainAction,
 } from '../../lib/cafe';
+import { knownPunches } from '../../lib/map/cafes';
 import {
   borderWidth,
   cafePage as size,
@@ -149,7 +150,11 @@ export function CafePageView({ page, ...actions }: { page: CafePage } & CafePage
             ) : (
               <View style={styles.yourCard}>
                 <Text variant="small">Your card</Text>
-                <MiniPunchRow punches={cafe.punches} slots={cafe.slots} testID="cafe-page-card" />
+                <MiniPunchRow
+                  punches={knownPunches(cafe)}
+                  slots={cafe.slots}
+                  testID="cafe-page-card"
+                />
               </View>
             )}
           </View>
@@ -367,7 +372,7 @@ function Rating({ page }: { page: CafePage }) {
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,

@@ -186,7 +186,7 @@ it('shows the streets and "Finding cafés near you" while the map loads (18.8)',
     nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 560 } },
   });
   expect(screen.getByText('Finding cafés near you')).toBeOnTheScreen();
-  expect(screen.getByTestId('loading-map-card')).toBeOnTheScreen();
+  expect(await screen.findByTestId('outline-the-map')).toBeOnTheScreen();
   read.mockRestore();
 });
 

@@ -9,6 +9,7 @@ import EditPageScreen from '../src/app/organiser/[communityId]/edit';
 import ManageEventScreen from '../src/app/organiser/[communityId]/event/[eventId]';
 import PostedScreen from '../src/app/organiser/[communityId]/posted';
 import { communitiesData, dataSource } from '../src/data';
+import { selected, type InnerFilter } from '../testing/embeds';
 
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const mockMe = id(1);
@@ -39,9 +40,21 @@ const called = (name: string) => calls.filter(([n]) => n === name).map(([, args]
 
 function mockFrom(table: string) {
   const tests: ((row: Row) => boolean)[] = [];
-  const run = () => ok((tables[table] ?? []).filter((row) => tests.every((t) => t(row))));
+  const inside: InnerFilter[] = [];
+  let columns: string | undefined;
+  const run = () =>
+    ok(
+      (tables[table] ?? [])
+        .filter((row) => tests.every((t) => t(row)))
+        .map((row) => selected(tables, table, row, columns, inside)),
+    );
   const query: Row = {
-    eq: (c: string, v: unknown) => (tests.push((r) => r[c] === v), query),
+    select: (asked: string) => ((columns = asked), query),
+    eq: (c: string, v: unknown) => {
+      if (c.includes('.')) inside.push({ path: c, value: v });
+      else tests.push((r) => r[c] === v);
+      return query;
+    },
     in: (c: string, v: unknown[]) => (tests.push((r) => v.includes(r[c])), query),
     maybeSingle: async () => {
       requests.push(table);
@@ -52,7 +65,7 @@ function mockFrom(table: string) {
       return Promise.resolve(run()).then(resolve);
     },
   };
-  for (const same of ['select', 'gt', 'order']) query[same] = () => query;
+  for (const same of ['gt', 'order']) query[same] = () => query;
   return query;
 }
 async function mockRpc(name: string, args: Row = {}): Promise<Answer> {
@@ -178,20 +191,15 @@ describe('the page', () => {
     expect(screen.getByText('Bring a poem you like.')).toBeOnTheScreen();
     expect(screen.getByText('Omar Siddiqui, co-host · 20 Dec')).toBeOnTheScreen();
     expect([...requests].sort()).toEqual([
+      // With who runs it and the person's own membership inside it.
       'communities',
       'community_announcements',
-      'community_members',
-      'community_roles',
       'events',
       // Only for an organiser whose page has no event or no About: is it just approved (13.13)?
       'my_community_request',
       'my_rsvps',
       'users',
     ]);
-    // The roles and the membership are the second round, as before.
-    expect(requests.indexOf('community_announcements')).toBeLessThan(
-      requests.indexOf('community_roles'),
-    );
     expect((await data().community(ROOM))!.announcements).toMatchObject([
       { role: 'cohost', eventId: EVENT },
     ]);

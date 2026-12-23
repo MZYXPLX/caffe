@@ -21,7 +21,8 @@ export type MapEvent = {
   /** Minutes after midnight. */
   starts: number;
   ends: number;
-  going: number;
+  /** Null in a copy: how many go changes, and with it the places left. */
+  going: number | null;
   /** Places, 4 to 60 (CLAUDE.md, Events). */
   capacity: number;
 };
@@ -72,9 +73,10 @@ export type EventCard = {
   cafe: Cafe;
   startsAt: string;
   endsAt: string;
-  going: number;
+  /** Both null in a copy (../copies.ts): there is no Going and no Join waitlist without them. */
+  going: number | null;
   capacity: number;
-  placesLeft: number;
+  placesLeft: number | null;
   audience: EventAudience;
   /** What the host café gives at it. */
   perk: EventPerk;
@@ -82,11 +84,14 @@ export type EventCard = {
   mine: MyRsvp;
 };
 
+/** An event the server has just answered for. */
+export type KnownEvent = EventCard & { going: number; placesLeft: number };
+
 /** A person who chose to show their name. */
 export type ShownPerson = { id: string; name: string; initials: string };
 
 /** One event's page (12.6, 12.7, 12.12, 12.13). */
-export type EventPage = EventCard & {
+export type EventPage = KnownEvent & {
   description: string;
   cafeDetails: Cafe & Place & Pick<MapCafe, 'punches'>;
   walkMinutes: number | null;
@@ -309,7 +314,7 @@ export type EventScanView = {
 };
 
 /** One event in the organiser's list (13.6). */
-export type OrganiserEvent = EventCard & {
+export type OrganiserEvent = KnownEvent & {
   state: 'requested' | 'lapsed' | 'confirmed' | 'declined' | 'cancelled' | 'done';
   /** People waiting for the organiser's answer. */
   pending: number;

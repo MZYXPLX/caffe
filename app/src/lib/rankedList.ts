@@ -4,7 +4,7 @@
 // From the types file, not src/data: the invented data uses these rules too.
 import type { MapCafe, RankedCafes } from '../data/types';
 import { isRanked } from './cafe';
-import { keeps, rewardReady, statusText, type Filters } from './map/cafes';
+import { keeps, knownPunches, rewardReady, statusText, type Filters } from './map/cafes';
 
 /** A list ranks cafés in their neighbourhood, or across the whole city. */
 export type RankScale = 'area' | 'city';
@@ -84,6 +84,7 @@ export function cardLine(cafe: Pick<MapCafe, 'punches' | 'slots' | 'rewardReady'
 } {
   if (cafe.punches === null) return { text: `${cafe.slots}-punch card`, ready: false };
   if (rewardReady(cafe)) return { text: 'Reward ready', ready: true };
+  if (knownPunches(cafe) === null) return { text: 'Your card', ready: false };
   return { text: `Your card ${cafe.punches} of ${cafe.slots}`, ready: false };
 }
 

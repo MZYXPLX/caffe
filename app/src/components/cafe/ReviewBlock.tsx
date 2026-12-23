@@ -100,7 +100,7 @@ export function ReviewBlock({ review, cafeName, onReport, onEdit, bordered }: Re
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   box: {
     padding: space[4],
     gap: space[3],

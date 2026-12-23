@@ -14,6 +14,7 @@ import {
   type CommunityResult,
 } from '../../../data';
 import { useAuthIfAny } from '../../../lib/auth';
+import { CommunitySettingsOutline } from '../../../components/outlines/communityForms';
 
 export default function CommunitySettingsScreen() {
   const router = useRouter();
@@ -38,6 +39,7 @@ export default function CommunitySettingsScreen() {
     return (
       <PageMessage
         testID="community-settings"
+        outline={<CommunitySettingsOutline whole={whole} pushes={pushes} />}
         status={loaded.status}
         missing="You are not in this community."
         onBack={back}

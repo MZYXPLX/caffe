@@ -11,6 +11,7 @@ import {
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
 import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../../../data';
+import { ChangeEventOutline } from '../../../../../components/outlines/organiser';
 
 export default function ChangeEventScreen() {
   const { view, loaded, now, params, communityId, back } = useOrganiserRoute<{
@@ -29,6 +30,9 @@ export default function ChangeEventScreen() {
     return (
       <PageMessage
         testID="change-event"
+        close
+        title="Change details"
+        outline={<ChangeEventOutline />}
         status={loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
         onBack={() => back()}

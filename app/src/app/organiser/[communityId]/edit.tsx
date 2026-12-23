@@ -12,6 +12,7 @@ import {
   useCommunityRequest,
   useWholeCommunities,
 } from '../../../data';
+import { EditPageOutline } from '../../../components/outlines/organiser';
 
 /** The phone's own photo picker: no storage permission is needed for it. */
 async function pickImage(square: boolean): Promise<string | null> {
@@ -39,6 +40,9 @@ export default function EditPageScreen() {
     return (
       <PageMessage
         testID="edit-page"
+        close
+        title="Edit page"
+        outline={<EditPageOutline uploads={whole} />}
         status={
           loaded.status !== 'ready'
             ? loaded.status

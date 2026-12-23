@@ -23,6 +23,7 @@ import {
   focusMeta,
   focusNote,
   goingText,
+  knownPunches,
   rewardReady,
   type Tone,
 } from '../../lib/map/cafes';
@@ -39,7 +40,17 @@ import {
   tapTarget,
 } from '../../theme';
 import { FLICK_SPEED } from '../../theme/motion';
-import { Button, CommunityMark, Cup, EventButton, Heading, Icon, punchCounts, Text } from '../ui';
+import {
+  Button,
+  CommunityMark,
+  Cup,
+  EventButton,
+  Heading,
+  Icon,
+  NotYet,
+  punchCounts,
+  Text,
+} from '../ui';
 import { useLargeText } from '../ui/textScale';
 
 /** A swipe up this far on the café's card opens its full page. */
@@ -180,6 +191,7 @@ function CafeInFocus({
 }) {
   const meta = focusMeta(cafe, now, place, count);
   const note = focusNote(cafe);
+  const punches = knownPunches(cafe);
   // The config is made once: Gesture Handler re-sends it to the phone whenever it changes, and
   // the card re-renders with each café that comes into focus.
   const page = useRef(onCafePage);
@@ -228,7 +240,7 @@ function CafeInFocus({
           {meta}
         </Text>
         <View style={styles.noteRow}>
-          {cafe.punches !== null ? <Cups punches={cafe.punches} slots={cafe.slots} /> : null}
+          {punches !== null ? <Cups punches={punches} slots={cafe.slots} /> : null}
           <Text variant="label" weight="semibold" color={TONE[note.tone]} tabular>
             {note.text}
           </Text>
@@ -326,7 +338,7 @@ function OneEvent({
 }) {
   const title = `${event.community.name} at ${cafe.shortName}`;
   const when = `${event.community.kind} · ${eventDay(event, today)} ${eventHours(event)}`;
-  const share = Math.min(1, event.going / event.capacity);
+  const { going, capacity } = event;
   return (
     <>
       <Pressable
@@ -344,29 +356,44 @@ function OneEvent({
         </View>
       </Pressable>
       <View style={styles.spread}>
-        <Text variant="small" tabular>{`${event.going} of ${event.capacity} going`}</Text>
+        {going === null ? (
+          <NotYet width={110} height={20} />
+        ) : (
+          <Text variant="small" tabular>{`${going} of ${capacity} going`}</Text>
+        )}
         <Text variant="small" color="white" style={styles.right}>
           {where(cafe)}
         </Text>
       </View>
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={`${event.going} of ${event.capacity} places taken`}
-        style={styles.bar}
-      >
-        <View style={[styles.barFill, { width: `${Math.round(share * 100)}%` }]} />
-      </View>
-      {/* Going, or Join waitlist when full (12.7). Until N7's RSVP reaches the data layer, the
-          event page takes the answer. */}
-      <EventButton
-        state={
-          event.going >= event.capacity
-            ? { kind: 'full', capacity: event.capacity }
-            : { kind: 'open' }
-        }
-        onPress={() => onEvent(event)}
-      />
+      {going === null ? (
+        // A kept copy cannot say whether there is room: no Going and no Join waitlist yet.
+        <>
+          <View style={styles.bar} />
+          <NotYet width="100%" height={tapTarget.regular} style={styles.noButton} />
+        </>
+      ) : (
+        <>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`${going} of ${capacity} places taken`}
+            style={styles.bar}
+          >
+            <View
+              style={[
+                styles.barFill,
+                { width: `${Math.round(Math.min(1, going / capacity) * 100)}%` },
+              ]}
+            />
+          </View>
+          {/* Going, or Join waitlist when full (12.7). Until N7's RSVP reaches the data layer, the
+              event page takes the answer. */}
+          <EventButton
+            state={going >= capacity ? { kind: 'full', capacity } : { kind: 'open' }}
+            onPress={() => onEvent(event)}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -403,12 +430,21 @@ function SeveralEvents({
       <View>
         {events.map((event, k) => {
           const when = eventListWhen(event, today);
+          const going = goingText(event);
+          const count =
+            going === null ? (
+              <NotYet width={56} height={16} />
+            ) : (
+              <Text variant="small" tabular>
+                {going}
+              </Text>
+            );
           return (
             <Pressable
               key={event.id}
               testID={`map-card-event-${event.id}`}
               accessibilityRole="button"
-              accessibilityLabel={`${event.community.name}, ${when}, ${goingText(event)}`}
+              accessibilityLabel={[event.community.name, when, going].filter(Boolean).join(', ')}
               accessibilityHint="Opens the event"
               onPress={() => onEvent(event)}
               style={[
@@ -423,17 +459,9 @@ function SeveralEvents({
                 <Text variant="small" color={event.day === 0 ? 'text' : 'textMuted'} tabular>
                   {when}
                 </Text>
-                {large ? (
-                  <Text variant="small" tabular>
-                    {goingText(event)}
-                  </Text>
-                ) : null}
+                {large ? count : null}
               </View>
-              {large ? null : (
-                <Text variant="small" tabular>
-                  {goingText(event)}
-                </Text>
-              )}
+              {large ? null : count}
               <Icon icon={ChevronRight} size="detail" color="textMuted" />
             </Pressable>
           );
@@ -443,7 +471,10 @@ function SeveralEvents({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
+  noButton: {
+    borderRadius: radii.button,
+  },
   card: {
     position: 'absolute',
     left: space[4],

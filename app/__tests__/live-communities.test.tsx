@@ -34,25 +34,37 @@ const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
 const rsvps = (event: unknown) =>
   tables.event_rsvps!.filter((r) => r.event_id === event && r.status === 'going');
 
-/** The computed fields the server selects beside a row. */
+/** The computed fields the server selects beside a row, and the rows it puts inside it. */
 function withCounts(table: string, row: Row): Row {
   if (table === 'communities') {
     const members = tables.community_members!.filter((m) => m.community_id === row.id);
-    // With the person's own role in it, as the tab asks for it.
-    const roles = tables.community_roles!.filter(
-      (r) => r.community_id === row.id && r.user_id === mockUser,
-    );
-    return { ...row, member_count: members.length, community_roles: roles };
+    return {
+      ...row,
+      member_count: members.length,
+      community_roles: tables.community_roles!.filter((r) => r.community_id === row.id),
+      community_members: members,
+    };
   }
   if (table === 'events') {
     const going = rsvps(row.id).length;
-    return { ...row, going_count: going, places_left: (row.capacity as number) - going };
+    const [community] = tables.communities!.filter((c) => c.id === row.community_id);
+    const [cafe] = tables.cafes!.filter((c) => c.id === row.cafe_id);
+    const cards = tables.cards!.filter((c) => c.user_id === mockUser);
+    return {
+      ...row,
+      going_count: going,
+      places_left: (row.capacity as number) - going,
+      communities: community ? withCounts('communities', community) : null,
+      cafes: cafe ? { ...cafe, brands: { cards } } : null,
+    };
   }
   return row;
 }
 
 function mockFrom(table: string) {
   const tests: ((row: Row) => boolean)[] = [];
+  /** Filters on the rows inside, such as `community_roles.user_id`: they keep the row itself. */
+  const inside: { of: string; column: string; value: unknown }[] = [];
   let sort: { column: string; up: boolean } | null = null;
   let change: 'delete' | Row | null = null;
   const run = () => {
@@ -68,7 +80,14 @@ function mockFrom(table: string) {
       return { data: gone, error: null };
     }
     if (change) found.forEach((row) => Object.assign(row, change));
-    const data = found.map((row) => withCounts(table, row));
+    const data = found.map((row) => {
+      const whole = withCounts(table, row);
+      for (const { of, column, value } of inside) {
+        const rows = whole[of];
+        if (Array.isArray(rows)) whole[of] = rows.filter((r: Row) => r[column] === value);
+      }
+      return whole;
+    });
     if (sort) {
       const { column, up } = sort;
       data.sort((a, b) => String(a[column]).localeCompare(String(b[column])) * (up ? 1 : -1));
@@ -77,11 +96,12 @@ function mockFrom(table: string) {
   };
   const query = {
     select: () => query,
-    // A filter on a joined table keeps the row.
-    eq: (column: string, value: unknown) => (
-      tests.push((r) => column.includes('.') || r[column] === value),
-      query
-    ),
+    eq: (path: string, value: unknown) => {
+      const [of, column] = path.split('.') as [string, string?];
+      if (column) inside.push({ of, column, value });
+      else tests.push((r) => r[path] === value);
+      return query;
+    },
     gt: (column: string, value: string) => (tests.push((r) => String(r[column]) > value), query),
     in: (column: string, values: unknown[]) => (
       tests.push((r) => values.includes(r[column])),

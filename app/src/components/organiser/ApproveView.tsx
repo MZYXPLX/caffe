@@ -154,7 +154,7 @@ export function ApproveView({
 
 const INITIALS = 40;
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   head: {
     gap: space[1],
   },

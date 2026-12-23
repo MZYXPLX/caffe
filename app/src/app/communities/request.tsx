@@ -13,6 +13,7 @@ import { signInHref } from '../../components/SignInGate';
 import { communitiesData, useCommunityRequest, type CommunityRequest } from '../../data';
 import { useAuthIfAny } from '../../lib/auth';
 import { keepCommunityDraft } from '../../lib/keptCommunityDraft';
+import { CommunityRequestOutline } from '../../components/outlines/communityForms';
 
 export default function CommunityRequestScreen() {
   const router = useRouter();
@@ -30,6 +31,8 @@ export default function CommunityRequestScreen() {
     return (
       <PageMessage
         testID="community-request"
+        title="Communities"
+        outline={<CommunityRequestOutline />}
         status={loaded.status}
         missing="You have no request waiting."
         onBack={back}

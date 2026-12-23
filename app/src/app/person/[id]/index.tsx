@@ -10,7 +10,6 @@ import {
   firstNameOf,
   MessageScreen,
   Middle,
-  PageShapes,
   PeopleScreen,
   PeopleTop,
   TopIcon,
@@ -32,6 +31,7 @@ import {
 } from '../../../data';
 import { failedText } from '../../../lib/connection';
 import { borderWidth, colors, radii, space } from '../../../theme';
+import { PersonOutline } from '../../../components/outlines/people';
 
 const NOT_SAVED = 'Could not save. Try again.';
 
@@ -57,7 +57,7 @@ export default function PersonScreen() {
   if (loaded.status === 'loading' || show === 'loading') {
     return (
       <PeopleScreen top={top} testID="person-page">
-        <PageShapes />
+        <PersonOutline />
       </PeopleScreen>
     );
   }

@@ -9,8 +9,9 @@ import { signInHref } from '../../../components/SignInGate';
 import { dataNow, useCommunitiesTab, useManagedNeeds, useWholeCommunities } from '../../../data';
 import { useAllCommunities } from '../../../lib/allCommunities';
 import { useAuthIfAny } from '../../../lib/auth';
+import { startsAfresh } from '../../../lib/afresh';
 
-export default function CommunitiesScreen() {
+function CommunitiesScreen() {
   const router = useRouter();
   const loaded = useCommunitiesTab();
   const whole = useWholeCommunities();
@@ -41,3 +42,5 @@ export default function CommunitiesScreen() {
   );
   return only ? <CommunityPageScreen key={only} id={only} inTab otherwise={list} /> : list;
 }
+
+export default startsAfresh(CommunitiesScreen);

@@ -1,0 +1,29 @@
+# Contract: outlines while a screen loads
+
+A screen that waits for its first read shows its own outline: the same containers in the same places, with grey blocks where words, pictures and buttons go. No screen shares a general one. The parts are in `app/src/components/outlines/parts.tsx`; the outlines sit beside them, one file per part of the app.
+
+## Making one for a new screen
+
+1. Draw it from the screen's own style objects (`export const styles` in the view, imported under another name), so a changed padding changes both. Use the number of rows that usually fits.
+2. Real parts that do not wait stay real and work at once: the top bar, the tab bar, a switch, chips, a title that does not come from the data. Put the outline only where the data goes.
+3. Show it while there is nothing to show: `loaded.status === 'loading' ? <PersonOutline /> : ...`. Kept copies already show first (`useData`), so do not add a rule for them.
+4. Add the route to `registry.ts`: under `OUTLINES` with its outline, or under `NO_OUTLINE` with the reason. A route in neither fails `outlines.test.tsx`.
+5. Add it to `app/src/data/sim/boards/outlines.ts`, which makes its pair of boards on `/preview`: the outline first, and the loaded screen.
+
+## The parts
+
+| Part | Stands for |
+|---|---|
+| `Outline` | Goes around everything. `name` is what is said ("your punch cards": "Loading your punch cards", later "Your punch cards loaded"). `style` is the screen's own container. `fill` takes the whole height, for a page with a bar at its foot. `hold` keeps its room from the first frame, for a part in the middle of a page. `quiet` is for a second outline on the same screen |
+| `Line` | Text. `variant` is the text's own, and gives the height at every text size. `width` in points grows with the text. `lines`, and `large` for how many from 150% text |
+| `Block` | A picture, box or map: `width`, `height`, `radius` |
+| `Round`, `Mark` | A person; a community, by its `communityMarkSize` |
+| `CupRow`, `CupGrid` | `MiniPunchRow`; `PunchCups` |
+| `Building` | `CafeIcon`, at the same `width` |
+| `ButtonPlace`, `ChipPlace`, `IconPlace` | `Button` (`size`, `kind`); a status chip; an icon by its size name |
+
+On an inner box (`surface-inner`) pass `on="inner"`, or a block does not show.
+
+## What `Outline` does by itself
+
+It shows after 150 ms, fades in and out over 120 ms, cuts with reduced motion, takes no taps, and is one thing to a screen reader. When the read fails, `ReadFailed` and `PartFailed` take over and nothing is said to have loaded. Do not add a spinner, a shimmer, an accent colour or a delay of your own.

@@ -20,6 +20,21 @@ type Rows = Record<string, Record<string, unknown>[]>;
 let tables: Rows;
 const mockRpc = jest.fn();
 
+/** A row with the ones the server puts inside it: its brand with that brand's cafés, its punches. */
+function mockInside(table: string, row: Record<string, unknown>): Record<string, unknown> {
+  const all = (name: string, column: string, value: unknown) =>
+    (tables[name] ?? []).filter((r) => r[column] === value);
+  if (table === 'visits') return { ...row, punch_ledger: all('punch_ledger', 'visit_id', row.id) };
+  if (!['cards', 'rewards', 'cafes'].includes(table)) return row;
+  const [brand] = all('brands', 'id', row.brand_id);
+  const inBrand = {
+    ...brand,
+    cafes: all('cafes', 'brand_id', row.brand_id),
+    cards: all('cards', 'brand_id', row.brand_id),
+  };
+  return { ...row, brands: brand ? inBrand : null };
+}
+
 // Just enough of supabase-js: select, eq, is, in, order, limit, maybeSingle and await.
 function mockClient() {
   const from = (table: string) => {
@@ -27,7 +42,9 @@ function mockClient() {
     let sort: { column: string; ascending: boolean } | null = null;
     let cap: number | null = null;
     const run = () => {
-      let found = (tables[table] ?? []).filter((row) => tests.every((t) => t(row)));
+      let found = (tables[table] ?? [])
+        .filter((row) => tests.every((t) => t(row)))
+        .map((row) => mockInside(table, row));
       if (sort) {
         const { column, ascending } = sort;
         found = [...found].sort(
@@ -39,7 +56,11 @@ function mockClient() {
     const query = {
       select: () => query,
       gt: () => query,
-      eq: (column: string, value: unknown) => (tests.push((r) => r[column] === value), query),
+      // A filter on a joined table keeps the row.
+      eq: (column: string, value: unknown) => (
+        tests.push((r) => column.includes('.') || r[column] === value),
+        query
+      ),
       is: (column: string, value: unknown) => (tests.push((r) => r[column] === value), query),
       in: (column: string, values: unknown[]) => (
         tests.push((r) => values.includes(r[column])),

@@ -6,13 +6,19 @@ export type PunchCard = {
   cafe: Cafe;
   /** Set by the café, 6 to 12. */
   slots: number;
-  /** Punches on the card now. */
-  punches: number;
+  /**
+   * Punches on the card now; all of them while a reward waits and nothing is on the new one. Null in a
+   * copy whose card was full: whether the reward still waits is not known yet (../copies.ts).
+   */
+  punches: number | null;
   /** The café's own words, for example "6 punches = 1 free drink". */
   rewardText: string;
   /** When the card was started (ISO), where a screen says so. */
   joinedAt?: string;
 };
+
+/** A card the server has just answered for. */
+export type KnownPunchCard = PunchCard & { punches: number };
 
 /** "Check in" is offered only this close to a café (CLAUDE.md, Check-in). */
 export const CHECK_IN_RADIUS_METRES = 150;
@@ -39,7 +45,7 @@ export type CheckInPass = {
   /** The customer's name, as the barista sees it. */
   customerName: string;
   /** The customer's card at this café's brand; null before their first punch here. */
-  card: PunchCard | null;
+  card: KnownPunchCard | null;
   /** XP one drink adds to the season, for the line under the code. Never punches. */
   xpPerDrink: number;
   /**
@@ -146,8 +152,8 @@ export type WalletCard = {
   rewardNote: string | null;
   /** When the card was started (ISO). */
   joinedAt: string;
-  /** Rewards ready to use: not used and not expired. */
-  rewards: WalletReward[];
+  /** Rewards ready to use: not used and not expired. Null while only a copy is known. */
+  rewards: WalletReward[] | null;
   /** Every visit that punched this card, newest first. */
   history: CardVisit[];
   /** The walk to the brand's nearest café; null with location off. */
@@ -158,6 +164,9 @@ export type WalletCard = {
   open?: boolean;
 };
 
+/** A card whose rewards the server has said. */
+export type KnownCard = WalletCard & { rewards: WalletReward[] };
+
 /** Every punch card the customer holds (canvas 8a). */
 export type Wallet = { cards: WalletCard[] };
 
@@ -167,7 +176,7 @@ export type Wallet = { cards: WalletCard[] };
  * Nothing on the phone redeems a reward; only the barista's scan does.
  */
 export type RedeemPass = {
-  card: WalletCard;
+  card: KnownCard;
   reward: WalletReward;
   /** The QR code's text for one 30-second code window (see lib/checkIn). */
   codeFor(window: number): string;

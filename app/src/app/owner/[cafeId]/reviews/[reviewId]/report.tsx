@@ -11,6 +11,7 @@ import { OwnerMessage, OwnerSignIn } from '../../../../../components/owner/parts
 import { ownerData, useOwnerReview, type OwnerReportReason } from '../../../../../data';
 import { useAuth } from '../../../../../lib/auth';
 import { haptics } from '../../../../../lib/haptics';
+import { OwnerReportOutline } from '../../../../../components/outlines/owner';
 
 export default function OwnerReportScreen() {
   const router = useRouter();
@@ -42,10 +43,12 @@ export default function OwnerReportScreen() {
     return (
       <OwnerMessage
         status={loaded.status}
-        label="Reviews"
+        label="Report a review"
+        close
         missing="This review is no longer here."
         onBack={back}
         testID="owner-report-message"
+        outline={<OwnerReportOutline />}
       />
     );
   }

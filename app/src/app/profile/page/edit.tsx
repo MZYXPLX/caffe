@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { EditPageView } from '../../../components/people/EditPageView';
 import { useMeetingGate } from '../../../components/people/MeetingGate';
-import { PageShapes, PeopleScreen, PeopleTop } from '../../../components/people/parts';
+import { PeopleScreen, PeopleTop } from '../../../components/people/parts';
 import { SignInGate } from '../../../components/SignInGate';
 import { ReadFailed } from '../../../components/states';
 import { peopleData, useMyPage, type PagePhoto } from '../../../data';
@@ -16,6 +16,8 @@ import {
   type PageChange,
 } from '../../../lib/pageChanges';
 import { pageRefusal } from '../../../lib/pageRefusal';
+import { EditYourPageOutline } from '../../../components/outlines/people';
+import { space } from '../../../theme';
 
 export default function EditPageScreen() {
   const router = useRouter();
@@ -29,9 +31,21 @@ export default function EditPageScreen() {
 
   if (!page) {
     return (
-      <PeopleScreen testID="edit-page" top={<PeopleTop title="Edit your page" onBack={back} />}>
-        <SignInGate title="Sign in to change your page" next="/profile/page/edit">
-          {loaded.status === 'loading' ? <PageShapes /> : <ReadFailed needs="Your page needs" />}
+      <PeopleScreen
+        testID="edit-page"
+        gap={space[6]}
+        top={<PeopleTop title="Edit your page" onBack={back} />}
+      >
+        <SignInGate
+          title="Sign in to change your page"
+          next="/profile/page/edit"
+          outline={<EditYourPageOutline />}
+        >
+          {loaded.status === 'loading' ? (
+            <EditYourPageOutline />
+          ) : (
+            <ReadFailed needs="Your page needs" />
+          )}
         </SignInGate>
       </PeopleScreen>
     );

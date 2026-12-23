@@ -15,6 +15,7 @@ import { useAccountMoved } from '../lib/device';
 import { haptics } from '../lib/haptics';
 import { usePassWindow } from '../lib/usePassWindow';
 import { colors } from '../theme';
+import { RedeemOutline } from '../components/outlines/pass';
 
 export default function RedeemScreen() {
   const router = useRouter();
@@ -48,9 +49,9 @@ export default function RedeemScreen() {
     const next = `/redeem?cafe=${cafe ?? ''}&reward=${reward ?? ''}`;
     return <AnotherPhoneView next={next} onClose={leave} />;
   }
-  if (loaded.status === 'loading' || used) {
-    return <View style={styles.loading} accessible accessibilityLabel="Loading" />;
-  }
+  if (loaded.status === 'loading') return <RedeemOutline onClose={leave} />;
+  // The reward was just used: this page closes itself.
+  if (used) return <View style={styles.loading} />;
   if (loaded.status === 'error') {
     return (
       <FormScreen testID="redeem-failed" onBack={leave}>

@@ -145,7 +145,7 @@ function CommunityRow({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   rows: {
     gap: 6,
   },

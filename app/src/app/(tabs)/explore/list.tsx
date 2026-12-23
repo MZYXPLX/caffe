@@ -28,7 +28,12 @@ import {
 } from '../../../components/explore/SearchPanel';
 import { useExploreState } from '../../../components/explore/selection';
 import { ViewSwitch } from '../../../components/explore/ViewSwitch';
-import { LoadingList, NoticeBox, ReadFailed } from '../../../components/states';
+import {
+  ListHeadingOutline,
+  RankedListOutline,
+  SearchOutline,
+} from '../../../components/outlines/explore';
+import { NoticeBox, ReadFailed } from '../../../components/states';
 import { Body, FilterChip, Icon, Text } from '../../../components/ui';
 import {
   dataNow,
@@ -252,13 +257,17 @@ function CafeList({ params }: { params: Params }) {
         }}
       />
 
-      {list ? <ListHeading list={list} onChange={() => search(false)} /> : null}
+      {list ? (
+        <ListHeading list={list} onChange={() => search(false)} />
+      ) : loaded.status === 'loading' ? (
+        <ListHeadingOutline />
+      ) : null}
     </View>
   );
 
   const rows: ReactNode =
     loaded.status === 'loading' ? (
-      <LoadingList />
+      <RankedListOutline />
     ) : loaded.status === 'error' ? (
       <ReadFailed />
     ) : !list ? (
@@ -344,7 +353,7 @@ function SearchBody({
   const found = useCafeSearch(query);
   const offline = useNoInternet();
   const now = dataNow();
-  if (found.status === 'loading') return null;
+  if (found.status === 'loading') return <SearchOutline />;
   if (found.status === 'error') {
     return (
       <ScrollView testID="search-failed" keyboardShouldPersistTaps="handled">

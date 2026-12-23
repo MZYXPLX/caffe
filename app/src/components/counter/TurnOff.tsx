@@ -3,7 +3,7 @@
 import { useRouter } from 'expo-router';
 import { CircleAlert, Power } from 'lucide-react-native';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../../lib/auth';
 import { counterCopy, isOwnerOf, type CounterConfig } from '../../lib/counter';
@@ -15,6 +15,7 @@ import { signInHref } from '../SignInGate';
 import { Body, Button, Heading, Icon } from '../ui';
 import { CounterPage, IconTile } from './CounterPage';
 import { useCounterBack } from './useCounterBack';
+import { TurnOffButtonOutline, TurnOffOutline } from '../outlines/counter';
 
 function TurnOffPage({
   cafeName,
@@ -146,10 +147,8 @@ export function TurnOffConfirm({
   switch (check) {
     case 'loading':
       return (
-        <TurnOffPage {...frame} testID="counter-owner-check">
-          <View style={styles.loading}>
-            <ActivityIndicator color={colors.text} accessibilityLabel="Checking your account" />
-          </View>
+        <TurnOffPage {...frame} testID="counter-owner-check" action={<TurnOffButtonOutline />}>
+          <TurnOffOutline />
         </TurnOffPage>
       );
     case 'error':
@@ -260,10 +259,6 @@ function AlertBox({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  loading: {
-    paddingVertical: space[8],
-    alignItems: 'center',
-  },
   alert: {
     flexDirection: 'row',
     gap: 10,

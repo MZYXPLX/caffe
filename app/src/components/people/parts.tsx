@@ -281,19 +281,6 @@ export function MessageScreen({
   );
 }
 
-/** Grey blocks in the shape of the photo, a prompt and the facts (7.29), after 300 ms. */
-export function PageShapes() {
-  return (
-    <View testID="page-loading" accessible accessibilityLabel="Loading">
-      <Animated.View entering={FadeIn.delay(300).duration(duration.fast)} style={styles.shapes}>
-        <View style={[styles.block, styles.shape]} />
-        <View style={[styles.block, { height: 84 }]} />
-        <View style={[styles.block, { height: 148 }]} />
-      </Animated.View>
-    </View>
-  );
-}
-
 /** A card of rows with an edge, as Edit your page and the prompt list have. */
 export function RowsCard({
   children,
@@ -312,7 +299,7 @@ export function RowsCard({
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   flexGrow: { flexGrow: 1 },
   screen: { flex: 1, backgroundColor: colors.bg },
@@ -380,6 +367,4 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  shapes: { gap: space[4] },
-  block: { borderRadius: radii.card, backgroundColor: colors.surface },
 });

@@ -14,6 +14,8 @@ import { useAuth } from '../lib/auth';
 import type { OwnedCafe } from '../lib/counter';
 import { useCounter } from '../lib/counterMode';
 import { borderWidth, colors, radii, space, tapTarget } from '../theme';
+import { CounterSetupOutline } from '../components/outlines/counter';
+import { FooterOutline } from '../components/outlines/parts';
 
 const SETUP_FAILED = 'Could not set up the counter. Check your connection and try again.';
 
@@ -66,19 +68,21 @@ export default function CounterSetupScreen() {
   );
 
   // Shown while the owner is signed out too, so the sign-in card never flashes.
-  if (working) return page(<Waiting label="Setting up the counter" shown />);
+  if (working) return page(<SettingUp />);
   if (status !== 'signedIn') {
     return page(
       <SignInGate
         title="Sign in as the café owner"
         body="Only a café owner can set up the counter phone."
         next="/counter-setup"
+        outline={<CounterSetupOutline />}
       >
         {null}
       </SignInGate>,
     );
   }
-  if (cafes.status === 'loading') return page(<Waiting label="Loading your cafés" />);
+  if (cafes.status === 'loading')
+    return page(<CounterSetupOutline />, <SetUpButtons onBack={back} />);
   if (cafes.status === 'error') {
     return page(
       <>
@@ -141,18 +145,26 @@ export default function CounterSetupScreen() {
   );
 }
 
-function Waiting({ label, shown = false }: { label: string; shown?: boolean }) {
+/** The counter is being made: this is work under way, not a page being read. */
+function SettingUp() {
+  const label = 'Setting up the counter';
   return (
     <View style={styles.loading}>
       <ActivityIndicator color={colors.text} accessibilityLabel={label} />
-      {shown ? (
-        <Body small color="textMuted">
-          {label}
-        </Body>
-      ) : null}
+      <Body small color="textMuted">
+        {label}
+      </Body>
     </View>
   );
 }
+
+/** The buttons, before there is a café to set up: Back works already. */
+const SetUpButtons = ({ onBack }: { onBack: () => void }) => (
+  <>
+    <FooterOutline name="your cafés" words={68} />
+    <Button variant="secondary" label="Back" onPress={onBack} />
+  </>
+);
 
 function CafeChoice({
   cafe,

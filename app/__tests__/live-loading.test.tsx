@@ -14,6 +14,7 @@ import {
 } from '../src/data/live/source';
 import { SETTLE_MS } from '../src/lib/connection';
 import { OnScreen, type ScreenFocus } from '../src/lib/onScreen';
+import { clearSaved, forgetSavedForTests } from '../src/lib/savedReads';
 import { secureSessionStorage } from '../src/lib/secureStorage';
 import { getSupabase } from '../src/lib/supabase';
 
@@ -30,12 +31,10 @@ const DIALOG_MS = 200;
 
 /** What one Home load asks the server, and one Explore load. */
 const HOME_LOAD = [
-  'brands',
   'cafes',
   'cards',
   // The next event they are going to, sent at the same moment as the cards (C6).
   'event_rsvps',
-  'punch_ledger',
   'rewards',
   // The person's challenges and place on the leaderboard, sent at the same moment as the cards.
   'rpc/my_challenges',
@@ -46,6 +45,9 @@ const HOME_LOAD = [
 // The ratings and ranks, and the cafés that count toward a challenge, are reads of their own, sent
 // at the same moment as the cafés.
 const EXPLORE_LOAD = ['cafe_scores', 'rpc/explore_cafes', 'rpc/my_challenge_cafes'];
+/** The next tab's data, read once Explore has settled (data/early.ts). */
+const NEXT_TAB = ['communities', 'events', 'rpc/my_community_request', 'rpc/my_rsvps'];
+const LOAD = [...HOME_LOAD, ...EXPLORE_LOAD];
 
 const CHALLENGE = {
   id: '44444444-4444-4444-8444-444444444444',
@@ -67,27 +69,48 @@ const session = () => ({
   expires_at: Math.floor(Date.now() / 1000) + 864_000,
   user: { id: USER, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: WHEN },
 });
+const ROW = {
+  id: CAFE,
+  name: 'Grove Coffee',
+  area: 'Gulberg III',
+  city: 'Lahore',
+  brand_id: BRAND,
+  status: 'live',
+  location: { type: 'Point', coordinates: [74.35, 31.51] },
+};
 const answers = (): Record<string, unknown> => ({
   users: [{ display_name: 'Ayesha' }],
-  cards: [{ brand_id: BRAND, punches: 1, created_at: WHEN }],
-  rewards: [],
-  brands: [{ id: BRAND, name: 'Grove Coffee', card_slots: 6, reward_text: '1 free drink' }],
-  cafes: [
+  cards: [
     {
-      id: CAFE,
-      name: 'Grove Coffee',
-      area: 'Gulberg III',
-      city: 'Lahore',
       brand_id: BRAND,
-      status: 'live',
-      location: { type: 'Point', coordinates: [74.35, 31.51] },
+      punches: 1,
+      created_at: WHEN,
+      brands: {
+        id: BRAND,
+        name: 'Grove Coffee',
+        card_slots: 6,
+        reward_text: '1 free drink',
+        cafes: [ROW],
+      },
     },
   ],
+  rewards: [],
+  cafes: [ROW],
   visits: [
-    { id: 'v-1', cafe_id: CAFE, created_at: WHEN, drinks: 1, method: 'phone', undone_at: null },
+    {
+      id: 'v-1',
+      cafe_id: CAFE,
+      created_at: WHEN,
+      drinks: 1,
+      method: 'phone',
+      undone_at: null,
+      punch_ledger: [{ visit_id: 'v-1', delta: 1, reason: 'visit' }],
+    },
   ],
   event_rsvps: [],
-  punch_ledger: [{ visit_id: 'v-1', delta: 1, reason: 'visit' }],
+  communities: [],
+  events: [],
+  'rpc/my_rsvps': [],
   cafe_scores: [],
   'rpc/explore_cafes': [
     {
@@ -149,6 +172,11 @@ async function awayFor(ms: number) {
 
 const granted = { status: 'granted', granted: true, canAskAgain: true } as never;
 const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+/** Until all is in, then what follows the last drawing: effects run only as an `act` ends. */
+const settle = async () => {
+  await wait(30_000);
+  await wait(5000);
+};
 /** The position takes this long; there is no last known one. */
 let positionMs: number;
 
@@ -167,6 +195,9 @@ const nearby = () => screen.getByTestId('nearby').props.children;
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  // No copies from the test before: a young one is not read again early.
+  forgetSavedForTests();
+  await clearSaved();
   jest.useFakeTimers();
   process.env.EXPO_PUBLIC_SUPABASE_URL = 'http://localhost:54321';
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'anon';
@@ -210,9 +241,7 @@ it('starts with two loads: one at once, one when the slow position comes', async
   await wait(1000);
   const early = nearby();
   await wait(29_000);
-  expect(asked).toHaveLength(26);
-  const load = [...HOME_LOAD, ...EXPLORE_LOAD];
-  expect([...asked].sort()).toEqual([...load, ...load].sort());
+  expect([...asked].sort()).toEqual([...LOAD, ...LOAD, ...NEXT_TAB].sort());
   expect([early, nearby()]).toEqual(['none', 'Grove Coffee']);
   expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
   expect(Location.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
@@ -221,26 +250,18 @@ it('starts with two loads: one at once, one when the slow position comes', async
 it('starts with one load when the position is quick', async () => {
   positionMs = 300;
   await render(<Screens />);
-  await wait(30_000);
+  await settle();
   expect(nearby()).toBe('Grove Coffee');
-  expect(asked).toHaveLength(13);
+  expect([...asked].sort()).toEqual([...LOAD, ...NEXT_TAB].sort());
 });
 
-it('asks for the challenges and the leaderboard beside the first reads, not after them', async () => {
+it('asks for everything at once: nothing waits for another answer', async () => {
   void Promise.all([liveSource.home(), liveSource.explore()]);
-  // Before the first answer: only a card's brand and punches wait for one.
+  // Before the first answer.
   await wait(SERVER_MS - 10);
-  expect(asked).toEqual(
-    expect.arrayContaining([
-      'event_rsvps',
-      'rpc/my_challenges',
-      'rpc/my_challenge_cafes',
-      'rpc/season_board',
-    ]),
-  );
-  expect(asked).not.toContain('punch_ledger');
+  expect([...asked].sort()).toEqual([...LOAD].sort());
   await wait(30_000);
-  expect(asked).toContain('punch_ledger');
+  expect(asked).toHaveLength(LOAD.length);
 });
 
 it('reads once for a real return, and not for a dialog or for returns close together', async () => {
@@ -293,9 +314,9 @@ it('reads at once after signing out and after signing in', async () => {
 it('reads what is on screen once when the internet is back, also with the app back at the front', async () => {
   positionMs = 10;
   await render(<Screens />);
-  await wait(30_000);
+  await settle();
   const load = asked.length;
-  expect(load).toBe(13);
+  expect(load).toBe(LOAD.length + NEXT_TAB.length);
   __setNetwork({ isConnected: false });
   // Away and back with no internet: nothing to ask yet.
   await awayFor(60_000);
@@ -313,7 +334,8 @@ it('reads what is on screen once when the internet is back, also with the app ba
   await wait(SETTLE_MS);
   appIs('active');
   await wait(30_000);
-  expect(asked).toHaveLength(load * 2);
+  // The next tab's copy is still young.
+  expect(asked).toHaveLength(load + LOAD.length);
   expect(nearby()).toBe('Grove Coffee');
 });
 
@@ -339,12 +361,14 @@ it('leaves a screen under another until it shows again', async () => {
   __setNetwork({ isConnected: false });
   __setNetwork({ isConnected: true });
   await wait(30_000);
-  expect(asked).toHaveLength(13);
+  // Nothing early either while it is not on screen.
+  expect(asked).toHaveLength(LOAD.length);
+  const own = () => asked.filter((name) => !NEXT_TAB.includes(name));
   shows = true;
   await act(async () => focus.forEach((call) => call()));
   await wait(30_000);
-  expect(asked).toHaveLength(26);
+  expect(own()).toHaveLength(LOAD.length * 2);
   await act(async () => focus.forEach((call) => call()));
   await wait(30_000);
-  expect(asked).toHaveLength(26);
+  expect(own()).toHaveLength(LOAD.length * 2);
 });

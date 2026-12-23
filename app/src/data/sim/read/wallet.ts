@@ -5,8 +5,7 @@ import type {
   CardVisit,
   CheckInPass,
   CheckInVisit,
-  Wallet,
-  WalletCard,
+  KnownCard,
   WalletReward,
 } from '../../types';
 import {
@@ -35,7 +34,7 @@ import {
 const staffName = (staffId: string | null) =>
   STAFF.find((s) => s.id === staffId)?.name.split(' ')[0] ?? null;
 
-function walletCardOf(view: View, brand: BrandTerms, card: SimCard): WalletCard | null {
+function walletCardOf(view: View, brand: BrandTerms, card: SimCard): KnownCard | null {
   const { world, now, position } = view;
   const cafes = brandCafes(brand, position);
   const nearest = cafes[0];
@@ -90,7 +89,7 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): WalletCard 
 }
 
 /** Every punch card the customer holds (canvas 8a); null when nobody is signed in. */
-export function walletOf(view: View): Wallet | null {
+export function walletOf(view: View): { cards: KnownCard[] } | null {
   const account = sessionAccount(view.world);
   if (!account) return null;
   const cards = heldCards(view.world, account.id).flatMap(
@@ -100,7 +99,7 @@ export function walletOf(view: View): Wallet | null {
 }
 
 /** The customer's card at the brand a café belongs to; null if they hold none there. */
-export function walletCardAt(view: View, cafeId: string): WalletCard | null {
+export function walletCardAt(view: View, cafeId: string): KnownCard | null {
   return (
     walletOf(view)?.cards.find((c) => c.brand.cafes.some((cafe) => cafe.id === cafeId)) ?? null
   );

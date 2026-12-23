@@ -298,7 +298,10 @@ describe('one challenge (11.4)', () => {
     expect(detail).toMatchObject({ challenge: { xp: 80, completedAt: at }, cafes: [] });
     expect(detail!.steps).toHaveLength(2);
     expect(detail!.steps[0]!.earned).toBe(`Grove · ${clock(new Date(at))}`);
-    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockRpc.mock.calls.filter(([name]) => name === 'challenge_detail')).toHaveLength(1);
+    // The cafés are asked for beside it, before it is known to be finished. It does without them.
+    mockAnswers.explore_cafes = down;
+    expect(await liveSource.season.challenge(ID)).toMatchObject({ cafes: [] });
   });
 
   it('is null once it ended unfinished', async () => {
