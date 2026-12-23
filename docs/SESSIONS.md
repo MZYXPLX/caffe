@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 6: verifying people, the server and the admin page)
+
+- **Done:** branch `job6-verification-server`. The contract `docs/contracts/verification.md`, migrations `20261229100000` to `20261229140000`, tests 100 to 103, the edge function `verification-cleanup`, and the page Verification in the admin with a role of its own, the reviewer.
+- **Files:** the video goes with the decision. The database keeps a list of what has to go, and a row leaves it only when storage no longer has the file.
+- **Not checked:** the admin page in a browser, a real upload or a real delete in storage, and the call from the database to the edge function. All of that needs a hosted project.
+- **Left:** the app's screens, the set-up in `supabase/README.md` under "Verifying people", and what other jobs have to call (the erase job, `my_data()`). There is no button to take an approval back.
+
 ## 23 Dec 2026, helper (small screens, the largest text, and everything in one head)
 
 - **Done:** branch `m13-small-screens` joins PR 201, 202, 205 and 206. The first version's screens were looked at 360 wide with the font at 200%, with a new script, `e2e/small-screens.mjs`. The web deletion page was looked at in Chrome against a stub, at 360 and 1280 wide.

@@ -25,6 +25,9 @@ const REFUSAL_COPY: Record<string, string> = {
     'They are now the only person running this community. Reload the page, then remove them again if you are sure.',
   removed: 'This photo was removed before. Reload the page.',
   already_suspended: 'This person is suspended already. Reload the page.',
+  answered: 'Somebody answered this request in the meantime. Go back to the list.',
+  no_video:
+    'The video or the picture is missing, so there is nothing to approve. Decline it, so that they can send another.',
   not_suspended: 'This suspension was lifted in the meantime. Reload the page.',
 };
 

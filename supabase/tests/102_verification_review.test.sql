@@ -140,7 +140,8 @@ select is(pg_temp.decide(8, (select id from r where n = 1), true), '22023 woman'
 select is(pg_temp.decide(8, (select id from r where n = 1), false) || ', ' || pg_temp.decide(8, (select id from r where n = 1), false, null, 'nonsense') || ', '
   || pg_temp.decide(8, (select id from r where n = 1), false, null, 'other', ' ') || ', ' || pg_temp.decide(8, (select id from r where n = 1), false, null, 'turns', repeat('a', 301)),
   '22023 reason, 22023 reason, 22023 note, 22023 note', 'declining needs a reason');
-select is(pg_temp.decide(8, (select id from r where n = 1), false, null, 'turns', ' Slowly, please ')::jsonb,
+create temp table answer as select pg_temp.decide(8, (select id from r where n = 1), false, null, 'turns', ' Slowly, please ')::jsonb as v;
+select is((select v from answer),
   (select jsonb_build_object('state', 'declined', 'delete', jsonb_agg(jsonb_build_object('id', d.id, 'bucket', d.bucket, 'path', d.path) order by d.id)) from private.verification_deletions d),
   'declined, with the files that have to go now');
 select is(pg_temp.listed(), 'picture 1, video 1', 'the picture and the video');

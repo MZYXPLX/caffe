@@ -88,7 +88,7 @@ What the person may know about themselves. Never show it from a saved copy as if
 
    `turns` is `straight` first, then `left` and `right` in an order the server picks for each try. `left` is the person's own left. Show them one at a time, in this order. Never make up an order or use one again. Refusals: `CF100`, `CF101`, `CF071`.
 
-2. **Record** in the app, live. The gallery is not offered for the video. Stop at `max_seconds`. Record **without sound**, so no microphone permission is asked for. Record at 480p and in H.264 on both platforms (on iPhone `codec: 'avc1'`), so every browser plays it and it stays far under the limit.
+2. **Record** in the app, live. The gallery is not offered for the video. Stop at `max_seconds`. Record **without sound**, so no microphone permission is asked for. Record at 480p and in H.264 on both platforms (on iPhone `codec: 'avc1'`), so every browser plays it and it stays far under the limit. Do not mirror the file (the preview may be mirrored): the reviewer is told that the person's left is on the right side of the video.
 
 3. **Upload** both files to exactly these paths, with the right `contentType` and without `upsert`: `supabase.storage.from(video.bucket).upload(video.path, file, { contentType: 'video/mp4' })`. There is no file ending in the path. Each path takes one file, once, while the try is open: an upload that broke off can be sent again, a finished one cannot be replaced, so let the person look at the picture and the recording before the upload. `403` from storage means the try is no longer open. Nobody can read, list or delete a video, not even the person.
 
