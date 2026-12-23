@@ -194,7 +194,7 @@ Kind `hangout`, channel `events`, no switch. Targets: `{"screen": "hangout", "ha
 | Cancelled | who is going or waiting | "Board games is cancelled" | "A hangout is cancelled" |
 | The team ended it | starter | the reason | "A message from the Commotion team" |
 
-No notice says where a hangout is, or that the place is in a neighbourhood it was not in before. Nobody is told that a request lapsed.
+No notice says where a hangout is, and none names its neighbourhood. Nobody is told that a request lapsed.
 
 ### What it does not touch
 

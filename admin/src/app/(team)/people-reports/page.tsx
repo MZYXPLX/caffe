@@ -6,7 +6,9 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import {
   BAN_CONFIRM,
   CLEAR_PROMPT_CONFIRM,
+  END_HANGOUT_CONFIRM,
   goneSince,
+  hangoutLine,
   PEOPLE_ANSWERS,
   personId,
   PHOTO_LINK_SECONDS,
@@ -63,6 +65,7 @@ function ReportCard({
   const reportIds = item.reports.map((report) => report.id);
   const reported = item.kind === 'photo' ? item.reports[0]?.snapshot : undefined;
   const gone = goneSince(item);
+  const hangout = item.kind === 'hangout' ? item.reports.at(-1) : undefined;
   return (
     <article className="card">
       <div className="page-head">
@@ -105,6 +108,22 @@ function ReportCard({
           confirm={REMOVE_MESSAGE_CONFIRM}
           askAnswers={false}
         />
+      ) : null}
+
+      {hangout ? (
+        <section>
+          <h3>{hangout.snapshot.title}</h3>
+          <p className="muted small">
+            {hangout.snapshot.starts_at ? `${formatDateTime(hangout.snapshot.starts_at)} · ` : ''}
+            {hangoutLine(hangout)}
+          </p>
+          <ReasonForm
+            action={takeStep.bind(null, { step: 'hangout', hangoutId: item.thing }, reportIds)}
+            label="End hangout"
+            confirm={END_HANGOUT_CONFIRM}
+            askAnswers={false}
+          />
+        </section>
       ) : null}
 
       {reported?.path ? (

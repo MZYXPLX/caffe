@@ -401,6 +401,7 @@ Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` a
 | `commotion-daily-erase-accounts` | 19:36 (00:36) | `private.daily_step('erase_accounts')`: erases for good the accounts that were deleted 30 days ago. One that fails is named in the log by its archive's id, and the others still go. |
 | `commotion-daily-erase-files` | 19:39 (00:39) | `private.daily_step('erase_files')`: asks the storage service to delete their files, and looks whether the ones of last night are gone. |
 | `commotion-share-flags` | 19:42 (00:42) | `private.share_flags_job()`: `private.find_share_flags()`, two patterns in shared punches for the team's queue. In the log as `find_share_flags`. |
+| `hangouts-cleanup` | 19:45 (00:45) | `private.clean_hangouts_job()`: `private.clean_hangouts()`, writes down requests that lapsed and deletes each place 30 days after the start. In the log as `clean_hangouts`. |
 | `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
 
 The 15-minute job:
@@ -965,3 +966,11 @@ Migrations `20270101100000_chat_tables.sql` to `20270101150000_chat_keeping.sql`
 **Words that are refused** are the ones in `private.blocked_words`, above.
 
 **How long things are kept** is in `private.clean_chats`, four lines at its top. The limits on sending are in `public.send_chat_message`, `react_to_chat_message` and `start_chat_photo`.
+
+## Hangouts
+
+Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety.sql`, tests 125 to 129. The contract is `docs/contracts/hangouts.md`. Nothing to set up on a hosted project beyond the migrations.
+
+**Where a hangout is** is in `private.hangout_places` and nowhere else, and `private.hangout_place(hangout, person)` is the only function that gives it to somebody. A new function, notice, export or page asks that one, and never the table. Tests 125 and 126 look for the place in everything a person who is not going can call.
+
+**When the team needs the place**, for example because somebody is in danger, it is in the SQL editor and not in the admin: `select h.title, h.starts_at, p.name, p.lat, p.lon, c.name as cafe from private.hangouts h join private.hangout_places p on p.hangout_id = h.id left join public.cafes c on c.id = p.cafe_id where h.id = '<id>'`. The id is in the report: `select thing, snapshot from private.people_reports where kind = 'hangout'`. It is deleted 30 days after the start.

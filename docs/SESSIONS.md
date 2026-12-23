@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (job 12: hangouts, server)
+
+- **Done:** the server half of hangouts, on branch `job12-hangouts-server`, which stands on `job11-chat-server` with `job6-verification-server` merged in. Contract: `docs/contracts/hangouts.md`. Starting, changing and cancelling; asking, answering, removing and leaving; the place as a secret of the server; women-only; blocks, suspensions, bans, lost verification and deleted accounts; the group chat; notices; reports, and "End hangout" on the team's People reports page.
+- **Checked:** pgTAP tests 125 to 129 in CI, with two sessions at once for the last place. Not checked: any of it on a phone, because the screens are not built.
+- **Left:** the app's screens; `private.my_hangouts_data` into `my_data()`; the notice kind `hangout` and its two screens in the app's push code. The choices the owner can change are in the pull request.
+
 ## 23 Dec 2026, helper (job 11: chat, server)
 
 - **Done:** the server half of the chat (D129), on branch `job11-chat-server`, which stands on `job10-friends-server` with `job5-pushes` merged in. Contract: `docs/contracts/chat.md`. One to one between friends and groups for the hangouts job; messages, photos, answers, reactions, sent, delivered and read with a switch, typing, unread counts, mute, deleting, paging, limits; one push per chat without words. Live over one private line for each person, sent by the database without any text. An edge function takes the hidden details out of every photo. Reports copy the message and up to 5 around it; the team opens the copy, which is logged, and nothing else. The admin page People reports shows it.
