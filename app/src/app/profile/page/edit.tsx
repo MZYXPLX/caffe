@@ -17,6 +17,7 @@ import {
 } from '../../../lib/pageChanges';
 import { pageRefusal } from '../../../lib/pageRefusal';
 import { EditYourPageOutline } from '../../../components/outlines/people';
+import { space } from '../../../theme';
 
 export default function EditPageScreen() {
   const router = useRouter();
