@@ -1,9 +1,7 @@
-import { Smartphone } from 'lucide-react-native';
 import { View } from 'react-native';
 
-import { styles as page, IconTile } from '../counter/CounterPage';
 import { INITIALS_SIZE, NAME_ICON, styles as names } from '../counter/NameList';
-import { Building, ButtonPlace, IconPlace, Line, Outline, Round } from './parts';
+import { Building, IconPlace, Line, Outline, Round } from './parts';
 
 const STAFF = 'the staff list';
 
@@ -28,27 +26,5 @@ export const StaffListOutline = () => (
         </View>
       ))}
     </View>
-  </Outline>
-);
-
-/** Set this phone up as the counter (16.1), while it is read which cafés you own. */
-export const CounterSetupOutline = () => (
-  <Outline name="your cafés" style={{ gap: page.content.gap }}>
-    <IconTile icon={Smartphone} />
-    <Line variant="headline" lines={2} large={3} />
-    <Line lines={5} large={9} />
-  </Outline>
-);
-
-/** Turn off counter mode (16.9), while it is read whether you own this café. */
-export const TurnOffOutline = () => (
-  <Outline name="your account">
-    <Line lines={4} large={7} />
-  </Outline>
-);
-
-export const TurnOffButtonOutline = () => (
-  <Outline name="your account" quiet hold>
-    <ButtonPlace size="staff" words={168} />
   </Outline>
 );

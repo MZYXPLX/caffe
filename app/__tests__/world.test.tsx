@@ -487,14 +487,14 @@ describe('the preview page', () => {
     ).toBeOnTheScreen();
   });
 
-  it('adds a customer by number, and undoes the visit', async () => {
+  it('offers no customer by number while phone codes are off, and undoes a visit', async () => {
     await render(<PreviewScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Add the customer' }));
-    // No number: nothing but the message Hira had at the start.
+    await screen.findByRole('button', { name: 'Undo the last visit' });
+    expect(screen.queryByRole('button', { name: 'Add the customer' })).toBeNull();
+    // The rule itself stays, for the day the codes are on. Hira had a message at the start.
     expect(currentWorld()!.inbox.messages).toHaveLength(1);
-    await fireEvent.changeText(screen.getByTestId('add-customer-number'), '3211234567');
-    await fireEvent.press(screen.getByRole('button', { name: 'Add the customer' }));
-    expect(await screen.findByText(/^Added\. The invite went by WhatsApp/)).toBeOnTheScreen();
+    await act(async () => void (await counterAddCustomer('grove-coffee', '+923211234567', 1)));
+    expect(currentWorld()!.inbox.messages).toHaveLength(2);
     await fireEvent.press(screen.getByRole('button', { name: 'Undo the last visit' }));
     expect(await screen.findByText('Undone: 1 punch and 50 XP taken off.')).toBeOnTheScreen();
   });

@@ -1,6 +1,6 @@
 # The tap-through (D102)
 
-Fourteen flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
+Fifteen flows run on a headless Android emulator, tapped by [Maestro](https://maestro.dev). A helper runs them after every job and reads a failure only when there is one. Smoothness, haptics, camera scanning and real codes are not tested here: the owner judges those on the phone.
 
 ## Run it
 
@@ -87,12 +87,12 @@ For a flow to work on both phones:
 
 ## Adding or changing a flow
 
-A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
+A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
 
 - Find things by `testID` (`{id: ...}`) or by the words on screen (a regular expression that must match the whole text).
 - Wait for something (`extendedWaitUntil`), never for a number of seconds.
 - Check what matters (the right card, the punch count before and after), not only that a tap worked.
-- On this small phone the keyboard covers a form's bottom button: `hideKeyboard` before tapping it. Buttons below the fold need `scrollUntilVisible`.
+- On this small phone the keyboard covers a form's bottom button: run `common/hide-keyboard.yaml` before tapping it. Buttons below the fold need `scrollUntilVisible`.
 - The simulated barista scans and redeems 2.5 seconds after a code shows. To check the code itself, turn that off on the preview page first (see `03-check-in.yaml` and `05-redeem.yaml`).
 - To write a flow, keep the emulator up (`--keep`) and use `C:\Android\maestro\bin\maestro.bat --device emulator-5580 hierarchy --compact`.
 
@@ -101,7 +101,7 @@ A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps a
 The preview build holds `arm64-v8a` libraries only (`app/eas.json`), and a PC runs x86_64. Android 14's emulator image translates them, with two gaps that `run.mjs` covers:
 
 1. The app looks for its libraries unpacked, so `device/libs.sh` unpacks them after each install.
-2. The translation gets `Math.random` wrong inside the JavaScript engine (it returns numbers like 9.3e24, which made a sign-in code unreadable), so `device/prelude.js` replaces it in the test bundle. Phones are not affected.
+2. The translation gets `Math.random` wrong inside the JavaScript engine (it returns numbers like 9.3e24, which once made a sign-in code unreadable), so `device/prelude.js` replaces it in the test bundle. Phones are not affected.
 
 Android 11's image does not work: it crashes on an instruction it cannot translate. Treat a failure that looks like impossible arithmetic as a possible third gap, and check it on a phone before calling it a bug.
 

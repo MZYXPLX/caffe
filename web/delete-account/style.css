@@ -45,28 +45,6 @@ mark { background: transparent; color: var(--caution); border: 1px dashed var(--
 .card h2 { margin-top: 0; }
 
 label { display: block; margin-bottom: 8px; }
-.field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--surface-inner);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 0 16px;
-  margin-bottom: 12px;
-}
-.field input {
-  flex: 1;
-  min-width: 0;
-  min-height: 56px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-}
-.field input::placeholder { color: var(--muted); }
-
 .tick { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 8px 0 12px; }
 .tick input { width: 26px; height: 26px; flex: none; margin: 0; accent-color: var(--text); }
 
@@ -85,11 +63,14 @@ button {
 }
 button.primary { background: var(--action); border-color: var(--action); color: #fff; }
 button.danger { border-color: var(--danger); color: var(--danger); }
+/* Apple's and Google's own rules for their buttons: white, with their mark and these words. */
+button.brand { display: flex; align-items: center; justify-content: center; gap: 12px; background: #fff; border-color: #747775; color: #1f1f1f; font: 500 1.25rem/1.4 system-ui, -apple-system, Roboto, Arial, sans-serif; }
+button.brand svg { flex: none; }
+button[data-provider='apple'] { border-color: #fff; color: #000; }
 button:active:not(:disabled) { opacity: 0.88; }
 button:disabled { opacity: 0.45; cursor: default; }
 
-:focus-visible, .field:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
-/* The ring goes around the whole field, so the input inside draws none of its own. */
-h2:focus, .field input:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+h2:focus { outline: none; }
 
 .error { color: var(--danger); }

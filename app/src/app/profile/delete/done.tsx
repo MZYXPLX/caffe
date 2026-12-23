@@ -1,20 +1,24 @@
 // Delete account: done (7.7). The person is signed out on every phone and can come back from zero.
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { FormScreen } from '../../../components/FormScreen';
 import { Body, Button, Heading, Icon } from '../../../components/ui';
+import { onReviewServer } from '../../../lib/reviewServer';
+import { startAgainOn } from '../../../lib/testLogin';
 import { borderWidth, colors, radii, space } from '../../../theme';
 
 export default function DeleteAccountDoneScreen() {
   const router = useRouter();
+  const { apple } = useLocalSearchParams<{ apple?: string }>();
+  // The end of a hidden test login: the app goes back to production.
+  const close = () =>
+    onReviewServer() ? void startAgainOn('production') : router.dismissTo('/' as Href);
   return (
     <FormScreen
       testID="delete-account-done"
-      footer={
-        <Button label="Close" onPress={() => router.dismissTo('/' as Href)} testID="delete-close" />
-      }
+      footer={<Button label="Close" onPress={close} testID="delete-close" />}
     >
       <View style={styles.middle}>
         <View style={styles.tile}>
@@ -27,6 +31,12 @@ export default function DeleteAccountDoneScreen() {
           Your cards, XP and reviews are gone from the app, and nobody on Commotion can see your
           details. After 30 days your account is erased for good. You can sign up again, from zero.
         </Body>
+        {apple === 'left' ? (
+          <Body color="textMuted" style={styles.centre} testID="delete-apple-left">
+            Apple still lists Commotion under your name. To end that, open Settings on your iPhone,
+            tap your name, then Sign in with Apple. Without an iPhone, do it at account.apple.com.
+          </Body>
+        ) : null}
       </View>
     </FormScreen>
   );

@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getAppEnv } from '../../lib/appEnv';
 import { COUNTER_PATH } from '../../lib/counterMode';
+import { PHONE_CODES } from '../../lib/phoneCodes';
 import { checkInOnly, type LastVisit } from '../../lib/staffCopy';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { InitialsCircle } from '../counter/InitialsCircle';
@@ -142,13 +143,16 @@ export function Scanner({
               onPress={() => onOpenRequest(request.eventId)}
             />
           ) : null}
-          <Button
-            testID="scanner-add"
-            variant="secondary"
-            icon={UserPlus}
-            label="Add a new customer"
-            onPress={onAddCustomer}
-          />
+          {/* By phone number, so only while phone codes are on. */}
+          {PHONE_CODES ? (
+            <Button
+              testID="scanner-add"
+              variant="secondary"
+              icon={UserPlus}
+              label="Add a new customer"
+              onPress={onAddCustomer}
+            />
+          ) : null}
           {minutesLeft > 0 ? (
             <UndoLink
               what={lastVisit && checkInOnly(lastVisit) ? 'check-in' : 'punch'}

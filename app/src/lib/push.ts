@@ -70,8 +70,8 @@ export function syncPush(client: TypedSupabaseClient, native?: DevicePushToken):
 
     let device = await getStoredDevice();
     if (device?.userId !== userId) {
-      // An owner's phone has no row until it first shows a code, because it may be the café's
-      // counter. Turning notifications on by hand says that it is their own.
+      // Signing in registers the phone, but may have failed. Turning notifications on by hand says
+      // that it is this person's own.
       if (turnedOnBy !== userId) return;
       await ensureDeviceRegistered(client, userId);
       device = await getStoredDevice();

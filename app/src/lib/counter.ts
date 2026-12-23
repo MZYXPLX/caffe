@@ -3,10 +3,10 @@ import type { CounterSource } from './counterSource';
 import type { Database } from './database.types';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
 
-// The café's shared counter phone (D44). An owner sets it up once, while signed in; the server
-// returns a counter secret, kept here in the OS keystore, and the owner signs out. From then on
-// the phone has no user session: the counter functions take the secret, a staff PIN unlocks a
-// shift, and the shift token (kept in memory only) goes with every staff action in M3 and M4.
+// The café's shared counter phone (D44). An owner makes a short code on their own phone, in Manage
+// café, and types it here; the server returns a counter secret, kept in the OS keystore. Nobody
+// signs in on the phone: the counter functions take the secret, a staff PIN unlocks a shift, and
+// the shift token (kept in memory only) goes with every staff action.
 // Every call goes to a source (lib/counterSource): the server, or the simulated world.
 
 const COUNTER_KEY = 'caffe.counter';
@@ -14,7 +14,8 @@ const COUNTER_KEY = 'caffe.counter';
 export type CounterConfig = {
   deviceId: string;
   secret: string;
-  cafeId: string;
+  /** Only a phone set up by an older version, and the simulated world, know it. */
+  cafeId?: string;
   cafeName: string;
   /** The name the café's card goes by, "Grove", once the name list has said it. */
   cafeShortName?: string;
@@ -91,11 +92,11 @@ export async function getCounterConfig(): Promise<CounterConfig | null> {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<CounterConfig>;
-    return parsed.deviceId && parsed.secret && parsed.cafeId && parsed.cafeName
+    return parsed.deviceId && parsed.secret && parsed.cafeName
       ? {
           deviceId: parsed.deviceId,
           secret: parsed.secret,
-          cafeId: parsed.cafeId,
+          ...(parsed.cafeId ? { cafeId: parsed.cafeId } : {}),
           cafeName: parsed.cafeName,
           ...(typeof parsed.cafeShortName === 'string' && parsed.cafeShortName
             ? { cafeShortName: parsed.cafeShortName }
@@ -115,51 +116,57 @@ export function clearCounterConfig(): Promise<void> {
   return removeSecureItem(COUNTER_KEY);
 }
 
-// Signed in: owners -------------------------------------------------------------------
+// Setting it up ------------------------------------------------------------------------
 
-export type OwnedCafe = { cafeId: string; cafeName: string };
+/** The code's 8 letters and digits, as typed: spaces, dashes and small letters do not matter. */
+export const COUNTER_CODE_LENGTH = 8;
 
-/** Registers this phone as the café's counter and keeps its secret. Owners only. */
-export async function registerCounter(
+/** Why a code did not set the phone up, as `use_counter_code` says, or the call itself. */
+export type SetUpProblem = 'wrong' | 'tooMany' | 'expired' | 'network' | 'other';
+
+export const setUpProblemText: Record<SetUpProblem, string> = {
+  wrong: 'That code is not right. Check it on the owner\u2019s phone and try again.',
+  tooMany:
+    'Too many wrong tries. That code no longer works. Make a new one on the owner\u2019s phone.',
+  expired: 'That code has run out. Make a new one on the owner\u2019s phone.',
+  network: counterCopy.network,
+  other: counterCopy.other,
+};
+
+type CodeJson = {
+  status?: string;
+  counter_device_id?: string;
+  counter_secret?: string;
+  cafe_name?: string;
+};
+
+/** Makes this phone the counter of the café the code is for, and keeps its secret. */
+export async function setUpCounter(
   source: CounterSource,
-  cafe: OwnedCafe,
-): Promise<CounterConfig> {
-  const { data, error } = await source.rpc('register_counter_device', { p_cafe_id: cafe.cafeId });
-  if (error) throw error;
-  const row = data?.[0];
-  if (!row) throw new Error('register_counter_device returned nothing');
-  const config: CounterConfig = {
-    deviceId: row.counter_device_id,
-    secret: row.counter_secret,
-    cafeId: cafe.cafeId,
-    cafeName: cafe.cafeName,
-  };
-  await source.saveSetUp(config);
-  return config;
-}
-
-/** Turns this counter phone off on the server. An owner of its café must be signed in. */
-export async function revokeCounter(
-  source: CounterSource,
-  deviceId: string,
-): Promise<{ ok: true } | { ok: false; kind: CounterErrorKind }> {
+  code: string,
+): Promise<{ ok: true; config: CounterConfig } | { ok: false; problem: SetUpProblem }> {
   try {
-    const { error } = await source.rpc('revoke_counter_device', {
-      p_counter_device_id: deviceId,
-    });
-    // Already gone on the server (P0002) is as good as turned off.
-    if (error && error.code !== 'P0002') return { ok: false, kind: counterErrorKind(error) };
-    return { ok: true };
+    const { data, error } = await source.rpc('use_counter_code', { p_code: code });
+    if (error) return { ok: false, problem: error.code ? 'other' : 'network' };
+    const json = (data ?? {}) as CodeJson;
+    const problems: Record<string, SetUpProblem> = {
+      wrong_code: 'wrong',
+      too_many_tries: 'tooMany',
+      expired: 'expired',
+    };
+    if (json.status !== 'ok' || !json.counter_device_id || !json.counter_secret) {
+      return { ok: false, problem: problems[json.status ?? ''] ?? 'other' };
+    }
+    const config: CounterConfig = {
+      deviceId: json.counter_device_id,
+      secret: json.counter_secret,
+      cafeName: json.cafe_name ?? 'the café',
+    };
+    await source.saveSetUp(config);
+    return { ok: true, config };
   } catch {
-    return { ok: false, kind: 'network' };
+    return { ok: false, problem: 'network' };
   }
-}
-
-/** True when the signed-in user is a current owner of the café. */
-export async function isOwnerOf(source: CounterSource, cafeId: string): Promise<boolean> {
-  const { data, error } = await source.rpc('is_owner_at', { p_cafe_id: cafeId });
-  if (error) throw error;
-  return data === true;
 }
 
 // The counter phone: no user session ----------------------------------------------------

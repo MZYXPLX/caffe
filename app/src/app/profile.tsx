@@ -1,5 +1,5 @@
 // Profile and settings (7.3), and the café owner's variant (7.4). A switch changes at once; the
-// name has its own Save. The first version (D110, D111) keeps the name, the number, the two privacy
+// name has its own Save. The first version (D110, D111) keeps the name, the sign-ins, the two privacy
 // switches, Your café, Delete account and Sign out. Your page and People you blocked come with hangouts.
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -11,24 +11,29 @@ import {
   ContactRound,
   Download,
   FileText,
+  KeyRound,
   MessageCircle,
+  Plus,
   Smartphone,
   Store,
   Trash2,
 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Image, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
 import { ErrorLine } from '../components/ErrorLine';
 import { FormScreen } from '../components/FormScreen';
+import { openLegal } from '../components/LegalLine';
 import {
   HomeAreaOutline,
   NoticeSwitchesOutline,
   ProfileOutline,
+  SignInsPartOutline,
 } from '../components/outlines/account';
 import { SignInGate } from '../components/SignInGate';
+import { SignInRows } from '../components/signIn/SignInRows';
 import { ReadFailed } from '../components/states';
 import {
   Body,
@@ -45,14 +50,14 @@ import {
   accountData,
   NOTICE_SWITCHES,
   useAccountSettings,
+  useCounterCafes,
   useOwnedCafes,
+  useSignIns,
   type AccountSettings,
   type NoticeSwitch,
   type Retryable,
 } from '../data';
 import { useAuth } from '../lib/auth';
-import type { OwnedCafe } from '../lib/counter';
-import { useCounterSource } from '../lib/counterSource';
 import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
 import { forgetPageChanges } from '../lib/pageChanges';
 import { formatE164 } from '../lib/phone';
@@ -63,12 +68,14 @@ import {
   type Profile,
   type ProfilePatch,
 } from '../lib/profile';
+import { missingProviders } from '../lib/signInMethods';
 import { initials } from '../lib/staffCopy';
 import { borderWidth, circle, colors, radii, space, tapTarget } from '../theme';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const firstVersion = useFirstVersion();
+  const { status } = useAuth();
   return (
     <FormScreen
       testID="profile"
@@ -79,6 +86,7 @@ export default function ProfileScreen() {
       <SignInGate title="Sign in to see your profile" next="/profile" outline={<ProfileOutline />}>
         <ProfileForm />
       </SignInGate>
+      {status === 'signedOut' ? <CafesAndCommunities /> : null}
     </FormScreen>
   );
 }
@@ -162,19 +170,23 @@ function ProfileEditor({
             disabled={saving}
           />
         ) : null}
-        <View style={styles.field}>
-          <Label>Mobile number</Label>
-          <View style={styles.box}>
-            <Text tabular testID="profile-phone" style={styles.flex}>
-              {phone ? formatE164(phone) : ''}
-            </Text>
-            <Label color="textMuted">Verified</Label>
+        {phone ? (
+          <View style={styles.field}>
+            <Label>Mobile number</Label>
+            <View style={styles.box}>
+              <Text tabular testID="profile-phone" style={styles.flex}>
+                {formatE164(phone)}
+              </Text>
+              <Label color="textMuted">Verified</Label>
+            </View>
           </View>
-        </View>
+        ) : null}
         {settings ? <HomeArea settings={settings} /> : null}
         {!firstVersion && account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       </View>
+      <SignIns />
       <YourCafeCard />
+      <CafesAndCommunities />
       <Privacy profile={profile} save={save} />
       {/* The push switches, once there are pushes to switch (D111). */}
       {PUSHES_WORK ? <Notifications {...account} /> : null}
@@ -498,9 +510,7 @@ function HelpAndData() {
                 icon={FileText}
                 label="Terms and privacy policy"
                 opens={false}
-                onPress={() =>
-                  setNote('Placeholder: the Terms and the Privacy policy are not written yet.')
-                }
+                onPress={() => void openLegal('terms')}
                 divider
                 testID="profile-terms"
               />
@@ -528,7 +538,7 @@ function HelpAndData() {
 /** Sign out, with a check first (7.11). The first version signs out at once, as it did. */
 function SignOut() {
   const router = useRouter();
-  const { phone, signOut } = useAuth();
+  const { signOut } = useAuth();
   const firstVersion = useFirstVersion();
   // `ask` opens the check, for the board preview of 7.11.
   const { ask } = useLocalSearchParams<{ ask?: string }>();
@@ -542,8 +552,6 @@ function SignOut() {
     setAsking(false);
     router.dismissTo('/' as Href);
   }
-  // Non-breaking spaces: the number stays on one line.
-  const number = phone ? formatE164(phone).replace(/ /g, '\u00a0') : 'your number';
   return (
     <>
       <Button
@@ -561,7 +569,8 @@ function SignOut() {
         testID="sign-out-sheet"
       >
         <Body small>
-          {`Your punches, rewards and XP are kept under ${number}. You cannot check in until you sign in again.`}
+          Your punches, rewards and XP are kept in your account. You cannot check in until you sign
+          in again.
         </Body>
         <View style={styles.answers}>
           <Button
@@ -583,66 +592,100 @@ function SignOut() {
   );
 }
 
+/** Google and Apple: which are connected, and the way to add the other one. */
+function SignIns() {
+  const router = useRouter();
+  const { loaded, retry } = useSignIns();
+  if (loaded.status === 'loading') return <SignInsPartOutline />;
+  if (loaded.status === 'error') {
+    return (
+      <Group title="Sign-in">
+        <View style={styles.unready}>
+          <ReadState status="error" outline={null} part onRetry={retry} />
+        </View>
+      </Group>
+    );
+  }
+  // Nothing to show for the hidden test login, which has neither.
+  if (!loaded.data || loaded.data.testLogin) return null;
+  const { methods } = loaded.data;
+  const more = missingProviders(methods).length > 0;
+  return (
+    <Group
+      title="Sign-in"
+      note={more ? 'With a second one you can still get in if you lose the first.' : undefined}
+      testID="profile-sign-ins"
+    >
+      <SignInRows methods={methods} divider={more} />
+      {more ? (
+        <LinkRow
+          icon={Plus}
+          label="Add another sign-in"
+          onPress={() => router.push('/profile/sign-ins' as Href)}
+          testID="profile-add-sign-in"
+        />
+      ) : null}
+    </Group>
+  );
+}
+
 /**
- * Owners only (7.4): Manage café, one row for each live café they own, and making this phone the
- * café's shared counter phone (D44). Both ask when Profile opens, so Home asks nothing for them.
+ * Owners only (7.4): Manage café, one row for each live café they own. A café that is not open yet
+ * has only its counter phone to set up. Asked when Profile opens, so Home asks nothing for them.
  */
 function YourCafeCard() {
   const router = useRouter();
-  const { userId } = useAuth();
-  const source = useCounterSource();
   const owned = useOwnedCafes();
+  const counters = useCounterCafes();
   const managed = owned.status === 'ready' ? (owned.data ?? []) : [];
-  const [cafes, setCafes] = useState<OwnedCafe[]>([]);
-
-  useEffect(() => {
-    let active = true;
-    if (!source || !userId) return;
-    source
-      .ownedCafes(userId)
-      .then((list) => active && setCafes(list))
-      // Not an owner, or offline: the row stays hidden.
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [source, userId]);
-
-  if (cafes.length === 0 && managed.length === 0) return null;
-  const names = cafes.map((cafe) => cafe.cafeName).join(', ');
+  const notOpen = (counters.status === 'ready' ? (counters.data ?? []) : []).filter(
+    (cafe) => owned.status === 'ready' && !managed.some((m) => m.id === cafe.id),
+  );
+  const rows = [
+    ...managed.map((cafe) => ({ cafe, path: '/owner/[cafeId]', label: `Manage ${cafe.name}` })),
+    ...notOpen.map((cafe) => ({
+      cafe,
+      path: '/owner/[cafeId]/counter',
+      label: `Counter phone for ${cafe.name}`,
+    })),
+  ];
+  if (rows.length === 0) return null;
   return (
-    <Group
-      title="Your café"
-      testID="profile-counter"
-      note={
-        cafes.length > 0
-          ? `You own ${names}. Make this phone the café's shared counter phone: baristas unlock it with their name and PIN.`
-          : undefined
-      }
-    >
-      {managed.map((cafe, i) => (
+    <Group title="Your café" testID="profile-counter">
+      {rows.map(({ cafe, path, label }, i) => (
         <LinkRow
           key={cafe.id}
           testID={`profile-manage-${cafe.id}`}
-          icon={Store}
-          label={`Manage ${cafe.name}`}
+          icon={path === '/owner/[cafeId]' ? Store : Smartphone}
+          label={label}
           onPress={() =>
-            router.push({
-              pathname: '/owner/[cafeId]',
-              params: { cafeId: cafe.id },
-            } as unknown as Href)
+            router.push({ pathname: path, params: { cafeId: cafe.id } } as unknown as Href)
           }
-          divider={i < managed.length - 1 || cafes.length > 0}
+          divider={i < rows.length - 1}
         />
       ))}
-      {cafes.length > 0 ? (
-        <LinkRow
-          testID="profile-counter-setup"
-          icon={Smartphone}
-          label="Set up this phone as the counter"
-          onPress={() => router.push('/counter-setup' as Href)}
-        />
-      ) : null}
+    </Group>
+  );
+}
+
+/** The two things that start with a code: a role from the Commotion team, and the counter phone. */
+function CafesAndCommunities() {
+  const router = useRouter();
+  return (
+    <Group title="For cafés and communities">
+      <LinkRow
+        icon={KeyRound}
+        label="Type a code from the Commotion team"
+        onPress={() => router.push('/l' as Href)}
+        divider
+        testID="profile-link-code"
+      />
+      <LinkRow
+        icon={Smartphone}
+        label="Make this a café's counter phone"
+        onPress={() => router.push('/counter-setup' as Href)}
+        testID="profile-counter-setup"
+      />
     </Group>
   );
 }
