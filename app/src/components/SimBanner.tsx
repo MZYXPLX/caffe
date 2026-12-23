@@ -5,8 +5,6 @@
 // only a code it asked for: what a customer was sent waits for their side.
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   currentWorld,
@@ -21,8 +19,7 @@ import {
 import { useCounterMode } from '../lib/counterMode';
 import { haptics } from '../lib/haptics';
 import { formatE164 } from '../lib/phone';
-import { borderWidth, colors, radii, screenGutter, space } from '../theme';
-import { Text } from './ui';
+import { TopBanner } from './TopBanner';
 
 /** How long a push stays up, and a message: a code has to be read and typed. A tap clears either. */
 export const BANNER_MS = 6000;
@@ -39,8 +36,6 @@ export function SimBanner() {
   const on = worldAllowed();
   const mode = useCounterMode();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const [world, setWorld] = useState<World | null>(null);
 
   useEffect(() => {
@@ -81,38 +76,13 @@ export function SimBanner() {
   };
 
   return (
-    <Pressable
+    <TopBanner
       testID="sim-banner"
-      accessibilityRole="button"
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={[fromLine(item), item.title, item.text].filter(Boolean).join('. ')}
-      accessibilityHint={item.link ? 'Opens it' : 'Hides it'}
+      from={fromLine(item)}
+      title={item.title}
+      text={item.text}
+      hint={item.link ? 'Opens it' : 'Hides it'}
       onPress={open}
-      style={[
-        styles.banner,
-        { top: insets.top + space[2], left: screenGutter(width), right: screenGutter(width) },
-      ]}
-    >
-      <Text variant="label" color="textMuted">
-        {fromLine(item)}
-      </Text>
-      {item.title ? <Text weight="semibold">{item.title}</Text> : null}
-      <Text variant="small">{item.text}</Text>
-    </Pressable>
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  banner: {
-    position: 'absolute',
-    gap: space[1],
-    paddingVertical: space[3],
-    paddingHorizontal: space[4],
-    backgroundColor: colors.surface,
-    borderWidth: borderWidth.hairline,
-    borderColor: colors.line,
-    borderRadius: radii.inner,
-    zIndex: 10,
-    elevation: 10,
-  },
-});

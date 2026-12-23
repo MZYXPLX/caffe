@@ -8,6 +8,7 @@ import { cafeOf, type CafeRow } from '../src/data/live/map';
 import type { Cafe } from '../src/data/types';
 import { cafeLook } from '../src/lib/cafeIcon';
 import { selected } from '../testing/embeds';
+import { eventItem } from '../testing/eventItems';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const CAFE = '22222222-2222-4222-8222-222222222222';
@@ -79,24 +80,21 @@ const tables: Record<string, Record<string, unknown>[]> = {
   ],
   community_members: [{ community_id: COMMUNITY }],
   community_roles: [],
-  events: [
-    {
-      id: EVENT,
-      community_id: COMMUNITY,
-      cafe_id: CAFE,
-      title: 'Book night',
-      description: 'A quiet hour.',
-      starts_at: at(24),
-      ends_at: at(26),
-      capacity: 20,
-      status: 'confirmed',
-      going_count: 3,
-      places_left: 17,
-      audience: 'open',
-    },
-  ],
-  event_rsvps: [],
 };
+const event = eventItem(tables, {
+  id: EVENT,
+  community_id: COMMUNITY,
+  cafe_id: CAFE,
+  title: 'Book night',
+  description: 'A quiet hour.',
+  starts_at: at(24),
+  ends_at: at(26),
+  capacity: 20,
+  status: 'confirmed',
+  going_count: 3,
+  places_left: 17,
+  audience: 'open',
+});
 const explored = {
   id: CAFE,
   name: 'Grove Coffee',
@@ -124,10 +122,10 @@ const functions: Record<string, unknown> = {
   my_challenge_cafes: [],
   my_challenges: { season: '2026-12', xp_earned: 0, challenges: [] },
   season_board: null,
-  event_shown_going: [],
-  my_rsvps: [],
+  community_events: [event],
+  event_page: event,
+  my_events: [],
   community_announcements: [],
-  event_button: { mine: { status: 'none' }, button: { kind: 'going', places_left: 17 } },
 };
 
 /** As PostgREST answers: the rows of a table, each with only the columns in `select`. */

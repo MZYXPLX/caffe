@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { dbErrorMessage } from './dbErrors';
 import {
   goneSince,
+  hangoutLine,
   parseTeamReason,
   personId,
   photoPaths,
@@ -55,6 +56,23 @@ describe('what a report shows', () => {
     expect(photoPaths([person, photo])).toEqual(['p1/a.jpg', 'p1/b.jpg', 'p1/c.jpg']);
   });
 
+  it('says what was planned, and never where', () => {
+    const snapshot = {
+      name: 'Example Person',
+      title: 'Board games',
+      starts_at: '2026-12-27T13:00:00Z',
+      area: 'North Side',
+      city: 'Testville',
+      women_only: true,
+      people: 4,
+      going: 2,
+    };
+    expect(hangoutLine(report(snapshot))).toBe('North Side, Testville · 2 of 4 going · women only');
+    expect(hangoutLine(report({ ...snapshot, area: null, women_only: false }))).toBe(
+      'Testville · 2 of 4 going',
+    );
+  });
+
   it('keeps what left the page after the report', () => {
     expect(goneSince(person)).toEqual({
       photos: [{ id: 'a', path: 'p1/a.jpg' }],
@@ -105,4 +123,6 @@ it('has its own copy for what the server refuses', () => {
   expect(dbErrorMessage({ code: '55000', details: 'not_suspended' })).toContain('lifted');
   expect(dbErrorMessage({ code: '55000', details: 'already_banned' })).toContain('banned');
   expect(dbErrorMessage({ code: '55000', details: 'on_team' })).toContain('team');
+  expect(dbErrorMessage({ code: '55000', details: 'cancelled' })).toContain('hangout');
+  expect(dbErrorMessage({ code: '55000', details: 'over' })).toContain('hangout');
 });

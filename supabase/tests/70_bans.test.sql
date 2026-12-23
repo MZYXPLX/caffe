@@ -44,6 +44,10 @@ $$;
 -- 9 and 8 are the team. 1 signs in with Google and has an old number, 2 with Apple, 3 with a number.
 insert into auth.users (id, phone, email)
 select pg_temp.uid(n), case when n in (1, 3) then '92300700000' || n end, case when n = 2 then 'hidden@example.com' end from generate_series(1, 9) n;
+
+-- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
+insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
+select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 insert into auth.identities (id, provider_id, user_id, provider, identity_data, created_at, updated_at) values
   (gen_random_uuid(), 'google-70-1', pg_temp.uid(1), 'google', '{"sub": "google-70-1"}', now(), now()),
   (gen_random_uuid(), pg_temp.uid(1)::text, pg_temp.uid(1), 'phone', '{}', now(), now()),

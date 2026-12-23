@@ -3,6 +3,7 @@
 // the real one, with a stand-in for the network that takes the same time for every answer, so a
 // request sent after the first answer counts as a second wave.
 import type * as SecureStorage from '../src/lib/secureStorage';
+import { eventItem } from '../testing/eventItems';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'prod' }));
 
@@ -74,6 +75,24 @@ const challenge = {
   ends_at: LATER,
 };
 
+const EVENT_ITEM = eventItem(
+  { communities: [community], cafes: [cafe] },
+  {
+    id: EVENT,
+    community_id: ROOM,
+    cafe_id: CAFE,
+    title: 'First chapters',
+    description: 'Bring a book.',
+    starts_at: LATER,
+    ends_at: '2099-12-01T11:00:00Z',
+    capacity: 12,
+    status: 'confirmed',
+    going_count: 3,
+    places_left: 9,
+    audience: 'open',
+  },
+);
+
 /** Lists as PostgREST sends them; `rpc/` answers as the functions do. */
 const answers: Record<string, unknown> = {
   users: [{ display_name: 'Ayesha Khan', show_name: true, show_name_asked: true }],
@@ -101,30 +120,10 @@ const answers: Record<string, unknown> = {
     },
   ],
   punch_ledger: punches,
-  event_rsvps: [],
   cafe_scores: [],
   communities: [community],
   community_roles: [role],
   community_members: [{ community_id: ROOM, user_id: ME }],
-  events: [
-    {
-      id: EVENT,
-      community_id: ROOM,
-      cafe_id: CAFE,
-      title: 'First chapters',
-      description: 'Bring a book.',
-      starts_at: LATER,
-      ends_at: '2099-12-01T11:00:00Z',
-      capacity: 12,
-      status: 'confirmed',
-      going_count: 3,
-      places_left: 9,
-      perk: 'none',
-      audience: 'open',
-      communities: community,
-      cafes: { ...cafe, brands: { cards: [{ punches: 1 }] } },
-    },
-  ],
   'rpc/season_board': {
     season: '2026-12',
     city: 'Lahore',
@@ -151,20 +150,15 @@ const answers: Record<string, unknown> = {
     total: 0,
     reviews: [],
   },
-  'rpc/my_rsvps': [],
+  'rpc/community_events': [EVENT_ITEM],
+  'rpc/my_events': [EVENT_ITEM],
+  'rpc/event_page': EVENT_ITEM,
   'rpc/my_community_request': null,
   'rpc/community_announcements': [],
   'rpc/community_board': null,
   'rpc/organiser_events': [
     { id: EVENT, state: 'requested', pending: 0, cafe_id: CAFE, change: null },
   ],
-  'rpc/event_button': {
-    audience: 'open',
-    mine: { status: 'none' },
-    button: { kind: 'going', places_left: 9 },
-    cancelled: null,
-  },
-  'rpc/event_shown_going': [],
 };
 
 let asked: { name: string; at: number }[];
@@ -235,7 +229,7 @@ it.each<[string, Read, Read | undefined, number, number]>([
   ['Home', (s) => s.home(), undefined, 8, 1],
   ['Explore, opened first', explore, undefined, 4, 1],
   ['Explore, after Home', explore, (s) => s.home(), 3, 1],
-  ['Communities', (s) => s.communities.tab(), undefined, 4, 1],
+  ['Communities', (s) => s.communities.tab(), undefined, 3, 1],
   [
     'what waits at a community they run',
     (s) => s.communities.managedNeeds([ROOM]),
@@ -248,8 +242,8 @@ it.each<[string, Read, Read | undefined, number, number]>([
   ['Leaderboard, challenges', (s) => s.season.challenges(), undefined, 1, 1],
   ['a café page, after Explore', (s) => s.cafePage(CAFE), explore, 3, 1],
   ['a café page, opened first', (s) => s.cafePage(CAFE), undefined, 6, 1],
-  ['a community page', (s) => s.communities.community(ROOM), undefined, 5, 1],
-  ['an event page', (s) => s.communities.event(EVENT), undefined, 4, 1],
+  ['a community page', (s) => s.communities.community(ROOM), undefined, 4, 1],
+  ['an event page', (s) => s.communities.event(EVENT), undefined, 1, 1],
   ['the wallet', (s) => s.wallet(), undefined, 3, 1],
   ['one card', (s) => s.walletCard(CAFE), undefined, 3, 1],
 ])('%s', async (_screen, read, before, requests, waves) => {

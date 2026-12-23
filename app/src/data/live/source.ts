@@ -625,7 +625,7 @@ export const liveSource: DataSource = {
       position(),
       leaderboard.forOthers(db),
       challenges.forHome(db),
-      nextEventAt(db, userId, allCafes),
+      nextEventAt(db),
     ]);
     if (user.error) throw user.error;
     const home = homeOf({
