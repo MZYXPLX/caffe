@@ -126,8 +126,8 @@ function WhatGoes() {
         erased for good. You cannot undo this.
       </Body>
       <Body small>
-        Café totals still count your visits, without your name. If your account was banned, we keep a
-        scrambled sign-in id so that the same sign-in cannot come back.
+        Café totals still count your visits, without your name. If your account was banned, we keep
+        a scrambled sign-in id so that the same sign-in cannot come back.
       </Body>
       <Card bordered style={styles.card}>
         <Heading level="section">You lose</Heading>

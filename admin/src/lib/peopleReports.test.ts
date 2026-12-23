@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { dbErrorMessage } from './dbErrors';
-import { goneSince, parseTeamReason, personId, photoPaths, type ReportedThing } from './peopleReports';
+import {
+  goneSince,
+  parseTeamReason,
+  personId,
+  photoPaths,
+  type ReportedThing,
+} from './peopleReports';
 import { form } from './validation/testForm';
 
 const report = (snapshot: ReportedThing['reports'][number]['snapshot']) => ({
@@ -64,7 +70,9 @@ describe('whom a report is about', () => {
   it('is the person, also after they deleted their account', () => {
     expect(personId(person)).toBe('p1');
     expect(personId({ ...person, person: null })).toBe('p1');
-    expect(personId({ ...person, kind: 'photo', thing: 'c', person: null, reports: [photo] })).toBe('p1');
+    expect(personId({ ...person, kind: 'photo', thing: 'c', person: null, reports: [photo] })).toBe(
+      'p1',
+    );
   });
 
   it('is nobody when the report does not say', () => {

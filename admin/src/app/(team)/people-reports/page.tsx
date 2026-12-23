@@ -231,7 +231,12 @@ export default async function PeopleReportsPage() {
             </div>
           ) : (
             reports.open.map((item) => (
-              <ReportCard key={`${item.kind} ${item.thing}`} item={item} links={links} bans={bans} />
+              <ReportCard
+                key={`${item.kind} ${item.thing}`}
+                item={item}
+                links={links}
+                bans={bans}
+              />
             ))
           )}
           <section className="card">
@@ -300,7 +305,9 @@ export default async function PeopleReportsPage() {
                       <tr key={row.person_id}>
                         <td>
                           {row.name}
-                          {row.deleted ? <p className="muted small">Deleted their account</p> : null}
+                          {row.deleted ? (
+                            <p className="muted small">Deleted their account</p>
+                          ) : null}
                         </td>
                         <td>{row.reason}</td>
                         <td>

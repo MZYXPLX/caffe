@@ -66,10 +66,10 @@ export async function takeStep(
             p_prompt: step.prompt,
             ...shared,
           })
-        : await supabase.rpc(
-            step.step === 'ban' ? 'team_ban_person' : 'team_suspend_person',
-            { p_person_id: step.personId, ...shared },
-          );
+        : await supabase.rpc(step.step === 'ban' ? 'team_ban_person' : 'team_suspend_person', {
+            p_person_id: step.personId,
+            ...shared,
+          });
   if (error) return fail({ message: dbErrorMessage(error) });
 
   revalidatePath(PAGE);
