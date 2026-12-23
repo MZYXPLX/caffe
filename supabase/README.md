@@ -362,6 +362,18 @@ After merge:
 3. **Set the invite link:** `npx supabase secrets set INVITE_LINK_URL=https://...` (the store listing or a landing page until deep links in M9). The WhatsApp secrets set for `send-sms` are reused. Until the template is approved, invites fail and `invite_sent` is false; customers are still added.
 4. **Template:** submit `caffe_card_invite` as above.
 
+## One-time cards
+
+Migrations `20270103100000` to `20270103130000`, tests 130 to 132. Every function, answer and error: `docs/contracts/one-time-cards.md`.
+
+A printed card of one café with a code in a link. A barista switches it on with a number of drinks (`staff_switch_on_card`), a customer scans it with their own phone (`use_card`), and the visit goes through `private.record_visit_core` like a scan, with `visits.method` `card`.
+
+- **One card, one day, one use.** `works_until` is set the first time a card is switched on: the end of the café's day (`private.cafe_day_end`), and at least an hour. A used or finished card is never on again.
+- **Codes:** 16 random bytes. Only the SHA-256 digest is stored, so `team_make_cards` is the only time a sheet can be printed.
+- **Two people, one card:** `use_card` takes the customer's visit lock, then the card's row. The second waits and finds it used.
+- **Tries:** 10 refused ones an hour for each person (`private.card_tries`).
+- **Trust:** `large_order` and `same_customer` as for a scan, and `card_customer`: 3 cards of one barista used by one person within 7 days. It is looked for when a card is used, not at night.
+
 ## Leaderboard and seasons (C4)
 
 Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` and `20261223120000_hidden_on_board.sql` (D108). Nothing here changes XP. A season is named by its city and its month, "2026-12".
