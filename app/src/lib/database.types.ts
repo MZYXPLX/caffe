@@ -1849,6 +1849,9 @@ export type Database = {
         }
         Returns: Json
       }
+      check_pushes: { Args: { p_receipts: Json }; Returns: number }
+      check_request: { Args: never; Returns: undefined }
+      claim_pushes: { Args: { p_limit?: number }; Returns: Json }
       close_ended_seasons: { Args: never; Returns: number }
       community_announcements: {
         Args: { p_community_id: string }
@@ -2011,6 +2014,7 @@ export type Database = {
           error: true
         } & "the function public.member_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      my_badge_count: { Args: never; Returns: number }
       my_blocked_people: { Args: never; Returns: Json }
       my_challenge_cafes: {
         Args: { p_city: string }
@@ -2131,6 +2135,7 @@ export type Database = {
         }
         Returns: Json
       }
+      pushes_to_check: { Args: { p_limit?: number }; Returns: Json }
       ranked_cafes: {
         Args: { p_area?: string; p_city?: string }
         Returns: Json
@@ -2165,6 +2170,10 @@ export type Database = {
       report_person: {
         Args: { p_note?: string; p_person_id: string; p_reason: string }
         Returns: Json
+      }
+      report_pushes: {
+        Args: { p_results: Json; p_run: string }
+        Returns: number
       }
       report_review: {
         Args: { p_note?: string; p_reason: string; p_review_id: string }
@@ -2314,6 +2323,11 @@ export type Database = {
         }
         Returns: string
       }
+      team_ban_person: {
+        Args: { p_person_id: string; p_reason: string; p_report_ids?: string[] }
+        Returns: undefined
+      }
+      team_bans: { Args: never; Returns: Json }
       team_challenges: { Args: never; Returns: Json }
       team_clear_page_prompt: {
         Args: {
@@ -2344,6 +2358,7 @@ export type Database = {
       }
       team_flags: { Args: never; Returns: Json }
       team_hide_community: { Args: { p_community_id: string }; Returns: number }
+      team_lift_ban: { Args: { p_person_id: string }; Returns: undefined }
       team_lift_suspension: {
         Args: { p_person_id: string }
         Returns: undefined

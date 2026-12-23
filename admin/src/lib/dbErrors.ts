@@ -29,6 +29,9 @@ const REFUSAL_COPY: Record<string, string> = {
   no_video:
     'The video or the picture is missing, so there is nothing to approve. Decline it, so that they can send another.',
   not_suspended: 'This suspension was lifted in the meantime. Reload the page.',
+  already_banned: 'This person is banned already. Reload the page.',
+  not_banned: 'This ban was lifted in the meantime. Reload the page.',
+  on_team: 'This person is on the Commotion team. Take them off the team first.',
 };
 
 function constraintOf(error: NonNullable<DbErrorLike>): string | undefined {

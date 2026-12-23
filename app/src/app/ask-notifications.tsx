@@ -66,7 +66,8 @@ function AskNotifications() {
         </>
       }
     >
-      {/* Pictures of what a push looks like: a screen reader goes straight to the question. */}
+      {/* Pictures of what a push looks like: a screen reader goes straight to the question. The
+          event's café is on the board and not here: a push never says where an event is. */}
       <View
         style={styles.examples}
         accessibilityElementsHidden
@@ -79,7 +80,7 @@ function AskNotifications() {
         />
         <Example
           mark={<CommunityMark name="Margin Notes" />}
-          title="Margin Notes at Juniper, 9 pm"
+          title="Margin Notes, 9 pm"
           line="Show your code at the counter."
         />
         <Example

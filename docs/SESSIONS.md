@@ -8,6 +8,18 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Files:** the video goes with the decision. The database keeps a list of what has to go, asks storage for it in the same transaction with the vault secrets of the erase job (PR 215), and a row leaves the list only when storage no longer has the file.
 - **Not checked:** the admin page in a browser, and a real upload and a real delete in storage, which need a hosted project.
 - **Left:** the app's screens, the set-up in `supabase/README.md` under "Verifying people", and `my_data()`, which should add `private.verification_data`. There is no button to take an approval back.
+## 23 Dec 2026, helper (job 5: real pushes)
+
+- **Done:** branch `job5-pushes`. Every notification also goes into an outbox, and the new edge function `send-pushes` carries it to Expo: urgent kinds within seconds of the commit, the rest at the next minute. Migrations `20261228100000` and `20261228110000`, tests 90 to 92. The app gives the server its token, shows a push that arrives while it is open as a banner, opens the right screen on a tap, and leaves nothing behind at sign-out. How another job adds a kind: `docs/contracts/pushes.md`.
+- **Words:** a push never says where an event is or repeats what somebody wrote. The list keeps the whole of it, but a new event there now names its neighbourhood, not its café.
+- **Left:** `PUSHES_WORK` is still false. It needs remote notifications in `app.config.ts`, the Firebase and Apple keys, the set-up steps in `supabase/README.md` ("Pushes"), and a real push on both phones. Only tried against a stand-in for Expo.
+- **Worth knowing:** an owner's phone gets a token only once it shows a code or they tap Turn on notifications, because a phone an owner signs in on may be the counter.
+## 23 Dec 2026, helper (deleted accounts erased after 30 days, and bans)
+
+- **Done:** branch `job1-erase`. Two new nightly steps erase accounts deleted 30 days ago and their photos; only nameless visits, punches, rewards and attendance stay. The team can ban a person from the People reports page; after the erase only a keyed hash of their sign-in stays. The app, the web page and the docs say it. Contract: `docs/contracts/erase-and-ban.md`.
+- **For the sign-in job:** `private.is_banned_identity` before an account is made, and `private.archive_account` as the new body of `delete_my_account` after its own check.
+- **Needed on each hosted project:** the vault secrets `project_url` and `service_role_key`, or photos wait (`supabase/README.md`).
+- **Not checked:** deleting a real file through the storage service, and a banned token against the real API. Both need a hosted project.
 ## 23 Dec 2026, helper (set-up keys guide)
 
 - **Done:** branch `setup-keys` adds `docs/SETUP-KEYS.md`: the owner's steps for Google sign-in keys and Firebase, with an outline for Android clients, Apple and Google Play.

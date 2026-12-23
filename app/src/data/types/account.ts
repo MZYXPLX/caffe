@@ -48,6 +48,8 @@ export type AccountSource = {
   notices(): Promise<Notice[] | null>;
   markNoticeRead(id: string): Promise<void>;
   markAllNoticesRead(): Promise<void>;
+  /** A push came while the app is open: the list has something new. */
+  noticeArrived(): void;
   settings(): Promise<AccountSettings | null>;
   setPhoto(uri: string): Promise<void>;
   setArea(area: string): Promise<void>;
@@ -70,6 +72,7 @@ export const emptyAccount: AccountSource = {
   notices: async () => null,
   markNoticeRead: async () => {},
   markAllNoticesRead: async () => {},
+  noticeArrived: () => {},
   settings: async () => null,
   setPhoto: async () => {},
   setArea: async () => {},

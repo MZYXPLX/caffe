@@ -178,8 +178,8 @@ select is(pg_temp.news(20), (select 'owner | An event request is waiting | Notic
 select is(pg_temp.news(23) = 'nothing', false, 'and so does the other owner');
 select is(pg_temp.news(5), 'nothing', 'the members hear nothing yet');
 select pg_temp.act(20, format('select public.owner_answer_event(%L, true)', r -> 'event_ids' ->> 0)) from asked;
-select is(pg_temp.news(5), (select 'community | Notice Readers has a new event | October read at Notice Café 1, ' || private.when_text(at) || '. | event' from asked),
-  'the café said yes: a member hears of it, once');
+select is(pg_temp.news(5), (select 'community | Notice Readers has a new event | October read, ' || private.when_text(at) || ', in Notice Area 1. | event' from asked),
+  'the café said yes: a member hears of it, once, with the neighbourhood and not the café');
 select is(pg_temp.news(21), 'community | Notice Café 1 accepted October read | It is on your community''s page now. | organiser',
   'the organiser, a member too, hears only the answer');
 select isnt(pg_temp.news(22), 'nothing', 'the co-host as well');
