@@ -18,6 +18,7 @@ import {
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { LoadingList, ReadFailed, SavedLine } from '../states';
 import { BlockTop } from '../map/BlockTop';
+import { ScreenScroll } from '../ScreenScroll';
 import { useLargeText } from '../ui/textScale';
 import {
   Body,
@@ -92,9 +93,8 @@ export function CommunitiesTabView({
   const joinedNone = tab !== null && tab.mine.length === 0 && managed.length === 0;
 
   return (
-    <ScrollView
+    <ScreenScroll
       testID="communities"
-      style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + space[2] }]}
     >
       <BlockTop />
@@ -302,7 +302,7 @@ export function CommunitiesTabView({
           </View>
         </View>
       ) : null}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -433,10 +433,6 @@ function DiscoverRow({ row, onPress }: { row: CommunityRow; onPress: () => void 
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
   content: {
     paddingBottom: space[8],
   },

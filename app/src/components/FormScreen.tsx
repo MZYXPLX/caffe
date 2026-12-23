@@ -4,7 +4,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -14,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, screenGutter, space, tapTarget } from '../theme';
 import { BlockTop } from './map/BlockTop';
 import { useSpaceAbove } from './SampleDataFrame';
+import { ScreenScroll } from './ScreenScroll';
 import { Icon, Text } from './ui';
 
 /** Room between the safe area's top and the screen's first line. */
@@ -32,6 +32,8 @@ export type FormScreenProps = {
   bottomSpace?: number;
   /** A faded piece of the night map behind the top (board 3.10), as the sign-in boards draw. */
   street?: boolean;
+  /** How far down a picture at the top reaches, on a screen that opens with one (9.3). */
+  headerHeight?: number;
   testID?: string;
 };
 
@@ -47,6 +49,7 @@ export function FormScreen({
   action,
   bottomSpace = space[8],
   street = false,
+  headerHeight,
   testID,
 }: FormScreenProps) {
   const insets = useSafeAreaInsets();
@@ -61,7 +64,8 @@ export function FormScreen({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={spaceAbove}
     >
-      <ScrollView
+      <ScreenScroll
+        headerHeight={headerHeight}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
@@ -95,7 +99,7 @@ export function FormScreen({
         <View style={styles.body}>{children}</View>
         <View style={styles.spacer} />
         {footer ? <View style={styles.footer}>{footer}</View> : null}
-      </ScrollView>
+      </ScreenScroll>
     </KeyboardAvoidingView>
   );
 }
