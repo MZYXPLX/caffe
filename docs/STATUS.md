@@ -23,14 +23,14 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 **Handover, PM 10 to the next PM (23 Dec 2026, afternoon).** Everything before today is in `archive/status-2026-12-23.md`; read it only if you need the history.
 
-**Building is paused (D118).** The owner: "Pause development after the most recent task is completed only run tests on everything". So: no new building, and no merge, no change to `caffe-dev` and no preview, until the owner says so in your session. D116 (the PM works on its own, merges on green checks and passing flows) holds again when they lift the pause.
+**Building is paused (D118).** The owner: "Pause development after the most recent task is completed only run tests on everything". No new building until they lift it. They did say "Yes, merge and send" for pull request 207, and that is done. D116 (the PM works on its own, merges on green checks and passing flows) holds again when they lift the pause.
 
 **What the owner's phone and the test database have now**
-- `main` at `62791e4` in code, sent as preview update group `490671ab-342c-4c84-979d-69d96e807f8f`. `caffe-dev` has every database change up to `20261224170000`. Nobody has tried this version on a phone.
+- `main` at `b1fdd53` in code, sent as preview update group `274eb800-0a71-4fe2-b7bf-e822404190e0`. `caffe-dev` has every database change up to `20261225230000`, checked after: XP totals match, the photo store is private, the main reads answer. Nobody has tried this version on a phone.
 - Test accounts: `+923000000002` is an organiser of one sample community and has history; `+923000000001` is the owner of Grove Coffee. Every staff PIN is 0000.
 - Delete account keeps a full copy and can be undone with `private.restore_account(id)` in the SQL editor (`supabase/README.md`). Copies are kept for good (D114).
 
-**What waits to be merged: one pull request, [#207](https://github.com/MZYXPLX/caffe/pull/207)** (`m13-small-screens`), which holds all of these:
+**Merged on 23 Dec: [#207](https://github.com/MZYXPLX/caffe/pull/207)**, which holds all of these. No code waits to be merged.
 
 | Pull request | What it is |
 |---|---|
@@ -50,16 +50,9 @@ Every old session (PM 3, N7, N8, N9a, N9b, N6b and the two map trials) is archiv
 
 **Not checked:** at the largest text, 18.4 to 18.10, the season result, five of the seven event button states, "No more numbers today", "This community is not available.", the person page, and the lower half of the pass and the redeem code; the last fixes to the Communities bar and Propose an event were not looked at again. At normal text there was no screen-by-screen look, only the flows. Nothing ran on a real phone. The deletion page was tried in Chrome against a stand-in server only.
 
-Already tried: the seven database changes `20261225100000` to `20261225230000` together on `caffe-dev`, saving nothing. They apply, an account archived and restored gives the same totals, the daily jobs run without errors, and the photo store is private.
+**Still to try:** a photo upload on `caffe-dev`. Uploads, signed links and "nobody lists a folder" have never run against a real photo store. The person page opens only with the first version switched off, on `/preview`.
 
-**When the owner says to merge**
-1. Check that 207 is green at the head that was tested, then merge it with `--match-head-commit`. The other four then show as merged.
-2. `supabase db push --dry-run`, then `--yes` (from a checkout of `main`, with a throwaway `SEND_SMS_HOOK_SECRET`; see "Known issues").
-3. One preview update (`docs/PREVIEWS.md`).
-4. Try a photo upload on `caffe-dev`: uploads, signed links and "nobody lists a folder" have never run against a real photo store.
-5. Delete the merged branches; update this page and `MILESTONES.md`.
-
-**Known gaps in what waits**
+**Known gaps**
 - Accept and Decline on a person's page (7.15) work on invented data only; the server part belongs to hangouts. Until hangouts exist, everyone else's page says "You cannot open this page".
 - The sheet shows or hides your name per community (7.23); the server keeps one answer for all.
 - A person you hide cannot be brought back from a list.
@@ -73,7 +66,7 @@ Already tried: the seven database changes `20261225100000` to `20261225230000` t
 - Pushes, crash reports and usage figures. Pushes and photo picking use packages already in the installed build.
 
 **Waiting for the owner**
-- To try the preview on a phone; to lift the pause; the word for 207.
+- To try the preview on a phone; to lift the pause.
 - Google Play's rule against "keep it for good" (D114): check with Google or a lawyer. The web page has gaps to fill: developer name, why the copy is kept, days for safety copies.
 - Change the hosted test sign-in codes in Supabase and turn the Email provider off. Before real customers: a higher hourly limit for sign-in messages with a captcha, and codes that last 5 minutes or less.
 - Accounts and pages: WhatsApp or another way to send codes, the domain, Google Play, Terms and Privacy, hosting for the admin site and the deletion page, a help number.
@@ -84,8 +77,8 @@ Already tried: the seven database changes `20261225100000` to `20261225230000` t
 
 ## Next
 
-1. The owner's word on [#207](https://github.com/MZYXPLX/caffe/pull/207), then the five steps above.
-2. When the pause is lifted: hangouts server, then their screens; the security review; speed; launch checks.
+1. The owner's look at the preview on a phone.
+2. When the pause is lifted: the small faults listed above, then hangouts server, then their screens; the security review; speed; launch checks.
 3. Parts A and B to their exit checks as the owner's accounts arrive (A4, A5, A6, B4, B6 in `MILESTONES.md`).
 4. Open question for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`).
 

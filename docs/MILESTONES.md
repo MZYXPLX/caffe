@@ -62,7 +62,7 @@ The owner's changes of 19 and 20 Dec 2026 (D98) add 57 boards and change 33. The
 - [x] **J2 People leaderboard**: 11.1 as on the sheet since 21 Dec 2026 (how many people are above and below you, then a scrolling list).
 - [x] **J3 Organiser's way in and asking for a community**: 12.1, 12.2, 12.15 to 12.21, 13.1, 13.13. Merged 23 Dec 2026 ([PR #198](https://github.com/MZYXPLX/caffe/pull/198)); not yet seen on a phone.
 - [x] **J4 Profile and notifications (N6b)**: 7.3 to 7.8, 7.10, 7.11, 18.3.
-- [ ] **J5 Person page**: 7.12 to 7.32. Starts only when the owner has answered all 18 questions on board 1.4. Nothing is built on a suggested answer.
+- [x] **J5 Person page**: 7.12 to 7.32. Merged 23 Dec 2026 ([PR #207](https://github.com/MZYXPLX/caffe/pull/207)), switched off in the first version; Accept and Decline on 7.15 have no server part until J7. Not yet seen on a phone.
 - [ ] **J6 Hangouts, part 1**: 21.1 to 21.9 and 21.21 to 21.24 (the tab, starting one, the page, asking to join).
 - [ ] **J7 Hangouts, part 2**: 21.10 to 21.20, 21.25 and 21.26 (yours, requests, chat, change, cancel, leave, report).
 - [x] **J8 Permissions, offline, errors (N10)**: 18.1, 18.2, 18.4 to 18.10.
