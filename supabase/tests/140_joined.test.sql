@@ -1,5 +1,5 @@
 -- The server jobs of 23 Dec 2026 as one (20270104100000_joined.sql, 20270104110000_joined_chat_events.sql,
--- 20270104120000_notice_keys.sql):
+-- 20270104120000_notice_keys.sql, 20270104130000_joined_hangouts.sql):
 -- rules that hold for every table and function, whichever job made them, and the gaps the jobs left
 -- between them. Names are invented.
 begin;
@@ -114,8 +114,15 @@ insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at,
   (pg_temp.uid(601), pg_temp.uid(600), pg_temp.uid(201), 'Books at Joined Café', now() + interval '1 day', now() + interval '26 hours', 10, 'confirmed');
 insert into public.event_rsvps (event_id, user_id, status) values
   (pg_temp.uid(601), pg_temp.uid(1), 'going'), (pg_temp.uid(601), pg_temp.uid(2), 'going');
+insert into private.hangouts (id, starter_id, title, starts_at, people, area, city)
+values (pg_temp.uid(701), pg_temp.uid(1), 'Example walk', now() + interval '1 day', 3, 'Test area', 'Test city');
+insert into private.hangout_people (hangout_id, user_id) values (pg_temp.uid(701), pg_temp.uid(2));
 create temp table exported as select pg_temp.act(n, 'select public.my_data()')::jsonb as d, n from generate_series(1, 2) n;
 delete from public.event_rsvps where event_id = pg_temp.uid(601);
+delete from private.hangouts where id = pg_temp.uid(701);
+select is((select string_agg(concat_ws(' ', n, d #>> '{hangouts,started,0,title}', d #>> '{hangouts,asked,0,area}'), ', ' order by n) from exported),
+  '1 Example walk, 2 Test area', 'export: the hangouts they started, and only the area of the ones they asked for');
+select ok(d::text not like '%Example walk%', 'and not the title of somebody else''s') from exported where n = 2;
 select is(d -> 'sign_ins', jsonb_build_array(jsonb_build_object('kind', 'google', 'since', now())), 'export: which sign-ins') from exported where n = 1;
 select ok(d -> 'terms' @> '[{"adult": true}]' and jsonb_array_length(d -> 'terms') = 1 and d -> 'review_terms' = '[]', 'export: the terms accepted') from exported where n = 1;
 select is((d #>> '{verification,0,state}') || ' ' || (d #>> '{verification,0,note}') || ' ' || jsonb_array_length(d -> 'verification'), 'declined Slower, please 1', 'export: their verification') from exported where n = 1;

@@ -31,6 +31,9 @@ const REFUSAL_COPY: Record<string, string> = {
   not_suspended: 'This suspension was lifted in the meantime. Reload the page.',
   already_banned: 'This person is banned already. Reload the page.',
   not_banned: 'This ban was lifted in the meantime. Reload the page.',
+  cancelled:
+    'This hangout was cancelled in the meantime. Dismiss the report, or answer it another way.',
+  over: 'This hangout is over, so there is nothing to end. Dismiss the report, or answer it another way.',
   on_team: 'This person is on the Commotion team. Take them off the team first.',
   last_on_team: 'This is the only person on the team. Add somebody else first.',
 };

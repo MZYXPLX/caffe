@@ -1842,11 +1842,16 @@ export type Database = {
       add_friend: { Args: { p_code: string }; Returns: Json }
       add_page_photo: { Args: { p_path: string }; Returns: Json }
       announcement_reach: { Args: { p_community_id: string }; Returns: Json }
+      answer_hangout_request: {
+        Args: { p_accept: boolean; p_hangout_id: string; p_person_id: string }
+        Returns: Json
+      }
       answer_join_request: {
         Args: { p_answer: string; p_event_id: string; p_user_id: string }
         Returns: Json
       }
       app_start: { Args: never; Returns: Json }
+      ask_hangout: { Args: { p_hangout_id: string }; Returns: Json }
       block_person: { Args: { p_person_id: string }; Returns: undefined }
       cafe_page: { Args: { p_cafe_id: string }; Returns: Json }
       cafe_reviews: {
@@ -1862,6 +1867,7 @@ export type Database = {
         Args: { p_event_id: string; p_reason?: string; p_scope?: string }
         Returns: Json
       }
+      cancel_hangout: { Args: { p_hangout_id: string }; Returns: Json }
       challenge_detail: { Args: { p_challenge_id: string }; Returns: Json }
       change_event: {
         Args: {
@@ -1872,6 +1878,20 @@ export type Database = {
           p_event_id: string
           p_starts_at?: string
           p_walk_ins?: boolean
+        }
+        Returns: Json
+      }
+      change_hangout: {
+        Args: {
+          p_cafe_id?: string
+          p_hangout_id: string
+          p_lat?: number
+          p_lon?: number
+          p_people?: number
+          p_place?: string
+          p_starts_at?: string
+          p_title?: string
+          p_women_only?: boolean
         }
         Returns: Json
       }
@@ -2056,6 +2076,8 @@ export type Database = {
           error: true
         } & "the function public.going_count with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
       }
+      hangout_page: { Args: { p_hangout_id: string }; Returns: Json }
+      hangout_requests: { Args: { p_hangout_id: string }; Returns: Json }
       hide_person: { Args: { p_person_id: string }; Returns: undefined }
       hide_review_author: { Args: { p_review_id: string }; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
@@ -2064,6 +2086,7 @@ export type Database = {
       is_test_database: { Args: never; Returns: boolean }
       is_verification_reviewer: { Args: never; Returns: boolean }
       lapse_event_requests: { Args: never; Returns: number }
+      leave_hangout: { Args: { p_hangout_id: string }; Returns: Json }
       leave_sign_up: { Args: never; Returns: boolean }
       make_counter_code: { Args: { p_cafe_id: string }; Returns: Json }
       mark_all_notifications_read: { Args: never; Returns: undefined }
@@ -2107,6 +2130,7 @@ export type Database = {
       my_events: { Args: never; Returns: Json }
       my_friend_code: { Args: never; Returns: Json }
       my_friends: { Args: never; Returns: Json }
+      my_hangouts: { Args: never; Returns: Json }
       my_page: { Args: never; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
       my_punch_shares: { Args: { p_brand_id?: string }; Returns: Json }
@@ -2251,10 +2275,27 @@ export type Database = {
         }[]
       }
       remove_friend: { Args: { p_person_id: string }; Returns: undefined }
+      remove_from_hangout: {
+        Args: { p_hangout_id: string; p_person_id: string }
+        Returns: Json
+      }
       remove_page_photo: { Args: { p_photo_id: string }; Returns: Json }
       remove_page_prompt: { Args: { p_prompt: string }; Returns: Json }
       report_chat_message: {
         Args: { p_message_id: string; p_note?: string; p_reason: string }
+        Returns: Json
+      }
+      report_from_hangout: {
+        Args: {
+          p_hangout_id: string
+          p_note?: string
+          p_person_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      report_hangout: {
+        Args: { p_hangout_id: string; p_note?: string; p_reason: string }
         Returns: Json
       }
       report_page_photo: {
@@ -2419,6 +2460,19 @@ export type Database = {
         Returns: Json
       }
       start_chat_photo: { Args: never; Returns: Json }
+      start_hangout: {
+        Args: {
+          p_cafe_id?: string
+          p_lat?: number
+          p_lon?: number
+          p_people: number
+          p_place?: string
+          p_starts_at: string
+          p_title: string
+          p_women_only?: boolean
+        }
+        Returns: Json
+      }
       start_verification: { Args: never; Returns: Json }
       submit_community_request: {
         Args: {
@@ -2499,6 +2553,14 @@ export type Database = {
       team_dismiss_reports: {
         Args: { p_report_ids: string[] }
         Returns: number
+      }
+      team_end_hangout: {
+        Args: {
+          p_hangout_id: string
+          p_reason: string
+          p_report_ids?: string[]
+        }
+        Returns: undefined
       }
       team_flags: { Args: never; Returns: Json }
       team_hide_community: { Args: { p_community_id: string }; Returns: number }
@@ -2584,6 +2646,10 @@ export type Database = {
       verification_request: { Args: { p_try_id: string }; Returns: Json }
       walk_in: { Args: { p_event_id: string }; Returns: Json }
       withdraw_community_request: { Args: never; Returns: undefined }
+      withdraw_hangout_request: {
+        Args: { p_hangout_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       cafe_building:
