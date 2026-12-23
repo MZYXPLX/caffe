@@ -95,8 +95,8 @@ insert into public.community_roles (community_id, user_id, role, display_name) v
   (pg_temp.id('a1', 1), pg_temp.uid(22), 'co-host', 'Co-host');
 insert into public.community_members (community_id, user_id)
 select pg_temp.id('a1', 1), pg_temp.uid(n) from unnest(array[5, 6, 21]) n;
-insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience)
-select pg_temp.id('e1', n), pg_temp.id('a1', 1), pg_temp.id('c1', 1), title, now() + s, now() + s + interval '3 hours', places, 'confirmed', who
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience, approval, walk_ins)
+select pg_temp.id('e1', n), pg_temp.id('a1', 1), pg_temp.id('c1', 1), title, now() + s, now() + s + interval '3 hours', places, 'confirmed', who, who = 'women', true
   from (values (1, 'On now', interval '-1 hour', 40, 'open'), (2, 'Small table', interval '5 days', 4, 'open'),
                (3, 'Ladies only', interval '6 days', 4, 'women')) t(n, title, s, places, who);
 delete from public.notifications;

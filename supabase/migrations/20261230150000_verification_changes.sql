@@ -159,7 +159,9 @@ begin
    where x.id = t.id;
   perform private.tell(p_person_id, 'community', 'You are not verified any more',
     'Our team took the approval back, and your places at events were given up. You can take a new video.',
-    '{"screen": "verification"}', 'verification:' || t.id || ':taken_back');
+    '{"screen": "verification"}', 'verification:' || t.id || ':taken_back',
+    -- A locked screen says nothing about it.
+    p_push_title => 'A message from the Commotion team', p_push_body => 'Open the app to read it.');
 end;
 $$;
 
@@ -185,7 +187,8 @@ begin
   update private.verification_tries x set woman = p_woman where x.id = t.id;
   perform private.tell(p_person_id, 'community', 'Your verification was corrected',
     'Our team corrected an answer on it. You are still verified, and the events you can join may have changed.',
-    '{"screen": "verification"}', 'verification:' || t.id || ':woman:' || private.epoch(clock_timestamp()));
+    '{"screen": "verification"}', 'verification:' || t.id || ':corrected:' || private.epoch(clock_timestamp()),
+    p_push_title => 'A message from the Commotion team', p_push_body => 'Open the app to read it.');
 end;
 $$;
 

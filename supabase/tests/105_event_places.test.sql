@@ -158,7 +158,7 @@ select is((select e.walk_ins from public.events e where e.id = pg_temp.id('e', 5
 select is(pg_temp.change(4, $$p_capacity => 5$$) is not null and (select e.walk_ins from public.events e where e.id = pg_temp.id('e', 5)), true, 'another change leaves them alone');
 select is(pg_temp.change(4, $$p_description => 'On Copperfield Road'$$)::jsonb -> 'warnings', '["street"]'::jsonb, 'a description with the street: a warning');
 select is(pg_temp.change(5, $$p_starts_at => now() + interval '3 days', p_ends_at => now() + interval '3 days 2 hours'$$), 'CF164 verify', 'moving it needs a verified organiser');
-select is(pg_temp.change(5, $$p_description => 'At Lantern'$$)::jsonb -> 'warnings', '[]'::jsonb, 'an organiser who is not verified gets no warning, which would say where it is');
+select is(pg_temp.change(5, $$p_description => 'At Lantern'$$), 'CF164 verify', 'an organiser who is not verified does not write over a description, or learn from a warning where it is');
 select is(pg_temp.as_person(5, $$select string_agg(coalesce(x ->> 'cafe_id', 'none'), ',') from jsonb_array_elements(public.organiser_events(pg_temp.id('a', 1))) x$$) ~ 'c05', false, 'nor the café in their list');
 select is(pg_temp.as_person(4, $$select string_agg(distinct x ->> 'cafe_id', ',') from jsonb_array_elements(public.organiser_events(pg_temp.id('a', 1))) x$$), pg_temp.id('c', 1)::text, 'a verified one reads it');
 

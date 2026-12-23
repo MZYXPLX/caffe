@@ -10,11 +10,6 @@
 insert into private.notice_kinds (kind, switch, channel, urgent, lasts)
 values ('walk_in', null, 'work', true, '30 minutes');
 
--- What a locked screen says when the verification team answered: nothing about it.
-insert into private.push_words (key_start, push_title, push_body)
-values ('verification', 'A message from the Commotion team', 'Open the app to read it.')
-on conflict (key_start) do nothing;
-
 -- "Thu 31 Dec".
 create function private.day_text(p_at timestamptz)
 returns text
@@ -88,7 +83,7 @@ begin
      and not exists (select 1 from public.community_roles r
                       where r.community_id = n.community_id and r.user_id = p.user_id);
 
-  -- What the organiser wrote can name the café.
+  -- What the organiser wrote can name the café. Also when the team hides the community, with its events.
   perform private.tell(p.user_id, 'event', private.shown_title(v, a.access) || ' is cancelled',
     coalesce(case a.access when 'full' then nullif(btrim(n.cancel_reason), '') end, 'The organisers cancelled this event.'),
     jsonb_build_object('screen', 'event', 'eventId', n.id), 'cancelled:' || n.id,
@@ -97,7 +92,7 @@ begin
     join old_rows o on o.id = n.id
     join public.event_rsvps p on p.event_id = n.id and p.status in ('going', 'waitlist', 'pending')
     join public.events v on v.id = n.id
-    cross join lateral (select private.event_access(p.user_id, v) as access) a
+    cross join lateral (select private.audience_access(p.user_id, v) as access) a
    where a.access <> 'none' and o.status = 'confirmed' and n.status = 'cancelled' and n.ends_at > now()
      and p.user_id is distinct from n.cancelled_by;
   return null;
@@ -139,6 +134,9 @@ begin
         || ':' || private.lahore_date(now()))
       from public.community_roles r
      where r.community_id = v_event.community_id and r.user_id <> new.user_id;
+  elsif private.event_access(new.user_id, v_event) = 'none' then
+    -- To somebody the event is not there for, there is nothing to tell.
+    return null;
   elsif v_was = 'waitlist' and new.status = 'going' then
     -- Put on the waitlist and moved up in one go: only the place is news.
     delete from public.notifications n
@@ -151,7 +149,8 @@ begin
       case private.event_access(new.user_id, v_event)
         when 'full' then private.when_text(v_event.starts_at) || ' at ' || c.name || '.' else private.where_locked(v_event) end, v_target,
       'answer:' || v_event.id || ':' || private.epoch(new.updated_at),
-      p_push_body => private.when_text(v_event.starts_at) || '.')
+      p_push_body => case private.event_access(new.user_id, v_event)
+        when 'full' then private.when_text(v_event.starts_at) else private.day_text(v_event.starts_at) end || '.')
       from public.cafes c where c.id = v_event.cafe_id;
   elsif v_was = 'pending' and new.status = 'waitlist' then
     perform private.tell(new.user_id, 'event', v_title || ' is full', 'You are on the waitlist.',
@@ -230,7 +229,8 @@ as $$
       || split_part(private.when_text(e.starts_at), ', ', 2),
     case a.access when 'full' then 'Show your code at the counter.' else 'Verify to see where, and to be let in.' end,
     jsonb_build_object('screen', 'event', 'eventId', e.id), 'event_soon:' || e.id,
-    p_push_title => m.name || ', ' || split_part(private.when_text(e.starts_at), ', ', 2))
+    p_push_title => m.name || ', ' || split_part(private.when_text(e.starts_at), ', ', 2),
+    p_push_body => case a.access when 'full' then 'Show your code at the counter.' else 'Open the app to read more.' end)
     from public.events e
     join public.communities m on m.id = e.community_id
     join public.cafes c on c.id = e.cafe_id
@@ -285,7 +285,7 @@ as $$
          exists (
            select 1 from public.events e
             where n.target ->> 'eventId' = e.id::text and n.target ->> 'screen' = 'event' and n.kind <> 'walk_in'
-              and case private.event_access(n.user_id, e)
+              and case private.audience_access(n.user_id, e)
                     when 'none' then true
                     when 'locked' then split_part(n.source_key, ':', 1) in ('new_event', 'moved', 'answer', 'event_soon')
                                        or private.names_place(n.title || ' | ' || n.body, e.cafe_id) <> '{}'

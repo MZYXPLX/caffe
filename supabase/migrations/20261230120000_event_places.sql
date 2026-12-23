@@ -498,8 +498,9 @@ begin
     perform private.refuse_event('CF011', 'not_open', 'this event can no longer change');
   end if;
 
-  -- Before anything is compared: the answer would tell an organiser who is not verified where it is.
-  if p_cafe_id is not null or p_starts_at is not null or p_ends_at is not null then
+  -- Before anything is compared: the answer would tell an organiser who is not verified where it is. The
+  -- description they are shown can be empty because it names the café, so they do not write over it.
+  if v_description is not null or p_cafe_id is not null or p_starts_at is not null or p_ends_at is not null then
     perform private.require_verified((select auth.uid()));
   end if;
 

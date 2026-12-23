@@ -91,8 +91,8 @@ insert into public.announcements (community_id, author_id, event_id, text, creat
   (pg_temp.id('a', 1), pg_temp.uid(4), null, 'We start at eight sharp.', now() - interval '1 day'),
   (pg_temp.id('a', 1), pg_temp.uid(4), pg_temp.id('e', 1), 'See you on Copperfield Road.', now() - interval '2 days'),
   (pg_temp.id('a', 1), pg_temp.uid(4), pg_temp.id('e', 2), 'Her stories needs a reader.', now() - interval '3 days');
-insert into public.visits (id, user_id, cafe_id, code_window, drinks, event_id, created_at)
-select pg_temp.id('d', 1), pg_temp.uid(3), pg_temp.id('c', 1), 1, 1, pg_temp.id('e', 5), now();
+insert into public.visits (id, user_id, cafe_id, staff_id, code_window, drinks, event_id, created_at)
+select pg_temp.id('d', 1), pg_temp.uid(3), pg_temp.id('c', 1), pg_temp.id('f', 1), 1, 1, pg_temp.id('e', 5), now();
 insert into public.event_attendance (event_id, user_id, visit_id) values (pg_temp.id('e', 5), pg_temp.uid(3), pg_temp.id('d', 1));
 
 -- Every way in, for everybody who may not know where it is ------------------------------------------
@@ -141,10 +141,10 @@ select is((pg_temp.as_person(1, $$select public.event_page(pg_temp.id('e', 1))$$
     "mine": {"status": "going", "walk_in": false}}'::jsonb, 'a place from before the rule is kept, and does not say where');
 select is(pg_temp.as_person(1, $$select public.event_page(pg_temp.id('e', 3)) ->> 'title'$$), 'Page Turners', 'a title that names the café gives way to the community''s name');
 select is(pg_temp.as_person(2, $$select public.event_page(pg_temp.id('e', 3)) ->> 'title'$$), 'Poems at LANTERN', 'not for a verified person');
-select is(pg_temp.as_person(1, $$select jsonb_array_length(public.community_events())$$), '2', 'not verified: two open events on the tab');
-select is(pg_temp.as_person(2, $$select jsonb_array_length(public.community_events())$$), '2', 'a verified man: the same two');
-select is(pg_temp.as_person(3, $$select jsonb_array_length(public.community_events())$$), '3', 'a verified woman: three');
-select is(pg_temp.as_person(4, $$select jsonb_array_length(public.community_events())$$), '3', 'the organiser, a man: three');
+select is(pg_temp.as_person(1, $$select count(*) from jsonb_array_elements(public.community_events()) x where x -> 'community' ->> 'id' like 'a04%'$$), '2', 'not verified: two open events on the tab');
+select is(pg_temp.as_person(2, $$select count(*) from jsonb_array_elements(public.community_events()) x where x -> 'community' ->> 'id' like 'a04%'$$), '2', 'a verified man: the same two');
+select is(pg_temp.as_person(3, $$select count(*) from jsonb_array_elements(public.community_events()) x where x -> 'community' ->> 'id' like 'a04%'$$), '3', 'a verified woman: three');
+select is(pg_temp.as_person(4, $$select count(*) from jsonb_array_elements(public.community_events()) x where x -> 'community' ->> 'id' like 'a04%'$$), '3', 'the organiser, a man: three');
 select is(pg_temp.as_person(1, $$select x ->> 'text' from jsonb_array_elements(public.community_announcements(pg_temp.id('a', 1))) x where (x ->> 'verify')::boolean$$), null,
   'an announcement with the street has no text');
 select is(pg_temp.as_person(1, $$select string_agg(x ->> 'text', '|') from jsonb_array_elements(public.community_announcements(pg_temp.id('a', 1))) x$$), 'We start at eight sharp.', 'and the others have theirs');
@@ -161,7 +161,7 @@ select is(pg_temp.as_person(3, 'select public.event_page(pg_temp.id(''e'', ' || 
 
 -- The map and the café's page --------------------------------------------------------------------------
 create function pg_temp.map(n integer) returns text language sql as $$
-  select pg_temp.as_person(n, 'select sum(jsonb_array_length(m.events)) from public.explore_cafes(''Lahore'') m')
+  select pg_temp.as_person(n, 'select sum(jsonb_array_length(m.events)) from public.explore_cafes(''Lahore'') m where m.id::text like ''c04%''')
 $$;
 select is(pg_temp.map(w.n), w.got, 'the map''s events: ' || w.who)
   from (values (0, '0', 'signed out'), (1, '0', 'not verified'), (2, '2', 'a verified man'), (3, '3', 'a verified woman'), (4, '3', 'the organiser'),

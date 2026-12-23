@@ -55,10 +55,6 @@ $$;
 -- Three test accounts.
 insert into auth.users (id, phone)
 select ('96000000-0000-4000-8000-00000000000' || n)::uuid, '92300000060' || n from generate_series(1, 3) n;
-
--- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
-insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
-select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 create temp view people as
   select id from private.sample_rows where kind = 'user' union select user_id from private.sample_adoptions;
 create temp view wrong_totals as

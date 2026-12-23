@@ -160,6 +160,7 @@ select pg_temp.id('a1', c), pg_temp.uid(n) from (values (1, 1), (2, 1), (1, 2), 
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status)
 select pg_temp.id('e1', n), pg_temp.id('a1', 2), pg_temp.id('c1', 3), 'Evening ' || n, now() + s, now() + s + interval '3 hours', 4, 'confirmed'
   from (values (1, interval '-1 hour'), (2, interval '5 days')) t(n, s);
+update public.events set walk_ins = true;
 insert into public.challenges (id, season_id, kind, params, title, short_title, xp, starts_at, ends_at)
 select pg_temp.id('ca', 1), s.id, 'new_cafes', '{"goal": 1}', 'Visit one new café', 'One new café', 80, s.starts_at, s.ends_at
   from public.seasons s where s.id = private.season_for('Lahore', now());

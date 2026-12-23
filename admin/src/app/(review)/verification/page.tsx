@@ -258,10 +258,7 @@ export default async function VerificationPage({
         </section>
       )}
 
-      <Verified
-        people={peopleAnswer.data as unknown as VerifiedPerson[] | null}
-        search={search}
-      />
+      <Verified people={peopleAnswer.data as unknown as VerifiedPerson[] | null} search={search} />
 
       {numbers ? (
         <>

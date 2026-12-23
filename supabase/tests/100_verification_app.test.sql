@@ -99,7 +99,7 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p
   '{may_add_verification_file,may_delete_verification_file,may_read_verification_file}', 'only the policies'' own checks are open, and no schema leads to them');
 select is(pg_temp.act(1, 'select count(*) from private.verification_tries') || ' ' || pg_temp.act(1, format('select private.is_verified(%L)', pg_temp.uid(2))),
   '42501 42501', 'nobody reads the states of another person');
-select ok((select bool_and(c.relrowsecurity) and count(*) = 6 from pg_class c
+select ok((select bool_and(c.relrowsecurity) and count(*) = 7 from pg_class c
             where c.relnamespace = 'private'::regnamespace and c.relkind = 'r' and c.relname like 'verification%'), 'RLS is on for every table');
 select is((select count(*) from information_schema.role_table_grants g where g.table_schema = 'private' and g.table_name like 'verification%'
   and g.grantee in ('anon', 'authenticated', 'PUBLIC')), 0::bigint, 'and no app role has a right to one');

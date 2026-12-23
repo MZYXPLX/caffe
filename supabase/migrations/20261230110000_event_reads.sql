@@ -62,7 +62,8 @@ as $$
            'starts_at', p_event.starts_at,
            'ends_at', p_event.ends_at,
            'cafe', jsonb_build_object('id', c.id, 'brand_id', c.brand_id, 'name', c.name,
-             'short_name', coalesce(c.short_name, c.name), 'area', c.area, 'city', c.city),
+             'short_name', coalesce(c.short_name, c.name), 'area', c.area, 'city', c.city,
+             'building', c.building, 'paint', c.paint),
            'going', public.going_count(p_event),
            'capacity', p_event.capacity,
            'places_left', public.places_left(p_event),
@@ -153,7 +154,8 @@ as $$
      and a.access <> 'none'
 $$;
 
--- Null: not available, for whatever reason. The app says the same for all of them.
+-- Everything the event's screen shows, in one answer. Null: not available, for whatever reason. The app
+-- says the same for all of them.
 create function public.event_page(p_event_id uuid)
 returns jsonb
 language plpgsql
@@ -183,8 +185,18 @@ begin
     'cancelled', private.event_cancelled(v_event),
     'cafe', (select (v_page -> 'cafe') || jsonb_build_object('address', c.address,
                       'lat', extensions.st_y(c.location::extensions.geometry),
-                      'lon', extensions.st_x(c.location::extensions.geometry))
-               from public.cafes c where c.id = v_event.cafe_id));
+                      'lon', extensions.st_x(c.location::extensions.geometry),
+                      'punches', (select k.punches from public.cards k where k.brand_id = c.brand_id and k.user_id = v_user))
+               from public.cafes c where c.id = v_event.cafe_id),
+    'organisers', (select coalesce(jsonb_agg(jsonb_build_object('name', r.display_name, 'role', r.role)
+                             order by r.created_at, r.user_id), '[]'::jsonb)
+                     from public.community_roles r where r.community_id = v_event.community_id),
+    'organiser', exists (select 1 from public.community_roles r
+                          where r.community_id = v_event.community_id and r.user_id = v_user),
+    'shown', (select coalesce(jsonb_agg(jsonb_build_object('user_id', g.user_id, 'name', g.name)), '[]'::jsonb)
+                from public.event_shown_going(p_event_id) g),
+    'show_name', (select jsonb_build_object('show', u.show_name, 'asked', u.show_name_asked)
+                    from public.users u where u.id = v_user));
 end;
 $$;
 
@@ -471,9 +483,11 @@ set search_path = ''
 as $$
   select jsonb_build_object(
     'id', p_event.id,
-    'title', p_event.title,
-    'description', p_event.description,
-    -- Not even an organiser is told where it is before they are verified.
+    -- Not even an organiser is told where it is before they are verified, also not by what another
+    -- organiser wrote.
+    'title', private.shown_title(p_event, case when me.verified then 'full' end),
+    'description', case when me.verified or private.names_place(p_event.description, p_event.cafe_id) = '{}'
+      then p_event.description else '' end,
     'cafe_id', case when me.verified then p_event.cafe_id end,
     'area', (select c.area from public.cafes c where c.id = p_event.cafe_id),
     'starts_at', p_event.starts_at,
@@ -496,7 +510,7 @@ as $$
     'attended', (select count(*) from public.event_attendance a where a.event_id = p_event.id),
     -- Time and café can no longer change.
     'locked', now() >= p_event.starts_at - interval '3 hours',
-    'note', coalesce(latest.note, ''),
+    'note', case when me.verified then coalesce(latest.note, '') else '' end,
     'answer_by', latest.answer_by,
     -- Why the café said no the last time it was asked, about the event or a change to it.
     'decline_reason', case when latest.status = 'declined' and me.verified then latest.reason end,
@@ -504,7 +518,7 @@ as $$
     'change', case when latest.kind = 'change' and latest.status = 'open' and latest.answer_by > now()
       then jsonb_build_object('cafe_id', case when me.verified then latest.cafe_id end, 'starts_at', latest.starts_at,
                               'ends_at', latest.ends_at, 'answer_by', latest.answer_by) end,
-    'cancel_reason', p_event.cancel_reason)
+    'cancel_reason', case when me.verified then p_event.cancel_reason end)
     from (select private.is_verified((select auth.uid())) as verified) me
     left join lateral (
       select q.* from public.event_requests q where q.event_id = p_event.id order by q.id desc limit 1

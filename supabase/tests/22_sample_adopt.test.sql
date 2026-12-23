@@ -49,10 +49,6 @@ $$;
 -- Three accounts. The first has a visit of its own, at a seeded café.
 insert into auth.users (id, phone)
 select ('94000000-0000-4000-8000-00000000000' || n)::uuid, '92300000040' || n from generate_series(1, 3) n;
-
--- Everybody here is verified, which events ask for. Tests 104 to 109 have everybody else.
-insert into private.verification_tries (user_id, turns, expires_at, state, says_woman, seconds, sent_at, decided_at, woman)
-select u.id, array['straight', 'left', 'right'], now(), 'approved', true, 8, now(), now(), true from public.users u;
 select private.sample_visit(gen_random_uuid(), c, b, 'f0000000-0000-4000-8000-000000000002', '94000000-0000-4000-8000-000000000001', 2, now())
   from public.cafes c join public.brands b on b.id = c.brand_id where c.id = 'c0000000-0000-4000-8000-000000000001';
 

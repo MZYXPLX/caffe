@@ -170,7 +170,7 @@ select is(pg_temp.refusal($$ select public.propose_event(pg_temp.com(1), pg_temp
 
 -- Proposing ------------------------------------------------------------------------------
 select is(jsonb_array_length(pg_temp.propose('One', 3, 18) -> 'event_ids'), 1, 'a proposal makes one event');
-select is(pg_temp.propose('One', 3, 18), jsonb_build_object('event_ids', array[pg_temp.ev('One')],
+select is(pg_temp.propose('One', 3, 18) - 'warnings', jsonb_build_object('event_ids', array[pg_temp.ev('One')],
   'answer_by', now() + interval '48 hours'), 'a second tap gives the same event, and the café has 48 hours');
 select is(pg_temp.ev('One', 2), null, 'and made no second one');
 select is((select count(*)::int from public.events where community_id = pg_temp.com(1)), 0, 'nobody reads a request from the table');
@@ -194,7 +194,7 @@ select pg_temp.login(10);
 select is(pg_temp.titles(public.owner_event_requests(pg_temp.cafe(1))), array['One'], 'the owner lists the request');
 select is(public.owner_event_request(pg_temp.ev('One')) - 'starts_at' - 'ends_at' - 'answer_by', jsonb_build_object(
     'event_id', pg_temp.ev('One'), 'title', 'One', 'organiser', 'Organiser One', 'capacity', 4, 'audience', 'open',
-    'repeat', 'none', 'note', 'We sit upstairs', 'is_change', false, 'open', true, 'answered', null,
+    'approval', false, 'walk_ins', false, 'repeat', 'none', 'note', 'We sit upstairs', 'is_change', false, 'open', true, 'answered', null,
     'community', jsonb_build_object('id', pg_temp.com(1), 'name', 'Life Readers', 'kind', 'Book circle',
       'past_events', 0)), 'and reads all of it');
 select pg_temp.login(11);
@@ -287,7 +287,7 @@ select is(pg_temp.refusal($$ select public.change_event(pg_temp.ev('One'), p_cap
 select pg_temp.login(2);
 select is(pg_temp.refusal($$ select public.change_event(pg_temp.ev('One'), p_capacity => 61) $$), '22023 capacity', '61 places are refused');
 select is(public.change_event(pg_temp.ev('One'), p_capacity => 5, p_description => ' New text '),
-  '{"requested": false, "answer_by": null}'::jsonb, 'places and description change at once');
+  '{"requested": false, "answer_by": null, "warnings": []}'::jsonb, 'places and description change at once');
 select is(pg_temp.pick(public.organiser_events(pg_temp.com(1)), pg_temp.ev('One'), 'description'), '"New text"'::jsonb,
   'the description is saved');
 select is(pg_temp.queue('One'), array[5], 'and one more place moves the first up');
@@ -364,7 +364,7 @@ select is(pg_temp.move_one(19) ->> 'requested', 'true', 'tapping again too');
 reset role;
 select is((select count(*)::int from public.event_requests q where q.event_id = pg_temp.ev('One')), 2, 'and it is the same request');
 select pg_temp.login(4);
-select is((select starts_at from public.events where id = pg_temp.ev('One')), pg_temp.t(3, 18), 'the old time stands');
+select is((public.event_page(pg_temp.ev('One')) ->> 'starts_at')::timestamptz, pg_temp.t(3, 18), 'the old time stands');
 select pg_temp.login(1);
 select is(pg_temp.pick(public.organiser_events(pg_temp.com(1)), pg_temp.ev('One'), 'change') - 'answer_by',
   jsonb_build_object('cafe_id', pg_temp.cafe(1), 'starts_at', pg_temp.t(3, 19), 'ends_at', pg_temp.t(3, 21)),
@@ -374,7 +374,7 @@ select is(public.owner_event_request(pg_temp.ev('One')) @> jsonb_build_object('i
   'starts_at', pg_temp.t(3, 19)), true, 'the café sees the new time');
 select is(public.owner_answer_event(pg_temp.ev('One'), false, 'Not that late'),
   '{"already": null, "state": "confirmed"}'::jsonb, 'the café says no');
-select is((select starts_at from public.events where id = pg_temp.ev('One')), pg_temp.t(3, 18), 'and the event stands as it was');
+select is((public.event_page(pg_temp.ev('One')) ->> 'starts_at')::timestamptz, pg_temp.t(3, 18), 'and the event stands as it was');
 select pg_temp.login(1);
 select is(pg_temp.refusal($$ select public.change_event(pg_temp.ev('One'), p_cafe_id => pg_temp.cafe(3)) $$),
   '22023 not_partner', 'only a partner café');
@@ -386,7 +386,7 @@ select is(public.owner_event_requests(pg_temp.cafe(1)), '[]'::jsonb, 'not to the
 select pg_temp.login(12);
 select is(pg_temp.titles(public.owner_event_requests(pg_temp.cafe(2))), array['One'], 'but to the new one');
 select is(public.owner_answer_event(pg_temp.ev('One'), true) ->> 'state', 'confirmed', 'which says yes');
-select is((select (e.cafe_id, e.going_count)::text from public.events e where e.id = pg_temp.ev('One')),
+select is((select ((e -> 'cafe' ->> 'id')::uuid, (e ->> 'going')::int)::text from public.event_page(pg_temp.ev('One')) e),
   (pg_temp.cafe(2), 5)::text, 'the event moves and everyone keeps their place');
 
 -- A request that is still waiting changes itself.

@@ -44,7 +44,8 @@ drop policy "event_attendance: read own" on public.event_attendance;
 -- ---------------------------------------------------------------------------
 
 -- full: everything. locked: title, community, day and neighbourhood. none: as if there were no such event.
-create function private.event_access(p_user uuid, p_event public.events)
+-- This one looks at the person only, for telling somebody about an event that has just gone.
+create function private.audience_access(p_user uuid, p_event public.events)
 returns text
 language sql
 stable
@@ -52,7 +53,6 @@ security definer
 set search_path = ''
 as $$
   select case
-    when p_event.withdrawn or m.hidden_at is not null then 'none'
     when p_event.audience = 'women' and not (runs.it or works.there or private.is_verified_woman(p_user)) then 'none'
     -- The café is no news to its own staff.
     when works.there or private.is_verified(p_user) then 'full'
@@ -68,6 +68,19 @@ as $$
                       where s.cafe_id = p_event.cafe_id and s.user_id = p_user and s.removed_at is null) as there
     ) works
    where m.id = p_event.community_id
+$$;
+
+-- What everything else asks.
+create function private.event_access(p_user uuid, p_event public.events)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when p_event.withdrawn or m.hidden_at is not null then 'none'
+              else private.audience_access(p_user, p_event) end
+    from public.communities m where m.id = p_event.community_id
 $$;
 
 -- Who may hold a place and be checked in. No exception for organisers and staff: seeing is not coming.
@@ -172,7 +185,8 @@ as $$
 $$;
 
 revoke all on function
-  private.event_access(uuid, public.events), private.may_attend(uuid, public.events),
+  private.audience_access(uuid, public.events), private.event_access(uuid, public.events),
+  private.may_attend(uuid, public.events),
   private.require_may_attend(uuid, public.events), private.place_text(text),
   private.names_place(text, uuid), private.shown_title(public.events, text)
   from public, anon, authenticated;

@@ -82,9 +82,10 @@ insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e'
 insert into public.event_rsvps (event_id, user_id, status, queued_at) values
   (pg_temp.id('e', 1), pg_temp.uid(1), 'waitlist', now() - interval '2 hours'), (pg_temp.id('e', 1), pg_temp.uid(14), 'waitlist', now()),
   (pg_temp.id('e', 2), pg_temp.uid(24), 'waitlist', now());
-insert into public.visits (id, user_id, cafe_id, code_window, drinks, event_id, created_at)
-select pg_temp.id('d', 1), pg_temp.uid(3), pg_temp.id('c', 1), 1, 1, pg_temp.id('e', 3), now();
+insert into public.visits (id, user_id, cafe_id, staff_id, code_window, drinks, event_id, created_at)
+select pg_temp.id('d', 1), pg_temp.uid(3), pg_temp.id('c', 1), pg_temp.id('f', 1), 1, 1, pg_temp.id('e', 3), now();
 insert into public.event_attendance (event_id, user_id, visit_id) values (pg_temp.id('e', 3), pg_temp.uid(3), pg_temp.id('d', 1));
+insert into public.devices (id, user_id, platform, push_token, created_at) values (pg_temp.id('d', 1), pg_temp.uid(3), 'ios', 'ExponentPushToken[t3]', now() - interval '1 hour');
 delete from public.notifications;
 
 create function pg_temp.at(e integer) returns text language sql as $$
@@ -106,7 +107,7 @@ select is(left(pg_temp.take(w.n, 3), 5), '42501', 'taking back is for the team: 
 select is(left(pg_temp.correct(w.n, 3, false), 5), '42501', 'correcting too: ' || w.n) from (values (0), (1), (2), (4), (8)) w(n);
 select is(left(pg_temp.found(w.n), 5), '42501', 'and the list: ' || w.n) from (values (0), (1), (2), (4), (8)) w(n);
 select ok(not has_table_privilege('authenticated', 'private.verification_changes', 'select'), 'nobody reads the notes directly');
-select is(pg_temp.found(11), '03,21,22,23,24', 'a reviewer of women finds women');
+select is(pg_temp.found(11), '03,07,21,22,23,24', 'a reviewer of women finds women, a banned one as well');
 select is(pg_temp.found(12), '02,04,11,13,14', 'one of the others finds the others, and not themselves');
 select is(pg_temp.correct(12, 12, true), 'P0002 not_found', 'nobody changes their own');
 select is(pg_temp.found(9, 'person03'), '03', 'an admin finds everybody, by name');
@@ -129,7 +130,7 @@ select is(pg_temp.as_person(3, $$select public.event_page(pg_temp.id('e', 2))::t
 select is((select count(*) from public.notifications x where x.user_id = pg_temp.uid(3) and x.source_key = 'new_event:x'), 0::bigint, 'nor the notice about it');
 select ok(exists (select 1 from public.notifications x where x.user_id = pg_temp.uid(3) and x.title = 'Your verification was corrected' and x::text !~* 'woman|women|mistake'),
   'they are told that something was corrected, not what the note says');
-select is((select o.title || ' / ' || o.body from private.push_words w cross join lateral (select w.push_title as title, w.push_body as body) o where w.key_start = 'verification'),
+select is((select string_agg(o.title || ' / ' || o.body, ', ') from private.push_outbox o join public.notifications x on x.id = o.notification_id where x.title = 'Your verification was corrected'),
   'A message from the Commotion team / Open the app to read it.', 'and a locked screen says nothing of it');
 select is(pg_temp.correct(9, 3, true), '', 'an admin puts it back');
 select is(pg_temp.at(2), '21 going, 22 going, 23 going, 24 going', 'which does not take a place from anybody');

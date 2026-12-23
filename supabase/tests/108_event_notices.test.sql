@@ -106,12 +106,14 @@ select ok(pg_temp.heard(1, 'new_event') !~* 'lantern' and pg_temp.pushed(1, 'new
 
 -- A place, a move, a cancelled event --------------------------------------------------------------------------------
 delete from public.notifications;
-insert into public.event_rsvps (event_id, user_id, status, queued_at) select pg_temp.id('e', e), pg_temp.uid(n), 'waitlist', now()
+insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e', e), pg_temp.uid(n), 'pending'
   from (values (1, 1), (1, 2), (2, 2), (2, 3)) x(e, n);
-update public.event_rsvps set status = 'going', queued_at = null where user_id <> pg_temp.uid(11);
+update public.event_rsvps set status = 'going';
 select is((select count(*) from public.notifications x where x.user_id = pg_temp.uid(1) and x::text ~* 'lantern'), 0::bigint, 'a place, not verified: not where');
-select ok(exists (select 1 from public.notifications x where x.user_id = pg_temp.uid(2) and x.body ~ 'Lantern'), 'verified: at the café');
+select ok(pg_temp.heard(2, 'answer') ~ '^You are going to December read / Thu 5 Jun, 6 pm at Lantern Coffee House\.$', 'verified: at the café');
+select ok(pg_temp.heard(1, 'answer') ~ 'Thu 5 Jun, in Gulberg III\. Verify to see where\.$', 'and the day for who is not');
 delete from public.notifications;
+delete from private.push_outbox;
 update public.events set cafe_id = pg_temp.id('c', 2), starts_at = '2031-06-06 18:00+05', ends_at = '2031-06-06 20:00+05' where id in (pg_temp.id('e', 1), pg_temp.id('e', 2));
 select ok(pg_temp.heard(2, 'moved') ~ '^December read has moved / It is now Fri 6 Jun, 6 pm at Quince Café\.', 'moved: the new café, for a verified person');
 select ok(pg_temp.heard(1, 'moved') ~ '^December read has moved / It is now Fri 6 Jun, in DHA Phase 5\. Verify to see where\.', 'the neighbourhood for who is not');
@@ -124,7 +126,8 @@ select ok(pg_temp.heard(1, 'cancelled') ~ 'December read is cancelled / The orga
 -- Soon --------------------------------------------------------------------------------------------------------------------
 delete from public.notifications;
 update public.events set starts_at = now() + interval '1 hour', ends_at = now() + interval '3 hours' where id = pg_temp.id('e', 3);
-insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e', 3), pg_temp.uid(n), 'going' from unnest(array[1, 2]) n on conflict do nothing;
+insert into public.event_rsvps (event_id, user_id, status) select pg_temp.id('e', 3), pg_temp.uid(n), 'going' from unnest(array[1, 2]) n;
+update public.event_rsvps set updated_at = now() - interval '1 day' where event_id = pg_temp.id('e', 3);
 delete from public.notifications;
 select private.tell_events_soon();
 select ok(pg_temp.heard(2, 'event_soon') ~ 'at Lantern Coffee House, .* / Show your code at the counter\.', 'soon: where, for a verified person');
@@ -144,11 +147,14 @@ select ok(pg_temp.heard(5, 'cafe_answer') ~ '^The café declined June read / Ver
 -- Announcements -------------------------------------------------------------------------------------------------------------------
 delete from public.notifications;
 insert into public.announcements (community_id, author_id, event_id, text, created_at) values
-  (pg_temp.id('a', 1), pg_temp.uid(4), null, 'We meet at Lantern again.', now()),
-  (pg_temp.id('a', 1), pg_temp.uid(4), pg_temp.id('e', 2), 'Bring a story.', now() - interval '2 days');
-select ok(pg_temp.heard(2, 'announcement') ~ 'We meet at Lantern again\.' and pg_temp.heard(2, 'announcement') !~ 'Bring a story', 'a verified man: the text, and nothing about one for women');
+  (pg_temp.id('a', 1), pg_temp.uid(4), null, 'We meet at Lantern again.', now());
+select ok(pg_temp.heard(2, 'announcement') ~ 'We meet at Lantern again\.', 'verified: the text');
 select ok(pg_temp.heard(1, 'announcement') ~ 'It says where an event is\. Verify to read it\.' and pg_temp.heard(1, 'announcement') !~* 'lantern', 'not verified: not the text');
-select ok(pg_temp.heard(3, 'announcement') ~ 'Bring a story\.', 'a verified woman: both');
+delete from public.announcements;
+delete from public.notifications;
+insert into public.announcements (community_id, author_id, event_id, text) values (pg_temp.id('a', 1), pg_temp.uid(4), pg_temp.id('e', 2), 'Bring a story.');
+select is(pg_temp.heard(1, 'announcement') || pg_temp.heard(2, 'announcement') || pg_temp.heard(7, 'announcement'), null, 'about one for women: nobody else hears it');
+select ok(pg_temp.heard(3, 'announcement') ~ 'Bring a story\.$', 'a verified woman does');
 
 -- What was there before is cleaned up ------------------------------------------------------------------------------------------------
 delete from public.notifications;
@@ -156,7 +162,8 @@ insert into public.notifications (user_id, kind, title, body, target, source_key
 select pg_temp.uid(n), 'event', 'An evening', b, jsonb_build_object('screen', 'event', 'eventId', pg_temp.id('e', e)), k || ':' || e || ':' || n
   from (values (1, 'At Lantern.', 3, 'answer'), (1, 'Anything', 3, 'cancelled'), (2, 'At Lantern.', 3, 'answer'), (2, 'Anything', 2, 'cancelled'), (3, 'Anything', 2, 'cancelled')) x(n, b, e, k);
 select is(private.forget_event_notices(null), 2, 'one that says where, and one about an event for women');
-select is((select string_agg(right(x.user_id::text, 2) || ' ' || x.source_key, ', ' order by x.source_key) from public.notifications x), '01 cancelled:3:1, 03 cancelled:2:3, 02 answer:3:2'::text, 'the others stay');
+select is((select string_agg(right(x.user_id::text, 2) || ' ' || x.source_key, ', ' order by x.source_key) from public.notifications x), '02 answer:3:2, 03 cancelled:2:3, 01 cancelled:3:1', 'the others stay');
+
 
 select * from finish();
 rollback;

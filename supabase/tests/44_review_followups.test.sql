@@ -176,9 +176,9 @@ select is((select string_agg((a ->> 'text') || ': ' || (a ->> 'author'), ', ' or
 select pg_temp.as_postgres();
 
 -- Asking to join again --------------------------------------------------------------------------
-insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience)
+insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience, approval)
 select pg_temp.id('e1', n), pg_temp.id('a1', 1), pg_temp.id('c1', 1), 'Follow evening ' || n, now() + interval '3 days',
-       now() + interval '3 days 2 hours', 8, 'confirmed', 'women' from generate_series(1, 2) n;
+       now() + interval '3 days 2 hours', 8, 'confirmed', 'women', true from generate_series(1, 2) n;
 create function pg_temp.told(n int) returns bigint language sql as $$
   select count(*) from public.notifications x where x.user_id = pg_temp.uid(n) and x.title like 'Someone wants to join Follow evening%'
 $$;

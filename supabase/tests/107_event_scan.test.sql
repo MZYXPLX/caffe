@@ -140,7 +140,7 @@ select is(pg_temp.scan(4, 2, 0) || ' / ' || pg_temp.scan(4, 1, 0, 1), 'not_on_li
 
 -- XP and the board follow --------------------------------------------------------------------------------------------
 select is((select count(*) from public.xp_ledger x where x.source = 'event'), 7::bigint, 'event XP for each attendance and no other');
-select is(pg_temp.as_person(21, $$select x ->> 'walk_in' from (select public.event_check_in(a.visit_id) as x from public.event_attendance a) z$$) ~ '42501', true, 'the attendance itself is not for reading');
+select is(pg_temp.as_person(21, $$select count(*) from public.event_attendance$$), '0', 'the attendance itself is not for reading, not even one''s own');
 create function pg_temp.board(n integer) returns text language sql as $$
   select pg_temp.as_person(n, $q$select concat_ws(' ', r ->> 'attended', r ->> 'events', r ->> 'cafes') from jsonb_array_elements(public.community_board('Lahore') -> 'rows') r$q$)
 $$;

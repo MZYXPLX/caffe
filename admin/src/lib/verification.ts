@@ -184,7 +184,8 @@ export function parseChange(form: FormSource): Parsed<{ note: string }> {
   const errors: FieldErrors = {};
   const note = text(form, 'note').replace(/\r\n/g, '\n');
   if (!note) errors.note = 'Write why, for the rest of the team.';
-  else if (note.length > NOTE_MAX) errors.note = `Keep the note to ${NOTE_MAX} characters or fewer.`;
+  else if (note.length > NOTE_MAX)
+    errors.note = `Keep the note to ${NOTE_MAX} characters or fewer.`;
   if (failed(errors)) return { ok: false, errors };
   return { ok: true, data: { note } };
 }
