@@ -37,7 +37,7 @@ $$;
 create function pg_temp.upload(n integer, k integer) returns void language plpgsql as $$
 begin
   if to_regclass('storage.objects') is not null then
-    insert into storage.objects (bucket_id, name) values ('person-photos', pg_temp.file(n, k));
+    insert into storage.objects (bucket_id, name) values ('person-photos', pg_temp.file(n, k)) on conflict do nothing;
   end if;
 end $$;
 create function pg_temp.add_photo(n integer, k integer) returns text language sql as $$
