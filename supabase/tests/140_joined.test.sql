@@ -1,4 +1,5 @@
--- The server jobs of 23 Dec 2026 as one (20270104100000_joined.sql, 20270104110000_joined_chat_events.sql):
+-- The server jobs of 23 Dec 2026 as one (20270104100000_joined.sql, 20270104110000_joined_chat_events.sql,
+-- 20270104120000_notice_keys.sql):
 -- rules that hold for every table and function, whichever job made them, and the gaps the jobs left
 -- between them. Names are invented.
 begin;
@@ -184,6 +185,20 @@ select is(pg_temp.act(9, format('select public.team_remove_member(%L)', pg_temp.
 select is((select string_agg(concat_ws(' ', x ->> 'role', x ->> 'name', 'by', x ->> 'by'), ', ' order by x ->> 'role')
              from jsonb_array_elements(pg_temp.act(9, 'select public.team_roles()')::jsonb -> 'removed') x),
   'reviewer P7 Example by P9 Example, team P8 Example by P9 Example', 'and who did it is kept');
+
+-- What a person reads of a notice (20270104120000) ---------------------------------------------------------
+-- The key can hold the café of an event whose place the person may not know yet.
+insert into public.notifications (user_id, kind, title, body, source_key)
+values (pg_temp.uid(9), 'organiser', 'The café said yes', 'Not where', 'cafe_answer:1:77:x');
+select is(pg_temp.act(9, 'select source_key from public.notifications limit 1'), '42501', 'nobody reads the key of a notice');
+select is(pg_temp.act(9, 'select to_jsonb(n)::text from public.notifications n limit 1'), '42501', 'nor the whole row');
+select is(pg_temp.act(9, 'select count(*) from public.notifications where source_key like ''%:77:%'''), '42501', 'nor tries one out');
+select is(pg_temp.act(9, 'select title || '' | '' || body from public.notifications where title = ''The café said yes'''),
+  'The café said yes | Not where', 'the notice itself is theirs');
+select is((select string_agg(a.attname, ' ' order by a.attname) from pg_attribute a
+            where a.attrelid = 'public.notifications'::regclass and a.attnum > 0 and not a.attisdropped
+              and has_column_privilege('authenticated', a.attrelid, a.attnum, 'select')),
+  'body created_at id kind read_at target title user_id', 'the columns the app reads, and no other');
 
 select * from finish();
 rollback;

@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (the server jobs as one: the chat and the events in)
+
+- **Done:** `server-joined` also holds the chat (225) and the events (228), and with the events the speed job (224), which they were built on. The seven alone are green at `cecd3ac`. Migration `20270104110000`: the data export has the person's chats, and gives an event's title as the person may read it. Migration `20270104120000`: a person can no longer read the internal key of their notices, which held the café of an event for an organiser who is not verified. Tests 111 and 140 follow the events' rules.
+- **Worth knowing:** nine functions and one constraint are defined by two or more of the new migrations; the list, and what each last version holds, is in the pull request. The chat's and the events' 13 migrations were read line by line. A new column on `public.notifications` is not readable by the app until it is granted.
+- **Left:** on no hosted database. The steps for the test database and what the owner sets in Supabase are in the pull request.
+
 ## 23 Dec 2026, helper (the server jobs as one)
 
 - **Done:** branch `server-joined`: 215, 216, 217, 219, 221, 222 and 223 on top of `job1-joined`. Migration `20270104100000` and test 140 close what the jobs left between them: the data export has verification, friends, terms and sign-ins; the Team page takes somebody off the team or off the verifications and keeps who did it; an account with only a friend's punches keeps the café's figures when it is erased; a push says nothing about a verification.
