@@ -67,9 +67,9 @@ create trigger keep_sign_in before update of email, encrypted_password on auth.u
 
 -- 4. How often in a day ------------------------------------------------------------------------------
 
--- Counts what somebody sends themselves, and refuses past the limit: CF122, with the time from which it works
--- again. The arguments: the name to count under, how many, and the column with who sent it. What the server
--- or the team writes for somebody is not counted.
+-- Counts what somebody sends, and refuses past the limit: CF122, with the time from which it works again. The
+-- arguments: the name to count under, and how many. What the server writes itself is not counted: with nobody
+-- signed in, or when an account is put back (commotion.tell_nobody).
 create function private.limit_per_day()
 returns trigger
 language plpgsql
@@ -79,7 +79,7 @@ as $$
 declare
   v_user uuid := (select auth.uid());
 begin
-  if v_user is not null and to_jsonb(new) ->> tg_argv[2] = v_user::text then
+  if v_user is not null and current_setting('commotion.tell_nobody', true) is distinct from 'on' then
     perform private.chat_limit(v_user, tg_argv[0], tg_argv[1]::integer, interval '24 hours', 'day');
   end if;
   return new;
@@ -87,18 +87,18 @@ end;
 $$;
 
 create trigger limit_per_day before insert on private.community_requests
-  for each row execute function private.limit_per_day('community_requests_day', '5', 'user_id');
+  for each row execute function private.limit_per_day('community_requests_day', '5');
 -- A repeating proposal writes up to four.
 create trigger limit_per_day before insert on public.event_requests
-  for each row execute function private.limit_per_day('event_requests_day', '60', 'requested_by');
+  for each row execute function private.limit_per_day('event_requests_day', '60');
 create trigger limit_per_day before insert on private.people_reports
-  for each row execute function private.limit_per_day('reports_day', '50', 'reporter_id');
+  for each row execute function private.limit_per_day('reports_day', '50');
 create trigger limit_per_day before insert on public.review_reports
-  for each row execute function private.limit_per_day('review_reports_day', '50', 'reporter_id');
+  for each row execute function private.limit_per_day('review_reports_day', '50');
 create trigger limit_per_day before insert on private.person_blocks
-  for each row execute function private.limit_per_day('blocks_day', '100', 'user_id');
+  for each row execute function private.limit_per_day('blocks_day', '100');
 create trigger limit_per_day before insert on public.hidden_people
-  for each row execute function private.limit_per_day('hides_day', '100', 'user_id');
+  for each row execute function private.limit_per_day('hides_day', '100');
 
 -- As in 20270105150000_payment_proofs.sql, with a limit: each start allows one more picture.
 create or replace function public.start_payment_proof(p_event_id uuid)

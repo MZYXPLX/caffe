@@ -171,8 +171,10 @@ select is(pg_temp.at_limit(1, 'hides_day', 100, format('select public.hide_perso
   'ok, CF122 day', 'and hides');
 select is((select count(*) from private.person_blocks where user_id = pg_temp.uid(1)) + (select count(*) from public.hidden_people where user_id = pg_temp.uid(1)),
   2::bigint, 'what was refused is not there');
-select is(pg_temp.act(8, pg_temp.request(6), 'postgres') || ', ' || pg_temp.act(8, pg_temp.report(1, 4), 'postgres'), 'ok, ok',
-  'what somebody else writes for them, as when an account is put back, is not counted');
+select set_config('commotion.tell_nobody', 'on', true);
+select is(pg_temp.act(6, pg_temp.request(6), 'postgres') || ', ' || pg_temp.act(1, pg_temp.report(1, 4), 'postgres'), 'ok, ok',
+  'what goes back with an account is not counted');
+select set_config('commotion.tell_nobody', '', true);
 select is(pg_temp.try(pg_temp.request(6)), 'ok', 'nor what the server writes with nobody signed in');
 select results_eq(
   $$ select t.tgrelid::regclass::text, split_part(encode(t.tgargs, 'escape'), '\000', 1) || ' ' || split_part(encode(t.tgargs, 'escape'), '\000', 2)
