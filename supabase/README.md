@@ -101,7 +101,7 @@ delete from public.admins
  where user_id = (select id from public.users where phone = '+923000000001');
 ```
 
-The admin site signs in with a code as well, so until WhatsApp is set up only the test numbers can sign in to it. Use one of them for now.
+The admin site signs in with a code as well, so until WhatsApp is set up only the test numbers can sign in to it. Their codes are in the Supabase dashboard; ask the owner.
 
 The admin site has no page for managing the team yet, so add and remove admins with this SQL.
 
@@ -110,9 +110,9 @@ Before using the admin against caffe-dev, push migrations `20261213130000_staff_
 ## What the schema enforces (M2a)
 
 - `users`: one row per auth user, created by trigger. Phone is E.164 `+923XXXXXXXXX` and changes only through Auth.
-- `devices`: the phones a user is signed in on. The check-in secret lives in `private.device_secrets`, which no client role can read, not even an admin through the API.
+- `devices`: the phones a user has had, one active at a time. The check-in secret lives in `private.device_secrets`, which no client role can read, not even an admin through the API.
 - `cafe_staff` (D44): role `owner` or `barista`, a display name for the counter phone's name list, and an optional link to the person's own account. Owners must have an account. Names are unique per café among current staff, ignoring case.
-- Staff PINs: a 4-digit PIN per staff row, kept only as a bcrypt hash in `private.staff_pins`. No client role can read it. Admins (or the service role) set it with `public.set_staff_pin()`. Server code checks it with `private.check_staff_pin()`, which no client can call. Five wrong PINs in a row block that person's unlock for 5 minutes (counter phone, M2c). Admins (or the service role) see who has a PIN, and when it was last set, with `public.staff_pin_status(cafe_id)` (M2c); it never returns the hash.
+- Staff PINs: a 4-digit PIN per staff row, kept only as a bcrypt hash in `private.staff_pins`. No client role can read it. Admins (or the service role) set it with `public.set_staff_pin()`. Server code checks it with `private.check_staff_pin()`, which no client can call. A new PIN, or removing the person, ends their open shift at once. Five wrong PINs in a row block that person's unlock for 5 minutes (counter phone, M2c). Admins (or the service role) see who has a PIN, and when it was last set, with `public.staff_pin_status(cafe_id)` (M2c); it never returns the hash.
 - `brands`, `cafes`, `cafe_staff`, `admins`: written only by admins (or server code with the service role). Owners cannot add or remove staff yet.
 - Helpers for policies and server functions: `is_admin()`, `is_staff_at(cafe_id)`, `is_owner_at(cafe_id)`, `staff_cafe_ids()`. Each answers only about the signed-in caller and only counts staff rows linked to their account.
 - Anyone, signed in or not, can read live cafés and the brands of live cafés. Staff can also read their own café when it is a draft or paused. Owners can read the names and roles of current staff at their café.
@@ -125,15 +125,9 @@ Customers sign in with a +92 mobile number and a 6-digit code. Auth sends every 
 
 1. Copy `supabase/.env.example` to `supabase/.env` (git-ignored) and set `SEND_SMS_HOOK_SECRET` to `v1,whsec_` followed by `openssl rand -base64 32`. Leave `SMS_DELIVERY_MODE=log`.
 2. `npx supabase start`. Phone sign-in is on, with a 60 second resend interval and 6-digit codes.
-3. Test numbers never reach the hook and always take a fixed code:
+3. The test numbers +92 300 0000001 to 0000003 never reach the hook and always take a fixed code. The local codes are under `[auth.sms.test_otp]` in `config.toml`. The hosted projects have other codes: they are in the Supabase dashboard; ask the owner, and never write them down in this repo.
 
-   | Number | Code |
-   |---|---|
-   | +92 300 0000001 | 123456 |
-   | +92 300 0000002 | 234567 |
-   | +92 300 0000003 | 345678 |
-
-4. Any other number goes through the hook. In `log` mode the function prints the code instead of sending it: `docker logs supabase_edge_runtime_caffe` shows `send-sms [log mode]: code for +92300*****99 is 123456`.
+4. Any other number goes through the hook. In `log` mode the function prints the code instead of sending it: `docker logs supabase_edge_runtime_caffe` shows `send-sms [log mode]: code for +92300*****99 is ...`.
 
 The function never logs a full phone number, and logs a code only in `log` mode.
 
@@ -165,11 +159,23 @@ Nothing below has been applied to `caffe-dev`. Apply in this order after the PR 
    npx supabase secrets set WHATSAPP_PHONE_NUMBER_ID=... WHATSAPP_ACCESS_TOKEN=...
    ```
    Until WhatsApp is set up, leave the two WhatsApp values unset: test numbers still work, other numbers get a clear "could not send" error.
-5. **Phone provider:** Authentication, Sign In / Providers, Phone: enable it, turn on "Enable phone signup", leave "Enable phone confirmations" as is. With the Send SMS hook enabled, no SMS provider needs real credentials; if the dashboard insists on one, pick any and leave it unused.
-6. **Same screen:** SMS OTP length 6, SMS OTP expiry 600 seconds, and the test phone numbers and codes from the table above (format `923000000001=123456`, comma separated). Rate limits (Authentication, Rate Limits): leave the defaults.
+5. **Phone provider:** Authentication, Sign In / Providers, Phone: enable it, turn on "Enable phone signup", and set the rest as in "Hosted sign-in settings" below. With the Send SMS hook enabled, no SMS provider needs real credentials; if the dashboard insists on one, pick any and leave it unused.
+6. **Same screen:** SMS OTP length 6, SMS OTP expiry 300 seconds, and the test phone numbers with codes made up for this project (format `number=code`, comma separated).
 7. **Resend interval:** Authentication, Rate Limits or Providers, Phone: minimum interval between SMS 60 seconds.
 
 `npx supabase config push` would also push these settings, but it pushes the whole `[auth]` section of `config.toml`, including local-only values (site URL, the local hook URL and the placeholder Twilio entry), so use the dashboard for now.
+
+### Hosted sign-in settings
+
+`config.toml` sets these for local work and CI. A hosted project has its own, set by the owner in the dashboard under Authentication:
+
+| Setting | Value | Why |
+|---|---|---|
+| Phone confirmations | on | A number counts only once its code has been entered. |
+| Email provider | off | Nobody signs in with an email address. |
+| SMS code lifetime | 300 seconds or less | A code is used within a minute or two. |
+| Messages per hour (Rate Limits) | the default until launch, then higher | At launch many people sign in at once. Raise it together with a captcha (Attack Protection), not before. |
+| Test numbers | codes of the project's own, none in production | They sign in without a message. |
 
 ### WhatsApp template (owner, in WhatsApp Manager)
 
@@ -179,14 +185,16 @@ Create one message template:
 - **Category:** Authentication
 - **Language:** English (`en`)
 - **Code delivery:** Copy code (button text "Copy code")
-- **Body:** Meta's fixed authentication text, "{{1}} is your verification code." Tick "Add security recommendation" ("For your security, do not share this code.") and set "Add expiry time for the code" to 10 minutes.
+- **Body:** Meta's fixed authentication text, "{{1}} is your verification code." Tick "Add security recommendation" ("For your security, do not share this code.") and set "Add expiry time for the code" to 5 minutes, the code lifetime above.
 
 Authentication templates cannot have custom body text; Meta fills it in. The function sends the code as the body variable and as the copy-code button value.
 
 ### Devices (M2b)
 
-- `register_device(platform)`: for the signed-in caller only. Creates a `devices` row and a 20-byte random check-in secret in `private.device_secrets`, and returns `(device_id, totp_secret)` with the secret in base32. This is the only time the secret leaves the database. The app keeps it in `expo-secure-store`.
-- `revoke_device(device_id)`: own devices only. Sets `revoked_at`, deletes the secret and removes the push token. Called at sign-out. Several devices per user are allowed.
+- `register_device(platform)`: for the signed-in caller only. Creates a `devices` row and a 20-byte random check-in secret in `private.device_secrets`, and returns `(device_id, totp_secret)` with the secret in base32. This is the only time the secret leaves the database. The app keeps it in `expo-secure-store`. A person has one phone: registering revokes their earlier ones, as `revoke_device` does, so the counter refuses those codes. A phone that is offline learns nothing and its code is refused at the scan.
+- `register_device_on_sign_in(platform)`: what the app calls right after signing in. The same, except that for a current owner of any café it does nothing and returns no row, because owners also sign in on the counter phone. An owner's phone registers with `register_device` when it first opens a code. A phone with counter mode on never calls it.
+- `revoke_device(device_id)`: own devices only. Sets `revoked_at`, deletes the secret and removes the push token. Called at sign-out.
+- Before it shows a code, the app reads its own row of `devices`. Once `revoked_at` is set it does not register again by itself: it says that the account is now used on another phone and offers to sign in again.
 
 ## Counter phone (M2c, D44)
 
@@ -378,21 +386,17 @@ Boards 11.1, 11.5 and 11.6. Migrations `20261222220000_leaderboard_seasons.sql` 
 
 ### The scheduled jobs (D110)
 
-Migrations `20261223170000_daily_job.sql` and `20261223210000_scheduled_jobs.sql`, tests 31 and 35. `pg_cron` runs two jobs:
+Migrations `20261223170000_daily_job.sql`, `20261223210000_scheduled_jobs.sql` and `20261224140000_review_followups.sql`, tests 31 and 35. `pg_cron` runs the daily job as six schedules, a step each and so a transaction each, and one more every 15 minutes. Times are UTC, with the time in Lahore beside them:
 
-| Name | When | Function |
+| Name | When | What it runs |
 |---|---|---|
-| `commotion-daily` | 19:15 UTC, which is 00:15 in Lahore | `private.daily_job()` |
+| `commotion-daily-close-seasons` | 19:15 (00:15) | `private.daily_step('close_seasons')`: `close_ended_seasons()`. |
+| `commotion-daily-open-month` | 19:18 (00:18) | `private.daily_step('open_month')`: this month's season in every city with a live café, and on the last day of a month the next month's too, so the first scans of a month find it there. |
+| `commotion-daily-cafe-scores` | 19:21 (00:21) | `private.daily_step('cafe_scores')`: `private.refresh_cafe_scores()`, because a review weighs less as it ages. |
+| `commotion-daily-old-notifications` | 19:24 (00:24) | `private.daily_step('old_notifications')`: `delete_old_notifications()`, what is older than 30 days. |
+| `commotion-daily-rewards-ending` | 19:27 (00:27) | `private.daily_step('rewards_ending')`: tells each person whose unused reward ends in 7 days, once per reward. |
+| `commotion-daily-season-ending` | 19:30 (00:30) | `private.daily_step('season_ending')`: tells each person with XP that the season ends in 2 days, once per season. |
 | `commotion-quarter-hour` | every 15 minutes | `private.quarter_hour_job()` |
-
-The daily job, one step after another:
-
-1. `close_seasons`: `close_ended_seasons()`.
-2. `open_month`: this month's season in every city with a live café. Step 1 does it too; this covers a day when step 1 failed.
-3. `cafe_scores`: `private.refresh_cafe_scores()`, because a review weighs less as it ages.
-4. `old_notifications`: `delete_old_notifications()`, what is older than 30 days.
-5. `rewards_ending`: tells each person whose unused reward ends in 7 days, once per reward.
-6. `season_ending`: tells each person with XP that the season ends in 2 days, once per season.
 
 The 15-minute job:
 
@@ -412,15 +416,17 @@ select * from private.daily_job_log where error is not null order by id desc;
 
 -- Whether it started at all. A run cut off as a whole says why here and has no rows above.
 select start_time, status, return_message from cron.job_run_details
- where jobid = (select jobid from cron.job where jobname = 'commotion-quarter-hour')  -- or 'commotion-daily'
+ where jobid = (select jobid from cron.job where jobname = 'commotion-quarter-hour')  -- or a name above
  order by start_time desc limit 10;
 
--- Run one now. The 15-minute job returns only the steps that failed, so no rows is good.
+-- Run one now: a step, or all six in one transaction. The 15-minute job returns only the steps that
+-- failed, so no rows is good.
+select * from private.daily_step('cafe_scores');
 select * from private.daily_job();
 select * from private.quarter_hour_job();
 
 -- Stop one. To start it again, run the last statement of its migration.
-select cron.unschedule('commotion-daily');
+select cron.unschedule('commotion-daily-cafe-scores');
 select cron.unschedule('commotion-quarter-hour');
 ```
 
@@ -573,7 +579,7 @@ Three functions, open to signed-out people too, who get no card, no reward and n
 
 | Function | Returns |
 |---|---|
-| `explore_cafes(p_city, p_area)` | One row per live café. `p_city` is Lahore unless given; without `p_area`, the whole city. |
+| `explore_cafes(p_city, p_area)` | One row per live café. `p_city` is Lahore unless given; without `p_area`, the whole city. The month's check-ins come from `private.cafe_month_check_ins`, kept by a trigger on `visits` in the transaction of the scan or undo. A café and month can have several rows, to be summed, so that two scans at one café never wait for each other. |
 | `search_cafes(p_query, p_city)` | `query`, `city`, `neighbourhoods`, `in_area`, `named`. The cafés inside are rows of `explore_cafes`. |
 | `cafe_page(p_cafe_id)` | `cafe` (its row of `explore_cafes`) and `details` (`description`, `address`, `phone`, `photos`, `reward_text`); null when the café is not live. |
 

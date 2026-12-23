@@ -1,8 +1,9 @@
 -- M2b device registration: register_device() and revoke_device(). Own devices only, the secret
--- is returned once and never readable again through the API, revoke works, anon is refused.
+-- is returned once and never readable again through the API, revoke works, anon is refused. A
+-- person has one phone: registering another revokes the one before.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(32);
 
 create function pg_temp.login(uid uuid) returns void language plpgsql as $$
 begin
@@ -66,9 +67,9 @@ select isnt((select secret from pg_temp.got where k = 'a1'), (select secret from
   'register: each device gets its own secret');
 select results_eq(
   $$ select id, platform::text, revoked_at is null from public.devices order by platform $$,
-  $$ select device_id, p, true from pg_temp.got join (values ('a1', 'android'), ('a2', 'ios')) v(k2, p)
+  $$ select device_id, p, active from pg_temp.got join (values ('a1', 'android', false), ('a2', 'ios', true)) v(k2, p, active)
        on k = k2 order by p $$,
-  'register: both devices are listed for their owner, not revoked');
+  'register: both devices are listed for their owner, and only the new one is active');
 select throws_ok($$ select * from private.device_secrets $$, '42501', null,
   'customer: still cannot read device secrets after registering');
 select ok(not exists (
@@ -80,7 +81,7 @@ select ok(not exists (
 select pg_temp.login('a2222222-2222-4222-8222-222222222222');
 select is((select count(*)::int from public.devices), 0, 'customer B: sees none of A''s devices');
 select throws_ok(
-  format('select public.revoke_device(%L)', (select device_id from pg_temp.got where k = 'a1')),
+  format('select public.revoke_device(%L)', (select device_id from pg_temp.got where k = 'a2')),
   'P0002', null, 'customer B: cannot revoke A''s device');
 insert into pg_temp.got select 'b1', device_id, totp_secret from public.register_device('android');
 select is((select count(*)::int from public.devices), 1, 'customer B: sees only their own new device');
@@ -88,30 +89,33 @@ select is((select count(*)::int from public.devices), 1, 'customer B: sees only 
 select pg_temp.as_postgres();
 select is((select user_id from public.devices where id = (select device_id from pg_temp.got where k = 'b1')),
   'a2222222-2222-4222-8222-222222222222'::uuid, 'register: the device belongs to the caller');
-select is((select revoked_at from public.devices where id = (select device_id from pg_temp.got where k = 'a1')),
-  null, 'A''s device is untouched by B''s attempt');
+select is((select revoked_at from public.devices where id = (select device_id from pg_temp.got where k = 'a2')),
+  null, 'A''s device is untouched by B''s attempt and by B''s own phone');
+select is((select count(*)::int from private.device_secrets
+    where device_id = (select device_id from pg_temp.got where k = 'a1')), 0,
+  'register: the secret of the phone before is deleted');
 select is(
   (select private.base32_encode(totp_secret) from private.device_secrets
-    where device_id = (select device_id from pg_temp.got where k = 'a1')),
-  (select secret from pg_temp.got where k = 'a1'),
+    where device_id = (select device_id from pg_temp.got where k = 'a2')),
+  (select secret from pg_temp.got where k = 'a2'),
   'the stored secret matches the one returned once');
 select is((select octet_length(totp_secret) from private.device_secrets
-    where device_id = (select device_id from pg_temp.got where k = 'a1')), 20,
+    where device_id = (select device_id from pg_temp.got where k = 'a2')), 20,
   'the stored secret is 20 bytes');
 
 -- A revokes one phone ---------------------------------------------------------------
 select pg_temp.login('a1111111-1111-4111-8111-111111111111');
 select lives_ok(
-  format('select public.revoke_device(%L)', (select device_id from pg_temp.got where k = 'a1')),
+  format('select public.revoke_device(%L)', (select device_id from pg_temp.got where k = 'a2')),
   'customer A: revokes their own device');
 select ok((select revoked_at is not null from public.devices
-    where id = (select device_id from pg_temp.got where k = 'a1')),
-  'revoke: revoked_at is set');
-select ok((select revoked_at is null from public.devices
     where id = (select device_id from pg_temp.got where k = 'a2')),
-  'revoke: the other device stays active');
+  'revoke: revoked_at is set');
+select ok((select revoked_at is not null from public.devices
+    where id = (select device_id from pg_temp.got where k = 'a1')),
+  'revoke: the phone before does not come back');
 select lives_ok(
-  format('select public.revoke_device(%L)', (select device_id from pg_temp.got where k = 'a1')),
+  format('select public.revoke_device(%L)', (select device_id from pg_temp.got where k = 'a2')),
   'revoke: calling it again is harmless');
 select throws_ok($$ select public.revoke_device(gen_random_uuid()) $$, 'P0002', null,
   'revoke: an unknown device raises not found');
@@ -120,11 +124,14 @@ select throws_ok($$ update public.devices set revoked_at = null $$, '42501', nul
 
 select pg_temp.as_postgres();
 select is((select count(*)::int from private.device_secrets
-    where device_id = (select device_id from pg_temp.got where k = 'a1')), 0,
+    where device_id = (select device_id from pg_temp.got where k = 'a2')), 0,
   'revoke: the secret is deleted');
+select ok((select revoked_at is null from public.devices
+    where id = (select device_id from pg_temp.got where k = 'b1')),
+  'revoke: somebody else''s phone stays active');
 select is((select count(*)::int from private.device_secrets
-    where device_id = (select device_id from pg_temp.got where k = 'a2')), 1,
-  'revoke: the other device keeps its secret');
+    where device_id = (select device_id from pg_temp.got where k = 'b1')), 1,
+  'revoke: and keeps its secret');
 
 -- The service role has no user, so it cannot register on someone's behalf by accident.
 set local role service_role;

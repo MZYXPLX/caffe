@@ -6,6 +6,7 @@ import { phonePosition, positionIfAllowed } from '../src/data/location';
 import * as realData from '../src/data/realData';
 import { simSource } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
+import { getStoredDevice } from '../src/lib/device';
 import { setSecureItem } from '../src/lib/secureStorage';
 import { passCode } from '../src/lib/totp';
 
@@ -99,6 +100,7 @@ beforeEach(async () => {
     punch_ledger: [{ user_id: USER, visit_id: 'v-1', delta: 1, reason: 'visit' }],
     xp_ledger: [],
     season_totals: [],
+    devices: [{ id: DEVICE, revoked_at: null }],
   };
   await setSecureItem('caffe.device', JSON.stringify({ id: DEVICE, userId: USER }));
   await setSecureItem('caffe.device.secret', SECRET);
@@ -184,6 +186,16 @@ it('gives the real pass from this phone secret', async () => {
   });
   expect(pass!.codeFor(1)).toBe(`caffe1:${DEVICE}:287082`);
   expect(pass!.codeFor(57_000_000)).toBe(`caffe1:${DEVICE}:${passCode(SECRET, 57_000_000)}`);
+});
+
+it('gives no code once the account is on another phone, and does not take it back', async () => {
+  mockRpc.mockClear();
+  tables.rewards!.push(reward({}));
+  tables.devices = [{ id: DEVICE, revoked_at: '2026-12-20T09:00:00Z' }];
+  expect(await liveSource.checkInPass(CAFE)).toBeNull();
+  expect(await liveSource.redeemPass(CAFE, REWARD)).toBeNull();
+  expect(mockRpc).not.toHaveBeenCalled();
+  expect(await getStoredDevice()).toMatchObject({ id: DEVICE });
 });
 
 it('gives no pass at a café id that is not the server kind', async () => {

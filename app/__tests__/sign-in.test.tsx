@@ -16,11 +16,12 @@ import {
   verifyCodeError,
   waitSeconds,
 } from '../src/lib/authErrors';
-import { getDeviceSecret, getStoredDevice } from '../src/lib/device';
+import { saveCounterConfig, type CounterConfig } from '../src/lib/counter';
+import { ensureDeviceRegistered, getDeviceSecret, getStoredDevice } from '../src/lib/device';
 import { RESEND_SECONDS, secondsLeft } from '../src/lib/otp';
 import { formatE164, formatPkMobile, normalisePkMobile, pkMobileError } from '../src/lib/phone';
 import { getSecureItem, removeSecureItem, setSecureItem } from '../src/lib/secureStorage';
-import { fakeSession, fakeSupabase, TEST_PHONE } from '../testing/fakeSupabase';
+import { fakeSession, fakeSupabase, TEST_PHONE, TEST_USER_ID } from '../testing/fakeSupabase';
 
 const mockRouter = {
   push: jest.fn(),
@@ -204,10 +205,10 @@ describe('session and device', () => {
       wrapper: ({ children }) => <AuthProvider client={fake.client}>{children}</AuthProvider>,
     });
     await act(async () => {
-      expect(await hook.result.current.verifyCode(TEST_PHONE, '123456')).toEqual({ ok: true });
+      expect(await hook.result.current.verifyCode(TEST_PHONE, '482913')).toEqual({ ok: true });
     });
     await waitFor(() =>
-      expect(fake.rpc).toHaveBeenCalledWith('register_device', { p_platform: 'ios' }),
+      expect(fake.rpc).toHaveBeenCalledWith('register_device_on_sign_in', { p_platform: 'ios' }),
     );
     await waitFor(async () => expect(await getDeviceSecret()).toBe('JBSWY3DPEHPK3PXP'));
     expect((await getStoredDevice())?.id).toBe('d0000000-0000-4000-8000-000000000001');
@@ -223,6 +224,43 @@ describe('session and device', () => {
     expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(await getDeviceSecret()).toBeNull();
     expect(await getStoredDevice()).toBeNull();
+  });
+
+  it('registers no phone for an owner at sign-in, and none on a counter phone', async () => {
+    // The server answers an owner with no row.
+    const owner = fakeSupabase({
+      session: fakeSession(),
+      rpcs: { register_device_on_sign_in: () => ({ data: [] }) },
+    });
+    const view = await render(
+      <AuthProvider client={owner.client}>
+        <Status />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(owner.rpc).toHaveBeenCalledTimes(1));
+    expect(await getStoredDevice()).toBeNull();
+    // The first code they open registers it.
+    await ensureDeviceRegistered(owner.client, TEST_USER_ID);
+    expect(owner.rpc).toHaveBeenLastCalledWith('register_device', { p_platform: 'ios' });
+    expect((await getStoredDevice())?.userId).toBe(TEST_USER_ID);
+    await view.unmount();
+
+    secureStoreReset();
+    await saveCounterConfig({
+      deviceId: 'd-counter',
+      secret: 's',
+      cafeId: 'c-1',
+      cafeName: 'Grove Coffee',
+    } as CounterConfig);
+    const counter = fakeSupabase({ session: fakeSession() });
+    await render(
+      <AuthProvider client={counter.client}>
+        <Status />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent(/signedIn/));
+    await act(async () => {});
+    expect(counter.rpc).not.toHaveBeenCalled();
   });
 
   it('starts the refresh timer while in front and stops it on unmount', async () => {
@@ -370,11 +408,11 @@ describe('code screen', () => {
     );
     expect(screen.getByText('+92 300 0000001')).toBeOnTheScreen();
     expect(screen.getByText('Send a new code in 1:00')).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByTestId('code-input'), '123456');
+    await fireEvent.changeText(screen.getByTestId('code-input'), '482913');
     await waitFor(() =>
       expect(fake.auth.verifyOtp).toHaveBeenCalledWith({
         phone: TEST_PHONE,
-        token: '123456',
+        token: '482913',
         type: 'sms',
       }),
     );
@@ -573,7 +611,7 @@ describe('memory of sent codes', () => {
     const { hook } = await auth();
     await act(async () => {
       await hook.result.current.sendCode(TEST_PHONE);
-      await hook.result.current.verifyCode(TEST_PHONE, '123456');
+      await hook.result.current.verifyCode(TEST_PHONE, '482913');
     });
     expect(hook.result.current.codeSentAt(TEST_PHONE)).toBeNull();
   });

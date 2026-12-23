@@ -26,6 +26,7 @@ import {
   type World,
 } from '../data/sim';
 import { authCopy, sendCodeError, sendCodeWait, verifyCodeError } from './authErrors';
+import { getCounterConfig } from './counter';
 import { ensureDeviceRegistered, revokeThisDevice } from './device';
 import { secondsLeft } from './otp';
 import { getSupabase, type TypedSupabaseClient } from './supabase';
@@ -151,14 +152,17 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
         ? 'signedIn'
         : 'signedOut';
 
-  // First sign-in on this phone (or a restart after a failed attempt): register the device.
+  // First sign-in on this phone (or a restart after a failed attempt): register the device. Never
+  // on a café's counter phone, where someone signs in only to turn counter mode off.
   const userId = session?.user.id ?? null;
   useEffect(() => {
     if (!client || !userId) return;
-    ensureDeviceRegistered(client, userId).catch((error: unknown) => {
-      // Retried at the next start. Check-in (M3) will ask again before showing a pass.
-      console.warn('Device registration failed', error);
-    });
+    getCounterConfig()
+      .then((counter) => (counter ? null : ensureDeviceRegistered(client, userId, 'signIn')))
+      .catch((error: unknown) => {
+        // Retried at the next start, and before a code shows.
+        console.warn('Device registration failed', error);
+      });
   }, [client, userId]);
 
   // When a code last went to each number, for as long as the app runs.

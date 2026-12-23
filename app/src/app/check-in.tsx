@@ -7,10 +7,12 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { EventSuccessView } from '../components/checkIn/EventSuccessView';
+import { AnotherPhoneView } from '../components/account/AnotherPhoneView';
 import { PassView } from '../components/checkIn/PassView';
 import { SuccessView } from '../components/checkIn/SuccessView';
 import { useCheckInPass, useCheckInScans, useEventCheckIn, type CheckInVisit } from '../data';
 import { useAskNotifications } from '../lib/askNotifications';
+import { useAccountMoved } from '../lib/device';
 import { haptics } from '../lib/haptics';
 import { previewExpired } from '../lib/preview';
 import { usePassWindow } from '../lib/usePassWindow';
@@ -23,6 +25,7 @@ export default function CheckInScreen() {
   // How this pass opened stays fixed for as long as it is showing.
   const [startExpired] = useState(() => previewExpired(preview));
   const pass = useCheckInPass(cafe);
+  const moved = useAccountMoved();
   const [visit, setVisit] = useState<CheckInVisit | null>(null);
   const clock = usePassWindow({ startExpired, showing: visit === null });
   // What being there at an event added to the visit (9.4); null for an ordinary visit.
@@ -32,16 +35,19 @@ export default function CheckInScreen() {
 
   // An expired pass is a warning (canvas Motion, "Haptics"), and screen readers hear it.
   useEffect(() => {
-    if (!clock.expired || visit) return;
+    if (!clock.expired || visit || moved) return;
     haptics.warning();
     AccessibilityInfo.announceForAccessibility(
       'This code has expired. Nothing was added to your card.',
     );
-  }, [clock.expired, visit]);
+  }, [clock.expired, visit, moved]);
 
   const askNotifications = useAskNotifications();
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
 
+  if (moved && !visit) {
+    return <AnotherPhoneView next={`/check-in?cafe=${cafe ?? ''}`} onClose={leave} />;
+  }
   if (pass.status === 'loading') {
     return (
       <View style={styles.loading}>

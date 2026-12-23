@@ -1,9 +1,9 @@
--- The daily job (D110): one schedule, ended seasons closed, the month open where nobody has been
+-- The daily job (D110): a schedule for each step, ended seasons closed, the month open where nobody has been
 -- scanned yet, scores brought up to date, the same result however often it runs, and a step that
 -- fails on its own. Invented cities, so the seed plays no part.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(26);
 
 create function pg_temp.uid(n integer) returns uuid language sql immutable as $$
   select ('31000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid
@@ -66,10 +66,20 @@ create function pg_temp.score() returns numeric language sql as $$
 $$;
 
 -- The schedule -------------------------------------------------------------------
-select results_eq($$ select jobname::text, schedule::text, active from cron.job where command like '%daily_job%' $$,
-  $$ values ('commotion-daily', '15 19 * * *', true) $$, 'one schedule: 19:15 UTC, a quarter past midnight in Lahore');
-select lives_ok($$ select cron.schedule('commotion-daily', '15 19 * * *', 'select private.daily_job()') $$, 'the migration can schedule it again');
-select is((select count(*) from cron.job where command like '%daily_job%'), 1::bigint, 'and there is still one');
+create function pg_temp.schedules() returns setof text language sql as $$
+  select concat_ws(' | ', jobname, schedule, command, active) from cron.job where jobname like 'commotion-daily%' order by schedule
+$$;
+select results_eq('select * from pg_temp.schedules()', $$ values
+  ('commotion-daily-close-seasons | 15 19 * * * | select private.daily_step(''close_seasons'') | t'),
+  ('commotion-daily-open-month | 18 19 * * * | select private.daily_step(''open_month'') | t'),
+  ('commotion-daily-cafe-scores | 21 19 * * * | select private.daily_step(''cafe_scores'') | t'),
+  ('commotion-daily-old-notifications | 24 19 * * * | select private.daily_step(''old_notifications'') | t'),
+  ('commotion-daily-rewards-ending | 27 19 * * * | select private.daily_step(''rewards_ending'') | t'),
+  ('commotion-daily-season-ending | 30 19 * * * | select private.daily_step(''season_ending'') | t') $$,
+  'each step in its own transaction, from 19:15 UTC, a quarter past midnight in Lahore');
+select lives_ok($$ select cron.schedule('commotion-daily-open-month', '18 19 * * *', 'select private.daily_step(''open_month'')') $$,
+  'the migration can schedule a step again');
+select is((select count(*) from pg_temp.schedules()), 6::bigint, 'and there are still six');
 
 -- A run ---------------------------------------------------------------------------
 select pg_temp.stale();
@@ -107,9 +117,19 @@ select isnt(pg_temp.sid('Dailyford', 0), null, 'the month still opens in a new c
 select is(pg_temp.score(), 5.0000, 'and the scores are still brought up to date');
 select is((select count(*) from private.daily_job_log where error = 'P0001 broken for the test'), 1::bigint, 'the failure is in the log');
 
+-- The month after ------------------------------------------------------------------
+-- Three months ahead, so that the date of the test plays no part. 00:18, when the step runs.
+select private.open_month(pg_temp.starts(-3) - interval '47 hours 42 minutes');
+select is(pg_temp.sid('Dailyvale', -3), null, 'the next month is not open two days before it starts');
+select private.open_month(pg_temp.starts(-3) - interval '23 hours 42 minutes');
+select isnt(pg_temp.sid('Dailyvale', -3), null, 'it opens on the last day of the month before');
+select is((select ends_at from public.seasons where id = pg_temp.sid('Dailyvale', -3)), pg_temp.starts(-4), 'as a whole month');
+
 -- Who may run it -------------------------------------------------------------------
 select ok(not has_function_privilege('anon', 'private.daily_job()', 'execute')
       and not has_function_privilege('authenticated', 'private.daily_job()', 'execute'), 'no client runs the job');
+select ok(not has_function_privilege('anon', 'private.daily_step(text)', 'execute')
+      and not has_function_privilege('authenticated', 'private.daily_step(text)', 'execute'), 'or one step of it');
 select ok(not has_table_privilege('anon', 'private.daily_job_log', 'select')
       and not has_table_privilege('authenticated', 'private.daily_job_log', 'select'), 'or reads its log');
 select ok(not has_function_privilege('authenticated', 'public.close_ended_seasons()', 'execute'), 'or closes a season');

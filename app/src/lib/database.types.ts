@@ -2093,6 +2093,13 @@ export type Database = {
           totp_secret: string
         }[]
       }
+      register_device_on_sign_in: {
+        Args: { p_platform: Database["public"]["Enums"]["device_platform"] }
+        Returns: {
+          device_id: string
+          totp_secret: string
+        }[]
+      }
       report_review: {
         Args: { p_note?: string; p_reason: string; p_review_id: string }
         Returns: Json

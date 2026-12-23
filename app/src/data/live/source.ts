@@ -5,7 +5,12 @@
 import { AppState } from 'react-native';
 
 import { ASK_LOCATION_ON_HOME } from '../../lib/firstVersion';
-import { ensureDeviceRegistered, getDeviceSecret, getStoredDevice } from '../../lib/device';
+import {
+  accountMoved,
+  ensureDeviceRegistered,
+  getDeviceSecret,
+  getStoredDevice,
+} from '../../lib/device';
 import { getSupabase, type TypedSupabaseClient } from '../../lib/supabase';
 import { passCode } from '../../lib/totp';
 import { emptySource, type DataSource, type Topic } from '../source';
@@ -117,7 +122,10 @@ async function cardAt(
   return card.data;
 }
 
-/** This phone's device id and secret for the signed-in person, registering it if need be. */
+/**
+ * This phone's device id and secret for the signed-in person, registering it if need be. Null when
+ * the account is used on another phone now: the screen says so (useAccountMoved).
+ */
 async function thisDevice(
   db: TypedSupabaseClient,
   userId: string,
@@ -128,6 +136,8 @@ async function thisDevice(
     await ensureDeviceRegistered(db, userId);
     stored = await getStoredDevice();
     secret = await getDeviceSecret();
+  } else if (await accountMoved(db, stored.id)) {
+    return null;
   }
   return stored && stored.userId === userId && secret ? { id: stored.id, secret } : null;
 }
