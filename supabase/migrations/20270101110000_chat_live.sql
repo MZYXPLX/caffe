@@ -1,7 +1,7 @@
 -- The chat, second part: the live line, the ends of a chat, and what the hangouts job calls.
 --
 -- The live line is Supabase Realtime, broadcast from the database. Each person has one private topic,
--- chat:<their id>, and private.chat_ping sends to it. Only that person can listen: the policy at the end
+-- chat:<their id>, and private.chat_line sends to it. Only that person can listen: the policy at the end
 -- of the first section. Who gets something is looked up at every message, here, so somebody who was
 -- removed, blocked or banned stops getting anything at once. With a topic for each chat they would go
 -- on listening until their token is renewed, because Realtime asks its policy only when a phone joins.
@@ -11,8 +11,25 @@
 --
 -- For the hangouts job: private.open_group_chat, set_group_chat, join_group_chat, leave_group_chat.
 
--- One thing that happened, to one person. It never stops what it is called from: a message is saved
+-- Puts something on one person's line. It never stops what it is called from: a message is saved
 -- whether Realtime is there or not, and the app catches up at its next call.
+create function private.chat_line(p_to uuid, p_payload jsonb)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  if to_regprocedure('realtime.send(jsonb, text, text, boolean)') is not null then
+    perform realtime.send(p_payload, 'chat', 'chat:' || p_to, true);
+  end if;
+exception when others then
+  raise warning 'the live line of a chat: % %', sqlstate, sqlerrm;
+end;
+$$;
+
+-- One thing that happened, to one person.
 create function private.chat_ping(p_to uuid, p_what text, p_chat_id uuid, p_more jsonb default '{}')
 returns void
 language plpgsql
@@ -22,13 +39,10 @@ set search_path = ''
 as $$
 begin
   if p_to is null or private.is_banned(p_to)
-     or current_setting('commotion.tell_nobody', true) is not distinct from 'on'
-     or to_regprocedure('realtime.send(jsonb, text, text, boolean)') is null then
+     or current_setting('commotion.tell_nobody', true) is not distinct from 'on' then
     return;
   end if;
-  perform realtime.send(jsonb_build_object('what', p_what, 'chat_id', p_chat_id) || p_more, 'chat', 'chat:' || p_to, true);
-exception when others then
-  raise warning 'the live line of a chat: % %', sqlstate, sqlerrm;
+  perform private.chat_line(p_to, jsonb_build_object('what', p_what, 'chat_id', p_chat_id) || p_more);
 end;
 $$;
 
@@ -62,7 +76,7 @@ as $$
 $$;
 
 revoke all on function
-  private.chat_ping(uuid, text, uuid, jsonb), private.chat_ping_all(uuid, private.chat_members, text, jsonb),
+  private.chat_line(uuid, jsonb), private.chat_ping(uuid, text, uuid, jsonb), private.chat_ping_all(uuid, private.chat_members, text, jsonb),
   private.may_hear_chat(text)
   from public, anon, authenticated;
 -- The policy calls it as the person who listens. The private schema itself stays closed to them.
