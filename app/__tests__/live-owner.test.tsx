@@ -460,6 +460,17 @@ describe('event requests (14.1, 14.3)', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByTestId('request-accept')).toBeNull();
     expect(mockRouter.back).not.toHaveBeenCalled();
+
+    // Sent again: refused once more it stays, and saved it goes back. The answer is not sent twice.
+    await tap('request-perk-again');
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    refuse = null;
+    await tap('request-perk-again');
+    expect(perks()).toEqual(
+      Array.from({ length: 3 }, () => ({ p_event_id: EVENT, p_perk: 'double_punch' })),
+    );
+    expect(asked().filter((name) => name === 'owner_answer_event')).toHaveLength(1);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
   it('declines without touching the perk', async () => {

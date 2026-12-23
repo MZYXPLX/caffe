@@ -94,6 +94,33 @@ async function secondDraftAsks(): Promise<string> {
   return eventId;
 }
 
+/** Tuesday Boards asks for the same Sunday, after Second Draft: two requests wait at Grove. */
+async function tuesdayBoardsAsks() {
+  const now = worldNow(await loadWorld());
+  let day = dayStart(now) + 7 * DAY_MS;
+  while (new Date(day).getDay() !== 0) day += DAY_MS;
+  updateWorld(({ communities }) => {
+    const done = proposeEvent(
+      communities,
+      {
+        communityId: 'tuesday-boards',
+        cafeId: GROVE,
+        title: 'Board game afternoon',
+        description: 'Short games for beginners. We bring the boards.',
+        startsAt: day + 15 * HOUR_MS,
+        endsAt: day + 17 * HOUR_MS,
+        capacity: 16,
+        audience: 'open',
+        repeat: 'none',
+        note: 'We need four small tables near each other.',
+      },
+      'p:kamran',
+      now + 60_000,
+    );
+    return done.result.ok ? { communities: done.part } : null;
+  });
+}
+
 /** Grove's review by Usman Tariq, without a reply; and Hira Javed's, which Grove reported. */
 const USMAN = 'rv-grove-coffee-2';
 const HIRA_REVIEW = 'rv-grove-coffee-3';
@@ -161,6 +188,15 @@ export const OWNER_SECTIONS: BoardSection[] = [
       ),
       board('14.1 Manage café: an owner of two cafés', asTariq, () =>
         owner('', { cafeId: 'lantern' }),
+      ),
+      board(
+        '14.1 Manage café: two requests waiting',
+        async () => {
+          await asHina();
+          await secondDraftAsks();
+          await tuesdayBoardsAsks();
+        },
+        () => owner(),
       ),
       board(
         '14.2 Manage café: first week',
