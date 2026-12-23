@@ -149,7 +149,7 @@ export type Added = {
 
 export type AddResult =
   | Added
-  | { status: 'invalid_phone' | 'staff_here' | 'has_app' | 'undone' }
+  | { status: 'invalid_phone' | 'staff_here' | 'has_app' | 'day_limit' | 'undone' }
   | { status: 'too_many_drinks'; maxDrinks: number }
   | CallError;
 
@@ -371,6 +371,7 @@ export function parseAdd(data: unknown): AddResult {
     case 'invalid_phone':
     case 'staff_here':
     case 'has_app':
+    case 'day_limit':
     case 'undone':
       return { status: data.status };
     case 'too_many_drinks':

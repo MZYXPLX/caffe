@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/communities', label: 'Communities' },
   { href: '/community-requests', label: 'Community requests' },
   { href: '/reports', label: 'Review reports' },
+  { href: '/flags', label: 'Flags' },
   { href: '/challenges', label: 'Challenges' },
 ];
 

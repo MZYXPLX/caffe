@@ -371,6 +371,7 @@ describe('status copy', () => {
       ...Object.values(undoRefusalCopy),
       ...Object.values(notAddedCopy('has_app', 'Larkspur Coffee')),
       ...Object.values(notAddedCopy('staff_here', 'Larkspur Coffee')),
+      ...Object.values(notAddedCopy('day_limit', 'Larkspur Coffee')),
       noInviteLine,
       newCardLine(1),
       newCardLine(8),
@@ -409,7 +410,7 @@ describe('reading the server answers', () => {
     });
     expect(parseRecord({ status: 'staff_here' })).toEqual({ status: 'staff_here' });
     for (const status of UNDO_REFUSALS) expect(parseUndo({ status })).toEqual({ status });
-    for (const status of ['invalid_phone', 'staff_here', 'has_app', 'undone']) {
+    for (const status of ['invalid_phone', 'staff_here', 'has_app', 'day_limit', 'undone']) {
       expect(parseAdd({ status })).toEqual({ status });
     }
     expect(parseAdd({ status: 'too_many_drinks', max_drinks: 5 })).toMatchObject({ maxDrinks: 5 });
@@ -964,6 +965,7 @@ describe('adding a customer on the test server', () => {
   it.each([
     ['has_app', 'Already on Commotion', 'Scan code'],
     ['staff_here', 'Works at Larkspur Coffee', 'Scan next customer'],
+    ['day_limit', 'No more numbers today', 'Scan next customer'],
   ])('says why a number was not added: %s', async (status, title, next) => {
     await addForm(() => ({ data: { status } }));
     await send();

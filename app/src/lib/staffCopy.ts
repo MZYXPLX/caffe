@@ -471,17 +471,29 @@ export function customerAddedLine({ visit, phone, inviteSent }: Added): string {
   return inviteSent ? `${line} A link is on its way to ${phone}.` : line;
 }
 
-/** Why a number was not added (canvas 24). */
-export const notAddedCopy = (status: 'has_app' | 'staff_here', cafeName: string) =>
-  status === 'has_app'
-    ? {
+export type NotAdded = 'has_app' | 'staff_here' | 'day_limit';
+
+/** Why a number was not added (canvas 24). day_limit is the server's 50 a day for one café. */
+export function notAddedCopy(status: NotAdded, cafeName: string) {
+  switch (status) {
+    case 'has_app':
+      return {
         title: 'Already on Commotion',
         message: 'This number already uses Commotion. Scan their check-in code instead.',
-      }
-    : {
+      };
+    case 'staff_here':
+      return {
         title: `Works at ${cafeName}`,
         message: `This number belongs to staff at ${cafeName}. Staff cannot earn punches here.`,
       };
+    case 'day_limit':
+      return {
+        title: 'No more numbers today',
+        message:
+          '50 customers were added by number here today, the most for one day. Ask them to download Commotion and show their check-in code.',
+      };
+  }
+}
 
 /** True when the message failed, and when this number was sent today's already. */
 export const noInviteLine =

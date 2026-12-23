@@ -429,6 +429,8 @@ export type Database = {
           about: string
           area: string
           created_at: string
+          hidden_at: string | null
+          hidden_by: string | null
           id: string
           kind: string
           mark: string | null
@@ -444,6 +446,8 @@ export type Database = {
           about?: string
           area: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           kind: string
           mark?: string | null
@@ -458,6 +462,8 @@ export type Database = {
           about?: string
           area?: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           kind?: string
           mark?: string | null
@@ -468,7 +474,15 @@ export type Database = {
           tag?: string
           whatsapp?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "communities_hidden_by_fkey"
+            columns: ["hidden_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       community_members: {
         Row: {
@@ -932,8 +946,10 @@ export type Database = {
           cafe_id: string | null
           created_at: string
           detail: Json
+          event_id: string | null
           id: string
           kind: string
+          note: string | null
           resolved_at: string | null
           resolved_by: string | null
           staff_id: string | null
@@ -945,8 +961,10 @@ export type Database = {
           cafe_id?: string | null
           created_at?: string
           detail?: Json
+          event_id?: string | null
           id?: string
           kind: string
+          note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           staff_id?: string | null
@@ -958,8 +976,10 @@ export type Database = {
           cafe_id?: string | null
           created_at?: string
           detail?: Json
+          event_id?: string | null
           id?: string
           kind?: string
+          note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           staff_id?: string | null
@@ -973,6 +993,13 @@ export type Database = {
             columns: ["cafe_id"]
             isOneToOne: false
             referencedRelation: "cafes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flags_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
           {
@@ -2218,6 +2245,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      team_allow_community_request: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
+      team_answer_flag: {
+        Args: { p_answer: string; p_flag_id: string; p_note?: string }
+        Returns: undefined
+      }
       team_approve_community_request: {
         Args: {
           p_about: string
@@ -2247,12 +2282,18 @@ export type Database = {
         Args: { p_report_ids: string[] }
         Returns: number
       }
+      team_flags: { Args: never; Returns: Json }
+      team_hide_community: { Args: { p_community_id: string }; Returns: number }
       team_remove_organiser: {
         Args: { p_community_id: string; p_last_ok: boolean; p_user_id: string }
         Returns: undefined
       }
       team_remove_review: { Args: { p_review_id: string }; Returns: Json }
       team_review_reports: { Args: never; Returns: Json }
+      team_show_community: {
+        Args: { p_community_id: string }
+        Returns: undefined
+      }
       withdraw_community_request: { Args: never; Returns: undefined }
     }
     Enums: {

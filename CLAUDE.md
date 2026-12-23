@@ -126,13 +126,17 @@ There are two ways in.
 ### Trust
 - Staff cannot earn punches or XP at their own café, or review it.
 - Flag patterns such as one barista punching the same few customers, any scan of more than 10 drinks, or bursts of reviews.
+- A flag never refuses anything. Flagged too: one barista and one customer on 5 or more of the last 7 days, 5 or more people checked in by one barista in the last 10 minutes of an event, and 3 or more people at an event who work at the same café as one of its organisers. The team dismisses a flag or marks it as dealt with, with a note.
+- At most 50 customers a day are added by phone number at one café.
+- A café with no owner left keeps its counter phones working for its baristas; the team can sign a phone out.
 
 ### Communities
-- Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each. A signed-in person can ask for a community in the app, one request at a time; the team approves it or declines with a reason within 7 days, and the person can send again, unless the request broke the rules. Someone who already organises a community asks the team for a second one, not the app. An organiser of one community lands on it when they open the Communities tab; with two or more they land on the tab, theirs on top.
+- Created by the Commotion team after approving an organiser. One to three organisers or co-hosts each. A signed-in person can ask for a community in the app, one request at a time; the team approves it or declines with a reason within 7 days, and the person can send again, unless the request broke the rules, which the team can undo. Someone who already organises a community asks the team for a second one, not the app. An organiser of one community lands on it when they open the Communities tab; with two or more they land on the tab, theirs on top.
 - Customers follow (event pushes) or join (counted as a member). Member lists are hidden; each member can choose to show their name. Hidden is the default; the app asks once per person, at their first Going or Request to join (12.14), and the answer counts for every community until changed.
 - The page's About is up to 400 characters, with up to 6 photos.
 - Announcements from organisers only, one a day; messages about a changed or cancelled event do not count. No chat in a community; a community can link its WhatsApp group. The only chat in the app is inside a hangout.
 - The community board ranks communities each season by verified attendances at their events, never by member count. Ties go to whoever reached the total first.
+- The team can hide a community and show it again. Hidden: in no list, search, board or map mark, its page is not available and its organisers cannot run it. Its coming events are cancelled and everybody going is told; members and history are kept.
 
 ### Events
 - Only at partner cafés. The organiser proposes; the host café accepts or declines in staff mode within 48 hours, or the request lapses. When a request lapses, the organisers and co-hosts are told.

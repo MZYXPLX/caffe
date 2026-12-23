@@ -7,6 +7,12 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Done:** `web/delete-account/`: the page Google Play asks for, so a person can delete without the app (number, code, what goes, tick, delete, signed out, nothing stored), with its README and 8 `node --test` tests, not in CI. The app no longer says that deleting erases the data.
 - **Left:** the owner fills the gaps (developer name, why the copy is kept, days of safety copies), copies `config.js` and puts the project URL in the CSP, and hosts it. Not tried against a real project or looked at in a browser; flow 11 not run.
 - **Worth knowing:** based on `j3-community-requests-app`, so that one merges first.
+## 23 Dec 2026, helper (M12: what was left of admin and trust)
+
+- Done: branch `m12-trust`, stacked on `j3-community-requests-app`. The admin has a Flags page, hides and shows communities, undoes a decline for breaking the rules, says when a café has no owner, and sets a café's building, colour, short name, description and public number, which took SQL before. Migrations `20261225100000` to `20261225120000`, tests 50 to 52.
+- New flags, looked for once a night, so a scan does no extra work: one barista and one customer on 5 of the last 7 days, late check-ins at an event, an organiser's colleagues at an event. At most 50 customers a day are added by number at one café; the counter phone says so.
+- Hiding a community cancels its coming events in the same step.
+- Left: photos and community marks (there is no file storage yet), and adding a person to the team, still need a developer. The migrations are on no hosted database. The admin pages were not looked at in a browser.
 
 ## 23 Dec 2026, helper (J3: asking for a community, the app)
 

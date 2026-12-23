@@ -10,7 +10,9 @@ export default async function CommunitiesPage() {
   const { supabase } = await requireAdmin();
   const { data: communities, error } = await supabase
     .from('communities')
-    .select('id, name, kind, tag, area, member_count, community_roles(user_id, display_name, role)')
+    .select(
+      'id, name, kind, tag, area, member_count, hidden_at, community_roles(user_id, display_name, role)',
+    )
     .order('name')
     .order('created_at', { referencedTable: 'community_roles' });
 
@@ -19,7 +21,9 @@ export default async function CommunitiesPage() {
       <div className="page-head">
         <div>
           <h1>Communities</h1>
-          <p className="muted">Every community here shows in the app.</p>
+          <p className="muted">
+            Every community here shows in the app, unless it is marked hidden.
+          </p>
         </div>
         <Link href="/communities/new" className="button">
           Create community
@@ -50,7 +54,8 @@ export default async function CommunitiesPage() {
                 {communities.map((community) => (
                   <tr key={community.id}>
                     <td>
-                      {community.name}
+                      {community.name}{' '}
+                      {community.hidden_at ? <span className="chip warn">Hidden</span> : null}
                       <p className="muted small">
                         {community.kind}, under {community.tag}
                       </p>
