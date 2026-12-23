@@ -520,3 +520,56 @@ textarea[aria-invalid='true'] {
   object-fit: cover;
   border-radius: 16px;
 }
+
+/* Verification: the picture, the video and the picture in use, side by side at one size. */
+.verify-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.verify-row figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.verify-row img,
+.verify-row video,
+.verify-row .missing {
+  width: 100%;
+  height: 420px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-inner);
+}
+
+.verify-row img,
+.verify-row video {
+  display: block;
+  object-fit: contain;
+}
+
+.verify-row .missing {
+  display: flex;
+  align-items: center;
+  padding: 24px;
+  color: var(--caution);
+}
+
+.verify-row figcaption {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-row .button[aria-current='page'] {
+  background: var(--surface-inner);
+  border-color: var(--text);
+}

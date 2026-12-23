@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
-import { getSession, NOT_ON_TEAM } from '@/lib/auth';
+import { getSession, isVerificationReviewer, NOT_ON_TEAM } from '@/lib/auth';
 
 import { signOut } from '../actions';
 
@@ -11,6 +11,7 @@ export default async function NotOnTeamPage() {
   const { user, isAdmin } = await getSession();
   if (!user) redirect('/sign-in');
   if (isAdmin) redirect('/cafes');
+  if (await isVerificationReviewer()) redirect('/verification');
 
   return (
     <main>

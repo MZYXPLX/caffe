@@ -1882,6 +1882,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      count_verification_step: { Args: { p_step: string }; Returns: undefined }
       counter_answer_event: {
         Args: {
           p_accept: boolean
@@ -1931,6 +1932,16 @@ export type Database = {
           p_xp: number
         }
         Returns: string
+      }
+      decide_verification: {
+        Args: {
+          p_approve: boolean
+          p_note?: string
+          p_reason?: string
+          p_try_id: string
+          p_woman?: boolean
+        }
+        Returns: Json
       }
       delete_announcement: {
         Args: { p_announcement_id: string }
@@ -2009,6 +2020,7 @@ export type Database = {
       is_owner_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_staff_at: { Args: { p_cafe_id: string }; Returns: boolean }
       is_test_database: { Args: never; Returns: boolean }
+      is_verification_reviewer: { Args: never; Returns: boolean }
       lapse_event_requests: { Args: never; Returns: number }
       mark_all_notifications_read: { Args: never; Returns: undefined }
       mark_chat_read: {
@@ -2063,7 +2075,9 @@ export type Database = {
       }
       my_settings: { Args: never; Returns: Json }
       my_shareable_orders: { Args: never; Returns: Json }
+      my_verification: { Args: never; Returns: Json }
       notice_ask_due: { Args: never; Returns: boolean }
+      open_verification_video: { Args: { p_try_id: string }; Returns: Json }
       order_page_photos: { Args: { p_photo_ids: string[] }; Returns: Json }
       organiser_events: { Args: { p_community_id: string }; Returns: Json }
       owner_answer_event: {
@@ -2238,6 +2252,10 @@ export type Database = {
         }
         Returns: Json
       }
+      send_verification: {
+        Args: { p_seconds: number; p_try_id: string; p_woman: boolean }
+        Returns: Json
+      }
       set_challenge_active: {
         Args: { p_active: boolean; p_challenge_id: string }
         Returns: undefined
@@ -2337,6 +2355,7 @@ export type Database = {
         Returns: Json
       }
       start_chat_photo: { Args: never; Returns: Json }
+      start_verification: { Args: never; Returns: Json }
       submit_community_request: {
         Args: {
           p_about: string
@@ -2447,8 +2466,20 @@ export type Database = {
         Args: { p_person_id: string; p_reason: string; p_report_ids?: string[] }
         Returns: undefined
       }
+      test_set_my_verification: {
+        Args: { p_state: string; p_woman?: boolean }
+        Returns: Json
+      }
       unblock_person: { Args: { p_person_id: string }; Returns: undefined }
       unhide_person: { Args: { p_person_id: string }; Returns: undefined }
+      verification_files_checked: {
+        Args: { p_error?: string; p_ids: number[] }
+        Returns: number
+      }
+      verification_files_to_delete: { Args: never; Returns: Json }
+      verification_numbers: { Args: never; Returns: Json }
+      verification_queue: { Args: { p_woman?: boolean }; Returns: Json }
+      verification_request: { Args: { p_try_id: string }; Returns: Json }
       withdraw_community_request: { Args: never; Returns: undefined }
     }
     Enums: {

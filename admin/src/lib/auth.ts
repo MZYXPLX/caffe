@@ -29,3 +29,32 @@ export async function requireAdmin(): Promise<{ supabase: AdminSupabase; user: U
   if (!isAdmin) redirect('/not-on-team');
   return { supabase, user };
 }
+
+/** Whether the signed-in person looks at verification requests. A role apart from the team. */
+export const isVerificationReviewer = cache(async (): Promise<boolean> => {
+  const { supabase, user } = await getSession();
+  if (!user) return false;
+  const { data } = await supabase.rpc('is_verification_reviewer');
+  return data === true;
+});
+
+/** For the verification page: a reviewer, or a team member, who sees only the numbers. */
+export async function requireReviewerOrAdmin(): Promise<{
+  supabase: AdminSupabase;
+  user: User;
+  isAdmin: boolean;
+  isReviewer: boolean;
+}> {
+  const { supabase, user, isAdmin } = await getSession();
+  if (!user) redirect('/sign-in');
+  const isReviewer = await isVerificationReviewer();
+  if (!isAdmin && !isReviewer) redirect('/not-on-team');
+  return { supabase, user, isAdmin, isReviewer };
+}
+
+/** For a request itself and for deciding about it: reviewers only. The database checks it again. */
+export async function requireReviewer(): Promise<{ supabase: AdminSupabase; user: User }> {
+  const { supabase, user, isReviewer } = await requireReviewerOrAdmin();
+  if (!isReviewer) redirect('/verification');
+  return { supabase, user };
+}
