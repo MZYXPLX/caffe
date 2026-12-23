@@ -22,12 +22,14 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 **PM 11, since 23 Dec 2026 (evening).** The direction is D119 to D134; the fourteen jobs are at the top of `MILESTONES.md`.
 
 **On `main`**
-- The whole server of jobs 1 to 7, 10, 11, 12 and 13, joined and tested together ([PR #227](https://github.com/MZYXPLX/caffe/pull/227)): erasing after 30 days, pushes, verification, who sees which event, friends and shared punches, chat, hangouts, one-time cards.
+- The whole server of jobs 1 to 8 and 10 to 13 ([PR #227](https://github.com/MZYXPLX/caffe/pull/227), paid events [PR #234](https://github.com/MZYXPLX/caffe/pull/234)), a deleted account out of everyone's sight at once ([PR #246](https://github.com/MZYXPLX/caffe/pull/246)), and the word filter on everything people write in public ([PR #248](https://github.com/MZYXPLX/caffe/pull/248)).
+- The app's screens for verification, events (who sees what, women-only, walk-ins), friends and shared punches, printed one-time cards, and the café owner's side checked end to end: joined and tested together, 21 of 21 flows ([PR #244](https://github.com/MZYXPLX/caffe/pull/244)).
 - Speed, and a loading outline of its own for every screen ([PR #236](https://github.com/MZYXPLX/caffe/pull/236)).
-- Google and Apple sign-in in the app, with the new app id and every new native package ([PR #229](https://github.com/MZYXPLX/caffe/pull/229), [PR #220](https://github.com/MZYXPLX/caffe/pull/220)).
-- The chosen logo in the app (D137, [PR #241](https://github.com/MZYXPLX/caffe/pull/241)).
+- Google and Apple sign-in in the app with the owner's client ids, the new app id and every native package so far ([PR #229](https://github.com/MZYXPLX/caffe/pull/229), [PR #220](https://github.com/MZYXPLX/caffe/pull/220), [PR #242](https://github.com/MZYXPLX/caffe/pull/242)).
+- The chosen logo (D137, [PR #241](https://github.com/MZYXPLX/caffe/pull/241)); drafts of the store listings (`STORE-LISTINGS.md`, [PR #247](https://github.com/MZYXPLX/caffe/pull/247)).
+- The checks run once per change ([PR #243](https://github.com/MZYXPLX/caffe/pull/243)), and all flow runs share one prepared phone that only `main` keeps ([PR #250](https://github.com/MZYXPLX/caffe/pull/250)).
 
-**The test database, `caffe-dev`,** has every migration up to `20270104140000` and the functions `delete-account`, `send-pushes` and `chat-photo`. 106 of its 185 invented people are verified. No push is sent until the two secrets of `SETUP-KEYS.md` C1 are in the Vault.
+**The test database, `caffe-dev`,** has every migration up to `20270112100000` and the functions `delete-account`, `send-pushes`, `chat-photo` and `payment-proof`. 106 of its invented people are verified. No push is sent until the two secrets of `SETUP-KEYS.md` C1 are in the Vault. The word filter refuses nothing until the owner's list is in (C7).
 
 **The owner's phone** has the old test app (old id) with the preview of `f2bf6c5`. It gets no more updates from `main`: sign-in changed the native code. **The next one is a new app,** installed once; the old one is then deleted.
 
@@ -37,14 +39,12 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 | Work | Job | Where it stands |
 |---|---|---|
-| Verification and events in the app | 6, 7 | [PR #238](https://github.com/MZYXPLX/caffe/pull/238); it holds #226 too |
-| Paid events, server | 8 | [PR #234](https://github.com/MZYXPLX/caffe/pull/234) |
-| Friends and shared punches in the app | 10 | [PR #230](https://github.com/MZYXPLX/caffe/pull/230) |
-| One-time cards in the app | 13 | [PR #237](https://github.com/MZYXPLX/caffe/pull/237) |
-| Chat in the app | 11 | [PR #240](https://github.com/MZYXPLX/caffe/pull/240), paused half done; after friends |
-| The café owner's side, end to end | – | Branch `cafe-owner-side` |
+| Paid event screens | 8 | [PR #249](https://github.com/MZYXPLX/caffe/pull/249); its own flow passed, the full set runs on it joined with `main` |
+| Chat in the app | 11 | [PR #240](https://github.com/MZYXPLX/caffe/pull/240); being joined with `main` |
+| Hangouts connected, and everything finished opened in the store version | 12 | Branch `job12-hangouts-app`, on top of chat |
+| Last native parts: crash reports (off), permissions, the rare crash at start | 14 | Branch `native-last`; must be in before the new test app is built |
+| Security review of the server | 14 | Branch `security-review` |
 | Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213); not live, not printed. The owner reads them, then a lawyer |
-| Paid event screens, hangouts connected | 8, 12 | Not started. Paid events after #234 and #238, hangouts after chat |
 
 **Never checked anywhere:** a real Google or Apple sign-in; a push; the iPhone (no run has passed yet); two real phones scanning each other or chatting; a printed card read by a camera; the admin pages in a browser; any screen of 23 and 24 Dec on a real phone.
 
@@ -52,13 +52,15 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Next
 
-1. Merge the open work in the order of the table, then paid event screens and hangouts.
-2. The new test app, once `google-services.json` is in; the owner tries sign-in first.
+1. Merge the open work in the order of the table.
+2. The new test app, once `google-services.json` is in and `native-last` is merged; the owner tries sign-in first.
 3. Preview updates again from `main`, with a short list of what to try.
-4. The iPhone runs, then job 14: security review, a cheap phone, production (needs the owner's word and the cost), the store listings.
-5. Open questions for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`); and the four gaps in the website pages.
+4. The iPhone runs, then the rest of job 14: a cheap phone, production (needs the owner's word and the cost), the store listings.
+5. Open questions for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`); the gaps in the website pages; the store category; whether evidence in a child safety report is kept longer than the 30 days (the page promises it, the code does not do it; for the lawyer).
 
 ## Known issues
+
+- **Rare crash at start on Android 14,** seen twice in the flows (23 Dec): Android's memory checker (GWP-ASan) falls over while the JavaScript engine runs on a stack of its own. Being proven and fixed on `native-last`. If one flow fails with the phone's home screen showing, look for `gwp_asan` in its log and run it again.
 
 **New design**
 - **Tests time out on the owner's computer** when several test runs go at once (the gallery and other heavy screens pass 5 seconds). Trust CI, or run the failing file again with `--testTimeout=60000`.
