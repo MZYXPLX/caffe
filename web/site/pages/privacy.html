@@ -18,7 +18,10 @@
       <li>We store what the app needs for your punch cards, for events and for meeting people.</li>
       <li>No adverts, no selling of your data, and no tracking by other companies.</li>
       <li>Your verification video is seen only by our verification team and deleted after the decision.</li>
-      <li>Chats are not end-to-end encrypted. Our team opens a chat only when it is reported.</li>
+      <li>
+        Chats are not end-to-end encrypted. Our team sees only a message that was reported, and up to
+        five before and after it.
+      </li>
       <li>Your location is used on your phone and is not sent to us.</li>
       <li>
         When you delete your account it is out of sight at once, and erased for good after 30 days.
@@ -59,8 +62,9 @@
     <h3>Signing in</h3>
     <p>
       You sign in with Google or Apple. They give us your name, your email address and a number that
-      stands for your account with them. With Apple you can hide your email address: we then get an
-      address that Apple made for you. We never get your password.
+      stands for your account with them. Google also sends the address of your Google picture, which we
+      do not show. With Apple you can hide your email address: we then get an address that Apple made
+      for you. We never get your password.
     </p>
 
     <h3>Your profile</h3>
@@ -73,25 +77,27 @@
     <h3>Checking that it is you</h3>
     <p>
       Before you join or start your first event or hangout, you give a profile picture and record a
-      short live video of your face in the app. A person in our verification team compares the two. No
-      face recognition service is used, and we do not ask for an identity card. We keep the decision,
-      its date and, if we said no, the reason. We delete the video after the decision, whether it was
-      yes or no. If you change your profile picture, we ask for a new video. We also count how many
-      people see, start, finish and skip this step.
+      short live video of your face in the app, without sound. A person in our verification team
+      compares the two. No face recognition service is used, and we do not ask for an identity card. We
+      keep the decision, its date, who made it, who opened the video and, if we said no, the reason. We
+      delete the video after the decision, whether it was yes or no. If you change your profile picture,
+      we ask for a new video. We also count how often this step is seen, started, finished and skipped
+      each day, without who it was.
     </p>
 
     <h3>Whether you are a woman</h3>
     <p>
-      You can say that you are a woman, and the person who checks your video confirms it. We use this
-      only for events and hangouts that are for women only. The verification step works without it.
+      The verification step asks if you are a woman, and you answer yes or no. The person who checks
+      your video confirms it. We use this only for events and hangouts that are for women only, and to
+      choose who checks your video. Nobody else on Commotion is told your answer.
     </p>
 
     <h3>Cafés, punches and XP</h3>
     <p>
       Each visit where a barista scans your code or you scan a one-time card: the café, the time, the
-      number of drinks and which barista it was. From these come your punches, cards, rewards, XP,
-      challenges and season results. When you share punches with a friend we keep who, how many and
-      when.
+      number of drinks and which barista it was. For a one-time card that is the barista who switched it
+      on. From these come your punches, cards, rewards, XP, challenges and season results. When you
+      share punches with a friend we keep who, how many and when.
     </p>
 
     <h3>Reviews</h3>
@@ -107,25 +113,28 @@
     <h3>Hangouts and friends</h3>
     <p>
       The hangouts you start, with their time and place, the ones you ask to join, and who was
-      accepted. If you meet at your home, the place is your address, so think before you enter it. We
-      also keep who your friends are.
+      accepted. The place is what you write and the point you choose on the map. If you meet at your
+      home, that is your address, so think before you enter it. We also keep who your friends are.
     </p>
 
-    <h3>Chats</h3>
+    <h3 id="chats">Chats</h3>
     <p>
       Messages, photos, replies and reactions, and whether a message was delivered and read. Chats are
       not end-to-end encrypted: they are stored in our database, and it is technically possible for us
-      to read them. Our rule is that the team opens a chat only when someone in it reports it. A filter
-      checks messages for words we do not allow, without a person reading them.
+      to read them. Our rule is that the team reads only what somebody in the chat reports: that
+      message, and up to five before and after it. Each time one of us opens such a report, who and when
+      is written down. A filter checks messages for words we do not allow, without a person reading
+      them.
     </p>
 
     <h3>Paid events</h3>
     <p>
       You pay the host yourself, by JazzCash, Easypaisa or bank. The money never passes through
       Commotion, and we do not get your card, wallet or bank login. We store the price, the screenshot
-      you upload as proof and the host’s answer. Cover your balance, and anything else the host does
-      not need, before you upload it. If you host paid events, we store the payment details you enter
-      and your refund rule.
+      you upload as proof, the host’s answer, any refund that is owed, and when you opened the host’s
+      payment details. Cover your balance, and anything else the host does not need, before you upload
+      the screenshot. If you host paid events, we store the payment details you enter and your refund
+      rule.
     </p>
 
     <h3>Reports and safety</h3>
@@ -149,12 +158,15 @@
       <strong>Location.</strong> If you allow it, the app reads where your phone is while you use the
       app, never in the background. It uses this on your phone to put the nearest cafés first, show how
       long the walk is and offer Check in when you are there. We do not send it to our servers or store
-      it. If you say no, the app still works, with the cafés in order of rank.
+      it. If you say no, the app still works, with the cafés in order of rank. The place of a hangout is
+      one you enter yourself.
     </p>
     <p>
       <strong>Camera and photos.</strong> The camera is used for the verification video, for photos you
-      take and for scanning codes. The app gets only the photos you pick. Hidden details in them:
-      {{photo-details}}.
+      take and for scanning codes. The app never uses the microphone. It gets only the photos you pick.
+      A photo can hold hidden details, such as where it was taken. They are taken out of the photos on
+      your page and of your profile picture before these leave your phone, and out of chat photos and
+      payment screenshots before we store them.
     </p>
     <p>We do not read your contacts, your calendar or your other messages.</p>
   </section>
@@ -164,7 +176,11 @@
     <ul>
       <li>To run what you use: your cards and rewards, reviews, events, hangouts, friends and chats.</li>
       <li>To keep people safe: checking who is who, answering reports and stopping misuse.</li>
-      <li>To send you notifications, if you allow them. You can switch each kind off in the app.</li>
+      <li>
+        To send you notifications, if you allow them. In the app you can switch off those about punches,
+        rewards, challenges, your events and the season, and mute a chat. Your phone’s settings switch
+        off all of them.
+      </li>
       <li>To show cafés and communities their totals.</li>
       <li>To answer you when you write to us.</li>
     </ul>
@@ -179,29 +195,44 @@
         Your name on your reviews, and your name, XP and place on the leaderboard. You can hide from the
         leaderboard: others then see “A Commotion member”.
       </li>
-      <li>Your name in a community only if you choose to show it.</li>
       <li>
-        Your page, for people you share a hangout with, unless you make it private. It never shows your
-        email address, your cards or your rewards.
+        Your name among a community’s members and the people going to an event, only if you choose to
+        show it.
       </li>
-      <li>The place of your hangout, only for people you accept.</li>
+      <li>
+        Your page, for your friends, for the people in your hangouts, and for verified people who can see
+        a hangout you start or go to. You can keep it to friends and people in your hangouts, or make it
+        private. It shows your name, photos and answers, your neighbourhood, the communities you show,
+        your XP and place this season unless you hide from the leaderboard, the month you joined, and how
+        many café visits and hangouts you had. It never shows your email address, your cards or your
+        rewards.
+      </li>
+      <li>
+        The place of your hangout, only for people you accept. Before that, other verified people see its
+        neighbourhood and its time.
+      </li>
       <li>Nobody else can see your list of friends or how many you have.</li>
     </ul>
     <h3>Cafés</h3>
     <p>
-      The barista who scans you sees your name and your card and rewards with that café. Owners see
-      their café’s totals and its reviews. They do not get your email address.
+      The barista who scans you sees your name, your card and rewards with that café, and whether you
+      have a place at an event there that day. Owners see their café’s totals and its reviews, with the
+      day of the visit. They do not get your email address, and they see nothing of what you pay for an
+      event.
     </p>
     <h3>Organisers and hosts</h3>
     <p>
-      An organiser sees the names of people who ask to join an event that needs approval. If you walk in
-      to an event, the host sees your first name and picture. For a paid event, the host sees that you
-      took a place, your screenshot and whether you paid.
+      The host of an event is the organisers of its community. When you ask to join an event that needs
+      approval, they see your name and how many of their events you came to. If you walk in from home,
+      they see your first name and picture. For a paid event, they see your name and picture, your place,
+      your screenshot, their answers and any refund.
     </p>
     <h3>The Commotion team</h3>
     <p>
       The team can open account records to help you, to answer reports and to stop misuse. Verification
-      videos are open only to the verification team.
+      videos are open only to the verification team. The team sees a payment, with its screenshot and the
+      host’s details, only when somebody reported it, and chat messages only as said under
+      <a href="#chats">Chats</a>.
     </p>
     <h3>The police and courts</h3>
     <p>
@@ -248,15 +279,37 @@
     <h2>How long we keep it</h2>
     <ul>
       <li>Your account and what is in it: until you delete your account.</li>
-      <li>Your verification video: until the decision.</li>
+      <li>
+        Your verification video: until the decision. If you start and do not send it, it goes within the
+        hour.
+      </li>
+      <li>
+        Your profile picture: until a new one takes its place or your account is erased. A picture we said
+        no to goes with its video.
+      </li>
+      <li>
+        A photo that you or our team take off your page: other people cannot see it any more, but we keep
+        the file until your account is erased.
+      </li>
       <li>Notifications in the app: 30 days.</li>
       <li>
-        A photo that you or our team take off your page: other people cannot see it any more, but we keep the file until your account
-        is erased.
+        Chats with a friend: until both of you delete them. The chat of a hangout closes 24 hours after the
+        hangout starts and is deleted 30 days after that. Your own messages go when your account is
+        erased.
       </li>
-      <li>Payment screenshots: {{payment-proof-time}}.</li>
-      <li>Chats: {{chat-time}}.</li>
-      <li>Reports: {{report-time}}.</li>
+      <li>
+        A message you delete for everyone, or that our team removes: out of sight at once, and erased
+        after 7 days. A message you delete only for yourself stays for the others.
+      </li>
+      <li>The place of a hangout: 30 days after it started or was cancelled.</li>
+      <li>
+        Payment screenshots, and the payment details of the host: 90 days after the event ends, or longer
+        while a report about the payment is open. The amounts, the answers and the refunds stay.
+      </li>
+      <li>
+        Reports: until the account of the person they are about is erased. The copy of chat messages in a
+        report goes 30 days after we answer it.
+      </li>
       <li>Safety copies of the database: {{backup-days}}.</li>
     </ul>
   </section>
@@ -269,19 +322,31 @@
     </p>
     <ul>
       <li>
-        <strong>At once:</strong> you are signed out on every phone, and your page, reviews, cards, XP and
-        places at events are gone from the app.
+        <strong>At once:</strong> you are signed out on every phone, and your page, reviews, cards, XP,
+        friends and places at events are gone from the app. A verification video that waits for an answer
+        is deleted. Hangouts you started that are still to come are cancelled, and the places of your
+        hangouts are deleted. Your messages stay in their chats as from “Deleted account”, and your photos
+        in them do not open any more.
       </li>
       <li>
         <strong>For 30 days:</strong> we keep a copy that only the Commotion team can open. The team can put the
-        account back in that time.
+        account back in that time. The host of a paid event can still open your payment screenshot, without
+        your name beside it.
       </li>
-      <li><strong>After 30 days:</strong> the copy is erased for good.</li>
+      <li>
+        <strong>After 30 days:</strong> the copy, your photos, your messages, your payment screenshots and
+        any reports about you are erased for good.
+      </li>
     </ul>
     <p>What stays after that does not have your name on it:</p>
     <ul>
-      <li>Your visits, without a name, so that the cafés’ totals stay correct.</li>
-      <li>A report you made, without your name.</li>
+      <li>
+        Your visits, punches, rewards and the events you came to, so that the totals of cafés and
+        communities stay correct.
+      </li>
+      <li>That a hangout took place, without its title.</li>
+      <li>What was asked, answered and refunded for a paid event, for its host.</li>
+      <li>A report you made. What you wrote in it is erased.</li>
       <li>If you worked at a café, the punches you gave, shown as “Former staff”.</li>
       <li>
         If your account was banned, a scrambled form of your sign-in. It cannot be turned back into your
@@ -296,10 +361,9 @@
       <li>Change your name, photos and answers in the app.</li>
       <li>Hide from the leaderboard, make your page private, and turn off read marks in chats.</li>
       <li>Refuse location, camera or notifications, or turn them off later in your phone’s settings.</li>
-      <li>Get a copy of your data with Export my data, under Profile.</li>
       <li>
-        Ask us what we hold about you, or ask us to correct it, at {{email}}. We answer within this many
-        days: {{answer-days}}.
+        Ask us what we hold about you, for a copy of it, or to correct it, at {{email}}. We answer within
+        this many days: {{answer-days}}.
       </li>
     </ul>
     <p>Your rights by law: {{rights}}.</p>
@@ -320,7 +384,8 @@
       which hosts it, handles your internet address and the address of the page you
       open, to send it to you. When you open a card, friend, team or invite link here, the page does not read
       the code in it. The account deletion page also
-      talks to our database, because it signs you in and deletes your account.
+      talks to our database, because it deletes your account. To sign in there you go to Google’s or
+      Apple’s own page and come back; their policies apply on it.
     </p>
   </section>
 

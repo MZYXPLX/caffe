@@ -8,7 +8,7 @@
 | `/privacy` | `pages/privacy.html` | Privacy policy |
 | `/terms` | `pages/terms.html` | Terms |
 | `/child-safety` | `pages/child-safety.html` | Child safety standards, for Google Play |
-| `/get` | `pages/get.html` | Opened by a printed QR code at a café: sends an iPhone to the App Store and Android to Google Play, and shows both on a computer |
+| `/get` | `pages/get.html` | Opened by the printed QR at a café (`../print/`): sends an iPhone to the App Store and Android to Google Play, and shows both on a computer. **It is on printed cards, so this address can never change** |
 | `/c/<code>` | `pages/c.html` | A one-time card, on a phone without the app |
 | `/f/<code>` | `pages/f.html` | A friend's code, the same |
 | `/l/<code>` | `pages/l.html` | A one-time link from the team to an owner, organiser or team member, the same |
@@ -16,7 +16,7 @@
 | `/delete-account/` | `../delete-account/` | Deleting an account. Another folder, with its own README |
 | any other | `pages/404.html` | "There is no page here" |
 
-Static files, no packages, no cookies, no trackers, nothing loaded from elsewhere. The fonts are in `static/fonts` with their licences (SIL Open Font License, which allows this). The picture on the home page is the app's own café drawing; `draw-street.cjs` makes it from `design/source/cafes.js`. There is no logo yet, so the name is set in Lora and the small icon is a cup.
+Static files, no packages, no cookies, no trackers, nothing loaded from elsewhere. The fonts are in `static/fonts` with their licences (SIL Open Font License, which allows this). The picture on the home page is the app's own café drawing; `draw-street.cjs` makes it from `design/source/cafes.js`. The logo is `static/logo.svg`, a copy of `design/logo/logo-on-dark.svg`, and the small icon `static/icon.svg` of `design/logo/icon.svg`.
 
 ## Read the drafts
 
@@ -47,14 +47,10 @@ Everything is in `config.json`: put the words in `value`. The sentence around ea
 | `date` | Owner | The date the pages start to apply |
 | `answer-days` | Owner | Days to answer a question about data |
 | `child-safety-contact` | Owner | Name or role, and email. Google Play asks for the same person in Play Console |
-| `payment-proof-time` | Owner | How long payment screenshots are kept |
-| `chat-time` | Owner | How long chats are kept, and what happens to sent messages when an account is deleted |
 | `region` | PM | The country of the live database. The test one is in Mumbai (ap-south-1) |
 | `backup-days` | PM | How long the database's safety copies are kept. The same number goes on the deletion page |
-| `photo-details` | PM | Whether hidden details in photos, such as the place, are removed on upload. No code for it was found on 23 Dec 2026 |
 | `appleTeamId` | PM | The team id of the Apple Developer account, 10 letters and digits |
 | `androidCertificates` | PM | For `app.thecommotion`, and for `app.thecommotion.staging` when its links should work |
-| `report-time` | Lawyer | How long reports and their copies are kept |
 | `rights` | Lawyer | People's rights over their data, and where they can complain |
 | `authority` | Lawyer | Who in Pakistan child abuse material is reported to, and how |
 | `liability` | Lawyer | What Commotion is and is not responsible for |
@@ -69,19 +65,24 @@ Everything is in `config.json`: put the words in `value`. The sentence around ea
 - Asking whether a person is a woman, and keeping the answer.
 - Keeping a scrambled sign-in of banned people for good.
 - That the police number, 15, is the right one to print.
+- How long things are kept. The app does this now: reports until the account they are about is erased, the copy of chat messages in one 30 days after the answer, payment screenshots and a host's payment details 90 days after the event, and the place of a hangout 30 days.
+- What must be kept for an investigation of child abuse, and for how long. The app erases on its own clock and holds nothing back (see below).
+- That Google Play and Apple show the app to people of 18 and over only on their word: nobody proves an age.
 
-### To check against the app before publishing
+### Compared with the code
 
-The policy was written from the migrations and the app's code on 23 Dec 2026, and from the owner's direction of that day for what was not built yet. When these are merged, read the page again beside them:
+On 24 Dec 2026 the privacy page and the terms were compared, statement by statement, with the migrations on `main` (up to `20270104140000`), the app, and the contracts in `docs/contracts/`. Paid events were compared with `docs/contracts/paid-events.md` on `job8-paid-events-server` (pull request 234), and the verification camera with `job6-verification-app` (226), because neither is merged. Read these again before publishing:
 
-- Google and Apple sign-in, and any phone numbers left from testing: the page does not mention phone numbers.
-- Verification: the video is deleted after a no as well as a yes, and a woman's answer is used for women-only events and hangouts only.
-- Deleting: 30 days, then erased, with the files (a photo taken off a page is kept until then) and the scrambled sign-in for banned people only.
-- Chat: only reported chats can be opened by the team, the read marks have a switch, a reported photo is hidden.
-- Paid events: who can open a payment screenshot. The page says the host.
-- Location: it stays on the phone today. If any job sends it to the server, the page is wrong.
-- Sentry and PostHog are planned but not in the app. The page says no other company tracks people; add them first if they go in.
+- **Paid events, 90 days:** if 234 changes before it is merged, so do four places on the privacy page and "Paid events" in the terms.
+- **A deleted account for 30 days.** Messages stay in their chats as from "Deleted account", and the host can still open a payment screenshot. The owner's rule is "out of everyone's sight at once" (D121). The page says what the code does; the owner decides which of the two changes.
+- **Child safety: "We keep what the law asks us to keep for an investigation".** Nothing in the code holds evidence back. A removed message is erased after 7 days, the copy in a report 30 days after the answer, and all reports about a person with their account. Until there is a way, the team has to copy it by hand in time.
+- **Export my data** is built, and hidden in the first version of the app. The page says to ask for a copy. When the row shows, name it there.
+- **The notification switches** show only once pushes work (`PUSHES_WORK`).
+- **Photos of a community's page** are not uploaded yet. When they are, their hidden details have to go too, as the page says of all others.
+- **Location** stays on the phone. If any job sends it to the server, the page is wrong.
+- **Sentry and PostHog** are planned and not in the app. The page says no other company tracks people; add them first if they go in.
 - If an outside company ever does the verification, the page must name it before it starts.
+- **The deletion page** (`../delete-account/`) says nothing yet of messages, hangouts and payment screenshots, and that only the team can open what is kept for 30 days.
 
 ## Publish
 

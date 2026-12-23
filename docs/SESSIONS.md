@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 24 Dec 2026, helper (job 9: the printed QR, and the website against the code)
+
+- **Done:** branch `web-site`, pull request 213, with `main` merged in. New folder `web/print/`: a table card (A6) and a counter sign (A5) for a print shop, with a QR of `https://thecommotion.app/get`, bleed and cut marks, everything as shapes. Nothing is live.
+- **The QR reads:** each finished PDF was turned into pictures at five sizes, one of them out of focus, and read by two libraries that had no part in making it. The logo's icon looks like the corner square of a QR: near that size it stopped one of the two from reading, so it is well smaller here. Keep that in mind wherever the icon stands beside a QR.
+- **Privacy and terms:** compared with the migrations, the app and the contracts, and corrected; the list is in the pull request. Four gaps are answered by the code: how long chats, payment screenshots and reports are kept, and hidden photo details. The logo is in place of the stand-in cup.
+- **Left:** 12 gaps in the words, the store addresses and the app link values, all in `web/site/config.json`; what the owner has to decide is in `web/site/README.md`, "Compared with the code". Nothing was tried on a real phone or on paper.
+
 ## 23 Dec 2026, helper (the website: home, privacy, terms, child safety and the store page)
 
 - **Done:** branch `web-site`, new folder `web/site/`. Drafts of the home page, `/privacy`, `/terms`, `/child-safety` and `/get` for thecommotion.app, as static files for Cloudflare Pages, with `web/delete-account/` published beside them. Nothing is live.
@@ -9,6 +16,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Links:** `/c/` one-time card, `/f/` friend, `/l/` team link and `/i/` community invite each have a page for a phone without the app, and the build writes the two `/.well-known/` files for `app.thecommotion` and its staging id.
 - **Checked:** `node --test web/site/site.test.mjs` (10 tests; CI does not run it), and every page in Chrome at 360 and 1280 wide and at 200% text. The policy was written against the migrations and the app's code, the child safety page against Google Play's policy page as read today.
 - **Left:** 16 gaps in the words and the Apple team id and Android certificates, for the owner, a lawyer and the PM, and the things to check against the app once sign-in, verification, chat, paid events and erasing are merged. Both lists are in `web/site/README.md`.
+
 ## 23 Dec 2026, helper (job 3, fourth helper: checks read, and what the verification offer sees)
 
 - **Done:** branch `job3-signin-app`, pull request 229. The hidden test login now compares the review database's host with production's, so a trailing slash or a capital letter cannot let production through. New tests follow every path the root layout sees after the buttons: Home never comes up between signing in, the name and a link, which the offer in 226 depends on.
