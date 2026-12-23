@@ -17,8 +17,10 @@ import type {
   Explore,
   Home,
   ListScope,
+  PrintedCardResult,
   RankedCafes,
   RedeemPass,
+  SimulatedCard,
   Wallet,
   WalletCard,
 } from './types';
@@ -78,7 +80,10 @@ export type {
   NextEvent,
   Place,
   PunchCard,
+  PrintedCardRefusal,
+  PrintedCardResult,
   ReadyReward,
+  SimulatedCard,
   RedeemPass,
   Season,
   SeasonPeople,
@@ -232,6 +237,13 @@ export function useCheckInScans(
     return dataSource().watchCheckIns(cafeId, (visit) => latest.current(visit));
   }, [cafeId, watching]);
 }
+
+/** Uses a printed card, asking the server each time. Throws when no answer comes. */
+export const takePrintedCard = (code: string): Promise<PrintedCardResult> =>
+  dataSource().takePrintedCard(code);
+
+/** The printed cards to scan with no camera, on the simulated world; null everywhere else. */
+export const simulatedCards = (): SimulatedCard[] | null => dataSource().simulatedCards?.() ?? null;
 
 /** Every punch card the customer holds; null where there is no data. */
 export function useWallet(): Loaded<Wallet | null> {

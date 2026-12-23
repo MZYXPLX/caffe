@@ -52,10 +52,26 @@ import {
   type ScanOk,
 } from '../../lib/staffVisits';
 import { useCounterBack } from '../counter/useCounterBack';
+import {
+  cardConnectionProblem,
+  cardTooManyDrinks,
+  lookAtCard,
+  readCards,
+  staffCardProblem,
+  switchOffCard,
+  switchOffFailed,
+  switchOnCard,
+  switchOnFailed,
+  cardName,
+  type CardList,
+  type StaffCard,
+} from '../../lib/staffCards';
+import { cardCodeOf } from '../../lib/printedCard';
 import { AddCustomer, type AddCustomerOutcome } from './AddCustomer';
 import { CustomerAdded, type CustomerAddedProps } from './CustomerAdded';
 import { EventRequest, type AnswerOutcome, type EventAnswer } from './EventRequest';
 import { EventScan } from './EventScan';
+import { PrintedCardOn, PrintedCards, PrintedCardSet, PrintedCardUndo } from './PrintedCards';
 import { PunchesAdded, type UndoOutcome } from './PunchesAdded';
 import { Scanner, type ScannerNotice } from './Scanner';
 import { ScanResult, type AddOutcome, type RedeemOutcome } from './ScanResult';
@@ -72,11 +88,15 @@ type View =
   | { name: 'problem'; problem: Problem; retry?: () => void }
   | { name: 'added'; visit: LastVisit; repeat?: boolean; confirm?: boolean; undo?: UndoOutcome }
   | { name: 'addCustomer'; phone?: string; error?: string }
-  | { name: 'customer'; result: CustomerAddedProps['result'] };
+  | { name: 'customer'; result: CustomerAddedProps['result'] }
+  | { name: 'card'; code: string; card: StaffCard; maxDrinks: number }
+  | { name: 'cardOn'; card: StaffCard }
+  | { name: 'cards'; list: CardList }
+  | { name: 'cardUndo'; card: StaffCard };
 
 /** Where the flow opens: on the scanner, or where a board of the preview page puts it. */
-function firstView({ scan, last, show, add, send, request }: StaffPreview): View {
-  if (scan || send || request || show === 'undo') return { name: 'checking' };
+function firstView({ scan, last, show, add, send, request, cards }: StaffPreview): View {
+  if (scan || send || request || cards || show === 'undo') return { name: 'checking' };
   if (last && show) return { name: 'added', visit: last, confirm: show === 'confirm' };
   if (add) return { name: 'addCustomer', phone: add, error: pkMobileError(add) };
   return { name: 'scanner' };
@@ -324,7 +344,108 @@ export function ShiftFlow({
     return events;
   }
 
+  // Printed one-time cards (docs/contracts/one-time-cards.md). The same scanner reads them: what the
+  // code holds says which it is, so there is no mode to choose.
+
+  async function openCard(code: string) {
+    onActivity();
+    turn.current += 1;
+    const at = turn.current;
+    setView({ name: 'checking' });
+    const found = await lookAtCard(source, shift.token, code);
+    if (moved(at)) return;
+    if (found.status === 'error') {
+      if (found.kind === 'shiftEnded') onShiftGone();
+      else refuse(cardConnectionProblem(found.kind), () => void openCard(code));
+      return;
+    }
+    if (found.status !== 'ok') {
+      refuse(staffCardProblem(found, source.now()));
+      return;
+    }
+    const { card, maxDrinks } = found;
+    if (card.state === 'used' || card.state === 'over' || card.state === 'withdrawn') {
+      refuse(staffCardProblem({ status: card.state, card }, source.now()));
+      return;
+    }
+    haptics.success();
+    setView({ name: 'card', code, card, maxDrinks });
+  }
+
+  /** Needs an answer, and is never kept to send later. The same call twice is safe. */
+  async function switchOn(code: string, drinks: number): Promise<AddOutcome | undefined> {
+    const at = turn.current;
+    const result = await switchOnCard(source, shift.token, code, drinks);
+    if (moved(at)) return undefined;
+    if (result.status === 'on') {
+      haptics.success();
+      setView({ name: 'cardOn', card: result.card });
+      return undefined;
+    }
+    if (result.status === 'error' && result.kind === 'shiftEnded') {
+      onShiftGone();
+      return undefined;
+    }
+    if (result.status === 'error' || result.status === 'too_many_drinks') {
+      haptics.warning();
+      return result.status === 'error'
+        ? { message: switchOnFailed(result.kind) }
+        : { message: cardTooManyDrinks(result.maxDrinks), maxDrinks: result.maxDrinks };
+    }
+    refuse(staffCardProblem(result, source.now()));
+    return undefined;
+  }
+
+  async function switchOff(card: StaffCard): Promise<{ message: string } | undefined> {
+    const at = turn.current;
+    const result = await switchOffCard(source, shift.token, card.id);
+    if (moved(at)) return undefined;
+    if (result.status === 'off' || result.status === 'not_on') {
+      toScanner({
+        text: `${cardName(card)} is off. Scan it to switch it on again today.`,
+        tone: 'text',
+      });
+      return undefined;
+    }
+    if (result.status === 'error') {
+      if (result.kind === 'shiftEnded') {
+        onShiftGone();
+        return undefined;
+      }
+      haptics.warning();
+      return { message: switchOffFailed(result.kind) };
+    }
+    // A customer was faster, or its day ended.
+    refuse(staffCardProblem(result, source.now()));
+    return undefined;
+  }
+
+  async function openCards() {
+    onActivity();
+    turn.current += 1;
+    const at = turn.current;
+    setView({ name: 'checking' });
+    const list = await readCards(source, shift.token);
+    if (moved(at)) return;
+    if (list.status === 'ok') setView({ name: 'cards', list });
+    else if (list.kind === 'shiftEnded') onShiftGone();
+    else {
+      refuse(
+        {
+          ...cardConnectionProblem(list.kind),
+          message: 'The list of printed cards did not load. Check the connection, then try again.',
+        },
+        () => void openCards(),
+      );
+    }
+  }
+
   async function onScanned(payload: string) {
+    const code = cardCodeOf(payload);
+    if (code) {
+      await openCard(code);
+      return;
+    }
     const scan = await look(payload);
     if (!scan) return;
     const at = turn.current;
@@ -424,17 +545,24 @@ export function ShiftFlow({
     }
   }
 
-  async function undo(visit: LastVisit): Promise<UndoOutcome | undefined> {
+  const undo = (visit: LastVisit) => undoOf(visit.visitId, visit.customerName, visit);
+
+  /** `visit` is what this phone knows of it: nothing of a printed card's. */
+  async function undoOf(
+    visitId: string,
+    customerName: string,
+    visit?: LastVisit,
+  ): Promise<UndoOutcome | undefined> {
     const at = turn.current;
-    const result = await undoVisit(source, shift.token, visit.visitId);
+    const result = await undoVisit(source, shift.token, visitId);
     // Undone, or never to be undone: either way this phone stops offering it.
     if (result.status !== 'error') {
-      onLastVisit((current) => (current?.visitId === visit.visitId ? null : current));
+      onLastVisit((current) => (current?.visitId === visitId ? null : current));
     }
     if (moved(at)) return undefined;
     if (result.status === 'undone') {
       toScanner({
-        text: undoneNotice(visit.customerName, result.card.punches, result.card.slots, visit),
+        text: undoneNotice(customerName, result.card.punches, result.card.slots, visit),
         tone: 'pink',
       });
       return undefined;
@@ -464,9 +592,16 @@ export function ShiftFlow({
     send,
     request,
     declining,
+    cards,
   }: StaffPreview) {
     if (last) onLastVisit(last);
-    if (request) {
+    const code = cardCodeOf(scan);
+    if (cards) {
+      await openCards();
+    } else if (code) {
+      await openCard(code);
+      if (then === 'add') await switchOn(code, drinks);
+    } else if (request) {
       await openRequest(request, declining);
     } else if (last && show === 'undo') {
       const refused = await undo(last);
@@ -582,6 +717,46 @@ export function ShiftFlow({
           onClose={() => toScanner()}
         />
       );
+    case 'card':
+      return (
+        <PrintedCardSet
+          {...screen}
+          card={view.card}
+          maxDrinks={view.maxDrinks}
+          startDrinks={cardCodeOf(opening.scan) === view.code ? opening.drinks : undefined}
+          onSwitchOn={(drinks) => switchOn(view.code, drinks)}
+          onSwitchOff={() => switchOff(view.card)}
+          onDone={() => toScanner()}
+        />
+      );
+    case 'cardOn':
+      return (
+        <PrintedCardOn
+          {...screen}
+          card={view.card}
+          onSwitchOff={() => switchOff(view.card)}
+          onDone={() => toScanner()}
+        />
+      );
+    case 'cards':
+      return (
+        <PrintedCards
+          {...screen}
+          list={view.list}
+          onOpenUndo={(card) => setView({ name: 'cardUndo', card })}
+          onSwitchOff={switchOff}
+          onDone={() => toScanner()}
+        />
+      );
+    case 'cardUndo':
+      return (
+        <PrintedCardUndo
+          {...screen}
+          card={view.card}
+          onUndo={() => undoOf(view.card.visitId!, view.card.customer ?? 'Commotion member')}
+          onDone={() => toScanner()}
+        />
+      );
     case 'customer':
       return <CustomerAdded {...screen} result={view.result} onDone={() => toScanner()} />;
     default:
@@ -594,6 +769,7 @@ export function ShiftFlow({
           cameraOff={opening.cameraOff}
           onScanned={onScanned}
           onAddCustomer={() => setView({ name: 'addCustomer' })}
+          onPrintedCards={() => void openCards()}
           onEndShift={onEndShift}
           onOpenUndo={() => {
             if (lastVisit) setView({ name: 'added', visit: lastVisit });

@@ -34,6 +34,7 @@ import {
   registerCounterDevice,
   revokeCounterDevice,
 } from './rules/counter';
+import { staffCard, staffCards, staffSwitchOffCard, staffSwitchOnCard } from './printedCards';
 import { markNewPushes } from './rules/inbox';
 import { LoyaltyError, staffScan, type Shift } from './rules/loyalty';
 import { simulatedCodes } from './scans';
@@ -145,6 +146,26 @@ const FUNCTIONS: Functions = {
     const shift = shiftOf(world, args.p_shift_token, now);
     return forLater(world, undoAt(world, shift, args.p_visit_id, now));
   },
+
+  staff_card: (world, args, now) => {
+    const shift = shiftOf(world, args.p_shift_token, now);
+    return { patch: null, result: staffCard(world, shift, args.p_code, now) };
+  },
+
+  staff_switch_on_card: (world, args, now) => {
+    const shift = shiftOf(world, args.p_shift_token, now);
+    return staffSwitchOnCard(world, shift, args.p_code, args.p_drinks, now);
+  },
+
+  staff_switch_off_card: (world, args, now) => {
+    const shift = shiftOf(world, args.p_shift_token, now);
+    return staffSwitchOffCard(world, shift, args.p_card_id, now);
+  },
+
+  staff_cards: (world, args, now) => {
+    const shift = shiftOf(world, args.p_shift_token, now);
+    return { patch: null, result: staffCards(world, shift, now) };
+  },
 };
 
 const NO_ANSWER = { data: null, error: { code: '' } };
@@ -163,7 +184,8 @@ async function answer<T>(
       const done = act(other ? { ...world, ...other } : world, now, due !== 'inviteFails');
       return { patch: other ? { ...other, ...done.patch } : done.patch, result: done.result };
     });
-    return { data, error: null };
+    // Done, but the phone never hears it.
+    return due === 'answerLost' ? NO_ANSWER : { data, error: null };
   } catch (error) {
     if (error instanceof CounterError || error instanceof LoyaltyError) {
       return { data: null, error: { code: error.code, message: error.message } };

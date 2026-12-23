@@ -234,6 +234,80 @@ it('reads the wallet and the card at a café', async () => {
   expect((await liveSource.walletCard(CAFE))!.punches).toBe(1);
 });
 
+describe('a printed card', () => {
+  const CODE = '0123456789abcdef0123456789abcdef';
+  const recorded = {
+    status: 'recorded',
+    repeat: false,
+    visit_id: 'v-9',
+    card: { punches: 3, slots: 6 },
+    cafe: { id: CAFE, name: 'Grove Coffee' },
+  };
+
+  it('is asked of the server each time, and lands as its visit', async () => {
+    tables.visits!.push({
+      id: 'v-9',
+      user_id: USER,
+      cafe_id: CAFE,
+      device_id: null,
+      created_at: '2026-12-21T10:00:00Z',
+      drinks: 2,
+      method: 'card',
+      undone_at: null,
+    });
+    tables.punch_ledger!.push({ user_id: USER, visit_id: 'v-9', delta: 2, reason: 'visit' });
+    // A visit since then: the answer's own punches count, not those on the card now.
+    tables.cards![0]!.punches = 5;
+    mockRpc.mockReset().mockResolvedValue({ data: recorded, error: null });
+    const changed = jest.fn();
+    const stop = liveSource.watch(['cards'], changed);
+    for (let i = 0; i < 2; i += 1) {
+      expect(await liveSource.takePrintedCard(CODE)).toMatchObject({
+        status: 'added',
+        visit: { visitId: 'v-9', printed: true, punches: 2, card: { punchesBefore: 1, slots: 6 } },
+      });
+    }
+    expect(mockRpc.mock.calls).toEqual([
+      ['use_card', { p_code: CODE }],
+      ['use_card', { p_code: CODE }],
+    ]);
+    expect(changed).toHaveBeenCalled();
+    stop();
+    const card = await liveSource.walletCard(CAFE);
+    expect(card!.history![0]).toMatchObject({ id: 'v-9', printed: true, joined: false });
+  });
+
+  it('says in words that it worked when the visit cannot be read back', async () => {
+    mockRpc.mockReset().mockResolvedValue({ data: recorded, error: null });
+    expect(await liveSource.takePrintedCard(CODE)).toEqual({
+      status: 'added',
+      cafe: { id: CAFE, name: 'Grove Coffee' },
+      visit: null,
+    });
+  });
+
+  it('gives every refusal, and throws when no answer comes', async () => {
+    const answer = (data: unknown, error: unknown = null) =>
+      mockRpc.mockReset().mockResolvedValue({ data, error });
+    answer({ status: 'used', cafe: { id: CAFE, name: 'Grove Coffee' } });
+    expect(await liveSource.takePrintedCard(CODE)).toEqual({
+      status: 'used',
+      cafeName: 'Grove Coffee',
+    });
+    answer({ status: 'too_many_tries', try_again_at: '2026-12-21T11:00:00Z' });
+    expect(await liveSource.takePrintedCard(CODE)).toEqual({
+      status: 'too_many_tries',
+      tryAgainAt: '2026-12-21T11:00:00Z',
+    });
+    answer(null, { code: '42501' });
+    expect(await liveSource.takePrintedCard(CODE)).toEqual({ status: 'signed_out' });
+    answer(null, { code: '', message: 'Network request failed' });
+    await expect(liveSource.takePrintedCard(CODE)).rejects.toMatchObject({ code: '' });
+    answer({ status: 'something new' });
+    await expect(liveSource.takePrintedCard(CODE)).rejects.toThrow();
+  });
+});
+
 it('lands each new visit from this phone once, every 2 seconds, until stopped', async () => {
   jest.useFakeTimers();
   const onScan = jest.fn();

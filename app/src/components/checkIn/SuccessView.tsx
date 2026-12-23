@@ -253,7 +253,7 @@ export function SuccessView({
           </View>
           <Heading level="cafeName">{headline}</Heading>
           <Body small color="textMuted">
-            {`Confirmed by ${visit.confirmedBy} at the counter · ${clock(new Date(visit.at))}`}
+            {`${visit.printed ? 'From a printed card' : `Confirmed by ${visit.confirmedBy} at the counter`} · ${clock(new Date(visit.at))}`}
           </Body>
         </View>
 

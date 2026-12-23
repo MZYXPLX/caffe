@@ -89,6 +89,7 @@ const OPEN = [
   '(tabs)/wallet/[cafe]/index',
   '(tabs)/wallet/[cafe]/reward',
   'ask-location',
+  'c/[code]',
   'check-in',
   'communities/[id]/settings',
   'communities/event/[id]',
@@ -115,6 +116,7 @@ const OPEN = [
   'profile/delete/index',
   'redeem',
   'report-review/[id]',
+  'scan-card',
   'sign-in/code',
   'sign-in/index',
   'sign-in/landing',
@@ -169,13 +171,7 @@ describe('routes', () => {
   it('knows the screens it opens', () => {
     expect(OPEN.filter((route) => !ROUTES.includes(route))).toEqual([]);
     expect(HIDDEN).toEqual(
-      expect.arrayContaining([
-        'ask-notifications',
-        'profile/help',
-        'not-built',
-        'c/[code]',
-        'sign-in/invite',
-      ]),
+      expect.arrayContaining(['ask-notifications', 'profile/help', 'not-built', 'sign-in/invite']),
     );
   });
 

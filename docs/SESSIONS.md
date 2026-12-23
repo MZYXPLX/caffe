@@ -2,6 +2,12 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 23 Dec 2026, helper (printed one-time cards, the screens)
+
+- **Done, on `job13-cards-app`:** the counter's scanner tells a printed card from a customer's pass by itself. Scan, set the drinks, switch on; switch off and on again the same day; a "Printed cards" list with undo for 10 minutes. The customer opens the card's link or scans it from Wallet and gets the usual success, and the history says "from a printed card". Every refusal in plain words, both sides on one phone in the simulated world, boards on `/preview` (16.20 to 16.24, 9.10 to 9.13) and the flow `18-printed-card`.
+- **Not checked:** nothing was seen on a phone, and no real camera has read a printed card.
+- **Merge order:** `src/app/c/[code].tsx` is the printed card now. The sign-in branch moves the community invite to `/i/`; merge that first.
+
 ## 23 Dec 2026, helper (one new build for sign-in, pushes, verification and chat)
 
 - **Done:** branch `job4-foundation`. New app ids (`app.thecommotion`, `.staging`, `.dev`), the iPhone half of the config, EAS profiles for both platforms, preview updates to both platforms, and every native package the coming jobs need, with no screens. What is in the build is in `docs/contracts/native.md`.
