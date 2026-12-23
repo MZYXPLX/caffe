@@ -89,7 +89,8 @@ export function AddCustomer({ start, onSend, onClose, ...screen }: AddCustomerPr
         <>
           {error ? <ErrorLine text={error} testID="add-error" /> : null}
           <Label color="textMuted">
-            Ask before adding a number. The customer can delete their account in the app at any time.
+            Ask before adding a number. The customer can delete their account in the app at any
+            time.
           </Label>
           <Button
             testID="add-send"

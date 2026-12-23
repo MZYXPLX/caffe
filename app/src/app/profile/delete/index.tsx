@@ -122,8 +122,8 @@ function WhatGoes() {
   return (
     <>
       <Body small>
-        This closes your account and removes you from Commotion and from every café. You cannot
-        undo it yourself. We keep a copy that only the Commotion team can open.
+        This closes your account and removes you from Commotion and from every café. You cannot undo
+        it yourself. We keep a copy that only the Commotion team can open.
       </Body>
       <Card bordered style={styles.card}>
         <Heading level="section">You lose</Heading>
@@ -162,9 +162,7 @@ function WhatGoes() {
           <View style={[styles.box, understood ? styles.boxOn : null]}>
             {understood ? <Icon icon={Check} size="small" color="bg" /> : null}
           </View>
-          <Text style={styles.flex}>
-            I understand that I lose my rewards and punches.
-          </Text>
+          <Text style={styles.flex}>I understand that I lose my rewards and punches.</Text>
         </Pressable>
       )}
       <View style={styles.actions}>
