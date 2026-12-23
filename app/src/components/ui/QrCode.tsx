@@ -131,10 +131,7 @@ export function CodeTimer({
         ) : (
           <View
             testID={fillId}
-            style={[
-              styles.fill,
-              { width: `${fraction * 100}%`, backgroundColor: colors[tone] },
-            ]}
+            style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: colors[tone] }]}
           />
         )}
       </View>

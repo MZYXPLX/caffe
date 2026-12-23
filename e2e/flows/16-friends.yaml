@@ -27,9 +27,9 @@ appId: app.thecommotion.staging
     timeout: 15000
 - tapOn: {id: friend-simulate}
 - extendedWaitUntil:
-    visible: {id: friend-code-Maham}
+    visible: {id: 'friend-code-Maham Iqbal'}
     timeout: 15000
-- tapOn: {id: friend-code-Maham}
+- tapOn: {id: 'friend-code-Maham Iqbal'}
 - extendedWaitUntil:
     visible: 'You and Maham are friends'
     timeout: 15000
@@ -91,7 +91,7 @@ appId: app.thecommotion.staging
       TEXT: '7.8 Notifications, punches from a friend'
 - tapOn: '7.8 Notifications, punches from a friend'
 - extendedWaitUntil:
-    visible: '2 punches from a friend at Grove Coffee.*'
+    visible: 'Ayesha shared 2 punches with you.*'
     timeout: 15000
 - runFlow: common/preview.yaml
 - runFlow:

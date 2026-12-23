@@ -1,13 +1,7 @@
 // Friends and shared punches (D128). None of it is on the design sheet, so each state carries the
 // number of the board it opens from: 7.3 Profile, 7.8 Notifications, 9.3 Check-in success and 10.3 a
 // card. Ayesha starts with three friends: Hina, who owns Grove, Hira and Omar.
-import {
-  AYESHA,
-  BILAL_PAGE,
-  HIRA,
-  MAHAM_PAGE,
-  OMAR_PAGE,
-} from '../../invented';
+import { AYESHA, BILAL_PAGE, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../../invented';
 import { playAsCustomer, setCounter, setLocation, skipAhead } from '../actions';
 import { setConnection } from '../connection';
 import { counterScanPass, counterUndoLast, worldNow } from '../counter';
@@ -40,10 +34,7 @@ const link = (): BoardRoute => ({ pathname: '/f/[code]', params: { code: CODE, a
 /** Somebody's code, which runs out `left` from now. */
 async function codeOf(userId: string, left = CODE_LIFE_MS) {
   change((part, now) => ({
-    codes: [
-      ...part.codes,
-      { code: CODE, userId, expiresAt: new Date(now + left).toISOString() },
-    ],
+    codes: [...part.codes, { code: CODE, userId, expiresAt: new Date(now + left).toISOString() }],
   }));
 }
 

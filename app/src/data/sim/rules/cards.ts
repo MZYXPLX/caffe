@@ -146,7 +146,10 @@ export function takeSharesBack(
   let loyalty = before;
   let back = 0;
   let kept = 0;
-  const made = sharesOf(before).filter((s) => s.visitId === visitId && s.takenBack === null);
+  // The newest first, so that taking one back moves none of the others into another card.
+  const made = sharesOf(before)
+    .filter((s) => s.visitId === visitId && s.takenBack === null)
+    .reverse();
   if (made.length === 0) return null;
   for (const share of made) {
     const brand = brandById(share.brandId)!;

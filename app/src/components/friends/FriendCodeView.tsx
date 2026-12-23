@@ -84,7 +84,7 @@ export function FriendCodeView({
           it, and they scan again after that.
         </Body>
       </View>
-      <View style={styles.card} accessibilityLabel="My friend code">
+      <View style={styles.card}>
         {open ? (
           <View style={styles.me} testID="friend-code-me">
             <PersonCircle

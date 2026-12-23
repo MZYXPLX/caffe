@@ -77,6 +77,7 @@ export function ShareView({
 
   const { plan, fresh } = usePreview(options, JSON.stringify(wishes), asked);
   const preview = plan?.ok ? plan.data : null;
+  const noPlan = plan && !plan.ok ? plan.reason : null;
   const loses = preview?.loses ?? [];
 
   // One id for one yes: the same try again after a lost connection shares once.
@@ -173,12 +174,12 @@ export function ShareView({
           <Heading level="section">Your card after</Heading>
           {preview ? (
             <CardAfter card={preview.card} />
-          ) : plan ? (
+          ) : noPlan ? (
             <ErrorLine
               text={
-                plan.reason === 'no_answer'
+                noPlan === 'no_answer'
                   ? failedText('Could not check your card. Try again.')
-                  : refusedText(plan.reason)
+                  : refusedText(noPlan)
               }
               testID="share-preview-error"
             />
@@ -187,7 +188,7 @@ export function ShareView({
               Checking your card
             </Text>
           )}
-          {plan && !plan.ok ? (
+          {noPlan ? (
             <Button
               variant="secondary"
               size="compact"

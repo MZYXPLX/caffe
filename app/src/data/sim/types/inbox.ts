@@ -44,6 +44,8 @@ export type SimPush = {
   waits: boolean;
   /** What it is about, so a notice is sent once: a reward id for 'expiring'. */
   about: string | null;
+  /** The list names the friend where the push names nobody: "<name>" and `title`, then `body`. */
+  list?: { from: string; title: string; body: string };
 };
 
 /** What the simulated barista says when the counter refuses, while a customer is played. */

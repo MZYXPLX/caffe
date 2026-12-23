@@ -173,8 +173,7 @@ export function AddResult({
 
   const toFriends = () => router.dismissTo(FRIENDS_PATH as Href);
   // Nothing new can be scanned until then.
-  const waits =
-    status === 'wait' || (outcome.status === 'day_limit' && outcome.whose === 'yours');
+  const waits = status === 'wait' || (outcome.status === 'day_limit' && outcome.whose === 'yours');
   return (
     <MessageScreen
       testID={`friend-${status}`}

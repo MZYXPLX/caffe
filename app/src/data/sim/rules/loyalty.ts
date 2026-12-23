@@ -16,7 +16,14 @@ import {
 } from '../../invented';
 import { DAY_MS, MINUTE_MS, dayKey, dayStart, seasonKey, windowOf } from '../time';
 import { passCode } from '../../../lib/totp';
-import { brandById, cardOf, punchSources, readyRewardsOf, takeFromCard, takeSharesBack } from './cards';
+import {
+  brandById,
+  cardOf,
+  punchSources,
+  readyRewardsOf,
+  takeFromCard,
+  takeSharesBack,
+} from './cards';
 import { payChallenges } from './challenges';
 import type {
   Json,

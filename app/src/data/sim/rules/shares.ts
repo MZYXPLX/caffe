@@ -288,7 +288,7 @@ export function sharePunches(
   return { patch: { loyalty, inbox }, result: done(loyalty, brand) };
 }
 
-/** What the friend is told. It names no person, like every notice. */
+/** What the friend is told. The push names nobody: anybody can read it on a locked screen. */
 function sharePushes(
   inbox: InboxPart,
   share: SimShare,
@@ -299,15 +299,21 @@ function sharePushes(
   const brand = brandById(share.brandId)!;
   const where = cafeOf(share.cafeId).name;
   const card = `/wallet/${encodeURIComponent(share.cafeId)}`;
+  const line = made.length
+    ? 'Your card is full. Your reward is ready.'
+    : `${brand.slots - punches} more for your reward.`;
   let next = sendPush(
     inbox,
     {
       userId: share.to,
       kind: 'punch',
       title: `${punchesText(share.punches)} from a friend at ${where}`,
-      body: made.length
-        ? 'Your card is full. Your reward is ready.'
-        : `${brand.slots - punches} more for your reward.`,
+      body: line,
+      list: {
+        from: share.from,
+        title: `shared ${punchesText(share.punches)} with you`,
+        body: `At ${where}. ${line}`,
+      },
       link: made.length ? `${card}/reward` : card,
     },
     now,

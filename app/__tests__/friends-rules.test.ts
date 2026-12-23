@@ -2,17 +2,10 @@
 // (docs/contracts/friends.md), and how the live source reads the server's answers.
 import { AYESHA, HINA, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
 import { addResultOf, optionsOf, shareRefusalOf } from '../src/data/live/friends';
-import { counterScanPass, counterUndoLast, worldNow } from '../src/data/sim/counter';
+import { counterRedeem, counterScanPass, counterUndoLast, worldNow } from '../src/data/sim/counter';
 import { simFriends } from '../src/data/sim/friendsSource';
 import { simPeople } from '../src/data/sim/peopleSource';
-import {
-  counterRedeem,
-} from '../src/data/sim/counter';
-import {
-  playAsCustomer,
-  setLocation,
-  skipAhead,
-} from '../src/data/sim/actions';
+import { playAsCustomer, setLocation, skipAhead } from '../src/data/sim/actions';
 import { cardOf, readyRewardsOf } from '../src/data/sim/rules/loyalty';
 import { addFriend, areFriends, codeNow, FRIEND_LINK } from '../src/data/sim/rules/friends';
 import { simSource } from '../src/data/sim/source';
@@ -44,9 +37,7 @@ const codeOf = (userId: string, ms = 5 * MINUTE_MS) =>
   updateWorld((w) => ({
     friends: {
       ...w.friends,
-      codes: [
-        { code: CODE, userId, expiresAt: new Date(worldNow(w) + ms).toISOString() },
-      ],
+      codes: [{ code: CODE, userId, expiresAt: new Date(worldNow(w) + ms).toISOString() }],
     },
   }));
 
@@ -200,7 +191,7 @@ describe('sharing punches', () => {
     expect((await simFriends.options(visit))!.canShare).toBe(1);
   });
 
-  it('gives the friend a card of their own, a notice that names nobody, and a line in the history', async () => {
+  it('gives the friend a card of their own, a notice, and a line in the history', async () => {
     const visit = await order(3);
     await give(visit, { [OMAR_PAGE]: 1 });
     expect(card(OMAR_PAGE)).toBe(1);
@@ -209,9 +200,12 @@ describe('sharing punches', () => {
     const notices = await simSource.account.notices();
     expect(notices?.[0]).toMatchObject({
       kind: 'punches',
-      title: '1 punch from a friend at Grove Coffee',
+      title: 'Ayesha shared 1 punch with you',
+      body: 'At Grove Coffee. 4 more for your reward.',
       target: { screen: 'card', cafeId: GROVE },
     });
+    // The push, which anybody can read on a locked screen, names nobody.
+    expect(world().inbox.pushes.at(-1)!.title).toBe('1 punch from a friend at Grove Coffee');
     expect(await simFriends.history()).toMatchObject([
       { way: 'received', person: { name: 'Ayesha' }, punches: 1 },
     ]);
@@ -299,9 +293,10 @@ describe('the words', () => {
 
   it('puts shares among the visits by time', () => {
     const at = (h: number) => new Date(2026, 11, 23, h).toISOString();
-    const entries = historyWith([{ id: 'v1', at: at(9) } as never, { id: 'v2', at: at(12) } as never], [
-      { id: 's1', at: at(10) } as never,
-    ]);
+    const entries = historyWith(
+      [{ id: 'v1', at: at(9) } as never, { id: 'v2', at: at(12) } as never],
+      [{ id: 's1', at: at(10) } as never],
+    );
     expect(entries.map((e) => e.kind)).toEqual(['visit', 'share', 'visit']);
   });
 });

@@ -52,6 +52,7 @@ const app = {
   index: () => <Text>Home screen</Text>,
   profile: Profile,
   'profile/help': Help,
+  'friends/index': () => <Text>Friends screen</Text>,
   'profile/delete/index': DeleteAccount,
   'profile/delete/code': DeleteCode,
   'profile/delete/done': DeleteDone,
@@ -97,6 +98,12 @@ describe('Profile (7.3, 7.4)', () => {
     expect(screen.getByTestId('toggle-punches')).toBeDisabled();
     await press('phone-settings');
     expect(screen.getByTestId('toggle-punches')).toBeEnabled();
+  });
+
+  it('leads to friends (D128)', async () => {
+    await open('7.3 Profile and settings', '/profile');
+    await press('profile-friends');
+    expect(screen.getByText('Friends screen')).toBeOnTheScreen();
   });
 
   it('picks a home neighbourhood', async () => {

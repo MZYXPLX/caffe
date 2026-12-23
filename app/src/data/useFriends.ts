@@ -5,13 +5,7 @@ import { onBackOnline } from '../lib/connection';
 import { OnScreen } from '../lib/onScreen';
 import { dataSource } from './active';
 import type { Topic } from './source';
-import type {
-  Friend,
-  FriendsSource,
-  PunchShare,
-  ShareOptions,
-  ShareOrder,
-} from './types/friends';
+import type { Friend, FriendsSource, PunchShare, ShareOptions, ShareOrder } from './types/friends';
 import { SLOW_MS, useData, type Loaded } from './useData';
 
 /** The writes, the code and the preview of a share. */

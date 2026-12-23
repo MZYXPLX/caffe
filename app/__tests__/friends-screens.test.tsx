@@ -7,19 +7,17 @@ import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
 import CardScreen from '../src/app/(tabs)/wallet/[cafe]';
-import CheckInScreen from '../src/app/check-in';
 import FriendLinkScreen from '../src/app/f/[code]';
 import FriendsScreen from '../src/app/friends';
 import MyFriendCodeScreen from '../src/app/friends/code';
 import ScanFriendScreen from '../src/app/friends/scan';
-import ProfileScreen from '../src/app/profile';
 import SharePunchesScreen from '../src/app/share-punches/[visit]';
-import { AYESHA, HIRA, OMAR_PAGE } from '../src/data/invented';
-import { setCounter } from '../src/data/sim/actions';
-import { COUNTER_DELAY_MS } from '../src/data/sim/counter';
+import { AYESHA, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
+import { friendsData } from '../src/data';
+import { worldNow } from '../src/data/sim/counter';
 import { simFriends } from '../src/data/sim/friendsSource';
-import { areFriends } from '../src/data/sim/rules/friends';
-import { currentWorld } from '../src/data/sim/store';
+import { addFriend, areFriends } from '../src/data/sim/rules/friends';
+import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -50,13 +48,11 @@ function Stub() {
 const app = {
   _layout: () => <Stack screenOptions={{ headerShown: false, animation: 'none' }} />,
   index: Stub,
-  'check-in': CheckInScreen,
   'f/[code]': FriendLinkScreen,
   'friends/index': FriendsScreen,
   'friends/code': MyFriendCodeScreen,
   'friends/scan': ScanFriendScreen,
   'person/[id]/index': Stub,
-  'profile/index': ProfileScreen,
   'profile/blocked': Stub,
   'share-punches/[visit]': SharePunchesScreen,
   '(tabs)/wallet/[cafe]/index': CardScreen,
@@ -66,8 +62,12 @@ const app = {
 const settle = (ms = 600) => act(async () => jest.advanceTimersByTimeAsync(ms));
 async function show(label: string) {
   const { pathname, params = {} } = await openBoard(label);
-  const path = pathname.replace(/\[(\w+)\]/g, (_, key: string) => encodeURIComponent(params[key]!));
-  await renderRouter(app, { initialUrl: `${path}?${new URLSearchParams(params)}` });
+  const rest = { ...params };
+  const path = pathname.replace(/\[(\w+)\]/g, (_, key: string) => {
+    delete rest[key];
+    return encodeURIComponent(params[key]!);
+  });
+  await renderRouter(app, { initialUrl: `${path}?${new URLSearchParams(rest)}` });
   await settle();
 }
 async function tap(testID: string) {
@@ -85,7 +85,7 @@ const orderOf = (...ids: string[]) => {
 beforeEach(() => camera.__setPermission());
 
 describe('the list', () => {
-  it('opens from Profile, shows friends to you only, and leads to a page', async () => {
+  it('says that only you see it, with no count, and leads to a page', async () => {
     await show('7.3 Friends, the list');
     expect(screen.getByText('Only you see this list.')).toBeOnTheScreen();
     expect(screen.queryByText(/\d friends/)).toBeNull();
@@ -122,9 +122,15 @@ describe('my code', () => {
   });
 
   it('says who scanned it', async () => {
-    await show('7.3 My friend code, somebody scans it');
+    await show('7.3 My friend code');
+    await settle(5000);
     expect(screen.queryByTestId('friend-code-added')).toBeNull();
-    await settle(9000);
+    // Another phone, which tells this one nothing.
+    const { code } = world().friends.codes.find((c) => c.userId === AYESHA.id)!;
+    await act(() =>
+      updateWorld((w) => ({ friends: addFriend(w, MAHAM_PAGE, code, worldNow(w)).part })),
+    );
+    await settle(5000);
     expect(screen.getByTestId('friend-code-added')).toHaveTextContent(/Maham.*is your friend now/);
   });
 
@@ -141,7 +147,7 @@ describe("a friend's code", () => {
   it('adds the friend the camera reads, once', async () => {
     await show("7.3 Scan a friend's code");
     const codes = (await simFriends.simulatedCodes!())!;
-    const text = await codes.find((c) => c.label === 'Maham')!.read();
+    const text = await codes.find((c) => c.label.startsWith('Maham'))!.read();
     const view = screen.getByTestId('friend-camera');
     await fireEvent(view, 'barcodeScanned', { data: text });
     await fireEvent(view, 'barcodeScanned', { data: 'something else' });
@@ -224,14 +230,14 @@ describe('sharing punches', () => {
     expect(screen.getByTestId('share-confirm')).toBeEnabled();
   });
 
-  it('reads the order again when a barista undid it meanwhile', async () => {
+  it('says so when the card changed meanwhile', async () => {
     await show('9.3 Share punches, from the new card');
-    const undone = jest
-      .spyOn(simFriends, 'share')
+    const refused = jest
+      .spyOn(friendsData(), 'share')
       .mockResolvedValueOnce({ ok: false, reason: 'changed' });
     await tap('share-confirm');
     expect(screen.getByTestId('share-error')).toHaveTextContent(/Your card changed just now/);
-    undone.mockRestore();
+    refused.mockRestore();
   });
 
   it.each([
@@ -251,39 +257,21 @@ describe('sharing punches', () => {
 });
 
 describe('where it is offered', () => {
-  it('on the check-in success screen, which gives way to the card once shared', async () => {
-    await show('9.1 Check-in pass');
-    await act(() => setCounter({ scanDrinks: 1 }));
-    await settle(COUNTER_DELAY_MS + 2000);
-    await tap('success-share');
-    await tap(`share-to-${HIRA.id}`);
-    await tap('share-confirm');
-    await tap('share-see-card');
-    expect(screen.queryByTestId('check-in-success')).toBeNull();
-    // 4 of 6, one more, and that one given away.
-    expect(screen.getByLabelText(/4 of 6/)).toBeOnTheScreen();
-  });
-
   it('on the card for 24 hours', async () => {
     await show('10.3 Card, punches to share');
     await tap('share-offer');
     expect(screen.getByTestId('share-order')).toBeOnTheScreen();
   });
 
-  it('shows the friend where their punches came from, also after an undo', async () => {
+  it('shows the friend where their punches came from', async () => {
     await show('10.3 Card, 2 punches from a friend');
     expect(screen.getByTestId('card-share-received')).toHaveTextContent(/2 punches from Ayesha/);
+  });
+
+  it('crosses them out after an undo', async () => {
     await show('10.3 Card, a shared order undone');
-    expect(screen.getAllByTestId('card-share-undone').at(-1)).toHaveTextContent(
+    expect(screen.getByTestId('card-share-undone')).toHaveTextContent(
       'Taken back, the order was undone',
     );
-  });
-});
-
-describe('Profile', () => {
-  it('leads to friends', async () => {
-    await show('7.3 Profile');
-    await tap('profile-friends');
-    expect(screen.getByTestId('friends')).toBeOnTheScreen();
   });
 });
