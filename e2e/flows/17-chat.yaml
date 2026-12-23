@@ -52,6 +52,8 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: chat-menu-mute}
     timeout: 15000
+- scrollUntilVisible:
+    element: {id: chat-menu-close}
 - tapOn: {id: chat-menu-close}
 # A chat that is closed can be read and not written in.
 - openLink: 'caffe://preview?board=21.15'
