@@ -108,6 +108,11 @@ export function VideoStep({
   useEffect(() => {
     phaseNow.current = phase;
   }, [phase]);
+  /** For steps that are read again after a wait: an answer can come before the screen is drawn. */
+  const go = useCallback((next: VideoPhase) => {
+    phaseNow.current = next;
+    setPhase(next);
+  }, []);
 
   const phone = scene === 'phone';
   const platform = phone ? (Platform.OS === 'android' ? 'android' : 'ios') : 'simulated';
@@ -126,13 +131,16 @@ export function VideoStep({
     void Promise.resolve().then(() => look(true));
   }, [look]);
 
-  const stop = useCallback((why: Stopped) => {
-    if (ending.current) return;
-    void camera.current?.cancel();
-    setLive(false);
-    setPhase({ at: 'stopped', why });
-    say(STOPPED[why].title);
-  }, []);
+  const stop = useCallback(
+    (why: Stopped) => {
+      if (ending.current) return;
+      void camera.current?.cancel();
+      setLive(false);
+      go({ at: 'stopped', why });
+      say(STOPPED[why].title);
+    },
+    [go],
+  );
 
   useEffect(() => {
     const watch = AppState.addEventListener('change', (state) => {
@@ -193,7 +201,7 @@ export function VideoStep({
   }, [attempt, watching, timed, byTimer, leftSign, stop, onRecorded]);
 
   const record = async () => {
-    setPhase({ at: 'starting' });
+    go({ at: 'starting' });
     try {
       const given = await verificationData().start();
       if (phaseNow.current.at !== 'starting') return;

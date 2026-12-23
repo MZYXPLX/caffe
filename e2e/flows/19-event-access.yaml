@@ -60,8 +60,12 @@ appId: app.thecommotion.staging
 # Walk in from the café's page, then the event says so, and the place can be given back.
 - openLink: caffe://preview?board=A10
 - extendedWaitUntil:
-    visible: {id: walk-in-button-margin-notes}
+    visible: {id: cafe-page}
     timeout: 60000
+# Under the café's own words, so below the fold on a small phone.
+- scrollUntilVisible:
+    element: {id: walk-in-button-margin-notes}
+    centerElement: true
 - tapOn: {id: walk-in-button-margin-notes}
 - extendedWaitUntil:
     visible: 'See the event'
