@@ -6,9 +6,10 @@ import { useState } from 'react';
 import { ReplyOutline } from '../../../../../components/outlines/owner';
 import { OwnerMessage, OwnerSignIn } from '../../../../../components/owner/parts';
 import { ReplyView } from '../../../../../components/owner/ReplyView';
-import { ownerData, useOwnerReview } from '../../../../../data';
+import { ownerData, useOwnerReview, type OwnerResult } from '../../../../../data';
 import { useAuth } from '../../../../../lib/auth';
 import { haptics } from '../../../../../lib/haptics';
+import { WORDS_REFUSED } from '../../../../../lib/pageRefusal';
 
 export default function ReplyScreen() {
   const router = useRouter();
@@ -48,11 +49,12 @@ export default function ReplyScreen() {
     );
   }
 
-  async function act(run: () => Promise<{ ok: boolean }>) {
+  async function act(run: () => Promise<OwnerResult>) {
     setBusy(true);
     setError(null);
     try {
       const done = await run();
+      if (!done.ok && done.reason === 'words') return setError(WORDS_REFUSED);
       if (!done.ok) throw new Error('refused');
       haptics.success();
       back();

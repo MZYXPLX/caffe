@@ -7,6 +7,7 @@ import { CodeInput, cleanCode } from '../src/components/ui';
 import { SignInGate, signInHref, useRequireSignIn } from '../src/components/SignInGate';
 import ProfileScreen from '../src/app/profile';
 import SignInCodeScreen from '../src/app/sign-in/code';
+import SignInNameScreen from '../src/app/sign-in/name';
 import SignInPhoneScreen from '../src/app/sign-in/phone';
 import { AuthProvider, useAuth } from '../src/lib/auth';
 import {
@@ -19,6 +20,7 @@ import {
 import { saveCounterConfig } from '../src/lib/counter';
 import { getDeviceSecret, getStoredDevice } from '../src/lib/device';
 import { RESEND_SECONDS, secondsLeft } from '../src/lib/otp';
+import { WORDS_REFUSED } from '../src/lib/pageRefusal';
 import { formatE164, formatPkMobile, normalisePkMobile, pkMobileError } from '../src/lib/phone';
 import { getSecureItem, removeSecureItem, setSecureItem } from '../src/lib/secureStorage';
 import { fakeSession, fakeSupabase, TEST_PHONE } from '../testing/fakeSupabase';
@@ -470,6 +472,35 @@ describe('profile', () => {
     } finally {
       mockFirstVersion = false;
     }
+  });
+
+  it('says that a word in the name is not allowed, here and when it is first asked', async () => {
+    const fake = fakeSupabase({
+      session: fakeSession(),
+      profile: { display_name: null, show_name: false, hidden_from_boards: false },
+      updateError: { code: 'CF073', details: 'words', message: 'refused' },
+    });
+    await render(
+      <AuthProvider client={fake.client}>
+        <ProfileScreen />
+      </AuthProvider>,
+    );
+    await fireEvent.changeText(await screen.findByTestId('profile-name'), 'Ayesha Rana');
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    expect(await screen.findByText(WORDS_REFUSED)).toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-saved')).toBeNull();
+    await screen.unmount();
+
+    mockParams = {};
+    await render(
+      <AuthProvider client={fake.client}>
+        <SignInNameScreen />
+      </AuthProvider>,
+    );
+    await fireEvent.changeText(await screen.findByTestId('name-input'), 'Ayesha Rana');
+    await fireEvent.press(screen.getByTestId('name-continue'));
+    expect(await screen.findByText(WORDS_REFUSED)).toBeOnTheScreen();
+    expect(screen.getByTestId('name-input').props.value).toBe('Ayesha Rana');
   });
 
   it('saves the name and both switches to users', async () => {
