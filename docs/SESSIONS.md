@@ -8,6 +8,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 - **Not checked:** nothing was seen on a phone, and no real camera has read a printed card.
 - **Links:** `src/app/c/[code].tsx` is the printed card now. Job 3 moved the community invite to `/i/`, and a card's link opened while signed out goes through its sign-in.
 - **After the pause:** merged with `main`. On the scanner the undo of the last punch now sits above "Printed cards": below it, it fell off a small phone's screen (flow 07 found this).
+- **Table code:** the admin no longer prints a code for tables with the café's name; job 9's print in `web/print/` works in every café. The one-time cards stay, and have no icon beside the code. A drawn sheet was read by two readers: jsQR read 48 of 48 codes, ZXing 46; the two it missed it also missed without the card around them.
 ## 24 Dec 2026: the chosen logo brought into the app (branch `logo-into-app`)
 
 - Done: merged `claude/commotion-logo-design-78d479` into a branch from `main`. All seven pictures in `app/assets/` are the chosen logo, including the notification icon (the mark replaces the cup from the sign-in job). The logo decision is D137, since `main` uses D135 and D136.
