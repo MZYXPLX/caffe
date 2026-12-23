@@ -4,6 +4,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { noticeHref, noticeLook } from '../src/components/account/notices';
 import { PUSH_BANNER_MS, Pushes } from '../src/components/Pushes';
@@ -45,6 +46,17 @@ const allows = (granted: boolean) =>
   phone.getPermissionsAsync.mockResolvedValue({ granted, canAskAgain: !granted } as never);
 const tokens = () => rpc.mock.calls.filter(([name]) => name === 'set_push_token').map(([, a]) => a);
 
+/** As in the app, where the router puts the safe area around everything. */
+const app = () => (
+  <SafeAreaProvider
+    initialMetrics={{
+      frame: { x: 0, y: 0, width: 360, height: 800 },
+      insets: { top: 24, left: 0, right: 0, bottom: 0 },
+    }}
+  >
+    <Pushes />
+  </SafeAreaProvider>
+);
 const arrived = (data: unknown, id = 'push-1') =>
   ({
     request: {
@@ -161,7 +173,7 @@ describe('a push while the app is open', () => {
   afterEach(() => jest.useRealTimers());
 
   it('is a banner that opens its screen and is read', async () => {
-    await render(<Pushes />);
+    await render(app());
     const handler = phone.setNotificationHandler.mock.calls.at(-1)![0]!;
     expect(await handler.handleNotification(arrived(event))).toMatchObject({
       shouldShowBanner: false,
@@ -176,7 +188,7 @@ describe('a push while the app is open', () => {
   });
 
   it('goes by itself, and opens nothing', async () => {
-    await render(<Pushes />);
+    await render(app());
     await arrive(event);
     await act(async () => jest.advanceTimersByTime(PUSH_BANNER_MS));
     expect(screen.queryByTestId('push-banner')).toBeNull();
@@ -188,18 +200,18 @@ describe('a tap on the phone’s notification', () => {
   it('that starts the app waits until it is known who is signed in, and opens once', async () => {
     tapped(event);
     mockAuth = { client, status: 'loading', userId: null };
-    const view = await render(<Pushes />);
+    const view = await render(app());
     expect(mockNavigate).not.toHaveBeenCalled();
     mockAuth = { client, status: 'signedIn', userId: ME };
-    await view.rerender(<Pushes />);
-    await view.rerender(<Pushes />);
+    await view.rerender(app());
+    await view.rerender(app());
     expect(mockNavigate.mock.calls).toEqual([['/communities/event/e1']]);
     expect(phone.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
   });
 
   it('opens the list when it is about nothing this app has a screen for', async () => {
     tapped({ id: null, kind: 'later', target: { screen: 'later' } });
-    await render(<Pushes />);
+    await render(app());
     expect(mockNavigate).toHaveBeenCalledWith('/notifications');
     expect(mockAccount.markNoticeRead).not.toHaveBeenCalled();
   });
@@ -211,7 +223,7 @@ describe('a tap on the phone’s notification', () => {
     tapped(event);
     mockAuth = { client, status, userId: null };
     mockCounter = counter;
-    await render(<Pushes />);
+    await render(app());
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(phone.clearLastNotificationResponse).toHaveBeenCalled();
     expect(phone.addNotificationReceivedListener).not.toHaveBeenCalled();
@@ -220,23 +232,22 @@ describe('a tap on the phone’s notification', () => {
 
 describe('the app', () => {
   it('keeps the token and the number on the icon when it comes to the front', async () => {
-    const listen = jest.spyOn(AppState, 'addEventListener');
+    const listen = jest.mocked(AppState.addEventListener);
     allows(false);
-    await render(<Pushes />);
+    await render(app());
     await act(async () => {});
     expect(phone.setBadgeCountAsync).toHaveBeenLastCalledWith(3);
     expect(tokens()).toEqual([]);
     allows(true);
     await act(async () => listen.mock.calls.at(-1)![1]('active'));
     expect(tokens()).toHaveLength(1);
-    listen.mockRestore();
   });
 
   it('leaves nothing on the phone however the session ends', async () => {
-    const view = await render(<Pushes />);
+    const view = await render(app());
     expect(phone.unregisterForNotificationsAsync).not.toHaveBeenCalled();
     mockAuth = { client, status: 'signedOut', userId: null };
-    await view.rerender(<Pushes />);
+    await view.rerender(app());
     await act(async () => {});
     expect(phone.unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
   });
