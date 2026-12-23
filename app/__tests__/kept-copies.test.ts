@@ -4,7 +4,13 @@ import * as SecureStore from 'expo-secure-store';
 
 import { liveSaved } from '../src/data/live/keptCopies';
 import type { CommunitiesTab, Explore, Home } from '../src/data/types';
-import { clearSaved, forgetSavedForTests, LONGEST, readSaved, writeSaved } from '../src/lib/savedReads';
+import {
+  clearSaved,
+  forgetSavedForTests,
+  LONGEST,
+  readSaved,
+  writeSaved,
+} from '../src/lib/savedReads';
 import * as session from '../src/lib/savedSession';
 
 const AYESHA = 'ayesha';
@@ -102,7 +108,10 @@ describe('what time alone changes in a copy', () => {
   });
 
   it('leaves out an event that is over from Home and the communities', async () => {
-    const next = { startsAt: new Date(NOON).toISOString(), endsAt: new Date(NOON + HOUR).toISOString() };
+    const next = {
+      startsAt: new Date(NOON).toISOString(),
+      endsAt: new Date(NOON + HOUR).toISOString(),
+    };
     await keepAt('home', { nextEvent: next }, NOON - HOUR);
     await keepAt('communities', { week: [next], mine: [{ next }], discover: [] }, NOON - HOUR);
     expect((await readAt<Home>('home', NOON - 1)).nextEvent).toEqual(next);

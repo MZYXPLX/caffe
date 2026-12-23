@@ -15,7 +15,6 @@ import type {
   KnownPunchCard,
   Place,
   PunchCard,
-  Wallet,
   WalletReward,
 } from '../types';
 

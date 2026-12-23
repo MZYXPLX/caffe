@@ -40,7 +40,17 @@ import {
   tapTarget,
 } from '../../theme';
 import { FLICK_SPEED } from '../../theme/motion';
-import { Button, CommunityMark, Cup, EventButton, Heading, Icon, NotYet, punchCounts, Text } from '../ui';
+import {
+  Button,
+  CommunityMark,
+  Cup,
+  EventButton,
+  Heading,
+  Icon,
+  NotYet,
+  punchCounts,
+  Text,
+} from '../ui';
 import { useLargeText } from '../ui/textScale';
 
 /** A swipe up this far on the café's card opens its full page. */

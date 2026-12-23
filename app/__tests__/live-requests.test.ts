@@ -78,7 +78,13 @@ const challenge = {
 const answers: Record<string, unknown> = {
   users: [{ display_name: 'Ayesha Khan', show_name: true, show_name_asked: true }],
   cards: [
-    { brand_id: BRAND, punches: 1, slots: 6, created_at: WHEN, brands: { ...brand, cafes: [cafe] } },
+    {
+      brand_id: BRAND,
+      punches: 1,
+      slots: 6,
+      created_at: WHEN,
+      brands: { ...brand, cafes: [cafe] },
+    },
   ],
   rewards: [],
   brands: [brand],
@@ -230,7 +236,13 @@ it.each<[string, Read, Read | undefined, number, number]>([
   ['Explore, opened first', explore, undefined, 4, 1],
   ['Explore, after Home', explore, (s) => s.home(), 3, 1],
   ['Communities', (s) => s.communities.tab(), undefined, 4, 1],
-  ['what waits at a community they run', (s) => s.communities.managedNeeds([ROOM]), undefined, 2, 1],
+  [
+    'what waits at a community they run',
+    (s) => s.communities.managedNeeds([ROOM]),
+    undefined,
+    2,
+    1,
+  ],
   ['Leaderboard, people', (s) => s.season.people(), undefined, 1, 1],
   ['Leaderboard, communities', (s) => s.communities.board(), undefined, 1, 1],
   ['Leaderboard, challenges', (s) => s.season.challenges(), undefined, 1, 1],

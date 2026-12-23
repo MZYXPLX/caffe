@@ -45,24 +45,32 @@ const READS: { [N in KeptName]: () => Promise<Kept[N] | null> } = {
 };
 
 describe('a kept copy', () => {
-  it.each(Object.keys(READS) as KeptName[])('of %s says nothing that may have changed', async (n) => {
-    await loadWorld();
-    const read = await READS[n]();
-    expect(read).toBeTruthy();
-    const nothing = [null, false];
-    for (const { path, name, value, beside } of fields(fromCopy(read, false))) {
-      if ((NEVER_FROM_A_COPY as readonly string[]).includes(name)) expect([path, value]).toEqual([path, null]);
-      if ((ONLY_WITH_ITS_AGE as readonly string[]).includes(name) && !nothing.includes(value as null))
-        expect([path, value]).toEqual([path, []]);
-      // A full card is a reward that waits.
-      if (name === 'punches' && typeof value === 'number' && typeof beside.slots === 'number')
-        expect(value).toBeLessThan(beside.slots);
-    }
-    // Under the line that says how old it is a reward may show, for its code works without internet.
-    for (const { path, name, value } of fields(fromCopy(read, true))) {
-      if ((NEVER_FROM_A_COPY as readonly string[]).includes(name)) expect([path, value]).toEqual([path, null]);
-    }
-  });
+  it.each(Object.keys(READS) as KeptName[])(
+    'of %s says nothing that may have changed',
+    async (n) => {
+      await loadWorld();
+      const read = await READS[n]();
+      expect(read).toBeTruthy();
+      const nothing = [null, false];
+      for (const { path, name, value, beside } of fields(fromCopy(read, false))) {
+        if ((NEVER_FROM_A_COPY as readonly string[]).includes(name))
+          expect([path, value]).toEqual([path, null]);
+        if (
+          (ONLY_WITH_ITS_AGE as readonly string[]).includes(name) &&
+          !nothing.includes(value as null)
+        )
+          expect([path, value]).toEqual([path, []]);
+        // A full card is a reward that waits.
+        if (name === 'punches' && typeof value === 'number' && typeof beside.slots === 'number')
+          expect(value).toBeLessThan(beside.slots);
+      }
+      // Under the line that says how old it is a reward may show, for its code works without internet.
+      for (const { path, name, value } of fields(fromCopy(read, true))) {
+        if ((NEVER_FROM_A_COPY as readonly string[]).includes(name))
+          expect([path, value]).toEqual([path, null]);
+      }
+    },
+  );
 
   it('has something to hide in the invented data, or the test above proves nothing', async () => {
     await loadWorld();

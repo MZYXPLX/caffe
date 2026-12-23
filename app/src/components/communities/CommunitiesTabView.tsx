@@ -360,13 +360,14 @@ function WeekRow({
   const status = weekStatus(event);
   // With large text the name wraps in full and the count goes under it.
   const below = useLargeText();
-  const count = status.text === null ? (
-    <NotYet width={56} height={16} />
-  ) : (
-    <Text variant="small" weight="semibold" tabular color={status.caution ? 'caution' : 'text'}>
-      {status.text}
-    </Text>
-  );
+  const count =
+    status.text === null ? (
+      <NotYet width={56} height={16} />
+    ) : (
+      <Text variant="small" weight="semibold" tabular color={status.caution ? 'caution' : 'text'}>
+        {status.text}
+      </Text>
+    );
   return (
     <PressableScale
       accessibilityRole="button"
