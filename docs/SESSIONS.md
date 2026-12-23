@@ -5,7 +5,7 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 ## 24 Dec 2026, helper (the review of the whole server before launch)
 
 - **Done, on `security-review`:** the last version of every function people can call, with the checks they use, every table and storage rule and every edge function was read, and the admin's sign-in and actions and the app's links and stored secrets. Migration `20270113100000_security_review.sql` closes gaps in who reads visits and organisers, keeps the test login away from checking people, keeps sign-ins with Google and Apple only, and sets limits a day. The size check of a picture reads one picture in a file.
-- **Checked:** test 170 and the edge function tests, on GitHub. Two calls at the same moment were judged by reading the locks and unique keys, not by running them.
+- **Checked:** test 170 and the edge function tests, on GitHub. Two calls at the same moment are run by the older tests 114, 129 and 131 for shares, hangouts and printed cards; for the rest the locks and unique keys were read.
 - **Left:** `chat-photo` and `payment-proof` need deploying again. What the owner sets before launch went to the PM.
 ## 24 Dec 2026, PM 11 (night of 23 to 24 Dec: the screens joined)
 
