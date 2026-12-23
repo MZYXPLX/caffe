@@ -101,7 +101,9 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   photo: {
-    ...circle(40),
+    width: 40,
+    height: 40,
+    borderRadius: circle(40),
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceInner,
