@@ -106,9 +106,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: profile}
     timeout: 15000
-- scrollUntilVisible:
-    element: {id: profile-delete}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: profile-delete}
 - tapOn: {id: profile-delete}
 - extendedWaitUntil:
     visible: {id: delete-account}
@@ -135,9 +135,9 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertNotVisible: {id: delete-account-confirm}
 # Sign out asks first (7.11): staying keeps her here.
-- scrollUntilVisible:
-    element: {id: sign-out}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: sign-out}
 - tapOn: {id: sign-out}
 - extendedWaitUntil:
     visible: {id: sign-out-sheet}

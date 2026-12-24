@@ -1,0 +1,18 @@
+# Brings ID, which stands near the end of a page, into view. On Android it comes to the middle, clear of
+# the phone's own bar. An iPhone is tall enough to show the page's end with it below the middle, so there
+# it cannot come to the middle.
+appId: app.thecommotion.staging
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: {id: "${ID}"}
+          centerElement: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: {id: "${ID}"}

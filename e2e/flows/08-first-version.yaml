@@ -129,9 +129,9 @@ appId: app.thecommotion.staging
     element: {id: profile-export}
     centerElement: true
 - assertNotVisible: {id: profile-help}
-- scrollUntilVisible:
-    element: {id: profile-delete}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: profile-delete}
 - assertNotVisible: {id: toggle-punches}
 - assertNotVisible: {id: phone-settings}
 - assertNotVisible: 'Notifications.*'
