@@ -67,7 +67,7 @@ An update carries only JavaScript and assets. Each build has a **runtime version
 The fingerprint changes, and a new build is needed, when you:
 
 - add, remove or upgrade a package with native code (most things `npx expo install` adds), or upgrade the Expo SDK;
-- change the app config: name, icons, splash screen, plugins, permissions, app id, `extra` or update settings;
+- change the app config: name, icons, splash screen, plugins, permissions, app id, `extra` (but not Sentry's address in it, `SENTRY_DSN`) or update settings;
 - change `app/eas.json`, `app/.gitignore` or the `scripts` in `app/package.json` (the fingerprint includes all three).
 
 `npm run publish:preview -- --check` tells you which case you are in. What the current build already holds, so that no new build is needed for it, is in `docs/contracts/native.md`.
@@ -82,6 +82,7 @@ A person installs each of these builds by hand, so have everything in it first. 
 | The Google **iPhone client ids**, one for staging and one for prod | `GOOGLE_IOS_CLIENT_IDS` in `app/app.config.ts` |
 | Firebase's **`google-services.json`** | on EAS, never in this repo: see below |
 | The **app icon and splash** | `app/assets/`. Still Expo's template on 23 Dec 2026 |
+| Sentry's address, for **crash reports** | `SENTRY_DSN` in `app/app.config.ts`. **Not needed for a test build:** empty means off, and a preview update can switch it on in the installed app. A production build needs it before the build. No build step needs a Sentry login or secret. The owner's steps are in `docs/contracts/native.md`, "Crash reports" |
 
 To see whether anything is missing, from `app/`:
 

@@ -17,3 +17,4 @@ export * from './verification';
 export * from './friends';
 export * from './chats';
 export * from './hangouts';
+export * from './payments';

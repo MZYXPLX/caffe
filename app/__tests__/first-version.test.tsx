@@ -5,7 +5,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { readdirSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { Text } from 'react-native';
 
@@ -15,7 +15,7 @@ import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
 import Card from '../src/app/(tabs)/wallet/[cafe]';
 import { gateRootScreen } from '../src/components/FirstVersionGate';
-import { noticeHref } from '../src/components/account/notices';
+import { NOTICE_LOOK, noticeHref } from '../src/components/account/notices';
 import { dataSource, type NoticeTarget } from '../src/data';
 import { setLocation } from '../src/data/sim';
 import { getAppEnv } from '../src/lib/appEnv';
@@ -99,6 +99,7 @@ const OPEN = [
   'check-in',
   'communities/[id]/settings',
   'communities/event/[id]',
+  'communities/pay/[id]',
   'communities/request',
   'communities/submit',
   'communities/submitted',
@@ -156,6 +157,48 @@ const OPEN = [
 ];
 const HIDDEN = ROUTES.filter((route) => !OPEN.includes(route));
 
+/** Where each of them lands. */
+const LANDS: Record<NoticeTarget['screen'], string> = {
+  card: '(tabs)/wallet/[cafe]/index',
+  reward: '(tabs)/wallet/[cafe]/reward',
+  reviews: '(tabs)/explore/reviews/[id]',
+  leaderboard: '(tabs)/leaderboard/index',
+  challenges: '(tabs)/leaderboard/index',
+  season: 'leaderboard/result/[id]',
+  event: 'communities/event/[id]',
+  community: '(tabs)/communities/[id]/index',
+  communityRequest: 'communities/request',
+  organiser: 'organiser/[communityId]/index',
+  joinRequests: 'organiser/[communityId]/event/[eventId]/requests',
+  payment: 'communities/pay/[id]',
+  eventPayments: 'organiser/[communityId]/event/[eventId]/payments',
+  ownerRequest: 'owner/[cafeId]/request/[eventId]',
+  ownerReviews: 'owner/[cafeId]/reviews/index',
+  chat: 'chats/[id]',
+  verification: 'verify',
+  hangout: 'hangouts/[id]/index',
+  hangoutRequests: 'hangouts/[id]/requests',
+};
+
+/** What the server writes, from its own migrations: a new one there needs a screen here. */
+const MIGRATIONS = join(__dirname, '../../supabase/migrations');
+const SQL = readdirSync(MIGRATIONS)
+  .filter((file) => file.endsWith('.sql'))
+  .map((file) => readFileSync(join(MIGRATIONS, file), 'utf8'))
+  .join('\n');
+const allOf = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => m[1]!);
+const SERVER_KINDS = allOf(SQL, /insert into private\.notice_kinds([\s\S]*?);/g).flatMap((rows) =>
+  allOf(rows, /\(\s*'([a-z_]+)'/g),
+);
+/** `'screen', 'card'`, `"screen": "card"`, and a `case` that picks one of several. */
+const SERVER_SCREENS = [
+  ...allOf(SQL, /'screen'\s*,\s*'(\w+)'/g),
+  ...allOf(SQL, /"screen"\s*:\s*"(\w+)"/g),
+  ...allOf(SQL, /'screen'\s*,\s*(case\b[\s\S]*?\bend\b)/g).flatMap((one) =>
+    allOf(one, /\b(?:then|else)\s+'(\w+)'/g),
+  ),
+];
+
 /** One of every kind of screen a notification leads to (7.8). */
 const NOTICES: Record<NoticeTarget['screen'], NoticeTarget> = {
   card: { screen: 'card', cafeId: 'x1' },
@@ -169,6 +212,8 @@ const NOTICES: Record<NoticeTarget['screen'], NoticeTarget> = {
   communityRequest: { screen: 'communityRequest' },
   organiser: { screen: 'organiser', communityId: 'x1' },
   joinRequests: { screen: 'joinRequests', communityId: 'x1', eventId: 'x1' },
+  payment: { screen: 'payment', eventId: 'x1' },
+  eventPayments: { screen: 'eventPayments', communityId: 'x1', eventId: 'x1' },
   ownerRequest: { screen: 'ownerRequest', cafeId: 'x1', eventId: 'x1' },
   ownerReviews: { screen: 'ownerReviews', cafeId: 'x1' },
   chat: { screen: 'chat', chatId: 'x1' },
@@ -260,6 +305,13 @@ describe('routes', () => {
     const href = noticeHref(target)!;
     const view = await renderRouter(stubApp, { initialUrl: href });
     expect(view.getPathname()).toBe(href.split('?')[0]);
+    // The screen itself: an address nothing answers to keeps its path as well.
+    expect(screen.getByText(`Screen ${LANDS[target.screen]}`)).toBeOnTheScreen();
+  });
+
+  it('knows every kind of notification the server sends, and every screen it names', () => {
+    expect([...SERVER_KINDS].sort()).toEqual(Object.keys(NOTICE_LOOK).sort());
+    expect([...new Set(SERVER_SCREENS)].sort()).toEqual(Object.keys(NOTICES).sort());
   });
 });
 

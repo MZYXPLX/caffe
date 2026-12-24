@@ -56,6 +56,7 @@ import {
 } from './map';
 import { liveFriends } from './friends';
 import { liveHangouts } from './hangouts';
+import { livePayments } from './payments';
 import { livePeople } from './people';
 import { liveVerification } from './verification';
 import { liveReviews, withReviews } from './reviews';
@@ -581,6 +582,7 @@ export const liveSource: DataSource = {
       }),
   },
   hangouts: liveHangouts({ client, signedInUser, hangoutsChanged }),
+  payments: livePayments({ client, signedInUser, changed }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

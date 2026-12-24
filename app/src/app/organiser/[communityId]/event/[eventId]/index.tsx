@@ -11,7 +11,14 @@ import {
   useOrganiserRoute,
 } from '../../../../../components/organiser/useOrganiserRoute';
 import { ManageEventOutline } from '../../../../../components/outlines/organiser';
-import { communitiesData, useCommunityPushes, useWholeCommunities } from '../../../../../data';
+import { rupees, waitingText } from '../../../../../components/payments/copy';
+import {
+  communitiesData,
+  useCommunityPushes,
+  useEventPayments,
+  useMayCharge,
+  useWholeCommunities,
+} from '../../../../../data';
 import { readAgain } from '../../../../../data/useData';
 import { useVerifyGate } from '../../../../../lib/verify/gate';
 
@@ -28,6 +35,14 @@ export default function ManageEventScreen() {
   const verify = useVerifyGate();
   const pushes = useCommunityPushes();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
+  const loadedPayments = useEventPayments(params.eventId);
+  const may = useMayCharge();
+  const payments = loadedPayments.status === 'ready' ? loadedPayments.data : null;
+  const terms = payments?.terms ?? null;
+  const mayPrice = may.status === 'ready' && may.data && payments !== null;
+  const paid = (payments?.payments ?? []).filter(
+    (p) => p.ended === null && (p.state === 'sent' || p.state === 'received'),
+  ).length;
 
   if (!view || !event) {
     return (
@@ -50,6 +65,16 @@ export default function ManageEventScreen() {
       whole={whole}
       pushes={pushes}
       inviteLink={view.inviteLink ?? null}
+      price={terms ? `${rupees(terms.rs)} for a place` : mayPrice ? 'Free' : null}
+      payments={
+        terms || (payments && payments.payments.length > 0)
+          ? (waitingText(payments!.counts.waiting, payments!.counts.refundsOwed) ??
+            'Nothing waits for you')
+          : null
+      }
+      paid={paid}
+      onPrice={() => go('/organiser/[communityId]/event/[eventId]/price', { eventId })}
+      onPayments={() => go('/organiser/[communityId]/event/[eventId]/payments', { eventId })}
       showCancel={asking}
       cancelling={cancelling}
       error={error}
@@ -75,6 +100,10 @@ export default function ManageEventScreen() {
           const result = await communitiesData().cancelEvent(eventId, reason, scope);
           if (!result.ok) return setError(refusalText(result.reason));
           setAsking(false);
+          // Who paid and must be refunded comes next.
+          if (paid > 0) {
+            return swap('/organiser/[communityId]/event/[eventId]/payments', { eventId });
+          }
           swap('/organiser/[communityId]');
         } finally {
           setCancelling(false);

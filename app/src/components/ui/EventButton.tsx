@@ -3,6 +3,7 @@ import { Check, Clock, Send } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { PUSHES_WORK } from '../../lib/firstVersion';
+import { timeLeftText, useTimeLeft } from '../../lib/timeLeft';
 import { circle, colors, radii, space, tapTarget, type ColorToken } from '../../theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -17,6 +18,7 @@ import { Text } from './Text';
  * - waitlisted: "You are 3rd on the waitlist", with Leave waitlist.
  * - approval: the organisers approve each request. Button "Request to join".
  * - requested: "Request sent".
+ * - pay and paymentSent: a paid event (D127). Both buttons open the payment.
  * - cancelled: the organiser cancelled it.
  */
 export type EventButtonState =
@@ -38,6 +40,10 @@ export type EventButtonState =
   | { kind: 'walkIn'; placesLeft: number; until: string }
   /** They took one: Check in at the café, Route elsewhere, and a way to give it back. */
   | { kind: 'walkedIn'; near: boolean }
+  /** A place at a paid event is held until the deadline, on this phone's clock. */
+  | { kind: 'pay'; deadline: number | null }
+  /** The organisers are looking at the screenshot. */
+  | { kind: 'paymentSent' }
   | { kind: 'cancelled'; by?: string; date?: string }
   | { kind: 'now'; until: string }
   | { kind: 'over'; attended: boolean; xp?: number };
@@ -94,6 +100,19 @@ function StatusBox({
       {dot ? <View style={styles.dot} /> : null}
       <Text weight="semibold" tabular style={styles.flex}>
         {children}
+      </Text>
+    </View>
+  );
+}
+
+/** Counts down by itself, so it is not read out at every step. */
+function HeldBox({ deadline }: { deadline: number | null }) {
+  const left = useTimeLeft(deadline);
+  return (
+    <View accessible accessibilityRole="text" style={styles.status}>
+      <Icon icon={Clock} size="inline" color="caution" />
+      <Text weight="semibold" tabular style={styles.flex}>
+        {left === null ? 'Your place is held' : `Your place is held. ${timeLeftText(left)}`}
       </Text>
     </View>
   );
@@ -186,6 +205,27 @@ export function EventButton({ state, onPress, onCheckIn, testID }: EventButtonPr
                 <Note>The barista scans your code at the counter, and then you are counted.</Note>
                 <Button
                   label="Give the place back"
+                  variant="secondary"
+                  size="compact"
+                  onPress={onPress}
+                />
+              </>
+            );
+          case 'pay':
+            return (
+              <>
+                <HeldBox deadline={state.deadline} />
+                <Button label="Pay for your place" onPress={onPress} />
+              </>
+            );
+          case 'paymentSent':
+            return (
+              <>
+                <StatusBox icon={Clock} iconColor="caution">
+                  The organisers are looking at your payment
+                </StatusBox>
+                <Button
+                  label="See your payment"
                   variant="secondary"
                   size="compact"
                   onPress={onPress}

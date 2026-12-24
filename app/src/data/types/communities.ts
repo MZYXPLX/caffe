@@ -1,6 +1,7 @@
 // Communities and their events (pages 12, 13 and 17, 9.4 and 11.2): what the screens read.
 import type { CafeHours } from '../../lib/eventHours';
 import type { Cafe, MapCafe, Place } from './cafes';
+import type { EventPayment, EventPrice, HoldTime } from './payments';
 
 /** The next event the customer is going to. */
 export type NextEvent = {
@@ -49,6 +50,8 @@ export type MyRsvp =
   | { status: 'none' }
   /** `walkIn`: they took the place from the event's page or the café's, while it was on. */
   | { status: 'going'; walkIn?: boolean }
+  /** A place at a paid event that is not theirs yet: they pay, or the organisers look (D127). */
+  | { status: 'held'; walkIn?: boolean }
   | { status: 'waitlist'; position: number }
   | { status: 'pending' }
   | { status: 'declined' }
@@ -59,7 +62,8 @@ export type MyRsvp =
  * The event button (12.7): one of seven states, always in the same place. `going` offers Going,
  * `youAreGoing` offers Cancel, `joinWaitlist`, `onWaitlist` offers Leave waitlist, `request`,
  * `requestSent`, and `cancelled`. While it is on, `walkIn` takes a place and `walkedIn` has one that
- * can be given back until the scan.
+ * can be given back until the scan. At a paid event `pay` has a place that is held while they pay, and
+ * `paymentSent` one the organisers are looking at.
  */
 export type EventButtonState =
   | { kind: 'going'; placesLeft: number }
@@ -70,6 +74,8 @@ export type EventButtonState =
   | { kind: 'requestSent' }
   | { kind: 'walkIn'; placesLeft: number }
   | { kind: 'walkedIn' }
+  | ({ kind: 'pay' } & HoldTime)
+  | { kind: 'paymentSent' }
   | { kind: 'cancelled' };
 
 /** Before, during (from 30 minutes before the start, 12.12), after (12.13), or called off. */
@@ -110,6 +116,10 @@ export type EventCard = {
   verification?: 'needed' | null;
   /** There is no time and no café here: the person may not see them, or it is a copy (../copies.ts). */
   dayOnly?: boolean;
+  /** Null or absent: it is free, or its price is not for this person to see. */
+  price?: EventPrice | null;
+  /** The person's own newest payment at it. Never from a copy, like the price. */
+  payment?: EventPayment | null;
 };
 
 /** An event's page for a person who may know of it and not where it is: they are not verified. */

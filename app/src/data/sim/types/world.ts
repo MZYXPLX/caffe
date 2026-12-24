@@ -10,6 +10,7 @@ import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
 import type { OwnerPart } from '../owner';
 import type { PagesPart } from './pages';
+import type { PaymentsPart } from './payments';
 import type { PersonPart } from './person';
 import type { ReviewsPart } from '../reviews';
 import type { SeasonPart } from './season';
@@ -92,6 +93,7 @@ export type World = {
   friends: FriendsPart;
   chats: ChatsPart;
   hangouts: HangoutsPart;
+  payments: PaymentsPart;
 };
 
 export type PartName = keyof World;
@@ -115,6 +117,7 @@ export const PART_NAMES: readonly PartName[] = [
   'friends',
   'chats',
   'hangouts',
+  'payments',
 ];
 
 /**
@@ -146,6 +149,7 @@ export const PART_VERSIONS: Record<PartName, number> = {
   friends: 1,
   chats: 1,
   hangouts: 1,
+  payments: 1,
 };
 
 /** JSON, as the server's functions answer. */

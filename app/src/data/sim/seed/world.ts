@@ -28,6 +28,7 @@ import { seedChats } from './chats';
 import { seedFriends } from './friends';
 import { seedHangouts } from './hangouts';
 import { seedPages } from './pages';
+import { seedPayments } from './payments';
 import { seedVerification } from './verification';
 import { seedSeason } from './season';
 
@@ -206,5 +207,6 @@ export function seedWorld(
     friends: seedFriends(start),
     chats: seedChats(start),
     hangouts: seedHangouts(start),
+    payments: seedPayments(),
   };
 }

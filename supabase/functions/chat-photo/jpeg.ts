@@ -86,6 +86,7 @@ export function cleanJpeg(input: Uint8Array): CleanPhoto | null {
   let height = 0;
   let turn = 1;
   let scans = 0;
+  let framed = false;
 
   for (;;) {
     if (input[at] !== 0xff) return null;
@@ -101,7 +102,9 @@ export function cleanJpeg(input: Uint8Array): CleanPhoto | null {
     at = end;
 
     if (isFrame(marker)) {
-      if (part.length < 5) return null;
+      // One frame: with more, the size below would be only the last one's.
+      if (part.length < 5 || framed) return null;
+      framed = true;
       height = (part[1] << 8) | part[2];
       width = (part[3] << 8) | part[4];
     }

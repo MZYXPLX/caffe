@@ -34,6 +34,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   '(tabs)/communities/index': [pair('Communities tab', 'communities', '12.1 Communities tab')],
   '(tabs)/communities/[id]/index': [pair('Community page', 'the community', '12.3 Community page')],
   'communities/event/[id]': [pair('Event page', 'the event', '12.6 Event page')],
+  'communities/pay/[id]': [pair('Your payment', 'your payment', 'P2 Your payment, a place held')],
   'communities/[id]/settings': [
     pair('Settings for one community', 'your settings', '12.9 Your settings for one community'),
   ],
@@ -61,6 +62,12 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   ],
   'organiser/[communityId]/event/[eventId]/change': [
     pair('Change an event', 'the event details', '13.8 Change an event'),
+  ],
+  'organiser/[communityId]/event/[eventId]/price': [
+    pair('The price of an event', 'the price', 'P16 The price of an event'),
+  ],
+  'organiser/[communityId]/event/[eventId]/payments': [
+    pair('Payments at an event', 'payments', 'P18 Payments'),
   ],
   'organiser/[communityId]/event/[eventId]/requests': [
     pair('Approve people', 'who wants to join', '13.10 Approve people'),

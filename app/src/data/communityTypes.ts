@@ -109,12 +109,12 @@ export type CommunitiesSource = {
   setShowName(communityId: string, show: boolean): Promise<CommunityResult>;
   /** The answer to 12.14; closing it is false. */
   answerNameAsk(show: boolean): Promise<CommunityResult>;
-  /** Going, Join waitlist or Request to join, by the event. */
+  /** Going, Join waitlist or Request to join, by the event. `held` at a paid event: now they pay. */
   rsvp(eventId: string): Promise<CommunityResult<{ status: string; position: number | null }>>;
   /** Cancel, Leave waitlist, take back a request, or give back a place taken by walking in. */
   cancelRsvp(eventId: string): Promise<CommunityResult>;
   /** Takes a place while the event is on, where walk-ins are on and there is room. */
-  walkIn(eventId: string): Promise<CommunityResult>;
+  walkIn(eventId: string): Promise<CommunityResult<{ held: boolean }>>;
   report(
     target: { kind: 'community' | 'event'; id: string },
     reason: CommunityReportReason,

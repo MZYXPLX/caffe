@@ -9,7 +9,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Notifications from 'expo-notifications';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { AppRegistry, Platform, Text, View } from 'react-native';
+import { AppRegistry, Platform, Text, TurboModuleRegistry, View } from 'react-native';
 import { KeyboardController } from 'react-native-keyboard-controller';
 import { GoogleOneTapSignIn } from 'react-native-nitro-google-signin';
 import { VisionCamera } from 'react-native-vision-camera';
@@ -45,6 +45,8 @@ const CHECKS: Record<string, Check> = {
     must((await Clipboard.getStringAsync()) === 'Commotion', 'did not read back');
   },
   'Keyboard control': () => KeyboardController.dismiss(),
+  // Only that it is there: it is never started here.
+  'Crash reports': () => must(TurboModuleRegistry.get('RNSentry'), 'missing'),
   'Video recording': () =>
     must(
       VisionCamera.createVideoOutput({

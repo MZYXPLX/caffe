@@ -13,6 +13,7 @@ import { Body, Button, Text } from '../../../components/ui';
 import { refusedText, whenLine } from '../../../components/communities/format';
 import {
   communitiesData,
+  dataNow,
   useEventLife,
   useEventPage,
   useVerification,
@@ -98,18 +99,25 @@ export default function EventScreen() {
     );
   }
 
+  const toPayment = (params: Record<string, string> = {}) =>
+    go('/communities/pay/[id]', { id, ...params });
+
   async function press() {
     if (!page || page.locked || !id) return;
     // Signed out, the button asks to sign in, then comes back to the event (6.9).
     if (!page.signedIn) return router.push(signInHref(`/communities/event/${id}`, 'going'));
     const kind = page.button?.kind;
+    if (kind === 'pay' || kind === 'paymentSent') return toPayment();
+    // A place that was paid for is given up where the refund rule is read first (D127).
+    const paid = page.payment != null && page.payment.place !== 'gone';
+    if (paid && (kind === 'youAreGoing' || kind === 'walkedIn')) return toPayment({ cancel: '1' });
     const data = communitiesData();
     setBusy(true);
     setError(null);
     try {
       if (kind === 'walkIn') {
         const done = await data.walkIn(id);
-        if (done.ok) return;
+        if (done.ok) return done.held ? toPayment() : undefined;
         if (needsVerification(done)) verify.open(() => void press());
         else refused(done.reason);
       } else if (kind === 'youAreGoing' || kind === 'onWaitlist' || kind === 'walkedIn') {
@@ -120,6 +128,8 @@ export default function EventScreen() {
         // The check was taken back while the page was open.
         if (needsVerification(done)) verify.open(() => void press());
         else if (!done.ok) refused(done.reason);
+        // The time to pay runs already, so nothing is asked before it.
+        else if (done.status === 'held') toPayment();
         // Full by the time they tapped: they are on the waitlist, and the page says so.
         else if (page.askName && (whole || done.status !== 'waitlist')) {
           setAsk(kind === 'request' ? 'request' : 'going');
@@ -150,6 +160,8 @@ export default function EventScreen() {
         whole={whole}
         waitlist={waitlist}
         error={error}
+        now={dataNow().getTime()}
+        onPayment={() => toPayment()}
         onClose={close}
         onShare={() =>
           void Share.share({

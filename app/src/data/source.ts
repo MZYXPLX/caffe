@@ -24,6 +24,7 @@ import { emptyAccount, type AccountSource } from './types/account';
 import { emptyChats, type ChatsSource } from './types/chats';
 import { emptyFriends, type FriendsSource } from './types/friends';
 import { emptyHangouts, type HangoutsSource } from './types/hangouts';
+import { emptyPayments, type PaymentsSource } from './types/payments';
 import { emptyPeople, type PeopleSource } from './types/people';
 import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
 import { emptySeason } from './types/season';
@@ -147,6 +148,8 @@ export type DataSource = {
   chats: ChatsSource;
   /** Hangouts: 21.1 to 21.20, and the request behind a person's page (7.15). */
   hangouts: HangoutsSource;
+  /** Paid events: what a person pays the organisers, and what the organisers say of it (D127). */
+  payments: PaymentsSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -184,4 +187,5 @@ export const emptySource: DataSource = {
   friends: emptyFriends,
   chats: emptyChats,
   hangouts: emptyHangouts,
+  payments: emptyPayments,
 };

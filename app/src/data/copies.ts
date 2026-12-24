@@ -58,13 +58,16 @@ export type CopyKey<T> = {
 }[KeptName];
 
 /**
- * Never from a copy, however it is marked: places at an event, its button, who is checked, a code, and
- * whether an order's punches can still be shared, and with whom.
+ * Never from a copy, however it is marked: places at an event, its button, its price, what the person
+ * pays there and until when, who is checked, a code, and whether an order's punches can still be
+ * shared, and with whom.
  */
 export const NEVER_FROM_A_COPY = [
   'placesLeft',
   'going',
   'button',
+  'price',
+  'payment',
   'verified',
   'verification',
   'codeFor',
@@ -92,12 +95,16 @@ function eventInCopy(all: Record<string, unknown>): Record<string, unknown> | nu
   if (typeof title !== 'string' || typeof startsAt !== 'string') return undefined;
   if (!cafe || typeof cafe !== 'object') return undefined;
   if (all.audience === 'women') return null;
+  // A place that is held runs out while the phone is away: a copy says nothing of it.
+  const { status } = (all.mine ?? {}) as { status?: string };
+  const mine = status === 'held' ? { mine: { status: 'none' } } : {};
   // Read by a person who was told no more than this.
-  if (all.dayOnly === true) return all;
+  if (all.dayOnly === true) return { ...all, ...mine };
   const { name, shortName, city } = cafe as Record<'name' | 'shortName' | 'city', string>;
   const by = typeof community === 'string' ? community : (community as { name?: string })?.name;
   return {
     ...all,
+    ...mine,
     title: namesPlace(title, [name, shortName]) ? (by ?? '') : title,
     cafe: dayOnlyCafe(city),
     startsAt: dayOf(startsAt),

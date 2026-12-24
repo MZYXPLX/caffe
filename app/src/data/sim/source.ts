@@ -41,6 +41,7 @@ import { simRoleLinks } from './roleLinks';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
 import { simChats } from './chatsSource';
+import { simPayments } from './paymentSource';
 import { simFriends } from './friendsSource';
 import { simHangouts } from './hangoutsSource';
 import { simPeople } from './peopleSource';
@@ -60,7 +61,7 @@ const PARTS: Record<Topic, PartName[]> = {
   location: ['place'],
   clock: ['clock'],
   // A café's saved look (14.8) is in the owner part: the map and lists read it again.
-  events: ['catalogue', 'communities', 'owner'],
+  events: ['catalogue', 'communities', 'owner', 'payments'],
   inbox: ['inbox'],
   notices: ['inbox', 'auth', 'person'],
   reviews: ['reviews'],
@@ -265,6 +266,7 @@ const world: DataSource = withSavedLooks({
   friends: simFriends,
   chats: simChats,
   hangouts: simHangouts,
+  payments: simPayments,
 
   now: () => {
     const world = currentWorld();

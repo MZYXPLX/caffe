@@ -15,6 +15,7 @@ import {
 } from './rules/auth';
 import { addCounterDevice, revokeCounterDevice } from './rules/counter';
 import { dueNotices, sendMessage, signInCodeText } from './rules/inbox';
+import { settled } from './rules/payments';
 import { actOnWorld, currentWorld, loadWorld, updateWorld } from './store';
 import { offsetForTimeOfDay, roundToWindows } from './time';
 import type { InboxPart, Location, Services, SettingsPart, Side, SimPush, World } from './types';
@@ -63,7 +64,9 @@ export async function setLocation(location: Location): Promise<void> {
 
 function moveClock(world: World, offsetMs: number): Partial<World> {
   const moved: World = { ...world, clock: { offsetMs } };
-  return { clock: moved.clock, inbox: withDueNotices(moved) };
+  const inbox = withDueNotices(moved);
+  // Places at paid events whose time ran out meanwhile.
+  return { clock: moved.clock, inbox, ...settled({ ...moved, inbox }, worldNow(moved)) };
 }
 
 /** Puts the world's clock at a time of day, today: minutes after midnight. */
