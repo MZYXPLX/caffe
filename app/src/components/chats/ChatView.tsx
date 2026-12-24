@@ -145,7 +145,10 @@ function Ready({
   const list = useRef<ChatHandle | null>(null);
   const messageList = useRef<MessageList['current']>(null!);
   const reduceMotion = useReduceMotion();
-  /** One's own message is always seen: the list goes down to it, wherever it was. */
+  /**
+   * One's own message is always seen: the list goes down to it, wherever it was. 0 once the person went
+   * somewhere else in the list, so that the keyboard does not take them down again (HoldPlace).
+   */
   const newestAskedAt = useRef(0);
   const toNewest = () => {
     newestAskedAt.current = Date.now();
@@ -270,6 +273,7 @@ function Ready({
     onPerson: person,
     onQuote: (messageId) => {
       if (messages.some((m) => m.id === messageId)) {
+        newestAskedAt.current = 0;
         list.current?.scrollToMessage(messageId, { animated: true });
       } else setNotice('That message is further up. Scroll up to load it.');
     },
@@ -304,6 +308,9 @@ function Ready({
     [chat.id, steady],
   );
   const [listProps] = useState(() => ({
+    onScrollBeginDrag: () => {
+      newestAskedAt.current = 0;
+    },
     onViewableItemsChanged: ({ viewableItems }: { viewableItems: { item: unknown }[] }) => {
       const seqs = viewableItems.map(({ item }) => (item as ChatRow | null)?.message?.seq ?? 0);
       seenTo.current = Math.max(seenTo.current, ...seqs);
