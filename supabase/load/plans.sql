@@ -32,6 +32,8 @@ select public.community_board('Lahore');
 select public.my_hangouts();
 \echo == season_result_to_open
 select public.season_result_to_open('Lahore');
+\echo == my_past_seasons
+select public.my_past_seasons('Lahore');
 \echo == event_page
 select public.event_page(id) from public.events where starts_at > now() order by starts_at limit 1;
 \echo == cards, rewards and visits through the row rules
