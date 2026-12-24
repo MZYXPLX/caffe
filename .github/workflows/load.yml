@@ -11,6 +11,8 @@ on:
         description: Give the database 2 processors and 1 GB, about what the smallest hosted project has
         type: boolean
         default: false
+  push:
+    branches: [load-test]
 
 permissions:
   contents: read
@@ -25,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      SCENES: ${{ inputs.scenes }}
+      SCENES: ${{ inputs.scenes || 'rush tonight races jobs' }}
       SQL: psql postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres -X -v ON_ERROR_STOP=1
     steps:
       - uses: actions/checkout@v5
@@ -55,7 +57,7 @@ jobs:
         run: $SQL -f supabase/load/fill.sql
       - name: The numbers agree
         run: $SQL -f supabase/load/agree.sql
-      - if: inputs.small
+      - if: inputs.small || github.event_name == 'push'
         run: |
           docker update --cpus 2 --memory 1g --memory-swap 2g supabase_db_caffe
           docker inspect -f 'processors {{.HostConfig.NanoCpus}}e-9, memory {{.HostConfig.Memory}} bytes' supabase_db_caffe
