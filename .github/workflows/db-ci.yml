@@ -35,6 +35,8 @@ jobs:
           sed -i "s|^SEND_SMS_HOOK_SECRET=.*|SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)|" supabase/.env
       # Starts Postgres only, applies every migration from scratch, then the seed.
       - run: supabase db start
+      # Test 177 runs the checks of a finished server, and the tests see only their own folder.
+      - run: (echo 'create temporary view hosted_checks as'; cat supabase/checks/hosted.sql) > supabase/tests/hosted_checks.inc
       - run: supabase test db
       - name: Generated types match the schema
         run: |
@@ -55,6 +57,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.5.x
-      - run: deno lint _shared/ chat-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
-      - run: deno check chat-photo/index.ts delete-account/index.ts payment-proof/index.ts send-pushes/index.ts send-sms/index.ts staff-add-customer/index.ts
-      - run: deno test chat-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
+      - run: deno lint _shared/ chat-photo/ community-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
+      - run: deno check chat-photo/index.ts community-photo/index.ts delete-account/index.ts payment-proof/index.ts send-pushes/index.ts send-sms/index.ts staff-add-customer/index.ts
+      - run: deno test chat-photo/ community-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/

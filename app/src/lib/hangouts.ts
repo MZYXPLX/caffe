@@ -1,7 +1,9 @@
 // The words of the hangouts (21.1 to 21.20): when, where, places left, what a refusal says, and the
 // app's paths to them. None of them is ever given the place: that is drawn on one page only.
 import type { Hangout, HangoutRefusal } from '../data/types/hangouts';
-import { clock, dayMonth, daysBetween, longDay } from './dates';
+import { clock, daysBetween, monthOf, shortDay } from './dates';
+import { namesText } from './friends';
+import { ENOUGH_FOR_TODAY } from './dayLimit';
 
 export const HANGOUTS_PATH = '/hangouts';
 export const START_PATH = '/hangouts/start';
@@ -26,14 +28,15 @@ export function dayOfHangout(day: string): Date {
   return new Date(year!, month! - 1, date);
 }
 
-const DAYS_AWAY = ['Today', 'Tomorrow'];
-/** "Today, 4 pm", "Sunday 3 Jan, 4 pm", or the day alone where the time is not known. */
+/** "Tonight, 8 pm", "Tomorrow, 4 pm", "Sun 3 Jan, 4 pm", or the day alone where no time is known. */
 export function hangoutWhen(
   { day, startsAt }: Pick<Hangout, 'day' | 'startsAt'>,
   now: Date,
 ): string {
   const date = startsAt ? new Date(startsAt) : dayOfHangout(day);
-  const name = DAYS_AWAY[daysBetween(now, date)] ?? longDay(date);
+  const days = daysBetween(now, date);
+  const today = startsAt && date.getHours() >= 17 ? 'Tonight' : 'Today';
+  const name = days === 0 ? today : days === 1 ? 'Tomorrow' : shortDay(date);
   return startsAt ? `${name}, ${clock(date)}` : name;
 }
 
@@ -47,17 +50,21 @@ export function placesText({ placesLeft }: Pick<Hangout, 'placesLeft'>): string 
   return placesLeft === 1 ? '1 place left' : `${placesLeft} places left`;
 }
 
+/** "2 places left · Started by Bilal" (21.1, 21.5); null where neither is known. */
+export const openText = (h: Pick<Hangout, 'placesLeft' | 'starter'>): string | null =>
+  [placesText(h), h.starter && `Started by ${h.starter.name}`].filter(Boolean).join(' · ') || null;
+
 /** What a row of Yours says about it, and whether it waits for the person. */
 export function yoursText(h: Hangout): { text: string | null; caution: boolean } {
   if (h.status === 'on') return { text: 'Started', caution: false };
   if (h.mine === 'starter' && h.waiting) {
-    return { text: `${h.waiting} waiting for an answer`, caution: true };
+    return { text: `${h.waiting} waiting`, caution: true };
   }
   const text =
     h.mine === 'starter'
       ? `${h.going} of ${h.people} going`
       : h.mine === 'going'
-        ? 'You are going'
+        ? 'Going'
         : h.mine === 'asked'
           ? 'Request sent'
           : null;
@@ -67,11 +74,20 @@ export function yoursText(h: Hangout): { text: string | null; caution: boolean }
 export const waitingText = (n: number) =>
   n === 1 ? '1 person is waiting for your answer' : `${n} people are waiting for your answer`;
 
-/** "On Commotion since June 2026" is on the page; a row has the month alone: "Since Jun 2026". */
-export function sinceText(since: string): string {
-  const [year, month] = since.split('-').map(Number);
-  return `Since ${dayMonth(new Date(year!, month! - 1, 1)).split(' ')[1]} ${year}`;
-}
+export const sinceText = (since: string): string => `On Commotion since ${monthOf(since)}`;
+
+/** "Bilal and Hira", and from five on "Bilal, Hira and 3 others". */
+export const nameList = (names: readonly string[]): string =>
+  namesText(names.length > 4 ? [...names.slice(0, 2), `${names.length - 2} others`] : names);
+
+/**
+ * "Bilal and Hira are told" (21.16, 21.17). `going` is how many there are: somebody the starter hid
+ * is told as well, and has no name here.
+ */
+export const toldText = (names: readonly string[], going: number): string =>
+  `${names.length === going ? nameList(names) : going === 1 ? '1 person' : `${going} people`} ${
+    going === 1 ? 'is' : 'are'
+  } told`;
 
 const REFUSED: Record<HangoutRefusal, string> = {
   not_found: NOT_AVAILABLE,
@@ -80,7 +96,7 @@ const REFUSED: Record<HangoutRefusal, string> = {
   suspended: 'The Commotion team has stopped your hangouts.',
   words: 'A word in it is not allowed. Change it and try again.',
   contact: 'The title cannot have a phone number or a link in it.',
-  day: 'That is a lot for one day. Try again later.',
+  day: ENOUGH_FOR_TODAY,
   one_open: 'You have a hangout to come already. One at a time.',
   full: 'Every place is taken.',
   declined: 'You cannot ask again for this hangout.',

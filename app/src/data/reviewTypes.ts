@@ -114,7 +114,12 @@ export type ReviewsSource = {
   ): Promise<{ ok: boolean; reason?: string }>;
   reviewToReport(reviewId: string): Promise<ReviewToReport | null>;
   /** Reports a review; the reporter no longer sees it. */
-  reportReview(reviewId: string, reason: ReportReason, note: string): Promise<{ ok: boolean }>;
+  /** `reason` is `day` when somebody has reported too much in 24 hours. */
+  reportReview(
+    reviewId: string,
+    reason: ReportReason,
+    note: string,
+  ): Promise<{ ok: boolean; reason?: string }>;
   /** Hides every review and the name of the person who wrote this one, for the customer only. */
   hideAuthorOf(reviewId: string): Promise<{ ok: boolean }>;
 };

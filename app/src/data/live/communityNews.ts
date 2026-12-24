@@ -1,10 +1,11 @@
 // What organisers write and the community board, from the server (C6,
-// 20261223140000_community_news_board.sql): a page's announcements, posting and deleting one, the
-// words an organiser changes on their page, and the communities by attendance (11.2). The rules,
-// one announcement a day among them, are the server's. Photos and the mark have nowhere to go yet.
+// 20261223140000_community_news_board.sql): a page's announcements, posting and deleting one, what an
+// organiser changes on their page, and the communities by attendance (11.2). The rules, one
+// announcement a day among them, are the server's.
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type { CommunitiesSource } from '../communityTypes';
 import type { Announcement } from '../types';
+import type { CommunityPictures } from './communityPictures';
 import { refusal, type EventLifeTools } from './eventLife';
 import { CITY, communityBoardOf, type CommunityBoardJson } from './leaderboard';
 
@@ -39,7 +40,8 @@ export async function announcementsOf(
 export function liveCommunityNews({
   signedIn,
   write,
-}: Pick<EventLifeTools, 'signedIn' | 'write'>): Pick<
+  pictures,
+}: Pick<EventLifeTools, 'signedIn' | 'write'> & { pictures: CommunityPictures }): Pick<
   CommunitiesSource,
   'announce' | 'deleteAnnouncement' | 'editPage' | 'board'
 > {
@@ -62,16 +64,29 @@ export function liveCommunityNews({
         return error && error.code !== 'P0002' ? refusal(error) : { ok: true };
       }),
 
-    editPage: (communityId, { kind, about, whatsapp }) =>
+    // The pictures go first; the page then changes at once, words and pictures together, or not at all.
+    editPage: (communityId, { kind, about, whatsapp, photos, had, mark }) =>
       write(async ({ db }) => {
-        const { error } = await db.rpc('edit_community_page', {
+        const paths: string[] = [];
+        for (const photo of photos ?? []) {
+          const sent = photo.path ? null : await pictures.send(db, communityId, 'photo', photo);
+          if (sent && !sent.ok) return sent;
+          paths.push(photo.path ?? sent!.path);
+        }
+        const newMark = mark ? await pictures.send(db, communityId, 'mark', mark) : null;
+        if (newMark && !newMark.ok) return newMark;
+        const { error } = await db.rpc('save_community_page', {
           p_community_id: communityId,
+          // What is left out stays as it is; an empty link or mark takes it away.
           p_kind: kind,
           p_about: about,
-          // Left out, the link stays; empty takes it away.
           p_whatsapp: whatsapp === null ? '' : whatsapp,
+          ...(photos ? { p_photos: paths, p_had: had } : {}),
+          p_mark: mark === null ? '' : newMark?.path,
         });
-        return error ? refusal(error) : { ok: true };
+        const done = error ? refusal(error) : ({ ok: true } as const);
+        if (done.ok || done.reason !== 'not_saved') pictures.forgetSent();
+        return done;
       }),
 
     async board(season) {

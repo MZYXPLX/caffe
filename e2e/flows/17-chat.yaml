@@ -27,9 +27,8 @@ appId: app.thecommotion.staging
 - tapOn: {id: composer-send}
 # The rules come before a first message (D117).
 - extendedWaitUntil:
-    visible: {id: meeting-terms-adult}
+    visible: {id: meeting-terms-accept}
     timeout: 15000
-- tapOn: {id: meeting-terms-adult}
 - tapOn: {id: meeting-terms-accept}
 - extendedWaitUntil:
     visible: '.*Five is good.*'

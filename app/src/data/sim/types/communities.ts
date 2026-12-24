@@ -1,7 +1,7 @@
 // The communities part: communities, who runs and follows them, their events, RSVPs, attendance,
 // announcements, invites and reports (pages 12, 13 and 17). Its rules are in ../rules/communities.
 import type { CommunityReportReason } from '../../communityTypes';
-import type { CommunityRequest } from '../../types';
+import type { CommunityPhoto, CommunityRequest } from '../../types';
 
 /** What kind of group, for the Communities tab's chips (12.2). */
 export type CommunityTag = 'Books' | 'Running' | 'Games' | 'Writing' | 'Poetry' | 'Drawing';
@@ -20,10 +20,10 @@ export type SimCommunity = {
   about: string;
   /** A WhatsApp group link, or null. */
   whatsapp: string | null;
-  /** Placeholder photos the community has supplied, 0 to 6. */
-  photos: number;
-  /** The organiser picked a mark (13.2). */
-  mark?: boolean;
+  /** What the community has supplied, up to 6 in its order. An invented one has no picture. */
+  photos: CommunityPhoto[];
+  /** The picture the organiser picked as its mark (13.2). */
+  mark?: string | null;
   /** Until a community supplies its mark, its initials show in Lora (CLAUDE.md, Communities). */
   initials: string;
   /** Its partner cafés, most used first ("Meets at"). */
@@ -183,12 +183,10 @@ export type CommunitiesPart = {
   /** Names of invented people who RSVP or are organisers but are not accounts. */
   people: Record<string, string>;
   /**
-   * The answer to 12.14 Show your name?, by person: it counts for every community until one is
-   * changed in 12.9. Absent means never asked, which is hidden.
+   * The answer to 12.14 Show your name?, by person: one for every community, changed in 12.9. Absent
+   * means never asked, which is hidden.
    */
   nameAnswer: Record<string, boolean>;
-  /** By person, then community: a change made in 12.9. */
-  nameShown: Record<string, Record<string, boolean>>;
   events: SimCommunityEvent[];
   rsvps: SimRsvp[];
   attendance: SimAttendance[];

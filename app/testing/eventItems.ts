@@ -51,6 +51,10 @@ export function eventItem(tables: Tables, event: Row, more: Row = {}): Row {
     organiser: false,
     shown: [],
     show_name: { show: false, asked: true },
+    here: null,
+    attended: null,
+    staff: false,
+    next: null,
     ...more,
   };
 }

@@ -45,7 +45,8 @@ select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
               and p.proname !~ '^(staff|counter)_' and has_function_privilege('anon', p.oid, 'execute')),
   -- community_events and event_page are the events job's (docs/contracts/events-access.md): signed out, an
   -- event open to all shows its title, community, day and neighbourhood, and never its café.
-  'app_start cafe_page check_request community_events event_page explore_cafes is_admin is_owner_at is_staff_at is_test_database ranked_cafes search_cafes sign_in_options use_counter_code',
+  -- community_by_invite: an invite link says which community it is before anybody signs in.
+  'app_start cafe_page check_request community_by_invite community_events event_page explore_cafes is_admin is_owner_at is_staff_at is_test_database ranked_cafes search_cafes sign_in_options use_counter_code',
   'what somebody signed out can call, besides what asks for a shift: add to this list on purpose only');
 select is((select string_agg(p.proname, ' ' order by p.proname) from pg_proc p
             where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')

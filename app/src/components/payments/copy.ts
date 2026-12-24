@@ -16,6 +16,7 @@ import { failedText } from '../../lib/connection';
 import { clock, daysBetween } from '../../lib/dates';
 import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import { shortDay } from '../organiser/copy';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 
 /** "Rs 650", "Rs 1,500". */
 export const rupees = (rs: number): string => `Rs ${String(rs).replace(/\B(?=(\d{3})+$)/g, ',')}`;
@@ -376,6 +377,8 @@ export function paymentRefusal(reason: string): string {
       return 'Verify it is you first.';
     case 'signed_out':
       return 'You are signed out. Sign in and try again.';
+    case 'day':
+      return ENOUGH_FOR_TODAY;
     default:
       return failedText('That did not work. Check your connection and try again.');
   }

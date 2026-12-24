@@ -71,8 +71,10 @@ const LINK_SECONDS = 300;
 
 type Me = { db: TypedSupabaseClient; userId: string };
 
-/** What the edge function said, or null where nothing of ours answered. */
-async function functionRefusal(error: unknown): Promise<{ status: number; reason: string } | null> {
+/** What one of our edge functions said, or null where nothing of ours answered. */
+export async function functionRefusal(
+  error: unknown,
+): Promise<{ status: number; reason: string } | null> {
   const { context } = error as {
     context?: { status?: number; json?: () => Promise<unknown> };
   };
@@ -84,6 +86,8 @@ async function functionRefusal(error: unknown): Promise<{ status: number; reason
   if (context.status === 401) return { status: 401, reason: 'signed_out' };
   if (context.status === 413) return { status: 413, reason: 'too_big' };
   if (context.status === 415) return { status: 415, reason: 'not_a_picture' };
+  // The picture itself: 'square' or 'small'.
+  if (context.status === 422) return { status: 422, reason: body?.details ?? 'not_a_picture' };
   return {
     status: context.status,
     reason: body?.code ? refusal(body).reason : 'not_saved',

@@ -18,7 +18,6 @@ import {
   useCommunityPage,
   useEventLife,
   useCommunityPushes,
-  useWholeCommunities,
   type CommunityResult,
 } from '../../data';
 import { showAllCommunities } from '../../lib/allCommunities';
@@ -39,7 +38,6 @@ export function CommunityPageScreen({
   const loaded = useCommunityPage(id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const whole = useWholeCommunities();
   const pushes = useCommunityPushes();
   const eventTools = useEventLife();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
@@ -63,7 +61,7 @@ export function CommunityPageScreen({
     router.dismissTo('/communities' as Href);
   };
   useSwipeBack(back);
-  const steps = useFirstSteps(page, whole);
+  const steps = useFirstSteps(page);
 
   if (otherwise && loaded.status === 'error') return otherwise;
   if (!page || !id || steps === 'loading') {
@@ -74,11 +72,7 @@ export function CommunityPageScreen({
         status={steps === 'loading' ? 'loading' : loaded.status}
         missing="This community is not available."
         onBack={back}
-        onSignIn={
-          !whole && signedOut && id
-            ? () => router.push(signInHref(`/communities/${id}`))
-            : undefined
-        }
+        onSignIn={signedOut && id ? () => router.push(signInHref(`/communities/${id}`)) : undefined}
       />
     );
   }
@@ -91,7 +85,7 @@ export function CommunityPageScreen({
     setError(null);
     try {
       const done = await write();
-      if (!done.ok && !whole) setError(refusedText(done.reason));
+      if (!done.ok) setError(refusedText(done.reason));
     } catch {
       setError(refusedText('not_saved'));
     } finally {
@@ -110,7 +104,6 @@ export function CommunityPageScreen({
       <FreshCommunityView
         page={page}
         steps={steps}
-        invites={whole}
         onBack={back}
         onShare={share}
         onEvent={(eventId) => go('/communities/event/[id]', { id: eventId })}
@@ -123,7 +116,6 @@ export function CommunityPageScreen({
     <CommunityPageView
       page={page}
       busy={busy}
-      whole={whole}
       pushes={pushes}
       eventTools={eventTools}
       error={error}

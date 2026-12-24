@@ -11,7 +11,13 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import Animated, {
+  FadeOut,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { drawnSize } from '../../lib/androidTextSize';
@@ -43,7 +49,6 @@ export const OUTLINE_AFTER_MS = 150;
 type On = 'surface' | 'inner';
 const tone = (on: On) => ({ backgroundColor: colors[on === 'inner' ? 'line' : 'surfaceInner'] });
 
-const fadeIn = FadeIn.duration(duration.fast).reduceMotion(ReduceMotion.System);
 const fadeOut = FadeOut.duration(duration.fast).reduceMotion(ReduceMotion.System);
 
 export type OutlineProps = {
@@ -76,12 +81,20 @@ export function Outline({
   // One outline can follow another of the same screen, as when sign-in is checked first.
   const [goesOn] = useState(() => wasShowing(name));
   const [shown, setShown] = useState(goesOn);
+  // Its own opacity, not an `entering`: with the phone's animations off that one never showed it.
+  const opacity = useSharedValue(goesOn ? 1 : 0);
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
 
   useEffect(() => {
     if (shown) return;
     const late = setTimeout(() => setShown(true), OUTLINE_AFTER_MS);
     return () => clearTimeout(late);
   }, [shown]);
+
+  useEffect(() => {
+    if (!shown) return;
+    opacity.set(withTiming(1, { duration: duration.fast, reduceMotion: ReduceMotion.System }));
+  }, [shown, opacity]);
 
   useEffect(() => {
     if (!shown || quiet) return;
@@ -106,11 +119,9 @@ export function Outline({
     >
       {shown || hold ? (
         <Animated.View
-          key={String(shown)}
           testID={`outline-${name.replace(/\s+/g, '-')}`}
-          entering={shown && !goesOn ? fadeIn : undefined}
           exiting={shown ? fadeOut : undefined}
-          style={[fill ? styles.fill : null, style, shown ? null : styles.unseen]}
+          style={[fill ? styles.fill : null, style, fade]}
         >
           {children}
         </Animated.View>
@@ -344,7 +355,6 @@ const styles = StyleSheet.create({
   // under 'hidden' a page longer than the phone squeezes its lines.
   page: { flex: 1, overflow: 'scroll' },
   at: { position: 'absolute' },
-  unseen: { opacity: 0 },
   row: { flexDirection: 'row', alignItems: 'center' },
   bar: { position: 'absolute', left: 0, borderRadius: radii.bar },
   mark: {

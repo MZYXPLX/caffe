@@ -2,15 +2,25 @@
 // photo placeholders, the Report link and the sheet that asks one thing (12.10, 12.14).
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import {
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { CommunityPhoto } from '../../data';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
 import { ReadFailed } from '../states';
 import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
+import { useInFront } from '../useInFront';
 
 /** Back or Close on the left, a title, and Share on the right. */
 export function ScreenTop({
@@ -171,9 +181,10 @@ export function PageMessage({
   );
 }
 
-/** Marked places for the community's own photos until it supplies them. Never stock photos. */
-export function PhotoStrip({ count }: { count: number }) {
-  if (count <= 0) return null;
+/** The community's own photos, in its order. Never stock photos. */
+export function PhotoStrip({ photos }: { photos: CommunityPhoto[] }) {
+  const count = photos.length;
+  if (count === 0) return null;
   return (
     <ScrollView
       horizontal
@@ -181,15 +192,42 @@ export function PhotoStrip({ count }: { count: number }) {
       contentContainerStyle={styles.photos}
       accessibilityLabel={`${count} ${count === 1 ? 'photo' : 'photos'} supplied by the community`}
     >
-      {Array.from({ length: count }, (_, i) => (
-        <View key={i} style={styles.photo} testID="community-photo">
+      {photos.map((photo, i) => (
+        <StripPhoto key={photo.path} photo={photo} of={`Photo ${i + 1} of ${count}`} />
+      ))}
+    </ScrollView>
+  );
+}
+
+/** A marked place while there is no link to it, and where it does not load. */
+function StripPhoto({ photo, of }: { photo: CommunityPhoto; of: string }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const shows = photo.uri !== null && failed !== photo.uri;
+  return (
+    <View
+      style={[styles.photo, shows ? styles.photoShown : null]}
+      accessible={shows}
+      accessibilityRole={shows ? 'image' : undefined}
+      accessibilityLabel={shows ? of : undefined}
+      testID="community-photo"
+    >
+      {shows ? (
+        <Image
+          source={{ uri: photo.uri! }}
+          onError={() => setFailed(photo.uri)}
+          accessibilityIgnoresInvertColors
+          resizeMode="cover"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : (
+        <>
           <Icon icon={ImageIcon} size="small" color="textMuted" />
           <Text variant="label" color="textMuted" style={styles.centredText}>
             Photo supplied by the community
           </Text>
-        </View>
-      ))}
-    </ScrollView>
+        </>
+      )}
+    </View>
   );
 }
 
@@ -213,8 +251,9 @@ export function AskSheet({
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const spaceAbove = useSpaceAbove();
+  const inFront = useInFront();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible && inFront} transparent animationType="fade" onRequestClose={onClose}>
       <AboveKeyboard inModal style={styles.dim}>
         <Pressable
           accessibilityLabel="Close"
@@ -335,6 +374,10 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space[2],
+  },
+  photoShown: {
+    overflow: 'hidden',
+    borderWidth: 0,
   },
   dim: {
     flex: 1,

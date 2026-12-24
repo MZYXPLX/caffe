@@ -66,10 +66,10 @@ export default function ChangeHangoutScreen() {
     return (
       <PageMessage
         testID="hangout-form"
-        title="Change your hangout"
+        title="Change hangout"
         close
         status={loaded.status === 'ready' && yours ? 'loading' : loaded.status}
-        outline={<HangoutFormOutline />}
+        outline={<HangoutFormOutline change />}
         missing={page?.mine === 'starter' ? 'It cannot be changed any more.' : NOT_AVAILABLE}
         onBack={back}
         onSignIn={signedOut ? () => router.push(signInHref(changePath(id))) : undefined}
@@ -86,6 +86,7 @@ export default function ChangeHangoutScreen() {
         cafes={cafes}
         women={check?.verified === true && check.saysWoman === true}
         going={page.going ?? 0}
+        names={page.guests.map((p) => p.name)}
         now={dataNow().getTime()}
         sending={busy}
         refused={refused}

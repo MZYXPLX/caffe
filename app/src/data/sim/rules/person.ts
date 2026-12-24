@@ -198,7 +198,6 @@ export function deletePerson(world: World, userId: string, now: number): Partial
       roles: others(part.roles),
       rsvps: others(part.rsvps),
       nameAnswer: without(part.nameAnswer, userId),
-      nameShown: without(part.nameShown, userId),
       welcome: without(part.welcome, userId),
     },
     inbox: {

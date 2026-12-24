@@ -12,6 +12,7 @@ import { OwnerMessage, OwnerSignIn } from '../../../../../components/owner/parts
 import { ownerData, useOwnerReview, type OwnerReportReason } from '../../../../../data';
 import { useAuth } from '../../../../../lib/auth';
 import { haptics } from '../../../../../lib/haptics';
+import { ENOUGH_FOR_TODAY } from '../../../../../lib/dayLimit';
 
 export default function OwnerReportScreen() {
   const router = useRouter();
@@ -59,6 +60,7 @@ export default function OwnerReportScreen() {
     setError(null);
     try {
       const result = await ownerData().report(review.id, reason, note);
+      if (!result.ok && result.reason === 'day') return setError(ENOUGH_FOR_TODAY);
       if (!result.ok) throw new Error(result.reason);
       haptics.success();
       setDone(true);

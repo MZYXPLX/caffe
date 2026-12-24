@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Made by the workflow from checks/hosted.sql for test 177
+tests/hosted_checks.inc

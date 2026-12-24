@@ -17,7 +17,6 @@ import {
   useCommunityPushes,
   useEventPayments,
   useMayCharge,
-  useWholeCommunities,
 } from '../../../../../data';
 import { readAgain } from '../../../../../data/useData';
 import { useVerifyGate } from '../../../../../lib/verify/gate';
@@ -30,8 +29,6 @@ export default function ManageEventScreen() {
   const [asking, setAsking] = useState(params.cancel === '1');
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The first version has no invite links, whatever the source can do.
-  const whole = useWholeCommunities();
   const verify = useVerifyGate();
   const pushes = useCommunityPushes();
   const event = view?.events.find((e) => e.id === params.eventId) ?? null;
@@ -49,7 +46,7 @@ export default function ManageEventScreen() {
       <PageMessage
         testID="manage-event"
         title="Your events"
-        outline={<ManageEventOutline whole={whole} />}
+        outline={<ManageEventOutline />}
         status={loaded.status}
         missing={view ? 'This event is not one of yours any more.' : NOT_ORGANISER}
         onBack={() => back()}
@@ -62,7 +59,6 @@ export default function ManageEventScreen() {
       event={event}
       now={now}
       community={view.community.name}
-      whole={whole}
       pushes={pushes}
       inviteLink={view.inviteLink ?? null}
       price={terms ? `${rupees(terms.rs)} for a place` : mayPrice ? 'Free' : null}

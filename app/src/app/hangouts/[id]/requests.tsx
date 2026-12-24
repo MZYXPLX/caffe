@@ -3,12 +3,13 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
-import { RequestsView } from '../../../components/hangouts/RequestsView';
+import { RequestsView, styles } from '../../../components/hangouts/RequestsView';
 import { useHangoutAct } from '../../../components/hangouts/useHangoutAct';
 import { RequestsOutline } from '../../../components/outlines/hangouts';
 import { PeopleTop } from '../../../components/people/parts';
 import { signInHref } from '../../../components/SignInGate';
 import {
+  dataNow,
   hangoutsData,
   useHangoutPage,
   useHangoutRequests,
@@ -20,6 +21,7 @@ import { chatPath } from '../../../lib/chats';
 import {
   changePath,
   HANGOUTS_PATH,
+  hangoutWhen,
   NOT_AVAILABLE,
   NOT_WAITING,
   personPath,
@@ -44,8 +46,9 @@ export default function RequestsScreen() {
         testID="hangout-requests-page"
         status={loaded.status}
         outline={<RequestsOutline />}
+        gap={styles.page.gap}
         missing={NOT_AVAILABLE}
-        top={<PeopleTop title="Requests" onBack={back} />}
+        top={<PeopleTop title="Your hangout" onBack={back} />}
         onSignIn={signedOut ? () => router.push(signInHref(requestsPath(id))) : undefined}
         signInText="Sign in to answer the requests."
       />
@@ -63,6 +66,7 @@ export default function RequestsScreen() {
       <RequestsView
         loaded={loaded}
         requests={requests}
+        when={page.status === 'ready' && page.data ? hangoutWhen(page.data, dataNow()) : null}
         busy={busy}
         error={removing ? null : error}
         onBack={back}

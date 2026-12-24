@@ -13,6 +13,7 @@ import { ScreenTop } from '../communities/parts';
 import { Radio, styles as organiser } from '../organiser/parts';
 import { SampleDataBandInModal } from '../SampleDataFrame';
 import { Button, Icon, PressableScale, Text } from '../ui';
+import { useInFront } from '../useInFront';
 import { METHOD } from './copy';
 
 /** "23 h 59 min left", counting down. Not read out at every step. */
@@ -112,6 +113,7 @@ export function ProofPicture({
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
+  const inFront = useInFront();
   const uri = proof?.uri ?? null;
   if (uri === null || failed === uri) {
     return (
@@ -141,7 +143,7 @@ export function ProofPicture({
           accessible={false}
         />
       </PressableScale>
-      <Modal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open && inFront} animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={[styles.whole, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
           <ScreenTop close title={label} onBack={() => setOpen(false)} />
           <Image

@@ -105,17 +105,17 @@ export const OUTLINES: Record<string, Record<string, () => ReactElement>> = {
   'communities/event/[id]': { 'the event': () => <EventOutline /> },
   'communities/pay/[id]': { 'your payment': () => <PayOutline /> },
   'communities/[id]/settings': {
-    'your settings': () => <CommunitySettingsOutline whole pushes />,
+    'your settings': () => <CommunitySettingsOutline pushes />,
   },
   'communities/report': { 'the report': () => <ReportCommunityOutline /> },
   'communities/request': { 'your request': () => <CommunityRequestOutline /> },
   'communities/submit': { 'your community': () => <SubmitCommunityOutline /> },
   'organiser/[communityId]/index': { 'your events': () => <OrganiserEventsOutline /> },
-  'organiser/[communityId]/edit': { 'your page': () => <EditPageOutline uploads /> },
+  'organiser/[communityId]/edit': { 'your page': () => <EditPageOutline /> },
   'organiser/[communityId]/announce': { 'your announcement': () => <AnnounceOutline /> },
   'organiser/[communityId]/propose': { 'your new event': () => <ProposeEventOutline /> },
   'organiser/[communityId]/event/[eventId]/index': {
-    'your event': () => <ManageEventOutline whole />,
+    'your event': () => <ManageEventOutline />,
   },
   'organiser/[communityId]/event/[eventId]/change': {
     'the event details': () => <ChangeEventOutline />,
