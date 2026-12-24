@@ -419,3 +419,8 @@ export function streetWindow(
   const [, far] = bandsOnScreen(lowest + to * ROW, height);
   return [Math.max(first, near), Math.min(last, far)];
 }
+
+function circle(cx: number, cy: number, r: number): string {
+  const a = `${r1(r)} ${r1(r)} 0 1 0`;
+  return `M${r1(cx - r)} ${r1(cy)}A${a} ${r1(cx + r)} ${r1(cy)}A${a} ${r1(cx - r)} ${r1(cy)}Z`;
+}
