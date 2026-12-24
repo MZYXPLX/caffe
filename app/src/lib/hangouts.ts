@@ -1,0 +1,108 @@
+// The words of the hangouts (21.1 to 21.20): when, where, places left, what a refusal says, and the
+// app's paths to them. None of them is ever given the place: that is drawn on one page only.
+import type { Hangout, HangoutRefusal } from '../data/types/hangouts';
+import { clock, dayMonth, daysBetween, longDay } from './dates';
+
+export const HANGOUTS_PATH = '/hangouts';
+export const START_PATH = '/hangouts/start';
+export const hangoutPath = (id: string) => `/hangouts/${encodeURIComponent(id)}`;
+export const requestsPath = (id: string) => `${hangoutPath(id)}/requests`;
+export const changePath = (id: string) => `${hangoutPath(id)}/change`;
+/** `personId`: the person already picked. */
+export const reportPath = (id: string, personId?: string) =>
+  `${hangoutPath(id)}/report${personId ? `?person=${encodeURIComponent(personId)}` : ''}`;
+/** Somebody's page, opened from a hangout: it knows then what to say before a block. */
+export const personPath = (personId: string, hangoutId?: string, asked = false) =>
+  `/person/${encodeURIComponent(personId)}${
+    hangoutId ? `?hangout=${encodeURIComponent(hangoutId)}${asked ? '&ask=1' : ''}` : ''
+  }`;
+
+/** The same for one that is not there, one for women, and one that is over: never why. */
+export const NOT_AVAILABLE = "This hangout isn't available to you.";
+
+/** "2027-01-03" as that day on the phone. */
+export function dayOfHangout(day: string): Date {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(year!, month! - 1, date);
+}
+
+const DAYS_AWAY = ['Today', 'Tomorrow'];
+/** "Today, 4 pm", "Sunday 3 Jan, 4 pm", or the day alone where the time is not known. */
+export function hangoutWhen(
+  { day, startsAt }: Pick<Hangout, 'day' | 'startsAt'>,
+  now: Date,
+): string {
+  const date = startsAt ? new Date(startsAt) : dayOfHangout(day);
+  const name = DAYS_AWAY[daysBetween(now, date)] ?? longDay(date);
+  return startsAt ? `${name}, ${clock(date)}` : name;
+}
+
+/** The neighbourhood, or the city where it is far from every one with a partner café. */
+export const hangoutArea = ({ area, city }: Pick<Hangout, 'area' | 'city'>): string => area ?? city;
+
+/** Null while it is not known. */
+export function placesText({ placesLeft }: Pick<Hangout, 'placesLeft'>): string | null {
+  if (placesLeft === null) return null;
+  if (placesLeft === 0) return 'Full';
+  return placesLeft === 1 ? '1 place left' : `${placesLeft} places left`;
+}
+
+/** What a row of Yours says about it, and whether it waits for the person. */
+export function yoursText(h: Hangout): { text: string | null; caution: boolean } {
+  if (h.status === 'on') return { text: 'Started', caution: false };
+  if (h.mine === 'starter' && h.waiting) {
+    return { text: `${h.waiting} waiting for an answer`, caution: true };
+  }
+  const text =
+    h.mine === 'starter'
+      ? `${h.going} of ${h.people} going`
+      : h.mine === 'going'
+        ? 'You are going'
+        : h.mine === 'asked'
+          ? 'Request sent'
+          : null;
+  return { text, caution: false };
+}
+
+export const waitingText = (n: number) =>
+  n === 1 ? '1 person is waiting for your answer' : `${n} people are waiting for your answer`;
+
+/** "On Commotion since June 2026" is on the page; a row has the month alone: "Since Jun 2026". */
+export function sinceText(since: string): string {
+  const [year, month] = since.split('-').map(Number);
+  return `Since ${dayMonth(new Date(year!, month! - 1, 1)).split(' ')[1]} ${year}`;
+}
+
+const REFUSED: Record<HangoutRefusal, string> = {
+  not_found: NOT_AVAILABLE,
+  verify: 'Our team has to check you first.',
+  terms: 'Accept the terms for meeting people first.',
+  suspended: 'The Commotion team has stopped your hangouts.',
+  words: 'A word in it is not allowed. Change it and try again.',
+  contact: 'The title cannot have a phone number or a link in it.',
+  day: 'That is a lot for one day. Try again later.',
+  one_open: 'You have a hangout to come already. One at a time.',
+  full: 'Every place is taken.',
+  declined: 'You cannot ask again for this hangout.',
+  cancelled: 'This hangout is cancelled.',
+  started: 'This hangout has started.',
+  over: 'This hangout is over.',
+  women: 'Only a verified woman can make a hangout for women only.',
+  going: 'More people than that are going already.',
+  who: 'Someone is going, so who can ask stays as it is.',
+  place_in_title: 'The title says where it is, and everyone can read it. Leave the place out.',
+  starts_at: 'Pick a time that is still to come',
+  point: 'Pick the area again.',
+  signed_out: 'Sign in again to do this.',
+  refused: 'Could not save. Try again.',
+};
+
+/** The person withdrew, or left: said of an answer to them, not of the hangout. */
+export const NOT_WAITING = 'They are not waiting any more.';
+
+export function refusalText(reason: HangoutRefusal, until: string | undefined, now: Date): string {
+  if (reason !== 'day' || !until) return REFUSED[reason];
+  const at = new Date(until);
+  const day = daysBetween(now, at) === 0 ? 'at' : 'tomorrow at';
+  return `That is a lot for one day. Try again ${day} ${clock(at)}.`;
+}

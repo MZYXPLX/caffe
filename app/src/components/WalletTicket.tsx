@@ -1,19 +1,14 @@
-// The ticket in the top bar (3.13), the first version's way to the wallet from every tab. Its pink
+// The ticket in the top bar (3.13), the way to the wallet from every tab. Its pink
 // dot is Home's or the wallet's last answer (lib/rewardDot), so a bar asks the server nothing.
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { Ticket } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { useFirstVersion } from '../lib/firstVersion';
 import { useRewardReady } from '../lib/rewardDot';
 import { colors, press, tapTarget } from '../theme';
 import { Icon } from './ui';
 
 export function WalletTicket() {
-  return useFirstVersion() ? <TicketButton /> : null;
-}
-
-function TicketButton() {
   const router = useRouter();
   const from = usePathname();
   const ready = useRewardReady();

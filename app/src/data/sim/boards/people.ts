@@ -8,7 +8,6 @@ import {
   LEFT_PAGE,
   MAHAM_PAGE,
   MARGIN_NOTES,
-  OMAR_ASK,
   OMAR_PAGE,
 } from '../../invented';
 import { playAsCustomer } from '../actions';
@@ -17,6 +16,7 @@ import { setNameShown } from '../rules/communities';
 import { SIM_MEETING_TERMS } from '../rules/pages';
 import { updateWorld } from '../store';
 import type { PagesPart } from '../types';
+import { full, mine, MINE } from './hangouts';
 import { board, fresh, none, type BoardRoute, type BoardSection } from './kit';
 
 const person = (id: string, params: Record<string, string> = {}): BoardRoute => ({
@@ -42,11 +42,11 @@ async function bothInMarginNotes() {
 const accepted = async () =>
   pages((part) => ({ terms: { ...part.terms, [AYESHA.id]: SIM_MEETING_TERMS } }));
 
-const omarAsk = (change: { full?: boolean; withdrawn?: boolean }) => async () => {
+/** Omar's page, from the requests to join Ayesha's hangout. */
+const fromRequests = () => person(OMAR_PAGE, { hangout: MINE, ask: '1' });
+const inMine = (setup: () => Promise<void>) => async () => {
   await bothInMarginNotes();
-  pages((part) => ({
-    asks: part.asks.map((ask) => (ask.id === OMAR_ASK.id ? { ...ask, ...change } : ask)),
-  }));
+  await setup();
 };
 
 /** Hira's page is only for people in her hangouts (7.18). */
@@ -83,20 +83,18 @@ const fullPage = async () => {
 export const PEOPLE_SECTIONS: BoardSection[] = [
   {
     title: 'Person page',
-    note: 'Opened from hangouts only, which come next. Photos of invented people are marked placeholders.',
+    note: 'Opened from hangouts, chats and friends. Photos of invented people are marked placeholders.',
     boards: [
       board('7.12 Person page', bothInMarginNotes, () => person(OMAR_PAGE)),
       board('7.13 Person page, little added', none, () => person(HIRA_PAGE)),
       board('7.14 Person page, no photo', none, () => person(MAHAM_PAGE)),
-      board('7.15 Person page, from Requests', omarAsk({}), () =>
-        person(OMAR_PAGE, { ask: OMAR_ASK.id }),
+      board(
+        '7.15 Person page, from Requests',
+        inMine(mine(() => ({ waiting: [OMAR_PAGE] }))),
+        fromRequests,
       ),
-      board('7.15 Person page, your hangout is full', omarAsk({ full: true }), () =>
-        person(OMAR_PAGE, { ask: OMAR_ASK.id }),
-      ),
-      board('7.15 Person page, request withdrawn', omarAsk({ withdrawn: true }), () =>
-        person(OMAR_PAGE, { ask: OMAR_ASK.id }),
-      ),
+      board('7.15 Person page, your hangout is full', inMine(full), fromRequests),
+      board('7.15 Person page, request withdrawn', inMine(mine()), fromRequests),
       board('7.16 Person page, the tick tapped', none, () => person(BILAL_PAGE, { show: 'tick' })),
       board('7.17 Person page, menu', bothInMarginNotes, () => person(OMAR_PAGE, { show: 'menu' })),
       board('7.18 Person page, private', hiraPrivate, () => person(HIRA_PAGE)),

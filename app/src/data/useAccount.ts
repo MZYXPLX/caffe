@@ -23,7 +23,6 @@ function useRetryable<T>(read: () => Promise<T>, topics: readonly Topic[]): Retr
 
 const readNotices = () => accountData().notices();
 const readSettings = () => accountData().settings();
-const noSettings = () => Promise.resolve(null);
 const readLosses = () => accountData().losses();
 const readSignIns = () => accountData().signIns();
 
@@ -31,12 +30,9 @@ const readSignIns = () => accountData().signIns();
 export const useNotices = (): Retryable<Notice[] | null> =>
   useRetryable(readNotices, ['account', 'inbox', 'notices', 'clock']);
 
-/**
- * Photo, neighbourhood and notification switches; null where they are not connected yet, or while
- * `on` is false, which reads nothing.
- */
-export const useAccountSettings = (on = true): Retryable<AccountSettings | null> =>
-  useRetryable(on ? readSettings : noSettings, ['account', 'notices']);
+/** Photo, neighbourhood and notification switches; null where they are not connected yet. */
+export const useAccountSettings = (): Retryable<AccountSettings | null> =>
+  useRetryable(readSettings, ['account', 'notices']);
 
 /** The person's own Google and Apple sign-ins. */
 export const useSignIns = (): Retryable<SignInMethods | null> =>

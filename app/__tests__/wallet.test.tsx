@@ -496,8 +496,10 @@ describe('8a: Wallet', () => {
     expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/lantern/reward');
     await fireEvent.press(cards[1]!);
     expect(mockRouter.push).toHaveBeenLastCalledWith('/wallet/grove-coffee');
-    await fireEvent.press(screen.getByLabelText('Notifications'));
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/notifications');
+    // It is a page from the ticket: Back, and no bell of its own.
+    expect(screen.queryByLabelText('Notifications')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/');
   });
 
   it('shows the first day’s one card', async () => {

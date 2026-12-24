@@ -40,8 +40,10 @@ import { simAccount } from './accountSource';
 import { simRoleLinks } from './roleLinks';
 import { simCommunities } from './communitySource';
 import { simOwner, withSavedLooks } from './ownerSource';
+import { simChats } from './chatsSource';
 import { simPayments } from './paymentSource';
 import { simFriends } from './friendsSource';
+import { simHangouts } from './hangoutsSource';
 import { simPeople } from './peopleSource';
 import { simReviews } from './reviewSource';
 import { simSeason } from './seasonSource';
@@ -66,6 +68,7 @@ const PARTS: Record<Topic, PartName[]> = {
   season: ['season'],
   people: ['pages', 'friends'],
   verification: ['verification'],
+  hangouts: ['hangouts'],
 };
 
 /** The last time the phone was asked where it is, and for which setting of the world. */
@@ -261,6 +264,8 @@ const world: DataSource = withSavedLooks({
   people: simPeople,
   verification: simVerification,
   friends: simFriends,
+  chats: simChats,
+  hangouts: simHangouts,
   payments: simPayments,
 
   now: () => {

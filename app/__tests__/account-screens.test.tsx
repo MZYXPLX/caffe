@@ -308,7 +308,7 @@ describe('Notifications (7.8)', () => {
 
   it.each([
     ['a kind nobody has heard of', 'later', 'later'],
-    ['a hangout, before its screens are here', 'hangout', 'hangoutRequests'],
+    ['something new about a hangout', 'hangout', 'hangoutPhotos'],
   ])('shows the words of %s and opens nothing', async (_, kind, target) => {
     await openBoard('7.8 Notifications');
     const { account } = dataSource();

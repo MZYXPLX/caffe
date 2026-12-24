@@ -13,6 +13,7 @@ import type { InboxPart, PersonPart, PushKind, SimPerson, SimPush, World } from 
 import { signInsOf } from './auth';
 import { cancelRsvp } from './communities';
 import { seasonBoard } from './loyalty';
+import { forgetHangouts } from './hangouts';
 import { forgetPages, pageOf } from './pages';
 import { forgetVerification } from './verification';
 
@@ -59,6 +60,7 @@ export const SWITCH_OF: Record<PushKind, NoticeSwitch | null> = {
   season: 'season',
   community: null,
   review: null,
+  hangout: null,
 };
 
 /** Whether the phone shows this person a push of this kind. */
@@ -206,6 +208,7 @@ export function deletePerson(world: World, userId: string, now: number): Partial
     },
     person: { people: without(world.person.people, userId) },
     pages: forgetPages(world.pages, userId),
+    hangouts: forgetHangouts(world, userId, now),
     verification: forgetVerification(world.verification, userId),
   };
 }

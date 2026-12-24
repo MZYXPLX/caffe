@@ -97,6 +97,7 @@ const KIND: Record<PushKind, NoticeKind> = {
   hosting: 'organiser',
   community: 'community',
   review: 'review_reply',
+  hangout: 'hangout',
 };
 
 /** What a push's link is about, as the server would name it. */
@@ -109,6 +110,9 @@ export function targetOf(link: string | null): NoticeTarget | null {
   if (area === 'wallet' && first) return { screen: second ? 'reward' : 'card', cafeId: first };
   if (area === 'communities' && first === 'event' && second) {
     return { screen: 'event', eventId: second };
+  }
+  if (area === 'hangouts' && first) {
+    return { screen: second ? 'hangoutRequests' : 'hangout', hangoutId: first };
   }
   if (area === 'communities' && first === 'pay' && second) {
     return { screen: 'payment', eventId: second };

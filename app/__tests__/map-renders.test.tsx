@@ -28,6 +28,7 @@ jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     useRouter: () => mockRouter,
+    usePathname: () => '/explore',
     useLocalSearchParams: () => ({}),
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
   };

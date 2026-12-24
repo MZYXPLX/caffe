@@ -1,6 +1,6 @@
 // Wallet, all punch cards (canvas 8a): the cards in the board's order, each with its cups and what
 // it gives, and a line that points to the leaderboard for the XP the same visits earned.
-import { Bell, ScanLine } from 'lucide-react-native';
+import { ScanLine } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,7 +17,6 @@ import {
   Body,
   Button,
   Heading,
-  Icon,
   Label,
   MiniPunchRow,
   PressableScale,
@@ -40,7 +39,6 @@ export function WalletList({
   now,
   onOpen,
   onLeaderboard,
-  onNotifications,
   onFindCafe,
   onScanCard,
   onBack,
@@ -51,14 +49,12 @@ export function WalletList({
   now: Date;
   onOpen: (card: WalletCard) => void;
   onLeaderboard?: () => void;
-  /** The bell. Left out in the first version, where the wallet is a page with Back. */
-  onNotifications?: () => void;
   /** No cards yet (board 10.2): to the map, nearest café in focus. */
   onFindCafe?: () => void;
   /** To the scanner for a printed one-time card. */
   onScanCard?: () => void;
-  /** Opened as a page from the ticket (10.1): a back arrow, not a tab's own bar. */
-  onBack?: () => void;
+  /** It opens as a page from the ticket (10.1). */
+  onBack: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -73,25 +69,7 @@ export function WalletList({
       ]}
     >
       <BlockTop />
-      {onBack ? (
-        <TopBar title="Wallet" kind="pushed" onBack={onBack} />
-      ) : (
-        <View style={styles.topBar}>
-          <Text variant="topBar" weight="semibold" accessibilityRole="header">
-            Wallet
-          </Text>
-          {onNotifications ? (
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel="Notifications"
-              onPress={onNotifications}
-              style={styles.bell}
-            >
-              <Icon icon={Bell} />
-            </PressableScale>
-          ) : null}
-        </View>
-      )}
+      <TopBar title="Wallet" kind="pushed" onBack={onBack} />
 
       <SavedLine loaded={loaded} what="your cards" />
 
@@ -213,19 +191,6 @@ export const styles = StyleSheet.create({
     flexGrow: 1,
     gap: space[4],
     paddingBottom: space[8],
-  },
-  topBar: {
-    minHeight: tapTarget.regular,
-    marginRight: -space[3],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  bell: {
-    width: tapTarget.regular,
-    height: tapTarget.regular,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   intro: {
     gap: 6,

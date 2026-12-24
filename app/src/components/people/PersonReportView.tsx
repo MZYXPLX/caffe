@@ -134,34 +134,8 @@ export function PersonReportView({
         </View>
       ) : null}
 
-      <RowsCard accessibilityRole="radiogroup" accessibilityLabel="Reason" style={styles.reasons}>
-        {PERSON_REPORT_REASONS.map((one, i) => (
-          <Pressable
-            key={one}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: one === reason }}
-            accessibilityLabel={one}
-            onPress={() => setReason(one)}
-            style={[styles.reason, i > 0 ? styles.divider : null]}
-            testID={`reason-${i}`}
-          >
-            <Text style={styles.flex}>{one}</Text>
-            <Radio on={one === reason} />
-          </Pressable>
-        ))}
-      </RowsCard>
-
-      <Field label="Anything to add (optional)">
-        <Input
-          value={note}
-          onChange={setNote}
-          label="Anything to add, optional"
-          placeholder="For the Commotion team only"
-          max={PAGE_LIMITS.reportNote}
-          lines={2}
-          testID="report-note"
-        />
-      </Field>
+      <Reasons value={reason} onChange={setReason} />
+      <ReportNote value={note} onChange={setNote} />
       <Text variant="small" color="textMuted">
         {`${firstNameOf(page.name)} is not told who reported it.`}
       </Text>
@@ -169,14 +143,68 @@ export function PersonReportView({
   );
 }
 
+/** Why: one of the five, or those of them a screen gives. */
+export function Reasons({
+  reasons = PERSON_REPORT_REASONS,
+  value,
+  onChange,
+}: {
+  reasons?: readonly PersonReportReason[];
+  value: PersonReportReason;
+  onChange: (reason: PersonReportReason) => void;
+}) {
+  return (
+    <RowsCard accessibilityRole="radiogroup" accessibilityLabel="Reason" style={styles.reasons}>
+      {reasons.map((one, i) => (
+        <Pressable
+          key={one}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: one === value }}
+          accessibilityLabel={one}
+          onPress={() => onChange(one)}
+          style={[styles.reason, i > 0 ? styles.divider : null]}
+          testID={`reason-${i}`}
+        >
+          <Text style={styles.flex}>{one}</Text>
+          <Radio on={one === value} />
+        </Pressable>
+      ))}
+    </RowsCard>
+  );
+}
+
+export const ReportNote = ({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (note: string) => void;
+}) => (
+  <Field label="Anything to add (optional)">
+    <Input
+      value={value}
+      onChange={onChange}
+      label="Anything to add, optional"
+      placeholder="For the Commotion team only"
+      max={PAGE_LIMITS.reportNote}
+      lines={2}
+      testID="report-note"
+    />
+  </Field>
+);
+
+/** `name` null: nobody to hide. */
 export function PersonReportSentView({
   name,
   hiding,
   error,
   onDone,
   onHide,
+  done = 'Done',
 }: {
-  name: string;
+  name: string | null;
+  /** What the main button says: where it goes back to. */
+  done?: string;
   hiding: boolean;
   error: string | null;
   onDone: () => void;
@@ -189,15 +217,17 @@ export function PersonReportSentView({
       bottom={
         <View style={styles.bottom}>
           {error ? <ErrorLine text={error} testID="hide-error" /> : null}
-          <Button label="Done" onPress={onDone} testID="report-done" />
-          <Button
-            variant="secondary"
-            size="compact"
-            label={`Hide everything from ${firstNameOf(name)}`}
-            disabled={hiding}
-            onPress={onHide}
-            testID="report-hide"
-          />
+          <Button label={done} onPress={onDone} testID="report-done" />
+          {name ? (
+            <Button
+              variant="secondary"
+              size="compact"
+              label={`Hide everything from ${firstNameOf(name)}`}
+              disabled={hiding}
+              onPress={onHide}
+              testID="report-hide"
+            />
+          ) : null}
         </View>
       }
     >

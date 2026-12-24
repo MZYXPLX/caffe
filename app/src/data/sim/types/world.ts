@@ -1,9 +1,11 @@
 // The world as a whole: its parts, their versions, settings, clock and place.
 import type { AuthPart } from './auth';
 import type { CataloguePart } from './catalogue';
+import type { ChatsPart } from './chats';
 import type { CommunitiesPart } from './communities';
 import type { CounterPart } from './counter';
 import type { FriendsPart } from './friends';
+import type { HangoutsPart } from './hangouts';
 import type { InboxPart } from './inbox';
 import type { LoyaltyPart } from './loyalty';
 import type { OwnerPart } from '../owner';
@@ -89,6 +91,8 @@ export type World = {
   pages: PagesPart;
   verification: VerificationPart;
   friends: FriendsPart;
+  chats: ChatsPart;
+  hangouts: HangoutsPart;
   payments: PaymentsPart;
 };
 
@@ -111,6 +115,8 @@ export const PART_NAMES: readonly PartName[] = [
   'pages',
   'verification',
   'friends',
+  'chats',
+  'hangouts',
   'payments',
 ];
 
@@ -136,10 +142,13 @@ export const PART_VERSIONS: Record<PartName, number> = {
   season: 1,
   owner: 1,
   person: 1,
-  pages: 1,
+  // 2: requests to join are in the hangouts part.
+  pages: 2,
   // 2: the communities' people are verified.
   verification: 2,
   friends: 1,
+  chats: 1,
+  hangouts: 1,
   payments: 1,
 };
 

@@ -327,7 +327,7 @@ function RealDataControls({ onCheckIn }: { onCheckIn: (cafeId: string) => void }
   );
 }
 
-/** The first version real cafés use, seen in this build: four tabs, with the wallet as a ticket. */
+/** What a production build shows, seen in this build. */
 function FirstVersionControls() {
   const on = useFirstVersion();
   return (
@@ -337,9 +337,9 @@ function FirstVersionControls() {
         <FilterChip label="First version" selected={on} onPress={() => setFirstVersion(true)} />
       </Row>
       <Body small color="textMuted">
-        The first version is what a production build shows: Home, Explore, Communities and
-        Leaderboard, with Manage café and the organiser&apos;s tools for those who have them. It
-        works on real data and on the simulated world.
+        The first version is what a production build shows: everything but Help, reports of a
+        community or an event, and what waits for pushes. It works on real data and on the simulated
+        world.
       </Body>
     </Part>
   );

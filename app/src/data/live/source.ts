@@ -33,6 +33,7 @@ import type {
 import { liveAccount } from './account';
 import { liveRoleLinks } from './roleLinks';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
+import { liveChats } from './chats';
 import { liveCommunities } from './communities';
 import { nextEventAt } from './eventLife';
 import { liveExplore } from './explore';
@@ -54,6 +55,7 @@ import {
   type WalletRows,
 } from './map';
 import { liveFriends } from './friends';
+import { liveHangouts } from './hangouts';
 import { livePayments } from './payments';
 import { livePeople } from './people';
 import { liveVerification } from './verification';
@@ -122,6 +124,9 @@ const peopleChanged = () =>
 /** Only the screens that show how the person's check stands read again. */
 const verificationChanged = () =>
   [...listeners].forEach(([listener, topics]) => topics.includes('verification') && listener());
+/** Only the hangouts, and the pages opened from them, read again. */
+const hangoutsChanged = () =>
+  [...listeners].forEach(([listener, topics]) => topics.includes('hangouts') && listener());
 /** The person changed their own row outside this source: their name, or hiding from the boards. */
 export const personChanged = changed;
 const PERSONAL_TOPICS: readonly Topic[] = ['account', 'cards'];
@@ -556,6 +561,8 @@ async function liveCardCheckIn(cafeId: string): Promise<Cafe | null> {
   );
 }
 
+const chats = liveChats({ client, configured, signedInUser });
+
 export const liveSource: DataSource = {
   ...emptySource,
   ...withChallenges(rankedReads, challenges.counting),
@@ -565,6 +572,16 @@ export const liveSource: DataSource = {
   people: livePeople({ client, signedInUser, peopleChanged }),
   verification: liveVerification({ client, signedInUser, changed, verificationChanged }),
   friends: liveFriends({ client, signedInUser, peopleChanged, changed }),
+  chats: {
+    ...chats,
+    // Somebody is in or out of a group, or it closed: the hangout it belongs to is another one now.
+    listen: (onSignal) =>
+      chats.listen((signal) => {
+        if (signal.what === 'chat') hangoutsChanged();
+        onSignal(signal);
+      }),
+  },
+  hangouts: liveHangouts({ client, signedInUser, hangoutsChanged }),
   payments: livePayments({ client, signedInUser, changed }),
   season: { ...leaderboard.season, ...challenges.season },
 
