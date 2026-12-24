@@ -28,6 +28,7 @@ import {
   tapTarget,
   typeScale,
 } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
 import { AskSheet, ScreenTop } from '../communities/parts';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
@@ -66,7 +67,7 @@ export function OrganiserScreen({
   const pad = { paddingHorizontal: screenGutter(width) };
   const body = <View style={[styles.body, pad]}>{children}</View>;
   return (
-    <View style={styles.screen} testID={testID}>
+    <AboveKeyboard style={styles.screen} testID={testID}>
       {scroll ? (
         <ScreenScroll
           ref={scrollRef}
@@ -89,7 +90,7 @@ export function OrganiserScreen({
           {bottom}
         </View>
       ) : null}
-    </View>
+    </AboveKeyboard>
   );
 }
 

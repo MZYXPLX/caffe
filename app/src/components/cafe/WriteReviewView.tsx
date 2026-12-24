@@ -17,6 +17,7 @@ import {
 import { dayMonth } from '../../lib/dates';
 import { haptics } from '../../lib/haptics';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, FilterChip, Heading, Icon, Text } from '../ui';
@@ -169,7 +170,7 @@ export function WriteReviewView({
   }
 
   return (
-    <View style={styles.screen} testID="write-review">
+    <AboveKeyboard style={styles.screen} testID="write-review">
       <ScreenScroll
         contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         keyboardShouldPersistTaps="handled"
@@ -289,7 +290,7 @@ export function WriteReviewView({
           </>
         )}
       </View>
-    </View>
+    </AboveKeyboard>
   );
 }
 

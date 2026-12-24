@@ -19,6 +19,7 @@ import {
   tapTarget,
   typeScale,
 } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
 import { signInHref } from '../SignInGate';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
@@ -112,7 +113,7 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
   return (
-    <View style={styles.screen} testID={testID}>
+    <AboveKeyboard style={styles.screen} testID={testID}>
       <ScreenScroll
         contentContainerStyle={[
           styles.content,
@@ -129,7 +130,7 @@ export function OwnerPage({ street = true, top, children, action, testID }: Owne
           {action}
         </View>
       ) : null}
-    </View>
+    </AboveKeyboard>
   );
 }
 
