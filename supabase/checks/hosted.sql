@@ -24,7 +24,7 @@ expected as (
     -- phone, which checks its own token in each. A name is here once for each form it has
     -- (staff_record_visit has two).
     array[
-      'app_start', 'cafe_page', 'check_request', 'community_events', 'counter_answer_event',
+      'app_start', 'cafe_page', 'check_request', 'community_by_invite', 'community_events', 'counter_answer_event',
       'counter_event_request', 'counter_event_requests', 'counter_lock', 'counter_shift',
       'counter_staff', 'counter_unlock', 'event_page', 'explore_cafes', 'is_admin', 'is_owner_at',
       'is_staff_at', 'is_test_database', 'ranked_cafes', 'search_cafes', 'sign_in_options',
@@ -34,14 +34,14 @@ expected as (
       'use_counter_code'
     ] as anon_calls,
     array[
-      'commotion-chat-clean', 'commotion-daily-cafe-scores', 'commotion-daily-close-seasons',
+      'commotion-chat-clean', 'commotion-community-pictures', 'commotion-daily-cafe-scores', 'commotion-daily-close-seasons',
       'commotion-daily-erase-accounts', 'commotion-daily-erase-files', 'commotion-daily-find-flags',
       'commotion-daily-old-notifications', 'commotion-daily-open-month',
       'commotion-daily-rewards-ending', 'commotion-daily-season-ending', 'commotion-pushes',
       'commotion-quarter-hour', 'commotion-share-flags', 'hangouts-cleanup', 'paid-events',
       'paid-events-forget', 'verification-cleanup'
     ] as cron_jobs,
-    array['chat-photos', 'payment-proofs', 'person-photos', 'verification-pictures',
+    array['chat-photos', 'community-pictures', 'payment-proofs', 'person-photos', 'verification-pictures',
       'verification-videos'] as buckets,
     -- banned_identity_key is made by a migration; the other two by hand.
     array['banned_identity_key', 'project_url', 'service_role_key'] as secrets,

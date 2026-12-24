@@ -39,7 +39,7 @@ So: **US$25 to US$35 for Supabase**, plus the admin's host. Sources, read 24 Dec
 | PM, owner types the password | From the repository root, on `main`: `npx supabase link --project-ref <ref>` then `npx supabase db push`. Never `--include-seed` | `npx supabase db push --dry-run` answers that the remote database is up to date |
 | PM | Link back afterwards: `npx supabase link --project-ref <caffe-dev ref>`, so no later push goes to production by habit | `supabase/.temp/project-ref` holds the test id |
 
-The migrations make everything the database needs by themselves: the extensions (`postgis`, `pg_cron`, `pg_net`, `supabase_vault`), 17 cron jobs (in UTC), five private storage buckets (`person-photos`, `verification-videos`, `verification-pictures`, `chat-photos`, `payment-proofs`) with their policies, the Realtime policy for chat (messages are broadcast, so no table is added to a publication), and the Vault secret `banned_identity_key`.
+The migrations make everything the database needs by themselves: the extensions (`postgis`, `pg_cron`, `pg_net`, `supabase_vault`), 18 cron jobs (in UTC), six private storage buckets (`community-pictures`, `person-photos`, `verification-videos`, `verification-pictures`, `chat-photos`, `payment-proofs`) with their policies, the Realtime policy for chat (messages are broadcast, so no table is added to a publication), and the Vault secret `banned_identity_key`.
 
 **No sample data, ever (D105):** never run `supabase/seed.sql` or anything in `supabase/sample/`, and never add a row to `private.test_database`. No test cafés, names or accounts.
 
@@ -65,8 +65,9 @@ PM, after `npx supabase login`. Each has the gateway's token check off, and chec
 | `npx supabase functions deploy send-pushes --no-verify-jwt` | the database: only the secret key can do anything |
 | `npx supabase functions deploy chat-photo --no-verify-jwt` | the database checks the person's token |
 | `npx supabase functions deploy payment-proof --no-verify-jwt` | the database checks the person's token |
+| `npx supabase functions deploy community-photo --no-verify-jwt` | the database checks the person's token |
 
-Not deployed while phone numbers are off: `send-sms` and `staff-add-customer`. It worked when the dashboard lists exactly these four.
+Not deployed while phone numbers are off: `send-sms` and `staff-add-customer`. It worked when the dashboard lists exactly these five.
 
 Function secrets (Edge Functions, Secrets). `SUPABASE_URL` and the keys are there by themselves.
 
