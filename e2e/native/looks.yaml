@@ -23,9 +23,8 @@ appId: app.thecommotion.staging
 # Sent: the rules come first and the keyboard goes and comes back. The answer has to stand above it.
 - tapOn: {id: composer-send}
 - extendedWaitUntil:
-    visible: {id: meeting-terms-adult}
+    visible: {id: meeting-terms-accept}
     timeout: 15000
-- tapOn: {id: meeting-terms-adult}
 - tapOn: {id: meeting-terms-accept}
 - extendedWaitUntil:
     visible: 'Omar.*(Good idea|on my way|Fine by me|Thank you|ask the others).*'
