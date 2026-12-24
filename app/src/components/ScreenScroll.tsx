@@ -2,6 +2,7 @@
 // behind it, so a strip of bg stands there: the two never read over each other.
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -70,7 +71,10 @@ function useFieldInView(
 export const ScreenScroll = forwardRef<ComponentRef<typeof ScrollView>, ScreenScrollProps>(
   function ScreenScroll({ headerHeight = 0, children, ...rest }, ref) {
     const y = useSharedValue(0);
-    const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+    const scroll = useRef<ComponentRef<typeof ScrollView> | null>(null);
+    const hold = useCallback((page: ComponentRef<typeof ScrollView> | null) => {
+      scroll.current = page;
+    }, []);
     useImperativeHandle(ref, () => scroll.current!);
     useFieldInView(scroll, y);
     const onScroll = useAnimatedScrollHandler((event) => {
@@ -78,7 +82,7 @@ export const ScreenScroll = forwardRef<ComponentRef<typeof ScrollView>, ScreenSc
     });
     return (
       <View style={styles.screen}>
-        <Animated.ScrollView ref={scroll} {...rest} onScroll={onScroll} scrollEventThrottle={16}>
+        <Animated.ScrollView ref={hold} {...rest} onScroll={onScroll} scrollEventThrottle={16}>
           {children}
         </Animated.ScrollView>
         <ClockStrip y={y} headerHeight={headerHeight} />
