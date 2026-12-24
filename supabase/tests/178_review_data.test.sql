@@ -161,16 +161,28 @@ select is(pg_temp.counts(), current_setting('t.counts')::jsonb, 'back to the sam
 
 -- Refusals ----------------------------------------------------------------------------------------
 
-savepoint s;
-delete from private.test_database;
-select throws_ok('select pg_temp.load_review()', '42501', null, 'refuses a database that is not marked');
-rollback to s;
-select pg_temp.account('17800000-0000-4000-8000-000000000003', 'somebody@example.com', 'google');
-select throws_ok('select pg_temp.load_review()', '42501', null, 'refuses one with other people''s accounts');
-rollback to s;
-insert into private.sample_rows (kind, id, n) values ('cafe', gen_random_uuid(), 1);
-select throws_ok('select pg_temp.load_review()', '42501', null, 'refuses one with the sample world');
-rollback to s;
+-- Makes the database wrong, runs the file, and takes both back. A rollback to a savepoint in the test
+-- itself would take pgTAP's count of the tests back with it.
+create function pg_temp.refused(p_setup text) returns text language plpgsql as $$
+declare
+  v_state text;
+begin
+  begin
+    execute p_setup;
+    perform pg_temp.load_review();
+    raise exception 'it ran' using errcode = 'P0001';
+  exception when others then
+    get stacked diagnostics v_state = returned_sqlstate;
+  end;
+  return v_state;
+end;
+$$;
+
+select is(pg_temp.refused('delete from private.test_database'), '42501', 'refuses a database that is not marked');
+select is(pg_temp.refused($q$select pg_temp.account('17800000-0000-4000-8000-000000000003', 'somebody@example.com',
+  'google')$q$), '42501', 'refuses one with other people''s accounts');
+select is(pg_temp.refused($q$insert into private.sample_rows (kind, id, n) values ('cafe', gen_random_uuid(), 1)$q$),
+  '42501', 'refuses one with the sample world');
 
 select * from finish();
 rollback;
