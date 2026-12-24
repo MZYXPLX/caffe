@@ -44,9 +44,9 @@ A day is one working day of a helper, with tests and a preview. The days are the
   **The pilot can start here (10 days in all):** iPhone through TestFlight, Android through the tester list (D133).
 - [ ] **Job 10 Friends and shared punches** (1.5) (D128).
   *Exit: two phones become friends, a punch is shared, and a barista's undo takes it back.*
-- [ ] **Job 11 Chat** (2) (D129).
+- [ ] **Job 11 Chat** (2) (D129). On `main` since 24 Dec 2026 (PR #252); two real phones have not tried it.
   *Exit: two friends chat with text and photos on both platforms; block, report and removing a friend close it as they should.*
-- [ ] **Job 12 Hangouts** (2) (D130): the server and screens of J6 and J7. The person page is built (PR #205, #206).
+- [ ] **Job 12 Hangouts** (2) (D130): the server and screens of J6 and J7. The person page is built (PR #205, #206); all of it is on `main` since 24 Dec 2026 (PR #252, #257).
   *Exit: two verified test people arrange a hangout end to end (request, accept, the place shown only after acceptance, chat), and a report and a block work.*
 - [ ] **Job 13 One-time cards** (1) (D131).
   *Exit: a card switched on by a barista gives its punches once, that day only.*

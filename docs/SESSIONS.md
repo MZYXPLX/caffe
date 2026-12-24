@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 24 Dec 2026, PM 11 (night and morning: all Android code of jobs 1 to 13 on main)
+
+- **Merged:** paid event screens (#249), chat and hangouts (#252, with #240), the last native parts (#251), the security review (#254), friend links that ask and reports of communities and events (#256), hangout screens as on their boards (#257), communities on real data (#259), the iPhone's sentences (#260), ten minutes for each flow (#255).
+- **Test database:** up to `20270115120000`, and `chat-photo`, `payment-proof` and `community-photo` deployed. Every count was the same before and after each push.
+- **Found on the way:** the grey outlines never showed on a phone with animations switched off; the chat moved by the keyboard's height after it had been open once; a friend's link added somebody without asking; the page with the terms could be left without accepting them.
+- **iPhone:** the app builds and starts on a simulator for the first time. The back swipe and the keyboard needed corrections (#258, running).
+- **Next:** see `STATUS.md`. The new test app waits for the owner's Firebase file.
+
 ## 24 Dec 2026, helper (the review of the whole server before launch)
 
 - **Done, on `security-review`:** the last version of every function people can call, with the checks they use, every table and storage rule and every edge function was read, and the admin's sign-in and actions and the app's links and stored secrets. Migration `20270113100000_security_review.sql` closes gaps in who reads visits and organisers, keeps the test login away from checking people, keeps sign-ins with Google and Apple only, and sets limits a day. The size check of a picture reads one picture in a file.
