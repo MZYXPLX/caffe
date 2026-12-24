@@ -82,6 +82,8 @@ export function Picture({
       <Image
         {...image}
         enforceEarlyResizing
+        // Android: half the memory for each, so about 140 faces stay on a small phone and not 70.
+        decodeFormat="rgb"
         style={[styles.unpacked, { transform: [{ scale: face / FACE }] }]}
       />
     </View>
