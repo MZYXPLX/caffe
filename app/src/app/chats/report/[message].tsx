@@ -27,6 +27,7 @@ import {
 import { messageText, nameIn } from '../../../lib/chats';
 import { failedText } from '../../../lib/connection';
 import { borderWidth, colors, radii, space, tapTarget } from '../../../theme';
+import { ENOUGH_FOR_TODAY } from '../../../lib/dayLimit';
 
 export default function ReportMessageScreen() {
   const router = useRouter();
@@ -50,7 +51,11 @@ export default function ReportMessageScreen() {
       .report(params.message, reason, note.trim())
       .catch(() => null);
     setBusy(false);
-    if (!done?.ok) return setError(failedText('Could not send. Try again.'));
+    if (!done?.ok) {
+      return setError(
+        done?.reason === 'day' ? ENOUGH_FOR_TODAY : failedText('Could not send. Try again.'),
+      );
+    }
     setSent(true);
     void chatEngine.catchUp(params.chat);
   };
@@ -61,7 +66,11 @@ export default function ReportMessageScreen() {
       .block(from!)
       .catch(() => null);
     setBusy(false);
-    if (!done?.ok) return setError(failedText('Could not save. Try again.'));
+    if (!done?.ok) {
+      return setError(
+        done?.reason === 'day' ? ENOUGH_FOR_TODAY : failedText('Could not save. Try again.'),
+      );
+    }
     void chatEngine.refreshList();
     // A chat with one friend is out of sight now; a group is still there.
     if (held?.chat.kind === 'group' || !router.canDismiss()) return back();

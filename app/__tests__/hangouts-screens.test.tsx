@@ -242,7 +242,6 @@ describe('starting one', () => {
     const view = await show('21.1 Hangouts tab, none of your own');
     await tap('hangouts-start');
     // The rules come before a first hangout.
-    await tap('meeting-terms-adult');
     await tap('meeting-terms-accept');
     expect(view.getPathname()).toBe('/hangouts/start');
     expect(screen.getByTestId('form-send')).toBeDisabled();

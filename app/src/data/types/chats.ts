@@ -93,6 +93,8 @@ export type ChatRefusal =
   | 'closed'
   /** Too much at once: `until` says when it works again. */
   | 'too_much'
+  /** Too much in a day: trying again today cannot work. */
+  | 'day'
   | 'deleted'
   | 'terms'
   | 'suspended'

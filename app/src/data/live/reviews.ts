@@ -179,6 +179,7 @@ const REFUSALS: Record<string, string> = {
   P0002: 'not_found',
   '22023': 'length',
   CF073: 'words',
+  CF122: 'day',
 };
 
 /** What the live source already has, handed over so the two files do not import each other. */
@@ -339,13 +340,14 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
     },
 
     async reportReview(reviewId, reason, note) {
-      const { ok } = await write(
+      const done = await write(
         reviewId,
         ({ db }) =>
           db.rpc('report_review', { p_review_id: reviewId, p_reason: reason, p_note: note }),
         (me) => keep(me, reviewId),
       );
-      return { ok };
+      if (!done.ok && done.reason === 'day') return { ok: false, reason: 'day' };
+      return { ok: done.ok };
     },
 
     async hideAuthorOf(reviewId) {

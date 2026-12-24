@@ -208,7 +208,12 @@ function Ready({
       if (one.photo) return setPicked(rows.find((r) => r.rowKey === one.clientId) ?? null);
       chatEngine.discard(one.clientId);
       setPutBack({ text: one.text, key: one.clientId });
-    } else if (one.reason === null || one.reason === 'too_much' || one.reason === 'deleted') {
+    } else if (
+      one.reason === null ||
+      one.reason === 'too_much' ||
+      one.reason === 'day' ||
+      one.reason === 'deleted'
+    ) {
       chatEngine.retry(one.clientId);
     } else {
       setPicked(rows.find((r) => r.rowKey === one.clientId) ?? null);

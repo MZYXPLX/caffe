@@ -9,6 +9,7 @@ import type {
   Waiting,
 } from '../data';
 import { clock, dayMonth, daysBetween, longDay } from './dates';
+import { ENOUGH_FOR_TODAY } from './dayLimit';
 
 export const CHATS_PATH = '/chats';
 export const chatPath = (id: string) => `/chats/${encodeURIComponent(id)}`;
@@ -95,6 +96,8 @@ export function notSentText(reason: ChatRefusal | null, until: string | null): s
       return until
         ? `Not sent. That was a lot at once. Try again after ${clock(new Date(until))}`
         : 'Not sent. That was a lot at once. Try again later';
+    case 'day':
+      return `Not sent. ${ENOUGH_FOR_TODAY}`;
     case 'suspended':
     case 'banned':
       return 'Not sent. You cannot write messages now';

@@ -37,6 +37,8 @@ jobs:
       - run: supabase db start
       # Test 177 runs the checks of a finished server, and the tests see only their own folder.
       - run: (echo 'create temporary view hosted_checks as'; cat supabase/checks/hosted.sql) > supabase/tests/hosted_checks.inc
+      # Test 178 loads the review data the same way.
+      - run: cp supabase/review/load.sql supabase/tests/review_load.inc
       - run: supabase test db
       - name: Generated types match the schema
         run: |

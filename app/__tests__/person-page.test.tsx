@@ -180,8 +180,9 @@ describe('your own page', () => {
     pick({ width: 1200, height: 1600 });
     await tap('to-add-photo');
     expect(screen.getByText('Before you meet people')).toBeOnTheScreen();
-    expect(screen.getByTestId('meeting-terms-accept')).toBeDisabled();
-    await tap('meeting-terms-adult');
+    // No box: the line at the button is the confirmation (D120).
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByText(/you confirm that you are 18 or over/)).toBeOnTheScreen();
     await tap('meeting-terms-accept');
     expect(Object.values(pages().terms)).toEqual([SIM_MEETING_TERMS]);
     expect(screen.getByTestId('photo-frame')).toBeOnTheScreen();

@@ -15,6 +15,7 @@ import { ChangeEventOutline } from '../../../../../components/outlines/organiser
 import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../../../data';
 import { readAgain } from '../../../../../data/useData';
 import { useVerifyGate } from '../../../../../lib/verify/gate';
+import { ENOUGH_FOR_TODAY } from '../../../../../lib/dayLimit';
 
 export default function ChangeEventScreen() {
   const { view, loaded, now, params, communityId, back } = useOrganiserRoute<{
@@ -78,7 +79,12 @@ export default function ChangeEventScreen() {
           const result = await communitiesData().change(event.id, edit);
           if (!result.ok) {
             return setError(
-              refusalText(result.reason, { cafe: sendsTo ?? event.cafe.name, going: event.going }),
+              result.reason === 'day'
+                ? ENOUGH_FOR_TODAY
+                : refusalText(result.reason, {
+                    cafe: sendsTo ?? event.cafe.name,
+                    going: event.going,
+                  }),
             );
           }
           back();

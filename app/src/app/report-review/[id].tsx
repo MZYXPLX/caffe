@@ -13,6 +13,7 @@ import { useAuth } from '../../lib/auth';
 import { failedText } from '../../lib/connection';
 import { haptics } from '../../lib/haptics';
 import { colors, space } from '../../theme';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 
 export default function ReportReviewScreen() {
   const router = useRouter();
@@ -50,8 +51,9 @@ export default function ReportReviewScreen() {
     setBusy(true);
     setError(null);
     try {
-      const { ok } = await reviewsData().reportReview(id, reason, note);
-      if (!ok) throw new Error('refused');
+      const done = await reviewsData().reportReview(id, reason, note);
+      if (done.reason === 'day') return setError(ENOUGH_FOR_TODAY);
+      if (!done.ok) throw new Error('refused');
       haptics.success();
       setStep('sent');
     } catch {
