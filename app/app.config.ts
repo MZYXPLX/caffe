@@ -104,13 +104,13 @@ const LINK_PATHS = ['/c/', '/f/', '/i/', '/l/', '/go/'];
 const BG = '#090C10';
 const ACTION = '#962D4F';
 
-// The sentences iPhones show when the app asks. Each native package sets the same keys, so the
-// wording is kept in one place. iPhones have no sentence for notifications: the app's own screen
-// explains those first.
+// The sentences iPhones show when the app asks. Apple wants every use named (rule 5.1.1). Each
+// native package sets the same keys, so the wording is kept in one place. iPhones have no sentence
+// for notifications: the app's own screen explains those first.
 const CAMERA_TEXT =
   'Commotion uses the camera to scan codes, take photos for your profile or a chat, and record your verification video.';
 const PHOTOS_TEXT =
-  'Commotion opens your photos so you can choose one, for example for your profile or a chat.';
+  'Commotion opens your photos so you can choose one for your profile, a community, a chat or proof of a payment.';
 
 // Android permissions that packages bring along and no feature needs. What stays, and why, is in
 // docs/contracts/native.md, "Permissions on Android".
@@ -242,13 +242,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         imageWidth: 200,
       },
     ],
-    // Location only while the app is open, to put the nearest cafés first. Never in the
-    // background, and no motion or precise-location prompts.
+    // Location only while the app is open, to put the nearest cafés first and to offer Check in at
+    // the café (150 m). Never in the background, and no motion or precise-location prompts.
     [
       'expo-location',
       {
         locationWhenInUsePermission:
-          'Commotion uses your location while the app is open to show the nearest cafés first.',
+          'Commotion uses your location while the app is open to show the nearest cafés first and to offer check-in when you are at a café.',
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         locationFullAccuracyPermission: false,
