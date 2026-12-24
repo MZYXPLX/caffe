@@ -63,11 +63,12 @@ appId: app.thecommotion.staging
     visible: {id: hangout-place}
     timeout: 15000
 - extendedWaitUntil:
-    visible: '2 people are waiting for your answer'
+    visible: '2 people are waiting for your answer.*'
     timeout: 30000
-- scrollUntilVisible:
-    element: {id: hangout-requests}
-    centerElement: true
+# An iPhone reads the names with it. The button stands at the foot of the page, which does not scroll.
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: hangout-requests}
 - tapOn: {id: hangout-requests}
 - extendedWaitUntil:
     visible: {id: 'accept-p:omar-farooq'}
@@ -76,17 +77,17 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: '1 of 4 going'
     timeout: 15000
-- scrollUntilVisible:
-    element: {id: 'decline-p:maham-iqbal'}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: 'decline-p:maham-iqbal'}
 - tapOn: {id: 'decline-p:maham-iqbal'}
 - extendedWaitUntil:
     visible: {id: requests-none}
     timeout: 15000
 # The group: the place and the time stay over it.
-- scrollUntilVisible:
-    element: {id: requests-chat}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: requests-chat}
 - tapOn: {id: requests-chat}
 - extendedWaitUntil:
     visible: {id: chat-hangout}

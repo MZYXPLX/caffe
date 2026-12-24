@@ -1,6 +1,6 @@
-# Brings ID, which stands near the end of a page, into view. On Android it comes to the middle, clear of
-# the phone's own bar. An iPhone is tall enough to show the page's end with it below the middle, so there
-# it cannot come to the middle.
+# Brings ID into view where it stands near the end of a page, or on a page too short to scroll. On
+# Android it comes to the middle, clear of the phone's own bar. An iPhone is tall enough to show the
+# page's end with it below the middle, so there it cannot come to the middle.
 appId: app.thecommotion.staging
 ---
 - runFlow:
