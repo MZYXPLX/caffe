@@ -3,19 +3,13 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import {
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPhoto } from '../../data';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
+import { PageModal } from '../PageModal';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
 import { ReadFailed } from '../states';
 import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
@@ -250,8 +244,8 @@ export function AskSheet({
   const { height } = useWindowDimensions();
   const spaceAbove = useSpaceAbove();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.dim}>
+    <PageModal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <AboveKeyboard inModal style={styles.dim}>
         <Pressable
           accessibilityLabel="Close"
           onPress={onClose}
@@ -270,7 +264,11 @@ export function AskSheet({
           testID={testID}
         >
           {/* Scrolls when large text makes it taller than the screen. */}
-          <ScrollView contentContainerStyle={styles.sheetContent} bounces={false}>
+          <ScrollView
+            contentContainerStyle={styles.sheetContent}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+          >
             <View style={styles.handle} />
             <Heading level="cafeName" accessibilityRole="header">
               {title}
@@ -279,8 +277,8 @@ export function AskSheet({
           </ScrollView>
         </View>
         <SampleDataBandInModal />
-      </View>
-    </Modal>
+      </AboveKeyboard>
+    </PageModal>
   );
 }
 
@@ -378,6 +376,8 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.scrim,
   },
   sheet: {
+    // With a keyboard open there may be less room than the sheet is tall.
+    flexShrink: 1,
     marginHorizontal: space[4],
     borderRadius: radii.card,
     backgroundColor: colors.surface,

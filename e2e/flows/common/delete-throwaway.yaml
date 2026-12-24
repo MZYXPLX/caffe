@@ -26,9 +26,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: profile-name}
     timeout: 15000
-- scrollUntilVisible:
-    element: {id: profile-delete}
-    centerElement: true
+- runFlow:
+    file: near-the-end.yaml
+    env: {ID: profile-delete}
 - tapOn: {id: profile-delete}
 - extendedWaitUntil:
     visible: {id: delete-understood}

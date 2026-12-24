@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { boardFile, boardLink, boards } from './boards.mjs';
+
 const E2E = path.dirname(fileURLToPath(import.meta.url));
 const ADB =
   process.platform === 'win32'
@@ -37,26 +39,6 @@ const adb = (...rest) =>
 const shell = (command) => adb('shell', command).toString().trim();
 /** The app's id, which run.mjs left on the phone when it put the app there. */
 const PACKAGE = shell('cat /data/local/tmp/e2e-app-id');
-
-/** Every board of the preview page, by its full label. A name after `/` is opened as a link. */
-function boards() {
-  const dir = path.join(E2E, '..', 'app', 'src', 'data', 'sim', 'boards');
-  const labels = fs
-    .readdirSync(dir)
-    .flatMap((file) => [
-      ...fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/(['"])(\d{1,2}\.\d{1,2} .{2,80}?)\1/g),
-    ])
-    .map((match) => match[2]);
-  const number = (label) => label.split(' ')[0];
-  const all = [...new Set(labels)].filter(
-    (label, i, list) => !one || list.findIndex((other) => number(other) === number(label)) === i,
-  );
-  if (!wanted.length) return all;
-  // "8.7" is that board, "8." the whole of page 8, and "/profile" a link.
-  return wanted.flatMap((want) =>
-    want.startsWith('/') ? [want] : all.filter((label) => (want.endsWith('.') ? label : `${number(label)} `).startsWith(want.endsWith('.') ? want : `${want} `)),
-  );
-}
 
 /** What is on screen, as a flat list of nodes that know their parent. Null while it still moves. */
 function read() {
@@ -174,12 +156,12 @@ async function main() {
     shell(`settings put system font_scale ${font}`);
     const dp = width / WIDTH_DP;
     await firstVersion(width, height);
-    const list = boards();
+    const list = boards(wanted, one);
     const startedAt = Date.now();
     let afresh = true;
     for (const [index, label] of list.entries()) {
-      const file = label.replace(/[^\w.]+/g, '-').slice(0, 60);
-      const link = label.startsWith('/') ? label : `/preview?board=${encodeURIComponent(label)}`;
+      const file = boardFile(label);
+      const link = boardLink(label);
       // A link opens a new preview page over the last board. Now and then the app starts afresh, so
       // the pages under it do not pile up.
       const cold = afresh || index % 12 === 0;

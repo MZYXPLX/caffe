@@ -6,6 +6,7 @@ import { useCallback, type ReactElement, type ReactNode } from 'react';
 
 import { inFirstVersion, switchedOff, useFirstVersion } from '../lib/firstVersion';
 import { TrackScreen } from './states';
+import { WithSwipeBack } from './SwipeBack';
 
 function GoHome() {
   const router = useRouter();
@@ -30,11 +31,17 @@ function Gate({
   return off || (on && !allowed) ? <GoHome /> : children;
 }
 
-type LayoutProps = { route: { name: string }; navigation?: unknown; children: ReactElement };
+type LayoutProps = {
+  route: { name: string; key?: string };
+  navigation?: unknown;
+  children: ReactElement;
+};
 
 export const gateRootScreen = ({ route, navigation, children }: LayoutProps) => (
   <Gate allowed={inFirstVersion('root', route.name)} off={switchedOff(route.name)}>
-    <TrackScreen navigation={navigation}>{children}</TrackScreen>
+    <WithSwipeBack route={route} navigation={navigation}>
+      <TrackScreen navigation={navigation}>{children}</TrackScreen>
+    </WithSwipeBack>
   </Gate>
 );
 

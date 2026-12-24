@@ -14,6 +14,7 @@ import {
 } from '../../data';
 import { dayMonth } from '../../lib/dates';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
+import { cursor } from '../cursor';
 import { BlockTop } from '../map/BlockTop';
 import { Button, Heading, Icon, Text } from '../ui';
 import { OwnerBar, OwnerPage, ownerStyles, PickOne } from './parts';
@@ -77,6 +78,7 @@ export function OwnerReportView({
           Anything to add (optional)
         </Text>
         <TextInput
+          {...cursor}
           value={note}
           onChangeText={setNote}
           maxLength={OWNER_NOTE_MAX_CHARS}

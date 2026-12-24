@@ -1,0 +1,71 @@
+# Not a check of the app: pictures of what the phone itself draws around our screens, taken with the
+# boards' pictures (`node e2e/run-ios.mjs pictures`). Look at them: is the field, and the button under
+# it, still in view above the keyboard, and does a sheet end above the home bar?
+appId: app.thecommotion.staging
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: {id: home-check-in}
+    timeout: 90000
+# The keyboard in a chat, with one line and with several.
+- openLink: caffe://chats/chat-omar
+- extendedWaitUntil:
+    visible: {id: composer-text}
+    timeout: 15000
+- tapOn: {id: composer-text}
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: tap-chat-keyboard
+- inputText: 'I will be a few minutes late, so please order without me. The table by the window is fine, and I can bring the book back as well.'
+- takeScreenshot: tap-chat-long
+# Sent: the rules come first and the keyboard goes and comes back. The answer has to stand above it.
+- tapOn: {id: composer-send}
+- extendedWaitUntil:
+    visible: {id: meeting-terms-accept}
+    timeout: 15000
+- tapOn: {id: meeting-terms-accept}
+- extendedWaitUntil:
+    visible: 'Omar.*(Good idea|on my way|Fine by me|Thank you|ask the others).*'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: tap-chat-answered
+- runFlow: ../flows/common/back.yaml
+# The keyboard and the choosers of a hangout.
+- openLink: caffe://preview?board=21.3
+- extendedWaitUntil:
+    visible: {id: form-title}
+    timeout: 20000
+- tapOn: {id: form-title}
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: tap-hangout-keyboard
+- tapOn: {id: form-day}
+- extendedWaitUntil:
+    visible: {id: choice-1}
+    timeout: 15000
+- takeScreenshot: tap-hangout-day
+- tapOn: {id: choice-1}
+- extendedWaitUntil:
+    notVisible: {id: pick-sheet}
+    timeout: 15000
+- tapOn: {id: form-time}
+- extendedWaitUntil:
+    visible: {id: choice-1}
+    timeout: 15000
+- takeScreenshot: tap-hangout-time
+# The camera, on a phone that has none.
+- openLink: caffe://preview?board=V1
+- extendedWaitUntil:
+    visible: {id: verify-start}
+    timeout: 20000
+- tapOn: {id: verify-start}
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: tap-verify-picture
+- openLink: caffe://friends/scan
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: tap-friend-scan

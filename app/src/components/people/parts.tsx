@@ -18,6 +18,7 @@ import type { OpenPage, PagePhoto, PagePrompt } from '../../data';
 import { monthOf } from '../../lib/dates';
 import { PHOTO_SHAPE } from '../../lib/photoCrop';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Heading, Icon, Text } from '../ui';
@@ -97,7 +98,7 @@ export function PeopleScreen({
   const { width } = useWindowDimensions();
   const pad = { paddingHorizontal: screenGutter(width) };
   return (
-    <View
+    <AboveKeyboard
       style={styles.screen}
       testID={testID}
       onStartShouldSetResponderCapture={() => {
@@ -122,7 +123,7 @@ export function PeopleScreen({
           {bottom}
         </View>
       ) : null}
-    </View>
+    </AboveKeyboard>
   );
 }
 

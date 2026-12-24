@@ -1,6 +1,6 @@
 // "Verify it's you", from the offer to the answer: one screen with its steps inside, so the video has
 // one owner. Whatever way the person leaves, the video on this phone is deleted.
-import { Stack, useRouter, type Href } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler } from 'react-native';
 
@@ -20,6 +20,7 @@ import type { Parcel } from '../../lib/verify/send';
 import { VerifyOutline } from '../outlines/verify';
 import { PeopleScreen, PeopleTop } from '../people/parts';
 import { ReadFailed } from '../states';
+import { useSwipeStep } from '../SwipeBack';
 import { say } from './parts';
 import { PictureStep } from './PictureStep';
 import { ChangeScreen, OfferScreen, StandingScreen, WomanStep } from './screens';
@@ -155,6 +156,8 @@ export function VerifyFlow({
     const watch = BackHandler.addEventListener('hardwareBackPress', back);
     return () => watch.remove();
   }, [back]);
+  // A swipe from the edge must not throw away a video half-way, or while it is sent.
+  useSwipeStep(step === null ? null : step === 'picture' || step === 'woman' ? back : 'none');
 
   const recorded = useCallback(
     (attempt: VerificationTry, video: Recording) => {
@@ -272,11 +275,5 @@ export function VerifyFlow({
       />
     );
   };
-  return (
-    <>
-      {/* A swipe from the edge must not throw away a video half-way. */}
-      <Stack.Screen options={{ gestureEnabled: step === null }} />
-      {content()}
-    </>
-  );
+  return content();
 }

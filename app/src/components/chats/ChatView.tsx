@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Image,
-  Modal,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -51,6 +50,7 @@ import { ReadState } from '../account/parts';
 import { HangoutBar } from '../hangouts/HangoutBar';
 import { BlockTop } from '../map/BlockTop';
 import { ChatOutline } from '../outlines/chats';
+import { PageModal } from '../PageModal';
 import { useMeetingGate } from '../people/MeetingGate';
 import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../people/parts';
 import { Button, Icon, Text } from '../ui';
@@ -146,7 +146,9 @@ function Ready({
   const messageList = useRef<MessageList['current']>(null!);
   const reduceMotion = useReduceMotion();
   /** One's own message is always seen: the list goes down to it, wherever it was. */
+  const newestAskedAt = useRef(0);
   const toNewest = () => {
+    newestAskedAt.current = Date.now();
     setTimeout(() => {
       void messageList.current?.scrollToEnd({ animated: !reduceMotion });
     }, ROW_DRAWN_MS);
@@ -415,7 +417,7 @@ function Ready({
           enableGestureHandlerRootView={false}
           renderInputToolbar={
             <View style={{ paddingHorizontal: gutter }}>
-              <HoldPlace list={messageList} onNewest={toNewest} />
+              <HoldPlace list={messageList} onNewest={toNewest} askedAt={newestAskedAt} />
               {notice ? <Notice text={notice} /> : null}
               {gate.error ? <Notice text={gate.error} /> : null}
               {!online ? (
@@ -665,7 +667,12 @@ const renderCount = (count: number) => ({
 function WholePhoto({ uri, onClose }: { uri: string | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={uri !== null} transparent={false} animationType="fade" onRequestClose={onClose}>
+    <PageModal
+      visible={uri !== null}
+      transparent={false}
+      animationType="fade"
+      onRequestClose={onClose}
+    >
       <View style={[styles.whole, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <TopIcon icon={X} label="Close" onPress={onClose} testID="photo-close" />
         {uri ? (
@@ -678,7 +685,7 @@ function WholePhoto({ uri, onClose }: { uri: string | null; onClose: () => void 
           />
         ) : null}
       </View>
-    </Modal>
+    </PageModal>
   );
 }
 

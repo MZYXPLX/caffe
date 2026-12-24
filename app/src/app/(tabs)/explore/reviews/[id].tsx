@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReviewsView } from '../../../../components/cafe/ReviewsView';
 import { ReviewsOutline } from '../../../../components/outlines/cafe';
 import { ReadFailed } from '../../../../components/states';
+import { useSwipeBack } from '../../../../components/SwipeBack';
 import { Body, TopBar } from '../../../../components/ui';
 import { useCafeReviews, type ReviewSort } from '../../../../data';
 import { colors, space } from '../../../../theme';
@@ -23,6 +24,7 @@ export default function ReviewsScreen() {
     router.canGoBack()
       ? router.back()
       : router.replace({ pathname: '/explore/cafe/[id]', params: { id } } as unknown as Href);
+  useSwipeBack(back);
 
   if (loaded.status !== 'ready' || !loaded.data) {
     return (
