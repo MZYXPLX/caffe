@@ -63,7 +63,7 @@ jobs:
         run: bash supabase/load/run.sh $SCENES
       - name: Plans of the slow statements
         if: always()
-        run: $SQL -f supabase/load/plans.sql > load-out/plans.txt 2>&1
+        run: mkdir -p load-out && $SQL -f supabase/load/plans.sql > load-out/plans.txt 2>&1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

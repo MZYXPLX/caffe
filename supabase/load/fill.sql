@@ -337,11 +337,11 @@ vacuum analyze;
 
 -- From here the server's own functions, with their triggers, telling nobody.
 set commotion.tell_nobody = 'on';
-insert into public.season_totals (user_id, season_id, xp, reached_at)
-select user_id, season_id, sum(delta), max(created_at) from public.xp_ledger group by 1, 2;
 do $$ begin
   perform private.update_challenges(u.user_id, 'Lahore', now()) from (select distinct user_id from load.counted where at >= load.month(now())) u;
 end $$;
+insert into public.season_totals (user_id, season_id, xp, reached_at)
+select user_id, season_id, sum(delta), max(created_at) from public.xp_ledger group by 1, 2;
 -- Last month stays open: closing it is one of the scenes.
 select private.close_seasons(load.month(load.month(now()) - interval '1 day') + interval '1 hour');
 select private.refresh_cafe_scores();
