@@ -117,7 +117,7 @@ How much work the app does, one version against another, on GitHub's emulator wi
 
 ```sh
 gh run list --workflow "Android flows" --branch <branch>            # a run of the last three days gives the native part
-gh workflow run speed.yml --ref <branch> -f app_run=<its id>        # the branch against main, about 90 minutes
+gh workflow run speed.yml --ref <branch> -f app_run=<its id>        # the branch against main, about an hour
 gh workflow run speed.yml --ref <branch> -f app_run=<its id> -f only=map,pass   # some parts: Home, map, lists, memory, pass, counter
 ```
 

@@ -137,7 +137,9 @@ function frames() {
   const number = (pattern) => Number(text.match(pattern)?.[1]);
   return {
     drawn: number(/Total frames rendered: (\d+)/),
-    late: number(/Janky frames: (\d+)/),
+    // Not "Janky frames": Android holds those to a deadline that it moves as frames pile up, so an
+    // app that draws too much looks better by it than one that draws little.
+    missed: number(/Number Missed Vsync: (\d+)/),
     half: number(/50th percentile: (\d+)ms/),
     slowest: number(/95th percentile: (\d+)ms/),
   };
@@ -190,14 +192,14 @@ async function step(name, action, { wait = 2500, times = 1 } = {}) {
     mounted: each(now.total.mounted - words.total.mounted),
     modules: each(now.ran - words.ran),
     frames: each(drawn.drawn),
-    late: each(drawn.late),
+    missed: each(drawn.missed),
     slowest: drawn.slowest,
     names: less(now.names, words.names),
     timers: less(now.timers, words.timers),
   };
   console.log(
     `  ${name}: screen ${Math.round(result.screen)} drawing ${Math.round(result.drawing)} js ${Math.round(result.javascript)} other ${Math.round(result.other)} ms;` +
-      ` ${result.commits} commits, ${result.rendered} rendered, ${result.mounted} views made; ${result.frames} frames, ${result.late} late`,
+      ` ${result.commits} commits, ${result.rendered} rendered, ${result.mounted} views made; ${result.frames} frames, ${result.missed} missed`,
   );
   if (result.rendered > 5) console.log(`      ${top(result.names, 16)}`);
   if (Object.keys(result.timers).length) console.log(`      timers: ${top(result.timers, 6)}`);
