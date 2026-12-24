@@ -46,6 +46,19 @@ const run = (file, args, options = {}) =>
   });
 const simctl = (...args) => run('xcrun', ['simctl', ...args]);
 
+/** Opens a link in the app. A Mac that is still busy starting the phone sometimes gives up on it. */
+function openLink(id, url) {
+  for (let left = 3; ; left -= 1) {
+    try {
+      simctl('openurl', id, url);
+      return;
+    } catch (error) {
+      if (left === 1) throw error;
+      console.log('The link did not open in time. Once more.');
+    }
+  }
+}
+
 /** This checkout's JavaScript, compiled as a release build does, in place of the app's own. */
 function bundle(app, entry = path.join('node_modules', 'expo-router', 'entry.js')) {
   const stage = path.join(OUT, 'stage-ios');
@@ -228,7 +241,7 @@ async function pictures(app, wanted) {
     // A board opens over the last one. Now and then the app starts afresh, so they do not pile up.
     const cold = index % 12 === 0;
     if (cold && index) simctl('terminate', id, BUNDLE_ID);
-    simctl('openurl', id, `${SCHEME}:/${boardLink(label)}`);
+    openLink(id, `${SCHEME}:/${boardLink(label)}`);
     await sleep(cold ? 9000 : 3000);
     const file = path.join(out, `${boardFile(label)}.png`);
     let before = null;

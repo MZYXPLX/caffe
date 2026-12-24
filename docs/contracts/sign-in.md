@@ -163,7 +163,7 @@ Why this counts as proof: Supabase writes in the token how and when a session be
 
 For the people who review the app at Apple and Google, and for our own tests. An address and a password, no Google or Apple account.
 
-**A production build never signs it in to production.** Production has no such account, takes no email sign-ins, and a role link refuses one. The build holds the address of a second Supabase project, the review database, with invented cafés and people only.
+**A production build never signs it in to production.** Production has no such account, takes no email sign-ins, and a role link refuses one. The build holds the address of a second Supabase project, the review database, with invented cafés and people only (`supabase/review/load.sql`). Its `test_logins` is `customer`; the one role a test login has there, organiser of an invented community, is written by that file before it closes the setting.
 
 1. Seven taps on the name "Commotion" on the sign-in screen open a plain form, "Sign in with email". It is not mentioned anywhere else.
 2. In a production build the form always goes to the review database: `EXPO_PUBLIC_REVIEW_SUPABASE_URL` and `EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY`. Sign in there with a separate client (`signInWithPassword`).
