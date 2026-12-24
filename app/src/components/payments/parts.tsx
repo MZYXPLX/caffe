@@ -3,7 +3,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Clock, Copy, Image as ImageIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { PayDetails, ProofPicture as Proof } from '../../data';
@@ -13,7 +13,7 @@ import { ScreenTop } from '../communities/parts';
 import { Radio, styles as organiser } from '../organiser/parts';
 import { PageModal } from '../PageModal';
 import { SampleDataBandInModal } from '../SampleDataFrame';
-import { Button, Icon, PressableScale, Text } from '../ui';
+import { Button, Icon, Picture, PressableScale, Text } from '../ui';
 import { METHOD } from './copy';
 
 /** "23 h 59 min left", counting down. Not read out at every step. */
@@ -134,24 +134,12 @@ export function ProofPicture({
         style={styles.thumb}
         testID={testID}
       >
-        <Image
-          source={{ uri }}
-          resizeMode="cover"
-          resizeMethod="resize"
-          style={styles.picture}
-          onError={() => setFailed(uri)}
-          accessible={false}
-        />
+        <Picture uri={uri} style={styles.picture} onGone={() => setFailed(uri)} />
       </PressableScale>
       <PageModal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={[styles.whole, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
           <ScreenTop close title={label} onBack={() => setOpen(false)} />
-          <Image
-            source={{ uri }}
-            resizeMode="contain"
-            style={styles.flex}
-            accessibilityLabel={label}
-          />
+          <Picture uri={uri} fit="contain" style={styles.flex} accessibilityLabel={label} />
           <SampleDataBandInModal />
         </View>
       </PageModal>

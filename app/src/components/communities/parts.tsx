@@ -3,7 +3,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, Flag, Image as ImageIcon, Share as ShareIcon, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunityPhoto } from '../../data';
@@ -12,7 +12,7 @@ import { AboveKeyboard } from '../AboveKeyboard';
 import { PageModal } from '../PageModal';
 import { SampleDataBandInModal, useSpaceAbove } from '../SampleDataFrame';
 import { ReadFailed } from '../states';
-import { Body, Button, Heading, Icon, PressableScale, Text } from '../ui';
+import { Body, Button, Heading, Icon, Picture, PressableScale, Text } from '../ui';
 
 /** Back or Close on the left, a title, and Share on the right. */
 export function ScreenTop({
@@ -204,14 +204,7 @@ function StripPhoto({ photo, of }: { photo: CommunityPhoto; of: string }) {
       testID="community-photo"
     >
       {shows ? (
-        <Image
-          source={{ uri: photo.uri! }}
-          onError={() => setFailed(photo.uri)}
-          accessibilityIgnoresInvertColors
-          resizeMode="cover"
-          resizeMethod="resize"
-          style={StyleSheet.absoluteFill}
-        />
+        <Picture uri={photo.uri!} onGone={() => setFailed(photo.uri)} />
       ) : (
         <>
           <Icon icon={ImageIcon} size="small" color="textMuted" />

@@ -2,13 +2,13 @@
 // and how things stand after sending.
 import { BadgeCheck, CircleAlert, Hourglass, ScanFace } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { MyVerification } from '../../data';
 import { againWords, hoursWords } from '../../lib/verify/words';
 import { borderWidth, circle, colors, space, tapTarget } from '../../theme';
 import { MessageScreen, Middle, PeopleTop, RowsCard } from '../people/parts';
-import { Body, Button, Text } from '../ui';
+import { Body, Button, Picture, Text } from '../ui';
 import { VerifyScreen } from './parts';
 
 /** The offer, in the owner's words. */
@@ -222,9 +222,8 @@ export function StandingScreen({
       }
     >
       {mine.picture ? (
-        <Image
-          source={{ uri: mine.picture }}
-          resizeMethod="resize"
+        <Picture
+          uri={mine.picture}
           accessibilityLabel="Your profile picture"
           style={styles.picture}
           testID="verify-picture"

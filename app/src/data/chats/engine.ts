@@ -2,7 +2,14 @@
 // typing, and the messages that wait to be sent. The server decides everything else: the order, the
 // marks and who may write (docs/contracts/chat.md). Only what waits is kept across a restart, and it
 // goes at sign-out. No React here: useChats.ts lets the screens read it.
-import { clearChatFiles, dropPhoto, dropWaitingPhoto, waitingPhoto } from '../../lib/chatFiles';
+import {
+  clearChatFiles,
+  dropPhoto,
+  dropWaitingPhoto,
+  keepPhotosOf,
+  waitingPhoto,
+} from '../../lib/chatFiles';
+import { isClosed } from '../../lib/chats';
 import { noInternet, onBackOnline } from '../../lib/connection';
 import { readSaved, removeSaved, writeSaved } from '../../lib/savedReads';
 import type {
@@ -104,6 +111,21 @@ export function mergeChat(before: Chat | undefined, chat: Chat): Chat {
   };
 }
 
+/** What this gives, asked for once; nothing found is asked for again. */
+function once(
+  kept: Map<string, Promise<string | null>>,
+  key: string,
+  ask: () => Promise<string | null>,
+): Promise<string | null> {
+  const before = kept.get(key);
+  if (before) return before;
+  const answer = ask();
+  kept.set(key, answer);
+  const forgetIt = () => kept.get(key) === answer && kept.delete(key);
+  answer.then((uri) => uri ?? forgetIt(), forgetIt);
+  return answer;
+}
+
 export function createChatEngine(source: () => ChatsSource) {
   let state: ChatsState = EMPTY;
   const listeners = new Set<() => void>();
@@ -128,7 +150,9 @@ export function createChatEngine(source: () => ChatsSource) {
   const typed = new Map<string, number>();
   const typers = new Map<string, ReturnType<typeof setTimeout>>();
   const marked = new Map<string, number>();
+  /** By chat and message. */
   const files = new Map<string, Promise<string | null>>();
+  const pictures = new Map<string, Promise<string | null>>();
   const drafts = new Map<string, string>();
   /** The saved copy of the one before is gone before the next one is read. */
   let cleared: Promise<unknown> = Promise.resolve();
@@ -167,7 +191,9 @@ export function createChatEngine(source: () => ChatsSource) {
       const born = life;
       try {
         const list = await source().list();
-        if (born === life) set({ list, listStatus: 'ready' });
+        if (born !== life) return;
+        set({ list, listStatus: 'ready' });
+        if (list) dropClosed(list.chats);
       } catch {
         if (born === life && !state.list) set({ listStatus: 'error' });
       }
@@ -177,6 +203,15 @@ export function createChatEngine(source: () => ChatsSource) {
       listSoon = null;
       void refreshList();
     }, LIST_SETTLE_MS);
+  }
+
+  /** A chat that closed, or that is no longer there: its photos go from the phone, once off the screen. */
+  function dropClosed(chats: Chat[]) {
+    const now = new Date();
+    const open = new Set(chats.filter((chat) => !isClosed(chat, now)).map((chat) => chat.id));
+    shown.forEach((_, id) => state.chats[id]?.status !== 'gone' && open.add(id));
+    for (const key of files.keys()) if (!open.has(key.split(' ')[0]!)) files.delete(key);
+    keepPhotosOf([...open]);
   }
 
   // One chat.
@@ -191,16 +226,16 @@ export function createChatEngine(source: () => ChatsSource) {
 
   function hold(id: string, held: HeldChat) {
     const before = state.chats[id]?.held;
-    // A photo that is hidden, deleted or removed goes from the phone too.
-    for (const message of before?.messages ?? []) {
-      const path = message.photo?.path;
-      const now = held.messages.find((m) => m.id === message.id);
-      // An older one that is not in this page is not gone.
-      if (held.more && message.seq < (held.messages.at(-1)?.seq ?? 0)) continue;
-      if (path && now?.photo?.state !== 'ok') {
-        files.delete(`chat ${path}`);
-        dropPhoto(`chat-${path}`);
-      }
+    // A photo that is hidden, deleted or removed goes from the phone too, also when that happened
+    // while the app was closed: the file has the message's id.
+    const now = new Map(held.messages.map((message) => [message.id, message]));
+    // An older one that is not in this page is not gone.
+    const oldest = held.more ? (held.messages.at(-1)?.seq ?? 0) : 0;
+    for (const message of [...(before?.messages ?? []), ...held.messages]) {
+      if (message.seq < oldest || (message.state === 'ok' && !message.photo)) continue;
+      if (now.get(message.id)?.photo?.state === 'ok') continue;
+      files.delete(`${id} ${message.id}`);
+      dropPhoto(id, message.id);
     }
     // What the server has now no longer waits.
     const landed = new Set(held.messages.map((m) => m.clientId));
@@ -570,7 +605,7 @@ export function createChatEngine(source: () => ChatsSource) {
     for (const kept of [stale, running, sending, uploads, tries, retries, typed, typers]) {
       kept.clear();
     }
-    for (const kept of [marked, files, drafts]) kept.clear();
+    for (const kept of [marked, files, pictures, drafts]) kept.clear();
     set(EMPTY);
   }
 
@@ -716,16 +751,10 @@ export function createChatEngine(source: () => ChatsSource) {
     },
 
     /** The photo as a file on the phone; asked for once, however many rows show it. */
-    photo(of: 'chat' | 'person', path: string): Promise<string | null> {
-      const key = `${of} ${path}`;
-      const kept = files.get(key);
-      if (kept) return kept;
-      const file = source().photoFile(of, path);
-      files.set(key, file);
-      const forgetIt = () => files.get(key) === file && files.delete(key);
-      file.then((uri) => uri ?? forgetIt(), forgetIt);
-      return file;
-    },
+    photo: (chatId: string, messageId: string, path: string) =>
+      once(files, `${chatId} ${messageId}`, () => source().photoFile(chatId, messageId, path)),
+    /** One link for each picture: where it has run out, the picture asks for the next by itself. */
+    personPicture: (path: string) => once(pictures, path, () => source().personPicture(path)),
   };
 }
 

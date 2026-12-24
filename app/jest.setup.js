@@ -221,6 +221,16 @@ jest.mock('expo-file-system', () => {
         .filter((uri) => uri.startsWith(this.uri))
         .forEach((uri) => files.delete(uri));
     }
+    get name() {
+      return this.uri.split('/').at(-1);
+    }
+    list() {
+      const inside = [...files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`));
+      const names = inside.map((uri) => uri.slice(this.uri.length + 1).split('/')[0]);
+      return [...new Set(names)].map((name) =>
+        files.has(`${this.uri}/${name}`) ? new File(this, name) : new Directory(this, name),
+      );
+    }
   }
   return {
     __esModule: true,
@@ -229,6 +239,17 @@ jest.mock('expo-file-system', () => {
     Paths: { cache: 'file:///cache', document: 'file:///document' },
     UploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },
   };
+});
+
+// A picture is React Native's own here, with nothing kept and nothing downloaded.
+jest.mock('expo-image', () => {
+  const { createElement } = require('react');
+  const { Image: Plain } = require('react-native');
+  const Image = (props) => createElement(Plain, props);
+  Image.configureCache = jest.fn();
+  Image.clearMemoryCache = jest.fn(async () => true);
+  Image.clearDiskCache = jest.fn(async () => true);
+  return { __esModule: true, Image };
 });
 
 // The chat list as a plain one: every row, the day lines and the text field, with nothing recycled.

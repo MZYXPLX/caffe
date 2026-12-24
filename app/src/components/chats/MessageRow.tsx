@@ -44,7 +44,11 @@ const HOLD_MS = 300;
 const shapeOf = ({ width, height }: { width: number; height: number }) =>
   Math.min(1.6, Math.max(0.7, width / Math.max(1, height)));
 
-export const MessageRow = memo(function MessageRow({ row, ...act }: RowActions & { row: ChatRow }) {
+export const MessageRow = memo(function MessageRow({
+  row,
+  chatId,
+  ...act
+}: RowActions & { row: ChatRow; chatId: string }) {
   const { message, waiting, mine } = row;
   const gone = message !== null && message.state !== 'ok';
   const failed = waiting?.state === 'failed';
@@ -81,6 +85,8 @@ export const MessageRow = memo(function MessageRow({ row, ...act }: RowActions &
         {reply ? <Quote reply={reply} name={row.quoteName} onPress={act.onQuote} /> : null}
         {message?.photo && !gone ? (
           <SentPhoto
+            chatId={chatId}
+            messageId={message.id}
             photo={message.photo}
             label={text ? 'Photo' : spoken}
             onOpen={act.onPhoto}
@@ -182,11 +188,15 @@ function Quote({
 
 /** The space is there before the photo is, so nothing moves when it comes. */
 function SentPhoto({
+  chatId,
+  messageId,
   photo,
   label,
   onOpen,
   onMenu,
 }: {
+  chatId: string;
+  messageId: string;
   photo: ChatPhoto;
   /** With no text beside it, the photo says all there is to say about the message. */
   label: string;
@@ -194,7 +204,7 @@ function SentPhoto({
   onMenu: () => void;
 }) {
   const fine = photo.state === 'ok';
-  const { uri, again } = useChatPhoto('chat', fine ? photo.path : null);
+  const { uri, again } = useChatPhoto(chatId, messageId, fine ? photo.path : null);
   const words = !fine
     ? photo.state === 'hidden'
       ? 'This photo was reported. The Commotion team will look at it.'

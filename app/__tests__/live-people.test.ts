@@ -1,4 +1,6 @@
 // The person page's calls to the server (docs/contracts/people.md), with a stand-in for Supabase.
+import { Image } from 'expo-image';
+
 import { livePeople } from '../src/data/live/people';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
 
@@ -89,4 +91,18 @@ it('sends the terms with the 18 or over answer, and lists the blocked', async ()
     p_adult: true,
   });
   expect(await people.blocked()).toEqual([{ id: 'x', name: 'Omar', initials: 'OF' }]);
+});
+
+it('keeps no picture in memory after a block or after hiding somebody', async () => {
+  const { people } = setUp();
+  const cleared = jest.mocked(Image.clearMemoryCache);
+  cleared.mockClear();
+  await people.block('x');
+  expect(cleared).toHaveBeenCalledTimes(1);
+  await people.hide('x');
+  expect(cleared).toHaveBeenCalledTimes(2);
+  await people.unblock('x');
+  const refused = setUp({}, { code: 'P0002' });
+  await refused.people.block('x');
+  expect(cleared).toHaveBeenCalledTimes(2);
 });

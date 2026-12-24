@@ -1,6 +1,8 @@
 // The chat's engine on the simulated world: what waits is sent once and in order, survives a restart,
 // goes at sign-out, and the marks and the typing line follow the live line. Then the engine's merging
 // and the live source's reading of the server's answers.
+import { File, Paths } from 'expo-file-system';
+
 import { chatEngine, dataSource, type ChatMessage, type ChatsSource } from '../src/data';
 import { createChatEngine, mergeMessages, TRIES, TYPING_SHOWS_MS } from '../src/data/chats/engine';
 import { chatOf, chatRefusalOf, messageOf, signalOf } from '../src/data/live/chats';
@@ -184,6 +186,87 @@ describe('the live line', () => {
     engine.forget();
   });
 });
+
+describe('the photos on the phone', () => {
+  const on = (chatId: string, messageId: string) =>
+    new File(Paths.cache, 'chat-photos', chatId, `${messageId}.jpg`);
+  const keep = (chatId: string, messageId: string) => {
+    const file = on(chatId, messageId);
+    file.create();
+    return file;
+  };
+  const photo = { id: 'p', state: 'ok' as const, path: 'a/p.jpg', width: 3, height: 4 };
+
+  /** The chat with Omar, with these messages in it as well. */
+  async function withMessages(...more: ChatMessage[]) {
+    const real = () => dataSource().chats;
+    return begin(() => ({
+      ...real(),
+      page: async (id) => {
+        const answer = await real().page(id);
+        if (!answer.ok) return answer;
+        const messages = [...more, ...answer.data.messages];
+        return { ok: true, data: { ...answer.data, messages } };
+      },
+    }));
+  }
+
+  it('go when a photo was deleted or hidden, also while the app was closed', async () => {
+    const [fine, deleted, hidden] = ['fine', 'deleted', 'hidden'].map((id) => keep(OMAR_CHAT, id));
+    const { engine, leave } = await withMessages(
+      { ...plain('fine', 93, 93), photo },
+      { ...plain('deleted', 92, 92), state: 'deleted' },
+      { ...plain('hidden', 91, 91), photo: { ...photo, state: 'hidden', path: null } },
+    );
+    expect([fine, deleted, hidden].map((file) => file!.exists)).toEqual([true, false, false]);
+    leave();
+    engine.forget();
+    expect(fine!.exists).toBe(false);
+  });
+
+  it('go with a chat that is no longer there, or that closed and is off the screen', async () => {
+    const other = keep('a-chat-that-was-blocked', 'm');
+    const closed = keep('closed', 'm');
+    const over = keep('over', 'm');
+    const open = keep('open', 'm');
+    const real = () => dataSource().chats;
+    const { engine } = await begin(() => ({
+      ...real(),
+      list: async () => {
+        const list = (await real().list())!;
+        const like = { ...chatOf(CHAT_ROW), last: null };
+        const group = { ...like, kind: 'group' as const };
+        return {
+          ...list,
+          chats: [
+            ...list.chats,
+            { ...like, id: 'open' },
+            { ...like, id: 'closed', state: 'closed' as const },
+            { ...group, id: 'over', closesAt: '2020-01-01T10:00:00Z' },
+          ],
+        };
+      },
+    }));
+    await settle(2000);
+    expect([other, closed, over, open].map((f) => f.exists)).toEqual([false, false, false, true]);
+    engine.forget();
+  });
+});
+
+const CHAT_ROW = {
+  id: 'c',
+  kind: 'friends' as const,
+  state: 'open' as const,
+  title: null,
+  hangout_id: null,
+  closes_at: null,
+  person: null,
+  count: 2,
+  muted: false,
+  unread: 0,
+  rev: 1,
+  at: '2026-12-23T10:00:00Z',
+};
 
 const plain = (id: string, seq: number, rev: number, text = id): ChatMessage => ({
   id,

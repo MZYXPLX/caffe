@@ -1,7 +1,7 @@
 // The chats in the simulated world, for the data source, with a line that says what a real one says.
 // Omar and the people of the hangout answer by themselves, so a chat can be played on one phone. Hira
 // only gets the messages: she can be played on this phone, and her answers are for whoever plays her.
-import { keepSentPhoto, keptPhoto } from '../../lib/chatFiles';
+import { keepSentPhoto, sentPhoto } from '../../lib/chatFiles';
 import type { ChatAnswer, ChatSignal, ChatsSource } from '../types/chats';
 import { AYESHA, HIRA } from '../invented';
 import { worldNow } from './counter';
@@ -168,7 +168,7 @@ export const simChats: ChatsSource = {
       onProgress(step / UPLOAD_STEPS);
     }
     const id = newId('photo');
-    await keepSentPhoto(`chat-${id}`, photo.uri);
+    await keepSentPhoto(id, photo.uri);
     const { width, height } = photo;
     return act((world, by) => ({
       part: {
@@ -229,7 +229,7 @@ export const simChats: ChatsSource = {
       stop();
     };
   },
-  photoFile: (of, path) =>
-    // Nobody in the invented world has a photo of themselves.
-    of === 'chat' ? keptPhoto(`chat-${path}`, async () => null) : Promise.resolve(null),
+  photoFile: async (_chatId, _messageId, path) => sentPhoto(path),
+  // Nobody in the invented world has a photo of themselves.
+  personPicture: async () => null,
 };

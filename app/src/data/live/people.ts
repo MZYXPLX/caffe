@@ -1,5 +1,6 @@
 // The person page, blocking, hiding and reporting, from the server (docs/contracts/people.md).
 // Photos are in a private bucket: a link is asked for when a page is read, and works for a minute.
+import { clearPictures } from '../../lib/pictures';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import {
   type BlockedPerson,
@@ -151,6 +152,13 @@ export function livePeople({
     return result;
   }
 
+  /** Somebody this person does not want to see: no picture of them stays in memory. */
+  const away: typeof write = async (run) => {
+    const result = await write(run);
+    if (result.ok) clearPictures();
+    return result;
+  };
+
   const pageOf = (id: string | null) =>
     read(async ({ db, userId }) => {
       const { data, error } = await db.rpc('person_page', { p_person_id: id ?? userId });
@@ -206,9 +214,9 @@ export function livePeople({
       await write(({ db }) => db.rpc('mark_photo_asked'));
     },
 
-    block: (id) => write(({ db }) => db.rpc('block_person', { p_person_id: id })),
+    block: (id) => away(({ db }) => db.rpc('block_person', { p_person_id: id })),
     unblock: (id) => write(({ db }) => db.rpc('unblock_person', { p_person_id: id })),
-    hide: (id) => write(({ db }) => db.rpc('hide_person', { p_person_id: id })),
+    hide: (id) => away(({ db }) => db.rpc('hide_person', { p_person_id: id })),
     blocked: () =>
       read(async ({ db }) => {
         const { data, error } = await db.rpc('my_blocked_people');

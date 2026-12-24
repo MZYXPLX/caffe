@@ -19,7 +19,7 @@ import {
   Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Group, LinkRow, ReadState } from '../components/account/parts';
 import { AskSheet } from '../components/communities/parts';
@@ -237,16 +237,17 @@ function PhotoAndName({
 }) {
   const router = useRouter();
   const photo = approved ?? settings?.photo ?? null;
+  const [gone, setGone] = useState<string | null>(null);
 
   return (
     <View style={styles.field}>
       <View style={styles.person}>
         <View style={styles.photo} importantForAccessibility="no-hide-descendants">
-          {photo ? (
-            <Image
-              source={{ uri: photo }}
-              resizeMethod="resize"
-              style={styles.picture}
+          {photo && gone !== photo ? (
+            <Picture
+              uri={photo}
+              face={PHOTO}
+              onGone={() => setGone(photo)}
               testID="profile-photo"
             />
           ) : (
@@ -753,10 +754,6 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-  },
-  picture: {
-    width: PHOTO,
-    height: PHOTO,
   },
   link: {
     alignSelf: 'flex-start',

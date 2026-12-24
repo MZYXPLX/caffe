@@ -1,7 +1,8 @@
-import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useCommunityMark } from '../../data/communityMarks';
 import { borderWidth, circle, colors, communityMarkSize, opacity, tapTarget } from '../../theme';
+import { Picture } from './Picture';
 import { Text } from './Text';
 
 export type CommunityMarkSize = keyof typeof communityMarkSize;
@@ -12,7 +13,7 @@ export type CommunityMarkProps = {
   /** The community's name, as written. Read out by screen readers. */
   name: string;
   /** Another picture than the community's own, for one that was only just picked. */
-  source?: ImageSourcePropType;
+  source?: { uri: string };
   /** map 32 (floating over a hut), list 40, page 72. */
   size?: CommunityMarkSize;
   /**
@@ -52,7 +53,7 @@ export function CommunityMark({
   testID,
 }: CommunityMarkProps) {
   const own = useCommunityMark(id);
-  const picture = source ?? (own ? { uri: own } : null);
+  const picture = source?.uri ?? own;
   const px = communityMarkSize[size];
   const fontSize = Math.max(11, Math.round(px * 0.38));
   const label =
@@ -86,12 +87,10 @@ export function CommunityMark({
         {communityInitials(name)}
       </Text>
       {picture ? (
-        <Image
-          source={picture}
-          accessibilityIgnoresInvertColors
-          resizeMode="cover"
-          resizeMethod="resize"
-          style={StyleSheet.absoluteFill}
+        <Picture
+          uri={picture}
+          face={px - 2 * borderWidth.strong}
+          style={styles.picture}
           testID="mark-picture"
         />
       ) : null}
@@ -121,6 +120,7 @@ const styles = StyleSheet.create({
     borderColor: colors.text,
     backgroundColor: colors.bg,
   },
+  picture: { position: 'absolute', top: 0, left: 0 },
   target: {
     minWidth: tapTarget.regular,
     minHeight: tapTarget.regular,

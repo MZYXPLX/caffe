@@ -299,7 +299,7 @@ function Ready({
   }));
   const renderMessage = useCallback(
     ({ currentMessage }: { currentMessage: ChatRow }) => (
-      <MessageRow row={currentMessage} {...steady} />
+      <MessageRow row={currentMessage} chatId={chat.id} {...steady} />
     ),
     [steady],
   );

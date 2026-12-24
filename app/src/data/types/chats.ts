@@ -163,8 +163,13 @@ export type ChatsSource = {
 
   /** The live line, while the app is open. Answers the way to leave it. */
   listen(onSignal: (signal: ChatSignal) => void): () => void;
-  /** A file on the phone with this photo in it, or null. Removed at sign-out. */
-  photoFile(of: 'chat' | 'person', path: string): Promise<string | null>;
+  /**
+   * A file on the phone with this message's photo in it, or null. It goes when the photo is deleted or
+   * hidden, when the chat closes, and at sign-out.
+   */
+  photoFile(chatId: string, messageId: string, path: string): Promise<string | null>;
+  /** A link to somebody's picture: never kept on the phone. */
+  personPicture(path: string): Promise<string | null>;
 };
 
 const no = async () => null;
@@ -189,4 +194,5 @@ export const emptyChats: ChatsSource = {
   report: refused,
   listen: () => () => {},
   photoFile: no,
+  personPicture: no,
 };

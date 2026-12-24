@@ -12,7 +12,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 
 import type { ChatReaction, FriendTag } from '../../data';
-import { useChatPhoto } from '../../data';
+import { usePersonPicture } from '../../data';
 import { borderWidth, circle, colors, radii, space } from '../../theme';
 import { PersonCircle } from '../friends/parts';
 import { Icon, PressableScale, Text } from '../ui';
@@ -29,8 +29,8 @@ export const REACTION_ICONS: Record<ChatReaction, LucideIcon> = {
 
 /** Somebody's photo or initials. A chat names the photo by its path, not by a link. */
 export function ChatCircle({ person }: { person: FriendTag | null }) {
-  const { uri } = useChatPhoto('person', person?.photo ?? null);
-  return <PersonCircle person={{ initials: person?.initials ?? '', photo: uri ?? null }} />;
+  const photo = usePersonPicture(person?.photo ?? null);
+  return <PersonCircle person={{ initials: person?.initials ?? '', photo }} />;
 }
 
 export function GroupCircle() {

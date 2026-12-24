@@ -4,7 +4,6 @@ import type { LucideIcon } from 'lucide-react-native';
 import { ChevronLeft, ImageIcon, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
-  Image,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -21,7 +20,7 @@ import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../.
 import { AboveKeyboard } from '../AboveKeyboard';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
-import { Heading, Icon, Text } from '../ui';
+import { Heading, Icon, Picture, Text } from '../ui';
 
 export const firstNameOf = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
 
@@ -141,14 +140,7 @@ export function PhotoFill({
   const [failed, setFailed] = useState<string | null>(null);
   if (photo.uri && failed !== photo.uri) {
     return (
-      <Image
-        source={{ uri: photo.uri }}
-        onError={() => setFailed(photo.uri)}
-        resizeMode="cover"
-        resizeMethod="resize"
-        style={StyleSheet.absoluteFill}
-        testID={`photo-${photo.id}`}
-      />
+      <Picture uri={photo.uri} onGone={() => setFailed(photo.uri)} testID={`photo-${photo.id}`} />
     );
   }
   return (

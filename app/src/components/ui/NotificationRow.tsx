@@ -1,8 +1,10 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Image, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { borderWidth, circle, colors, radii, space, type ColorToken } from '../../theme';
 import { Icon } from './Icon';
+import { Picture } from './Picture';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
@@ -23,6 +25,8 @@ export type NotificationRowProps = {
 
 const DOT = 8;
 
+const PICTURE = 36;
+
 /** One notification. Unread rows sit on surface with a white dot; read rows have no fill. */
 export function NotificationRow({
   icon,
@@ -36,6 +40,7 @@ export function NotificationRow({
   testID,
 }: NotificationRowProps) {
   const colour: ColorToken = tone;
+  const [gone, setGone] = useState<string | null>(null);
   return (
     <PressableScale
       testID={testID}
@@ -46,10 +51,11 @@ export function NotificationRow({
       onPress={onPress}
       style={[styles.row, unread ? styles.unread : null]}
     >
-      {picture ? (
-        <Image
-          source={{ uri: picture }}
-          resizeMethod="resize"
+      {picture && gone !== picture ? (
+        <Picture
+          uri={picture}
+          face={PICTURE}
+          onGone={() => setGone(picture)}
           style={styles.picture}
           testID={testID ? `${testID}-picture` : undefined}
         />
@@ -89,9 +95,6 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   picture: {
-    width: 36,
-    height: 36,
-    borderRadius: circle(36),
     backgroundColor: colors.surfaceInner,
   },
   tile: {

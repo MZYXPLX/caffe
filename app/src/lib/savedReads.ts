@@ -6,6 +6,7 @@
 // The keystore is slow (a value goes in as pieces of 1800 letters, one call each), so the newest of
 // each is in memory too, and the large ones are written at most once a minute.
 import { clearChatFiles } from './chatFiles';
+import { clearPictures } from './pictures';
 import { getSecureItem, removeSecureItem, setSecureItem } from './secureStorage';
 
 const NAMES = [
@@ -110,6 +111,7 @@ export function clearSaved(): Promise<void> {
   memory.clear();
   last.clear();
   clearChatFiles();
+  clearPictures();
   writing = writing.then(async () => {
     for (const name of NAMES) await removeSecureItem(keyOf(name)).catch(() => {});
   });

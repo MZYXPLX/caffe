@@ -3,12 +3,12 @@
 // team, as do the organisers. Changes show at once. Close asks first when something changed.
 import { Image as ImageIcon, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { OrganiserView, PageInput } from '../../data';
 import { borderWidth, circle, colors, radii, screenGutter, space } from '../../theme';
 import { AskSheet } from '../communities/parts';
-import { Button, CommunityMark, Heading, Icon, Text, communityInitials } from '../ui';
+import { Button, CommunityMark, Heading, Icon, Picture, Text, communityInitials } from '../ui';
 import { MARK_HELP, MARK_MIN_PX, MARK_TOO_SMALL } from './copy';
 import { Field, Input, LeaveSheet, OrganiserScreen } from './parts';
 
@@ -205,12 +205,7 @@ export function EditPageView({
               testID={`edit-photo-${i}`}
             >
               {p.uri ? (
-                <Image
-                  source={{ uri: p.uri }}
-                  resizeMethod="resize"
-                  style={styles.photoImage}
-                  accessibilityIgnoresInvertColors
-                />
+                <Picture uri={p.uri} style={styles.photoImage} />
               ) : (
                 <Icon icon={ImageIcon} size="small" color="textMuted" />
               )}
