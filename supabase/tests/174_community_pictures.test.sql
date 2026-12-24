@@ -80,7 +80,8 @@ begin
   insert into private.test_paths values (k, v);
   return pg_temp.finish_it(v);
 end $$;
-create function pg_temp.p(variadic keys text[]) returns text[] language sql stable as $$
+-- Not stable, and the two below: they are asked after a save in the same statement.
+create function pg_temp.p(variadic keys text[]) returns text[] language sql as $$
   select coalesce(array_agg(t.path order by k.o), '{}') from unnest(keys) with ordinality k(k, o) join private.test_paths t on t.k = k.k
 $$;
 -- Saves the photos (and the mark, by its key; '' takes it off) as person n, who saw `had`.
@@ -89,12 +90,12 @@ create function pg_temp.save(n integer, photos text[], had text[], mark text def
       from public.save_community_page(%L, p_about => %L, p_photos => %L, p_had => %L, p_mark => %L) p',
     pg_temp.id('a', 1), about, photos, had, case when mark = '' then '' else (pg_temp.p(mark))[1] end))
 $$;
-create function pg_temp.on_page() returns text language sql stable as $$
+create function pg_temp.on_page() returns text language sql as $$
   select concat_ws(' ', (select string_agg(t.k, '' order by u.o) from unnest(c.photos) with ordinality u(path, o) join private.test_paths t on t.path = u.path),
            (select 'mark ' || t.k from private.test_paths t where t.path = c.mark))
     from public.communities c where c.id = pg_temp.id('a', 1)
 $$;
-create function pg_temp.waits_to_go(k text) returns boolean language sql stable as $$
+create function pg_temp.waits_to_go(k text) returns boolean language sql as $$
   select exists (select 1 from private.files_to_erase f where f.bucket_id = 'community-pictures' and f.path = (pg_temp.p(k))[1])
 $$;
 
