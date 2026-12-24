@@ -11,8 +11,6 @@ on:
         description: Give the database 2 processors and 1 GB, about what the smallest hosted project has
         type: boolean
         default: false
-  push:
-    branches: [load-test]
 
 permissions:
   contents: read
@@ -26,11 +24,8 @@ jobs:
     name: Fill the database and play the scenes
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    strategy:
-      matrix:
-        small: [false, true]
     env:
-      SCENES: ${{ inputs.scenes || 'rush tonight races open chat jobs' }}
+      SCENES: ${{ inputs.scenes }}
       SQL: psql postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres -X -v ON_ERROR_STOP=1
     steps:
       - uses: actions/checkout@v5
@@ -60,8 +55,10 @@ jobs:
         run: $SQL -f supabase/load/fill.sql
       - name: The numbers agree
         run: $SQL -f supabase/load/agree.sql
-      - if: inputs.small || matrix.small
-        run: docker update --cpus 2 --memory 1g --memory-swap 2g supabase_db_caffe
+      - if: inputs.small
+        run: |
+          docker update --cpus 2 --memory 1g --memory-swap 2g supabase_db_caffe
+          docker inspect -f 'processors {{.HostConfig.NanoCpus}}e-9, memory {{.HostConfig.Memory}} bytes' supabase_db_caffe
       - name: Scenes
         run: bash supabase/load/run.sh $SCENES
       - name: Plans of the slow statements
@@ -70,7 +67,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: load${{ matrix.small && '-small' || '' }}
+          name: load
           path: |
             load-out
             !load-out/*.csv

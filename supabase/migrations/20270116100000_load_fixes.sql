@@ -7,7 +7,7 @@
 -- ---------------------------------------------------------------------------
 -- 1. May this person see it, how many are going, what is the first name: a screen asks such things for
 --    every event, hangout or person on it, and they ask each other. Postgres plans a function written in
---    sql again every time the statement around it starts, which took many times longer than the reading.
+--    sql again every time the statement around it starts, which took most of the time.
 --    One written in plpgsql keeps its plan as long as the connection. So these are the same words in plpgsql.
 --    Whoever replaces one of them keeps it that way: supabase/tests/185_load_fixes.test.sql has the list too.
 -- ---------------------------------------------------------------------------
@@ -48,7 +48,7 @@ alter function private.hangout_status(private.hangouts) cost 1000;
 
 -- ---------------------------------------------------------------------------
 -- 3. Home, the leaderboard and every scan read the board, and each time everybody with XP was ranked:
---    18,000 people. Now a place is counted and the rows around it are read, both along this index.
+--    18,000 people in the load test. Now a place is counted and the rows around it are read, both along this index.
 --    private.season_ranking stays for telling everybody that a season ends.
 -- ---------------------------------------------------------------------------
 drop index public.season_totals_board_idx;
