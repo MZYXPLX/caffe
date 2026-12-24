@@ -207,6 +207,7 @@ export function EditPageView({
               {p.uri ? (
                 <Image
                   source={{ uri: p.uri }}
+                  resizeMethod="resize"
                   style={styles.photoImage}
                   accessibilityIgnoresInvertColors
                 />

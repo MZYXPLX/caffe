@@ -209,6 +209,7 @@ function StripPhoto({ photo, of }: { photo: CommunityPhoto; of: string }) {
           onError={() => setFailed(photo.uri)}
           accessibilityIgnoresInvertColors
           resizeMode="cover"
+          resizeMethod="resize"
           style={StyleSheet.absoluteFill}
         />
       ) : (
