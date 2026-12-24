@@ -3,14 +3,14 @@
 import { WifiOff, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { cancelAnimation, useSharedValue } from 'react-native-reanimated';
+import { cancelAnimation, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import type { CheckInPass } from '../../data';
 import { useBrightScreen } from '../../lib/brightness';
 import { CODE_WINDOW_SECONDS, msLeftInWindow, windowFractionLeft } from '../../lib/checkIn';
 import { useNoInternet } from '../../lib/connection';
 import { easing, timeTo } from '../../lib/motion';
-import type { PassWindow } from '../../lib/usePassWindow';
+import { useSecondsLeft, type PassWindow } from '../../lib/usePassWindow';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { FormScreen } from '../FormScreen';
 import { NoticeBox } from '../states';
@@ -137,15 +137,22 @@ function PassCard({ pass, clock }: { pass: CheckInPass; clock: PassWindow }) {
         <ChangingCode codeFor={pass.codeFor} window={window} />
       )}
       <View style={styles.timer}>
-        <CodeTimer
-          secondsLeft={clock.secondsLeft}
-          period={CODE_WINDOW_SECONDS}
-          progress={progress}
-          expired={expired}
-          testID="pass-timer"
-        />
+        <PassTimer clock={clock} progress={progress} />
       </View>
     </View>
+  );
+}
+
+/** The countdown on its own: the code and the page around it stay as they are each second. */
+function PassTimer({ clock, progress }: { clock: PassWindow; progress: SharedValue<number> }) {
+  return (
+    <CodeTimer
+      secondsLeft={useSecondsLeft(clock)}
+      period={CODE_WINDOW_SECONDS}
+      progress={progress}
+      expired={clock.expired}
+      testID="pass-timer"
+    />
   );
 }
 

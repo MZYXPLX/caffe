@@ -224,6 +224,7 @@ export function StandingScreen({
       {mine.picture ? (
         <Image
           source={{ uri: mine.picture }}
+          resizeMethod="resize"
           accessibilityLabel="Your profile picture"
           style={styles.picture}
           testID="verify-picture"

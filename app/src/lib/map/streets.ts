@@ -9,7 +9,7 @@
 // at y = 0 and row k at y = -96k. It is cut into bands of rows, each drawn as its own picture,
 // so the map draws only the bands near the screen. Pure numbers, so tests can run it.
 import type { StreetScene, StreetShape } from '../../components/map/streets/types';
-import { columns, ROW } from './scroll';
+import { columns, FRONT_LOWEST, ROW } from './scroll';
 
 /** Indexes into STREET_INK (src/theme/streets.ts): the board's colours for each part. */
 export const INK = {
@@ -96,11 +96,51 @@ export type StreetBand = {
 
 export type StreetMap = { bands: StreetBand[] };
 
+/** A cell's depth is its X + Y: the middle of its ground stands 24px further down for each. */
+const DEPTHS = BAND / 24;
+
+/** The furthest and the nearest depth of a map: a screen and a row past its cafés, both ways. */
+function depths(cafes: number, height: number): [number, number] {
+  const top = -(Math.max(0, cafes - 1) * ROW + height + ROW);
+  return [Math.floor(top / 24) - 1, Math.ceil((height + ROW) / 24) + 1];
+}
+
+/** The nearest and the furthest band a map has. */
+export function bandsOfMap(cafes: number, height: number): [near: number, far: number] {
+  const [from, to] = depths(cafes, height);
+  return [Math.floor(0.5 - to / DEPTHS), Math.floor(0.5 - from / DEPTHS)];
+}
+
+/** Bands worked out before, the one used last at the end. */
+const kept = new Map<string, StreetBand>();
+const KEPT = 24;
+
+/** One band of a map, the same object each time: its picture is recorded once for each. */
+export function streetBand(
+  width: number,
+  cafes: number,
+  height: number,
+  index: number,
+): StreetBand | null {
+  const key = `${width} ${cafes} ${height} ${index}`;
+  const band = kept.get(key) ?? streetMap(width, cafes, height, [index, index]).bands[0] ?? null;
+  if (!band) return null;
+  kept.delete(key);
+  kept.set(key, band);
+  if (kept.size > KEPT) kept.delete(kept.keys().next().value!);
+  return band;
+}
+
 /**
  * The streets for a map `width` wide with `cafes` cafés on it, deep enough to show `height` of
  * map above the furthest café and below the front one.
  */
-export function streetMap(width: number, cafes: number, height: number): StreetMap {
+export function streetMap(
+  width: number,
+  cafes: number,
+  height: number,
+  only?: readonly [near: number, far: number],
+): StreetMap {
   const cols = columns(width);
   const count = cols.length;
   const left = cols[0]!;
@@ -124,8 +164,6 @@ export function streetMap(width: number, cafes: number, height: number): StreetM
     return [left + (x - y) * 48, (x + y) * 24 - 24 - z];
   };
 
-  const yTop = -(Math.max(0, cafes - 1) * ROW + height + ROW);
-  const yBottom = height + ROW;
   const bandOf = (y: number) => Math.floor(-y / BAND + 0.5);
 
   type Parts = {
@@ -214,8 +252,9 @@ export function streetMap(width: number, cafes: number, height: number): StreetM
   };
 
   // Every cell whose centre falls on the map: s = X + Y down the map, d = X - Y across it.
-  const sFrom = Math.floor(yTop / 24) - 1;
-  const sTo = Math.ceil(yBottom / 24) + 1;
+  const [mapFrom, mapTo] = depths(cafes, height);
+  const sFrom = only ? Math.max(mapFrom, DEPTHS * (0.5 - only[1] - 1) + 1) : mapFrom;
+  const sTo = only ? Math.min(mapTo, DEPTHS * (0.5 - only[0])) : mapTo;
   const dFrom = Math.floor((-56 - left) / 48) - 1;
   const dTo = Math.ceil((width + 56 - left) / 48) + 1;
   for (let s = sFrom; s <= sTo; s++) {
@@ -360,6 +399,25 @@ export function bandsOnScreen(shift: number, height: number): [number, number] {
   const nearest = Math.ceil((shift - height - BAND / 2 - BAND_ABOVE) / BAND);
   const furthest = Math.floor((shift + BAND / 2 + BAND_BELOW) / BAND);
   return [nearest, furthest];
+}
+
+/**
+ * The bands a phone keeps while the map moves between two places, wherever the card or the sheet
+ * puts the front row meanwhile.
+ */
+export function streetWindow(
+  from: number,
+  to: number,
+  front: number,
+  height: number,
+  cafes: number,
+): [near: number, far: number] {
+  const [first, last] = bandsOfMap(cafes, height);
+  const highest = Math.min(front, height * 0.4);
+  const lowest = Math.max(front, height - FRONT_LOWEST);
+  const [near] = bandsOnScreen(highest + from * ROW, height);
+  const [, far] = bandsOnScreen(lowest + to * ROW, height);
+  return [Math.max(first, near), Math.min(last, far)];
 }
 
 function circle(cx: number, cy: number, r: number): string {

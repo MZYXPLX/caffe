@@ -49,6 +49,7 @@ export function NotificationRow({
       {picture ? (
         <Image
           source={{ uri: picture }}
+          resizeMethod="resize"
           style={styles.picture}
           testID={testID ? `${testID}-picture` : undefined}
         />

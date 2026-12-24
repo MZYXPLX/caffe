@@ -59,7 +59,7 @@ import { duration, moments } from '../../theme/motion';
 import { CommunityMark, Icon, Text } from '../ui';
 import { cafeIconHeight, ICON_VIEW, type Addition, type CafeLook } from '../../lib/cafeIcon';
 import { CafeIconCanvasLoader } from './CafeIconCanvasLoader';
-import { BAND } from '../../lib/map/streets';
+import { BAND, streetWindow } from '../../lib/map/streets';
 import { MapStreets, StreetBands } from './MapStreets';
 
 /** A community's event floating over its host café (Events on). */
@@ -145,6 +145,45 @@ const STREETS_IN_WORLD = Platform.OS !== 'web';
 
 /** Rows a screen reader can reach above the front one: what is on screen. */
 const ROWS_IN_VIEW = 6;
+
+/**
+ * A city can have a hundred cafés and a phone shows six or seven. Sixty of them made the map three
+ * times as slow to open, so a long map holds only the ones around the front. Moving a café costs
+ * nearly nothing and bringing one in does, so they change in steps of this many places, once the
+ * map is at rest and far off the screen; and a map of up to WHOLE cafés is all there from the start.
+ */
+const STEP = 4;
+const WHOLE = 16;
+
+/** What is on the map: the cafés, by row, and the places it can move over while it holds them. */
+type Around = { cafes: ReadonlySet<number>; from: number; to: number };
+
+/** The cafés around a step: enough for the map to move a step back, and two on. */
+function around(pattern: string, step: number, height: number): Around {
+  const count = pattern.replace(/0/g, '').length;
+  const from = count <= WHOLE ? -1 : (step - 1) * STEP - 1;
+  const to = count <= WHOLE ? count : (step + 2) * STEP;
+  const cafes = new Set<number>();
+  let place = 0;
+  for (let k = 0; k < pattern.length; k++) {
+    if (pattern[k] !== '1') continue;
+    if (place >= from && place <= to + Math.ceil(height / ROW)) cafes.add(k);
+    place++;
+  }
+  return { cafes, from, to };
+}
+
+const both = (a: Around, b: Around | null): Around =>
+  b
+    ? {
+        cafes: new Set([...a.cafes, ...b.cafes]),
+        from: Math.min(a.from, b.from),
+        to: Math.max(a.to, b.to),
+      }
+    : a;
+
+/** Longer than a filter's change takes: the fade, and the camera spring to its end. */
+const CLOSED_UP = 1500;
 
 const TONE: Record<Tone, ColorToken> = { pink: 'pink', cyan: 'cyan', white: 'white' };
 
@@ -356,6 +395,37 @@ export const ScrollMap = memo(
     const pan = usePanGesture(panConfig);
 
     const place = useMemo(() => slotsFor(rows, null), [rows]);
+    // The step the map stands at, told once it is at rest like the café in focus. A run of quick
+    // swipes that nears the end of what is there says so while it moves.
+    const [step, setStep] = useState(Math.floor(startPos / STEP));
+    const stepAt = useSharedValue(Math.floor(startPos / STEP));
+    useAnimatedReaction(
+      () => {
+        const to = Math.floor(target.value / STEP);
+        const moving = drag.value.down || Math.abs(pos.value - target.value) > 0.001;
+        return moving && Math.abs(to - stepAt.value) < 2 ? stepAt.value : to;
+      },
+      (to) => {
+        if (to === stepAt.value) return;
+        stepAt.set(to);
+        scheduleOnRN(setStep, to);
+      },
+    );
+    // While a filter closes the cafés up, what stood on the map stays with what comes.
+    const [filter, setFilter] = useState<{ pattern: string; before: Around | null }>({
+      pattern,
+      before: null,
+    });
+    if (filter.pattern !== pattern) {
+      setFilter({ pattern, before: both(around(filter.pattern, step, height), filter.before) });
+    }
+    useEffect(() => {
+      if (!filter.before) return;
+      const done = setTimeout(() => setFilter((now) => ({ ...now, before: null })), CLOSED_UP);
+      return () => clearTimeout(done);
+    }, [filter.before]);
+    const there = both(around(pattern, step, height), filter.before);
+    const [near, far] = streetWindow(there.from, there.to, front, height, shownCount);
     // The world layer reaches above the map's top by every row and a screen, so each row stands
     // inside it (a touch outside its parent's box never reaches a button on Android).
     const world = (rows.length + 2) * ROW + height + BOX_HEIGHT + 2 * BAND;
@@ -379,7 +449,7 @@ export const ScrollMap = memo(
     const mark = useCallback((eventId: string) => latest.current.onMark(eventId), []);
     const more = useCallback((cafeId: string) => latest.current.onMore(cafeId), []);
 
-    function step(by: number) {
+    function goBy(by: number) {
       const to = Math.min(Math.max(0, focusSlot + by), shownCount - 1);
       goTo(to);
       const k = rows.findIndex((row, i) => row.shown && place[i] === to);
@@ -404,7 +474,14 @@ export const ScrollMap = memo(
                 pointerEvents="none"
                 style={[styles.world, { top: -world, width, height: world + height }, worldMoves]}
               >
-                <StreetBands width={width} height={height} cafes={shownCount} world={world} />
+                <StreetBands
+                  width={width}
+                  height={height}
+                  cafes={shownCount}
+                  world={world}
+                  near={near}
+                  far={far}
+                />
               </Animated.View>
             ) : null}
             <Animated.View
@@ -414,6 +491,7 @@ export const ScrollMap = memo(
             >
               {rows
                 .map((row, k) => ({ row, k }))
+                .filter(({ k }) => there.cafes.has(k))
                 .reverse()
                 .map(({ row, k }) => (
                   <Row
@@ -454,13 +532,13 @@ export const ScrollMap = memo(
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Next café, further up the map"
-              onPress={() => step(1)}
+              onPress={() => goBy(1)}
               style={styles.unseen}
             />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Previous café, nearer"
-              onPress={() => step(-1)}
+              onPress={() => goBy(-1)}
               style={styles.unseen}
             />
           </>

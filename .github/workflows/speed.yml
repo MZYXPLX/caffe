@@ -1,0 +1,78 @@
+# How much work the app does, one version against another (e2e/README.md, "Speed"). Only by hand:
+#   gh workflow run speed.yml --ref <branch> -f app_run=<id of an "Android flows" run>
+name: Speed
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_run:
+        description: 'An "Android flows" run of the last three days: its app gives the native part'
+        required: true
+      against:
+        description: 'The version to compare with: a branch or a commit'
+        default: main
+      only:
+        description: 'Parts of the walk, for example: map,lists,memory,pass,counter (empty walks all)'
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  APP_ENV: staging
+  E2E_ANDROID: /home/runner/e2e-android
+  PHONE_KEY: android-flows-phone-34-maestro2.14.0-v1
+
+jobs:
+  measure:
+    name: Before and after
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: ./.github/actions/e2e-phone
+        with:
+          key: ${{ env.PHONE_KEY }}
+      - uses: actions/download-artifact@v5
+        with:
+          name: app
+          path: /home/runner/base
+          run-id: ${{ inputs.app_run }}
+          github-token: ${{ github.token }}
+      - run: npm ci
+        working-directory: app
+      # The other version has the same packages and native code, or run.mjs says that it has not.
+      - name: Both apps
+        env:
+          E2E_BASE_APK: /home/runner/base/commotion-e2e.apk
+          AGAINST: ${{ inputs.against }}
+        run: |
+          node e2e/run.mjs --build after.apk --measure
+          git restore --source "$(git rev-parse --verify --quiet "origin/$AGAINST" || git rev-parse --verify "$AGAINST")" --staged --worktree -- app
+          node e2e/run.mjs --build before.apk --measure
+      - name: Measure
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          sudo chmod 666 /dev/kvm
+          node e2e/measure.mjs before.apk after.apk --only "$ONLY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measure
+          path: e2e/.out/measure.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

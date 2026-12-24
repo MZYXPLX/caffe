@@ -66,19 +66,22 @@ export const RankedRow = memo(function RankedRow({
   now,
   scale,
   reduceMotion,
+  fadesIn = true,
   onOpen,
 }: {
   cafe: MapCafe;
   now: number;
   scale: RankScale;
   reduceMotion: boolean;
+  /** Off for a row that comes as the list scrolls: nothing moves for scrolling. */
+  fadesIn?: boolean;
   onOpen: (cafe: MapCafe) => void;
 }) {
   const card = cardLine(cafe);
   const city = scale === 'city';
   return (
     <Animated.View
-      entering={rowEntering(reduceMotion)}
+      entering={fadesIn ? rowEntering(reduceMotion) : undefined}
       exiting={rowExiting(reduceMotion)}
       layout={rowLayout(reduceMotion)}
     >

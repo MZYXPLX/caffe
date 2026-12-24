@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
-import { MapStreets } from '../src/components/map/MapStreets';
+import { MapStreets, StreetBands } from '../src/components/map/MapStreets';
 import { bandsOnScreen, streetMap } from '../src/lib/map/streets';
 import { colors } from '../src/theme';
 
@@ -49,6 +49,22 @@ describe('the street layer', () => {
     await view.rerender(<Streets width={360} height={780} cafes={3} />);
     expect(drawn('SkiaCanvas')).toHaveLength(1);
     expect(drawn('SkiaPicture')).toHaveLength(streetMap(360, 3, 780).bands.length);
+  });
+
+  it('draws only the band that comes as a long map moves on', async () => {
+    const drawing = jest.requireMock<{ Canvas: (props: object) => null }>(
+      '@shopify/react-native-skia',
+    );
+    const canvas = jest.spyOn(drawing, 'Canvas');
+    const bands = (near: number, far: number) => (
+      <StreetBands width={390} height={560} cafes={60} world={7000} near={near} far={far} />
+    );
+    const view = await render(bands(0, 3));
+    expect(drawn('SkiaCanvas')).toHaveLength(4);
+    canvas.mockClear();
+    await view.rerender(bands(1, 4));
+    expect(canvas).toHaveBeenCalledTimes(1);
+    canvas.mockRestore();
   });
 
   it('stands on the night colour', async () => {

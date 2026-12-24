@@ -145,6 +145,7 @@ export function PhotoFill({
         source={{ uri: photo.uri }}
         onError={() => setFailed(photo.uri)}
         resizeMode="cover"
+        resizeMethod="resize"
         style={StyleSheet.absoluteFill}
         testID={`photo-${photo.id}`}
       />
