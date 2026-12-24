@@ -2,10 +2,13 @@
 -- it stops with an error when one finds something wrong.
 \set ON_ERROR_STOP on
 create temporary table wrong (what text, n bigint);
+-- Who deleted the account: the visits and punches stay for the café under a stand-in, the card and the XP go.
+create temporary table gone as select id as user_id from auth.users where raw_app_meta_data ? 'stands_in';
 
 insert into wrong select 'cards and punch ledger', count(*)
   from (select user_id, brand_id, sum(delta) as n from public.punch_ledger group by 1, 2) l
-  full join public.cards c using (user_id, brand_id) where coalesce(c.punches, 0) <> coalesce(l.n, 0);
+  full join public.cards c using (user_id, brand_id)
+ where coalesce(c.punches, 0) <> coalesce(l.n, 0) and user_id not in (select user_id from gone);
 insert into wrong select 'season totals and XP ledger', count(*)
   from (select user_id, season_id, sum(delta) as n from public.xp_ledger group by 1, 2) l
   full join public.season_totals t using (user_id, season_id) where coalesce(t.xp, 0) <> coalesce(l.n, 0);
@@ -49,7 +52,7 @@ insert into wrong select 'XP of an event', count(*)
                                      where r.community_id = e.community_id and r.user_id = a.user_id) as organiser
                   from public.event_attendance a join public.events e on e.id = a.event_id) x) a
   left join (select visit_id, sum(delta) as n from public.xp_ledger where source = 'event' group by 1) x on x.visit_id = a.visit_id
- where coalesce(x.n, 0) <> case when a.organiser or a.nth > 2 then 0 else 30 end;
+ where coalesce(x.n, 0) <> case when a.organiser or a.nth > 2 then 0 else 30 end and a.user_id not in (select user_id from gone);
 insert into wrong select 'chats and their messages', count(*)
   from private.chats c left join (select chat_id, max(rev) as rev, count(*) as n, max(seq) as seq from private.chat_messages group by 1) m on m.chat_id = c.id
  where c.rev < coalesce(m.rev, 0) or m.seq < m.n;

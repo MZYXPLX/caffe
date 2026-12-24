@@ -49,7 +49,7 @@ alter function private.hangout_status(private.hangouts) cost 1000;
 -- ---------------------------------------------------------------------------
 -- 3. Home, the leaderboard and every scan read the board, and each time everybody with XP was ranked:
 --    18,000 people. Now a place is counted and the rows around it are read, both along this index.
---    private.season_ranking stays for closing a season and for telling everybody that it ends.
+--    private.season_ranking stays for telling everybody that a season ends.
 -- ---------------------------------------------------------------------------
 drop index public.season_totals_board_idx;
 create index season_totals_board_idx on public.season_totals (season_id, xp desc, reached_at, user_id);
@@ -88,11 +88,12 @@ begin
 end;
 $$;
 
--- The places from one number to another, as private.season_ranking gives them.
+-- The places from one number to another, as private.season_ranking gives them. None for null: strict.
 create function private.season_places(p_season_id uuid, p_from integer, p_to integer)
 returns table (user_id uuid, rank integer, xp integer)
 language plpgsql
 stable
+strict
 set search_path = ''
 as $$
 #variable_conflict use_column
@@ -206,4 +207,72 @@ as $$
        where s.user_id = u.id
        order by s.xp desc, e.city limit 1) t on true
    where u.id = p_person and not u.hidden_from_boards
+$$;
+
+-- The top three of every past season, without reading everybody in it.
+create or replace function public.my_past_seasons(p_city text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_viewer uuid := private.board_viewer();
+  v_starts timestamptz := private.season_start(null);
+  v_result jsonb;
+begin
+  with mine as (
+    select s.id, s.city, s.starts_at, s.ends_at, r.rank, r.xp, r.cafes, r.events, r.seen_at,
+           s.people, s.top_xp,
+           min(r.rank) over (order by s.starts_at rows between unbounded preceding and 1 preceding) as best_before,
+           lag(r.rank) over (order by s.starts_at) as last_rank,
+           lag(s.starts_at) over (order by s.starts_at) as last_starts,
+           lag(s.ends_at) over (order by s.starts_at) as last_ends
+      from public.season_results r
+      join public.seasons s on s.id = r.season_id
+     where r.user_id = v_viewer and s.city = p_city
+  )
+  select jsonb_build_object(
+    'best_rank', (select min(m.rank) from mine m),
+    -- The first XP that still stands, in any city.
+    'joined_on', (
+      select min(x.created_at) from public.xp_ledger x
+       where x.user_id = v_viewer and x.source <> 'undo'
+         and not exists (
+           select 1 from public.xp_ledger u where u.source = 'undo' and u.source_id = x.id::text
+         )
+    ),
+    'current', jsonb_build_object(
+      'season', private.season_month(v_starts),
+      'starts_at', v_starts,
+      'ends_at', ((v_starts at time zone 'Asia/Karachi') + interval '1 month') at time zone 'Asia/Karachi'
+    ),
+    'seasons', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'season', private.season_month(m.starts_at),
+        'city', m.city,
+        'starts_at', m.starts_at,
+        'ends_at', m.ends_at,
+        'rank', m.rank,
+        'xp', m.xp,
+        'people', m.people,
+        'top_xp', m.top_xp,
+        'top', coalesce((
+          select jsonb_agg(private.board_place(b.user_id, b.rank, b.xp, v_viewer) order by b.rank)
+            from private.season_places(m.id, 1, 3) b
+        ), '[]'::jsonb),
+        'cafes', m.cafes,
+        'events', m.events,
+        -- Only the month directly before; best means better than every season before.
+        'before', case when m.last_ends = m.starts_at then jsonb_build_object(
+          'season', private.season_month(m.last_starts), 'rank', m.last_rank
+        ) end,
+        'best', coalesce(m.rank < m.best_before, false),
+        'seen', m.seen_at is not null
+      ) order by m.starts_at desc) from mine m
+    ), '[]'::jsonb)
+  ) into v_result;
+  return v_result;
+end;
 $$;

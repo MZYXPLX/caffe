@@ -26,6 +26,9 @@ jobs:
     name: Fill the database and play the scenes
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    strategy:
+      matrix:
+        small: [false, true]
     env:
       SCENES: ${{ inputs.scenes || 'rush tonight races open chat jobs' }}
       SQL: psql postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres -X -v ON_ERROR_STOP=1
@@ -57,7 +60,7 @@ jobs:
         run: $SQL -f supabase/load/fill.sql
       - name: The numbers agree
         run: $SQL -f supabase/load/agree.sql
-      - if: inputs.small
+      - if: inputs.small || matrix.small
         run: docker update --cpus 2 --memory 1g --memory-swap 2g supabase_db_caffe
       - name: Scenes
         run: bash supabase/load/run.sh $SCENES
@@ -67,7 +70,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: load
+          name: load${{ matrix.small && '-small' || '' }}
           path: |
             load-out
             !load-out/*.csv
