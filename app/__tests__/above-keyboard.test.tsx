@@ -1,7 +1,7 @@
 // An iPhone draws its keyboard over the app, where Android makes the window smaller: the screens end
 // above it, and the field being written in comes back into view. Tests run as an iPhone.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { createRef } from 'react';
+import { createRef, type ComponentRef } from 'react';
 import { Keyboard, Platform, StyleSheet, Text, TextInput, type ScrollView } from 'react-native';
 
 import { AboveKeyboard } from '../src/components/AboveKeyboard';
@@ -62,7 +62,7 @@ describe('a screen with something to write in', () => {
 describe('the field being written in', () => {
   // The page ends at 508, above the keyboard.
   async function writeIn(field: { top: number; height: number }) {
-    const page = createRef<ScrollView>();
+    const page = createRef<ComponentRef<typeof ScrollView>>();
     await render(
       <ScreenScroll ref={page} testID="scroll">
         <Text>Words</Text>

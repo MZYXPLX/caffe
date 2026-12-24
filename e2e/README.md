@@ -89,12 +89,16 @@ One Mac does all of it, one step after the other: it builds the app or fetches i
 - **GitHub's Macs can be scarce.** A job that gets no Mac within 15 minutes gives up with "The job was not acquired by Runner of type hosted". Nothing is wrong with the workflow then: start it again with `gh run rerun <run id> --failed`, as often as it takes.
 - **Reading it:** the job's log has one line per flow (`PASS` or `FAIL`, the time and the failed step) and the last steps of a failure. The run's page has the same as a table. The artifact `failed-flows` holds the files below for every failed flow, with `app.log` in place of `logcat.txt`; the packages check is the folder `parts`, where each package has a line "<name>: ok", "<name>: waiting" or "<name>: failed, <error>".
 
-On a Mac with Xcode: `node e2e/run-ios.mjs flows <the .app> 01`.
+- **Pictures instead of flows:** fill in `pictures` with boards of the design sheet (`8.5 9.`, or `all`) and write `none` for the flows. The artifact `pictures` holds each board as an iPhone draws it. `native/looks.yaml` adds what only a tap brings up: the keyboard in a chat and on a form, the day and time choosers, the camera screens. For the same boards from Android, start **Android flows** with `flows` on `none` and the boards filled in.
+- **Before the packages check** a line says whether Google can come back into the app: its client id and the address it returns to, read from the built app and compared with `app.config.ts`.
+
+On a Mac with Xcode: `node e2e/run-ios.mjs flows <the .app> 01`, or `pictures <the .app> 8.5`.
 
 For a flow to work on both phones:
 
 - `back` is Android only. Use `common/back.yaml` (`back.yaml` from inside `common/`), which swipes from the left edge on an iPhone.
 - Texts inside something you can tap are hidden on an iPhone when it has its own spoken label. Check the label there: `'4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'` takes either.
+- The keyboard covers the lower half of an iPhone's app, where Android makes the window smaller. A screen with something to write in stands in `AboveKeyboard` (`app/src/components/AboveKeyboard.tsx`), or its button cannot be tapped.
 - `hideKeyboard` fails on an iPhone's number keys. Use `common/hide-keyboard.yaml`.
 - An iPhone keeps its keychain when an app's data is cleared, so a fresh start needs `clearKeychain: true` beside `clearState: true` (`common/start.yaml` has both).
 
