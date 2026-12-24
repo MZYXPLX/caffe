@@ -22,13 +22,15 @@ expected as (
     -- What a signed-out person may read. They write nothing.
     array['brands', 'cafe_scores', 'cafes', 'seasons'] as anon_reads,
     -- Every function in public that a signed-out person may call: the public pages, and the counter
-    -- phone, which checks its own token in each.
+    -- phone, which checks its own token in each. A name is here once for each form it has
+    -- (staff_record_visit has two).
     array[
       'app_start', 'cafe_page', 'check_request', 'community_events', 'counter_answer_event',
       'counter_event_request', 'counter_event_requests', 'counter_lock', 'counter_shift',
       'counter_staff', 'counter_unlock', 'event_page', 'explore_cafes', 'is_admin', 'is_owner_at',
       'is_staff_at', 'is_test_database', 'ranked_cafes', 'search_cafes', 'sign_in_options',
-      'staff_cafe_ids', 'staff_card', 'staff_cards', 'staff_record_visit', 'staff_redeem_reward',
+      'staff_cafe_ids', 'staff_card', 'staff_cards', 'staff_record_visit', 'staff_record_visit',
+      'staff_redeem_reward',
       'staff_scan', 'staff_switch_off_card', 'staff_switch_on_card', 'staff_undo_visit',
       'use_counter_code'
     ] as anon_calls,
