@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 24 Dec 2026, PM 11 (day: speed, load, iPhone and pictures; ready for the owner's audit)
+
+- **Merged:** the iPhone's back swipe, keyboard and sheets (#258, #267), production plan and check (#262), limits in plain words (#263), the reviewers' set (#265), the load test and its corrections (#266), speed on a cheap phone (#261), `expo-image` (#268), people's pictures in memory only (#269), the chat that stays at the newest message (#270).
+- **Test database:** up to `20270116100000`. The answers of the changed functions were compared before and after, over 23,000 of them, and were the same.
+- **Found on the way:** opening Home would have taken up to 10 seconds with 300 people in a minute; in a test with 100 faces, 184 picture files stayed on the phone after closing the app; in a chat, closing the keyboard could move the list away from the newest message.
+- **Next:** the owner's audit, then the new test app as soon as the Firebase file is there. See `STATUS.md`.
+
 ## 24 Dec 2026, PM 11 (night and morning: all Android code of jobs 1 to 13 on main)
 
 - **Merged:** paid event screens (#249), chat and hangouts (#252, with #240), the last native parts (#251), the security review (#254), friend links that ask and reports of communities and events (#256), hangout screens as on their boards (#257), communities on real data (#259), the iPhone's sentences (#260), ten minutes for each flow (#255).
