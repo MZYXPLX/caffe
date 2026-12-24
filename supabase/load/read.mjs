@@ -43,7 +43,7 @@ if (scene === 'jobs') {
   const scans = seen.http_req_duration?.staff_record_visit ?? [];
   const waits = lines('jobs-waits.txt').map((line) => ({ time: Number(line.split(';')[0]), text: line.slice(line.indexOf(';') + 1) }));
   const during = (from, to) => scans.filter((x) => x.time >= from && x.time - x.value <= to);
-  const jobs = lines('jobs-times.txt').map((line) => line.split(';')).map(([name, from, to]) => ({ name, from: Number(from), to: Number(to) }));
+  const jobs = lines('jobs-times.txt').map((line) => line.split(';')).map(([name, from, ms]) => ({ name, from: Number(from), to: Number(from) + Number(ms) }));
   console.log(
     table(
       ['job', 'it ran, ms', 'scans meanwhile', 'middle, ms', 'slowest 5%', 'slowest', 'seen waiting for a lock'],

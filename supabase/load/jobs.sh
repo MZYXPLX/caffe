@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Runs every scheduled job once on the full data, and writes when each began and ended (run.sh jobs).
 set -euo pipefail
+# Milliseconds since the machine started: its clock is set right now and then, which moves the time of day.
+since() { awk '{ printf "%d", $1 * 1000 }' /proc/uptime; }
 job() {
-  local from to
-  from=$(date +%s%3N)
+  local at from
+  at=$(date +%s%3N)
+  from=$(since)
   $SQL -c "$2" > /dev/null || echo "$1" >> "$OUT/jobs-failed.txt"
-  to=$(date +%s%3N)
-  echo "$1;$from;$to" >> "$OUT/jobs-times.txt"
+  echo "$1;$at;$(($(since) - from))" >> "$OUT/jobs-times.txt"
   sleep 3
 }
 month="load.month(now())"

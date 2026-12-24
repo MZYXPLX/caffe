@@ -77,7 +77,7 @@ const bytes = (hex) => new Uint8Array(hex.match(/../g).map((pair) => parseInt(pa
 export function passOf([, device, secret]) {
   const step = new DataView(new ArrayBuffer(8));
   step.setUint32(4, Math.floor(Date.now() / 30000));
-  const mac = new DataView(bytes(crypto.createHMAC('sha1', bytes(secret)).update(step.buffer).digest('hex')));
+  const mac = new DataView(bytes(crypto.hmac('sha1', bytes(secret), step.buffer, 'hex')));
   const code = (mac.getUint32(mac.getUint8(19) & 15) & 0x7fffffff) % 1000000;
   return `caffe1:${device}:${String(code).padStart(6, '0')}`;
 }
