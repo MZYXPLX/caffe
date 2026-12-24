@@ -133,7 +133,7 @@ Taken away: storage and media (the photo picker needs none), `RECORD_AUDIO` (the
 | Asked for | Sentence |
 |---|---|
 | Camera | Commotion uses the camera to scan codes, take photos for your profile or a chat, and record your verification video. |
-| Photos | Commotion opens your photos so you can choose one, for example for your profile or a chat. |
-| Location, only while open | Commotion uses your location while the app is open to show the nearest cafés first. |
+| Photos | Commotion opens your photos so you can choose one for your profile, a community, a chat or proof of a payment. |
+| Location, only while open | Commotion uses your location while the app is open to show the nearest cafés first and to offer check-in when you are at a café. |
 
 No microphone, no Face ID, no tracking, no location in the background, no local network (the developer menu's sentence for that is taken out of every build but a development one). Choosing a photo asks nothing: Apple wants the sentence because the picker's code is in the app. The privacy manifest covers what Sentry uses (`UserDefaults`, file times, time since start). A new permission needs a new build.

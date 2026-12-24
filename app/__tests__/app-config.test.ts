@@ -171,6 +171,13 @@ describe('the app config', () => {
       .map(([, value]) => value as string);
     expect(texts.length).toBeGreaterThan(3);
     for (const text of texts) expect(text).toMatch(/^Commotion /);
+    // Apple wants every use in the sentence (rule 5.1.1).
+    expect(pluginOptions('expo-location').locationWhenInUsePermission).toMatch(
+      /nearest cafés first and .* check-in/,
+    );
+    expect(pluginOptions('expo-image-picker').photosPermission).toMatch(
+      /profile, a community, a chat or proof of a payment/,
+    );
   });
 });
 
