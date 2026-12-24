@@ -8,6 +8,7 @@ import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
+import { Image } from 'expo-image';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { AppRegistry, Platform, Text, TurboModuleRegistry, View } from 'react-native';
@@ -16,6 +17,10 @@ import { GoogleOneTapSignIn } from 'react-native-nitro-google-signin';
 import { VisionCamera } from 'react-native-vision-camera';
 
 type Check = () => unknown;
+
+/** A PNG of one pixel. */
+const DOT =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 function must(value: unknown, what: string) {
   if (!value) throw new Error(what);
@@ -51,6 +56,16 @@ const CHECKS: Record<string, Check> = {
       folder.delete();
       must(!file.exists && !folder.exists, 'not deleted');
     }
+  },
+  // Unpacks a picture and empties the memory it keeps pictures in.
+  Pictures: async () => {
+    const file = new File(Paths.cache, 'native-parts.png');
+    if (!file.exists) file.create();
+    await file.write(Uint8Array.from(atob(DOT), (letter) => letter.charCodeAt(0)));
+    const picture = await Image.loadAsync(file.uri);
+    file.delete();
+    must(picture.width > 0, 'not unpacked');
+    must(await Image.clearMemoryCache(), 'memory not emptied');
   },
   Notifications: () => Notifications.getPermissionsAsync(),
   Clipboard: async () => {

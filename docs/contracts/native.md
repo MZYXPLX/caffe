@@ -18,6 +18,7 @@ Every package below runs on React Native's new architecture, which is the only o
 | Chat keyboard | `react-native-keyboard-controller` | 1.22.7 | MIT |
 | Copying a message or a payment number | `expo-clipboard` | 58.0.4 | MIT |
 | Reading, uploading and deleting files | `expo-file-system` (was there inside `expo`) | 58 | MIT |
+| Pictures kept by their path, in memory only where they show a person | `expo-image` | 58.0.19 | MIT, with Glide inside on Android (BSD and Apache 2.0) and SDWebImage on iPhone (MIT) |
 | Crash reports, switched off | `@sentry/react-native` | 8.40.2 | MIT |
 
 Drawing a QR code needs nothing new: `src/components/ui/QrCode.tsx` does it. Scanning one stays with `expo-camera`, as in staff mode.
@@ -122,7 +123,7 @@ Read from the staging release build the flows made on 23 Dec 2026, and what `blo
 | The launchers' badge permissions (Samsung, Huawei, Oppo, Sony, HTC and others, 16 in all) | no | The number on the app's icon |
 | `<app id>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | no | Android's own library, for messages inside the app |
 
-Taken away: storage and media (the photo picker needs none), `RECORD_AUDIO` (the video has no sound), `WRITE_SETTINGS`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_WIFI_STATE`, `RECEIVE_BOOT_COMPLETED`, and `SYSTEM_ALERT_WINDOW`, which only a development build keeps for the developer menu. A reminder the phone sets by itself would need `RECEIVE_BOOT_COMPLETED` back, and so a new build; ours come from the server.
+Taken away: storage and media (the photo picker needs none, nor does `expo-image`, which asks for storage too), `RECORD_AUDIO` (the video has no sound), `WRITE_SETTINGS`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_WIFI_STATE`, `RECEIVE_BOOT_COMPLETED`, and `SYSTEM_ALERT_WINDOW`, which only a development build keeps for the developer menu. A reminder the phone sets by itself would need `RECEIVE_BOOT_COMPLETED` back, and so a new build; ours come from the server.
 
 ## Android's memory checker is off
 
@@ -132,7 +133,7 @@ Taken away: storage and media (the photo picker needs none), `RECORD_AUDIO` (the
 
 Many cheap Android phones run a 32-bit system (`armeabi-v7a`). The store build holds everything they need, so the store does not have to leave them out. Read on 24 Dec 2026 from the packages themselves, in the versions we use:
 
-- **Ready-made parts that hold `armeabi-v7a`:** React Native 0.88.2, Hermes, Skia, ML Kit's face detection (16.1.7) and barcode scanning (17.3.0), CameraX's core, Fresco, Sentry's native part, fbjni, and the unpacker of preview updates (zstd).
+- **Ready-made parts that hold `armeabi-v7a`:** React Native 0.88.2, Hermes, Skia, ML Kit's face detection (16.1.7) and barcode scanning (17.3.0), CameraX's core, Fresco, the AVIF and GIF readers that `expo-image` brings, Sentry's native part, fbjni, and the unpacker of preview updates (zstd).
 - **Compiled in our own build, for every kind of phone unless told otherwise:** the Nitro modules, the camera and its face check, Google sign-in, Reanimated and Worklets, Gesture Handler, Screens, the keyboard controller, safe areas and Expo's modules. None of them has code for 64-bit only.
 - **What decides it:** `ORG_GRADLE_PROJECT_reactNativeArchitectures` in `app/eas.json`. The production profile leaves it out, so the build has all four kinds, and the store sends each phone only its own. The development and preview profiles set `arm64-v8a`, so **a test app does not install on a 32-bit phone**. That is on purpose: it makes them smaller and quicker to build.
 - **Not proven:** nobody has opened the app on a 32-bit phone. Before launch, install the store's internal test version on one, and try the map, a scan and the verification video.
