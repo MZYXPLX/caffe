@@ -33,6 +33,8 @@ export type StepperProps = {
   /** Words for the buttons, read out by screen readers. */
   decreaseLabel?: string;
   increaseLabel?: string;
+  /** In a form, under its own label: no box around it, and the number in the middle (21.3). */
+  plain?: boolean;
   testID?: string;
 };
 
@@ -50,6 +52,7 @@ export function Stepper({
   label = 'Drinks in this order',
   decreaseLabel = 'One fewer drink',
   increaseLabel = 'One more drink',
+  plain = false,
   testID,
 }: StepperProps) {
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
@@ -62,11 +65,12 @@ export function Stepper({
   };
 
   return (
-    <View testID={testID} style={styles.box}>
+    <View testID={testID} style={plain ? styles.plain : styles.box}>
       <StepButton
         icon="minus"
         label={decreaseLabel}
         disabled={atMin}
+        plain={plain}
         large={size === 'large'}
         onPress={() => step(-1)}
         testID={testID ? `${testID}-less` : undefined}
@@ -74,6 +78,7 @@ export function Stepper({
       {/* The number is also the adjustable control for screen readers: swipe up or down. */}
       <Text
         variant={size === 'large' ? 'headline' : 'stepper'}
+        weight={plain ? 'semibold' : undefined}
         tabular
         accessible
         accessibilityRole="adjustable"
@@ -85,7 +90,7 @@ export function Stepper({
           if (e.nativeEvent.actionName === 'decrement' && !atMin) step(-1);
         }}
         accessibilityLiveRegion="polite"
-        style={styles.value}
+        style={[styles.value, plain ? styles.middle : null]}
         testID={testID ? `${testID}-value` : undefined}
       >
         {String(shown)}
@@ -94,6 +99,7 @@ export function Stepper({
         icon="plus"
         label={increaseLabel}
         disabled={atMax}
+        plain={plain}
         large={size === 'large'}
         onPress={() => step(1)}
         testID={testID ? `${testID}-more` : undefined}
@@ -107,6 +113,7 @@ function StepButton({
   label,
   disabled,
   large,
+  plain,
   onPress,
   testID,
 }: {
@@ -114,6 +121,7 @@ function StepButton({
   label: string;
   disabled: boolean;
   large: boolean;
+  plain: boolean;
   onPress: () => void;
   testID?: string;
 }) {
@@ -130,6 +138,7 @@ function StepButton({
       style={({ pressed }) => [
         styles.button,
         large ? styles.large : null,
+        plain ? styles.outlined : null,
         pressed ? styles.pressed : null,
         disabled ? styles.disabled : null,
         focused && !disabled ? focusRingStyle({ onBorder: true }) : null,
@@ -151,6 +160,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: borderWidth.hairline,
     borderColor: colors.line,
+  },
+  plain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+  },
+  middle: {
+    flex: 1,
+  },
+  outlined: {
+    backgroundColor: 'transparent',
   },
   button: {
     width: tapTarget.staff,

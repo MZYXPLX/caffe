@@ -1113,6 +1113,15 @@ Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety
 
 **When the team needs the place**, for example because somebody is in danger, it is in the SQL editor and not in the admin: `select h.title, h.starts_at, p.name, p.lat, p.lon, c.name as cafe from private.hangouts h join private.hangout_places p on p.hangout_id = h.id left join public.cafes c on c.id = p.cafe_id where h.id = '<id>'`. The id is in the report: `select thing, snapshot from private.people_reports where kind = 'hangout'`. It is deleted 30 days after the start.
 
+## Communities: follows, photos and marks
+
+Migrations `20270115100000_community_follows.sql` to `20270115120000_community_page.sql`, the edge function `community-photo`, tests 173 to 176. The contract is `docs/contracts/communities.md`.
+
+**Setting it up on a hosted project, before an app version that uses it**
+
+1. Push the migrations. The private bucket `community-pictures`, its one policy and the nightly job `commotion-community-pictures` come with them. Check that the bucket is there and not public.
+2. `npx supabase functions deploy community-photo --no-verify-jwt`. It needs no secret: the database checks the person's token. It uses `chat-photo/jpeg.ts` to take the hidden details out of a picture.
+
 ## Paid events
 
 Migrations `20270105100000_held_places.sql` to `20270105190000_payments_forgotten.sql`, the edge function `payment-proof`, tests 141 to 146. The contract is `docs/contracts/paid-events.md`. Commotion never holds money: the tables keep what the host and the person said.

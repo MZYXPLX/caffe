@@ -101,12 +101,10 @@ export default function AddPhotoScreen() {
       }
     >
       <PhotoFrame photo={photo} onCrop={setCrop} />
-      <Text variant="small">
+      <Text variant="small" color="textMuted">
         Drag to move it and pinch to make it bigger. The frame is the shape people see.
       </Text>
-      <Text variant="small" color="textMuted">
-        Your own photos only. The first should show your face.
-      </Text>
+      <Text>Your own photos only. The first should show your face.</Text>
     </PeopleScreen>
   );
 }

@@ -15,7 +15,12 @@ const ONE: Record<string, Record<string, string>> = {
 /** The rows of another table that point at this one. */
 const MANY: Record<string, Record<string, string>> = {
   brands: { cafes: 'brand_id', cards: 'brand_id' },
-  communities: { community_roles: 'community_id', community_members: 'community_id' },
+  communities: {
+    community_roles: 'community_id',
+    community_members: 'community_id',
+    community_followers: 'community_id',
+    community_alerts: 'community_id',
+  },
   visits: { punch_ledger: 'visit_id' },
 };
 

@@ -15,6 +15,7 @@ import {
   eventScanViewOf,
   joinRequestsOf,
   managedNeedsOf,
+  marksOf,
   organiserViewOf,
   placeOf,
   inviteMarkOf,
@@ -41,7 +42,7 @@ import {
   reportCommunity,
   rsvp,
   setAlerts,
-  setNameShown,
+  setShowName,
   rsvpOf,
   walkIn,
   welcomeShown,
@@ -104,7 +105,7 @@ async function heldNow(eventId: string): Promise<boolean> {
 }
 
 export const simCommunities: CommunitiesSource = {
-  whole: true,
+  invented: true,
   eventLife: true,
   tab: async () => {
     const v = await view();
@@ -114,6 +115,7 @@ export const simCommunities: CommunitiesSource = {
   event: async (id) => eventPageOf(await view(), id),
   settings: async (id) => communitySettingsOf(await view(), id),
   reportTarget: async (kind, id) => reportTargetOf(await loadWorld(), kind, id),
+  marks: async () => marksOf(await loadWorld()),
   invite: async (code) => inviteMarkOf(await loadWorld(), code),
   board: async () => communityBoardOf(await view()),
   eventCheckIn: async (visitId) => {
@@ -125,8 +127,8 @@ export const simCommunities: CommunitiesSource = {
   follow: (id) => act((w, u, now) => follow(w.communities, id, u, now)),
   leave: (id) => act((w, u) => leave(w.communities, id, u)),
   setAlerts: (id, alerts) => act((w, u) => setAlerts(w.communities, id, u, alerts)),
-  setShowName: (id, show) =>
-    act((w, u) => ({ part: setNameShown(w.communities, u, id, show), result: { ok: true } })),
+  setShowName: (show) =>
+    act((w, u) => ({ part: setShowName(w.communities, u, show), result: { ok: true } })),
   answerNameAsk: (show) =>
     act((w, u) => ({ part: answerNameAsk(w.communities, u, show), result: { ok: true } })),
   rsvp: async (eventId) => {

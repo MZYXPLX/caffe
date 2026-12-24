@@ -195,7 +195,7 @@ export function ReadFailed({
     : 'The problem is on our side. Your punches, rewards and XP are safe.';
   return (
     <View testID={offline ? 'offline-full' : 'load-error'} style={styles.failed}>
-      <View style={styles.words} accessibilityLiveRegion="polite">
+      <View style={[styles.words, plain ? styles.middle : null]} accessibilityLiveRegion="polite">
         <View style={styles.tile}>
           <Icon icon={offline ? WifiOff : CircleAlert} size="tile" />
         </View>
@@ -257,6 +257,8 @@ const styles = StyleSheet.create({
     paddingVertical: space[6],
   },
   words: { alignItems: 'center', gap: space[3] },
+  // The button is at the foot of the screen (7.30).
+  middle: { flexGrow: 1, justifyContent: 'center' },
   tile: {
     width: 72,
     height: 72,

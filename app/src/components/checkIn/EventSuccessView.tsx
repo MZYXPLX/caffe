@@ -102,7 +102,7 @@ export function EventSuccessView({
         }
       >
         <View style={styles.status} accessibilityRole="summary">
-          <CommunityMark name={community} size="list" />
+          <CommunityMark id={event.community.id} name={community} size="list" />
           <Heading level="cafeName">{headline}</Heading>
           <Body small color="textMuted">
             {`Confirmed at the counter · ${clock(new Date(visit.at))}`}

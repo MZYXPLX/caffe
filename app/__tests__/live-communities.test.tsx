@@ -36,6 +36,9 @@ const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
 const rsvps = (event: unknown) =>
   tables.event_rsvps!.filter((r) => r.event_id === event && r.status === 'going');
 
+const mineOf = (table: string, communityId: unknown) =>
+  tables[table]!.filter((r) => r.community_id === communityId && r.user_id === mockUser);
+
 /** The computed fields the server selects beside a row, and the rows it puts inside it. */
 function withCounts(table: string, row: Row): Row {
   if (table === 'communities') {
@@ -45,6 +48,9 @@ function withCounts(table: string, row: Row): Row {
       member_count: members.length,
       community_roles: tables.community_roles!.filter((r) => r.community_id === row.id),
       community_members: members,
+      // The server gives nobody else's.
+      community_followers: mineOf('community_followers', row.id),
+      community_alerts: mineOf('community_alerts', row.id),
     };
   }
   if (table === 'events') {
@@ -105,6 +111,7 @@ function mockFrom(table: string) {
       return query;
     },
     gt: (column: string, value: string) => (tests.push((r) => String(r[column]) > value), query),
+    not: (column: string) => (tests.push((r) => r[column] !== null), query),
     in: (column: string, values: unknown[]) => (
       tests.push((r) => values.includes(r[column])),
       query
@@ -135,6 +142,9 @@ function mockFrom(table: string) {
   return query;
 }
 
+/** What the server says once a person was scanned, and once it is over. */
+let after: Row;
+
 /** The event as the server gives it to ME (supabase/tests has the server's own). */
 function answerOf(row: Row): Row {
   const counted = withCounts('events', row);
@@ -155,11 +165,41 @@ function answerOf(row: Row): Row {
     show_name: { show: me.show_name, asked: me.show_name_asked },
     mine: { status: going ? 'going' : 'none' },
     button: row.status === 'cancelled' ? { kind: 'cancelled' } : started ? null : { kind },
+    ...after,
   });
 }
 
 const sentRequests: unknown[] = [];
 const sentReports: unknown[] = [];
+/** What community_more and communities_meet_at answer: nothing for who is not verified. */
+let more: Row;
+let meetAt: Row;
+/** The follow, leave and alerts of a person, as 20270115100000_community_follows.sql keeps them. */
+function mockStanding(name: string, args: Row) {
+  const mine = (r: Row) => r.community_id === args.p_community_id && r.user_id === mockUser;
+  const row = { community_id: args.p_community_id, user_id: mockUser };
+  const inIt = ['community_members', 'community_followers'].some((t) => tables[t]!.some(mine));
+  if (name === 'follow_community' && !inIt) tables.community_followers!.push(row);
+  if (name === 'leave_community') {
+    if (tables.community_roles!.some(mine)) {
+      return { data: null, error: { code: 'CF211', details: 'organiser', message: '' } };
+    }
+    for (const t of ['community_members', 'community_followers', 'community_alerts']) {
+      tables[t] = tables[t]!.filter((r) => !mine(r));
+    }
+  }
+  if (name === 'set_community_alerts') {
+    if (!inIt) return { data: null, error: { code: 'CF212', details: 'not_in', message: '' } };
+    const before = tables.community_alerts!.find(mine) ?? { events: true, announcements: true };
+    tables.community_alerts = tables.community_alerts!.filter((r) => !mine(r));
+    tables.community_alerts.push({
+      ...row,
+      events: args.p_events ?? before.events,
+      announcements: args.p_announcements ?? before.announcements,
+    });
+  }
+  return { data: {}, error: null };
+}
 async function mockRpc(name: string, args: { p_event_id: string; p_community_id?: string }) {
   if (offline) return { data: null, error: { message: 'Network request failed' } };
   // Neither function gives an event at a café that is not live here.
@@ -181,6 +221,14 @@ async function mockRpc(name: string, args: { p_event_id: string; p_community_id?
     return { data: open.map(answerOf), error: null };
   }
   if (name === 'community_announcements') return { data: [], error: null };
+  if (name === 'community_more') return { data: more, error: null };
+  if (name === 'communities_meet_at') return { data: meetAt, error: null };
+  if (name === 'community_by_invite') {
+    const code = (args as Row).p_code;
+    const found = tables.communities!.find((c) => c.slug === code);
+    const { id: of, name: called, kind } = found ?? {};
+    return { data: found ? { id: of, name: called, kind } : null, error: null };
+  }
   if (name === 'my_community_request') return { data: asked, error: null };
   if (name === 'organiser_events') {
     const events = tables.events!.filter((e) => e.community_id === args.p_community_id);
@@ -198,6 +246,7 @@ async function mockRpc(name: string, args: { p_event_id: string; p_community_id?
     return { data: { status: 'open' }, error: null };
   }
   if (refuse) return { data: null, error: { code: refuse, message: 'refused' } };
+  if (/_community$|_community_alerts$/.test(name)) return mockStanding(name, args);
   tables.event_rsvps = tables.event_rsvps!.filter(
     (r) => !(r.event_id === args.p_event_id && r.user_id === ME),
   );
@@ -217,6 +266,13 @@ jest.mock('../src/lib/supabase', () => ({
     from: (table: string) => mockFrom(table),
     rpc: (name: string, args: { p_event_id: string }) => mockRpc(name, args),
     auth: mockAuth,
+    storage: {
+      from: () => ({
+        createSignedUrls: async (paths: string[]) => ({
+          data: paths.map((path) => ({ path, signedUrl: `https://pictures.test/${path}` })),
+        }),
+      }),
+    },
   }),
 }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'prod' }));
@@ -265,6 +321,7 @@ const community = (over: Row): Row => ({
   whatsapp: 'https://chat.whatsapp.com/AbCdEfGhIjKl',
   photos: ['a.jpg', 'b.jpg'],
   mark: null,
+  slug: 'reading-room',
   ...over,
 });
 
@@ -274,11 +331,21 @@ beforeEach(() => {
   offline = false;
   refuse = null;
   asked = null;
+  after = {};
   sentRequests.length = 0;
+  more = { meets_at: [], past: [] };
+  meetAt = {};
   tables = {
     communities: [
       community({}),
-      community({ id: RUN, name: 'Canal Run', kind: 'Run crew', tag: 'Running', whatsapp: null }),
+      community({
+        id: RUN,
+        name: 'Canal Run',
+        kind: 'Run crew',
+        tag: 'Running',
+        whatsapp: null,
+        slug: 'canal-run',
+      }),
     ],
     community_roles: [
       {
@@ -290,6 +357,8 @@ beforeEach(() => {
       },
     ],
     community_members: [{ community_id: ROOM, user_id: OTHER }],
+    community_followers: [],
+    community_alerts: [],
     events: [event({}), event({ id: LATER, starts_at: hours(400), ends_at: hours(402) })],
     event_rsvps: [{ event_id: EVENT, user_id: OTHER, status: 'going' }],
     users: [
@@ -426,7 +495,15 @@ describe('the reads', () => {
 
   it('reads a community, with nothing the server does not have', async () => {
     expect(await data().community(ROOM)).toMatchObject({
-      community: { initials: 'RR', about: 'We read together.', photos: 2 },
+      community: {
+        initials: 'RR',
+        about: 'We read together.',
+        photos: [
+          { path: 'a.jpg', uri: 'https://pictures.test/a.jpg' },
+          { path: 'b.jpg', uri: 'https://pictures.test/b.jpg' },
+        ],
+        mark: false,
+      },
       organisers: [{ name: 'Zara Iqbal', role: 'organiser' }],
       members: 1,
       me: { kind: 'none', organiser: false },
@@ -436,6 +513,49 @@ describe('the reads', () => {
       past: [],
       announcements: [],
     });
+  });
+
+  it('reads where it meets and what it held, for a person who may know', async () => {
+    const at = eventItem(tables, tables.events![0]!).cafe as Row;
+    const cafe = { ...at, rating: 4.4, reviews: 9 };
+    more = {
+      meets_at: [cafe],
+      past: [{ id: id(9), title: 'Poems', starts_at: hours(-200), cafe, attended: 7 }],
+    };
+    meetAt = { [ROOM]: cafe };
+    expect(await data().community(ROOM)).toMatchObject({
+      meetsAt: [{ cafe: { name: 'Grove Coffee', lat: 31.51, rating: 4.4, reviews: 9 } }],
+      past: [{ title: 'Poems', attended: 7, cafe: { name: 'Grove Coffee' } }],
+    });
+    const { discover } = (await data().tab())!;
+    expect(discover.map((r) => r.meetsAt?.name ?? null)).toEqual([null, 'Grove Coffee']);
+  });
+
+  it('reads every mark in one go, and asks nobody who is signed out', async () => {
+    tables.communities![0]!.mark = 'reading.jpg';
+    expect(await data().marks()).toEqual({
+      [ROOM]: { path: 'reading.jpg', uri: 'https://pictures.test/reading.jpg' },
+    });
+    mockUser = null;
+    expect(await data().marks()).toBeNull();
+  });
+
+  it('opens an invite link signed out, and welcomes who joins from it once', async () => {
+    mockUser = null;
+    expect(await data().invite('reading-room')).toMatchObject({ id: ROOM, initials: 'RR' });
+    expect(await data().invite('no-such-one')).toBeNull();
+    expect(await data().joinFromInvite('reading-room')).toEqual({
+      ok: false,
+      reason: 'signed_out',
+    });
+    mockUser = ME;
+    expect(await data().joinFromInvite('no-such-one')).toEqual({ ok: false, reason: 'not_found' });
+    expect(await data().joinFromInvite('reading-room')).toEqual({ ok: true, communityId: ROOM });
+    expect(await data().community(ROOM)).toMatchObject({ welcome: true, me: { kind: 'member' } });
+    await data().welcomeShown(ROOM);
+    // The same link again: they are in it already.
+    expect(await data().joinFromInvite('reading-room')).toEqual({ ok: true, communityId: ROOM });
+    expect((await data().community(ROOM))!.welcome).toBe(false);
   });
 
   it('reads an event: who shows their name, the count of the rest, and my card', async () => {
@@ -503,6 +623,34 @@ describe('the writes', () => {
     stop();
   });
 
+  it('follows, chooses what it hears and stops, for this community alone', async () => {
+    expect(await data().setAlerts(ROOM, { events: false })).toEqual({
+      ok: false,
+      reason: 'not_in',
+    });
+    expect(await data().follow(ROOM)).toEqual({ ok: true });
+    expect((await data().community(ROOM))!).toMatchObject({
+      members: 1,
+      me: { kind: 'follower', alerts: { events: true, announcements: true } },
+    });
+    expect((await data().tab())!.mine.map((r) => [r.community.id, r.me])).toEqual([
+      [ROOM, 'follower'],
+    ]);
+    expect(await data().setAlerts(ROOM, { events: false })).toEqual({ ok: true });
+    expect((await data().settings(ROOM))!.me.alerts).toEqual({
+      events: false,
+      announcements: true,
+    });
+    expect((await data().settings(RUN))!.me.kind).toBe('none');
+    expect(await data().leave(ROOM)).toEqual({ ok: true });
+    expect((await data().settings(ROOM))!.me).toMatchObject({
+      kind: 'none',
+      alerts: { events: false, announcements: false },
+    });
+    refuse = 'P0002';
+    expect(await data().follow(ROOM)).toEqual({ ok: false, reason: 'not_found' });
+  });
+
   it('does not let an organiser leave', async () => {
     mockUser = OTHER;
     expect(await data().leave(ROOM)).toEqual({ ok: false, reason: 'organiser' });
@@ -566,9 +714,9 @@ describe('the writes', () => {
   });
 
   it('keeps one answer about my name for every community', async () => {
-    await data().setShowName(ROOM, true);
+    await data().setShowName(true);
     expect((await data().settings(RUN))!.me.showName).toBe(true);
-    await data().setShowName(RUN, false);
+    await data().setShowName(false);
     expect((await data().settings(ROOM))!.me.showName).toBe(false);
     expect(tables.users![0]).toMatchObject({ show_name: false, show_name_asked: true });
   });
@@ -599,14 +747,18 @@ describe('the screens', () => {
     );
   });
 
-  it('a community has Join and WhatsApp, and nothing that is not built', async () => {
+  it('a community has Join, Follow and WhatsApp, and no word of a push', async () => {
     await show(CommunityScreen, { id: ROOM });
     expect(screen.getByTestId('whatsapp')).toBeOnTheScreen();
     expect(screen.getAllByTestId('community-photo')).toHaveLength(2);
-    for (const gone of ['follow', 'alerts-change', 'organiser-tools']) {
+    for (const gone of ['alerts-change', 'organiser-tools']) {
       expect(screen.queryByTestId(gone)).toBeNull();
     }
     expect(screen.getByTestId('report-community')).toBeOnTheScreen();
+    expect(screen.getByText(/Follow to see its events in your notifications/)).toBeOnTheScreen();
+    await tap('follow');
+    expect(screen.getByTestId('following')).toBeOnTheScreen();
+    expect(screen.getByText(/1 member/)).toBeOnTheScreen();
     await tap('join');
     expect(screen.getByTestId('joined')).toBeOnTheScreen();
     expect(screen.queryByTestId('alerts-change')).toBeNull();
@@ -620,15 +772,26 @@ describe('the screens', () => {
     expect(screen.getByTestId('organiser-tools')).toBeOnTheScreen();
   });
 
-  it('settings have the name and Leave, with no alerts', async () => {
+  it('settings have what it may tell you, the name and Leave', async () => {
     tables.community_members!.push({ community_id: ROOM, user_id: ME });
     await show(CommunitySettingsScreen, { id: ROOM });
-    expect(screen.queryByTestId('alerts-events')).toBeNull();
+    expect(screen.getByText('Only for Reading Room.')).toBeOnTheScreen();
+    await tap('alerts-announcements');
+    expect(tables.community_alerts).toEqual([
+      { community_id: ROOM, user_id: ME, events: true, announcements: false },
+    ]);
     expect(screen.getByText(/one answer for every community/)).toBeOnTheScreen();
     await tap('leave');
     await tap('leave-confirm');
     expect(mockRouter.back).toHaveBeenCalled();
     expect(tables.community_members).toHaveLength(1);
+  });
+
+  it('somebody who is not in it has a name to show there and nothing to leave', async () => {
+    await show(CommunitySettingsScreen, { id: ROOM });
+    expect(screen.getByTestId('show-name')).toBeOnTheScreen();
+    expect(screen.queryByTestId('alerts-events')).toBeNull();
+    expect(screen.queryByTestId('leave')).toBeNull();
   });
 
   it('Going asks about the name once, then Cancel gives the place back', async () => {
@@ -676,17 +839,51 @@ describe('the screens', () => {
     expect(screen.getByText('Nothing else is needed from you.')).toBeOnTheScreen();
   });
 
-  it('on now has no check-in, and over does not say how many came', async () => {
+  it('on now says how to get there, and that the person is checked in after the scan', async () => {
     Object.assign(tables.events![0]!, { starts_at: hours(-1), ends_at: hours(1) });
     tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText(/^On now, until/)).toBeOnTheScreen();
     expect(screen.getByText('2 going')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Check in|Route|Cancel|Walk in/ })).toBeNull();
+    // Where the phone is is not known here.
+    expect(screen.getByTestId('route')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Check in|Cancel|Walk in/ })).toBeNull();
+    after = { here: { xp: 30 } };
+    await show(EventScreen, { id: EVENT });
+    expect(screen.getByTestId('checked-in')).toBeOnTheScreen();
+  });
+
+  it('over says how many came, the XP, and what is next', async () => {
     Object.assign(tables.events![0]!, { starts_at: hours(-3), ends_at: hours(-1) });
+    tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
+    after = {
+      here: { xp: 30 },
+      attended: 2,
+      staff: false,
+      next: eventItem(tables, tables.events![1]!),
+    };
+    expect(await data().event(EVENT)).toMatchObject({
+      attended: 2,
+      myAttendance: { xp: 30, noXp: null },
+      missed: false,
+      next: { id: LATER },
+    });
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText('This event is over')).toBeOnTheScreen();
+    expect(screen.getByText('2 people came')).toBeOnTheScreen();
+    expect(screen.getByText('+30 XP')).toBeOnTheScreen();
+    after = { here: { xp: 0 }, attended: 2, staff: true, next: null };
+    expect(await data().event(EVENT)).toMatchObject({ myAttendance: { xp: 0, noXp: 'staff' } });
+  });
+
+  it('over and not scanned says so, and offers no help while there is nobody to write to', async () => {
+    Object.assign(tables.events![0]!, { starts_at: hours(-3), ends_at: hours(-1) });
+    tables.event_rsvps!.push({ event_id: EVENT, user_id: ME, status: 'going' });
+    await show(EventScreen, { id: EVENT });
+    expect(screen.getByTestId('missed')).toBeOnTheScreen();
+    expect(screen.queryByText(/tell us/)).toBeNull();
+    expect(screen.queryByTestId('missed-help')).toBeNull();
+    // Nobody was scanned at it, so nothing is said of how many came.
     expect(screen.queryByText(/came/)).toBeNull();
-    expect(screen.queryByTestId('missed')).toBeNull();
   });
 });

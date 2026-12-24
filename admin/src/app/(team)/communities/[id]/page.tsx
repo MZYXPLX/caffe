@@ -20,6 +20,7 @@ import {
   showCommunity,
 } from '../actions';
 import { CommunityForm } from '../CommunityForms';
+import { CommunityPictures } from '../CommunityPictures';
 
 export const metadata: Metadata = { title: 'Community · Commotion admin' };
 
@@ -181,6 +182,8 @@ export default async function CommunityPage({ params }: PageProps<'/communities/
           </>
         )}
       </section>
+
+      <CommunityPictures supabase={supabase} communityId={community.id} name={community.name} />
 
       <section className="card" aria-labelledby="details-title">
         <h2 id="details-title">Details</h2>

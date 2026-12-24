@@ -1,12 +1,12 @@
-// Hangout posted (21.5): the row as the others see it, and what stays hidden.
-import { Check, EyeOff } from 'lucide-react-native';
+// Hangout posted (21.5): what the others see of it, and what stays hidden.
+import { Check, Lock } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import type { Hangout } from '../../data';
+import type { HangoutPage } from '../../data';
+import { hangoutArea, hangoutWhen, openText } from '../../lib/hangouts';
 import { colors, radii, space } from '../../theme';
-import { PeopleScreen, PeopleTop } from '../people/parts';
-import { Button, Heading, Icon, Text } from '../ui';
-import { HangoutRow } from './parts';
+import { MessageScreen, Middle, PeopleTop, StandsBox } from '../people/parts';
+import { Button, Text } from '../ui';
 
 export function PostedView({
   hangout,
@@ -14,15 +14,16 @@ export function PostedView({
   onSee,
   onDone,
 }: {
-  hangout: Hangout;
+  hangout: HangoutPage;
   now: Date;
   onSee: () => void;
   onDone: () => void;
 }) {
+  const { place } = hangout;
+  const where = place && (place.kind === 'cafe' ? place.cafe.name : place.name);
   return (
-    <PeopleScreen
+    <MessageScreen
       testID="hangout-posted"
-      gap={space[5]}
       top={<PeopleTop close onBack={onDone} />}
       bottom={
         <View style={styles.bottom}>
@@ -37,29 +38,42 @@ export function PostedView({
         </View>
       }
     >
-      <View style={styles.head}>
-        <Icon icon={Check} size="tile" />
-        <Heading accessibilityRole="header">Your hangout is posted</Heading>
-        <Text color="textMuted">This is what other people see.</Text>
+      <Middle icon={Check} title="Your hangout is posted">
+        People can ask to join now. You choose who comes.
+      </Middle>
+      <View style={styles.what}>
+        <View style={styles.card} accessible accessibilityRole="text">
+          <Text variant="label" color="textMuted">
+            What people see
+          </Text>
+          <Text variant="section">{hangout.title}</Text>
+          <Text variant="small" tabular>
+            {`${hangoutWhen(hangout, now)} · ${hangoutArea(hangout)}`}
+          </Text>
+          <Text variant="small" color="textMuted" tabular>
+            {[openText(hangout), hangout.womenOnly ? 'Women only' : null]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        </View>
+        <StandsBox
+          icon={Lock}
+          title={`${where ?? 'The place'} stays hidden`}
+          text="Only the people you accept see the place."
+          testID="posted-hidden"
+        />
       </View>
-      <View style={styles.card}>
-        <HangoutRow hangout={{ ...hangout, mine: 'none', waiting: null }} now={now} />
-      </View>
-      <View style={styles.hidden} accessible accessibilityRole="text" testID="posted-hidden">
-        <Icon icon={EyeOff} size="small" color="textMuted" />
-        <Text variant="small" color="textMuted" style={styles.flex}>
-          The place stays hidden until you say yes to someone. Each person who asks comes to you
-          first.
-        </Text>
-      </View>
-    </PeopleScreen>
+    </MessageScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, minWidth: 0 },
-  head: { gap: space[2] },
-  card: { paddingHorizontal: space[4], borderRadius: radii.card, backgroundColor: colors.surface },
-  hidden: { flexDirection: 'row', gap: space[2] },
-  bottom: { paddingTop: space[3], gap: 10 },
+  what: { gap: space[5] },
+  card: {
+    padding: space[4],
+    gap: 6,
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
+  bottom: { paddingTop: space[5], gap: 10 },
 });

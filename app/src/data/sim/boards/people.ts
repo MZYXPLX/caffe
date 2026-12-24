@@ -12,7 +12,7 @@ import {
 } from '../../invented';
 import { playAsCustomer } from '../actions';
 import { setConnection } from '../connection';
-import { setNameShown } from '../rules/communities';
+import { setShowName } from '../rules/communities';
 import { SIM_MEETING_TERMS } from '../rules/pages';
 import { updateWorld } from '../store';
 import type { PagesPart } from '../types';
@@ -31,10 +31,10 @@ const page = (path = '', params: Record<string, string> = {}): BoardRoute => ({
 const pages = (change: (part: PagesPart) => Partial<PagesPart>) =>
   updateWorld((world) => ({ pages: { ...world.pages, ...change(world.pages) } }));
 
-/** Ayesha shows her name in Margin Notes: Omar's page then says they are both in it. */
+/** Ayesha shows her name: Omar's page then says they are both in Margin Notes. */
 async function bothInMarginNotes() {
   updateWorld((world) => ({
-    communities: setNameShown(world.communities, AYESHA.id, MARGIN_NOTES, true),
+    communities: setShowName(world.communities, AYESHA.id, true),
   }));
 }
 
