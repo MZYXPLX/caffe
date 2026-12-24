@@ -100,6 +100,7 @@ const OPEN = [
   'communities/[id]/settings',
   'communities/event/[id]',
   'communities/pay/[id]',
+  'communities/report',
   'communities/request',
   'communities/submit',
   'communities/submitted',
