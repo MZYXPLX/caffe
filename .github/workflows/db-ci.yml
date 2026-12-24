@@ -35,6 +35,8 @@ jobs:
           sed -i "s|^SEND_SMS_HOOK_SECRET=.*|SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)|" supabase/.env
       # Starts Postgres only, applies every migration from scratch, then the seed.
       - run: supabase db start
+      # Test 177 runs the checks of a finished server, and the tests see only their own folder.
+      - run: (echo 'create temporary view hosted_checks as'; cat supabase/checks/hosted.sql) > supabase/tests/hosted_checks.inc
       - run: supabase test db
       - name: Generated types match the schema
         run: |
