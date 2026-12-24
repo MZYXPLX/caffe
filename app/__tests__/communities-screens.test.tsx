@@ -11,6 +11,7 @@ import ReportCommunityScreen from '../src/app/communities/report';
 import { offersGoing } from '../src/components/communities/CommunityPageView';
 import { signInHref } from '../src/components/SignInGate';
 import { playSignedOut } from '../src/data/sim/actions';
+import { communitiesData } from '../src/data';
 import { simCommunities } from '../src/data/sim/communitySource';
 import { getAppEnv } from '../src/lib/appEnv';
 import { MARGIN_NOTES_EVENT } from '../src/data/invented';
@@ -375,7 +376,7 @@ describe('12.11 report', () => {
   });
 
   it('says why one was not taken', async () => {
-    const report = jest.spyOn(simCommunities, 'report');
+    const report = jest.spyOn(communitiesData(), 'report');
     report.mockResolvedValueOnce({ ok: false, reason: 'day' });
     await show('12.11 Report a community or event', ReportCommunityScreen);
     await fireEvent.press(screen.getByTestId('report-send'));

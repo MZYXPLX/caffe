@@ -39,8 +39,8 @@ $$;
 create function pg_temp.answer(n integer, ids uuid[], answer text, note text default '') returns text language sql as $$
   select pg_temp.act(n, format('select public.team_answer_community_reports(%L, %L, %L)', ids, answer, note))
 $$;
-create function pg_temp.reports(thing integer) returns uuid[] language sql as $$
-  select array_agg(r.id) from private.people_reports r where r.thing = pg_temp.uid(thing)::text and r.status = 'open'
+create function pg_temp.reports(n integer) returns uuid[] language sql as $$
+  select array_agg(r.id) from private.people_reports r where r.thing = pg_temp.uid(n)::text and r.status = 'open'
 $$;
 
 -- 1 is a verified woman, 2 a verified man, 3 to 5 are not verified, 6 organises the circle, 7 and 8 are more
