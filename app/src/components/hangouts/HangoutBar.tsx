@@ -1,5 +1,6 @@
 // The place and the time of a hangout, fixed over its chat (21.14), with Route for a partner café.
 // With large text it is one row that opens the hangout, so that the messages and the field keep room.
+// A hangout that is over has no place any more, and no bar.
 import { ChevronRight, MapPin } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -24,8 +25,7 @@ export function HangoutBar({
 }) {
   const large = useLargeText();
   const { width } = useWindowDimensions();
-  const { place, status } = page;
-  if (status === 'cancelled' || status === 'over') return null;
+  const { place } = page;
   const now = dataNow();
   const when = hangoutWhen(page, now);
   const where =
@@ -69,6 +69,7 @@ export function HangoutBar({
 
 const styles = StyleSheet.create({
   bar: {
+    marginTop: 14,
     marginBottom: space[2],
     paddingHorizontal: 14,
     flexDirection: 'row',

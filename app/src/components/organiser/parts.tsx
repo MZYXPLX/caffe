@@ -646,7 +646,7 @@ export const styles = StyleSheet.create({
     height: 22,
     borderRadius: circle(22),
     borderWidth: 2,
-    borderColor: colors.line,
+    borderColor: colors.textMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },

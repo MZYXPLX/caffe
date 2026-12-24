@@ -251,6 +251,7 @@ export function NoHangout({
   top,
   outline,
   foot,
+  gap,
   missing,
   onSignIn,
   signInText,
@@ -261,6 +262,8 @@ export function NoHangout({
   outline: ReactNode;
   /** What goes at the bottom, while it loads. */
   foot?: ReactNode;
+  /** As the page that comes has it, or the outline stands higher. */
+  gap?: number;
   missing: string;
   /** Nobody is signed in: the way to sign in, and back here. */
   onSignIn?: () => void;
@@ -269,7 +272,12 @@ export function NoHangout({
 }) {
   if (status !== 'ready') {
     return (
-      <PeopleScreen top={top} testID={testID} bottom={status === 'loading' ? foot : undefined}>
+      <PeopleScreen
+        top={top}
+        testID={testID}
+        gap={gap}
+        bottom={status === 'loading' ? foot : undefined}
+      >
         {status === 'loading' ? outline : <ReadFailed />}
       </PeopleScreen>
     );

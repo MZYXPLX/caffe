@@ -114,10 +114,13 @@ export function PeopleScreen({
       >
         <BlockTop />
         {top}
-        <View style={[styles.body, pad, { gap }]}>{children}</View>
+        {/* As far under the top row as its parts are apart. */}
+        <View style={[styles.body, pad, { gap, paddingTop: gap }]}>{children}</View>
       </ScreenScroll>
       {bottom ? (
-        <View style={[pad, { paddingBottom: insets.bottom + space[4] }]}>{bottom}</View>
+        <View style={[styles.foot, pad, { paddingBottom: insets.bottom + space[4] }]}>
+          {bottom}
+        </View>
       ) : null}
     </View>
   );
@@ -250,6 +253,7 @@ export function BottomBar({ children, testID }: { children: ReactNode; testID?: 
       style={[
         styles.bottomBar,
         {
+          marginTop: -space[3],
           marginHorizontal: -edge,
           marginBottom: -(insets.bottom + space[4]),
           paddingHorizontal: edge,
@@ -354,6 +358,7 @@ export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { flexGrow: 1 },
   body: { flexGrow: 1 },
+  foot: { paddingTop: space[3] },
   top: {
     minHeight: tapTarget.regular,
     paddingHorizontal: space[2],

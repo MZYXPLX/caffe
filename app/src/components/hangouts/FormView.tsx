@@ -90,7 +90,8 @@ export function HangoutFormView({
   start,
   cafes,
   women,
-  going = [],
+  going = 0,
+  names = [],
   now,
   sending,
   refused,
@@ -105,8 +106,10 @@ export function HangoutFormView({
   cafes: Loaded<RankedCafes | null>;
   /** A verified woman, who alone can ask women only. */
   women: boolean;
-  /** Who is going already: no fewer people than that, and who can ask is fixed. */
-  going?: string[];
+  /** How many are going already: no fewer people than that, and who can ask is fixed. */
+  going?: number;
+  /** Their first names. */
+  names?: string[];
   now: number;
   sending: boolean;
   /** Why the server said no, and its words. */
@@ -144,7 +147,7 @@ export function HangoutFormView({
   const { title, day, time, place, people, womenOnly } = fields;
   const startsAt = day === null || time === null ? null : momentOf(day, time);
   const past = startsAt !== null && startsAt <= now;
-  const fixed = going.length > 0;
+  const fixed = going > 0;
   const whoShows = women && !fixed;
   const said = (field: (typeof FIELD_OF)[HangoutRefusal]) =>
     refused && FIELD_OF[refused.reason] === field ? refused.text : null;
@@ -266,7 +269,7 @@ export function HangoutFormView({
         <Field
           label="How many people"
           help={`${HANGOUT_LIMITS.least} to ${HANGOUT_LIMITS.most}, not counting you.${
-            going.length > HANGOUT_LIMITS.least ? ` ${going.length} are going already.` : ''
+            going > HANGOUT_LIMITS.least ? ` ${going} are going already.` : ''
           }`}
           error={said('people')}
         >
@@ -274,7 +277,7 @@ export function HangoutFormView({
             plain
             value={people}
             onChange={(next) => set({ people: next })}
-            min={Math.max(HANGOUT_LIMITS.least, going.length)}
+            min={Math.max(HANGOUT_LIMITS.least, going)}
             max={HANGOUT_LIMITS.most}
             label="How many people"
             decreaseLabel="One fewer person"
@@ -311,7 +314,7 @@ export function HangoutFormView({
         {change && fixed && moved.length > 0 ? (
           <StandsBox
             icon={Info}
-            title={toldText(going)}
+            title={toldText(names, going)}
             text={`You changed the ${namesText(moved)}. They keep their place, and can leave.`}
             testID="form-told"
           />

@@ -122,7 +122,11 @@ export function HangoutView({
         <PeopleTop
           onBack={act.onBack}
           right={
-            yours || locked ? undefined : (
+            yours ? (
+              <View style={styles.yours}>
+                <Tag>You started it</Tag>
+              </View>
+            ) : locked ? undefined : (
               <TopIcon
                 icon={Flag}
                 label="Report this hangout"
@@ -145,12 +149,7 @@ export function HangoutView({
           testID="hangout-one"
         />
       ) : null}
-      {yours || page.womenOnly ? (
-        <View style={styles.tags}>
-          {yours ? <Tag>You started it</Tag> : null}
-          {page.womenOnly ? <Tag testID="hangout-women">Women only</Tag> : null}
-        </View>
-      ) : null}
+      {page.womenOnly ? <Tag testID="hangout-women">Women only</Tag> : null}
       <View style={styles.head}>
         <Heading level="cafeName" accessibilityRole="header">
           {page.title}
@@ -445,8 +444,9 @@ function State({ page, check, busy, ...act }: Foot & { check: MyVerification['st
 
 export const styles = StyleSheet.create({
   page: { gap: space[5] },
+  // At the top of the bar, not in its middle (21.10).
+  yours: { alignSelf: 'flex-start' },
   flex: { flex: 1, minWidth: 0 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   head: { gap: 6 },
   card: {
     padding: space[4],
@@ -469,7 +469,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space[3],
   },
-  foot: { paddingTop: space[3], gap: 10 },
+  foot: { gap: 10 },
   pair: { flexDirection: 'row', gap: 10 },
   half: { flex: 1, minWidth: 0 },
 });

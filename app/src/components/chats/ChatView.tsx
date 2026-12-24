@@ -49,6 +49,7 @@ import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ReadState } from '../account/parts';
 import { HangoutBar } from '../hangouts/HangoutBar';
+import { BlockTop } from '../map/BlockTop';
 import { ChatOutline } from '../outlines/chats';
 import { useMeetingGate } from '../people/MeetingGate';
 import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../people/parts';
@@ -339,11 +340,15 @@ function Ready({
         ? whoText(chat.people, me)
         : null;
   const title = chatTitle(chat);
+  // Once it is over there is no place to say.
+  const bar = at && at.status !== 'cancelled' && at.status !== 'over' ? at : null;
   const gutter = screenGutter(width);
 
   return (
     <View style={styles.screen} testID="chat">
+      {bar ? <BlockTop /> : null}
       <Top
+        line={!bar}
         title={title}
         under={under}
         onBack={onBack}
@@ -359,11 +364,11 @@ function Ready({
           setStep('menu');
         }}
       />
-      {at ? (
+      {bar ? (
         <HangoutBar
-          page={at}
+          page={bar}
           asOf={hangout.status === 'ready' ? hangout.asOf : undefined}
-          onOpen={() => router.push(hangoutPath(at.id) as Href)}
+          onOpen={() => router.push(hangoutPath(bar.id) as Href)}
           onRoute={(cafe) =>
             void openWalkingDirections(cafe).then(
               (opened) => !opened && setNotice('Google Maps did not open. Try again.'),
@@ -547,12 +552,15 @@ function Ready({
 }
 
 function Top({
+  line,
   title,
   under,
   onBack,
   onTitle,
   onMore,
 }: {
+  /** A line under it. The card of a hangout is its edge already (21.14). */
+  line: boolean;
   title: string;
   under: string | null;
   onBack: () => void;
@@ -561,7 +569,7 @@ function Top({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.top, { paddingTop: insets.top }]}>
+    <View style={[styles.top, line ? styles.edge : null, { paddingTop: insets.top }]}>
       <TopIcon icon={ChevronLeft} label="Back" onPress={onBack} />
       <Pressable
         accessibilityRole={onTitle ? 'button' : 'header'}
@@ -676,6 +684,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[2],
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  edge: {
     borderBottomWidth: borderWidth.hairline,
     borderBottomColor: colors.line,
   },

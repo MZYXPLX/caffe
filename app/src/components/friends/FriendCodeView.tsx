@@ -74,15 +74,7 @@ export function FriendCodeView({
   const open = me?.state === 'open' ? me : null;
   const link = shown.links[shown.turn]!;
   return (
-    <PeopleScreen
-      top={top}
-      testID="friend-code-screen"
-      bottom={
-        <View style={styles.foot}>
-          <BrightLine bright={bright} />
-        </View>
-      }
-    >
+    <PeopleScreen top={top} testID="friend-code-screen" bottom={<BrightLine bright={bright} />}>
       {added.length > 0 ? (
         <NoticeBox
           icon={UserCheck}
@@ -166,7 +158,6 @@ function Timer({ code }: { code: ReturnType<typeof useFriendCode> }) {
 export const styles = StyleSheet.create({
   words: { gap: space[2] },
   centred: { textAlign: 'center' },
-  foot: { paddingTop: space[2] },
   card: {
     paddingVertical: space[5],
     paddingHorizontal: space[5],

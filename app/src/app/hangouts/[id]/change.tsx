@@ -85,7 +85,8 @@ export default function ChangeHangoutScreen() {
         start={fieldsOf(page)}
         cafes={cafes}
         women={check?.verified === true && check.saysWoman === true}
-        going={page.guests.map((p) => p.name)}
+        going={page.going ?? 0}
+        names={page.guests.map((p) => p.name)}
         now={dataNow().getTime()}
         sending={busy}
         refused={refused}

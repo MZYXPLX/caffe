@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Hangout, HangoutsTab, Loaded } from '../../data';
 import { daysBetween } from '../../lib/dates';
 import { dayOfHangout } from '../../lib/hangouts';
-import { buttonHeight, colors, radii, screenGutter, space, tapTarget } from '../../theme';
+import { colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
 import { HangoutChipsOutline, HangoutsOutline, StartOutline } from '../outlines/hangouts';
@@ -53,8 +53,7 @@ export function HangoutsTabView({
 }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const edge = screenGutter(width);
-  const gutter = { paddingHorizontal: edge };
+  const gutter = { paddingHorizontal: screenGutter(width) };
   const [narrow, setNarrow] = useState<Narrow[]>([]);
   const tab = loaded.status === 'ready' ? loaded.data : null;
   const loading = loaded.status === 'loading';
@@ -76,11 +75,7 @@ export function HangoutsTabView({
 
   const start = (
     <>
-      {error ? (
-        <View style={styles.error}>
-          <ErrorLine text={error} testID="hangouts-error" />
-        </View>
-      ) : null}
+      {error ? <ErrorLine text={error} testID="hangouts-error" /> : null}
       <Button
         icon={Plus}
         label="Start a hangout"
@@ -95,11 +90,7 @@ export function HangoutsTabView({
     <View style={styles.screen}>
       <ScreenScroll
         testID="hangouts"
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + space[2] },
-          (mayStart && !nothing) || loading ? styles.aboveStart : null,
-        ]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + space[2] }]}
       >
         <BlockTop />
         <View style={[styles.topBar, gutter]}>
@@ -248,12 +239,10 @@ export function HangoutsTabView({
           ) : null}
         </View>
       </ScreenScroll>
-      {/* Over the list, so that it is there however far the page is scrolled. */}
-      {mayStart && !nothing ? (
-        <View style={[styles.start, { left: edge, right: edge }]}>{start}</View>
-      ) : null}
+      {/* Under the list, so that it is there however far the page is scrolled. */}
+      {mayStart && !nothing ? <View style={[styles.start, gutter]}>{start}</View> : null}
       {loading ? (
-        <View style={[styles.start, { left: edge, right: edge }]}>
+        <View style={[styles.start, gutter]}>
           <StartOutline />
         </View>
       ) : null}
@@ -264,7 +253,6 @@ export function HangoutsTabView({
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingBottom: space[8] },
-  aboveStart: { paddingBottom: buttonHeight.regular + space[3] + space[6] },
   topBar: {
     minHeight: tapTarget.regular,
     flexDirection: 'row',
@@ -296,11 +284,5 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   open: { gap: space[3] },
-  start: { position: 'absolute', bottom: space[3], gap: space[2] },
-  error: {
-    paddingVertical: space[2],
-    paddingHorizontal: space[3],
-    borderRadius: radii.inner,
-    backgroundColor: colors.surfaceInner,
-  },
+  start: { paddingVertical: space[3], gap: space[2] },
 });

@@ -79,9 +79,14 @@ export const sinceText = (since: string): string => `On Commotion since ${monthO
 export const nameList = (names: readonly string[]): string =>
   namesText(names.length > 4 ? [...names.slice(0, 2), `${names.length - 2} others`] : names);
 
-/** "Bilal and Hira are told" (21.16, 21.17). */
-export const toldText = (names: readonly string[]): string =>
-  `${nameList(names)} ${names.length === 1 ? 'is' : 'are'} told`;
+/**
+ * "Bilal and Hira are told" (21.16, 21.17). `going` is how many there are: somebody the starter hid
+ * is told as well, and has no name here.
+ */
+export const toldText = (names: readonly string[], going: number): string =>
+  `${names.length === going ? nameList(names) : going === 1 ? '1 person' : `${going} people`} ${
+    going === 1 ? 'is' : 'are'
+  } told`;
 
 const REFUSED: Record<HangoutRefusal, string> = {
   not_found: NOT_AVAILABLE,

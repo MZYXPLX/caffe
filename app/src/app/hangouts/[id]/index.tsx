@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { PersonCircle } from '../../../components/friends/parts';
-import { HangoutView } from '../../../components/hangouts/HangoutView';
+import { HangoutView, styles } from '../../../components/hangouts/HangoutView';
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
 import { useHangoutAct, useToHangouts } from '../../../components/hangouts/useHangoutAct';
 import { HangoutFooterOutline, HangoutOutline } from '../../../components/outlines/hangouts';
@@ -63,6 +63,7 @@ export default function HangoutScreen() {
         status={loaded.status}
         outline={<HangoutOutline />}
         foot={<HangoutFooterOutline />}
+        gap={styles.page.gap}
         missing={NOT_AVAILABLE}
         top={<PeopleTop onBack={back} />}
         onSignIn={signedOut ? () => router.push(signInHref(hangoutPath(id))) : undefined}
@@ -126,6 +127,7 @@ export default function HangoutScreen() {
         title="Cancel this hangout?"
         body={cancelText(
           page.guests.map((p) => p.name),
+          page.going ?? 0,
           page.waiting ?? 0,
         )}
         yes="Cancel hangout"
@@ -152,11 +154,11 @@ function OwnCircle() {
 }
 
 /** Who hears of it (21.17): the ones going by name, the ones waiting by number. */
-function cancelText(going: string[], waiting: number): string {
+function cancelText(names: string[], going: number, waiting: number): string {
   const others = waiting === 1 ? 'the person waiting' : `the ${waiting} people waiting`;
   const told =
-    going.length > 0
-      ? `${toldText(going)}${waiting > 0 ? `, and so ${waiting === 1 ? 'is' : 'are'} ${others}` : ''}. The chat closes.`
+    going > 0
+      ? `${toldText(names, going)}${waiting > 0 ? `, and so ${waiting === 1 ? 'is' : 'are'} ${others}` : ''}. The chat closes.`
       : waiting > 0
         ? `${others[0]!.toUpperCase()}${others.slice(1)} ${waiting === 1 ? 'is' : 'are'} told.`
         : 'Nobody is going yet, so nobody is told.';
