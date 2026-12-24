@@ -97,7 +97,7 @@ export const StartOutline = () => (
   </Outline>
 );
 
-/** One hangout (21.6): what it is, when, the area, how many, and who started it. */
+/** One hangout (21.6): what it is, when, the area, how many, who started it and who is going. */
 export function HangoutOutline() {
   const large = useLargeText();
   return (
@@ -119,12 +119,14 @@ export function HangoutOutline() {
           </View>
         ))}
       </View>
-      <View>
-        <SectionHead title="Started by" />
-        <View style={parts.people}>
-          <PersonPlace />
+      {['Started by', 'Who is going'].map((title) => (
+        <View key={title}>
+          <SectionHead title={title} />
+          <View style={parts.people}>
+            <PersonPlace />
+          </View>
         </View>
-      </View>
+      ))}
       {large ? <FootPlace /> : null}
     </Outline>
   );

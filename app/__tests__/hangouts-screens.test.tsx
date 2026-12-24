@@ -304,7 +304,7 @@ describe('starting one', () => {
     await show('21.3 Start a hangout, as a man');
     off('form-who-women');
     await show('21.3 Start a hangout, a time that has passed');
-    on('form-past');
+    expect(screen.getByText('Pick a time that is still to come')).toBeOnTheScreen();
     expect(screen.getByTestId('form-send')).toBeDisabled();
   });
 
