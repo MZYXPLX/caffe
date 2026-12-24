@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { RedeemPass } from '../../data';
 import { useBrightScreen } from '../../lib/brightness';
-import type { PassWindow } from '../../lib/usePassWindow';
+import { useSecondsLeft, type PassWindow } from '../../lib/usePassWindow';
 import { expiryNotice, isChain, redeemNote } from '../../lib/wallet';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { BrightLine, ChangingCode, ExpiredCode } from '../checkIn/PassCode';
@@ -106,25 +106,31 @@ export function RedeemView({
           ) : (
             <ChangingCode codeFor={pass.codeFor} window={window} name="redeem" />
           )}
-          {expired ? null : (
-            <View
-              style={styles.changes}
-              accessible
-              accessibilityLabel={`Changes in ${clock.secondsLeft} seconds`}
-            >
-              <Text variant="label" color="textMuted">
-                Changes in
-              </Text>
-              <Text weight="semibold" tabular testID="redeem-countdown">
-                {formatSeconds(clock.secondsLeft)}
-              </Text>
-            </View>
-          )}
+          {expired ? null : <ChangesIn clock={clock} />}
         </View>
 
         {notice ? <ExpiryLine text={notice} testID="redeem-expiry" /> : null}
       </View>
     </FormScreen>
+  );
+}
+
+/** The countdown on its own: the code and the page around it stay as they are each second. */
+function ChangesIn({ clock }: { clock: PassWindow }) {
+  const secondsLeft = useSecondsLeft(clock);
+  return (
+    <View
+      style={styles.changes}
+      accessible
+      accessibilityLabel={`Changes in ${secondsLeft} seconds`}
+    >
+      <Text variant="label" color="textMuted">
+        Changes in
+      </Text>
+      <Text weight="semibold" tabular testID="redeem-countdown">
+        {formatSeconds(secondsLeft)}
+      </Text>
+    </View>
   );
 }
 

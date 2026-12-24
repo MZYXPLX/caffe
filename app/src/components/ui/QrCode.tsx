@@ -1,7 +1,11 @@
 import { create, type QRCodeErrorCorrectionLevel } from 'qrcode';
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import { PixelRatio, StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { colors, opacity, radii, space, timerBar } from '../../theme';
@@ -163,7 +167,11 @@ export function CheckInCode({ secondsLeft, period, testID, ...qr }: CheckInCodeP
   );
 }
 
-/** The bar's fill, slid left as `progress` runs from 1 to 0. Transform only, on the UI thread. */
+/**
+ * The bar's fill, slid left as `progress` runs from 1 to 0. Transform only, on the UI thread, and by
+ * whole pixels: a bar that takes 30 seconds moves about 20 of them a second, and a frame that would
+ * move it by less draws nothing.
+ */
 function RunningFill({
   progress,
   width,
@@ -175,10 +183,15 @@ function RunningFill({
   tone: 'pink' | 'text';
   testID?: string;
 }) {
+  const pixel = PixelRatio.get();
+  const left = useDerivedValue(
+    () => Math.round((progress.value - 1) * width * pixel) / pixel,
+    [progress, width, pixel],
+  );
   const look = useAnimatedStyle(() => ({
     // Hidden until the track is measured, so it never shows full by mistake.
     opacity: width > 0 ? 1 : 0,
-    transform: [{ translateX: (progress.value - 1) * width }],
+    transform: [{ translateX: left.value }],
   }));
   const fill = [styles.fill, { width: '100%' as const, backgroundColor: colors[tone] }, look];
   return <Animated.View testID={testID} style={fill} />;
