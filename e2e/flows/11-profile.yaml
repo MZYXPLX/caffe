@@ -70,9 +70,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: profile-name}
     timeout: 15000
-- scrollUntilVisible:
-    element: {id: profile-help}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: profile-help}
 - tapOn: {id: profile-help}
 - extendedWaitUntil:
     visible: {id: help}
