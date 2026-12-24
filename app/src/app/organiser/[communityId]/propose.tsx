@@ -17,6 +17,7 @@ import {
   useMayCharge,
 } from '../../../data';
 import { needsVerification, useVerifyGate } from '../../../lib/verify/gate';
+import { ENOUGH_FOR_TODAY } from '../../../lib/dayLimit';
 
 export default function ProposeEventScreen() {
   const { view, loaded, now, params, communityId, swap, back } = useOrganiserRoute<{
@@ -71,7 +72,12 @@ export default function ProposeEventScreen() {
           try {
             const result = await communitiesData().propose(input);
             if (needsVerification(result)) return verify.open(() => void send());
-            if (!result.ok) return setError(refusalText(result.reason, { cafe: cafeName }));
+            if (!result.ok)
+              return setError(
+                result.reason === 'day'
+                  ? ENOUGH_FOR_TODAY
+                  : refusalText(result.reason, { cafe: cafeName }),
+              );
             // The price goes on the event the café was just asked for. If that fails, the event stands
             // and its price is asked for again on its own screen.
             const [eventId] = result.eventIds;

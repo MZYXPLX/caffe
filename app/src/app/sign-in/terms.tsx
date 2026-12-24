@@ -35,11 +35,6 @@ export default function SignInTermsScreen() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  if (status === 'signedOut' && !busy) return <Redirect href={'/' as Href} />;
-
-  const mine = signUp.status === 'ready' ? signUp.data : null;
-  const isNew = first === '1' || mine?.finished === false;
-
   // Accepting or signing out leaves this page, nothing else: no Android back, no iPhone swipe.
   useFocusEffect(
     useCallback(() => {
@@ -47,6 +42,11 @@ export default function SignInTermsScreen() {
       return () => watch.remove();
     }, []),
   );
+
+  if (status === 'signedOut' && !busy) return <Redirect href={'/' as Href} />;
+
+  const mine = signUp.status === 'ready' ? signUp.data : null;
+  const isNew = first === '1' || mine?.finished === false;
 
   async function accept() {
     if (!client || !mine) return;
