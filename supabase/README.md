@@ -10,6 +10,7 @@ Database schema, row-level security, seed and tests for Commotion. Hosted dev pr
 | `seed.sql` | Invented brands, cafés, one community with an event and three challenges, for local work. Applied by `supabase db reset`, not pushed to hosted projects. |
 | `tests/` | pgTAP tests, run with `supabase test db`. |
 | `sample/` | The script that writes the call for the sample data loader (see "Sample data"). |
+| `load/` | The load test: an invented first year and the scenes played on it (see "Load test"). |
 | `config.toml` | Local stack settings. |
 
 ## Local stack
@@ -1137,3 +1138,14 @@ Migrations `20270105100000_held_places.sql` to `20270105190000_payments_forgotte
 3. Nobody can set a price until the team allows it, one organiser at a time, on the admin page Paid events.
 
 **Who reads what.** The host's account: only a verified person with a place at that event. A proof: its owner, the event's organisers, and the team while there is a report on that payment. The host café's staff read neither.
+
+## Load test
+
+A database of its own on GitHub's machine, filled with an invented first year, and the busiest moments played on it through the API. It never touches a hosted project.
+
+- **Run it:** Actions, Load test, Run workflow. About 25 minutes. `scenes` takes any of `rush tonight races open chat jobs`; `small` gives the database 2 processors and 1 GB.
+- **Read it:** the summary of the run has a table for each scene: the time of the middle call, of the slowest 5 in 100 and of the slowest, and the errors. The run fails when an answer was wrong, or when a total the server keeps no longer agrees with its ledger (`load/agree.sql`).
+- **Find the cause:** the artifact `load` has `<scene>-statements.txt`, where the database spent its time, and `plans.txt`, how it found the rows of each screen.
+- **Change it:** the size of the database is at the top of `load/fill.sql`. `load/calls.js` has the requests of each screen, so a screen that asks something new changes there too.
+- **The times** are for comparing two runs. The database, the API and the callers share 4 processors, and nothing travels over a phone network.
+- **A function that is asked for every row on a screen is written in plpgsql, not sql.** Postgres plans a sql function again each time the statement around it starts, which made the events of the Communities tab about five times slower. Test 185 lists them.
