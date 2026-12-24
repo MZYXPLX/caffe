@@ -97,7 +97,7 @@ export type ReadyPhoto = { uri: string | null; bytes: Uint8Array | null };
 
 /**
  * Why a change was refused: terms, suspended, six_photos, three_prompts, words, contact, no_file,
- * not_found, changed, removed.
+ * not_found, changed, removed, or day: too often in 24 hours.
  */
 export type PeopleResult = { ok: true } | { ok: false; reason: string };
 

@@ -2107,6 +2107,7 @@ export type Database = {
       lapse_event_requests: { Args: never; Returns: number }
       leave_hangout: { Args: { p_hangout_id: string }; Returns: Json }
       leave_sign_up: { Args: never; Returns: boolean }
+      look_at_friend_code: { Args: { p_code: string }; Returns: Json }
       make_counter_code: { Args: { p_cafe_id: string }; Returns: Json }
       mark_all_notifications_read: { Args: never; Returns: undefined }
       mark_chat_read: {
@@ -2307,6 +2308,14 @@ export type Database = {
       remove_page_prompt: { Args: { p_prompt: string }; Returns: Json }
       report_chat_message: {
         Args: { p_message_id: string; p_note?: string; p_reason: string }
+        Returns: Json
+      }
+      report_community: {
+        Args: { p_community_id: string; p_note?: string; p_reason: string }
+        Returns: Json
+      }
+      report_event: {
+        Args: { p_event_id: string; p_note?: string; p_reason: string }
         Returns: Json
       }
       report_from_hangout: {
@@ -2548,6 +2557,10 @@ export type Database = {
       team_allow_paid_events: {
         Args: { p_allowed: boolean; p_note: string; p_person_id: string }
         Returns: undefined
+      }
+      team_answer_community_reports: {
+        Args: { p_answer: string; p_note?: string; p_report_ids: string[] }
+        Returns: number
       }
       team_answer_flag: {
         Args: { p_answer: string; p_flag_id: string; p_note?: string }

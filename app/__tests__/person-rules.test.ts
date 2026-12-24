@@ -203,6 +203,7 @@ describe('the server answers', () => {
       ok: false,
       reason: 'removed',
     });
+    expect(answerOf({ code: 'CF122', details: 'day' })).toEqual({ ok: false, reason: 'day' });
     expect(() => answerOf({ code: '', details: 'TypeError: Network request failed' })).toThrow();
   });
 });

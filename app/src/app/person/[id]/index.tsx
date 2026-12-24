@@ -40,6 +40,7 @@ import {
   type JoinAsk,
 } from '../../../data';
 import { failedText } from '../../../lib/connection';
+import { ENOUGH_FOR_TODAY } from '../../../lib/dayLimit';
 import { NOT_WAITING } from '../../../lib/hangouts';
 
 const NOT_SAVED = 'Could not save. Try again.';
@@ -139,7 +140,9 @@ export default function PersonScreen() {
       .block(id)
       .catch(() => null);
     setBusy(false);
-    if (!done?.ok) return setError(failedText(NOT_SAVED));
+    if (!done?.ok) {
+      return setError(done?.reason === 'day' ? ENOUGH_FOR_TODAY : failedText(NOT_SAVED));
+    }
     setMenu(null);
     back();
   };

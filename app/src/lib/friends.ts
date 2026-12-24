@@ -8,6 +8,9 @@ export const MY_FRIEND_CODE_PATH = '/friends/code';
 export const SCAN_FRIEND_PATH = '/friends/scan';
 export const sharePath = (visitId: string) => `/share-punches/${encodeURIComponent(visitId)}`;
 
+/** The longest a code works. The link does not say how long this one still does. */
+export const FRIEND_CODE_MS = 5 * 60_000;
+
 export type ScannedText =
   | { kind: 'friend'; code: string }
   /** The code for the barista, shown by mistake. */

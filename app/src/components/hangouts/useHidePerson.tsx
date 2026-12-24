@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 
 import { hangoutsData, peopleData, useHangoutPage } from '../../data';
 import { failedText } from '../../lib/connection';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 import { SureSheet } from './parts';
 import { useHangoutAct } from './useHangoutAct';
 
@@ -45,7 +46,7 @@ export function useHidePerson({
       .catch(() => null);
     setHiding(false);
     if (!done?.ok) {
-      setError(failedText(NOT_SAVED));
+      setError(done?.reason === 'day' ? ENOUGH_FOR_TODAY : failedText(NOT_SAVED));
       return false;
     }
     if (isIn && (page.mine === 'starter' || page.mine === 'going')) {

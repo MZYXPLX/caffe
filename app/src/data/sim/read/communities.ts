@@ -565,7 +565,9 @@ export function reportTargetOf(
     return community ? { kind, id, name: community.name, community: community.name } : null;
   }
   const event = eventOf(part, id);
-  const card = event && eventCardOf(world, event, msOf(event.startsAt));
+  // One this person may not know of is not there for them.
+  if (!event || eventAccess(world, event, userOf(world)) === 'none') return null;
+  const card = eventCardOf(world, event, msOf(event.startsAt));
   return card ? { kind, id, name: card.title, community: card.community.name } : null;
 }
 
