@@ -184,6 +184,11 @@ async function runFlow(id, file) {
     const words = [...tree.matchAll(/(?:resource-id|text|accessibilityText)=([^;"]+)/g)];
     console.log(`      On screen: ${words.map((match) => match[1]).join(' | ').slice(0, 3000)}`);
   });
+  // Maestro's own log says why when it stops without a word.
+  keep('maestro.log', (to) => {
+    const log = fs.readdirSync(scratch, { recursive: true }).find((one) => path.basename(one) === 'maestro.log');
+    fs.writeFileSync(to, fs.readFileSync(path.join(scratch, log), 'utf8').slice(-200_000));
+  });
   keep('app.log', (to) =>
     fs.writeFileSync(
       to,

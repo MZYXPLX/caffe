@@ -251,7 +251,8 @@ export function AskSheet({
             styles.sheet,
             {
               marginBottom: insets.bottom + space[4],
-              maxHeight: height - spaceAbove - insets.top - space[8],
+              // Clear of the island and of the home bar, with 16 at each end.
+              maxHeight: height - spaceAbove - insets.top - insets.bottom - space[8],
             },
           ]}
           accessibilityViewIsModal
