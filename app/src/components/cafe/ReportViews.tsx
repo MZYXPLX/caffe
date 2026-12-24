@@ -20,6 +20,7 @@ import {
   typeScale,
 } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
+import { cursor } from '../cursor';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, Heading, Icon, Text } from '../ui';
@@ -102,6 +103,7 @@ export function ReportView({ review, onClose, onSend, sending, error }: ReportVi
               Anything to add (optional)
             </Text>
             <TextInput
+              {...cursor}
               value={note}
               onChangeText={setNote}
               maxLength={300}

@@ -22,6 +22,7 @@ import {
   typeScale,
 } from '../../theme';
 import { AboveKeyboard } from '../AboveKeyboard';
+import { cursor } from '../cursor';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, CommunityMark, Heading, Icon, Text } from '../ui';
@@ -112,6 +113,7 @@ export function ReportCommunityView({
               What happened (optional)
             </Text>
             <TextInput
+              {...cursor}
               value={note}
               onChangeText={setNote}
               maxLength={COMMUNITY_REPORT_NOTE_MAX}
