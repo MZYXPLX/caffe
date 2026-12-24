@@ -3,13 +3,21 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 
-import { HangoutView } from '../../../components/hangouts/HangoutView';
+import { PersonCircle } from '../../../components/friends/parts';
+import { HangoutView, styles } from '../../../components/hangouts/HangoutView';
 import { NoHangout, SureSheet } from '../../../components/hangouts/parts';
 import { useHangoutAct, useToHangouts } from '../../../components/hangouts/useHangoutAct';
 import { HangoutFooterOutline, HangoutOutline } from '../../../components/outlines/hangouts';
 import { PeopleTop } from '../../../components/people/parts';
 import { signInHref } from '../../../components/SignInGate';
-import { dataNow, hangoutsData, useHangoutPage, useVerification } from '../../../data';
+import {
+  dataNow,
+  hangoutsData,
+  useHangoutPage,
+  useHangoutRequests,
+  useOwnPage,
+  useVerification,
+} from '../../../data';
 import { useAuthIfAny } from '../../../lib/auth';
 import { chatPath } from '../../../lib/chats';
 import { openWalkingDirections } from '../../../lib/directions';
@@ -21,6 +29,7 @@ import {
   personPath,
   reportPath,
   requestsPath,
+  toldText,
 } from '../../../lib/hangouts';
 import { VERIFY } from '../../../lib/verify/gate';
 
@@ -43,6 +52,8 @@ export default function HangoutScreen() {
   const { act, busy, error, setError, first, sheets } = useHangoutAct();
   const [sheet, setSheet] = useState<Sheet>(ask ?? null);
   const page = loaded.status === 'ready' ? loaded.data : null;
+  // Who waits, by name, and only when somebody does.
+  const requests = useHangoutRequests(page?.waiting ? id : null);
   const back = () => (router.canGoBack() ? router.back() : router.replace(HANGOUTS_PATH as Href));
 
   if (!page) {
@@ -52,6 +63,7 @@ export default function HangoutScreen() {
         status={loaded.status}
         outline={<HangoutOutline />}
         foot={<HangoutFooterOutline />}
+        gap={styles.page.gap}
         missing={NOT_AVAILABLE}
         top={<PeopleTop onBack={back} />}
         onSignIn={signedOut ? () => router.push(signInHref(hangoutPath(id))) : undefined}
@@ -66,10 +78,7 @@ export default function HangoutScreen() {
   };
   const leaving = sheet === 'leave' && page.mine === 'going';
   const cancelling = sheet === 'cancel' && page.mine === 'starter' && page.status === 'coming';
-  const told = [
-    page.going ? 'everyone going' : null,
-    page.waiting ? 'everyone waiting for an answer' : null,
-  ].filter(Boolean);
+  const asked = requests.status === 'ready' ? requests.data?.waiting : null;
   return (
     <>
       <HangoutView
@@ -77,6 +86,8 @@ export default function HangoutScreen() {
         page={page}
         now={dataNow()}
         check={mine.status === 'ready' ? (mine.data?.state ?? null) : null}
+        waiting={asked ? asked.map((p) => p.name) : null}
+        you={<OwnCircle />}
         one={one !== undefined && page.mine === 'starter' && page.status === 'coming'}
         busy={busy}
         error={leaving || cancelling ? null : error}
@@ -102,9 +113,7 @@ export default function HangoutScreen() {
         visible={leaving}
         testID="leave-hangout"
         title="Leave this hangout?"
-        body={`You are out of the chat, and you do not see the place any more. ${
-          page.starter?.name ?? 'The starter'
-        } is told. You can ask to join again.`}
+        body={`${page.starter?.name ?? 'The starter'} is told you left, and your place opens for someone else. You leave the chat too.`}
         yes="Leave"
         no="Stay"
         busy={busy}
@@ -115,12 +124,12 @@ export default function HangoutScreen() {
       <SureSheet
         visible={cancelling}
         testID="cancel-hangout"
-        title="Cancel your hangout?"
-        body={`${
-          told.length > 0
-            ? `We tell ${told.join(' and ')}, and the chat closes.`
-            : 'Nobody is going yet, so nobody is told.'
-        } You cannot undo this, but you can start a new one straight away.`}
+        title="Cancel this hangout?"
+        body={cancelText(
+          page.guests.map((p) => p.name),
+          page.going ?? 0,
+          page.waiting ?? 0,
+        )}
         yes="Cancel hangout"
         no="Keep it"
         busy={busy}
@@ -131,4 +140,27 @@ export default function HangoutScreen() {
       {sheets}
     </>
   );
+}
+
+/** The person's own photo or initials. */
+function OwnCircle() {
+  const own = useOwnPage();
+  const page = own.status === 'ready' && own.data?.state === 'open' ? own.data : null;
+  return (
+    <PersonCircle
+      person={{ initials: page?.initials ?? '', photo: page?.photos[0]?.uri ?? null }}
+    />
+  );
+}
+
+/** Who hears of it (21.17): the ones going by name, the ones waiting by number. */
+function cancelText(names: string[], going: number, waiting: number): string {
+  const others = waiting === 1 ? 'the person waiting' : `the ${waiting} people waiting`;
+  const told =
+    going > 0
+      ? `${toldText(names, going)}${waiting > 0 ? `, and so ${waiting === 1 ? 'is' : 'are'} ${others}` : ''}. The chat closes.`
+      : waiting > 0
+        ? `${others[0]!.toUpperCase()}${others.slice(1)} ${waiting === 1 ? 'is' : 'are'} told.`
+        : 'Nobody is going yet, so nobody is told.';
+  return `${told} This cannot be undone.`;
 }

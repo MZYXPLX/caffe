@@ -261,6 +261,7 @@ export function CafeChoice({
   onChange,
   note,
   label = 'Host café',
+  roomy = false,
 }: {
   cafes: (MapCafe & { note?: string })[];
   /** What the list is, for a screen reader. */
@@ -269,9 +270,15 @@ export function CafeChoice({
   onChange: (cafeId: string) => void;
   /** What the line under a café says, when not its walk. */
   note?: (cafe: MapCafe) => string | null;
+  /** Taller rows and a larger icon, where the list is the screen (21.4). */
+  roomy?: boolean;
 }) {
   return (
-    <View style={styles.cafes} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View
+      style={[styles.cafes, roomy ? styles.cafesRoomy : null]}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+    >
       {cafes.map((cafe, i) => {
         const on = cafe.id === value;
         const walk = cafe.walkMinutes === null ? null : `${cafe.walkMinutes} min walk`;
@@ -283,13 +290,17 @@ export function CafeChoice({
             accessibilityState={{ checked: on }}
             accessibilityLabel={`${cafe.name}, ${line}`}
             onPress={() => onChange(cafe.id)}
-            style={[styles.cafe, i > 0 ? styles.divider : null]}
+            style={[styles.cafe, roomy ? styles.cafeRoomy : null, i > 0 ? styles.divider : null]}
             testID={`cafe-${cafe.id}`}
           >
-            <CafeIcon cafe={cafe} tone={cafe.punches !== null ? 'pink' : 'white'} width={44} />
+            <CafeIcon
+              cafe={cafe}
+              tone={cafe.punches !== null ? 'pink' : 'white'}
+              width={roomy ? 48 : 44}
+            />
             <View style={styles.flex}>
               <Text weight="semibold">{cafe.name}</Text>
-              <Text variant="label" color="textMuted">
+              <Text variant={roomy ? 'small' : 'label'} color="textMuted">
                 {line}
               </Text>
             </View>
@@ -635,7 +646,7 @@ export const styles = StyleSheet.create({
     height: 22,
     borderRadius: circle(22),
     borderWidth: 2,
-    borderColor: colors.line,
+    borderColor: colors.textMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -660,6 +671,12 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
+  },
+  cafesRoomy: {
+    paddingHorizontal: space[4],
+  },
+  cafeRoomy: {
+    minHeight: 72,
   },
   divider: {
     borderTopWidth: borderWidth.hairline,

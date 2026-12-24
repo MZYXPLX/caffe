@@ -3,6 +3,7 @@
 import { failedText } from '../../lib/connection';
 import type { EventCard, EventPage, ManagedNeed } from '../../data';
 import { clock, dayMonth, daysBetween, longDay } from '../../lib/dates';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 import type { EventButtonState as ButtonLook } from '../ui/EventButton';
 
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -106,7 +107,7 @@ export function weekStatus(event: EventCard): { text: string | null; caution: bo
  * "14 of 20 going · open to all", and the other lines of 12.6, 12.7, 12.12 and 12.13. Null when it is
  * over and nobody counted who came. Without `waitlist` a full event is only full.
  */
-export function placesLine(page: EventPage, whole = true, waitlist = whole): string | null {
+export function placesLine(page: EventPage, waitlist = true): string | null {
   if (page.phase === 'over' && page.attended === null) return null;
   if (page.phase === 'over')
     return `${page.attended} ${page.attended === 1 ? 'person' : 'people'} came`;
@@ -156,6 +157,12 @@ export function refusedText(reason: string): string {
       return 'You cannot take places at paid events right now. Write to us.';
     case 'paused':
       return 'The organisers cannot take payments right now. Try again later.';
+    case 'organiser':
+      return 'You organise it, so you cannot leave it here.';
+    case 'not_in':
+      return 'You are not in this community any more.';
+    case 'day':
+      return ENOUGH_FOR_TODAY;
     case 'signed_out':
       return 'You are signed out. Sign in and try again.';
     default:
@@ -165,17 +172,18 @@ export function refusedText(reason: string): string {
 
 /**
  * The shared button's look for an event page, or null when the page draws its own line. Without
- * `waitlist` a full event is only full, and without `whole` one that is on has no Check in.
+ * `waitlist` a full event is only full.
  */
-export function buttonLook(page: EventPage, whole = true, waitlist = whole): ButtonLook | null {
-  if (!whole && page.phase === 'cancelled' && !page.cancelled) return { kind: 'cancelled' };
-  if (page.cancelled || page.phase === 'cancelled') {
+export function buttonLook(page: EventPage, waitlist = true): ButtonLook | null {
+  if (page.cancelled) {
     return {
       kind: 'cancelled',
-      by: page.cancelled?.by ?? 'The organisers',
-      date: dayMonth(new Date(page.cancelled?.at ?? page.startsAt)),
+      by: page.cancelled.by,
+      date: dayMonth(new Date(page.cancelled.at)),
     };
   }
+  // Who called it off and when is not known.
+  if (page.phase === 'cancelled') return { kind: 'cancelled' };
   if (page.phase === 'over') {
     return {
       kind: 'over',
@@ -194,7 +202,7 @@ export function buttonLook(page: EventPage, whole = true, waitlist = whole): But
   if (page.button?.kind === 'pay') return { kind: 'pay', deadline: page.button.deadline };
   if (page.button?.kind === 'paymentSent') return { kind: 'paymentSent' };
   if (page.phase === 'now') {
-    if (page.checkedIn || !whole) return null;
+    if (page.checkedIn) return null;
     if (page.mine.status === 'going') return { kind: 'now', until: clock(new Date(page.endsAt)) };
     return null;
   }

@@ -6,19 +6,16 @@ export type FirstStep = 'mark' | 'about' | 'event';
 export type FirstSteps = Record<FirstStep, boolean>;
 
 /**
- * Which are done; null for any other community, or once all are. `marks` false leaves the mark out:
- * real data has nowhere to keep one yet. It reads nothing for a page that has all of them.
+ * Which are done; null for any other community, or once all are. It reads nothing for a page that has
+ * all of them.
  */
-export function useFirstSteps(
-  page: CommunityPage | null,
-  marks: boolean,
-): Partial<FirstSteps> | 'loading' | null {
+export function useFirstSteps(page: CommunityPage | null): FirstSteps | 'loading' | null {
   const id = page?.community.id;
   const hasEvent = page !== null && page.upcoming.length + page.past.length > 0;
   const missing =
     page !== null &&
     page.me.organiser &&
-    (!page.community.about || !hasEvent || (marks && !page.community.mark));
+    (!page.community.about || !hasEvent || !page.community.mark);
   const asked = useCommunityRequest(missing);
   const request = asked.status === 'ready' ? asked.data : null;
   const fresh = missing && request?.status === 'approved' && request.communityId === id;
@@ -29,7 +26,7 @@ export function useFirstSteps(
   if (events.status === 'loading') return 'loading';
   const proposed = events.status === 'ready' && (events.data?.events.length ?? 0) > 0;
   const steps = {
-    ...(marks ? { mark: page.community.mark === true } : {}),
+    mark: page.community.mark === true,
     about: page.community.about !== '',
     event: hasEvent || proposed,
   };

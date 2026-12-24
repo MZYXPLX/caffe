@@ -200,9 +200,8 @@ export function ShiftFlow({
     if (moved(at)) return undefined;
     if (result.ok && !result.already) {
       haptics.success();
-      const pushes = communitiesData().whole && PUSHES_WORK;
       toScanner({
-        text: answeredNotice(given.accept, request.community.name, pushes),
+        text: answeredNotice(given.accept, request.community.name, PUSHES_WORK),
         tone: 'text',
       });
       return undefined;

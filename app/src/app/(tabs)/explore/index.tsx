@@ -471,6 +471,7 @@ function rowFor(data: Explore, cafe: MapCafe, filters: Filters, today: Date): Ma
     spoken: spokenCafe(cafe, now),
     marks: events.slice(0, 2).map((event) => ({
       eventId: event.id,
+      communityId: event.community.id,
       name: event.community.name,
       spoken: spokenEvent(event, cafe, today),
       brightness: eventBrightness(event),

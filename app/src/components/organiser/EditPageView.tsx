@@ -1,6 +1,6 @@
 // Edit the page (13.2): the mark, what the community is, About (400), the WhatsApp group link and
-// up to 6 photos. The name is fixed: changing it goes through the Commotion team, as do the
-// organisers. Changes show at once. Close asks first when something changed.
+// up to 6 photos in an order of their own. The name is fixed: changing it goes through the Commotion
+// team, as do the organisers. Changes show at once. Close asks first when something changed.
 import { Image as ImageIcon, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -9,16 +9,23 @@ import type { OrganiserView, PageInput } from '../../data';
 import { borderWidth, circle, colors, radii, screenGutter, space } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { Button, CommunityMark, Heading, Icon, Text, communityInitials } from '../ui';
+import { MARK_HELP, MARK_MIN_PX, MARK_TOO_SMALL } from './copy';
 import { Field, Input, LeaveSheet, OrganiserScreen } from './parts';
 
 export const ABOUT_MAX = 400;
 export const KIND_MAX = 40;
 export const PHOTOS_MAX = 6;
 
-/** A photo: one the community already has (a marked placeholder), or one picked just now. */
-type Photo = { key: string; uri: string | null };
+/** What the phone's photo picker gives. */
+export type PickedPicture = { uri: string; width: number; height: number };
 
-/** Four photos to a row. */
+/** What Save hands over: the pictures as they were picked. */
+export type EditedPage = Omit<PageInput, 'mark'> & { mark?: PickedPicture | null };
+
+/** A photo: one the community already has, or, with no path, one picked just now. */
+type Photo = { key: string; path: string | null; uri: string | null };
+
+/** Four photos to a row, as on the board, at any width. */
 export function useTileSize() {
   const { width } = useWindowDimensions();
   const tile = Math.floor((width - 2 * screenGutter(width) - 3 * space[2]) / 4);
@@ -30,7 +37,7 @@ export function EditPageView({
   organisers,
   saving,
   error,
-  uploads = true,
+  invented = false,
   aboutDraft = '',
   onClose,
   onSave,
@@ -40,74 +47,105 @@ export function EditPageView({
   organisers: { name: string; role: 'organiser' | 'cohost' }[];
   saving: boolean;
   error: string | null;
-  /** False leaves out the mark and the photos: real data has nowhere to keep them yet. */
-  uploads?: boolean;
+  /** The simulated world: a button that adds an invented photo without the phone's picker. */
+  invented?: boolean;
   /** What they wrote in their request (12.17), while the page has no About. */
   aboutDraft?: string;
   onClose: () => void;
-  onSave: (input: PageInput) => void;
-  /** Opens the phone's photo picker; the picked photo's address, or null. */
-  pickImage: (square: boolean) => Promise<string | null>;
+  onSave: (input: EditedPage) => void;
+  /** Opens the phone's photo picker; null when it was closed. */
+  pickImage: (square: boolean) => Promise<PickedPicture | null>;
 }) {
   const c = view.community;
-  const { width } = useWindowDimensions();
-  // Four to a row, as on the board, at any width.
-  const tile = Math.floor((width - 2 * screenGutter(width) - 3 * space[2]) / 4);
-  const tileSize = { width: tile, height: tile };
+  const tileSize = useTileSize();
   const [kind, setKind] = useState(c.kind);
   const [about, setAbout] = useState(c.about || aboutDraft);
   const [whatsapp, setWhatsapp] = useState(c.whatsapp ?? '');
-  const [photos, setPhotos] = useState<Photo[]>(() =>
-    Array.from({ length: c.photos }, (_, i) => ({ key: `had-${i}`, uri: null })),
-  );
-  const [mark, setMark] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<Photo[]>(() => c.photos.map((p) => ({ key: p.path, ...p })));
+  // The page may be read again while it is open: what is sent back is what it was opened with.
+  const [had] = useState(() => c.photos.map((p) => p.path));
+  /** Left as it is until one is picked, or taken off with null. */
+  const [mark, setMark] = useState<PickedPicture | null | undefined>(undefined);
+  const [tooSmall, setTooSmall] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
 
+  const hasMark = mark === undefined ? c.mark === true : mark !== null;
+  const photosChanged = photos.map((p) => p.key).join() !== had.join();
+  const at = photos.findIndex((p) => p.key === open);
   const changed =
     kind !== c.kind ||
     about !== c.about ||
     whatsapp.trim() !== (c.whatsapp ?? '') ||
-    photos.length !== c.photos ||
-    photos.some((p) => p.uri !== null) ||
-    mark !== null;
+    photosChanged ||
+    mark !== undefined;
   const close = () => (changed ? setLeaving(true) : onClose());
 
+  const add = (uri: string | null) => {
+    const key = `new-${Date.now()}`;
+    setPhotos((now) => [...now, { key, path: null, uri }].slice(0, PHOTOS_MAX));
+  };
   const addPhoto = async () => {
-    const uri = await pickImage(false);
-    if (uri)
-      setPhotos((now) => [...now, { key: `new-${now.length}-${uri}`, uri }].slice(0, PHOTOS_MAX));
+    const picked = await pickImage(false);
+    if (picked) add(picked.uri);
   };
   const pickMark = async () => {
-    const uri = await pickImage(true);
-    if (uri) setMark(uri);
+    const picked = await pickImage(true);
+    if (!picked) return;
+    const small = Math.min(picked.width, picked.height) < MARK_MIN_PX;
+    setTooSmall(small);
+    if (!small) setMark(picked);
   };
+  const move = (by: number) =>
+    setPhotos((now) => {
+      const next = [...now];
+      const [photo] = next.splice(at, 1);
+      next.splice(at + by, 0, photo!);
+      return next;
+    });
 
   return (
     <OrganiserScreen testID="edit-page" top={{ onBack: close, close: true, title: 'Edit page' }}>
-      {uploads ? (
-        <>
-          <View style={styles.markRow}>
-            <CommunityMark name={c.name} size="page" source={mark ? { uri: mark } : undefined} />
-            <View style={styles.flex}>
-              <Text weight="semibold">Your mark</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={mark ? 'Choose another mark' : 'Upload a mark'}
-                onPress={() => void pickMark()}
-                style={styles.link}
-                testID="edit-mark"
-              >
-                <Text variant="small" weight="semibold" style={styles.underline}>
-                  {mark ? 'Choose another mark' : 'Upload a mark'}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-          <Text variant="label" color="textMuted" style={styles.tight}>
-            Square, at least 512 px, plain background. Until then people see your initials.
-          </Text>
-        </>
+      <View style={styles.markRow}>
+        <CommunityMark
+          id={mark === undefined ? c.id : undefined}
+          name={c.name}
+          size="page"
+          source={mark ? { uri: mark.uri } : undefined}
+        />
+        <View style={styles.flex}>
+          <Text weight="semibold">Your mark</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void pickMark()}
+            style={styles.link}
+            testID="edit-mark"
+          >
+            <Text variant="small" weight="semibold" style={styles.underline}>
+              {hasMark ? 'Choose another mark' : 'Upload a mark'}
+            </Text>
+          </Pressable>
+          {hasMark ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setMark(c.mark ? null : undefined)}
+              style={styles.link}
+              testID="edit-mark-remove"
+            >
+              <Text variant="small" weight="semibold" style={styles.underline}>
+                Use your initials
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+      <Text variant="label" color="textMuted" style={styles.tight}>
+        {MARK_HELP}
+      </Text>
+      {tooSmall ? (
+        <Text variant="small" color="danger" accessibilityRole="alert" testID="mark-too-small">
+          {MARK_TOO_SMALL}
+        </Text>
       ) : null}
 
       <Field label="Name" help="To change the name, message the Commotion team.">
@@ -151,47 +189,54 @@ export function EditPageView({
         />
       </Field>
 
-      {uploads ? (
-        <Field
-          label="Photos"
-          right={`${photos.length} of ${PHOTOS_MAX}`}
-          help="Your own photos only. Ask people before you post their picture."
-        >
-          <View style={styles.photos}>
-            {photos.map((p, i) => (
-              <Pressable
-                key={p.key}
-                accessibilityRole="button"
-                accessibilityLabel={`Photo ${i + 1}. Remove`}
-                onPress={() => setRemoving(p.key)}
-                style={[styles.photo, tileSize]}
-                testID={`edit-photo-${i}`}
-              >
-                {p.uri ? (
-                  <Image
-                    source={{ uri: p.uri }}
-                    style={styles.photoImage}
-                    accessibilityIgnoresInvertColors
-                  />
-                ) : (
-                  <Icon icon={ImageIcon} size="small" color="textMuted" />
-                )}
-              </Pressable>
-            ))}
-            {photos.length < PHOTOS_MAX ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add a photo"
-                onPress={() => void addPhoto()}
-                style={[styles.photo, tileSize, styles.add]}
-                testID="edit-photo-add"
-              >
-                <Icon icon={Plus} />
-              </Pressable>
-            ) : null}
-          </View>
-        </Field>
-      ) : null}
+      <Field
+        label="Photos"
+        right={`${photos.length} of ${PHOTOS_MAX}`}
+        help="Your own photos only. Ask people before you post their picture. Tap one to move or remove it."
+      >
+        <View style={styles.photos}>
+          {photos.map((p, i) => (
+            <Pressable
+              key={p.key}
+              accessibilityRole="button"
+              accessibilityLabel={`Photo ${i + 1} of ${photos.length}. Move or remove`}
+              onPress={() => setOpen(p.key)}
+              style={[styles.photo, tileSize]}
+              testID={`edit-photo-${i}`}
+            >
+              {p.uri ? (
+                <Image
+                  source={{ uri: p.uri }}
+                  style={styles.photoImage}
+                  accessibilityIgnoresInvertColors
+                />
+              ) : (
+                <Icon icon={ImageIcon} size="small" color="textMuted" />
+              )}
+            </Pressable>
+          ))}
+          {photos.length < PHOTOS_MAX ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add a photo"
+              onPress={() => void addPhoto()}
+              style={[styles.photo, tileSize, styles.add]}
+              testID="edit-photo-add"
+            >
+              <Icon icon={Plus} />
+            </Pressable>
+          ) : null}
+        </View>
+        {invented && photos.length < PHOTOS_MAX ? (
+          <Button
+            variant="quiet"
+            size="compact"
+            label="Add an invented photo"
+            onPress={() => add(null)}
+            testID="edit-photo-invented"
+          />
+        ) : null}
+      </Field>
 
       <View style={styles.organisers}>
         <Heading level="section">Organisers</Heading>
@@ -216,36 +261,60 @@ export function EditPageView({
         </Text>
       ) : null}
       <Button
-        label="Save page"
+        label={saving ? 'Saving' : 'Save page'}
         disabled={saving || !changed}
         onPress={() =>
           onSave({
             kind: kind.trim(),
             about: about.trim(),
             whatsapp: whatsapp.trim() || null,
-            ...(uploads ? { photos: photos.length, mark: mark !== null } : {}),
+            ...(photosChanged
+              ? { photos: photos.map(({ path, uri }) => ({ path, uri })), had }
+              : {}),
+            ...(mark === undefined ? {} : { mark }),
           })
         }
         testID="edit-save"
       />
 
       <AskSheet
-        visible={removing !== null}
-        title="Remove this photo?"
-        onClose={() => setRemoving(null)}
+        visible={at >= 0}
+        title={`Photo ${at + 1} of ${photos.length}`}
+        onClose={() => setOpen(null)}
         testID="photo-sheet"
       >
-        <Text color="textMuted">It comes off your page when you save.</Text>
+        <Text color="textMuted">Your page changes when you save.</Text>
+        {at > 0 ? (
+          <Button
+            label="Move earlier"
+            variant="secondary"
+            onPress={() => move(-1)}
+            testID="photo-earlier"
+          />
+        ) : null}
+        {at < photos.length - 1 ? (
+          <Button
+            label="Move later"
+            variant="secondary"
+            onPress={() => move(1)}
+            testID="photo-later"
+          />
+        ) : null}
         <Button
           label="Remove photo"
           variant="destructive"
           onPress={() => {
-            setPhotos((now) => now.filter((p) => p.key !== removing));
-            setRemoving(null);
+            setPhotos((now) => now.filter((p) => p.key !== open));
+            setOpen(null);
           }}
           testID="photo-remove"
         />
-        <Button label="Keep it" variant="secondary" onPress={() => setRemoving(null)} />
+        <Button
+          label="Done"
+          variant="secondary"
+          onPress={() => setOpen(null)}
+          testID="photo-done"
+        />
       </AskSheet>
       <LeaveSheet
         visible={leaving}

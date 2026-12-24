@@ -110,8 +110,7 @@ export function ManageEventView({
   now,
   inviteLink,
   community,
-  whole = true,
-  pushes = whole,
+  pushes = true,
   price = null,
   payments = null,
   paid = 0,
@@ -135,8 +134,6 @@ export function ManageEventView({
   now: number;
   inviteLink: string | null;
   community: string;
-  /** False leaves out the door QR (not on the server yet). */
-  whole?: boolean;
   /** Whether an announcement and a cancelled event go out as a push. */
   pushes?: boolean;
   /** "Free" or "Rs 500 for a place"; null where this organiser sets no prices (D127). */
@@ -214,9 +211,7 @@ export function ManageEventView({
         {event.perk === 'double_punch' ? (
           <Text variant="small" color="pink">{`${Cafe} gives a double punch at this event.`}</Text>
         ) : accepted ? (
-          whole ? (
-            <Text variant="small" color="textMuted">{`${Cafe} has not set an event perk.`}</Text>
-          ) : null
+          <Text variant="small" color="textMuted">{`${Cafe} has not set an event perk.`}</Text>
         ) : (
           <Text variant="small" color="textMuted">
             {`${Cafe} answers by ${shortDay(event.answerBy)}, ${clock(new Date(event.answerBy))}. No answer means no.`}
@@ -290,8 +285,8 @@ export function ManageEventView({
             testID="manage-payments"
           />
         ) : null}
-        {/* On the server an event is not shown or announced until the café says yes. */}
-        {whole || accepted ? (
+        {/* An event is not shown or announced until the café says yes. */}
+        {accepted ? (
           <ToolRow
             first={false}
             icon={Megaphone}
@@ -301,17 +296,15 @@ export function ManageEventView({
             testID="manage-announce"
           />
         ) : null}
-        {whole ? (
-          <ToolRow
-            first={false}
-            icon={QrIcon}
-            title="Door QR"
-            line="Opens your community page, ready to join"
-            onPress={() => setQr(true)}
-            testID="manage-qr"
-          />
-        ) : null}
-        {whole || accepted ? (
+        <ToolRow
+          first={false}
+          icon={QrIcon}
+          title="Door QR"
+          line="Opens your community page, ready to join"
+          onPress={() => setQr(true)}
+          testID="manage-qr"
+        />
+        {accepted ? (
           <ToolRow
             first={false}
             icon={CalendarDays}

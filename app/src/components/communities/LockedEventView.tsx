@@ -69,7 +69,7 @@ export function LockedEventView({
             style={styles.community}
             testID="event-community"
           >
-            <CommunityMark name={card.community.name} size="map" />
+            <CommunityMark id={card.community.id} name={card.community.name} size="map" />
             <Text variant="small" style={styles.flex} numberOfLines={2}>
               <Text variant="small" weight="semibold">
                 {card.community.name}

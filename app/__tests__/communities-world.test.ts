@@ -37,7 +37,7 @@ import {
   proposeEvent,
   rsvp,
   setAlerts,
-  setNameShown,
+  setShowName,
   showsName,
   waitlistPosition,
   welcomeShown,
@@ -169,17 +169,17 @@ describe('following, joining and names', () => {
     );
   });
 
-  test('hidden until asked; asked once; the answer counts everywhere until one is changed', () => {
+  test('hidden until asked; asked once; one answer for every community', () => {
     expect(needsNameAsk(part0, 'hira')).toBe(true);
-    expect(showsName(part0, 'hira', MN)).toBe(false);
+    expect(showsName(part0, 'hira')).toBe(false);
     let part = answerNameAsk(part0, 'hira', true);
     expect(needsNameAsk(part, 'hira')).toBe(false);
-    expect(showsName(part, 'hira', 'open-verse')).toBe(true);
+    expect(showsName(part, 'hira')).toBe(true);
     // A second answer changes nothing: it never asks again.
     expect(answerNameAsk(part, 'hira', false)).toBe(part);
-    part = setNameShown(part, 'hira', MN, false);
-    expect(showsName(part, 'hira', MN)).toBe(false);
-    expect(showsName(part, 'hira', 'open-verse')).toBe(true);
+    // The settings change it at any time.
+    part = setShowName(part, 'hira', false);
+    expect(showsName(part, 'hira')).toBe(false);
   });
 
   test('an invite link joins, and the welcome line shows once', () => {
@@ -607,7 +607,8 @@ describe('announcements and the page', () => {
 
   test('About 400 characters, 6 photos, a real WhatsApp group link', () => {
     expect(reasonOf(editPage(part0, MN, { about: 'x'.repeat(401) }, 'p:zara'))).toBe('about');
-    expect(reasonOf(editPage(part0, MN, { photos: 7 }, 'p:zara'))).toBe('photos');
+    const seven = Array.from({ length: 7 }, () => ({ path: null, uri: null }));
+    expect(reasonOf(editPage(part0, MN, { photos: seven }, 'p:zara'))).toBe('photos');
     expect(reasonOf(editPage(part0, MN, { whatsapp: 'https://example.com/x' }, 'p:zara'))).toBe(
       'whatsapp',
     );
@@ -616,6 +617,17 @@ describe('announcements and the page', () => {
         editPage(part0, MN, { about: 'New about.', whatsapp: null }, 'p:zara'),
       ).part.communities.find((c) => c.id === MN)!.about,
     ).toBe('New about.');
+  });
+
+  test('photos keep their order, and nobody undoes what another organiser saved', () => {
+    const photosOf = (part: typeof part0) => part.communities.find((c) => c.id === MN)!.photos;
+    const had = photosOf(part0).map((p) => p.path);
+    const photos = [{ path: null, uri: 'new.jpg' }, ...photosOf(part0).slice(1)];
+    const { part } = ok(editPage(part0, MN, { photos, had }, 'p:zara'));
+    expect(photosOf(part)[0]).toMatchObject({ uri: 'new.jpg' });
+    expect(photosOf(part)[0]!.path).toBeTruthy();
+    expect(photosOf(part).slice(1)).toEqual(photosOf(part0).slice(1));
+    expect(reasonOf(editPage(part, MN, { photos: [], had }, 'p:omar'))).toBe('changed');
   });
 });
 

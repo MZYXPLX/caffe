@@ -8,6 +8,8 @@ export type NextEvent = {
   id: string;
   title: string;
   community: string;
+  /** For its mark. Absent in a copy kept from before it was there. */
+  communityId?: string;
   cafe: Cafe;
   startsAt: string;
   audience?: EventAudience;
@@ -38,6 +40,12 @@ export type MapEvent = {
   walkInOpen?: boolean;
   mine?: MyRsvp;
 };
+
+/**
+ * A picture of a community's own. `uri` is a link that is good for a short time, or null: then the
+ * screens show a marked place for it. `path` stays the same.
+ */
+export type CommunityPhoto = { path: string; uri: string | null };
 
 /** A community as a mark, a row or a header shows it. Its initials until it supplies a mark. */
 export type CommunityMark = { id: string; name: string; kind: string; initials: string };
@@ -145,7 +153,7 @@ export type EventPage = KnownEvent & {
   shown: ShownPerson[];
   /** Going who did not show their name. */
   hiddenGoing: number;
-  /** Whether the customer's name shows for this community. */
+  /** Whether the customer's name shows: one answer for every community. */
   myNameShown: boolean;
   /** 12.14 asks before the first Going or Request to join. */
   askName: boolean;
@@ -170,8 +178,10 @@ export type EventPage = KnownEvent & {
 /** Where the customer stands with a community. */
 export type MyMembership = {
   kind: 'none' | 'member' | 'follower';
+  /** What this community may tell them about. Theirs for this community alone. */
   alerts: { events: boolean; announcements: boolean };
   organiser: boolean;
+  /** One answer for every community. */
   showName: boolean;
 };
 
@@ -187,6 +197,9 @@ export type Announcement = {
   needsVerification?: boolean;
 };
 
+/** A café a community meets at, on its page. */
+export type MeetingCafe = Cafe & Place & Pick<MapCafe, 'punches' | 'rating' | 'reviews'>;
+
 /** A community's page (12.3 to 12.5, 12.8, 13.1). */
 export type CommunityPage = {
   community: CommunityMark & {
@@ -194,20 +207,20 @@ export type CommunityPage = {
     often: string;
     about: string;
     whatsapp: string | null;
-    photos: number;
-    /** It supplied its own mark. Real data has nowhere to keep one yet. */
+    /** Up to 6, in the organisers' order. */
+    photos: CommunityPhoto[];
+    /** It supplied its own mark. The picture: useCommunityMark (../communityMarks.ts). */
     mark?: boolean;
   };
   organisers: { name: string; role: 'organiser' | 'cohost' }[];
   members: number;
-  followers: number;
   me: MyMembership;
   /** Joined from an invite: the welcome line shows once (12.5). */
   welcome: boolean;
   nextEvent: EventCard | null;
   /** Every event to come, soonest first, the next one included. */
   upcoming: EventCard[];
-  meetsAt: { cafe: MapCafe; walkMinutes: number | null }[];
+  meetsAt: { cafe: MeetingCafe; walkMinutes: number | null }[];
   /** How many came, never who. */
   past: { id: string; title: string; startsAt: string; cafe: Cafe; attended: number }[];
   announcements: Announcement[];

@@ -78,16 +78,19 @@ export function ordinal(n: number): string {
   }
 }
 
-function StatusBox({
+/** Where you stand, in a line: "You are going", "Request sent" (3.7, 21.7). */
+export function StatusBox({
   icon,
   iconColor = 'text',
   dot = false,
   children,
+  testID,
 }: {
   icon?: LucideIcon;
   iconColor?: ColorToken;
   dot?: boolean;
   children: string;
+  testID?: string;
 }) {
   return (
     <View
@@ -95,12 +98,35 @@ function StatusBox({
       accessibilityRole="text"
       accessibilityLiveRegion="polite"
       style={styles.status}
+      testID={testID}
     >
       {icon ? <Icon icon={icon} size="inline" color={iconColor} /> : null}
       {dot ? <View style={styles.dot} /> : null}
       <Text weight="semibold" tabular style={styles.flex}>
         {children}
       </Text>
+    </View>
+  );
+}
+
+/** A state with nothing to tap, and what it means under it: cancelled, full, over (3.7, 21.7). */
+export function StatusCard({
+  title,
+  note,
+  tone = 'text',
+  testID,
+}: {
+  title: string;
+  note?: string;
+  tone?: 'text' | 'danger';
+  testID?: string;
+}) {
+  return (
+    <View accessible accessibilityRole="text" style={styles.box} testID={testID}>
+      <Text weight="semibold" color={tone}>
+        {title}
+      </Text>
+      {note ? <Note>{note}</Note> : null}
     </View>
   );
 }
@@ -234,16 +260,15 @@ export function EventButton({ state, onPress, onCheckIn, testID }: EventButtonPr
             );
           case 'cancelled':
             return (
-              <View accessible accessibilityRole="text" style={styles.box}>
-                <Text weight="semibold" color="danger">
-                  Event cancelled
-                </Text>
-                <Note>
-                  {state.by && state.date
+              <StatusCard
+                title="Event cancelled"
+                tone="danger"
+                note={
+                  state.by && state.date
                     ? `${state.by} cancelled this event on ${state.date}. Nothing else is needed from you.`
-                    : 'Nothing else is needed from you.'}
-                </Note>
-              </View>
+                    : 'Nothing else is needed from you.'
+                }
+              />
             );
           case 'now':
             return (

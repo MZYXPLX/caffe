@@ -132,16 +132,16 @@ export const EditYourPageOutline = () => (
 export const AnswerOutline = () => (
   <Outline name="your answer">
     <View style={answer.field}>
-      <Line width="74%" large={2} />
-      <InputPlace lines={2} width="66%" />
-      <View style={answer.under}>
+      <View style={answer.label}>
         <View style={answer.flex}>
-          <Text variant="label" color="textMuted">
-            One line in your own words. No phone numbers or links.
-          </Text>
+          <Line variant="small" width="74%" large={2} />
         </View>
         <Line variant="label" width={48} />
       </View>
+      <InputPlace lines={3} width="66%" />
+      <Text variant="label" color="textMuted">
+        One line in your own words. No phone numbers or links.
+      </Text>
     </View>
   </Outline>
 );

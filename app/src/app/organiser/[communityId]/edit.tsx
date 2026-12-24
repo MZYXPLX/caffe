@@ -4,31 +4,61 @@ import { useState } from 'react';
 
 import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
-import { EditPageView } from '../../../components/organiser/EditPageView';
+import {
+  EditPageView,
+  type EditedPage,
+  type PickedPicture,
+} from '../../../components/organiser/EditPageView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
 import { EditPageOutline } from '../../../components/outlines/organiser';
 import {
   communitiesData,
+  readMarksAgain,
   useCommunityPage,
   useCommunityRequest,
-  useWholeCommunities,
+  type PageInput,
 } from '../../../data';
+import { cropPhoto } from '../../../lib/cropPhoto';
+import { middleOf, SQUARE } from '../../../lib/photoCrop';
+import { smallPhoto } from '../../../lib/smallPhoto';
 
 /** The phone's own photo picker: no storage permission is needed for it. */
-async function pickImage(square: boolean): Promise<string | null> {
+async function pickImage(square: boolean): Promise<PickedPicture | null> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsEditing: square,
     aspect: square ? [1, 1] : undefined,
-    quality: 0.8,
+    quality: 1,
   });
-  return result.canceled ? null : (result.assets[0]?.uri ?? null);
+  const picked = result.canceled ? undefined : result.assets[0];
+  return picked ? { uri: picked.uri, width: picked.width, height: picked.height } : null;
+}
+
+/** A mark is 72 at its largest: sharp on any phone, and small to load. */
+const MARK_PX = 512;
+
+/**
+ * The new pictures as they are sent: small, a mark square, and without where and when they were taken.
+ * One after the other, so that six large photos are not in the phone's memory at once.
+ */
+async function readyToSend({ photos, mark, ...page }: EditedPage): Promise<PageInput> {
+  if (communitiesData().invented) return { ...page, photos, mark };
+  const made: PageInput['photos'] = photos && [];
+  for (const photo of photos ?? []) {
+    const isNew = !photo.path && photo.uri;
+    made!.push(isNew ? { ...photo, bytes: (await smallPhoto(photo.uri!)).bytes } : photo);
+  }
+  const square = mark && (await cropPhoto(mark.uri, middleOf(mark, SQUARE), SQUARE, MARK_PX));
+  return {
+    ...page,
+    photos: made,
+    mark: mark && { uri: mark.uri, bytes: square?.bytes ?? undefined },
+  };
 }
 
 export default function EditPageScreen() {
   const { view, loaded, communityId, back } = useOrganiserRoute();
   const page = useCommunityPage(communityId);
-  const whole = useWholeCommunities();
   // Just approved: the About from the request waits here as a draft (13.13).
   const noAbout = page.status === 'ready' && page.data?.community.about === '';
   const asked = useCommunityRequest(noAbout);
@@ -42,7 +72,7 @@ export default function EditPageScreen() {
         testID="edit-page"
         close
         title="Edit page"
-        outline={<EditPageOutline uploads={whole} />}
+        outline={<EditPageOutline />}
         status={
           loaded.status !== 'ready'
             ? loaded.status
@@ -61,7 +91,7 @@ export default function EditPageScreen() {
       organisers={page.data.organisers}
       saving={saving}
       error={error}
-      uploads={whole}
+      invented={communitiesData().invented}
       aboutDraft={request?.communityId === communityId ? request?.about : undefined}
       pickImage={pickImage}
       onClose={() => back('page')}
@@ -69,10 +99,13 @@ export default function EditPageScreen() {
         setSaving(true);
         setError(null);
         try {
-          const result = await communitiesData().editPage(view.community.id, input);
+          const ready = await readyToSend(input).catch(() => null);
+          if (!ready) return setError(refusalText('not_a_picture'));
+          const result = await communitiesData().editPage(view.community.id, ready);
           if (!result.ok) {
             return setError(result.reason === 'whatsapp' ? 'whatsapp' : refusalText(result.reason));
           }
+          if (input.mark !== undefined) readMarksAgain();
           back('page');
         } finally {
           setSaving(false);

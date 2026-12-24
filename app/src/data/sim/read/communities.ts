@@ -10,6 +10,7 @@ import type {
   CommunitiesTab,
   CommunityBoard,
   CommunityMark,
+  CommunityPhoto,
   CommunityPage,
   CommunityRow,
   CommunitySettings,
@@ -286,6 +287,7 @@ export function nextEventOf(world: World, userId: string, now: number): NextEven
     id: next.id,
     title: next.title,
     community: next.community.name,
+    communityId: next.community.id,
     cafe: next.cafe,
     startsAt: next.startsAt,
     audience: next.audience,
@@ -306,7 +308,7 @@ function membershipView(
     kind: m?.kind ?? 'none',
     alerts: m?.alerts ?? { events: false, announcements: false },
     organiser: userId ? isOrganiser(part, communityId, userId) : false,
-    showName: userId ? showsName(part, userId, communityId) : false,
+    showName: userId ? showsName(part, userId) : false,
   };
 }
 
@@ -429,7 +431,6 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
       eventId: a.eventId,
       ...(hidden ? { needsVerification: true } : {}),
     }));
-  const reach = announcementReach(part, communityId);
   return {
     community: {
       ...markOf(community),
@@ -438,11 +439,10 @@ export function communityPageOf(view: View, communityId: string): CommunityPage 
       about: community.about,
       whatsapp: community.whatsapp,
       photos: community.photos,
-      mark: community.mark ?? false,
+      mark: Boolean(community.mark),
     },
     organisers: roles.map((r) => ({ name: personName(world, r.userId), role: r.role })),
     members: memberCount(part, communityId),
-    followers: reach.followers,
     me: membershipView(part, communityId, userId),
     welcome: userId !== null && (part.welcome[userId] ?? []).includes(communityId),
     nextEvent: upcoming[0] ?? null,
@@ -476,7 +476,7 @@ export function eventPageOf(view: View, eventId: string): EventPage | LockedEven
   }
   const goingRows = part.rsvps.filter((r) => r.eventId === eventId && r.status === 'going');
   const shownRows = goingRows
-    .filter((r) => showsName(part, r.userId, event.communityId))
+    .filter((r) => showsName(part, r.userId))
     .sort((a, b) => (a.userId === userId ? -1 : b.userId === userId ? 1 : 0));
   const shown = shownRows.map((r) => {
     const name = personName(world, r.userId);
@@ -505,7 +505,7 @@ export function eventPageOf(view: View, eventId: string): EventPage | LockedEven
     }),
     shown,
     hiddenGoing: card.going - shown.length,
-    myNameShown: userId ? showsName(part, userId, event.communityId) : false,
+    myNameShown: userId ? showsName(part, userId) : false,
     askName: userId !== null && needsNameAsk(part, userId),
     checkedIn: mineScan !== undefined,
     attended: attendedCount(part, event),
@@ -546,6 +546,14 @@ export function communitySettingsOf(view: View, communityId: string): CommunityS
     stillGoing: cards(world, stillGoing, now),
   };
 }
+
+/** The marks organisers picked here, by community. */
+export const marksOf = (world: World): Record<string, CommunityPhoto> =>
+  Object.fromEntries(
+    world.communities.communities.flatMap(({ id, mark }) =>
+      mark ? [[id, { path: mark, uri: mark }]] : [],
+    ),
+  );
 
 /** The community an invite code opens; null for an unknown code. */
 export function inviteMarkOf(world: World, code: string): CommunityMark | null {

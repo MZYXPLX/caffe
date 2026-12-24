@@ -174,7 +174,7 @@ Click by click it is in `docs/SETUP-KEYS.md`; this is the list of what has to be
 | Sign In / Providers, "Allow new users to sign up" | on |
 | Auth Hooks, "Before User Created" | Postgres function, schema `private`, function `before_user_created` |
 | URL Configuration, Site URL | `https://thecommotion.app` |
-| URL Configuration, Redirect URLs | the app's scheme (`caffe://**` today), the deletion page's address, the admin's `/auth/callback` |
+| URL Configuration, Redirect URLs | the app's address (`caffe://**` on the test project only; on production exactly `caffe://sign-in/return`), the deletion page's address, the admin's `/auth/callback` |
 
 **Set the hook before the Email provider goes on.** The hook is what refuses a sign-up with an address, and whoever was banned. It does not run for an account added in the dashboard, which is how a test login is made.
 
@@ -1112,6 +1112,15 @@ Migrations `20270102100000_hangout_tables.sql` to `20270102130000_hangout_safety
 **Where a hangout is** is in `private.hangout_places` and nowhere else, and `private.hangout_place(hangout, person)` is the only function that gives it to somebody. A new function, notice, export or page asks that one, and never the table. Tests 125 and 126 look for the place in everything a person who is not going can call.
 
 **When the team needs the place**, for example because somebody is in danger, it is in the SQL editor and not in the admin: `select h.title, h.starts_at, p.name, p.lat, p.lon, c.name as cafe from private.hangouts h join private.hangout_places p on p.hangout_id = h.id left join public.cafes c on c.id = p.cafe_id where h.id = '<id>'`. The id is in the report: `select thing, snapshot from private.people_reports where kind = 'hangout'`. It is deleted 30 days after the start.
+
+## Communities: follows, photos and marks
+
+Migrations `20270115100000_community_follows.sql` to `20270115120000_community_page.sql`, the edge function `community-photo`, tests 173 to 176. The contract is `docs/contracts/communities.md`.
+
+**Setting it up on a hosted project, before an app version that uses it**
+
+1. Push the migrations. The private bucket `community-pictures`, its one policy and the nightly job `commotion-community-pictures` come with them. Check that the bucket is there and not public.
+2. `npx supabase functions deploy community-photo --no-verify-jwt`. It needs no secret: the database checks the person's token. It uses `chat-photo/jpeg.ts` to take the hidden details out of a picture.
 
 ## Paid events
 

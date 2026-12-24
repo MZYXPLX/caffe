@@ -65,6 +65,7 @@ import { MapStreets, StreetBands } from './MapStreets';
 /** A community's event floating over its host café (Events on). */
 export type MapMark = {
   eventId: string;
+  communityId: string;
   name: string;
   /** "Margin Notes at Juniper, tonight". */
   spoken: string;
@@ -987,7 +988,12 @@ const Marks = memo(function Marks({
               onPress={() => onMark(mark.eventId)}
               style={[styles.mark, { left: left + k * (MARK + MARK_GAP), top }]}
             >
-              <CommunityMark name={mark.name} size="map" event={mark.brightness} />
+              <CommunityMark
+                id={mark.communityId}
+                name={mark.name}
+                size="map"
+                event={mark.brightness}
+              />
             </Pressable>
           </Rise>
         ))}

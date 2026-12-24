@@ -97,6 +97,7 @@ export default function ReportHangoutScreen() {
   return (
     <HangoutReportView
       title={page.title}
+      starter={starter?.name ?? null}
       people={people}
       startPerson={people.some((p) => p.id === person) ? person : null}
       yours={page.mine === 'starter'}
