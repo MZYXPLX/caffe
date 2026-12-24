@@ -111,6 +111,36 @@ For a flow to work on both phones:
 
 `e2e/.out/emulator.log` is the emulator's own. If the app is wrong, leave the flow failing and report the bug: do not weaken the check. A flow that has failed four times is left failing and noted for the owner (D106).
 
+## Speed
+
+How much work the app does, one version against another, on GitHub's emulator with two processor cores and 2 GB:
+
+```sh
+gh run list --workflow "Android flows" --branch <branch>            # a run of the last three days gives the native part
+gh workflow run speed.yml --ref <branch> -f app_run=<its id>        # the branch against main, about 90 minutes
+gh workflow run speed.yml --ref <branch> -f app_run=<its id> -f only=map,pass   # some parts: Home, map, lists, memory, pass, counter
+```
+
+The run's page gets one table, `main` beside the branch. `measure.mjs` walks both versions twice, in turn, on the same machine; `device/measure.js` goes in front of the test bundle, never in the app, and counts. How to read it:
+
+- **Counts first:** components drawn, modules run, native views, and in the log frames and the names of what was drawn. They are the same on every machine.
+- **Milliseconds of processor** only say which of two versions does less, and only in one run: the machines differ by half. A cheap phone needs about four times as long.
+- **"Drawing" is far too high**, as the processor stands in for the graphics card. Only a large difference means something.
+- **A list or a map is only as heavy as it is long.** The invented city has eleven cafés on its map. Try sixty before saying that a change to either helps or harms.
+
+What it found in December 2026, so that nobody puts it back: an icon from `lucide-react-native` must come from its own file (`app/babel/one-icon-each.js` does that by itself); a café drawn outside the map is one image and not an SVG of forty shapes (`components/map/cafeImage.ts`); a long map or list holds what is near the screen; what changes each second is a small component of its own (`useSecondsLeft`).
+
+**What only a real cheap phone can tell.** Five minutes by hand, on a phone with 3 GB of memory or less:
+
+1. Close the app fully, open it, and count until Home shows. Again straight after: the second time should be under three seconds.
+2. On the map, swipe ten times fast. Every swipe moves one café, and streets and cafés move together.
+3. Open a café's sheet, flick it up to the full page and back down. It follows the finger.
+4. Open the pass and wait for two new codes. The pink bar runs evenly, and the new code comes without a jump.
+5. Have the counter phone scan that pass in a dim corner. From holding it up to the punch: under five seconds.
+6. Fling the ranked list of the whole city, the leaderboard and a long chat to the end. No empty rows, no stutter.
+7. Go round the five tabs for a minute, open the camera app, come back. The app is where it was and did not start again.
+8. After ten minutes of this, feel the back of the phone. Warm is fine, hot is not.
+
 ## Adding or changing a flow
 
 A flow is a file in `flows/` (`NN-name.yaml`, run in name order). Shared steps are in `flows/common/`: `start.yaml` (fresh world), `preview.yaml` (the preview page: who is on the phone, the counter, the simulated barista) `signed-out.yaml` (nobody on the phone) `counter-shift.yaml` (counter phone, name and PIN) the four `community-*.yaml` steps of `09-communities.yaml` and `delete-throwaway.yaml` of `11-profile.yaml`; those two flows run them once in the whole app and once in the first version. Each job keeps its own flow current.
