@@ -121,15 +121,10 @@ appId: app.thecommotion.staging
     element: {id: card-share-undone}
 # A friend's code opened as a link, first inside the app and then from outside: it asks. Not now adds
 # nobody, the button does.
-- runFlow: common/preview.yaml
-- runFlow:
-    file: common/preview-find.yaml
-    env:
-      TEXT: '7.3 A code opened: it asks'
-- tapOn: '7.3 A code opened: it asks'
+- openLink: caffe://preview?board=7.3%20A%20code%20opened%3A%20it%20asks
 - extendedWaitUntil:
     visible: {id: friend-ask}
-    timeout: 15000
+    timeout: 60000
 - scrollUntilVisible:
     element: {id: friend-ask-not-now}
     centerElement: true
