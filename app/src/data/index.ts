@@ -39,6 +39,7 @@ export type {
   CommunityBoard,
   CommunityMark,
   CommunityPage,
+  CommunityPhoto,
   CommunityRequest,
   CommunityRequestInput,
   CommunityRow,
