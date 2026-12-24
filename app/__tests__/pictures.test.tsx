@@ -1,6 +1,7 @@
 // Pictures from a link: a new link to the same file asks for nothing again, a link that has run out
 // leaves no empty circle, faces are never written to the phone, and what older versions left there goes.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform, View } from 'react-native';
@@ -142,7 +143,12 @@ describe('what older versions left on the phone', () => {
     on('android');
     expect(uri(oldPictureFolder())).toBe('file:///cache/image_cache');
     on('ios');
-    expect(uri(oldPictureFolder())).toMatch(/^file:\/\/\/cache\/[a-z.]+\/fsCachedData$/);
+    // Without the app's id there is no telling which folder it is.
+    expect(oldPictureFolder()).toBeNull();
+    const config = Constants.expoConfig as { ios?: object };
+    config.ios = { bundleIdentifier: 'app.example.test' };
+    expect(uri(oldPictureFolder())).toBe('file:///cache/app.example.test/fsCachedData');
+    delete config.ios;
     on('web');
     expect(oldPictureFolder()).toBeNull();
   });

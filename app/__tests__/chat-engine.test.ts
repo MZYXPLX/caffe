@@ -202,6 +202,12 @@ describe('the photos on the phone', () => {
     const real = () => dataSource().chats;
     return begin(() => ({
       ...real(),
+      // On this board nothing was written yet, so the chat is not in the list.
+      list: async () => {
+        const list = (await real().list())!;
+        const chat = { ...chatOf({ ...CHAT_ROW, id: OMAR_CHAT }), last: null };
+        return { ...list, chats: [chat] };
+      },
       page: async (id) => {
         const answer = await real().page(id);
         if (!answer.ok) return answer;
