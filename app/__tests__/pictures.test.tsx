@@ -111,14 +111,14 @@ it('starts afresh once memory was emptied', async () => {
 
 describe('what older versions left on the phone', () => {
   const was = Platform.OS;
-  const on = (os: 'android' | 'ios' | 'web') => Object.assign(Platform, { OS: os });
+  const on = (os: typeof Platform.OS) => (Platform.OS = os);
   const put = (...parts: string[]) => {
     const file = new File(Paths.cache, ...parts);
     file.create();
     return file;
   };
   beforeEach(() => removeSecureItem('caffe.oldPicturesGone'));
-  afterEach(() => on(was as 'ios'));
+  afterEach(() => void on(was));
 
   it('goes once, and nothing beside it does', async () => {
     on('android');

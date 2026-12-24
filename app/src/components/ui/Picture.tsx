@@ -8,7 +8,7 @@ import {
   StyleSheet,
   View,
   type StyleProp,
-  type ViewStyle,
+  type ImageStyle,
 } from 'react-native';
 
 import { newPictureLink } from '../../data/pictureLinks';
@@ -31,7 +31,7 @@ export type PictureProps = {
   fit?: 'cover' | 'contain';
   /** It cannot be had: show what stands in its place. */
   onGone?: () => void;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<ImageStyle>;
   accessibilityLabel?: string;
   testID?: string;
 };

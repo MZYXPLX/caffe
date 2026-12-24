@@ -301,7 +301,7 @@ function Ready({
     ({ currentMessage }: { currentMessage: ChatRow }) => (
       <MessageRow row={currentMessage} chatId={chat.id} {...steady} />
     ),
-    [steady],
+    [chat.id, steady],
   );
   const [listProps] = useState(() => ({
     onViewableItemsChanged: ({ viewableItems }: { viewableItems: { item: unknown }[] }) => {

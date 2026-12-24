@@ -41,6 +41,7 @@ import {
   Heading,
   Icon,
   Label,
+  Picture,
   PressableScale,
   Text,
   TextField,
