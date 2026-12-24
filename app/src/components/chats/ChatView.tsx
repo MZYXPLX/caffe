@@ -38,12 +38,14 @@ import {
   DELETED_ACCOUNT,
   isClosed,
   nameIn,
+  unreadText,
   whoText,
   type ChatRow,
 } from '../../lib/chats';
 import { failedText, useOnline } from '../../lib/connection';
 import { openWalkingDirections } from '../../lib/directions';
 import { hangoutPath, personPath, reportPath, requestsPath } from '../../lib/hangouts';
+import { useReduceMotion } from '../../lib/useReduceMotion';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ReadState } from '../account/parts';
 import { HangoutBar } from '../hangouts/HangoutBar';
@@ -53,10 +55,23 @@ import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../peop
 import { Button, Icon, Text } from '../ui';
 import { ChatMenu, type ChatMenuStep } from './ChatMenu';
 import { ClosedBar, Composer, type Written } from './Composer';
+import { HoldPlace, type MessageList } from './HoldPlace';
 import { MessageMenu, Notice } from './MessageMenu';
 import { MessageRow, type RowActions } from './MessageRow';
+import { Unread } from './parts';
 
 const FAILED = 'Could not do that. Try again.';
+
+/** A new row is in the list by then. */
+const ROW_DRAWN_MS = 50;
+/** Its round button is not drawn: ours, `toNewest`, is square like every other one. */
+const LIST_THEME = {
+  colors: {
+    background: colors.bg,
+    scrollToBottomBackground: 'transparent',
+    inputFieldBorder: 'transparent',
+  },
+};
 
 export function ChatView({ id, onBack }: { id: string; onBack: () => void }) {
   const [front, setFront] = useState(false);
@@ -127,6 +142,19 @@ function Ready({
   const hangout = useHangoutPage(chat.hangoutId);
   const at = hangout.status === 'ready' ? hangout.data : null;
   const list = useRef<ChatHandle | null>(null);
+  const messageList = useRef<MessageList['current']>(null!);
+  const reduceMotion = useReduceMotion();
+  /** One's own message is always seen: the list goes down to it, wherever it was. */
+  const toNewest = () => {
+    setTimeout(() => {
+      void messageList.current?.scrollToEnd({ animated: !reduceMotion });
+    }, ROW_DRAWN_MS);
+  };
+  const sendAfterRules = (reason: 'terms' | 'suspended') =>
+    gate.run(() => {
+      chatEngine.retryAll(chat.id, reason);
+      toNewest();
+    });
   const [step, setStep] = useState<ChatMenuStep>(null);
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const [replyId, setReplyId] = useState<string | null>(null);
@@ -174,7 +202,7 @@ function Ready({
   /** What stands between a message and the chat: the rules first, words to change, or just again. */
   const notSent = (one: Waiting) => {
     if (one.reason === 'terms' || one.reason === 'suspended') {
-      gate.run(() => chatEngine.retryAll(chat.id, one.reason!));
+      sendAfterRules(one.reason);
     } else if (one.reason === 'words') {
       if (one.photo) return setPicked(rows.find((r) => r.rowKey === one.clientId) ?? null);
       chatEngine.discard(one.clientId);
@@ -193,7 +221,7 @@ function Ready({
     const terms = needs.find((w) => w.reason === 'terms' && !asked.current.has(w.clientId));
     if (terms && front) {
       needs.forEach((w) => asked.current.add(w.clientId));
-      gate.run(() => chatEngine.retryAll(chat.id, 'terms'));
+      sendAfterRules('terms');
     }
     if (needs.some((w) => w.reason === 'suspended') && !toldWhy.current) {
       toldWhy.current = true;
@@ -292,6 +320,7 @@ function Ready({
       at: dataNow().toISOString(),
     });
     setReplyId(null);
+    toNewest();
   };
 
   const why = closed
@@ -345,10 +374,11 @@ function Ready({
       <View style={styles.flex}>
         <Chat<ChatRow>
           chatRef={list}
+          messagesContainerRef={messageList}
           messages={rows}
           user={{ _id: me ?? 'me' }}
           colorScheme="dark"
-          darkTheme={{ colors: { background: colors.bg } }}
+          darkTheme={LIST_THEME}
           renderWallpaper={null}
           messagesContainerStyle={{ paddingHorizontal: gutter }}
           renderMessage={renderMessage}
@@ -365,7 +395,8 @@ function Ready({
           }}
           renderLoadEarlier={() => <Older state={open.older} id={chat.id} />}
           scrollToBottomComponent={ToNewest}
-          scrollToBottomStyle={styles.toNewest}
+          scrollToBottomContentStyle={styles.toNewest}
+          renderScrollToBottomUnreadCount={renderCount}
           listProps={listProps}
           emojiKeyboard={false}
           attachments={false}
@@ -374,6 +405,7 @@ function Ready({
           enableGestureHandlerRootView={false}
           renderInputToolbar={
             <View style={{ paddingHorizontal: gutter }}>
+              <HoldPlace list={messageList} onNewest={toNewest} />
               {notice ? <Notice text={notice} /> : null}
               {gate.error ? <Notice text={gate.error} /> : null}
               {!online ? (
@@ -612,6 +644,10 @@ function Older({ state, id }: { state: OpenChat['older']; id: string }) {
 }
 
 const ToNewest = () => <Icon icon={ArrowDown} size="inline" />;
+const renderCount = (count: number) => ({
+  content: count > 0 ? <Unread text={unreadText(count)} /> : null,
+  accessibilityLabel: count > 0 ? `Go to the newest, ${count} new` : 'Go to the newest',
+});
 
 function WholePhoto({ uri, onClose }: { uri: string | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
@@ -656,6 +692,8 @@ const styles = StyleSheet.create({
   centred: { textAlign: 'center' },
   older: { textAlign: 'center', paddingVertical: space[2] },
   toNewest: {
+    alignItems: 'center',
+    justifyContent: 'center',
     width: tapTarget.regular,
     height: tapTarget.regular,
     borderRadius: radii.button,

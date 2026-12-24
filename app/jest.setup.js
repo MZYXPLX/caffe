@@ -271,6 +271,12 @@ jest.mock('@kesha-antonov/react-native-chat', () => {
   return { __esModule: true, Chat };
 });
 
+// The keyboard's movements are native. A test plays them by calling the handler it was given.
+jest.mock('react-native-keyboard-controller', () => ({
+  __esModule: true,
+  useKeyboardHandler: jest.fn(),
+}));
+
 jest.mock('expo-image-picker', () => ({
   __esModule: true,
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
