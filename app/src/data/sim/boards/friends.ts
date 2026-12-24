@@ -30,6 +30,8 @@ const noFriends = async () => {
 /** The code of the link a board opens, as a friend's phone would show it. */
 const CODE = 'ab'.repeat(16);
 const link = (): BoardRoute => ({ pathname: '/f/[code]', params: { code: CODE, at: fresh() } });
+/** The same code, as if the camera had read it: scanning adds at once. */
+const scanned = () => friends('/scan', { read: CODE });
 
 /** Somebody's code, which runs out `left` from now. */
 async function codeOf(userId: string, left = CODE_LIFE_MS) {
@@ -98,8 +100,13 @@ export const FRIENDS_SECTIONS: BoardSection[] = [
       ),
       board('7.3 Scan, the camera refused', none, () => friends('/scan', { camera: 'refused' })),
       board(
-        '7.3 A code opened: added',
+        '7.3 A code opened: it asks',
         () => codeOf(MAHAM_PAGE),
+        () => link(),
+      ),
+      board(
+        '7.3 A code opened: runs out in 10 seconds',
+        () => codeOf(MAHAM_PAGE, 10_000),
         () => link(),
       ),
       board(
@@ -140,21 +147,24 @@ export const FRIENDS_SECTIONS: BoardSection[] = [
         () => link(),
       ),
       board(
-        '7.3 A code opened: your 20 for the day',
+        '7.3 Scanned: your 20 for the day',
         async () => {
           await codeOf(MAHAM_PAGE);
           await atTheLimit(AYESHA.id);
         },
-        () => link(),
+        scanned,
       ),
       board(
-        '7.3 A code opened: their 20 for the day',
+        '7.3 Scanned: their 20 for the day',
         async () => {
           await codeOf(MAHAM_PAGE);
           await atTheLimit(MAHAM_PAGE);
         },
-        () => link(),
+        scanned,
       ),
+      board('7.3 Scanned: added', () => codeOf(MAHAM_PAGE), scanned),
+      board('7.3 Scanned: friends already', () => codeOf(OMAR_PAGE), scanned),
+      board('7.3 Scanned: out of date', () => codeOf(MAHAM_PAGE, -CODE_LAST_MS), scanned),
       board(
         '7.3 A code opened: no internet',
         async () => {

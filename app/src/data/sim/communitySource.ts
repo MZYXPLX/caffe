@@ -143,7 +143,11 @@ export const simCommunities: CommunitiesSource = {
   },
   cancelRsvp: (eventId) => act((w, u, now) => cancelRsvp(w.communities, w.inbox, eventId, u, now)),
   report: (target, reason, note) =>
-    act((w, u, now) => reportCommunity(w.communities, u, target, reason, note, now)),
+    act((w, u, now) =>
+      reportTargetOf(w, target.kind, target.id)
+        ? reportCommunity(w.communities, u, target, reason, note, now)
+        : refused(w, 'not_found'),
+    ),
   welcomeShown: async (id) => {
     await act((w, u) => ({ part: welcomeShown(w.communities, id, u), result: { ok: true } }));
   },

@@ -375,10 +375,10 @@ describe('the owner and the organiser on launch day', () => {
         await screen.unmount();
       }
     }
-    // No picture can be sent yet: Edit page has no mark and no photos to change.
     await show(EditPageScreen, { communityId: 'margin-notes' });
     expect(screen.getByTestId('edit-page')).toBeOnTheScreen();
-    expect(screen.queryByText(/photo/i)).toBeNull();
+    expect(screen.getByTestId('edit-mark')).toBeOnTheScreen();
+    expect(screen.getByText('0 of 6')).toBeOnTheScreen();
   });
 
   it('refuses anyone else in words, not with a blank page', async () => {

@@ -21,6 +21,8 @@ import {
 } from '../../../components/people/PersonReportView';
 import { ReadFailed } from '../../../components/states';
 import { hangoutsData, peopleData, usePersonPage } from '../../../data';
+import { failedText } from '../../../lib/connection';
+import { ENOUGH_FOR_TODAY } from '../../../lib/dayLimit';
 
 export default function ReportPersonScreen() {
   const router = useRouter();
@@ -65,7 +67,10 @@ export default function ReportPersonScreen() {
     ).catch(() => null);
     setBusy(false);
     if (done?.ok) setSent(page?.name ?? '');
-    else setError('Could not send. Try again');
+    else
+      setError(
+        done?.reason === 'day' ? ENOUGH_FOR_TODAY : failedText('Could not send. Try again.'),
+      );
   };
 
   if (name !== null) {

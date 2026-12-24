@@ -35,6 +35,9 @@ export const COMMUNITY_REPORT_REASONS = [
   'Something else',
 ] as const;
 
+/** A note for the Commotion team with a report, in characters. */
+export const COMMUNITY_REPORT_NOTE_MAX = 300;
+
 export type CommunityReportReason = (typeof COMMUNITY_REPORT_REASONS)[number];
 
 /** What an organiser proposes (13.5). Times are milliseconds since 1970. */
@@ -93,6 +96,7 @@ export type CommunitiesSource = {
   /** Null for no such event and for one that is not for this person alike: the two are the same. */
   event(id: string): Promise<EventPage | LockedEvent | null>;
   settings(communityId: string): Promise<CommunitySettings | null>;
+  /** Null for what this person cannot see, as if there were none. */
   reportTarget(kind: 'community' | 'event', id: string): Promise<ReportTarget | null>;
   /** Every community's own mark, by its id; null where nobody is signed in to see them. */
   marks(): Promise<Record<string, CommunityPhoto> | null>;
@@ -122,6 +126,11 @@ export type CommunitiesSource = {
   cancelRsvp(eventId: string): Promise<CommunityResult>;
   /** Takes a place while the event is on, where walk-ins are on and there is room. */
   walkIn(eventId: string): Promise<CommunityResult<{ held: boolean }>>;
+  /**
+   * To the Commotion team, which answers within 3 days. Nothing is hidden by it, and the organisers
+   * are not told. The same thing again while the first is open is the same report. Refusals:
+   * not_found, and day for more than 50 in 24 hours.
+   */
   report(
     target: { kind: 'community' | 'event'; id: string },
     reason: CommunityReportReason,

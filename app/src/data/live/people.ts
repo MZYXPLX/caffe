@@ -76,7 +76,7 @@ const accessOf = (json: AccessJson): MeetingAccess => ({
 });
 
 /** The server's own refusals; anything else did not get there. */
-const OURS = /^(42501|P0002|22023|55000|CF0\d\d)$/;
+const OURS = /^(42501|P0002|22023|55000|CF0\d\d|CF122)$/;
 
 type DbError = { code?: string; details?: string | null };
 /** The server's word. An error that is not a refusal is thrown: the screen says to try again. */

@@ -204,6 +204,8 @@ beforeEach(() => {
   answers = {
     event_page: () => ok(eventItem(tables, tables.events![0]!, button)),
     community_events: () => ok(tables.events!.map((e) => eventItem(tables, e))),
+    community_more: () => ok({ meets_at: [], past: [] }),
+    communities_meet_at: () => ok({}),
     my_events: () => ok([]),
     // One answer, or null. mockRpc gives a list for the rest.
     event_check_in: () => ok(null),

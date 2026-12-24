@@ -3,6 +3,7 @@
 import { failedText } from '../../lib/connection';
 import type { EventCard, EventPage, ManagedNeed } from '../../data';
 import { clock, dayMonth, daysBetween, longDay } from '../../lib/dates';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 import type { EventButtonState as ButtonLook } from '../ui/EventButton';
 
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -161,7 +162,7 @@ export function refusedText(reason: string): string {
     case 'not_in':
       return 'You are not in this community any more.';
     case 'day':
-      return 'That is enough for today. You can go on tomorrow.';
+      return ENOUGH_FOR_TODAY;
     case 'signed_out':
       return 'You are signed out. Sign in and try again.';
     default:

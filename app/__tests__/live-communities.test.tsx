@@ -170,6 +170,7 @@ function answerOf(row: Row): Row {
 }
 
 const sentRequests: unknown[] = [];
+const sentReports: unknown[] = [];
 /** What community_more and communities_meet_at answer: nothing for who is not verified. */
 let more: Row;
 let meetAt: Row;
@@ -237,6 +238,12 @@ async function mockRpc(name: string, args: { p_event_id: string; p_community_id?
     if (refuse) return { data: null, error: { code: refuse, details: 'name_taken', message: '' } };
     sentRequests.push([name, args]);
     return { data: null, error: null };
+  }
+  if (name === 'report_community' || name === 'report_event') {
+    const details = refuse === 'CF122' ? 'day' : null;
+    if (refuse) return { data: null, error: { code: refuse, details, message: '' } };
+    sentReports.push([name, args]);
+    return { data: { status: 'open' }, error: null };
   }
   if (refuse) return { data: null, error: { code: refuse, message: 'refused' } };
   if (/_community$|_community_alerts$/.test(name)) return mockStanding(name, args);
@@ -668,6 +675,44 @@ describe('the writes', () => {
     expect(await data().cancelRsvp(EVENT)).toEqual({ ok: false, reason: 'not_going' });
   });
 
+  it('reports a community and an event, and changes nothing on screen', async () => {
+    const changed = jest.fn();
+    const stop = dataSource().watch(['account'], changed);
+    const community = await data().reportTarget('community', ROOM);
+    expect(community).toMatchObject({ kind: 'community', id: ROOM });
+    expect(community!.name).toBe(community!.community);
+    expect(await data().reportTarget('event', EVENT)).toMatchObject({
+      kind: 'event',
+      id: EVENT,
+      community: community!.name,
+    });
+    expect(await data().reportTarget('event', id(9))).toBeNull();
+    expect(await data().reportTarget('community', 'margin-notes')).toBeNull();
+
+    expect(
+      await data().report({ kind: 'community', id: ROOM }, 'Selling or spam', 'A note'),
+    ).toEqual({ ok: true });
+    expect(await data().report({ kind: 'event', id: EVENT }, 'Something else', '')).toEqual({
+      ok: true,
+    });
+    expect(sentReports).toEqual([
+      ['report_community', { p_community_id: ROOM, p_reason: 'Selling or spam', p_note: 'A note' }],
+      ['report_event', { p_event_id: EVENT, p_reason: 'Something else', p_note: '' }],
+    ]);
+    expect(changed).not.toHaveBeenCalled();
+    stop();
+
+    const again = () => data().report({ kind: 'event', id: EVENT }, 'Something else', '');
+    refuse = 'CF122';
+    expect(await again()).toEqual({ ok: false, reason: 'day' });
+    refuse = 'P0002';
+    expect(await again()).toEqual({ ok: false, reason: 'not_found' });
+    offline = true;
+    expect(await again()).toEqual({ ok: false, reason: 'not_saved' });
+    mockUser = null;
+    expect(await again()).toEqual({ ok: false, reason: 'signed_out' });
+  });
+
   it('keeps one answer about my name for every community', async () => {
     await data().setShowName(true);
     expect((await data().settings(RUN))!.me.showName).toBe(true);
@@ -709,6 +754,7 @@ describe('the screens', () => {
     for (const gone of ['alerts-change', 'organiser-tools']) {
       expect(screen.queryByTestId(gone)).toBeNull();
     }
+    expect(screen.getByTestId('report-community')).toBeOnTheScreen();
     expect(screen.getByText(/Follow to see its events in your notifications/)).toBeOnTheScreen();
     await tap('follow');
     expect(screen.getByTestId('following')).toBeOnTheScreen();

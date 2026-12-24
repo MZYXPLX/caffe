@@ -504,7 +504,7 @@ it('tells every screen after a write, and not when nothing was saved', async () 
   await data().deleteAnnouncement(NEWS);
   await data().editPage(ROOM, { about: 'x' });
   expect(changed).toHaveBeenCalledTimes(3);
-  answers.edit_community_page = () => no('');
+  answers.save_community_page = () => no('');
   await data().editPage(ROOM, { about: 'x' });
   expect(changed).toHaveBeenCalledTimes(3);
   stop();
