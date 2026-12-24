@@ -18,16 +18,13 @@ import type { FirstStep, FirstSteps } from './useFirstSteps';
 export function FreshCommunityView({
   page,
   steps,
-  invites,
   onBack,
   onShare,
   onEvent,
   onOrganiser,
 }: {
   page: CommunityPage;
-  steps: Partial<FirstSteps>;
-  /** Whether there is an invite link to speak of. */
-  invites: boolean;
+  steps: FirstSteps;
   onBack: () => void;
   onShare: () => void;
   onEvent: (id: string) => void;
@@ -38,8 +35,6 @@ export function FreshCommunityView({
   const gutter = screenGutter(width);
   const large = useLargeText();
   const { community, members, nextEvent } = page;
-  // Without a mark to add, About has no photos either.
-  const photos = 'mark' in steps;
   const all: { step: FirstStep; icon: LucideIcon; title: string; line: string }[] = [
     {
       step: 'mark',
@@ -51,7 +46,7 @@ export function FreshCommunityView({
       step: 'about',
       icon: List,
       title: 'Write About',
-      line: photos ? 'Up to 400 characters and 6 photos.' : 'Up to 400 characters.',
+      line: 'Up to 400 characters and 6 photos.',
     },
     {
       step: 'event',
@@ -60,7 +55,7 @@ export function FreshCommunityView({
       line: 'At a partner café. It answers within 48 hours.',
     },
   ];
-  const left = all.filter(({ step }) => steps[step] === false);
+  const left = all.filter(({ step }) => !steps[step]);
   const states = Object.values(steps);
 
   return (
@@ -72,7 +67,7 @@ export function FreshCommunityView({
       <ScreenTop onBack={onBack} backLabel={ALL_COMMUNITIES} onShare={onShare} />
       <View style={[styles.body, { paddingHorizontal: gutter }]}>
         <View style={large ? styles.headStack : styles.head}>
-          <CommunityMark name={community.name} size="page" />
+          <CommunityMark id={community.id} name={community.name} size="page" />
           <View style={large ? styles.names : [styles.names, styles.flex]}>
             <Heading level="cafeName" accessibilityRole="header">
               {community.name}
@@ -154,12 +149,7 @@ export function FreshCommunityView({
         ) : null}
 
         <Text variant="small" color="textMuted">
-          {[
-            members === 1 ? '1 member, you.' : `${members} members.`,
-            invites ? 'Share your invite link once the page is ready.' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
+          {`${members === 1 ? '1 member, you.' : `${members} members.`} Share your invite link once the page is ready.`}
         </Text>
       </View>
     </ScreenScroll>

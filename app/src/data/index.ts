@@ -39,6 +39,7 @@ export type {
   CommunityBoard,
   CommunityMark,
   CommunityPage,
+  CommunityPhoto,
   CommunityRequest,
   CommunityRequestInput,
   CommunityRow,
@@ -111,6 +112,7 @@ export * from './reviewTypes';
 export * from './useReviews';
 export * from './communityTypes';
 export * from './useCommunities';
+export { readMarksAgain, useCommunityMark } from './communityMarks';
 export * from './useSeason';
 export * from './ownerTypes';
 export * from './useOwner';

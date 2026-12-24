@@ -55,6 +55,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.5.x
-      - run: deno lint _shared/ chat-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
-      - run: deno check chat-photo/index.ts delete-account/index.ts payment-proof/index.ts send-pushes/index.ts send-sms/index.ts staff-add-customer/index.ts
-      - run: deno test chat-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
+      - run: deno lint _shared/ chat-photo/ community-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/
+      - run: deno check chat-photo/index.ts community-photo/index.ts delete-account/index.ts payment-proof/index.ts send-pushes/index.ts send-sms/index.ts staff-add-customer/index.ts
+      - run: deno test chat-photo/ community-photo/ delete-account/ payment-proof/ send-pushes/ send-sms/ staff-add-customer/

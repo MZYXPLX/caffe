@@ -3,7 +3,7 @@
 // Going, a scan or a café's answer shows at once. Writes: `communitiesData()`.
 import { useCallback } from 'react';
 
-import { PUSHES_WORK, useFirstVersion } from '../lib/firstVersion';
+import { PUSHES_WORK } from '../lib/firstVersion';
 import { dataSource } from './active';
 import type { CopyKey } from './copies';
 import { useNext } from './early';
@@ -31,18 +31,8 @@ const TOPICS: Topic[] = ['account', 'events', 'cards', 'clock', 'location', 'ver
 
 export const communitiesData = () => dataSource().communities;
 
-/**
- * Whether the community screens show everything on their boards. False on real data and in the first
- * version, where they hide what is not built on the server yet.
- */
-export const useWholeCommunities = (): boolean => {
-  const firstVersion = useFirstVersion();
-  return communitiesData().whole && !firstVersion;
-};
-
-/** Whether the community screens speak of pushes and alerts: only where they show everything, and only
- * once pushes work (D111). */
-export const useCommunityPushes = (): boolean => useWholeCommunities() && PUSHES_WORK;
+/** Whether the community screens speak of pushes: once they reach a phone (D111). */
+export const useCommunityPushes = (): boolean => PUSHES_WORK;
 
 /** Whether an event has its waitlist, approval and organiser's tools, in the first version too. */
 export const useEventLife = (): boolean => communitiesData().eventLife;

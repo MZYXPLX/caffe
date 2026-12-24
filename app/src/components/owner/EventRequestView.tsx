@@ -178,7 +178,7 @@ export function EventRequestView({
 
       <Card style={styles.card}>
         <View style={styles.who}>
-          <CommunityMark name={request.community.name} size="list" />
+          <CommunityMark id={request.community.id} name={request.community.name} size="list" />
           <View style={ownerStyles.flex}>
             <Text weight="semibold">{request.community.name}</Text>
             <Text variant="small" color="textMuted" tabular>

@@ -128,7 +128,7 @@ function CommunityRow({
         <>
           <View style={styles.top}>
             {rank}
-            <CommunityMark name={row.community.name} size="list" />
+            <CommunityMark id={row.community.id} name={row.community.name} size="list" />
             <View style={styles.fill} />
             {count}
           </View>
@@ -137,7 +137,7 @@ function CommunityRow({
       ) : (
         <>
           {rank}
-          <CommunityMark name={row.community.name} size="list" />
+          <CommunityMark id={row.community.id} name={row.community.name} size="list" />
           {names}
           {count}
         </>

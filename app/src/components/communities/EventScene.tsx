@@ -25,12 +25,14 @@ export const eventIconAt = (width: number) => ({
 export function EventScene({
   cafe,
   community,
+  communityId,
   tone,
   closed = false,
   width,
 }: {
   cafe: { id: string; name: string; look?: CafeLook | null };
   community: string;
+  communityId: string;
   tone: CafeTone;
   closed?: boolean;
   width: number;
@@ -70,7 +72,7 @@ export function EventScene({
       />
       <View style={[styles.stem, { left: width / 2, top: markTop + mark, height: STEM }]} />
       <View style={{ position: 'absolute', left: (width - mark) / 2, top: markTop }}>
-        <CommunityMark name={community} size="map" event="today" />
+        <CommunityMark id={communityId} name={community} size="map" event="today" />
       </View>
     </View>
   );

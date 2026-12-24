@@ -164,6 +164,8 @@ beforeEach(() => {
         about: 'We read together.',
         whatsapp: null,
         photos: [],
+        mark: null,
+        slug: 'reading-room',
         member_count: 12,
       },
     ],
@@ -202,6 +204,8 @@ beforeEach(() => {
   answers = {
     event_page: () => ok(eventItem(tables, tables.events![0]!, button)),
     community_events: () => ok(tables.events!.map((e) => eventItem(tables, e))),
+    community_more: () => ok({ meets_at: [], past: [] }),
+    communities_meet_at: () => ok({}),
     my_events: () => ok([]),
     // One answer, or null. mockRpc gives a list for the rest.
     event_check_in: () => ok(null),
@@ -516,8 +520,9 @@ describe('the organiser', () => {
     expect(await data().change(EVENT, { startsAt: 1 })).toEqual({ ok: false, reason: 'locked' });
 
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT, cancel: '1' });
-    expect(screen.queryByTestId('manage-qr')).toBeNull();
-    expect(screen.queryByText(/push|event perk/)).toBeNull();
+    expect(screen.getByTestId('manage-qr')).toBeOnTheScreen();
+    expect(screen.getByText('Grove Coffee has not set an event perk.')).toBeOnTheScreen();
+    expect(screen.queryByText(/push/)).toBeNull();
     await fireEvent.press(screen.getByText('All that are left'));
     await tap('cancel-confirm');
     expect(called('cancel_event')).toEqual([{ p_event_id: EVENT, p_reason: '', p_scope: 'rest' }]);

@@ -1,8 +1,7 @@
 // The life of an event on the server (C6, 20261223100000_event_life.sql): where the person stands
 // with an event, the organiser's tools for their events, and the host café's requests. The rules
-// are the server's; this only calls it and puts its answers in the screens' types. Invite links are
-// not on the server: null. The perk goes with the counter's answer; the
-// owner's own phone sets it through ./owner.
+// are the server's; this only calls it and puts its answers in the screens' types. The perk goes with
+// the counter's answer; the owner's own phone sets it through ./owner.
 import type { CafeHours } from '../../lib/eventHours';
 import type { Database } from '../../lib/database.types';
 import { initials } from '../../lib/staffCopy';
@@ -24,6 +23,7 @@ import type {
   OrganiserEvent,
   Place,
 } from '../types';
+import type { CommunityPictures } from './communityPictures';
 import { cafeOf, type CafeRow } from './map';
 import { mapCafeOf, type ExploreRow } from './explore';
 import {
@@ -140,7 +140,7 @@ type PlaceJson = {
 };
 /** For a verified person. */
 export type KnownJson = EventJson & PlaceJson;
-type CafeJson = CafeRow & { short_name: string };
+export type CafeJson = CafeRow & { short_name: string };
 
 /** What event_page has beside an event in full. Locked, it has no more than EventJson and a button. */
 type PageJson = {
@@ -152,6 +152,14 @@ type PageJson = {
   organiser: boolean;
   shown: { user_id: string; name: string }[];
   show_name: { show: boolean; asked: boolean };
+  /** The scan that counted the person in, with the event XP it gave; null without one. */
+  here: { xp: number } | null;
+  /** Once it is over: how many came. */
+  attended: number | null;
+  /** The person works at the host café. */
+  staff: boolean;
+  /** Once it is over: the community's next event the person may know of. */
+  next: EventJson | null;
 };
 export type EventPageJson = KnownJson & PageJson;
 
@@ -231,6 +239,7 @@ export async function nextEventAt(db: TypedSupabaseClient): Promise<NextEvent | 
         id: next.id,
         title: next.title,
         community: next.community.name,
+        communityId: next.community.id,
         cafe: next.cafe,
         startsAt: next.startsAt,
         audience: next.audience,
@@ -420,6 +429,7 @@ export type EventLifeTools = {
   ) => Promise<R | { ok: false; reason: string }>;
   /** Every screen that shows an event reads again. */
   changed: () => void;
+  pictures: CommunityPictures;
 };
 
 /** The answer of a function that returns json. A refused read is null, as for no such thing. */
@@ -429,6 +439,9 @@ function json<T>(result: { data: unknown; error: { code?: string } | null }): T 
   return result.data as T | null;
 }
 
+/** The link the door QR opens and an organiser shares: app/i/[code]. */
+const inviteLinkOf = (code: string) => `https://thecommotion.app/i/${code}`;
+
 const at = (ms: number | undefined) => (ms === undefined ? undefined : new Date(ms).toISOString());
 
 export function liveEventLife({
@@ -437,6 +450,7 @@ export function liveEventLife({
   signedIn,
   write,
   changed,
+  pictures,
 }: EventLifeTools): Pick<
   CommunitiesSource,
   | 'rsvp'
@@ -495,7 +509,7 @@ export function liveEventLife({
       const [community, events, explore, role, news, place] = await Promise.all([
         db
           .from('communities')
-          .select('id, name, kind, area, often, about, whatsapp, photos')
+          .select('id, name, kind, area, often, about, whatsapp, photos, mark, slug')
           .eq('id', communityId)
           .maybeSingle(),
         db.rpc('organiser_events', { p_community_id: communityId }),
@@ -527,14 +541,15 @@ export function liveEventLife({
           often: c.often,
           about: c.about,
           whatsapp: c.whatsapp,
-          photos: c.photos.length,
+          photos: await pictures.photosOf(db, c.photos),
+          mark: c.mark !== null,
         },
         events: items.map((item) => organiserEventOf(item, mark, cafes, now)),
         reach: { members: reach.members, followers: reach.followers },
         nextAnnouncementAt: reach.next_at,
         messagesDue: reach.events.map((e) => ({ eventId: e.id, what: e.what })),
-        inviteCode: null,
-        inviteLink: null,
+        inviteCode: c.slug,
+        inviteLink: inviteLinkOf(c.slug),
         ...(role.data ? { you: role.data.display_name } : {}),
         cafes,
       };
