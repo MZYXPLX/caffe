@@ -204,6 +204,7 @@ Read on 24 Dec 2026: the App Review Guidelines as last changed on 16 Oct 2026, a
 | 5.1.1(v) Apple's sign-in taken back | Ended with Apple when the account is deleted | The server does it (`supabase/functions/delete-account`), and the app says where to end it by hand when it could not | Its keys (T12) | Owner: Apple account |
 | 5.1.1(ix) Who sends the app | A company rather than a person, when an app needs sensitive personal information | | Commotion takes a video of a face and asks whether somebody is a woman. An individual account may be questioned | Owner and lawyer, before opening the Apple account (`docs/ACCOUNTS.md`) |
 | 5.1.2(i) Sharing with others | Say who gets what, and ask first | No advertising, no tracking, no AI company | The privacy page does not name ML Kit (T7) | Lawyer, PM |
+| 2.3 The app works as described | | | "Update" on an iPhone opens the App Store's front page: the app's own number there exists only once it is made in App Store Connect (`UpdateGate.tsx`) | App, once the owner has the account |
 | 5.1.5 Location | Explain it in the app | The app's own screen comes before the phone's question | | |
 | 2.3.6 Age rating | Honest answers | Section 3.3: 18 and over | | Owner fills it in |
 
