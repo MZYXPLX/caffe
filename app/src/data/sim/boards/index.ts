@@ -8,6 +8,7 @@ import { COMMUNITIES_SECTIONS } from './communities';
 import { COUNTER_STAFF_SECTIONS } from './counterStaff';
 import { CHATS_SECTIONS } from './chats';
 import { EVENT_ACCESS_SECTIONS } from './eventAccess';
+import { PAYMENT_SECTIONS } from './payments';
 import { FRIENDS_SECTIONS } from './friends';
 import type { Board, BoardSection } from './kit';
 import { MAP_SECTIONS } from './map';
@@ -39,6 +40,7 @@ const SHEET_SECTIONS: BoardSection[] = [
   ...STATES_SECTIONS,
   ...VERIFY_SECTIONS,
   ...EVENT_ACCESS_SECTIONS,
+  ...PAYMENT_SECTIONS,
 ];
 
 export const BOARD_SECTIONS: BoardSection[] = [

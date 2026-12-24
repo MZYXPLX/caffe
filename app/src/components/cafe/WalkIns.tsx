@@ -13,6 +13,8 @@ import { refusedText } from '../communities/format';
 import { ErrorLine } from '../ErrorLine';
 import { Button, CommunityMark, Icon, Text } from '../ui';
 
+/** At an event with a price: they pay before the place is theirs (D127). */
+const isHeld = (event: MapEvent) => event.mine?.status === 'held' && event.mine.walkIn === true;
 const isIn = (event: MapEvent) => event.mine?.status === 'going' && event.mine.walkIn === true;
 
 /** The events a person can walk in to now, and those they did. */
@@ -20,9 +22,11 @@ export const walkInsOf = (events: readonly MapEvent[]): MapEvent[] =>
   events.filter(
     (e) =>
       isIn(e) ||
+      isHeld(e) ||
       (e.walkInOpen === true &&
         (e.placesLeft ?? 0) > 0 &&
         e.mine?.status !== 'going' &&
+        e.mine?.status !== 'held' &&
         e.mine?.status !== 'declined'),
   );
 
@@ -44,11 +48,15 @@ function WalkInCard({ event, onEvent }: { event: MapEvent; onEvent: () => void }
   const [error, setError] = useState<string | null>(null);
   const left = event.placesLeft ?? 0;
   const inside = isIn(event);
+  const held = isHeld(event);
 
   async function walkIn() {
     setBusy(true);
     setError(null);
     try {
+      // A price and its refund rule are read before a place is taken: the event page has both.
+      const page = await communitiesData().event(event.id);
+      if (page && !page.locked && page.price) return onEvent();
       const done = await communitiesData().walkIn(event.id);
       if (done.ok) return;
       if (needsVerification(done)) verify.open(() => void walkIn());
@@ -78,6 +86,10 @@ function WalkInCard({ event, onEvent }: { event: MapEvent; onEvent: () => void }
             You have a place. Show your check-in code to the barista to be counted.
           </Text>
         </View>
+      ) : held ? (
+        <Text variant="small" color="caution">
+          Your place is held while you pay the organisers.
+        </Text>
       ) : (
         <Text variant="small" color="textMuted">
           {`${left} ${left === 1 ? 'place' : 'places'} left. The organisers hear that you are coming.`}
@@ -86,9 +98,9 @@ function WalkInCard({ event, onEvent }: { event: MapEvent; onEvent: () => void }
       <Button
         variant="secondary"
         size="compact"
-        label={inside ? 'See the event' : 'Walk in'}
+        label={inside || held ? 'See the event' : 'Walk in'}
         disabled={busy || verify.checking}
-        onPress={inside ? onEvent : () => void verify.run(() => void walkIn())}
+        onPress={inside || held ? onEvent : () => void verify.run(() => void walkIn())}
         testID={`walk-in-button-${event.id}`}
       />
       {error || verify.error ? <ErrorLine text={(error ?? verify.error)!} /> : null}

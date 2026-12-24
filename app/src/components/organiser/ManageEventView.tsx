@@ -3,12 +3,14 @@
 // never checks anyone in.
 import type { LucideIcon } from 'lucide-react-native';
 import {
+  Banknote,
   CalendarDays,
   ChevronRight,
   Clock,
   Megaphone,
   Pencil,
   QrCode as QrIcon,
+  ReceiptText,
   Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -110,6 +112,9 @@ export function ManageEventView({
   community,
   whole = true,
   pushes = whole,
+  price = null,
+  payments = null,
+  paid = 0,
   showCancel,
   cancelling,
   error,
@@ -120,6 +125,8 @@ export function ManageEventView({
   onRequests,
   onEventPage,
   onShareQr,
+  onPrice,
+  onPayments,
   onCancelOpen,
   onCancelClose,
   onCancel,
@@ -132,6 +139,12 @@ export function ManageEventView({
   whole?: boolean;
   /** Whether an announcement and a cancelled event go out as a push. */
   pushes?: boolean;
+  /** "Free" or "Rs 500 for a place"; null where this organiser sets no prices (D127). */
+  price?: string | null;
+  /** What waits at the payments; null where there are none. */
+  payments?: string | null;
+  /** How many people sent a payment and would be owed a refund. */
+  paid?: number;
   showCancel: boolean;
   cancelling: boolean;
   error: string | null;
@@ -142,6 +155,8 @@ export function ManageEventView({
   onRequests: () => void;
   onEventPage: () => void;
   onShareQr: () => void;
+  onPrice?: () => void;
+  onPayments?: () => void;
   onCancelOpen: () => void;
   onCancelClose: () => void;
   onCancel: (reason: string, scope: 'one' | 'rest') => void;
@@ -255,6 +270,26 @@ export function ManageEventView({
             testID="manage-requests"
           />
         ) : null}
+        {price !== null ? (
+          <ToolRow
+            first={false}
+            icon={Banknote}
+            title="Price"
+            line={price}
+            onPress={() => onPrice?.()}
+            testID="manage-price"
+          />
+        ) : null}
+        {payments !== null ? (
+          <ToolRow
+            first={false}
+            icon={ReceiptText}
+            title="Payments"
+            line={payments}
+            onPress={() => onPayments?.()}
+            testID="manage-payments"
+          />
+        ) : null}
         {/* On the server an event is not shown or announced until the café says yes. */}
         {whole || accepted ? (
           <ToolRow
@@ -295,6 +330,11 @@ export function ManageEventView({
         testID="cancel-sheet"
       >
         <Text variant="small">{cancelText(event, now, pushes)}</Text>
+        {paid > 0 ? (
+          <Text variant="small" color="caution" testID="cancel-refunds">
+            {`${paid === 1 ? '1 person' : `${paid} people`} sent you a payment. You owe ${paid === 1 ? 'them' : 'each of them'} a full refund, and the list shows who.`}
+          </Text>
+        ) : null}
         {event.repeat && event.repeat !== 'none' ? (
           <Segments
             label="Which events"

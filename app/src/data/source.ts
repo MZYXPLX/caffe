@@ -23,6 +23,7 @@ import type {
 import { emptyAccount, type AccountSource } from './types/account';
 import { emptyChats, type ChatsSource } from './types/chats';
 import { emptyFriends, type FriendsSource } from './types/friends';
+import { emptyPayments, type PaymentsSource } from './types/payments';
 import { emptyPeople, type PeopleSource } from './types/people';
 import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
 import { emptySeason } from './types/season';
@@ -142,6 +143,8 @@ export type DataSource = {
   friends: FriendsSource;
   /** Chats with friends and in the group of a hangout (D129). Screens go through useChats.ts. */
   chats: ChatsSource;
+  /** Paid events: what a person pays the organisers, and what the organisers say of it (D127). */
+  payments: PaymentsSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -178,4 +181,5 @@ export const emptySource: DataSource = {
   verification: emptyVerification,
   friends: emptyFriends,
   chats: emptyChats,
+  payments: emptyPayments,
 };

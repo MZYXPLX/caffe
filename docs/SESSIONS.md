@@ -2,6 +2,11 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 24 Dec 2026, helper (the review of the whole server before launch)
+
+- **Done, on `security-review`:** the last version of every function people can call, with the checks they use, every table and storage rule and every edge function was read, and the admin's sign-in and actions and the app's links and stored secrets. Migration `20270113100000_security_review.sql` closes gaps in who reads visits and organisers, keeps the test login away from checking people, keeps sign-ins with Google and Apple only, and sets limits a day. The size check of a picture reads one picture in a file.
+- **Checked:** test 170 and the edge function tests, on GitHub. Two calls at the same moment are run by the older tests 114, 129 and 131 for shares, hangouts and printed cards; for the rest the locks and unique keys were read.
+- **Left:** `chat-photo` and `payment-proof` need deploying again. What the owner sets before launch went to the PM.
 ## 24 Dec 2026, PM 11 (night of 23 to 24 Dec: the screens joined)
 
 - **Merged:** the client ids and corrected set-up steps (#242), the logo (#241), paid events on the server (#234), checks once per change (#243), one shared test phone (#250), deleted accounts out of sight at once (#246), store listing drafts (#247), and in one joined version (#244) verification, events, friends, printed cards, the café owner's side and the word filter (#226, #230, #237, #238, #245, #248). 21 of 21 flows and every check passed on `9570f54`.

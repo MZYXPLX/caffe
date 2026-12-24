@@ -54,6 +54,8 @@ export const SWITCH_OF: Record<PushKind, NoticeSwitch | null> = {
   challenge: 'challenges',
   event: 'events',
   walk_in: null,
+  payment: null,
+  hosting: null,
   season: 'season',
   community: null,
   review: null,
@@ -115,7 +117,7 @@ const placesAhead = (world: World, userId: string, now: number) =>
   world.communities.rsvps.filter(
     (r) =>
       r.userId === userId &&
-      ['going', 'waitlist', 'pending'].includes(r.status) &&
+      ['going', 'held', 'waitlist', 'pending'].includes(r.status) &&
       world.communities.events.some(
         (e) => e.id === r.eventId && e.status === 'confirmed' && Date.parse(e.startsAt) > now,
       ),

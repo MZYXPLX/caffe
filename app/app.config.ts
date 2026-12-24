@@ -70,6 +70,12 @@ function hasGoogleServices(): boolean {
 
 const googleServices = hasGoogleServices();
 
+// Crash reports to the team through Sentry: the project's address, which Sentry calls the DSN. A
+// public label, not a secret. While it is empty nothing starts and nothing is sent. It is left out
+// of the fingerprint (fingerprint.config.js), so a preview update can switch the reports on in the
+// installed app (docs/contracts/native.md, "Crash reports").
+const SENTRY_DSN = '';
+
 // EAS sets EAS_BUILD on its build machines. A staging or prod build without Google's client ids would
 // have to be made and installed again before anyone can sign in, so it stops at its first step.
 if (process.env.EAS_BUILD === 'true' && !googleServices) {
@@ -102,9 +108,34 @@ const ACTION = '#962D4F';
 // wording is kept in one place. iPhones have no sentence for notifications: the app's own screen
 // explains those first.
 const CAMERA_TEXT =
-  'Commotion uses the camera to scan codes, take your profile photo and record your verification video.';
+  'Commotion uses the camera to scan codes, take photos for your profile or a chat, and record your verification video.';
 const PHOTOS_TEXT =
   'Commotion opens your photos so you can choose one, for example for your profile or a chat.';
+
+// Android permissions that packages bring along and no feature needs. What stays, and why, is in
+// docs/contracts/native.md, "Permissions on Android".
+const UNUSED_PERMISSIONS = [
+  // expo-brightness asks for this to change the phone's own brightness setting. The app only
+  // brightens its own window while a code shows, which needs no permission.
+  'android.permission.WRITE_SETTINGS',
+  // expo-image-picker asks for storage. Android's photo picker hands over the chosen photo
+  // without it, so the app never reads the phone's files.
+  'android.permission.READ_EXTERNAL_STORAGE',
+  'android.permission.WRITE_EXTERNAL_STORAGE',
+  'android.permission.READ_MEDIA_IMAGES',
+  'android.permission.READ_MEDIA_VIDEO',
+  'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+  // expo-secure-store: only for values behind a fingerprint or face, which the app has none of.
+  'android.permission.USE_BIOMETRIC',
+  'android.permission.USE_FINGERPRINT',
+  // expo-network: being online or not needs ACCESS_NETWORK_STATE only.
+  'android.permission.ACCESS_WIFI_STATE',
+  // expo-notifications: to set reminders made on the phone again after a restart. Every push of
+  // ours comes from the server.
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  // Drawing over other apps: the developer menu uses it, so a development build keeps it.
+  ...(appEnv === 'dev' ? [] : ['android.permission.SYSTEM_ALERT_WINDOW']),
+];
 
 // Apple's list of system calls that need a stated reason. The packages carry their own lists, which
 // Apple does not read once they are compiled into the app, so theirs are repeated here. What the app
@@ -169,18 +200,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    blockedPermissions: [
-      // expo-brightness asks for this to change the phone's own brightness setting. The app only
-      // brightens its own window while a code shows, which needs no permission.
-      'android.permission.WRITE_SETTINGS',
-      // expo-image-picker asks for storage. Android's photo picker hands over the chosen photo
-      // without it, so the app never reads the phone's files.
-      'android.permission.READ_EXTERNAL_STORAGE',
-      'android.permission.WRITE_EXTERNAL_STORAGE',
-      'android.permission.READ_MEDIA_IMAGES',
-      'android.permission.READ_MEDIA_VIDEO',
-      'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
-    ],
+    blockedPermissions: UNUSED_PERMISSIONS,
   },
   web: {
     favicon: './assets/favicon.png',
@@ -198,6 +218,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-font',
+    // Android's memory checker closes the app at its start now and then: the file says why.
+    './plugins/without-gwp-asan',
     // Session and check-in secret live in the OS keystore. Keeps them out of Android backups. The
     // app never asks for a face or fingerprint.
     ['expo-secure-store', { faceIDPermission: false }],
@@ -271,6 +293,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     appEnv,
     google: { webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: googleIosClientId },
+    sentryDsn: SENTRY_DSN,
     eas: {
       projectId: EAS_PROJECT_ID,
     },

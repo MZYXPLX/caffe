@@ -1,0 +1,98 @@
+# A paid event (boards P1 to P20 of the preview page). The preview page plays the organisers, and an
+# invented screenshot stands in for the phone's own picker. No money and no real account is in it.
+appId: app.thecommotion.staging
+---
+- runFlow: common/start.yaml
+# The price and the refund rule are there before anything is tapped, and where to pay is not.
+- openLink: caffe://preview?board=P1
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 60000
+- scrollUntilVisible:
+    element: 'Rs 500 for a place'
+- scrollUntilVisible:
+    element: 'Full refund if you cancel at least 24 hours before the start.'
+- assertNotVisible: '.*03000000000.*'
+- scrollUntilVisible:
+    element: 'Going'
+    centerElement: true
+# Take a place: it is held, and the account to pay to shows.
+- tapOn: 'Going'
+- extendedWaitUntil:
+    visible: 'Your place is held'
+    timeout: 15000
+- assertVisible: {id: pay-time}
+- scrollUntilVisible:
+    element: {id: copy-number}
+    centerElement: true
+- tapOn: {id: copy-number}
+- extendedWaitUntil:
+    visible: '(Copied|Number copied)'
+    timeout: 15000
+# Send a picture. The organisers look at it, and the place stays held.
+- scrollUntilVisible:
+    element: {id: pay-invented}
+    centerElement: true
+- tapOn: {id: pay-invented}
+- scrollUntilVisible:
+    element: 'The organisers are looking'
+    direction: UP
+# They say it arrived: the place is kept.
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'They say received'
+- tapOn: 'They say received'
+- scrollUntilVisible:
+    element: 'They said it arrived\.'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: 'The organisers say it arrived'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: pay-event}
+    centerElement: true
+- tapOn: {id: pay-event}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'You are going'
+# Not received: why, and one more picture can be sent.
+- openLink: caffe://preview?board=P4
+- extendedWaitUntil:
+    visible: 'The organisers are looking'
+    timeout: 60000
+- runFlow: common/preview.yaml
+- runFlow:
+    file: common/preview-find.yaml
+    env:
+      TEXT: 'They say not received'
+- tapOn: 'They say not received'
+- scrollUntilVisible:
+    element: 'They said it did not arrive\.'
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: 'The organisers say it did not arrive'
+    timeout: 15000
+- assertVisible: 'Nothing arrived.'
+- scrollUntilVisible:
+    element: {id: pay-pick}
+# The organisers' own list: a question before "Received" is written down.
+- openLink: caffe://preview?board=P18
+- extendedWaitUntil:
+    visible: {id: event-payments}
+    timeout: 60000
+- scrollUntilVisible:
+    element: {id: 'received-pay.*'}
+    centerElement: true
+- tapOn: {id: 'received-pay.*'}
+- extendedWaitUntil:
+    visible: {id: received-yes}
+    timeout: 15000
+- tapOn: {id: received-yes}
+- extendedWaitUntil:
+    notVisible: {id: received-yes}
+    timeout: 15000
+- assertNotVisible: 'To look at'

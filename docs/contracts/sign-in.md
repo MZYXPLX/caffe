@@ -256,6 +256,8 @@ Their contract is `docs/contracts/erase-and-ban.md`. How the two meet:
 - **Phone codes off:** no account can be made with a number, `staff-add-customer` answers `{"status": "phone_off"}`, `send-sms` sends nothing, `team_add_organiser` gives `CF104`, and a code no longer confirms a deletion. Switch the Phone provider off in the dashboard as well: only that stops an old account from signing in with a test number.
 - **`test_logins`:** what an account with an address and a password may be. `none`: there should not be any, and one that is there has no role and cannot delete itself with its password. `customer`: no role. `staff`: owner, barista, organiser and co-host. Never the team, whatever it says.
 
+**The address and the password.** An account with a Google or Apple sign-in keeps an address that one of them gave and never gets a password: a trigger on `auth.users` refuses anything else, whatever the hosted settings say. An account with only an address and a password, the test login, is left alone. It never becomes a verification reviewer either.
+
 ## Known limits
 
 - 18 or over is the person's word. The server cannot check it.

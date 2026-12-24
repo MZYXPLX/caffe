@@ -6,6 +6,7 @@
     "@expo-google-fonts/atkinson-hyperlegible-next": "^0.4.1",
     "@expo-google-fonts/lora": "^0.4.2",
     "@kesha-antonov/react-native-chat": "7.5.2",
+    "@sentry/react-native": "8.40.2",
     "@shopify/react-native-skia": "2.14.0",
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.5",
@@ -78,11 +79,23 @@
     "db:types": "npx supabase gen types typescript --local --schema public --workdir .. > src/lib/database.types.ts"
   },
   "private": true,
+  "expo": {
+    "install": {
+      "exclude": [
+        "@sentry/react-native"
+      ]
+    }
+  },
   "engines": {
     "node": ">=24 <25"
   },
   "jest": {
     "preset": "jest-expo",
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry|native-base|standard-navigation))",
+      "/node_modules/react-native-reanimated/plugin/",
+      "/node_modules/@react-native/babel-preset/"
+    ],
     "moduleNameMapper": {
       "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
     },

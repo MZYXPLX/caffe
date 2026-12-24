@@ -38,6 +38,7 @@ export { counterAddCustomer, counterUndoLast, refusalText, worldNow } from './co
 export { setConnection, setOldVersion, simFirstAnswer } from './connection';
 export { phoneSession, simCounterSource } from './counterPhone';
 export { nextBanner, sessionAccount, type BannerItem } from './read';
+export { answerAsOrganisers, refundAsOrganisers } from './paymentSource';
 export { simSource } from './source';
 export { answerVerification, setCameraScene, setMyVerification } from './verificationSource';
 export {

@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { EnvStatus } from '../components/EnvStatus';
 import { FormScreen } from '../components/FormScreen';
 import { Body, Button, FilterChip, Heading, PhoneField, Text, ToggleRow } from '../components/ui';
+import { PaymentControls } from '../components/payments/PaymentControls';
 import {
   LiveVerificationControls,
   VerificationControls,
@@ -598,6 +599,8 @@ function WorldControls({ onCounter }: { onCounter: () => void }) {
       </Part>
 
       <VerificationControls />
+
+      <PaymentControls />
 
       <Part title="Messages and notifications">
         {sent.length === 0 ? (

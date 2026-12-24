@@ -126,6 +126,9 @@ export * from './types/friends';
 export * from './useFriends';
 export * from './types/chats';
 export * from './useChats';
+export * from './types/payments';
+export * from './paymentTerms';
+export * from './usePayments';
 
 /** Now, as the data has it: the simulated world's clock in dev and staging. */
 export const dataNow = (): Date => dataSource().now();

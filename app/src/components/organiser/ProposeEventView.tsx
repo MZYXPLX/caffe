@@ -10,9 +10,12 @@ import type {
   MapCafe,
   OrganiserEvent,
   OrganiserView,
+  PriceTerms,
   ProposeInput,
 } from '../../data';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
+import { TERMS_PROBLEM } from '../payments/copy';
+import { PriceFields, usePriceDraft } from '../payments/PriceFields';
 import { Button, Heading, Icon, Text, useLargeText } from '../ui';
 import { hostName, requestChip, shortDay } from './copy';
 import { CafeChoice, Field, Input, OrganiserScreen, Segments, WhenFields } from './parts';
@@ -33,6 +36,8 @@ export type ProposeDraft = {
   note?: string;
   /** A declined or lapsed event to ask again for (13.6). */
   from?: OrganiserEvent | null;
+  /** Opens with a price to fill in. */
+  paid?: boolean;
 };
 
 /** The community's own cafés first, then the rest, nearest first. */
@@ -131,6 +136,7 @@ export function ProposeEventView({
   sending,
   error,
   pushes = true,
+  mayCharge = false,
   onBack,
   onSend,
 }: {
@@ -144,7 +150,9 @@ export function ProposeEventView({
   /** Whether the café's answer comes as a push. */
   pushes?: boolean;
   onBack: () => void;
-  onSend: (input: ProposeInput, cafeName: string) => void;
+  /** Whether our team lets this organiser set a price (D127). */
+  mayCharge?: boolean;
+  onSend: (input: ProposeInput, cafeName: string, price: PriceTerms | null) => void;
 }) {
   const large = useLargeText();
   const from = draft.from ?? null;
@@ -161,6 +169,9 @@ export function ProposeEventView({
   const [walkIns, setWalkIns] = useState(from?.walkIns ?? false);
   const where = useWhereWarning(view.community.id, view.community.name);
   const [repeat, setRepeat] = useState<ProposeInput['repeat']>('none');
+  const [paid, setPaid] = useState(draft.paid === true);
+  const price = usePriceDraft(null);
+  const charges = mayCharge && paid;
   const cafe = cafes.find((c) => c.id === cafeId) ?? firstCafe;
   const [times, setTimes] = useState(() => {
     if (!cafe) return { start: now, end: now };
@@ -183,7 +194,7 @@ export function ProposeEventView({
   };
   const open = timesOpen(cafe, times.start, times.end) && times.start > now;
   const ready = title.trim().length > 0 && open && !sending;
-  const propose = () =>
+  const propose = (terms: PriceTerms | null) =>
     onSend(
       {
         communityId: view.community.id,
@@ -200,8 +211,13 @@ export function ProposeEventView({
         note: note.trim(),
       },
       cafe.name,
+      terms,
     );
-  const send = () => void where.check({ title, description }, { cafeId: cafe.id }, propose);
+  const send = () => {
+    const terms = charges ? price.ready() : null;
+    if (charges && !terms) return;
+    void where.check({ title, description }, { cafeId: cafe.id }, () => propose(terms));
+  };
   const requests = view.events
     .filter((e) => e.state !== 'done')
     .slice()
@@ -325,6 +341,24 @@ export function ProposeEventView({
         ) : null}
       </View>
 
+      {mayCharge ? (
+        <View style={styles.group}>
+          <Segments
+            label="Price"
+            value={paid ? 'paid' : 'free'}
+            onChange={(v) => setPaid(v === 'paid')}
+            options={[
+              { value: 'free', label: 'Free' },
+              { value: 'paid', label: 'Paid' },
+            ]}
+            testID="propose-price"
+          />
+          {paid ? (
+            <PriceFields draft={price.draft} onChange={price.setDraft} problem={price.problem} />
+          ) : null}
+        </View>
+      ) : null}
+
       <Field label="Note to the café">
         <Input
           value={note}
@@ -340,6 +374,11 @@ export function ProposeEventView({
         {error ? (
           <Text variant="small" color="danger" accessibilityRole="alert">
             {error}
+          </Text>
+        ) : null}
+        {charges && price.problem ? (
+          <Text variant="small" color="danger" accessibilityRole="alert" testID="price-problem">
+            {`The price is not ready. ${TERMS_PROBLEM[price.problem]}`}
           </Text>
         ) : null}
         <Button

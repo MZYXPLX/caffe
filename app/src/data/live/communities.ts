@@ -82,7 +82,7 @@ const markOf = (c: CommunityRecord): CommunityMark => ({
 });
 
 /** A place, a spot on the waitlist or a request: what a person can still give up. */
-const HOLDS: string[] = ['going', 'waitlist', 'pending'] satisfies MyRsvp['status'][];
+const HOLDS: string[] = ['going', 'held', 'waitlist', 'pending'] satisfies MyRsvp['status'][];
 
 /** What the live source already has, handed over so the two files do not import each other. */
 export type LiveTools = {

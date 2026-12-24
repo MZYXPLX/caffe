@@ -21,6 +21,8 @@ export type NoticeKind =
   | 'walk_in'
   /** Hangouts: who asked, the answer, a change. Its screens are not in this version yet. */
   | 'hangout'
+  /** A place at a paid event: held, ran out, what the organisers said, a refund. No price in it. */
+  | 'payment'
   /** An event request is waiting, or the team checked a report. */
   | 'owner'
   /** Something waits for the Commotion team. */
@@ -46,6 +48,9 @@ export type NoticeTarget =
   /** The organiser's own events, or who is asking to join one of them. */
   | { screen: 'organiser'; communityId: string }
   | { screen: 'joinRequests'; communityId: string; eventId: string }
+  /** The person's own payment at an event, and the organisers' list of them. */
+  | { screen: 'payment'; eventId: string }
+  | { screen: 'eventPayments'; communityId: string; eventId: string }
   | { screen: 'ownerRequest'; cafeId: string; eventId: string }
   | { screen: 'ownerReviews'; cafeId: string }
   | { screen: 'chat'; chatId: string };

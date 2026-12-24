@@ -8,6 +8,7 @@ export const myRsvpOf = ({ status, position, walk_in: walkIn }: MineJson): MyRsv
     case 'waitlist':
       return { status, position: position ?? 1 };
     case 'going':
+    case 'held':
       return walkIn ? { status, walkIn } : { status };
     case 'pending':
     case 'declined':
