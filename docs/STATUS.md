@@ -31,8 +31,14 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 - The review of the whole server before launch, with its corrections ([PR #254](https://github.com/MZYXPLX/caffe/pull/254)); a friend's link asks before adding, and communities and events can be reported ([PR #256](https://github.com/MZYXPLX/caffe/pull/256)).
 - The last native parts: the start crash out, crash reports built in and switched off, only the permissions the app uses ([PR #251](https://github.com/MZYXPLX/caffe/pull/251)), and the iPhone's sentences for location and photos ([PR #260](https://github.com/MZYXPLX/caffe/pull/260)).
 - The checks run once per change ([PR #243](https://github.com/MZYXPLX/caffe/pull/243)), and all flow runs share one prepared phone that only `main` keeps ([PR #250](https://github.com/MZYXPLX/caffe/pull/250)).
+- Daily limits in plain words and 18 or over asked once ([PR #263](https://github.com/MZYXPLX/caffe/pull/263)); an invented set of cafés and people for the store reviewers' project, with the notes for them ([PR #265](https://github.com/MZYXPLX/caffe/pull/265)); the plan for the production server, and a read-only check for a finished one ([PR #262](https://github.com/MZYXPLX/caffe/pull/262)).
+- **Load test** ([PR #266](https://github.com/MZYXPLX/caffe/pull/266), `supabase/load/`, started by hand in `load.yml`): 60 counters scanning, an event of 40, 300 people opening the app within a minute, chat, and the close of a season. It found slow plans, corrected by `20270116100000_load_fixes.sql`: opening Home went from 1.5 s (slowest 10 s) to 15 ms (slowest 36 ms) at the server, errors from 18 to 0, and every punch, XP and place added up. Measured on GitHub's machines, not on a hosted project.
+- **Speed on a cheap phone** ([PR #261](https://github.com/MZYXPLX/caffe/pull/261), `speed.yml` repeats the measuring): half the modules before the first screen, no missed frames on the pass, the map with 61 cafés opens in 0.6 s instead of 1.4 s. Measured on a slow emulator, not on a real phone; eight checks by hand are in `e2e/README.md`, "Speed".
+- **Pictures of people** are downloaded once while the app is open and are only in memory; what older versions left on the phone is emptied once ([PR #268](https://github.com/MZYXPLX/caffe/pull/268), [PR #269](https://github.com/MZYXPLX/caffe/pull/269)).
+- **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. 24 of the 25 flows passed on one version; in `22-hangout` the check looked for the wrong words, was corrected and has not passed there yet. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
+- **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270115120000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. No push is sent until the two secrets of `SETUP-KEYS.md` C1 are in the Vault. The word filter refuses nothing until the owner's list is in (C7).
+**The test database, `caffe-dev`,** has every migration up to `20270116100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. No push is sent until the two secrets of `SETUP-KEYS.md` C1 are in the Vault. The word filter refuses nothing until the owner's list is in (C7).
 
 **The owner's phone** has the old test app (old id) with the preview of `f2bf6c5`. It gets no more updates from `main`: sign-in changed the native code. **The next one is a new app,** installed once; the old one is then deleted.
 
@@ -42,10 +48,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 | Work | Job | Where it stands |
 |---|---|---|
-| iPhone: back swipe, keyboard, all flows on a simulated iPhone, Apple's review rules | 4 | [PR #258](https://github.com/MZYXPLX/caffe/pull/258); the app builds and starts, the flows are running |
-| Speed on a cheap Android phone | 14 | Branch `cheap-phone-speed`; nothing native needed |
-| Plan for the production server, and a check for a finished one | 14 | [PR #262](https://github.com/MZYXPLX/caffe/pull/262); the check was run on `caffe-dev` and works |
-| Daily limits in plain words, 18 or over asked once | 10 to 12 | [PR #263](https://github.com/MZYXPLX/caffe/pull/263) |
+| iPhone: people's pictures on it, and flow 22 | 4 | Being run on branch `iphone-run-b`; results only, no code waits |
 | Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213); not live, not printed. The owner reads them, then a lawyer |
 
 **Never checked anywhere:** a real Google or Apple sign-in; a push; a real iPhone; two real phones scanning each other or chatting; a printed card read by a camera; a real photo sent through any of the three photo functions; the admin pages in a browser; any screen of 23 and 24 Dec on a real phone.
@@ -54,16 +57,19 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Next
 
-1. Merge the open work.
+1. The owner runs an audit of the code in a session of their own (their word, 24 Dec 2026). Nothing is merged while it runs. Its findings then become fix jobs.
 2. The new test app, once `google-services.json` is in; the owner tries sign-in first. Then their account becomes the owner of one sample café and a reviewer, so that they can see those sides.
 3. Preview updates again from `main`, with a short list of what to try.
-4. Notifications: the two Vault secrets, one real push, then `PUSHES_WORK` on. The store listings' pictures. An invented set of cafés and people for the store reviewers' project (none exists yet). The load test with an event of 40 people (M13).
+4. Notifications: the two Vault secrets, one real push, then `PUSHES_WORK` on. The store listings' pictures.
 5. Production needs the owner's word: about US$25 to US$35 a month for Supabase, and a host for the admin website (for example US$20 a month at Vercel).
 6. Open questions for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`); the gaps in the website pages; the store category; whether evidence in a child safety report is kept longer than the 30 days (the page promises it, the code does not do it; for the lawyer).
 
 ## Known issues
 
 - **Rare crash at start on the Android 14 emulator:** Android's memory checker fell over while the JavaScript engine runs on a stack of its own. Switched off in the app ([PR #251](https://github.com/MZYXPLX/caffe/pull/251)): 0 of 40 starts crashed against 4 of 40 before. The old test app still has it.
+
+- **Chat, two rare leftovers** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): when the way to the newest message falls together with the keyboard opening, the list dips for a moment before it returns; and somebody who scrolls up after that and then closes the keyboard is moved too far, once.
+- **Pictures on a small Android phone:** about 160 faces fit in memory. Large page photos push out faces that are not on screen, and those download again.
 
 **New design**
 - **Tests time out on the owner's computer** when several test runs go at once (the gallery and other heavy screens pass 5 seconds). Trust CI, or run the failing file again with `--testTimeout=60000`.

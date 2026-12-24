@@ -14,7 +14,7 @@ Follow from top to bottom. **Owner** means the project owner, **PM** the project
 | Admin website (step 11) | A host for a Next.js server app. Vercel Pro is US$20 a seat (its free plan is for non-commercial use); other hosts not priced. |
 | Point-in-time recovery | US$100 and more compute. Not proposed for the pilot. |
 
-So: **US$25 to US$35 for Supabase**, plus the admin's host. Sources, read 24 Dec 2026: https://supabase.com/pricing and https://vercel.com/pricing. Pro includes 100,000 monthly users, 8 GB database, 100 GB files, 250 GB egress, 500 live connections (chat), 2 million function calls, and daily backups kept 7 days. The spend cap is on by default: at a limit the service is restricted, not billed. Leave it on and watch the usage page in the first week.
+So: **US$25 to US$35 for Supabase**, plus the admin's host. Sources, read 24 Dec 2026: https://supabase.com/pricing and https://vercel.com/pricing. Pro includes 100,000 monthly users, 8 GB database, 100 GB files, 250 GB egress, 500 live connections (chat), 2 million function calls, and daily backups kept 7 days. The spend cap is on by default: at a limit the service is restricted, not billed. Leave it on and watch the usage page in the first week. A live connection is one phone with the app open at that moment: 500 at once are included, and each further 1,000 cost US$10 a month, only with the spend cap off.
 
 **Backups hold the database only.** Photos, videos and payment pictures in storage are not in them, and a restore does not bring back a deleted file. After any restore run the checks (step 8) and look at cron, the Vault and the hooks before opening the app again.
 
