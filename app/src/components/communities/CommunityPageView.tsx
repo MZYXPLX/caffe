@@ -411,13 +411,14 @@ function AlertsLine({ on, onChange }: { on: boolean; onChange: () => void }) {
 
 /**
  * Going (12.4, 12.5) for a member who has not answered, when the event is open to all, still to
- * come and is known to have places left; See the event in every other case. Both open the event page.
+ * come, free, and is known to have places left; See the event in every other case. Both open the event page.
  */
 export function offersGoing(event: EventCard, member: boolean): boolean {
   return (
     member &&
     event.mine.status === 'none' &&
     !event.approval &&
+    !event.price &&
     event.phase === 'upcoming' &&
     event.placesLeft !== null &&
     event.placesLeft > 0

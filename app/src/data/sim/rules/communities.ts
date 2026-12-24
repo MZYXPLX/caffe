@@ -152,6 +152,10 @@ export function goingCount(part: CommunitiesPart, event: SimCommunityEvent): num
   return rsvpsOf(part, event.id).filter((r) => r.status === 'going').length + event.others.going;
 }
 
+/** Places that somebody pays for, or that the organisers look at: taken, and nobody's yet. */
+const heldCount = (part: CommunitiesPart, event: SimCommunityEvent) =>
+  rsvpsOf(part, event.id).filter((r) => r.status === 'held').length;
+
 /** Walk-ins scanned so far: they take places too. */
 export function walkInCount(part: CommunitiesPart, event: SimCommunityEvent): number {
   return (
@@ -160,7 +164,8 @@ export function walkInCount(part: CommunitiesPart, event: SimCommunityEvent): nu
 }
 
 export function placesLeft(part: CommunitiesPart, event: SimCommunityEvent): number {
-  return Math.max(0, event.capacity - goingCount(part, event) - walkInCount(part, event));
+  const taken = goingCount(part, event) + heldCount(part, event) + walkInCount(part, event);
+  return Math.max(0, event.capacity - taken);
 }
 
 /** Everyone scanned in: from the list and walk-ins. */
@@ -417,6 +422,9 @@ function pushAll(
   );
 }
 
+/** What a person can still give up. */
+const HOLDS: readonly string[] = ['going', 'held', 'waitlist', 'pending'];
+
 const eventLink = (eventId: string) => `/communities/event/${eventId}`;
 const communityLink = (communityId: string) => `/communities/${communityId}`;
 
@@ -470,7 +478,7 @@ export function rsvp(
   if (eventState(event, now) !== 'confirmed') return refuse(part, 'not_open');
   if (now >= msOf(event.startsAt)) return refuse(part, 'started');
   const was = rsvpOf(part, eventId, userId);
-  if (was && ['going', 'waitlist', 'pending'].includes(was.status)) {
+  if (was && HOLDS.includes(was.status)) {
     return {
       part,
       result: { ok: true, status: was.status, position: waitlistPosition(part, eventId, userId) },
@@ -513,7 +521,7 @@ export function walkIn(
   if (event.status !== 'confirmed') return refuse(part, 'not_open');
   const was = rsvpOf(part, eventId, userId)?.status;
   if (was === 'declined') return refuse(part, 'declined');
-  if (was === 'going') return { part, result: { ok: true } };
+  if (was === 'going' || was === 'held') return { part, result: { ok: true } };
   if (!event.walkIns) return refuse(part, 'no_walk_ins');
   if (!inScanWindow(event, now)) return refuse(part, 'not_on');
   const moved = moveUp(part, inbox, event, now);
@@ -548,7 +556,7 @@ export function walkIn(
 }
 
 /** Moves the waitlist up while there are places, with a push to each person who gets one. */
-function moveUp(
+export function moveUp(
   part: CommunitiesPart,
   inbox: InboxPart,
   event: SimCommunityEvent,
@@ -589,7 +597,7 @@ export function cancelRsvp(
 ): Act {
   const event = eventOf(part, eventId);
   const was = rsvpOf(part, eventId, userId);
-  if (!event || !was || !['going', 'waitlist', 'pending'].includes(was.status)) {
+  if (!event || !was || !HOLDS.includes(was.status)) {
     return refuse(part, 'not_going');
   }
   // A place taken by walking in can go back while the event is on, until the scan.
@@ -597,7 +605,8 @@ export function cancelRsvp(
     was.walkIn === true && now < msOf(event.endsAt) && !scannedIn(part, eventId, userId);
   if (now >= msOf(event.startsAt) && !canGiveBack) return refuse(part, 'started');
   const cancelled = setRsvp(part, eventId, userId, 'cancelled', now);
-  if (was.status !== 'going' || eventState(event, now) !== 'confirmed') {
+  const hadPlace = was.status === 'going' || was.status === 'held';
+  if (!hadPlace || eventState(event, now) !== 'confirmed') {
     return { part: cancelled, inbox, result: { ok: true } };
   }
   const moved = moveUp(cancelled, inbox, event, now);
@@ -785,7 +794,8 @@ export function changeEvent(
   if (state !== 'confirmed' && state !== 'requested') return refuse(part, 'not_open');
   if (edit.capacity !== undefined) {
     if (!capacityOk(edit.capacity)) return refuse(part, 'capacity');
-    if (edit.capacity < goingCount(part, event) + walkInCount(part, event)) {
+    const taken = goingCount(part, event) + heldCount(part, event) + walkInCount(part, event);
+    if (edit.capacity < taken) {
       return refuse(part, 'below_going');
     }
   }
@@ -841,7 +851,7 @@ export function changeEvent(
 /** Everyone holding a place, a waitlist spot or a request. */
 const peopleWaitingOn = (part: CommunitiesPart, eventId: string) =>
   rsvpsOf(part, eventId)
-    .filter((r) => ['going', 'waitlist', 'pending'].includes(r.status))
+    .filter((r) => HOLDS.includes(r.status))
     .map((r) => r.userId);
 
 /**

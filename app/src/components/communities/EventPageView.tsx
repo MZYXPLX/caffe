@@ -12,6 +12,7 @@ import { ScreenScroll } from '../ScreenScroll';
 import { EventButton } from '../ui/EventButton';
 import { Body, Button, CommunityMark, Heading, Icon, PressableScale, Sparkle, Text } from '../ui';
 import { ErrorLine } from '../ErrorLine';
+import { PriceCard } from '../payments/PriceCard';
 import { useLargeText } from '../ui/textScale';
 import { EventScene } from './EventScene';
 import { buttonLook, placesLine, whenLine } from './format';
@@ -33,6 +34,8 @@ export type EventPageActions = {
   onShowName: () => void;
   onHelp: () => void;
   onReport: () => void;
+  /** The person's own payment (D127). */
+  onPayment: () => void;
 };
 
 export function EventPageView({
@@ -42,9 +45,12 @@ export function EventPageView({
   reports = whole,
   waitlist = whole,
   error = null,
+  now,
   ...act
 }: {
   page: EventPage;
+  /** The data's own time: how long a place would be held depends on it. */
+  now: number;
   busy?: boolean;
   /** False leaves out Help and checking in (not built yet). */
   whole?: boolean;
@@ -131,6 +137,7 @@ export function EventPageView({
 
         {live && !cancelled ? <WhoIsGoing page={page} onShowName={act.onShowName} /> : null}
 
+        <PriceCard page={page} now={now} onPayment={act.onPayment} />
         <Action page={page} busy={busy} whole={whole} waitlist={waitlist} {...act} />
         {page.cancelled?.reason ? (
           <Text variant="small" color="textMuted" testID="cancel-reason">
@@ -259,6 +266,8 @@ function Action({
   }
 
   if (!look) return null;
+  // Nobody can pay now: the price above says so (D127).
+  if (page.price?.taking === false && (look.kind === 'open' || look.kind === 'walkIn')) return null;
 
   // On now and going, away from the café: Route in place of Check in (12.12).
   if (look.kind === 'now' && !page.near) {

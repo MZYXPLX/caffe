@@ -71,6 +71,7 @@ import {
   shownDay,
   shownTitle,
 } from '../rules/eventAccess';
+import { paymentAt, priceOf } from '../rules/payments';
 import { isVerified } from '../rules/verification';
 import { requestFor } from '../rules/communityRequests';
 import { DAY_MS, dayStart, MINUTE_MS, minutesOfDay } from '../time';
@@ -111,8 +112,8 @@ export function myRsvp(
   if (row.status === 'waitlist') {
     return { status: 'waitlist', position: waitlistPosition(part, event.id, row.userId) ?? 1 };
   }
-  return row.status === 'going' && row.walkIn
-    ? { status: 'going', walkIn: true }
+  return (row.status === 'going' || row.status === 'held') && row.walkIn
+    ? { status: row.status, walkIn: true }
     : { status: row.status };
 }
 
@@ -148,6 +149,8 @@ function lockedCard(world: World, event: SimCommunityEvent, card: KnownEvent): E
     phase: card.phase === 'now' ? 'upcoming' : card.phase,
     dayOnly: true,
     verification: 'needed',
+    price: null,
+    payment: null,
   };
 }
 
@@ -173,6 +176,8 @@ function knownCardOf(world: World, event: SimCommunityEvent, now: number): Known
     perk: event.perk,
     phase: phaseOf(event, now),
     mine: myRsvp(part, event, userOf(world), now),
+    price: priceOf(world, event),
+    payment: paymentAt(world, event.id, userOf(world), now),
   };
 }
 
@@ -199,6 +204,10 @@ export function buttonOf(
   if (!may || scanned || card.phase === 'over') return null;
   const { mine } = card;
   if (mine.status === 'going' && mine.walkIn) return { kind: 'walkedIn' };
+  if (mine.status === 'held') {
+    const { state, until = null, deadline = null } = card.payment ?? {};
+    return state === 'sent' ? { kind: 'paymentSent' } : { kind: 'pay', until, deadline };
+  }
   if (
     mine.status !== 'going' &&
     mine.status !== 'declined' &&

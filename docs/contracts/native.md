@@ -18,6 +18,7 @@ Every package below runs on React Native's new architecture, which is the only o
 | Chat keyboard | `react-native-keyboard-controller` | 1.22.7 | MIT |
 | Copying a message or a payment number | `expo-clipboard` | 58.0.4 | MIT |
 | Reading, uploading and deleting files | `expo-file-system` (was there inside `expo`) | 58 | MIT |
+| Crash reports, switched off | `@sentry/react-native` | 8.40.2 | MIT |
 
 Drawing a QR code needs nothing new: `src/components/ui/QrCode.tsx` does it. Scanning one stays with `expo-camera`, as in staff mode.
 
@@ -75,12 +76,64 @@ Drawing a QR code needs nothing new: `src/components/ui/QrCode.tsx` does it. Sca
 - Wrap the app in `KeyboardProvider` from `react-native-keyboard-controller` where the chat needs it.
 - **Why not `react-native-gifted-chat`:** this one is its former maintainer's continuation, and its own example app runs on the same Expo and React Native versions as ours.
 
+## Crash reports
+
+Sentry (D21) is in the app and **switched off**. There is no account yet.
+
+- **The switch** is `SENTRY_DSN` in `app/app.config.ts`, the address of the Sentry project. While it is empty Sentry's code is not even loaded, and nothing is sent. It is left out of the fingerprint, so filling it in and publishing a preview update switches the reports on in the installed test app, with no new build. A production build takes no updates, so there it must be filled in before the build.
+- **Always off,** also with an address: development builds, the web, tests, and the tap-through flows (they have no real server).
+- **What is sent** (`app/src/lib/crashReports.ts`): crashes and errors. No visits, no speed, no pictures or recording of the screen, no logs, no taps and no requests.
+- **What a report says** (`app/src/lib/crashStrip.ts`): the kind of error, its message, where in our code, the last 20 screens by the name of their file (`communities/[id]`), the app's version and update, and the phone's model and system. A report is made again from these parts only, so anything Sentry adds later stays out. Codes, queries, quoted text, email addresses and long numbers are taken out of messages. A job never has to clean anything itself, but do not put what a person wrote into an `Error`.
+- **Crashes of the phone's own code** are sent by Sentry's Android and iPhone parts, which cannot run our cleaning. They get no notes from us but the screen and the update. A crash whose message has an address, a query, an email address or a long code in it is left out. They do carry a random number for the installation, the phone's language and its time zone; the rule in step 3 below removes those at Sentry.
+- `reportError(error)` sends an error the app caught itself.
+- **Why this version:** Expo's list for SDK 58 still names 8.28.1, which Sentry tested on Expo 57. Sentry's own notes add Expo Router 58 in 8.33.0 and React Native 0.88 in 8.35.0 and 8.37.0, and the example app of 8.40.2 runs on Expo 58 and React Native 0.88. `expo.install.exclude` in `app/package.json` keeps `npx expo install --fix` from putting the older one back.
+- **Sentry's config plugin and Metro plugin are left out on purpose.** All they do is send source maps, which needs an account: with the plugin and no account, a release build stops. Without them no build step knows of Sentry.
+
+**To switch it on.** The owner:
+
+1. Go to `sentry.io` and sign up, on the free plan. Under **Data Storage Location** choose **European Union (EU)**: it cannot be changed later.
+2. Make a project, choose **React Native**, and name it `commotion`. Skip the set-up steps it shows.
+3. In the organisation's settings open **Security & Privacy**. Switch on **Require Data Scrubber**, **Require Using Default Scrubbers** and **Prevent Storing of IP Addresses**. Then under **Advanced Data Scrubbing** choose **Add Rule**: method **Remove**, data type **Anything**, and as source, in one line:
+   `$user.* || $user.geo.* || contexts.device.id || contexts.device.timezone || contexts.device.locale || contexts.culture.*`
+   (Without it Sentry still works out the country and city from the internet address before it drops the address.)
+4. In the project's settings open **Client Keys (DSN)**, copy the address that starts with `https://` and send it to the PM. It is a public label, as the Google client ids are. Sentry's **auth tokens** are secrets: make none, and send none.
+
+Then the PM:
+
+1. Puts it in `SENTRY_DSN` in `app/app.config.ts` and publishes a preview update. Then looks at the first report in Sentry, an invented error, to see that nothing personal is in it.
+2. Changes the store answers in `docs/STORE-LISTINGS.md` (crash logs are then collected, not linked to a person) and names Sentry in the privacy page, before a store build.
+3. Later, for stack traces that name our files: Sentry's Metro plugin and an upload after each update. Neither needs a new build of the test app.
+
+Not counted: the share of visits without a crash, which Phase 1 is measured by (99.5%). Sentry can count it with `enableAutoSessionTracking`, one line that an update can carry. That sends a note for every visit, so it is the owner's choice.
+
+## Permissions on Android
+
+Read from the staging release build the flows made on 23 Dec 2026, and what `blockedPermissions` in `app/app.config.ts` takes away. For the stores' forms:
+
+| Permission | Asked in the app | Needed by |
+|---|---|---|
+| `CAMERA` | yes | Scanning codes, taking a photo, the verification video |
+| `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | yes, only while open | Nearest cafés first, and Check in within 150 m |
+| `POST_NOTIFICATIONS` | yes | Pushes |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | no | The server; saying when the phone is offline |
+| `VIBRATE` | no | Haptics and pushes |
+| `WAKE_LOCK`, `com.google.android.c2dm.permission.RECEIVE` | no | Firebase, to receive a push |
+| `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | no | Opening the invite's community after an install from Google Play |
+| The launchers' badge permissions (Samsung, Huawei, Oppo, Sony, HTC and others, 16 in all) | no | The number on the app's icon |
+| `<app id>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | no | Android's own library, for messages inside the app |
+
+Taken away: storage and media (the photo picker needs none), `RECORD_AUDIO` (the video has no sound), `WRITE_SETTINGS`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_WIFI_STATE`, `RECEIVE_BOOT_COMPLETED`, and `SYSTEM_ALERT_WINDOW`, which only a development build keeps for the developer menu. A reminder the phone sets by itself would need `RECEIVE_BOOT_COMPLETED` back, and so a new build; ours come from the server.
+
+## Android's memory checker is off
+
+`app/plugins/without-gwp-asan.js` sets `android:gwpAsanMode="never"`. From Android 14 on, the phone switches the checker (GWP-ASan) on by itself in about 1 of 128 starts, and it can crash while Hermes compiles JavaScript: `SIGSEGV` on the main thread, `android_unsafe_frame_pointer_chase` at the top and `hoost_make_fcontext` at the bottom. It is a fault between the checker and Hermes ([meta/hermes 2225](https://github.com/meta/hermes/issues/2225)), not in our code, and no release of React Native has the fix on 24 Dec 2026. Every report of it is from an Intel or AMD processor, so from emulators such as ours; none is from a phone. Taking the plugin out needs a new build.
+
 ## Permission sentences (iPhone)
 
 | Asked for | Sentence |
 |---|---|
-| Camera | Commotion uses the camera to scan codes, take your profile photo and record your verification video. |
+| Camera | Commotion uses the camera to scan codes, take photos for your profile or a chat, and record your verification video. |
 | Photos | Commotion opens your photos so you can choose one, for example for your profile or a chat. |
 | Location, only while open | Commotion uses your location while the app is open to show the nearest cafés first. |
 
-No microphone, no Face ID, no tracking, no location in the background. A new permission needs a new build.
+No microphone, no Face ID, no tracking, no location in the background, no local network (the developer menu's sentence for that is taken out of every build but a development one). Choosing a photo asks nothing: Apple wants the sentence because the picker's code is in the app. The privacy manifest covers what Sentry uses (`UserDefaults`, file times, time since start). A new permission needs a new build.

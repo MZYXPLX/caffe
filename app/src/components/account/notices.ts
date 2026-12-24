@@ -2,6 +2,7 @@
 // about, and the groups by day.
 import type { LucideIcon } from 'lucide-react-native';
 import {
+  Banknote,
   Bell,
   Calendar,
   CircleDot,
@@ -36,6 +37,7 @@ export const NOTICE_LOOK: Record<NoticeKind, Look> = {
   organiser: { icon: Users, tone: 'white' },
   walk_in: { icon: Users, tone: 'white' },
   hangout: { icon: MessagesSquare, tone: 'white' },
+  payment: { icon: Banknote, tone: 'white' },
   owner: { icon: Store, tone: 'white' },
   team: { icon: Bell, tone: 'white' },
 };
@@ -72,6 +74,10 @@ export function noticeHref(target: NoticeTarget): string | null {
       return `/organiser/${id(target.communityId)}`;
     case 'joinRequests':
       return `/organiser/${id(target.communityId)}/event/${id(target.eventId)}/requests`;
+    case 'payment':
+      return `/communities/pay/${id(target.eventId)}`;
+    case 'eventPayments':
+      return `/organiser/${id(target.communityId)}/event/${id(target.eventId)}/payments`;
     case 'ownerRequest':
       return `/owner/${id(target.cafeId)}/request/${id(target.eventId)}`;
     case 'ownerReviews':

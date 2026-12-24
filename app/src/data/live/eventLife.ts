@@ -26,6 +26,13 @@ import type {
 } from '../types';
 import { cafeOf, type CafeRow } from './map';
 import { mapCafeOf, type ExploreRow } from './explore';
+import {
+  eventPaymentOf,
+  holdTimeOf,
+  priceOf,
+  type EventPaymentJson,
+  type PriceJson,
+} from './eventPrice';
 import { myRsvpOf, type MineJson } from './myRsvp';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,6 +50,11 @@ const REFUSALS: Record<string, string> = {
   CF164: 'verify',
   CF170: 'no_walk_ins',
   CF171: 'not_on',
+  CF192: 'hold_limit',
+  CF193: 'stopped',
+  CF194: 'paused',
+  CF195: 'no_hold',
+  CF198: 'too_many_held',
 };
 
 /** The codes a refusal of ours comes with; any other failure did not get there. */
@@ -68,16 +80,25 @@ const BUTTONS: string[] = [
   'requestSent',
   'walkIn',
   'walkedIn',
+  'pay',
+  'paymentSent',
   'cancelled',
 ] satisfies EventButtonState['kind'][];
 
-type ButtonJson = { kind: string; places_left?: number; position?: number };
+type ButtonJson = {
+  kind: string;
+  places_left?: number;
+  position?: number;
+  until?: string | null;
+  now?: string | null;
+};
 
 export function buttonOf(button: ButtonJson | null): EventButtonState | null {
   if (!button || !BUTTONS.includes(button.kind)) return null;
   if (button.kind === 'going' || button.kind === 'walkIn') {
     return { kind: button.kind, placesLeft: button.places_left ?? 0 };
   }
+  if (button.kind === 'pay') return { kind: 'pay', ...holdTimeOf(button) };
   if (button.kind === 'onWaitlist') return { kind: 'onWaitlist', position: button.position ?? 1 };
   return { kind: button.kind as 'youAreGoing' };
 }
@@ -113,6 +134,9 @@ type PlaceJson = {
   perk: string;
   walk_ins: boolean;
   walk_in_open: boolean;
+  /** Both null at a free event, and absent from a server that has no paid events yet. */
+  price?: PriceJson | null;
+  payment?: EventPaymentJson | null;
 };
 /** For a verified person. */
 export type KnownJson = EventJson & PlaceJson;
@@ -165,6 +189,8 @@ export function knownEventOf(event: KnownJson, now: Date): KnownEvent {
     walkInOpen: event.walk_in_open,
     perk: perkOf(event.perk),
     phase: phaseOf(event, now),
+    price: priceOf(event.price),
+    payment: eventPaymentOf(event.payment),
   };
 }
 
@@ -444,8 +470,9 @@ export function liveEventLife({
 
     walkIn: (eventId) =>
       write(async ({ db }) => {
-        const { error } = await db.rpc('walk_in', { p_event_id: eventId });
-        return error ? refusal(error) : { ok: true };
+        const { data, error } = await db.rpc('walk_in', { p_event_id: eventId });
+        if (error) return refusal(error);
+        return { ok: true, held: (data as MineJson | null)?.status === 'held' };
       }),
 
     // Only a warning: without an answer the words go out as they are.
