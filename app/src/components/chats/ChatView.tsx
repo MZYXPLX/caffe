@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Image,
-  Modal,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -51,10 +50,10 @@ import { ReadState } from '../account/parts';
 import { HangoutBar } from '../hangouts/HangoutBar';
 import { BlockTop } from '../map/BlockTop';
 import { ChatOutline } from '../outlines/chats';
+import { PageModal } from '../PageModal';
 import { useMeetingGate } from '../people/MeetingGate';
 import { MessageScreen, Middle, PeopleScreen, PeopleTop, TopIcon } from '../people/parts';
 import { Button, Icon, Text } from '../ui';
-import { useInFront } from '../useInFront';
 import { ChatMenu, type ChatMenuStep } from './ChatMenu';
 import { ClosedBar, Composer, type Written } from './Composer';
 import { HoldPlace, type MessageList } from './HoldPlace';
@@ -667,10 +666,9 @@ const renderCount = (count: number) => ({
 
 function WholePhoto({ uri, onClose }: { uri: string | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const inFront = useInFront();
   return (
-    <Modal
-      visible={uri !== null && inFront}
+    <PageModal
+      visible={uri !== null}
       transparent={false}
       animationType="fade"
       onRequestClose={onClose}
@@ -687,7 +685,7 @@ function WholePhoto({ uri, onClose }: { uri: string | null; onClose: () => void 
           />
         ) : null}
       </View>
-    </Modal>
+    </PageModal>
   );
 }
 

@@ -3,7 +3,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Clock, Copy, Image as ImageIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { PayDetails, ProofPicture as Proof } from '../../data';
@@ -11,9 +11,9 @@ import { timeLeftText, useTimeLeft } from '../../lib/timeLeft';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
 import { ScreenTop } from '../communities/parts';
 import { Radio, styles as organiser } from '../organiser/parts';
+import { PageModal } from '../PageModal';
 import { SampleDataBandInModal } from '../SampleDataFrame';
 import { Button, Icon, PressableScale, Text } from '../ui';
-import { useInFront } from '../useInFront';
 import { METHOD } from './copy';
 
 /** "23 h 59 min left", counting down. Not read out at every step. */
@@ -113,7 +113,6 @@ export function ProofPicture({
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
-  const inFront = useInFront();
   const uri = proof?.uri ?? null;
   if (uri === null || failed === uri) {
     return (
@@ -143,7 +142,7 @@ export function ProofPicture({
           accessible={false}
         />
       </PressableScale>
-      <Modal visible={open && inFront} animationType="fade" onRequestClose={() => setOpen(false)}>
+      <PageModal visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <View style={[styles.whole, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
           <ScreenTop close title={label} onBack={() => setOpen(false)} />
           <Image
@@ -154,7 +153,7 @@ export function ProofPicture({
           />
           <SampleDataBandInModal />
         </View>
-      </Modal>
+      </PageModal>
     </>
   );
 }
