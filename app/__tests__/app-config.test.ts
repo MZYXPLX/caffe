@@ -12,8 +12,24 @@ import { colors } from '../src/theme';
 
 const config = makeConfig({ config: {} } as Parameters<typeof makeConfig>[0]) as ExpoConfig;
 
-function pluginOptions(name: string): Record<string, unknown> {
-  const entry = config.plugins?.find((p) => (Array.isArray(p) ? p[0] : p) === name);
+/** The config a build of this kind gets. */
+function configFor(appEnv: 'dev' | 'staging' | 'prod'): ExpoConfig {
+  const before = process.env.APP_ENV;
+  process.env.APP_ENV = appEnv;
+  try {
+    let make = makeConfig;
+    jest.isolateModules(() => {
+      make = jest.requireActual<{ default: typeof makeConfig }>('../app.config').default;
+    });
+    return make({ config: {} } as Parameters<typeof makeConfig>[0]) as ExpoConfig;
+  } finally {
+    if (before === undefined) delete process.env.APP_ENV;
+    else process.env.APP_ENV = before;
+  }
+}
+
+function pluginOptions(name: string, from = config): Record<string, unknown> {
+  const entry = from.plugins?.find((p) => (Array.isArray(p) ? p[0] : p) === name);
   if (!entry) throw new Error(`No plugin ${name}`);
   return Array.isArray(entry) ? (entry[1] as Record<string, unknown>) : {};
 }
@@ -36,20 +52,8 @@ describe('the app config', () => {
 
   it('keeps drawing over other apps to development builds', () => {
     const OVERLAY = 'android.permission.SYSTEM_ALERT_WINDOW';
-    const blockedIn = (appEnv: string) => {
-      const before = process.env.APP_ENV;
-      process.env.APP_ENV = appEnv;
-      try {
-        let make = makeConfig;
-        jest.isolateModules(() => {
-          make = jest.requireActual<{ default: typeof makeConfig }>('../app.config').default;
-        });
-        return make({ config: {} } as Parameters<typeof makeConfig>[0]).android?.blockedPermissions;
-      } finally {
-        if (before === undefined) delete process.env.APP_ENV;
-        else process.env.APP_ENV = before;
-      }
-    };
+    const blockedIn = (appEnv: 'dev' | 'staging' | 'prod') =>
+      configFor(appEnv).android?.blockedPermissions;
     expect(blockedIn('dev')).not.toContain(OVERLAY);
     expect(blockedIn('staging')).toContain(OVERLAY);
     expect(blockedIn('prod')).toContain(OVERLAY);
@@ -103,6 +107,23 @@ describe('the app config', () => {
       defaultChannel: 'events',
       color: colors.action,
     });
+  });
+
+  it.each([
+    ['staging', 'app.thecommotion.staging'],
+    ['prod', 'app.thecommotion'],
+  ] as const)('gives Google its way back into the %s app on an iPhone', (appEnv, id) => {
+    const built = configFor(appEnv);
+    expect(built.ios?.bundleIdentifier).toBe(id);
+    const { webClientId, iosClientId } = built.extra?.google as Record<string, string>;
+    expect(webClientId).toMatch(/^\d+-\w+\.apps\.googleusercontent\.com$/);
+    expect(iosClientId).toMatch(/^\d+-\w+\.apps\.googleusercontent\.com$/);
+    expect(iosClientId).not.toBe(webClientId);
+    // How the package looks it up before it opens the sheet (ensureCallbackSchemeRegistered in its
+    // HybridNitroGoogleSignin.swift): the client id, back to front at the dots.
+    expect(pluginOptions('react-native-nitro-google-signin', built).iosUrlScheme).toBe(
+      iosClientId!.split('.').reverse().join('.').toLowerCase(),
+    );
   });
 
   it('has the same id on both platforms, and signs in with Apple and Google', () => {

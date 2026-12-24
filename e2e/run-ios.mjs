@@ -79,6 +79,20 @@ function bundle(app, entry = path.join('node_modules', 'expo-router', 'entry.js'
   run('codesign', ['--force', '--sign', '-', '--preserve-metadata=entitlements,identifier', app]);
 }
 
+/** Google hands its answer to an address made from the app's own client id. Is it in the build? */
+function returnAddress(app) {
+  const plist = JSON.parse(run('plutil', ['-convert', 'json', '-o', '-', path.join(app, 'Info.plist')]));
+  const config = JSON.parse(
+    fs.readFileSync(path.join(app, 'EXConstants.bundle', 'app.config'), 'utf8'),
+  );
+  const wanted = config.extra.google.iosClientId.split('.').reverse().join('.');
+  const schemes = plist.CFBundleURLTypes.flatMap((type) => type.CFBundleURLSchemes ?? []);
+  const there = schemes.includes(wanted);
+  console.log(`${there ? 'PASS' : 'FAIL'}  Google's way back into the app: ${wanted}`);
+  if (!there) console.log(`      The build answers to: ${schemes.join(', ')}`);
+  return there;
+}
+
 /** A fresh simulator with the app on it. Returns its id. */
 function boot(app) {
   const { runtimes } = JSON.parse(simctl('list', 'runtimes', '--json'));
@@ -162,7 +176,7 @@ async function runFlow(id, file) {
   return { name, seconds, passed: false, step };
 }
 
-async function flows(app, files) {
+async function flows(app, files, before = true) {
   const id = boot(app);
   const results = [];
   for (const file of files) {
@@ -186,7 +200,7 @@ async function flows(app, files) {
       `### ${passed} of ${results.length} flows passed\n\n| | Flow | Time | Failed at |\n|---|---|---|---|\n${rows.join('\n')}\n`,
     );
   }
-  process.exit(passed === results.length ? 0 : 1);
+  process.exit(before && passed === results.length ? 0 : 1);
 }
 
 const [command, given, ...rest] = process.argv.slice(2);
@@ -217,7 +231,7 @@ if (command === 'bundle') {
   fs.mkdirSync(path.dirname(copy), { recursive: true });
   run('cp', ['-R', app, copy]);
   bundle(copy, path.join('testing', 'nativeParts.tsx'));
-  await flows(copy, [path.join(E2E, 'native', 'parts.yaml')]);
+  await flows(copy, [path.join(E2E, 'native', 'parts.yaml')], returnAddress(app));
 } else {
   fail(`Unknown command ${command}.`);
 }

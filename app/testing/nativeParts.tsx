@@ -2,12 +2,13 @@
 // the app's own code (`node e2e/run-ios.mjs parts`), to prove that every native package later jobs
 // need is inside the build and answers.
 import { Chat, type IMessage } from '@kesha-antonov/react-native-chat';
+import { requireNativeModule } from 'expo';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Clipboard from 'expo-clipboard';
+import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Notifications from 'expo-notifications';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { AppRegistry, Platform, Text, TurboModuleRegistry, View } from 'react-native';
 import { KeyboardController } from 'react-native-keyboard-controller';
@@ -21,23 +22,35 @@ function must(value: unknown, what: string) {
 }
 
 const CHECKS: Record<string, Check> = {
-  'Google sign-in': () =>
-    GoogleOneTapSignIn.configure({ webClientId: 'x.apps.googleusercontent.com' }),
+  // The ids of app.config.ts and a nonce, as src/lib/nativeSheets.ts gives them.
+  'Google sign-in': () => {
+    const { webClientId, iosClientId } = Constants.expoConfig?.extra?.google ?? {};
+    must(webClientId && iosClientId, 'no ids in the app');
+    GoogleOneTapSignIn.configure({ webClientId, iosClientId, nonce: 'not-a-real-one' });
+  },
   'Apple sign-in': async () =>
     must((await AppleAuthentication.isAvailableAsync()) || Platform.OS === 'android', 'missing'),
-  'Web sign-in page': () => WebBrowser.dismissBrowser(),
+  // Only that it is there: it says no when asked to close a page that is not open.
+  'Web sign-in page': () =>
+    must(requireNativeModule('ExpoWebBrowser').openBrowserAsync, 'cannot open a page'),
   'Secure random': () =>
     must(
       Crypto.getRandomValues(new Uint8Array(16)).some((byte) => byte !== 0),
       'all zero',
     ),
-  Files: () => {
-    const file = new File(Paths.cache, 'native-parts.txt');
-    file.create({ overwrite: true });
-    file.write('Commotion');
-    must(file.textSync() === 'Commotion', 'did not read back');
-    file.delete();
-    must(!file.exists, 'not deleted');
+  // What the app does with a chat photo and the verification video: a folder of its own, where the
+  // phone may clear things and where it may not, written as bytes and opened again by address.
+  Files: async () => {
+    for (const root of [Paths.cache, Paths.document]) {
+      const folder = new Directory(root, 'native-parts');
+      folder.create({ intermediates: true, idempotent: true });
+      const file = new File(folder, 'one two.txt');
+      if (!file.exists) file.create();
+      await file.write(new TextEncoder().encode('Commotion'));
+      must((await new File(file.uri).text()) === 'Commotion', 'did not read back');
+      folder.delete();
+      must(!file.exists && !folder.exists, 'not deleted');
+    }
   },
   Notifications: () => Notifications.getPermissionsAsync(),
   Clipboard: async () => {
