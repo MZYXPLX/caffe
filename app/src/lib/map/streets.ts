@@ -419,31 +419,3 @@ export function streetWindow(
   const [, far] = bandsOnScreen(lowest + to * ROW, height);
   return [Math.max(first, near), Math.min(last, far)];
 }
-
-/** About 7 MB of picture memory each on a small phone. */
-export const BANDS_HELD = 8;
-
-/**
- * The bands on the map once these are needed too. Each has a canvas of its own, and putting one in
- * or taking one out costs the screen more than moving them all, so the drawn ones stay until there
- * are more than BANDS_HELD; then the furthest go.
- */
-export function holdBands(
-  held: readonly [near: number, far: number],
-  near: number,
-  far: number,
-): readonly [near: number, far: number] {
-  const [from, to] = held;
-  if (near >= from && far <= to) return held;
-  // A jump: nothing of what stood there is near.
-  if (near > to + 1 || far < from - 1) return [near, far];
-  const most = Math.max(BANDS_HELD, far - near + 1);
-  return far > to
-    ? [Math.max(Math.min(from, near), far - most + 1), far]
-    : [near, Math.min(to, near + most - 1)];
-}
-
-function circle(cx: number, cy: number, r: number): string {
-  const a = `${r1(r)} ${r1(r)} 0 1 0`;
-  return `M${r1(cx - r)} ${r1(cy)}A${a} ${r1(cx + r)} ${r1(cy)}A${a} ${r1(cx - r)} ${r1(cy)}Z`;
-}

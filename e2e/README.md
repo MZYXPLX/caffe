@@ -128,7 +128,7 @@ The run's page gets one table, `main` beside the branch. `measure.mjs` walks bot
 - **"Drawing" is far too high**, as the processor stands in for the graphics card. Only a large difference means something.
 - **A list or a map is only as heavy as it is long.** The invented city has eleven cafés on its map. Try sixty before saying that a change to either helps or harms.
 
-What it found in December 2026, so that nobody puts it back: an icon from `lucide-react-native` must come from its own file (`app/babel/one-icon-each.js` does that by itself); a café drawn outside the map is one image and not an SVG of forty shapes (`components/map/cafeImage.ts`); a long map or list holds what is near the screen; what changes each second is a small component of its own (`useSecondsLeft`).
+What it found in December 2026, so that nobody puts it back: an icon from `lucide-react-native` must come from its own file (`app/babel/one-icon-each.js` does that by itself); a café drawn outside the map is one image and not an SVG of forty shapes (`components/map/cafeImage.ts`); a long map or list holds what is near the screen; a Skia canvas that renders again is drawn again, so it is memoised (`StreetCanvas`); what changes each second is a small component of its own (`useSecondsLeft`); a picture from a link needs `resizeMethod="resize"`, or Android unpacks it whole.
 
 **What only a real cheap phone can tell.** Five minutes by hand, on a phone with 3 GB of memory or less:
 

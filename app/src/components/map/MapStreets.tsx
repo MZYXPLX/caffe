@@ -3,13 +3,13 @@
 // one canvas that moves on the UI thread with the map, so a drag never redraws a street and
 // every band is there from the first frame. On the map's own night colour, so a gap is never
 // white. Decorative: never read out.
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ROW } from '../../lib/map/scroll';
-import { holdBands, streetBand, streetMap } from '../../lib/map/streets';
+import { streetBand, streetMap } from '../../lib/map/streets';
 import { colors } from '../../theme';
 import { MapStreetsCanvasLoader } from './MapStreetsCanvasLoader';
 import { StreetCanvasLoader } from './StreetCanvasLoader';
@@ -76,9 +76,9 @@ export const MapStreets = memo(function MapStreets({
  * with the cafés by one transform, so streets and cafés land in the same frame. A canvas redrawn
  * as the map moves gives the phone a new street picture a frame after the cafés have moved, and
  * the cafés seem to jitter on the streets. Each canvas keeps a picture as wide as the phone in
- * memory, so not every band of a long map is there: the ones from `near` to `far`, on screen and
- * next (streetWindow), and some that were (holdBands). The farther bands go first, so the nearer
- * ones' edges lie over them as in the one canvas.
+ * memory, so only the bands from `near` to `far` are there: the ones on screen and the next ones
+ * (streetWindow). The farther bands go first, so the nearer ones' edges lie over them as in the
+ * one canvas.
  */
 export const StreetBands = memo(function StreetBands({
   width,
@@ -95,11 +95,8 @@ export const StreetBands = memo(function StreetBands({
   near: number;
   far: number;
 }) {
-  const [held, setHeld] = useState<readonly [near: number, far: number]>([near, far]);
-  const [from, to] = holdBands(held, near, far);
-  if (from !== held[0] || to !== held[1]) setHeld([from, to]);
   const bands = [];
-  for (let index = to; index >= from; index--) {
+  for (let index = far; index >= near; index--) {
     const band = streetBand(width, cafes, height, index);
     if (!band) continue;
     const [, top, , tall] = band.scene.view;

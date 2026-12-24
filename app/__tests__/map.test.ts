@@ -55,8 +55,6 @@ import {
   streetBand,
   streetMap,
   streetWindow,
-  holdBands,
-  BANDS_HELD,
 } from '../src/lib/map/streets';
 import { besideAcross, besideShift } from '../src/components/map/ScrollMap';
 import { colors, mixColor, STREET_INK } from '../src/theme';
@@ -531,26 +529,6 @@ describe('the scroll-up map', () => {
         }
       }
     }
-  });
-});
-
-describe('the bands of streets that stay on the map', () => {
-  it('keeps the drawn ones on the way up and back', () => {
-    expect(holdBands([0, 3], 0, 4)).toEqual([0, 4]);
-    const held = [0, 5] as const;
-    expect(holdBands(held, 1, 4)).toBe(held);
-    expect(holdBands([2, 5], 1, 4)).toEqual([1, 5]);
-  });
-
-  it('lets the furthest go once there are too many, never one that is needed', () => {
-    expect(holdBands([0, BANDS_HELD - 1], 4, BANDS_HELD)).toEqual([1, BANDS_HELD]);
-    expect(holdBands([5, 4 + BANDS_HELD], 4, 8)).toEqual([4, 3 + BANDS_HELD]);
-    expect(holdBands([4, 6], 3, 14)).toEqual([3, 14]);
-  });
-
-  it('starts anew after a jump', () => {
-    expect(holdBands([0, 4], 9, 13)).toEqual([9, 13]);
-    expect(holdBands([9, 13], 0, 3)).toEqual([0, 3]);
   });
 });
 
