@@ -56,7 +56,7 @@ export function CommunityPageView({
 }: {
   page: CommunityPage;
   busy?: boolean;
-  /** False leaves out Follow and Report. */
+  /** False leaves out Follow. */
   whole?: boolean;
   /** False leaves out the event alerts and any words about hearing of an event. */
   pushes?: boolean;
@@ -271,13 +271,7 @@ export function CommunityPageView({
             </View>
           </View>
         ) : null}
-        {whole ? (
-          <LinkLine
-            label="Report this community"
-            onPress={act.onReport}
-            testID="report-community"
-          />
-        ) : null}
+        <LinkLine label="Report this community" onPress={act.onReport} testID="report-community" />
       </View>
     </ScreenScroll>
   );

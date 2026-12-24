@@ -44,7 +44,6 @@ export const switchedOff = (route: string): boolean =>
  */
 export const HIDDEN_SCREENS: Record<string, string> = {
   'profile/help': 'Help is answered on WhatsApp (D132), and there is no number yet.',
-  'communities/report': 'The server cannot take a report of a community or an event yet.',
   ...(PUSHES_WORK ? {} : { 'ask-notifications': 'Pushes do not reach a phone yet (PUSHES_WORK).' }),
   ...(PHONE_CODES
     ? {}
@@ -118,6 +117,7 @@ const ROOT_SCREENS = [
   'l/[code]',
   'communities/event/[id]',
   'communities/pay/[id]',
+  'communities/report',
   'communities/[id]/settings',
   'communities/submit',
   'communities/submitted',

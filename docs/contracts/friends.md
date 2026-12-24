@@ -26,9 +26,27 @@ The code on this person's screen now.
 - Several friends can scan the same code while it works. After `expires_at` nobody can.
 - `code` is 32 small letters and digits. Do not save it.
 
+### `look_at_friend_code(p_code text)`
+
+What a link calls first (`20270114100000_friend_link_asks.sql`, test 171). A code opened as a link asks: the app shows whose it is, and calls `add_friend` only when the person says so. The scanner does not call this: scanning is the yes.
+
+It adds nobody, tells nobody, and the code works on exactly as before.
+
+| `status` | Also in it | Meaning |
+|---|---|---|
+| `person` | `person` | Show it with one button that adds them, and a way out. |
+| `wrong_code` | | One answer for every code that adds nobody: it ran out, was never one, belongs to a friend already, or the other person cannot be added. It never says which. |
+| `yourself` | | Their own code. |
+| `you_blocked` | `person` | The caller blocked this person. |
+| `wait` | `try_again_at` | 10 wrong codes in 15 minutes, looked at and added together: a `wrong_code` counts here as it does in `add_friend`. |
+
+`person` is `{"name", "initials", "photo"}`, as in a row and **without the id**. `photo` is null unless the caller may open the person's page already, for example from a hangout they are both in.
+
+The answer does not say how long the code still works. `add_friend` answers `wrong_code` when it ran out meanwhile: say so.
+
 ### `add_friend(p_code text)`
 
-What the scanner calls. `p_code` is the code or the whole link. The two are friends at once; there is nothing to accept.
+What the scanner calls, and a link after its button. `p_code` is the code or the whole link. The two are friends at once; there is nothing to accept.
 
 It always answers, because a wrong try has to be counted. `status` says what happened:
 

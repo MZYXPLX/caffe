@@ -3,7 +3,13 @@
 // - 10 wrong codes in 15 minutes, and 20 new friends in 24 hours, for either of the two.
 // - A block ends the friendship. Nobody is told of anything.
 import { initials } from '../../../lib/staffCopy';
-import type { AddFriendResult, Friend, FriendCode, FriendTag } from '../../types/friends';
+import type {
+  AddFriendResult,
+  Friend,
+  FriendCode,
+  FriendTag,
+  LookResult,
+} from '../../types/friends';
 import { DAY_MS, MINUTE_MS } from '../time';
 import type { FriendsPart, World } from '../types';
 
@@ -90,12 +96,29 @@ function limitedUntil(
 
 const CODE = /^(?:https:\/\/thecommotion\.app\/f\/)?([0-9a-f]{32})\/?$/;
 
-export function addFriend(
+const tried = (userId: string, kind: 'wrong' | 'added', now: number) => ({
+  userId,
+  kind,
+  at: iso(now),
+});
+
+const wrongTry = (part: FriendsPart, me: string, now: number) => ({
+  part: { ...part, tries: [...part.tries, tried(me, 'wrong', now)] },
+  result: { status: 'wrong_code' as const },
+});
+
+type NotUsable = Extract<
+  AddFriendResult,
+  { status: 'wrong_code' | 'yourself' | 'you_blocked' | 'wait' }
+>;
+
+/** Whose code it is, for a look and for adding alike, or why it cannot be used. */
+function readCode(
   world: World,
   me: string,
   text: string,
   now: number,
-): { part: FriendsPart; result: AddFriendResult } {
+): { id: string; tag: FriendTag } | { part: FriendsPart; result: NotUsable } {
   const part = world.friends;
   const waits = limitedUntil(part, me, 'wrong', WRONG_TRIES, WRONG_WITHIN_MS, now);
   if (waits) return { part, result: { status: 'wait', tryAgainAt: waits } };
@@ -107,13 +130,45 @@ export function addFriend(
   if (tag && world.pages.blocks.some((b) => b.by === me && b.id === id)) {
     return { part, result: { status: 'you_blocked', person: tag } };
   }
-  const tried = (userId: string, kind: 'wrong' | 'added') => ({ userId, kind, at: iso(now) });
-  if (!id || !tag || blocked(world, me, id)) {
+  if (!id || !tag || blocked(world, me, id)) return wrongTry(part, me, now);
+  return { id, tag };
+}
+
+const withoutId = ({ name, initials: letters, photo }: FriendTag) => ({
+  name,
+  initials: letters,
+  photo,
+});
+
+/** What a link shows before anybody is added. A code that adds nobody says no more than that. */
+export function lookAtCode(
+  world: World,
+  me: string,
+  text: string,
+  now: number,
+): { part: FriendsPart; result: LookResult } {
+  const read = readCode(world, me, text, now);
+  if ('result' in read) {
+    if (read.result.status !== 'you_blocked') return { part: read.part, result: read.result };
     return {
-      part: { ...part, tries: [...part.tries, tried(me, 'wrong')] },
-      result: { status: 'wrong_code' },
+      part: read.part,
+      result: { status: 'you_blocked', person: withoutId(read.result.person) },
     };
   }
+  if (areFriends(world, me, read.id)) return wrongTry(world.friends, me, now);
+  return { part: world.friends, result: { status: 'person', person: withoutId(read.tag) } };
+}
+
+export function addFriend(
+  world: World,
+  me: string,
+  text: string,
+  now: number,
+): { part: FriendsPart; result: AddFriendResult } {
+  const read = readCode(world, me, text, now);
+  if ('result' in read) return read;
+  const part = world.friends;
+  const { id, tag } = read;
   if (areFriends(world, me, id)) return { part, result: { status: 'already', friend: tag } };
   for (const [who, whose] of [
     [me, 'yours'],
@@ -126,7 +181,7 @@ export function addFriend(
     part: {
       ...part,
       friendships: [...part.friendships, { a: me, b: id, at: iso(now) }],
-      tries: [...part.tries, tried(me, 'added'), tried(id, 'added')],
+      tries: [...part.tries, tried(me, 'added', now), tried(id, 'added', now)],
     },
     result: { status: 'added', friend: tag },
   };

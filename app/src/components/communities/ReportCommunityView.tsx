@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  COMMUNITY_REPORT_NOTE_MAX,
   COMMUNITY_REPORT_REASONS,
   type CommunityReportReason,
   type ReportTarget,
@@ -113,7 +114,7 @@ export function ReportCommunityView({
             <TextInput
               value={note}
               onChangeText={setNote}
-              maxLength={600}
+              maxLength={COMMUNITY_REPORT_NOTE_MAX}
               multiline
               accessibilityLabel="What happened, optional"
               placeholder="For the Commotion team only"

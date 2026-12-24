@@ -8,8 +8,11 @@ import { initialFormState, type FormState } from '@/lib/validation/form';
 
 export function FlagForm({
   action,
+  keptWith = 'the flag',
 }: {
   action: (prev: FormState, form: FormData) => Promise<FormState>;
+  /** What the note is kept with. */
+  keptWith?: string;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   return (
@@ -22,7 +25,7 @@ export function FlagForm({
         defaultValue={state.values?.note}
         error={state.errors?.note}
         maxLength={NOTE_MAX}
-        hint={`Optional, and kept with the flag. Only the team reads it. Up to ${NOTE_MAX} characters.`}
+        hint={`Optional, and kept with ${keptWith}. Only the team reads it. Up to ${NOTE_MAX} characters.`}
       />
       <div className="form-actions">
         <SubmitButton name="answer" value="actioned" compact>

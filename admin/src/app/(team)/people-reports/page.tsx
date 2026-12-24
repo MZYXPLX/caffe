@@ -27,6 +27,7 @@ import { timeLeft } from '@/lib/reports';
 
 import { dismissPeopleReports, liftBan, liftSuspension, takeStep } from './actions';
 import { ChatCopy } from './ChatCopy';
+import { CommunityReportCard } from './CommunityReportCard';
 import { ReasonForm } from './ReasonForm';
 
 export const metadata: Metadata = { title: 'People reports · Commotion admin' };
@@ -255,8 +256,9 @@ export default async function PeopleReportsPage() {
         <div>
           <h1>People reports</h1>
           <p className="muted">
-            Reports about a person, a photo, a hangout, a message or a payment. Each is answered
-            within 24 hours. Late ones are first, then those from somebody who feels unsafe.
+            Reports about a person, a photo, a hangout, a message or a payment are answered within
+            24 hours, and those about a community or an event within 3 days. Late ones are first,
+            then those from somebody who feels unsafe.
           </p>
         </div>
       </div>
@@ -273,14 +275,18 @@ export default async function PeopleReportsPage() {
               <p className="empty">No reports waiting.</p>
             </div>
           ) : (
-            reports.open.map((item) => (
-              <ReportCard
-                key={`${item.kind} ${item.thing}`}
-                item={item}
-                links={links}
-                bans={bans}
-              />
-            ))
+            reports.open.map((item) =>
+              item.kind === 'community' || item.kind === 'event' ? (
+                <CommunityReportCard key={`${item.kind} ${item.thing}`} item={item} />
+              ) : (
+                <ReportCard
+                  key={`${item.kind} ${item.thing}`}
+                  item={item}
+                  links={links}
+                  bans={bans}
+                />
+              ),
+            )
           )}
           <section className="card">
             <h2>Suspended</h2>
@@ -382,7 +388,7 @@ export default async function PeopleReportsPage() {
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">Person</th>
+                        <th scope="col">About</th>
                         <th scope="col">Report</th>
                         <th scope="col">Answer</th>
                         <th scope="col">Answered by</th>
@@ -395,7 +401,10 @@ export default async function PeopleReportsPage() {
                           <td>
                             {REPORT_KINDS[report.kind]}: {report.reason}
                           </td>
-                          <td>{PEOPLE_ANSWERS[report.status]}</td>
+                          <td>
+                            {PEOPLE_ANSWERS[report.status]}
+                            {report.note ? <p className="muted small">{report.note}</p> : null}
+                          </td>
                           <td>
                             {report.answered_by ?? 'Name not known'}
                             <p className="muted small">{formatDateTime(report.answered_at)}</p>
