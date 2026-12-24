@@ -144,9 +144,9 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertVisible: 'Sign out\?'
 # Another page opens while the question is there: the sheet goes with its page, and comes back with it.
-- openLink: caffe://notifications
+- openLink: caffe://friends
 - extendedWaitUntil:
-    visible: {id: notifications}
+    visible: {id: friends}
     timeout: 15000
 - assertNotVisible: {id: sign-out-sheet}
 - runFlow: common/back.yaml
