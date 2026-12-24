@@ -147,18 +147,21 @@ const ROWS_IN_VIEW = 6;
 
 /**
  * A city can have a hundred cafés and a phone shows six or seven. Every café on the map costs work
- * in every frame, so only the ones around the front are there, and the rest wait their turn. They
- * change in steps of this many places, once the map is at rest, far off the screen.
+ * in every frame, so a long map holds only the ones around the front. Bringing one in costs more
+ * than moving it, so they change in steps of this many places, once the map is at rest and far off
+ * the screen; and a map of up to WHOLE cafés is all there from the start.
  */
-const STEP = 2;
+const STEP = 4;
+const WHOLE = 16;
 
 /** What is on the map: the cafés, by row, and the places it can move over while it holds them. */
 type Around = { cafes: ReadonlySet<number>; from: number; to: number };
 
 /** The cafés around a step: enough for the map to move a step back, and two on. */
 function around(pattern: string, step: number, height: number): Around {
-  const from = (step - 1) * STEP - 1;
-  const to = (step + 2) * STEP;
+  const count = pattern.replace(/0/g, '').length;
+  const from = count <= WHOLE ? -1 : (step - 1) * STEP - 1;
+  const to = count <= WHOLE ? count : (step + 2) * STEP;
   const cafes = new Set<number>();
   let place = 0;
   for (let k = 0; k < pattern.length; k++) {
