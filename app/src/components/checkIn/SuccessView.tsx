@@ -177,6 +177,8 @@ export function SuccessLayout({
     height: Math.round((width * 220) / 390),
     // Large text makes the headline reach under the café: it then starts below it.
     pageTop: Math.max(insets.top, 44) + 48 + (large ? space[8] : 0),
+    // The café stands above the headline's words, as on the board: 24 from the top there.
+    cafe: Math.max(insets.top, 44) - 20,
   };
   return (
     <FormScreen footer={footer} headerHeight={top.pageTop}>
@@ -194,7 +196,7 @@ export function SuccessLayout({
           focused
           rewardReady={rewardReady}
           width={112}
-          style={[styles.icon, { top: insets.top + 24 }]}
+          style={[styles.icon, { top: top.cafe }]}
         />
       </View>
       <View style={[styles.page, { marginTop: top.pageTop - top.height - space[6] }]}>
