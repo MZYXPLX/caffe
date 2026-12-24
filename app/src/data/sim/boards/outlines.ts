@@ -136,7 +136,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   'friends/code': [pair('My friend code', 'your friend code', '7.3 My friend code')],
   'chats/index': [pair('Messages', 'your messages', '7.3 Messages, the list')],
   'chats/[id]': [pair('Chat', 'the chat', '21.14 Chat with a friend')],
-  'f/[code]': [pair("A friend's code opened", 'your friend', '7.3 A code opened: added')],
+  'f/[code]': [pair("A friend's code opened", 'your friend', '7.3 A code opened: it asks')],
   'share-punches/[visit]': [
     pair('Share punches', 'your order', '9.3 Share punches, choose friends'),
   ],

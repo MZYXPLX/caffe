@@ -100,6 +100,7 @@ const OPEN = [
   'communities/[id]/settings',
   'communities/event/[id]',
   'communities/pay/[id]',
+  'communities/report',
   'communities/request',
   'communities/submit',
   'communities/submitted',
@@ -252,8 +253,6 @@ describe('routes', () => {
     // These and no others, so a screen is never left out by mistake.
     expect([...HIDDEN].sort()).toEqual([
       'ask-notifications',
-      // The server cannot take a report of a community or an event yet.
-      'communities/report',
       'not-built',
       // Phone codes are switched off (lib/phoneCodes).
       'profile/delete/code',

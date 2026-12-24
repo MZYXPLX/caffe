@@ -51,7 +51,7 @@ export function EventPageView({
   /** The data's own time: how long a place would be held depends on it. */
   now: number;
   busy?: boolean;
-  /** False leaves out Report, Help and checking in (not built yet). */
+  /** False leaves out Help and checking in (not built yet). */
   whole?: boolean;
   /** False where a full event has no waitlist. */
   waitlist?: boolean;
@@ -143,14 +143,7 @@ export function EventPageView({
         ) : null}
         {error ? <ErrorLine text={error} testID="event-error" /> : null}
 
-        {whole ? (
-          <LinkLine
-            label="Report this event"
-            onPress={act.onReport}
-            centred
-            testID="report-event"
-          />
-        ) : null}
+        <LinkLine label="Report this event" onPress={act.onReport} centred testID="report-event" />
       </View>
     </ScreenScroll>
   );

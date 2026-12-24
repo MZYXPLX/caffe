@@ -1,7 +1,13 @@
 // Friends and shared punches (D128) in the simulated world, against the server's contract
 // (docs/contracts/friends.md), and how the live source reads the server's answers.
 import { AYESHA, HINA, HIRA, MAHAM_PAGE, OMAR_PAGE } from '../src/data/invented';
-import { addResultOf, liveFriends, optionsOf, shareRefusalOf } from '../src/data/live/friends';
+import {
+  addResultOf,
+  liveFriends,
+  lookResultOf,
+  optionsOf,
+  shareRefusalOf,
+} from '../src/data/live/friends';
 import { counterRedeem, counterScanPass, counterUndoLast, worldNow } from '../src/data/sim/counter';
 import { simFriends } from '../src/data/sim/friendsSource';
 import { simPeople } from '../src/data/sim/peopleSource';
@@ -93,12 +99,46 @@ describe('friends', () => {
     expect(await simFriends.add(CODE)).toMatchObject({ status: 'you_blocked' });
   });
 
+  it('shows whose code it is without adding or using it', async () => {
+    codeOf(MAHAM_PAGE);
+    const before = world().friends;
+    const found = await simFriends.look(`${FRIEND_LINK}${CODE}`);
+    expect(found).toMatchObject({ status: 'person', person: { name: 'Maham' } });
+    expect(JSON.stringify(found)).not.toContain(MAHAM_PAGE);
+    expect(world().friends).toEqual(before);
+  });
+
+  it('looks the same at every code that adds nobody, and counts each', async () => {
+    const same = { status: 'wrong_code' };
+    expect(await simFriends.look('d'.repeat(32))).toEqual(same);
+    codeOf(MAHAM_PAGE, 0);
+    expect(await simFriends.look(CODE)).toEqual(same);
+    codeOf(OMAR_PAGE);
+    expect(await simFriends.look(CODE)).toEqual(same);
+    codeOf(MAHAM_PAGE);
+    updateWorld((w) => ({
+      pages: { ...w.pages, blocks: [{ by: MAHAM_PAGE, id: AYESHA.id }] },
+    }));
+    expect(await simFriends.look(CODE)).toEqual(same);
+    expect(world().friends.tries).toHaveLength(4);
+    updateWorld((w) => ({
+      pages: { ...w.pages, blocks: [{ by: AYESHA.id, id: MAHAM_PAGE }] },
+    }));
+    const mine = await simFriends.look(CODE);
+    expect(mine).toMatchObject({ status: 'you_blocked', person: { name: 'Maham' } });
+    expect(JSON.stringify(mine)).not.toContain(MAHAM_PAGE);
+    codeOf(AYESHA.id);
+    expect(await simFriends.look(CODE)).toEqual({ status: 'yourself' });
+    expect(world().friends.tries).toHaveLength(4);
+  });
+
   it('stops after 10 wrong codes in 15 minutes', async () => {
     for (let i = 0; i < 10; i++) {
       expect(await simFriends.add('d'.repeat(32))).toEqual({ status: 'wrong_code' });
     }
     codeOf(MAHAM_PAGE);
     expect(await simFriends.add(CODE)).toMatchObject({ status: 'wait' });
+    expect(await simFriends.look(CODE)).toMatchObject({ status: 'wait' });
   });
 
   it('ends with a removal and with a block, for good', async () => {
@@ -307,6 +347,19 @@ describe("the server's answers", () => {
     expect(
       addResultOf({ status: 'day_limit', whose: 'theirs', try_again_at: '2026-12-31T10:00:00Z' }),
     ).toEqual({ status: 'day_limit', whose: 'theirs', tryAgainAt: '2026-12-31T10:00:00Z' });
+  });
+
+  it('reads whose code a link has, and never keeps an id', () => {
+    const person = { id: 'x', name: 'Maham', initials: 'MI', photo: 'a/b.jpg' };
+    expect(lookResultOf({ status: 'person', person }, (path) => path && `signed ${path}`)).toEqual({
+      status: 'person',
+      person: { name: 'Maham', initials: 'MI', photo: 'signed a/b.jpg' },
+    });
+    expect(lookResultOf({ status: 'wrong_code' })).toEqual({ status: 'wrong_code' });
+    expect(lookResultOf({ status: 'wait', try_again_at: '2026-12-31T10:00:00Z' })).toEqual({
+      status: 'wait',
+      tryAgainAt: '2026-12-31T10:00:00Z',
+    });
   });
 
   it('has the list read again once somebody scanned the code on this screen', async () => {

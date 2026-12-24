@@ -159,6 +159,7 @@ function answerOf(row: Row): Row {
 }
 
 const sentRequests: unknown[] = [];
+const sentReports: unknown[] = [];
 async function mockRpc(name: string, args: { p_event_id: string; p_community_id?: string }) {
   if (offline) return { data: null, error: { message: 'Network request failed' } };
   // Neither function gives an event at a café that is not live here.
@@ -189,6 +190,12 @@ async function mockRpc(name: string, args: { p_event_id: string; p_community_id?
     if (refuse) return { data: null, error: { code: refuse, details: 'name_taken', message: '' } };
     sentRequests.push([name, args]);
     return { data: null, error: null };
+  }
+  if (name === 'report_community' || name === 'report_event') {
+    const details = refuse === 'CF122' ? 'day' : null;
+    if (refuse) return { data: null, error: { code: refuse, details, message: '' } };
+    sentReports.push([name, args]);
+    return { data: { status: 'open' }, error: null };
   }
   if (refuse) return { data: null, error: { code: refuse, message: 'refused' } };
   tables.event_rsvps = tables.event_rsvps!.filter(
@@ -520,6 +527,44 @@ describe('the writes', () => {
     expect(await data().cancelRsvp(EVENT)).toEqual({ ok: false, reason: 'not_going' });
   });
 
+  it('reports a community and an event, and changes nothing on screen', async () => {
+    const changed = jest.fn();
+    const stop = dataSource().watch(['account'], changed);
+    const community = await data().reportTarget('community', ROOM);
+    expect(community).toMatchObject({ kind: 'community', id: ROOM });
+    expect(community!.name).toBe(community!.community);
+    expect(await data().reportTarget('event', EVENT)).toMatchObject({
+      kind: 'event',
+      id: EVENT,
+      community: community!.name,
+    });
+    expect(await data().reportTarget('event', id(9))).toBeNull();
+    expect(await data().reportTarget('community', 'margin-notes')).toBeNull();
+
+    expect(
+      await data().report({ kind: 'community', id: ROOM }, 'Selling or spam', 'A note'),
+    ).toEqual({ ok: true });
+    expect(await data().report({ kind: 'event', id: EVENT }, 'Something else', '')).toEqual({
+      ok: true,
+    });
+    expect(sentReports).toEqual([
+      ['report_community', { p_community_id: ROOM, p_reason: 'Selling or spam', p_note: 'A note' }],
+      ['report_event', { p_event_id: EVENT, p_reason: 'Something else', p_note: '' }],
+    ]);
+    expect(changed).not.toHaveBeenCalled();
+    stop();
+
+    const again = () => data().report({ kind: 'event', id: EVENT }, 'Something else', '');
+    refuse = 'CF122';
+    expect(await again()).toEqual({ ok: false, reason: 'day' });
+    refuse = 'P0002';
+    expect(await again()).toEqual({ ok: false, reason: 'not_found' });
+    offline = true;
+    expect(await again()).toEqual({ ok: false, reason: 'not_saved' });
+    mockUser = null;
+    expect(await again()).toEqual({ ok: false, reason: 'signed_out' });
+  });
+
   it('keeps one answer about my name for every community', async () => {
     await data().setShowName(ROOM, true);
     expect((await data().settings(RUN))!.me.showName).toBe(true);
@@ -558,9 +603,10 @@ describe('the screens', () => {
     await show(CommunityScreen, { id: ROOM });
     expect(screen.getByTestId('whatsapp')).toBeOnTheScreen();
     expect(screen.getAllByTestId('community-photo')).toHaveLength(2);
-    for (const gone of ['follow', 'alerts-change', 'report-community', 'organiser-tools']) {
+    for (const gone of ['follow', 'alerts-change', 'organiser-tools']) {
       expect(screen.queryByTestId(gone)).toBeNull();
     }
+    expect(screen.getByTestId('report-community')).toBeOnTheScreen();
     await tap('join');
     expect(screen.getByTestId('joined')).toBeOnTheScreen();
     expect(screen.queryByTestId('alerts-change')).toBeNull();
@@ -588,7 +634,7 @@ describe('the screens', () => {
   it('Going asks about the name once, then Cancel gives the place back', async () => {
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText('1 of 4 going · open to all')).toBeOnTheScreen();
-    expect(screen.queryByTestId('report-event')).toBeNull();
+    expect(screen.getByTestId('report-event')).toBeOnTheScreen();
     expect(screen.getByTestId('event-cafe')).toBeOnTheScreen();
     await tapButton('Going');
     expect(screen.getByTestId('name-ask')).toBeOnTheScreen();

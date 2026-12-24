@@ -101,7 +101,7 @@ beforeEach(async () => {
 
 describe.each([
   ['a one-time card', '/c/CARD2345', 'Opened CARD2345'],
-  ['a friend\u2019s code', `/f/${FRIEND_CODE}`, 'You and Maham are friends'],
+  ['a friend\u2019s code', `/f/${FRIEND_CODE}`, 'Add Maham as a friend?'],
   ['a later kind of link', '/go/event/EVNT2345', 'Opened EVNT2345'],
   ['a team link', `/l/${SIM_LINKS.organiser}`, 'Become a co-host of Margin Notes'],
 ])('%s', (_, path, words) => {
@@ -178,12 +178,27 @@ describe('a community\u2019s invite', () => {
   });
 });
 
+it('a friend\u2019s link asks after signing in: nobody is added before the button', async () => {
+  const view = await open(`/f/${FRIEND_CODE}`);
+  await waitFor(() => expect(view.getPathname()).toBe('/sign-in'));
+  await press('continue-google');
+  await screen.findByText('Add Maham as a friend?');
+  const friends = () => {
+    const world = currentWorld()!;
+    return areFriends(world, world.auth.session!.userId, MAHAM_PAGE);
+  };
+  expect(friends()).toBe(false);
+  await press('friend-ask-add');
+  expect(await screen.findByText('You and Maham are friends')).toBeOnTheScreen();
+  expect(friends()).toBe(true);
+});
+
 it('a friend\u2019s code that has run out by then says so, and adds nobody', async () => {
   updateWorld((world) => ({ friends: { ...world.friends, codes: [] } }));
   const view = await open(`/f/${FRIEND_CODE}`);
   await waitFor(() => expect(view.getPathname()).toBe('/sign-in'));
   await press('continue-google');
-  expect(await screen.findByText('This code has run out')).toBeOnTheScreen();
+  expect(await screen.findByText('This code cannot be used')).toBeOnTheScreen();
   const world = currentWorld()!;
   expect(areFriends(world, world.auth.session!.userId, MAHAM_PAGE)).toBe(false);
 });

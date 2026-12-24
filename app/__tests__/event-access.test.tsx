@@ -83,6 +83,13 @@ describe('an event for somebody who is not verified', () => {
     expect(screen.getByTestId('locked-sign-in')).toBeOnTheScreen();
   });
 
+  it('can be reported by them, from what they see', async () => {
+    await openBoard('A1 Event link, not verified');
+    expect(await simCommunities.reportTarget('event', TONIGHT)).toMatchObject({ id: TONIGHT });
+    const event = { kind: 'event', id: TONIGHT } as const;
+    expect(await simCommunities.report(event, 'Selling or spam', '')).toEqual({ ok: true });
+  });
+
   it('gives them no place, and says why', async () => {
     await openBoard('A1 Event link, not verified');
     expect(await simCommunities.rsvp(TONIGHT)).toEqual({ ok: false, reason: 'verify' });
@@ -98,6 +105,13 @@ describe('a women-only event', () => {
     await show('A9 Women-only event, anybody else', EventScreen);
     expect(screen.getByText(NOT_AVAILABLE)).toBeOnTheScreen();
     expect(await simCommunities.rsvp('womens-reading')).toEqual({ ok: false, reason: 'not_found' });
+    // Nor can they report it, with the same answer as for one that never was.
+    for (const event of ['womens-reading', 'there-is-no-such-event']) {
+      expect(await simCommunities.reportTarget('event', event)).toBeNull();
+      expect(
+        await simCommunities.report({ kind: 'event', id: event }, 'Selling or spam', ''),
+      ).toEqual({ ok: false, reason: 'not_found' });
+    }
     await screen.unmount();
     mockParams = { id: 'there-is-no-such-event' };
     await render(<EventScreen />);

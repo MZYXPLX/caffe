@@ -1216,7 +1216,10 @@ export function deleteAnnouncement(
 // ---------------------------------------------------------------------------------------------
 // Reports (12.11)
 
-/** The organisers are never told who reported. Safety reports go first on the team's list. */
+/**
+ * The organisers are never told who reported, and nothing is hidden by it. Safety reports go first on
+ * the team's list. One open report for each person and thing; the team answers none here.
+ */
 export function reportCommunity(
   part: CommunitiesPart,
   userId: string,
@@ -1228,6 +1231,10 @@ export function reportCommunity(
   const known =
     target.kind === 'community' ? communityOf(part, target.id) : eventOf(part, target.id);
   if (!known || !COMMUNITY_REPORT_REASONS.includes(reason)) return refuse(part, 'not_found');
+  const sent = part.reports.some(
+    (r) => r.userId === userId && r.target.kind === target.kind && r.target.id === target.id,
+  );
+  if (sent) return { part, result: { ok: true } };
   const [id, next] = nextId(part, 'rp');
   return {
     part: {
