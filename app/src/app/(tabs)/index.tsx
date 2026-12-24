@@ -28,7 +28,6 @@ import { dataNow, useHome, type Home } from '../../data';
 import { startsAfresh } from '../../lib/afresh';
 import { getAppEnv } from '../../lib/appEnv';
 import { useAuthIfAny } from '../../lib/auth';
-import { useFirstVersion } from '../../lib/firstVersion';
 import { setRewardReady } from '../../lib/rewardDot';
 import { screenGutter, space } from '../../theme';
 
@@ -38,7 +37,6 @@ function HomeScreen() {
   // Unknown outside the provider (tests of Home alone): treated as signed in.
   const status = useAuthIfAny()?.status ?? 'signedIn';
   const loaded = useHome();
-  const firstVersion = useFirstVersion();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const now = dataNow();
@@ -71,7 +69,7 @@ function HomeScreen() {
             customer={null}
             onProfile={open('/profile')}
             onNotifications={open('/notifications')}
-            onWallet={firstVersion ? open(HOME_PATHS.wallet) : undefined}
+            onWallet={open(HOME_PATHS.wallet)}
           />
           <HomeOutline />
         </View>
@@ -83,7 +81,7 @@ function HomeScreen() {
             now={now}
             onProfile={open('/profile')}
             onNotifications={open('/notifications')}
-            onWallet={firstVersion ? open(HOME_PATHS.wallet) : undefined}
+            onWallet={open(HOME_PATHS.wallet)}
             rewardReady={ready}
           />
           {signedOut ? null : <SavedLine loaded={loaded} what="Home" />}
@@ -99,8 +97,8 @@ function HomeScreen() {
               data={data}
               now={now}
               links={homeLinks(router)}
-              // The first version has no wallet tab to say what a card is.
-              onFindCafe={firstVersion ? open('/explore') : undefined}
+              // No wallet tab says what a card is.
+              onFindCafe={open('/explore')}
             />
           ) : null}
         </>

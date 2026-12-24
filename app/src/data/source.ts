@@ -21,7 +21,9 @@ import type {
   WalletCard,
 } from './types';
 import { emptyAccount, type AccountSource } from './types/account';
+import { emptyChats, type ChatsSource } from './types/chats';
 import { emptyFriends, type FriendsSource } from './types/friends';
+import { emptyHangouts, type HangoutsSource } from './types/hangouts';
 import { emptyPayments, type PaymentsSource } from './types/payments';
 import { emptyPeople, type PeopleSource } from './types/people';
 import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
@@ -46,7 +48,9 @@ export type Topic =
   /** The person pages, and who is blocked. */
   | 'people'
   /** Whether the person was checked by the team. */
-  | 'verification';
+  | 'verification'
+  /** Hangouts, and who is in them. */
+  | 'hangouts';
 
 /**
  * Where screen data comes from. Every read is asynchronous, so a screen written for the simulated
@@ -140,6 +144,10 @@ export type DataSource = {
   verification: VerificationSource;
   /** Friends, and sharing punches with them (D128). */
   friends: FriendsSource;
+  /** Chats with friends and in the group of a hangout (D129). Screens go through useChats.ts. */
+  chats: ChatsSource;
+  /** Hangouts: 21.1 to 21.20, and the request behind a person's page (7.15). */
+  hangouts: HangoutsSource;
   /** Paid events: what a person pays the organisers, and what the organisers say of it (D127). */
   payments: PaymentsSource;
 };
@@ -177,5 +185,7 @@ export const emptySource: DataSource = {
   people: emptyPeople,
   verification: emptyVerification,
   friends: emptyFriends,
+  chats: emptyChats,
+  hangouts: emptyHangouts,
   payments: emptyPayments,
 };

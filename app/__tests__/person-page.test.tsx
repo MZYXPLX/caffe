@@ -15,9 +15,12 @@ import EditScreen from '../src/app/profile/page/edit';
 import PhotoScreen from '../src/app/profile/page/photo';
 import PromptScreen from '../src/app/profile/page/prompt';
 import { moved, placeAfter } from '../src/components/people/PhotoGrid';
+import { peopleData } from '../src/data';
 import { AYESHA, OMAR_PAGE } from '../src/data/invented';
+import { MINE } from '../src/data/sim/boards/hangouts';
 import { SIM_MEETING_TERMS } from '../src/data/sim/rules/pages';
 import { currentWorld } from '../src/data/sim/store';
+import { ENOUGH_FOR_TODAY } from '../src/lib/dayLimit';
 import { forgetPageChanges } from '../src/lib/pageChanges';
 import { keepPicked } from '../src/lib/pickPhoto';
 import { openBoard } from '../testing/world';
@@ -121,10 +124,14 @@ describe("somebody's page", () => {
     await show('7.15 Person page, your hangout is full');
     expect(screen.getByTestId('ask-accept')).toBeDisabled();
     await show('7.15 Person page, request withdrawn');
-    expect(screen.getByText('Omar withdrew the request')).toBeOnTheScreen();
+    expect(screen.getByText('Omar is not waiting for an answer any more')).toBeOnTheScreen();
+    expect(screen.queryByTestId('ask-accept')).toBeNull();
     await show('7.15 Person page, from Requests');
     await tap('ask-accept');
-    expect(pages().asks[0]).toMatchObject({ answer: 'accepted' });
+    expect(currentWorld()!.hangouts.hangouts.find((h) => h.id === MINE)).toMatchObject({
+      guests: [OMAR_PAGE],
+      waiting: [],
+    });
   });
 
   it('blocks only after asking once, and undoes it from the list', async () => {
@@ -138,6 +145,17 @@ describe("somebody's page", () => {
     await tap(`unblock-${OMAR_PAGE}`);
     expect(screen.queryByText('Omar')).toBeNull();
     expect(screen.getByText('Bilal')).toBeOnTheScreen();
+  });
+
+  it('says that it is enough for today past the limit, not to try again', async () => {
+    const report = jest.spyOn(peopleData(), 'reportPerson');
+    const photo = jest.spyOn(peopleData(), 'reportPhoto');
+    for (const one of [report, photo]) one.mockResolvedValue({ ok: false, reason: 'day' });
+    await show('7.20 Report a person or a photo');
+    await tap('report-send');
+    expect(screen.getByText(ENOUGH_FOR_TODAY)).toBeOnTheScreen();
+    expect(screen.queryByText(/Could not send/)).toBeNull();
+    for (const one of [report, photo]) one.mockRestore();
   });
 
   it('reports a photo, then offers to hide them', async () => {

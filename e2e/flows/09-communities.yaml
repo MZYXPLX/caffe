@@ -1,6 +1,7 @@
 # Communities: join one, say you are going to its next event, cancel, leave. Every count is checked
 # before and after. Hira is in no community and was never asked about showing her name, so the
-# question (12.14) comes at her first Going and never again. Then the same in the first version.
+# question (12.14) comes at her first Going and never again. Then the same in the first version, and
+# a report of the event.
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
@@ -36,7 +37,7 @@ appId: app.thecommotion.staging
 - assertNotVisible: {id: ask-notifications}
 - runFlow: common/community-cancel.yaml
 - runFlow: common/community-leave.yaml
-# The first version: Communities is the third of four tabs, and the same path works.
+# The first version: Communities is the third of five tabs, and the same path works.
 - runFlow: common/preview.yaml
 - runFlow:
     file: common/preview-find.yaml
@@ -50,7 +51,8 @@ appId: app.thecommotion.staging
 - assertVisible: {id: tab-bar}
 - assertVisible: 'Explore'
 - assertVisible: 'Leaderboard'
-- assertNotVisible: 'Hangouts'
+- assertVisible: 'Hangouts'
+- assertNotVisible: 'Wallet'
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: home-ticket}
@@ -58,5 +60,25 @@ appId: app.thecommotion.staging
 - runFlow: common/community-going.yaml
 - runFlow: common/community-is-going.yaml
 - runFlow: common/community-cancel.yaml
+# Report the event, then back to its page (12.11).
+- scrollUntilVisible:
+    element: {id: report-event}
+    centerElement: true
+- tapOn: {id: report-event}
+- extendedWaitUntil:
+    visible: {id: report-close}
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: report-send}
+- tapOn: {id: report-send}
+- extendedWaitUntil:
+    visible: 'Thank you for telling us'
+    timeout: 15000
+- scrollUntilVisible:
+    element: {id: report-back}
+- tapOn: {id: report-back}
+- extendedWaitUntil:
+    visible: {id: event-page}
+    timeout: 15000
 - runFlow: common/community-leave.yaml
 - assertVisible: {id: tab-bar}

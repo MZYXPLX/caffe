@@ -1,4 +1,4 @@
-// S1 step 7: Wallet in the real router. A card opens its page inside the Wallet tab, with the
+// S1 step 7: Wallet in the real router, a page with no tab. A card opens its page over it, with the
 // list kept under it; a reward opens its page, and its code opens over the whole screen. The café
 // page's "Open my card" crosses between the tabs; a card's Route opens Google Maps.
 import { act, fireEvent, screen } from '@testing-library/react-native';
@@ -11,6 +11,7 @@ import Communities from '../src/app/(tabs)/communities';
 import Explore from '../src/app/(tabs)/explore';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
+import Hangouts from '../src/app/(tabs)/hangouts';
 import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Reward from '../src/app/(tabs)/wallet/[cafe]/reward';
 import Card from '../src/app/(tabs)/wallet/[cafe]/index';
@@ -30,6 +31,7 @@ const app = {
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/cafe/[id]': CafePage,
   '(tabs)/communities': Communities,
+  '(tabs)/hangouts': Hangouts,
   '(tabs)/wallet/_layout': WalletLayout,
   '(tabs)/wallet/index': Wallet,
   '(tabs)/wallet/[cafe]/index': Card,
@@ -38,18 +40,18 @@ const app = {
   redeem: Redeem,
 };
 
-const tab = (name: string) => screen.getByRole('tab', { name });
+const noTabs = () => expect(screen.queryByTestId('tab-bar')).toBeNull();
 const settle = () => act(async () => {});
 
 describe('Wallet in the app', () => {
-  it('opens a card inside the Wallet tab and goes back to the list', async () => {
+  it('opens a card over the list, with no tab bar, and goes back to it', async () => {
     const view = await renderRouter(app, { initialUrl: '/wallet' });
     await settle();
     await fireEvent.press(screen.getByRole('button', { name: /^Grove Coffee, Gulberg III,/ }));
     await settle();
     expect(view.getPathname()).toBe('/wallet/grove-coffee');
     expect(screen.getByText('Grove Coffee card')).toBeOnTheScreen();
-    expect(tab('Wallet')).toBeSelected();
+    noTabs();
 
     await fireEvent.press(screen.getByTestId('back-to-wallet'));
     await settle();
@@ -77,14 +79,14 @@ describe('Wallet in the app', () => {
     expect(view.getPathname()).toBe('/wallet/lantern/reward');
   });
 
-  it('opens the card from the café page’s "Open my card", in the Wallet tab', async () => {
+  it('opens the card from the café page’s "Open my card"', async () => {
     const view = await renderRouter(app, { initialUrl: '/explore/cafe/grove-coffee' });
     await settle();
     await fireEvent.press(screen.getByRole('button', { name: 'Open my card' }));
     await settle();
     expect(view.getPathname()).toBe('/wallet/grove-coffee');
     expect(screen.getByText('Grove Coffee card')).toBeOnTheScreen();
-    expect(tab('Wallet')).toBeSelected();
+    noTabs();
   });
 
   it('opens Google Maps from the card, and stays on the card', async () => {
@@ -95,6 +97,6 @@ describe('Wallet in the app', () => {
     await settle();
     expect(openURL).toHaveBeenCalledWith(expect.stringContaining('travelmode=walking'));
     expect(view.getPathname()).toBe('/wallet/grove-coffee');
-    expect(tab('Wallet')).toBeSelected();
+    noTabs();
   });
 });

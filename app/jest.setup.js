@@ -178,8 +178,109 @@ jest.mock('expo-location', () => ({
 
 // Photos are native. By default the customer closes the photo library without choosing one; a
 // test chooses a photo by changing the mock.
+// Files in memory, enough for the chat's photos.
+jest.mock('expo-file-system', () => {
+  const files = new Map();
+  const uriOf = (parts) =>
+    parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/');
+  class File {
+    constructor(...parts) {
+      this.uri = uriOf(parts);
+    }
+    get exists() {
+      return files.has(this.uri);
+    }
+    create() {
+      files.set(this.uri, new Uint8Array());
+    }
+    async write(bytes) {
+      files.set(this.uri, bytes);
+    }
+    async bytes() {
+      return files.get(this.uri) ?? new Uint8Array();
+    }
+    delete() {
+      files.delete(this.uri);
+    }
+    upload = jest.fn(async () => ({ status: 200, body: '{"id":"photo-1"}', headers: {} }));
+    static downloadFileAsync = jest.fn(async (_url, to) => {
+      files.set(to.uri, new Uint8Array());
+      return to;
+    });
+  }
+  class Directory {
+    constructor(...parts) {
+      this.uri = uriOf(parts);
+    }
+    get exists() {
+      return true;
+    }
+    create() {}
+    delete() {
+      [...files.keys()]
+        .filter((uri) => uri.startsWith(this.uri))
+        .forEach((uri) => files.delete(uri));
+    }
+  }
+  return {
+    __esModule: true,
+    File,
+    Directory,
+    Paths: { cache: 'file:///cache', document: 'file:///document' },
+    UploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },
+  };
+});
+
+// The chat list as a plain one: every row, the day lines and the text field, with nothing recycled.
+jest.mock('@kesha-antonov/react-native-chat', () => {
+  const React = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  function Chat(props) {
+    const { messages, listProps, loadEarlierMessagesProps: older } = props;
+    React.useEffect(() => {
+      listProps?.onViewableItemsChanged?.({ viewableItems: messages.map((item) => ({ item })) });
+    }, [messages, listProps]);
+    const day = (at) => new Date(at).toDateString();
+    return React.createElement(
+      View,
+      { style: { flex: 1 } },
+      older?.isAvailable
+        ? React.createElement(
+            View,
+            { testID: 'mock-older', onTouchEnd: older.onPress },
+            props.renderLoadEarlier(older),
+          )
+        : null,
+      messages.length === 0 ? props.renderChatEmpty() : null,
+      [...messages]
+        .reverse()
+        .map((message, i, all) =>
+          React.createElement(
+            React.Fragment,
+            { key: message.rowKey },
+            i === 0 || day(all[i - 1].createdAt) !== day(message.createdAt)
+              ? props.renderDay({ createdAt: message.createdAt })
+              : null,
+            message._id === props.firstUnreadMessageId ? props.renderUnreadSeparator() : null,
+            props.renderMessage({ currentMessage: message }),
+          ),
+        ),
+      props.renderInputToolbar,
+    );
+  }
+  return { __esModule: true, Chat };
+});
+
+// The keyboard's movements are native. A test plays them by calling the handler it was given.
+jest.mock('react-native-keyboard-controller', () => ({
+  __esModule: true,
+  useKeyboardHandler: jest.fn(),
+}));
+
 jest.mock('expo-image-picker', () => ({
   __esModule: true,
+  launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+  requestCameraPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
   launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
   getMediaLibraryPermissionsAsync: jest.fn(async () => ({ status: 'granted', granted: true })),
   requestMediaLibraryPermissionsAsync: jest.fn(async () => ({

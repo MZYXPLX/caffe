@@ -8,7 +8,6 @@ import { styles as blocked } from '../../app/profile/blocked';
 import { styles as goes } from '../../app/profile/delete';
 import { styles as confirm } from '../../app/profile/delete/confirm';
 import { useAuth } from '../../lib/auth';
-import { useFirstVersion } from '../../lib/firstVersion';
 import { Group, LinkRow } from '../account/parts';
 import { styles as form } from '../FormScreen';
 import { RowsCard } from '../people/parts';
@@ -177,21 +176,18 @@ export const DeleteConfirmOutline = () => (
 
 /** Your profile (15.3), as far down as a screen shows. */
 export function ProfileOutline() {
-  const firstVersion = useFirstVersion();
   // Only an account from the time of phone codes has a number.
   const { phone } = useAuth();
   return (
     <Outline name="your profile" style={profile.section}>
-      {firstVersion ? null : (
-        <View style={profile.field}>
-          <View style={profile.person}>
-            <Round size={profile.photo.width} />
-            <View style={profile.flex}>
-              <Line variant="cafeName" width="72%" />
-            </View>
+      <View style={profile.field}>
+        <View style={profile.person}>
+          <Round size={profile.photo.width} />
+          <View style={profile.flex}>
+            <Line variant="cafeName" width="72%" />
           </View>
         </View>
-      )}
+      </View>
       <View style={verify.row}>
         <IconPlace size="regular" />
         <View style={verify.flex}>
@@ -200,16 +196,14 @@ export function ProfileOutline() {
         </View>
         <IconPlace />
       </View>
-      {firstVersion ? null : (
-        <View style={profile.pageRow}>
-          <IconPlace size="regular" />
-          <View style={profile.flex}>
-            <Line width={82} />
-            <Line variant="label" width="84%" large={2} />
-          </View>
-          <IconPlace />
+      <View style={profile.pageRow}>
+        <IconPlace size="regular" />
+        <View style={profile.flex}>
+          <Line width={82} />
+          <Line variant="label" width="84%" large={2} />
         </View>
-      )}
+        <IconPlace />
+      </View>
       <View style={profile.fields}>
         <FieldPlace label="Name" help="Shown in communities only if you turn on Show my name.">
           <View style={field.frame}>
@@ -229,7 +223,7 @@ export function ProfileOutline() {
             </View>
           </View>
         ) : null}
-        {firstVersion ? null : <HomeAreaPlace />}
+        <HomeAreaPlace />
       </View>
       <SignInsPlace />
       <Group title="For cafés and communities">

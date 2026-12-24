@@ -16,7 +16,6 @@ import {
   dataNow,
   useEventLife,
   useEventPage,
-  useReports,
   useVerification,
   useWholeCommunities,
   type EventCard,
@@ -40,7 +39,6 @@ export default function EventScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const whole = useWholeCommunities();
-  const reports = useReports();
   const waitlist = useEventLife();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const askNotifications = useAskNotifications();
@@ -160,7 +158,6 @@ export default function EventScreen() {
         page={page}
         busy={busy}
         whole={whole}
-        reports={reports}
         waitlist={waitlist}
         error={error}
         now={dataNow().getTime()}

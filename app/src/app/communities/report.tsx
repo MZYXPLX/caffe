@@ -13,10 +13,11 @@ import { signInHref } from '../../components/SignInGate';
 import { communitiesData, useReportTarget } from '../../data';
 import { useAuthIfAny } from '../../lib/auth';
 import { failedText } from '../../lib/connection';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 
 const refusedText = (reason: string) =>
   reason === 'day'
-    ? 'You sent 50 reports in a day. That is the limit. Try again tomorrow.'
+    ? ENOUGH_FOR_TODAY
     : reason === 'not_found'
       ? 'There is nothing to report here any more.'
       : failedText('The report did not send. Try again.');

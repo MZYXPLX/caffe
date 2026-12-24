@@ -9,6 +9,7 @@ import Communities from '../src/app/(tabs)/communities';
 import Explore from '../src/app/(tabs)/explore';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
+import Hangouts from '../src/app/(tabs)/hangouts';
 import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
 import { colors } from '../src/theme';
@@ -26,12 +27,13 @@ const app = {
   '(tabs)/explore/index': Explore,
   '(tabs)/explore/cafe/[id]': CafePage,
   '(tabs)/communities': Communities,
+  '(tabs)/hangouts': Hangouts,
   '(tabs)/wallet': Wallet,
   '(tabs)/leaderboard': Leaderboard,
 };
 
 const tab = (name: string) => screen.getByRole('tab', { name });
-const titles = ['Explore', 'Communities', 'Wallet', 'Leaderboard'];
+const titles = ['Explore', 'Communities', 'Hangouts', 'Leaderboard'];
 
 describe('tab bar', () => {
   it('opens on Home, with the five tabs in order', async () => {
@@ -53,7 +55,7 @@ describe('tab bar', () => {
       fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',
       fontSize: 12,
     });
-    expect(label('Wallet')).toHaveStyle({
+    expect(label('Hangouts')).toHaveStyle({
       color: colors.textMuted,
       fontFamily: 'AtkinsonHyperlegibleNext_400Regular',
     });
@@ -74,6 +76,14 @@ describe('tab bar', () => {
     await fireEvent.press(tab('Home'));
     expect(view.getPathname()).toBe('/');
     expect(tab('Home')).toBeSelected();
+  });
+
+  it('is not on the wallet, which is a page from the ticket and no tab', async () => {
+    const view = await renderRouter(app, { initialUrl: '/wallet' });
+    expect(view.getPathname()).toBe('/wallet');
+    expect(screen.getByRole('header', { name: 'Wallet' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('tab-bar')).toBeNull();
+    expect(screen.queryAllByRole('tab')).toEqual([]);
   });
 });
 

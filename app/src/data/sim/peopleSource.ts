@@ -3,11 +3,11 @@
 import type { PeopleResult, PeopleSource } from '../types/people';
 import { worldNow } from './counter';
 import { endFriendship } from './rules/friends';
+import { blockInHangouts } from './rules/hangouts';
 import {
   acceptMeetingTerms,
   accessOf,
   addPhoto,
-  answerAsk,
   blockedBy,
   blockPerson,
   hidePerson,
@@ -65,20 +65,26 @@ export const simPeople: PeopleSource = {
   setPrompt: (key, answer) => act((w, me) => setPrompt(w.pages, me, key, answer)),
   removePrompt: (key) => act((w, me) => removePrompt(w.pages, me, key)),
 
-  access: () => forMe((w, me) => accessOf(w.pages, me)),
+  access: () =>
+    forMe((w, me) => ({
+      ...accessOf(w.pages, me),
+      suspended: w.chats.suspended[me] ?? null,
+    })),
   acceptTerms: (version) => act((w, me) => acceptMeetingTerms(w.pages, me, version)),
   photoAsked: async () => {
     await act((w, me) => ({ part: markPhotoAsked(w.pages, me), result: { ok: true } }));
   },
 
-  // A block ends a friendship for good: unblocking does not bring it back.
+  // A block ends a friendship for good, and takes one of the two out of a hangout they are both in:
+  // unblocking does not bring either back.
   block: (id) =>
     actOnWorld<PeopleResult>((world) => {
       const me = world.auth.session?.userId;
       if (!me) return { patch: null, result: { ok: false, reason: 'signed_out' } };
       const { part, result } = blockPerson(world, me, id);
       const friends = endFriendship(world.friends, me, id);
-      return { patch: result.ok ? { pages: part, friends } : null, result };
+      const rest = blockInHangouts(world, me, id, worldNow(world));
+      return { patch: result.ok ? { ...rest, pages: part, friends } : null, result };
     }),
   unblock: (id) => act((w, me) => unblockPerson(w.pages, me, id)),
   hide: (id) => act((w, me) => hidePerson(w, me, id)),
@@ -87,19 +93,4 @@ export const simPeople: PeopleSource = {
     act((w, me) => reportPeople(w.pages, me, { kind: 'person', id }, reason, note, worldNow(w))),
   reportPhoto: (id, reason, note) =>
     act((w, me) => reportPeople(w.pages, me, { kind: 'photo', id }, reason, note, worldNow(w))),
-
-  joinAsk: (id) =>
-    forMe((w) => {
-      const ask = w.pages.asks.find((a) => a.id === id && a.answer === null);
-      return ask
-        ? {
-            id: ask.id,
-            firstName: ask.firstName,
-            note: ask.note,
-            full: ask.full,
-            withdrawn: ask.withdrawn,
-          }
-        : null;
-    }),
-  answerAsk: (id, accept) => act((w) => answerAsk(w.pages, id, accept)),
 };

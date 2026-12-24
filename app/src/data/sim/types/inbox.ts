@@ -31,6 +31,8 @@ export type PushKind =
   | 'payment'
   | 'hosting'
   | 'community'
+  /** Somebody asks to join, the answer, a change. */
+  | 'hangout'
   /** A café replied to the customer's review (14.5). */
   | 'review';
 

@@ -40,7 +40,6 @@ import {
 import { useAskLocationOnce, useTurnOnLocation } from '../../../lib/askLocation';
 import type { MainAction } from '../../../lib/cafe';
 import { isRanked } from '../../../lib/cafe';
-import { useFirstVersion } from '../../../lib/firstVersion';
 import { haptics } from '../../../lib/haptics';
 import {
   closedNearby,
@@ -145,7 +144,6 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  const firstVersion = useFirstVersion();
   // Following a community tells of its events by a push.
   const follow = useCommunityPushes();
   const loaded = useExplore();
@@ -412,11 +410,10 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
             onEvent={openEvent}
             onCommunities={() => router.navigate('/communities' as Href)}
             onNoCards={() =>
-              router.navigate(
-                (firstVersion
-                  ? { pathname: '/wallet', params: { from: '/explore' } }
-                  : '/wallet') as unknown as Href,
-              )
+              router.navigate({
+                pathname: '/wallet',
+                params: { from: '/explore' },
+              } as unknown as Href)
             }
           />
         ) : null}

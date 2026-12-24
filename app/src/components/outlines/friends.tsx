@@ -33,7 +33,9 @@ export const FriendsOutline = () => (
               <Line width={width} />
               <Line variant="label" width="72%" />
             </View>
-            <IconPlace />
+          </View>
+          <View style={people.topIcon}>
+            <IconPlace size="regular" />
           </View>
           <View style={people.topIcon}>
             <IconPlace size="regular" />

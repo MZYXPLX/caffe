@@ -78,19 +78,19 @@ describe('TabBar', () => {
       'Home',
       'Explore',
       'Communities',
-      'Wallet',
+      'Hangouts',
       'Leaderboard',
     ]);
     expect(screen.getAllByRole('tab')).toHaveLength(5);
   });
 
   it('marks the active tab selected, with a white 600 label, not filled', async () => {
-    await render(<TabBar active="wallet" />);
-    const wallet = screen.getByRole('tab', { name: 'Wallet' });
-    expect(wallet).toBeSelected();
+    await render(<TabBar active="hangouts" />);
+    const hangouts = screen.getByRole('tab', { name: 'Hangouts' });
+    expect(hangouts).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Home' })).not.toBeSelected();
-    expect(flat(wallet).backgroundColor).toBeUndefined();
-    expect(screen.getByText('Wallet')).toHaveStyle({
+    expect(flat(hangouts).backgroundColor).toBeUndefined();
+    expect(screen.getByText('Hangouts')).toHaveStyle({
       fontSize: 12,
       color: colors.text,
       fontFamily: 'AtkinsonHyperlegibleNext_600SemiBold',

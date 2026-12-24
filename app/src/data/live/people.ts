@@ -2,7 +2,6 @@
 // Photos are in a private bucket: a link is asked for when a page is read, and works for a minute.
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import {
-  emptyPeople,
   type BlockedPerson,
   type MeetingAccess,
   type MyPage,
@@ -77,7 +76,7 @@ const accessOf = (json: AccessJson): MeetingAccess => ({
 });
 
 /** The server's own refusals; anything else did not get there. */
-const OURS = /^(42501|P0002|22023|55000|CF0\d\d)$/;
+const OURS = /^(42501|P0002|22023|55000|CF0\d\d|CF122)$/;
 
 type DbError = { code?: string; details?: string | null };
 /** The server's word. An error that is not a refusal is thrown: the screen says to try again. */
@@ -161,8 +160,6 @@ export function livePeople({
     });
 
   return {
-    // The request behind a page (7.15) comes with hangouts.
-    ...emptyPeople,
     person: (id) => pageOf(id),
     own: () => pageOf(null),
     myPage: () =>

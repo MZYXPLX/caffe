@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { WithPreviewBar } from '../components/PreviewBar';
 import { gateRootScreen } from '../components/FirstVersionGate';
 import { NameGate, StartOnMap } from '../components/NameGate';
+import { ChatLine } from '../components/chats/ChatLine';
 import { Pushes } from '../components/Pushes';
 import { SampleDataFrame } from '../components/SampleDataFrame';
 import { SeasonResultOpener } from '../components/season/SeasonResultOpener';
@@ -104,6 +105,8 @@ export default function RootLayout() {
               <StartOnMap />
               {/* After the navigator: a tapped push opens its screen, and one that arrives is a banner. */}
               <Pushes />
+              {/* After the navigator: the chats' line, while somebody is signed in and the app is open. */}
+              <ChatLine />
             </SampleDataFrame>
           </GestureHandlerRootView>
         </CounterProvider>

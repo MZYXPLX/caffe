@@ -3,6 +3,7 @@
 import { Ban, EyeOff, Flag, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
+import type { HangoutPage } from '../../data';
 import { borderWidth, colors, space } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { ErrorLine } from '../ErrorLine';
@@ -11,11 +12,22 @@ import { firstNameOf } from './parts';
 
 export type MenuStep = 'menu' | 'block' | null;
 
+/** What a block does to a hangout two people share, said before it. `from`: the one known here. */
+export function blockAndHangouts(first: string, from: HangoutPage | null = null): string {
+  const shared = from?.status === 'coming' || from?.status === 'on';
+  if (shared && from.mine === 'starter') {
+    return `If ${first} asked to join ${from.title}, or is going, they are out of it.`;
+  }
+  if (shared && from.mine === 'going') return `You are then out of ${from.title}.`;
+  return `If you are both going to a hangout, you leave it, unless it is yours: then ${first} does.`;
+}
+
 export function PersonMenu({
   name,
   step,
   busy,
   error,
+  hangout = null,
   onStep,
   onReport,
   onHide,
@@ -25,6 +37,8 @@ export function PersonMenu({
   step: MenuStep;
   busy: boolean;
   error: string | null;
+  /** The hangout their page was opened from. */
+  hangout?: HangoutPage | null;
   onStep: (step: MenuStep) => void;
   onReport: () => void;
   onHide: () => void;
@@ -79,6 +93,9 @@ export function PersonMenu({
       >
         <Body small>
           {`You and ${first} see nothing of each other: no page, photos, reviews, names or hangouts. ${first} is not told. You can undo it in Profile, under People you blocked.`}
+        </Body>
+        <Body small testID="block-hangouts">
+          {blockAndHangouts(first, hangout)}
         </Body>
         {error ? <ErrorLine text={error} testID="block-error" /> : null}
         <View style={styles.answers}>

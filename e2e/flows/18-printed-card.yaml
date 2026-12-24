@@ -43,7 +43,8 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000
-- tapOn: 'Wallet'
+# The wallet is no tab: it is the ticket in the top bar.
+- tapOn: {id: home-ticket}
 - extendedWaitUntil:
     visible: {id: wallet}
     timeout: 15000

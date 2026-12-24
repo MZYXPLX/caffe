@@ -107,6 +107,7 @@ export function launchWorld(
     owner: { ...seedOwner(start), justAdded: ids },
     // Nobody has added anything to their page yet.
     pages: EMPTY_PAGES,
+    hangouts: { ...full.hangouts, hangouts: [] },
   };
 }
 

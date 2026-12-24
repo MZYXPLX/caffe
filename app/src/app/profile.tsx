@@ -1,6 +1,6 @@
 // Profile and settings (7.3), and the café owner's variant (7.4). A switch changes at once; the
-// name has its own Save. The first version (D110, D111) keeps the name, the sign-ins, the two privacy
-// switches, Your café, Delete account and Sign out. Your page and People you blocked come with hangouts.
+// name has its own Save. The first version leaves out Help, and the push switches wait for pushes
+// (lib/firstVersion.ts).
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
   Ban,
@@ -80,13 +80,12 @@ import { borderWidth, circle, colors, radii, space, tapTarget } from '../theme';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const firstVersion = useFirstVersion();
   const { status } = useAuth();
   return (
     <FormScreen
       testID="profile"
       title="Profile"
-      street={!firstVersion}
+      street
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))}
     >
       <SignInGate title="Sign in to see your profile" next="/profile" outline={<ProfileOutline />}>
@@ -122,13 +121,11 @@ function ProfileEditor({
 }) {
   const router = useRouter();
   const { phone } = useAuth();
-  // The first version leaves out the photo, the neighbourhood, Help, Export and the Terms row.
-  const firstVersion = useFirstVersion();
   // One read for the photo, the neighbourhood and the notification switches.
-  const account = useAccountSettings(!firstVersion || PUSHES_WORK);
+  const account = useAccountSettings();
   // One read for the picture and the row about the check.
   const checked = useVerification();
-  const settings = !firstVersion && account.loaded.status === 'ready' ? account.loaded.data : null;
+  const settings = account.loaded.status === 'ready' ? account.loaded.data : null;
   const [draftName, setDraftName] = useState(profile.display_name ?? '');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
@@ -149,15 +146,13 @@ function ProfileEditor({
 
   return (
     <View style={styles.section}>
-      {firstVersion ? null : (
-        <PhotoAndName
-          name={profile.display_name}
-          settings={settings}
-          approved={checked.status === 'ready' ? (checked.data?.picture ?? null) : null}
-        />
-      )}
+      <PhotoAndName
+        name={profile.display_name}
+        settings={settings}
+        approved={checked.status === 'ready' ? (checked.data?.picture ?? null) : null}
+      />
       <VerifyRow loaded={checked} />
-      {firstVersion ? null : <YourPageRow />}
+      <YourPageRow />
       <View style={styles.fields}>
         <TextField
           testID="profile-name"
@@ -200,7 +195,7 @@ function ProfileEditor({
           </View>
         ) : null}
         {settings ? <HomeArea settings={settings} /> : null}
-        {!firstVersion && account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
+        {account.loaded.status === 'loading' ? <HomeAreaOutline /> : null}
       </View>
       <SignIns />
       <YourCafeCard />
@@ -208,23 +203,21 @@ function ProfileEditor({
       <Privacy profile={profile} save={save} />
       {/* The push switches, once there are pushes to switch (D111). */}
       {PUSHES_WORK ? <Notifications {...account} /> : null}
-      {firstVersion ? null : (
-        <Group title="People">
-          <LinkRow
-            icon={Users}
-            label="Friends"
-            onPress={() => router.push(FRIENDS_PATH as Href)}
-            divider
-            testID="profile-friends"
-          />
-          <LinkRow
-            icon={Ban}
-            label="People you blocked"
-            onPress={() => router.push('/profile/blocked' as Href)}
-            testID="profile-blocked"
-          />
-        </Group>
-      )}
+      <Group title="People">
+        <LinkRow
+          icon={Users}
+          label="Friends"
+          onPress={() => router.push(FRIENDS_PATH as Href)}
+          divider
+          testID="profile-friends"
+        />
+        <LinkRow
+          icon={Ban}
+          label="People you blocked"
+          onPress={() => router.push('/profile/blocked' as Href)}
+          testID="profile-blocked"
+        />
+      </Group>
       <HelpAndData />
       <SignOut />
     </View>
@@ -478,7 +471,8 @@ function NoticeSwitches({ settings }: { settings: AccountSettings }) {
 
 function HelpAndData() {
   const router = useRouter();
-  const firstVersion = useFirstVersion();
+  // Answered on WhatsApp, and there is no number yet (D132).
+  const help = !useFirstVersion();
   const [note, setNote] = useState<string | null>(null);
 
   async function exportData() {
@@ -493,7 +487,7 @@ function HelpAndData() {
   }
   return (
     <>
-      {firstVersion ? null : (
+      {help ? (
         <Group title="Help">
           <LinkRow
             icon={MessageCircle}
@@ -502,32 +496,28 @@ function HelpAndData() {
             testID="profile-help"
           />
         </Group>
-      )}
+      ) : null}
       <View style={styles.field}>
         <Group
           title="Your data"
           note="Deleting signs you out at once and takes away your punch cards, rewards and XP at every café. After 30 days your account is erased for good. You cannot undo it."
         >
-          {firstVersion ? null : (
-            <>
-              <LinkRow
-                icon={Download}
-                label="Export my data"
-                opens={false}
-                onPress={() => void exportData()}
-                divider
-                testID="profile-export"
-              />
-              <LinkRow
-                icon={FileText}
-                label="Terms and privacy policy"
-                opens={false}
-                onPress={() => void openLegal('terms')}
-                divider
-                testID="profile-terms"
-              />
-            </>
-          )}
+          <LinkRow
+            icon={Download}
+            label="Export my data"
+            opens={false}
+            onPress={() => void exportData()}
+            divider
+            testID="profile-export"
+          />
+          <LinkRow
+            icon={FileText}
+            label="Terms and privacy policy"
+            opens={false}
+            onPress={() => void openLegal('terms')}
+            divider
+            testID="profile-terms"
+          />
           <LinkRow
             icon={Trash2}
             label="Delete my account"
@@ -547,11 +537,10 @@ function HelpAndData() {
   );
 }
 
-/** Sign out, with a check first (7.11). The first version signs out at once, as it did. */
+/** Sign out, with a check first (7.11). */
 function SignOut() {
   const router = useRouter();
   const { signOut } = useAuth();
-  const firstVersion = useFirstVersion();
   // `ask` opens the check, for the board preview of 7.11.
   const { ask } = useLocalSearchParams<{ ask?: string }>();
   const [asking, setAsking] = useState(ask === 'signOut');
@@ -571,7 +560,7 @@ function SignOut() {
         variant="secondary"
         size="compact"
         label={signingOut ? 'Signing out' : 'Sign out'}
-        onPress={firstVersion ? () => void onSignOut() : () => setAsking(true)}
+        onPress={() => setAsking(true)}
         disabled={signingOut}
       />
       <AskSheet

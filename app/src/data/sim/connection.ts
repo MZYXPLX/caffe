@@ -106,6 +106,7 @@ export function withConnection(world: DataSource): DataSource {
     ownPage: () => world.people.own(),
     myPage: () => world.people.myPage(),
     punchShares: () => world.friends.history(),
+    hangouts: () => world.hangouts.tab(),
   };
   /** The code needs nobody, once the phone has its secret: only the very first one is waited for. */
   const firstCode = simFirstAnswer;
@@ -122,6 +123,8 @@ export function withConnection(world: DataSource): DataSource {
     people: switched(world.people),
     verification: switched(world.verification, ['refresh', 'camera']),
     friends: switched(world.friends),
+    chats: switched(world.chats, ['listen', 'photoFile']),
+    hangouts: switched(world.hangouts, ['refresh']),
     payments: switched(world.payments),
     watch(topics, onChange) {
       // A world left offline is still offline when the app starts again.

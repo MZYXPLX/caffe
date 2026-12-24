@@ -9,7 +9,6 @@ import EventScreen from '../src/app/communities/event/[id]';
 import { communitiesData, dataSource } from '../src/data';
 import { phaseOf } from '../src/data/live/eventLife';
 import { forgetAllCommunities } from '../src/lib/allCommunities';
-import { inFirstVersion } from '../src/lib/firstVersion';
 import { eventItem, lockedItem } from '../testing/eventItems';
 import { wholeEvent } from '../testing/wholeEvent';
 
@@ -575,8 +574,6 @@ describe('the writes', () => {
   });
 });
 
-const REPORTS = inFirstVersion('root', 'communities/report');
-
 describe('the screens', () => {
   it('the tab opens a community, with the bell in its bar', async () => {
     await show(CommunitiesScreen);
@@ -609,8 +606,7 @@ describe('the screens', () => {
     for (const gone of ['follow', 'alerts-change', 'organiser-tools']) {
       expect(screen.queryByTestId(gone)).toBeNull();
     }
-    // Report is there from the day this version opens its screen.
-    expect(Boolean(screen.queryByTestId('report-community'))).toBe(REPORTS);
+    expect(screen.getByTestId('report-community')).toBeOnTheScreen();
     await tap('join');
     expect(screen.getByTestId('joined')).toBeOnTheScreen();
     expect(screen.queryByTestId('alerts-change')).toBeNull();
@@ -638,7 +634,7 @@ describe('the screens', () => {
   it('Going asks about the name once, then Cancel gives the place back', async () => {
     await show(EventScreen, { id: EVENT });
     expect(screen.getByText('1 of 4 going · open to all')).toBeOnTheScreen();
-    expect(Boolean(screen.queryByTestId('report-event'))).toBe(REPORTS);
+    expect(screen.getByTestId('report-event')).toBeOnTheScreen();
     expect(screen.getByTestId('event-cafe')).toBeOnTheScreen();
     await tapButton('Going');
     expect(screen.getByTestId('name-ask')).toBeOnTheScreen();

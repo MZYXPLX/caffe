@@ -14,6 +14,7 @@ import { playSignedOut } from '../src/data/sim/actions';
 import { communitiesData } from '../src/data';
 import { simCommunities } from '../src/data/sim/communitySource';
 import { getAppEnv } from '../src/lib/appEnv';
+import { ENOUGH_FOR_TODAY } from '../src/lib/dayLimit';
 import { MARGIN_NOTES_EVENT } from '../src/data/invented';
 import { currentWorld, updateWorld } from '../src/data/sim/store';
 import { openBoard } from '../testing/world';
@@ -34,6 +35,7 @@ const mockRouter = {
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  usePathname: () => '/communities',
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock(
@@ -381,7 +383,7 @@ describe('12.11 report', () => {
     await show('12.11 Report a community or event', ReportCommunityScreen);
     await fireEvent.press(screen.getByTestId('report-send'));
     await settle();
-    expect(screen.getByText(/^You sent 50 reports in a day/)).toBeOnTheScreen();
+    expect(screen.getByText(ENOUGH_FOR_TODAY)).toBeOnTheScreen();
     report.mockRestore();
   });
 });

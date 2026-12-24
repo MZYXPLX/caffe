@@ -68,17 +68,6 @@ export type MeetingAccess = {
   askPhoto: boolean;
 };
 
-/** The request a page is opened from (7.15). */
-export type JoinAsk = {
-  id: string;
-  firstName: string;
-  note: string;
-  /** No places left: Accept is grey. */
-  full: boolean;
-  /** They took it back while the page was open. */
-  withdrawn: boolean;
-};
-
 /** Somebody the person blocked. The first name only. */
 export type BlockedPerson = { id: string; name: string; initials: string };
 
@@ -99,7 +88,7 @@ export type ReadyPhoto = { uri: string | null; bytes: Uint8Array | null };
 
 /**
  * Why a change was refused: terms, suspended, six_photos, three_prompts, words, contact, no_file,
- * not_found, changed, removed.
+ * not_found, changed, removed, or day: too often in 24 hours.
  */
 export type PeopleResult = { ok: true } | { ok: false; reason: string };
 
@@ -138,10 +127,6 @@ export type PeopleSource = {
   blocked(): Promise<BlockedPerson[] | null>;
   reportPerson(id: string, reason: PersonReportReason, note: string): Promise<PeopleResult>;
   reportPhoto(id: string, reason: PersonReportReason, note: string): Promise<PeopleResult>;
-
-  /** The request the page is opened from (7.15). Null until hangouts are on the server. */
-  joinAsk(id: string): Promise<JoinAsk | null>;
-  answerAsk(id: string, accept: boolean): Promise<PeopleResult>;
 };
 
 const no = async () => null;
@@ -167,6 +152,4 @@ export const emptyPeople: PeopleSource = {
   blocked: no,
   reportPerson: refused,
   reportPhoto: refused,
-  joinAsk: no,
-  answerAsk: refused,
 };

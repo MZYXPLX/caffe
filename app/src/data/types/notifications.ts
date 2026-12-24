@@ -19,14 +19,16 @@ export type NoticeKind =
   | 'organiser'
   /** Someone took a walk-in place: `picture` in the target is a path in verification-pictures. */
   | 'walk_in'
-  /** Hangouts: who asked, the answer, a change. Its screens are not in this version yet. */
+  /** Hangouts: who asked, the answer, a change. Never the place, and never the area. */
   | 'hangout'
   /** A place at a paid event: held, ran out, what the organisers said, a refund. No price in it. */
   | 'payment'
   /** An event request is waiting, or the team checked a report. */
   | 'owner'
   /** Something waits for the Commotion team. */
-  | 'team';
+  | 'team'
+  /** A chat message. Only ever a push: it has no row in the list. */
+  | 'message';
 
 /**
  * The screen it is about, as ids: the app knows its own routes, the server does not. The same goes
@@ -50,7 +52,10 @@ export type NoticeTarget =
   | { screen: 'payment'; eventId: string }
   | { screen: 'eventPayments'; communityId: string; eventId: string }
   | { screen: 'ownerRequest'; cafeId: string; eventId: string }
-  | { screen: 'ownerReviews'; cafeId: string };
+  | { screen: 'ownerReviews'; cafeId: string }
+  | { screen: 'chat'; chatId: string }
+  /** A hangout, or for its starter who asks to join. */
+  | { screen: 'hangout' | 'hangoutRequests'; hangoutId: string };
 
 export type Notice = {
   id: string;
