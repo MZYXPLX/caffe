@@ -5,6 +5,7 @@
 // name that is not in it (a type) stays as it was written, and the TypeScript step takes it out.
 // One value left on the package itself brings all of it back: __tests__/one-icon-each.test.ts looks
 // at every file of the app for that.
+/* global __dirname */
 const fs = require('fs');
 const path = require('path');
 
