@@ -9,3 +9,4 @@
 
 # Made by the workflow from checks/hosted.sql for test 177
 tests/hosted_checks.inc
+tests/review_load.inc
