@@ -9,8 +9,8 @@ import { useSignUp } from '../lib/useSignUp';
 
 /**
  * What sign-in left open is asked again at the next start, before anything else: a new version of
- * the terms, and the name (6.10). Draw it after the navigator. It asks at most once a launch; a
- * fresh sign-in asks by itself. Someone banned while the app was open lands on sign-in, which says so.
+ * the terms, and the name (6.10). Draw it after the navigator. It asks each at most once a launch;
+ * terms that are answered late are still asked. A fresh sign-in asks by itself. Someone banned while the app was open lands on sign-in, which says so.
  */
 export function NameGate() {
   const { status, userId, banned } = useAuth();
@@ -26,12 +26,14 @@ export function NameGate() {
   const startedSignedIn = Boolean(startUser) && startUser === userId;
   const { signUp } = useSignUp(startedSignedIn);
   const terms = signUp.status === 'ready' ? signUp.data.terms !== null : false;
-  const asked = useRef(false);
+  const asked = useRef<'name' | 'terms' | null>(null);
 
   const hasName = state.status === 'ready' && userId ? Boolean(state.profile.display_name) : null;
 
   useEffect(() => {
-    if (asked.current || counter === 'loading' || !startedSignedIn) return;
+    if (asked.current === 'terms' || counter === 'loading' || !startedSignedIn) return;
+    // The name was asked with no answer about the terms: only the terms are left.
+    if (asked.current === 'name' && !terms) return;
     // The terms come first, and their screen goes on to the name. No answer: only the name is asked.
     if (signUp.status === 'loading') return;
     const ask = asksNameAtStart({
@@ -41,7 +43,7 @@ export function NameGate() {
       pathname,
     });
     if (!ask) return;
-    asked.current = true;
+    asked.current = terms ? 'terms' : 'name';
     router.push((terms ? '/sign-in/terms' : '/sign-in/name') as Href);
   }, [counter, hasName, pathname, router, signUp.status, startedSignedIn, terms]);
 

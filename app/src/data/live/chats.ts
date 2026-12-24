@@ -132,6 +132,7 @@ export function chatRefusalOf(error: DbError): { reason: ChatRefusal; until?: st
   const reason = REFUSALS[error.code ?? ''];
   if (!reason) return null;
   if (reason === 'refused' && error.details === 'photo') return { reason: 'photo' };
+  if (reason === 'too_much' && error.details === 'day') return { reason: 'day' };
   return reason === 'too_much' && error.hint ? { reason, until: error.hint } : { reason };
 }
 

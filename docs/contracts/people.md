@@ -112,7 +112,7 @@ Each saves at once and returns `my_page()` as it is afterwards.
 | Function | |
 |---|---|
 | `meeting_access()` | `{"terms": "2026-12-23", "suspended": null, "ask_photo": true}`. `terms`: the version to accept, null when there is nothing to accept. `suspended`: null, or `{"reason", "since"}`, the reason as the team wrote it. `ask_photo`: whether to show 7.28. |
-| `accept_meeting_terms(p_version text, p_adult boolean)` | Nothing back. `p_adult` must be true: the person confirms they are 18 or over. `22023 version` when the version is not the current one, `22023 adult`. |
+| `accept_meeting_terms(p_version text, p_adult boolean)` | Nothing back. `p_adult` must be true: the person confirms they are 18 or over. The app sends true when they tap Accept, under the line that says so; there is no box. `22023 version` when the version is not the current one, `22023 adult`. |
 | `mark_photo_asked()` | Nothing back. 7.28 was on their screen, whichever button they tapped; it never shows again. |
 
 ### Blocking and hiding
