@@ -406,7 +406,7 @@ Payments
 Some events have a price. The person pays the organiser directly, outside the app, for a place at an event held in a café, and uploads a screenshot. Commotion does not take or hold money and sells no digital goods.
 
 Permissions
-Camera: scanning codes, profile photo, verification video (no sound). Location while the app is open: nearest cafés first; it stays on the phone. Notifications: optional.
+Camera: scanning codes, profile photo, verification video (no sound). Location while the app is open: nearest cafés first, and check-in at the café; it stays on the phone. Notifications: optional.
 
 Contact for review questions
 given in the console
