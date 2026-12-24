@@ -118,7 +118,7 @@ export function WriteAnnouncementView({
 
       {event ? (
         <View style={styles.linked} testID="announce-event">
-          <CommunityMark name={view.community.name} size="list" />
+          <CommunityMark id={view.community.id} name={view.community.name} size="list" />
           <View style={styles.flex}>
             <Text>{event.title}</Text>
             <Text variant="label" color="textMuted">

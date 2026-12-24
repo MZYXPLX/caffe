@@ -48,17 +48,14 @@ const andList = (names: string[]) =>
 export function CommunityPageView({
   page,
   busy = false,
-  whole = true,
-  pushes = whole,
-  eventTools = whole,
+  pushes = true,
+  eventTools = true,
   error = null,
   ...act
 }: {
   page: CommunityPage;
   busy?: boolean;
-  /** False leaves out Follow and Report. */
-  whole?: boolean;
-  /** False leaves out the event alerts and any words about hearing of an event. */
+  /** False leaves out the event alerts line and any words about hearing of an event. */
   pushes?: boolean;
   /** Whether an organiser has their tools here. */
   eventTools?: boolean;
@@ -100,7 +97,7 @@ export function CommunityPageView({
         ) : null}
 
         <View style={[styles.head, page.welcome ? null : styles.headGap]}>
-          <CommunityMark name={community.name} size="page" />
+          <CommunityMark id={community.id} name={community.name} size="page" />
           <Heading accessibilityRole="header">{community.name}</Heading>
           <View style={styles.kindRow}>
             <Text variant="small" color="textMuted">
@@ -118,7 +115,7 @@ export function CommunityPageView({
 
         <Body>{community.about}</Body>
 
-        <Actions page={page} busy={busy} whole={whole} pushes={pushes} {...act} />
+        <Actions page={page} busy={busy} pushes={pushes} {...act} />
         {error ? <ErrorLine text={error} testID="community-error" /> : null}
 
         {eventTools && me.organiser ? (
@@ -248,7 +245,7 @@ export function CommunityPageView({
       </View>
 
       <View style={[styles.photos, { paddingLeft: gutter }]}>
-        <PhotoStrip count={community.photos} />
+        <PhotoStrip photos={community.photos} />
       </View>
 
       <View style={[styles.body, { paddingHorizontal: gutter }]}>
@@ -271,13 +268,7 @@ export function CommunityPageView({
             </View>
           </View>
         ) : null}
-        {whole ? (
-          <LinkLine
-            label="Report this community"
-            onPress={act.onReport}
-            testID="report-community"
-          />
-        ) : null}
+        <LinkLine label="Report this community" onPress={act.onReport} testID="report-community" />
       </View>
     </ScreenScroll>
   );
@@ -287,7 +278,6 @@ export function CommunityPageView({
 function Actions({
   page,
   busy,
-  whole,
   pushes,
   onJoin,
   onFollow,
@@ -296,7 +286,6 @@ function Actions({
 }: {
   page: CommunityPage;
   busy: boolean;
-  whole: boolean;
   pushes: boolean;
 } & CommunityPageActions) {
   const { me, community } = page;
@@ -348,7 +337,7 @@ function Actions({
           onPress={onJoin}
           testID="join"
         />
-        {!whole ? null : me.kind === 'follower' ? (
+        {me.kind === 'follower' ? (
           <Button
             variant="secondary"
             icon={Check}
@@ -375,7 +364,7 @@ function Actions({
       <Text variant="small" color="textMuted">
         {pushes
           ? 'Join to count as a member. Follow to hear about events only.'
-          : 'Join to count as a member.'}
+          : 'Join to count as a member. Follow to see its events in your notifications.'}
       </Text>
       {pushes && me.kind === 'follower' ? (
         <AlertsLine on={me.alerts.events} onChange={onSettings} />

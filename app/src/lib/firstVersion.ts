@@ -39,8 +39,7 @@ export const switchedOff = (route: string): boolean =>
 
 /**
  * What no link, typed route or tap opens in the first version, and why. Everything else is open. Parts
- * of a screen that wait for the same thing are left out with it: see `useWholeCommunities` for what a
- * community and an event have no server for yet.
+ * of a screen that wait for the same thing are left out with it.
  */
 export const HIDDEN_SCREENS: Record<string, string> = {
   'profile/help': 'Help is answered on WhatsApp (D132), and there is no number yet.',

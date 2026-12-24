@@ -61,7 +61,7 @@ Locked, and this is all of it:
 | Function | Who | |
 |---|---|---|
 | `community_events(p_community_id uuid default null)` | anyone, signed out too | Confirmed events that are not over, the soonest first: of one community, or of all. |
-| `event_page(p_event_id uuid)` | anyone, signed out too | One event, or null: not available to you. It is the whole screen in one request. Full ones also have `description`, `button`, `cancelled`, `organisers` (`name`, `role`), `organiser` (the person is one), `shown` (as `event_shown_going`), `show_name` (`show`, `asked`: the person's own answer) and in `cafe` `address`, `lat`, `lon`, `punches`. Locked ones have only `button` as well: `{"kind": "verify"}`. |
+| `event_page(p_event_id uuid)` | anyone, signed out too | One event, or null: not available to you. It is the whole screen in one request. Full ones also have `description`, `button`, `cancelled`, `organisers` (`name`, `role`), `organiser` (the person is one), `shown` (as `event_shown_going`), `show_name` (`show`, `asked`: the person's own answer) and in `cafe` `address`, `lat`, `lon`, `punches`; since 24 Dec 2026 also `here`, `attended`, `staff` and `next` (`communities.md`, "The page"). Locked ones have only `button` as well: `{"kind": "verify"}`. |
 | `my_events()` | signed in | The events the person has a place at, waits for or asked to join, not over yet. Someone who is not verified gets theirs locked. |
 | `event_button(p_event_id uuid)` | signed in | As before, with `approval`, `walk_ins`, `walk_in_open` and `verify`. Null: not available. Locked: only `verify`, `status`, `mine` and `button`. |
 | `event_shown_going(p_event_id uuid)` | signed in | The names, for a verified person who gets the event in full. Nobody otherwise. |
@@ -163,7 +163,7 @@ A reviewer in whose scope the person is, or an admin.
 | `visits`, `punch_ledger`, `xp_ledger`, one's own rows | the café one was scanned at | the same: the person was there |
 | `counter_event_request(s)`, `owner_event_request(s)`, `owner_event_perk`, `staff_scan` | the café's own events, to its owner or counter phone | the same, plus `owner_event_run(p_event_id uuid) returns uuid[]` in place of reading `events` |
 | `season_board`, `person_page`, `my_past_seasons`, `my_challenges` | numbers of one's own, no event | the same |
-| Invite links | not on the server yet | a link to an event is `event_page` |
+| Invite links | not on the server yet | a link to an event is `event_page`; one to a community is `community_by_invite` (`communities.md`), which says no more than its name and kind |
 
 ## People who hold a place and are not verified
 

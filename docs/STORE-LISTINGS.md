@@ -209,12 +209,12 @@ Opening questions:
 | User payment info | A host's account name and bank account number | Yes | Optional | F | `docs/contracts/paid-events.md` |
 | Purchase history | Paid places, price, host's answer, refunds | Yes | Optional | F, S | privacy, "Paid events" |
 | Other in-app messages | Friend and hangout chat | Yes | Optional | F, S | privacy, "Chats" |
-| Photos | Profile, page, community and chat photos, payment screenshots | Yes | Optional | F, S | privacy |
+| Photos | Profile, page, community (its photos and mark) and chat photos, payment screenshots | Yes | Optional | F, S | privacy |
 | Videos | Verification video, no sound | Yes | Optional | S, F | `docs/contracts/verification.md` |
 | Contacts | Who your friends are (the list inside the app; the phone's contacts are never read) | Yes (T5) | Optional | F | privacy, "Hangouts and friends" |
 | In-app search history | Café search text, used to answer and not kept | Yes, processed ephemerally (T6) | Optional | F | `app/src/data/live/explore.ts`, `search_cafes` |
 | Other user-generated content | Reviews, replies, community requests, hangout titles, reports | Yes | Optional | F, S | privacy |
-| Other actions | Visits, punches, XP, events joined, blocks, when the app was last used | Yes | Required | F, S | privacy, "Cafés, punches and XP", "Your phone" |
+| Other actions | Visits, punches, XP, events joined, communities joined or followed and what they may notify about, blocks, when the app was last used | Yes | Required | F, S | privacy, "Cafés, punches and XP", "Your phone" |
 | Other app performance data and Diagnostics | Sent by Google ML Kit, the face finder that guides the verification video | Yes (T7) | Required | N | ML Kit's own data disclosure page |
 | Device or other IDs | Push address, phone type, ML Kit per-installation id, Firebase installation id | Yes (T7) | Required | F, D, N | privacy, "Your phone"; `app/src/lib/push.ts` |
 
@@ -294,7 +294,7 @@ Apple's age rating questionnaire:
 | Report | A person or a photo, a hangout, a chat message, a review, a community or event (T10) | `report_*` functions in `supabase/migrations` |
 | Block | A person (both then see nothing of each other); hide one person's reviews | `block_person`, `hide_review_author` |
 | Filter | A private word list checks names, reviews and replies, community pages, announcements, events, prompt answers, chat, hangout title and place; phone numbers and links are refused in prompts (T11) | `private.check_words`, `private.check_contact` |
-| Photos | Hidden after two different people report one; a reported chat photo is hidden | D117, D129 |
+| Photos | Hidden after two different people report one; a reported chat photo is hidden. The team can take a community's photo or mark off its page, and its organisers read why | D117, D129, `docs/contracts/communities.md` |
 | Answer times | Person, photo, hangout, message: 24 hours. Review: 3 days | terms, "Reports, blocks and bans" |
 | Published contact | TO FILL (email). Help screen's WhatsApp number: TO FILL | |
 | Child safety standards address | `https://thecommotion.app/child-safety` | child |
@@ -369,6 +369,7 @@ Not decided here. Each needs the PM, the owner or the lawyer.
 | T13 | Apple and Google expect deletion to be possible from the app. The hand-over rule for a sole owner or organiser needs a way to ask the team, and there is no published contact yet. |
 | T14 | The privacy page says the person can delete "under Profile" and names the web page; the site's README says the deletion page does not yet mention messages, hangouts or payment screenshots. |
 | T15 | The privacy and terms pages still have gaps (legal name, address, date, region, backup days, rights, law, liability). |
+| T16 | An invite link to a community opens the app. For somebody without the app the page `https://thecommotion.app/i/<code>` has to lead to the store, and it is not there yet: hand out no links or QR codes to the public before it is. |
 
 ## 4. Notes for the reviewers
 
@@ -439,7 +440,7 @@ Use the review database or the seed's invented places (Grove Coffee, Juniper, Oa
 
 | Risk, most serious first | What the app does | What is missing |
 |---|---|---|
-| The submitted build does not match the listing (Apple 2.1, 2.3) | Features are built in separate jobs | A production build leaves out Help (no WhatsApp number yet), reports of a community or an event (no server function yet), and the push switches and question (`firstVersion.ts`). Submit only when the listing and the build agree |
+| The submitted build does not match the listing (Apple 2.1, 2.3) | Features are built in separate jobs | A production build leaves out Help (no WhatsApp number yet), reports of a community or an event (no server function yet), and the push switches and question (`firstVersion.ts`). It has following a community, its two notification switches (for the notices inside the app), and the photos and mark its organisers add. Submit only when the listing and the build agree |
 | Hidden or dormant features (Apple 2.3.1) | The test login is explained in the review notes | Screens switched off by `firstVersion.ts` are still inside the build |
 | User content rules (Apple 1.2, Google UGC) | Terms, report, block, answer times, photo hiding | No report for communities or events (T10); the word list is empty until the owner fills it (T11); no published contact |
 | Privacy policy easy to find in the app (Apple 5.1.1(i)) | Link under the sign-in buttons, and "Terms and privacy policy" on Profile | None known |

@@ -19,6 +19,7 @@
 //   host café's staff. The café's double punch adds a punch for every drink.
 // Nothing here keeps state: each takes the part (and what else it reads) and returns it changed.
 import { insideHours } from '../../../lib/eventHours';
+import type { PageInput } from '../../communityTypes';
 import { BRANDS, CITY_CAFES, STAFF } from '../../invented';
 import { DAY_MS, HOUR_MS, MINUTE_MS, dayKey, dayStart, minutesOfDay, seasonKey } from '../time';
 import type {
@@ -200,10 +201,9 @@ export function waitlistPosition(part: CommunitiesPart, eventId: string, userId:
 /** Whether 12.14 still has to ask this person: once, at the first Going or Request to join. */
 export const needsNameAsk = (part: CommunitiesPart, userId: string) => !(userId in part.nameAnswer);
 
-/** Their name on this community's event pages: a change for it, else the 12.14 answer, else hidden. */
-export function showsName(part: CommunitiesPart, userId: string, communityId: string): boolean {
-  return part.nameShown[userId]?.[communityId] ?? part.nameAnswer[userId] ?? false;
-}
+/** Whether their name shows on event pages: one answer for every community, hidden until given. */
+export const showsName = (part: CommunitiesPart, userId: string): boolean =>
+  part.nameAnswer[userId] ?? false;
 
 /** The answer to 12.14. Closing it is hidden, and it never asks again. */
 export function answerNameAsk(
@@ -211,28 +211,15 @@ export function answerNameAsk(
   userId: string,
   show: boolean,
 ): CommunitiesPart {
-  if (!needsNameAsk(part, userId)) return part;
-  return { ...part, nameAnswer: { ...part.nameAnswer, [userId]: show } };
+  return needsNameAsk(part, userId) ? setShowName(part, userId, show) : part;
 }
 
-/** Show my name for one community (12.9). Answering it counts as asked. */
-export function setNameShown(
+/** Show my name (12.9), for every community. Answering it counts as asked. */
+export const setShowName = (
   part: CommunitiesPart,
   userId: string,
-  communityId: string,
   show: boolean,
-): CommunitiesPart {
-  return {
-    ...part,
-    nameAnswer: needsNameAsk(part, userId)
-      ? { ...part.nameAnswer, [userId]: false }
-      : part.nameAnswer,
-    nameShown: {
-      ...part.nameShown,
-      [userId]: { ...part.nameShown[userId], [communityId]: show },
-    },
-  };
-}
+): CommunitiesPart => ({ ...part, nameAnswer: { ...part.nameAnswer, [userId]: show } });
 
 // ---------------------------------------------------------------------------------------------
 // Following, joining and leaving
@@ -1061,14 +1048,6 @@ export function answerEvent(
 // ---------------------------------------------------------------------------------------------
 // The page and announcements (13.2 to 13.4)
 
-export type PageEdit = {
-  kind?: string;
-  about?: string;
-  whatsapp?: string | null;
-  photos?: number;
-  mark?: boolean;
-};
-
 /** A WhatsApp group invite link. */
 export const isWhatsAppGroupLink = (link: string) =>
   /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,}$/.test(link.trim());
@@ -1077,7 +1056,7 @@ export const isWhatsAppGroupLink = (link: string) =>
 export function editPage(
   part: CommunitiesPart,
   communityId: string,
-  edit: PageEdit,
+  edit: PageInput,
   organiserId: string,
 ): Act {
   const community = communityOf(part, communityId);
@@ -1087,22 +1066,32 @@ export function editPage(
   if (edit.kind !== undefined && (!edit.kind.trim() || edit.kind.length > KIND_MAX)) {
     return refuse(part, 'kind');
   }
-  if (edit.photos !== undefined && (edit.photos < 0 || edit.photos > PHOTOS_MAX)) {
-    return refuse(part, 'photos');
+  if (edit.photos && edit.photos.length > PHOTOS_MAX) return refuse(part, 'photos');
+  // Somebody else changed them while this page was open.
+  if (edit.had && edit.had.join() !== community.photos.map((p) => p.path).join()) {
+    return refuse(part, 'changed');
   }
+  const photos = edit.photos?.map(
+    ({ path, uri }, i) =>
+      community.photos.find((p) => p.path === path) ?? {
+        path: `${communityId}/${part.seq + 1}-${i}`,
+        uri,
+      },
+  );
   const whatsapp = edit.whatsapp === undefined ? community.whatsapp : edit.whatsapp?.trim() || null;
   if (whatsapp && !isWhatsAppGroupLink(whatsapp)) return refuse(part, 'whatsapp');
   return {
     part: {
       ...part,
+      seq: part.seq + 1,
       communities: part.communities.map((c) =>
         c.id === communityId
           ? {
               ...c,
               kind: edit.kind?.trim() ?? c.kind,
               about: edit.about?.trim() ?? c.about,
-              photos: edit.photos ?? c.photos,
-              ...(edit.mark ? { mark: true } : {}),
+              photos: photos ?? c.photos,
+              ...(edit.mark === undefined ? {} : { mark: edit.mark && edit.mark.uri }),
               whatsapp,
             }
           : c,

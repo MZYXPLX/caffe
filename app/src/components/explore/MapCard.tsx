@@ -364,7 +364,7 @@ function OneEvent({
         onPress={() => onEvent(event)}
         style={styles.eventHead}
       >
-        <CommunityMark name={event.community.name} size="list" />
+        <CommunityMark id={event.community.id} name={event.community.name} size="list" />
         <View style={styles.shrink}>
           <Heading level="section">{title}</Heading>
           <Text variant="small" color="textMuted" tabular>
@@ -467,7 +467,7 @@ function SeveralEvents({
                 k > 0 ? styles.listRule : null,
               ]}
             >
-              <CommunityMark name={event.community.name} size="list" />
+              <CommunityMark id={event.community.id} name={event.community.name} size="list" />
               <View style={styles.shrink}>
                 <Text weight="semibold">{event.community.name}</Text>
                 <Text variant="small" color={event.day === 0 ? 'text' : 'textMuted'} tabular>

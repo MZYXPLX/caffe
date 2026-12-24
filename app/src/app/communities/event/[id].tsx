@@ -17,13 +17,13 @@ import {
   useEventLife,
   useEventPage,
   useVerification,
-  useWholeCommunities,
   type EventCard,
 } from '../../../data';
 import { readAgain } from '../../../data/useData';
 import { useAskNotifications } from '../../../lib/askNotifications';
 import { useAuthIfAny } from '../../../lib/auth';
 import { openWalkingDirections } from '../../../lib/directions';
+import { useFirstVersion } from '../../../lib/firstVersion';
 import { needsVerification, useVerifyGate } from '../../../lib/verify/gate';
 import { space } from '../../../theme';
 
@@ -38,7 +38,9 @@ export default function EventScreen() {
   const loaded = useEventPage(id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const whole = useWholeCommunities();
+  // Help is answered on WhatsApp, and there is no number yet: the first version has neither
+  // (HIDDEN_SCREENS, D132).
+  const help = !useFirstVersion();
   const waitlist = useEventLife();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const askNotifications = useAskNotifications();
@@ -131,7 +133,7 @@ export default function EventScreen() {
         // The time to pay runs already, so nothing is asked before it.
         else if (done.status === 'held') toPayment();
         // Full by the time they tapped: they are on the waitlist, and the page says so.
-        else if (page.askName && (whole || done.status !== 'waitlist')) {
+        else if (page.askName && done.status !== 'waitlist') {
           setAsk(kind === 'request' ? 'request' : 'going');
         } else if (done.status === 'going') askNotifications();
       }
@@ -157,7 +159,7 @@ export default function EventScreen() {
       <EventPageView
         page={page}
         busy={busy}
-        whole={whole}
+        help={help}
         waitlist={waitlist}
         error={error}
         now={dataNow().getTime()}
@@ -217,9 +219,7 @@ export default function EventScreen() {
           />
         </View>
         <Text variant="small" color="textMuted">
-          {whole
-            ? 'You can change this for each community in its settings.'
-            : 'You can change this in the settings of any community.'}
+          You can change this in the settings of any community.
         </Text>
       </AskSheet>
     </>

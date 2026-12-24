@@ -220,7 +220,7 @@ export function PersonPageView({
       {first ? <PromptCard prompt={first} /> : null}
       {page.shared.length > 0 ? (
         <View style={styles.shared} testID="page-shared" accessible>
-          <CommunityMark name={page.shared[0]!.name} size="map" />
+          <CommunityMark id={page.shared[0]!.id} name={page.shared[0]!.name} size="map" />
           <Text weight="semibold" style={styles.flex}>
             {`You are both in ${listOf(page.shared.map((c) => c.name))}`}
           </Text>
@@ -239,7 +239,7 @@ export function PersonPageView({
                 style={[styles.community, i > 0 ? styles.divider : null]}
                 testID={`page-community-${c.id}`}
               >
-                <CommunityMark name={c.name} size="list" />
+                <CommunityMark id={c.id} name={c.name} size="list" />
                 <View style={styles.flex}>
                   <Text weight="semibold">{c.name}</Text>
                   <Text variant="label" color="textMuted">

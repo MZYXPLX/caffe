@@ -41,8 +41,8 @@ export type EventPageActions = {
 export function EventPageView({
   page,
   busy = false,
-  whole = true,
-  waitlist = whole,
+  help = false,
+  waitlist = true,
   error = null,
   now,
   ...act
@@ -51,8 +51,8 @@ export function EventPageView({
   /** The data's own time: how long a place would be held depends on it. */
   now: number;
   busy?: boolean;
-  /** False leaves out Report, Help and checking in (not built yet). */
-  whole?: boolean;
+  /** Whether there is somebody to ask for help: a number to write to (D132). */
+  help?: boolean;
   /** False where a full event has no waitlist. */
   waitlist?: boolean;
   /** Why the last tap on the button was refused. */
@@ -66,7 +66,7 @@ export function EventPageView({
   const cancelled = page.phase === 'cancelled' || page.cancelled !== null;
   const where =
     page.walkMinutes === null ? cafe.area : `${cafe.area} · ${page.walkMinutes} min walk`;
-  const places = placesLine(page, whole, waitlist);
+  const places = placesLine(page, waitlist);
   const cafeRow = <InfoRow icon={MapPin} text={`${cafe.name}, ${where}`} divider />;
 
   return (
@@ -84,7 +84,7 @@ export function EventPageView({
             style={styles.community}
             testID="event-community"
           >
-            <CommunityMark name={page.community.name} size="map" />
+            <CommunityMark id={page.community.id} name={page.community.name} size="map" />
             <Text variant="small" style={styles.flex} numberOfLines={2}>
               <Text variant="small" weight="semibold">
                 {page.community.name}
@@ -101,6 +101,7 @@ export function EventPageView({
           <EventScene
             cafe={cafe}
             community={page.community.name}
+            communityId={page.community.id}
             tone={cafe.punches !== null ? 'pink' : 'white'}
             width={width - gutter * 2}
           />
@@ -135,7 +136,7 @@ export function EventPageView({
         {live && !cancelled ? <WhoIsGoing page={page} onShowName={act.onShowName} /> : null}
 
         <PriceCard page={page} now={now} onPayment={act.onPayment} />
-        <Action page={page} busy={busy} whole={whole} waitlist={waitlist} {...act} />
+        <Action page={page} busy={busy} help={help} waitlist={waitlist} {...act} />
         {page.cancelled?.reason ? (
           <Text variant="small" color="textMuted" testID="cancel-reason">
             {page.cancelled.reason}
@@ -143,14 +144,7 @@ export function EventPageView({
         ) : null}
         {error ? <ErrorLine text={error} testID="event-error" /> : null}
 
-        {whole ? (
-          <LinkLine
-            label="Report this event"
-            onPress={act.onReport}
-            centred
-            testID="report-event"
-          />
-        ) : null}
+        <LinkLine label="Report this event" onPress={act.onReport} centred testID="report-event" />
       </View>
     </ScreenScroll>
   );
@@ -214,15 +208,15 @@ function WhoIsGoing({ page, onShowName }: { page: EventPage; onShowName: () => v
 function Action({
   page,
   busy,
-  whole,
+  help,
   waitlist,
   onButton,
   onCheckIn,
   onRoute,
   onNext,
   onHelp,
-}: { page: EventPage; busy: boolean; whole: boolean; waitlist: boolean } & EventPageActions) {
-  const look = buttonLook(page, whole, waitlist);
+}: { page: EventPage; busy: boolean; help: boolean; waitlist: boolean } & EventPageActions) {
+  const look = buttonLook(page, waitlist);
   const until = clock(new Date(page.endsAt));
 
   if (page.phase === 'now' && !look) {
@@ -286,7 +280,7 @@ function Action({
 
   const press =
     look.kind === 'now' ? onCheckIn : look.kind === 'over' ? onNext : busy ? undefined : onButton;
-  const codeNote = whole && (look.kind === 'open' || look.kind === 'going');
+  const codeNote = look.kind === 'open' || look.kind === 'going';
 
   return (
     <View style={styles.action}>
@@ -295,9 +289,9 @@ function Action({
           <Text weight="semibold">We did not see you at the counter</Text>
           <Text variant="small" color="textMuted">
             {"Being there counts from the barista's scan. Nobody loses XP for not coming."}
-            {whole ? ' If you were there, tell us.' : null}
+            {help ? ' If you were there, tell us.' : null}
           </Text>
-          {whole ? (
+          {help ? (
             <Button
               variant="quiet"
               size="compact"

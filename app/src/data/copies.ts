@@ -140,6 +140,14 @@ const saysWhere = (name: string, value: unknown): boolean =>
   Array.isArray(value) &&
   (LISTS_OF_PLACES.has(name) || (name === 'cafes' && typeof value[0] === 'string'));
 
+/** A community's photos: a link to one has run out by the time a copy is read. */
+const withoutLinks = (photos: unknown): unknown =>
+  Array.isArray(photos)
+    ? photos.map((p: unknown) =>
+        p && typeof p === 'object' && 'path' in p && 'uri' in p ? { ...p, uri: null } : p,
+      )
+    : photos;
+
 /** A read as the phone may keep it: nothing in it says when or where an event or a hangout is. */
 export function withoutPlaces<T>(copy: T): T {
   if (Array.isArray(copy)) {
@@ -154,7 +162,9 @@ export function withoutPlaces<T>(copy: T): T {
   if (event === null) return null as T;
   const out: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(event ?? copy)) {
-    out[name] = saysWhere(name, value) ? [] : withoutPlaces(value as unknown);
+    out[name] = saysWhere(name, value)
+      ? []
+      : withoutPlaces(name === 'photos' ? withoutLinks(value) : value);
   }
   // The café a community usually meets at, on its row of the Communities tab.
   if ('meetsAt' in out && !Array.isArray(out.meetsAt)) out.meetsAt = null;

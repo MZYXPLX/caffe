@@ -164,6 +164,8 @@ beforeEach(() => {
         about: 'We read together.',
         whatsapp: null,
         photos: [],
+        mark: null,
+        slug: 'reading-room',
         member_count: 12,
       },
     ],
@@ -516,8 +518,9 @@ describe('the organiser', () => {
     expect(await data().change(EVENT, { startsAt: 1 })).toEqual({ ok: false, reason: 'locked' });
 
     await show(ManageEventScreen, { communityId: ROOM, eventId: EVENT, cancel: '1' });
-    expect(screen.queryByTestId('manage-qr')).toBeNull();
-    expect(screen.queryByText(/push|event perk/)).toBeNull();
+    expect(screen.getByTestId('manage-qr')).toBeOnTheScreen();
+    expect(screen.getByText('Grove Coffee has not set an event perk.')).toBeOnTheScreen();
+    expect(screen.queryByText(/push/)).toBeNull();
     await fireEvent.press(screen.getByText('All that are left'));
     await tap('cancel-confirm');
     expect(called('cancel_event')).toEqual([{ p_event_id: EVENT, p_reason: '', p_scope: 'rest' }]);
