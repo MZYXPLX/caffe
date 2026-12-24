@@ -53,6 +53,18 @@ insert into wrong select 'XP of an event', count(*)
                   from public.event_attendance a join public.events e on e.id = a.event_id) x) a
   left join (select visit_id, sum(delta) as n from public.xp_ledger where source = 'event' group by 1) x on x.visit_id = a.visit_id
  where coalesce(x.n, 0) <> case when a.organiser or a.nth > 2 then 0 else 30 end and a.user_id not in (select user_id from gone);
+-- What the community board shows, of this month and of the closed ones, against the scans themselves.
+insert into wrong select 'who came to a community', count(*)
+  from (select s.id as season, t.community_id, t.attended
+          from public.seasons s cross join lateral private.community_totals(s.city, s.starts_at, s.ends_at) t where s.closed_at is null
+        union all select r.season_id, r.community_id, r.attended from public.community_season_results r) t
+  full join (select s.id as season, e.community_id, count(*) as n
+               from public.visits v
+               join public.events e on e.id = v.event_id
+               join public.cafes c on c.id = v.cafe_id
+               join public.seasons s on s.city = c.city and v.created_at >= s.starts_at and v.created_at < s.ends_at
+              where v.undone_at is null group by 1, 2) n using (season, community_id)
+ where t.attended is distinct from n.n;
 insert into wrong select 'chats and their messages', count(*)
   from private.chats c left join (select chat_id, max(rev) as rev, count(*) as n, max(seq) as seq from private.chat_messages group by 1) m on m.chat_id = c.id
  where c.rev < coalesce(m.rev, 0) or m.seq < m.n;
