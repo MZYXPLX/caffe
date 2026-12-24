@@ -2,13 +2,13 @@
 // and how things stand after sending.
 import { BadgeCheck, CircleAlert, Hourglass, ScanFace } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { MyVerification } from '../../data';
 import { againWords, hoursWords } from '../../lib/verify/words';
 import { borderWidth, circle, colors, space, tapTarget } from '../../theme';
 import { MessageScreen, Middle, PeopleTop, RowsCard } from '../people/parts';
-import { Body, Button, Text } from '../ui';
+import { Body, Button, Picture, Text } from '../ui';
 import { VerifyScreen } from './parts';
 
 /** The offer, in the owner's words. */
@@ -193,6 +193,8 @@ export function StandingScreen({
   onChange: () => void;
   onLeave: () => void;
 }) {
+  /** A picture that cannot be had: the screen says the same without it. */
+  const [gone, setGone] = useState<string | null>(null);
   const { icon, title, body, testID } = toldOf(mine, new Date());
   const declined = mine.state === 'declined' && mine.canStart;
   const approved = mine.state === 'approved' && mine.canStart;
@@ -221,10 +223,10 @@ export function StandingScreen({
         </View>
       }
     >
-      {mine.picture ? (
-        <Image
-          source={{ uri: mine.picture }}
-          resizeMethod="resize"
+      {mine.picture && gone !== mine.picture ? (
+        <Picture
+          uri={mine.picture}
+          onGone={() => setGone(mine.picture)}
           accessibilityLabel="Your profile picture"
           style={styles.picture}
           testID="verify-picture"

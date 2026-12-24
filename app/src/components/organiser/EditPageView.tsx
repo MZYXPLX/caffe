@@ -3,12 +3,12 @@
 // team, as do the organisers. Changes show at once. Close asks first when something changed.
 import { Image as ImageIcon, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { OrganiserView, PageInput } from '../../data';
 import { borderWidth, circle, colors, radii, screenGutter, space } from '../../theme';
 import { AskSheet } from '../communities/parts';
-import { Button, CommunityMark, Heading, Icon, Text, communityInitials } from '../ui';
+import { Button, CommunityMark, Heading, Icon, Picture, Text, communityInitials } from '../ui';
 import { MARK_HELP, MARK_MIN_PX, MARK_TOO_SMALL } from './copy';
 import { Field, Input, LeaveSheet, OrganiserScreen } from './parts';
 
@@ -59,6 +59,8 @@ export function EditPageView({
   const c = view.community;
   const tileSize = useTileSize();
   const [kind, setKind] = useState(c.kind);
+  /** The photos that cannot be had: their tiles stay, with an icon. */
+  const [gone, setGone] = useState<string[]>([]);
   const [about, setAbout] = useState(c.about || aboutDraft);
   const [whatsapp, setWhatsapp] = useState(c.whatsapp ?? '');
   const [photos, setPhotos] = useState<Photo[]>(() => c.photos.map((p) => ({ key: p.path, ...p })));
@@ -204,12 +206,11 @@ export function EditPageView({
               style={[styles.photo, tileSize]}
               testID={`edit-photo-${i}`}
             >
-              {p.uri ? (
-                <Image
-                  source={{ uri: p.uri }}
-                  resizeMethod="resize"
+              {p.uri && !gone.includes(p.uri) ? (
+                <Picture
+                  uri={p.uri}
+                  onGone={() => setGone((before) => [...before, p.uri!])}
                   style={styles.photoImage}
-                  accessibilityIgnoresInvertColors
                 />
               ) : (
                 <Icon icon={ImageIcon} size="small" color="textMuted" />

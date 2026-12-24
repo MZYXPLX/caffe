@@ -22,6 +22,7 @@ import { getAppEnv } from '../lib/appEnv';
 import { installCrashCatcher, setCrashRoute } from '../lib/crashLog';
 import { setReportScreen, startCrashReports } from '../lib/crashReports';
 import { AuthProvider } from '../lib/auth';
+import { clearOldPictures } from '../lib/oldPictures';
 import { CounterGate, CounterProvider } from '../lib/counterMode';
 import { colors } from '../theme/colors';
 import { fontAssets } from '../theme/fonts';
@@ -32,6 +33,8 @@ SplashScreen.preventAutoHideAsync();
 startCrashReports();
 // Dev and staging: keep the error that closes the app, for the next launch to show on Home.
 installCrashCatcher();
+// Faces that an older version left on the phone.
+clearOldPictures();
 
 /** Dev and staging: a screen's error is kept and shown, with Try again (see CaughtError). */
 export { ErrorBoundary } from '../components/CaughtError';

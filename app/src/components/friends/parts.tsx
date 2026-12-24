@@ -2,12 +2,12 @@
 import { useRouter, type Href } from 'expo-router';
 import { QrCode, ScanLine } from 'lucide-react-native';
 import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { FriendTag } from '../../data';
 import { MY_FRIEND_CODE_PATH, SCAN_FRIEND_PATH } from '../../lib/friends';
 import { circle, colors, space } from '../../theme';
-import { Button, Text } from '../ui';
+import { Button, Picture, Text } from '../ui';
 
 /** The photo, or the initials where there is none or it did not load. */
 export function PersonCircle({
@@ -26,14 +26,7 @@ export function PersonCircle({
       importantForAccessibility="no-hide-descendants"
     >
       {photo && failed !== photo ? (
-        <Image
-          source={{ uri: photo }}
-          onError={() => setFailed(photo)}
-          resizeMode="cover"
-          // Android: a picture from a link is otherwise unpacked whole, 1080 wide.
-          resizeMethod="resize"
-          style={StyleSheet.absoluteFill}
-        />
+        <Picture uri={photo} face={size} onGone={() => setFailed(photo)} />
       ) : (
         <Text variant={size > 56 ? 'body' : 'label'} weight="semibold">
           {person.initials}

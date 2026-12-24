@@ -164,7 +164,6 @@ const PAGE = 50;
 const LINK_SECONDS = 60;
 /** The line closed by itself, which the client does not mend: a new one after this long. */
 const NEW_LINE_MS = 5000;
-const BUCKETS = { chat: 'chat-photos', person: 'person-photos' } as const;
 
 export function liveChats({
   client,
@@ -179,6 +178,15 @@ export function liveChats({
   async function signedIn(): Promise<TypedSupabaseClient | null> {
     const db = client();
     return db && (await signedInUser(db)) ? db : null;
+  }
+
+  /** No link is made for a photo that is deleted or hidden: there is nothing to show. */
+  async function linkTo(bucket: string, path: string): Promise<string | null> {
+    const db = await signedIn();
+    if (!db) return null;
+    const { data, error } = await db.storage.from(bucket).createSignedUrl(path, LINK_SECONDS);
+    if (error && !phoneConnected()) throw new NoInternet();
+    return data?.signedUrl ?? null;
   }
 
   async function answer<J, T>(
@@ -361,17 +369,9 @@ export function liveChats({
       };
     },
 
-    photoFile: (of, path) =>
-      keptPhoto(`${of}-${path}`, async () => {
-        const db = await signedIn();
-        if (!db) return null;
-        const { data, error } = await db.storage
-          .from(BUCKETS[of])
-          .createSignedUrl(path, LINK_SECONDS);
-        // No link is made for a photo that is deleted or hidden: there is nothing to show.
-        if (error && !phoneConnected()) throw new NoInternet();
-        return data?.signedUrl ?? null;
-      }),
+    photoFile: (chatId, messageId, path) =>
+      keptPhoto(chatId, messageId, () => linkTo('chat-photos', path)),
+    personPicture: (path) => linkTo('person-photos', path),
   };
 }
 

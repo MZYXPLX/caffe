@@ -2,6 +2,7 @@
 // and hiding a person (8.10 to 8.13), and the owner's reviews, reply and report (14.4 to 14.7). The
 // server works out every score and rank and decides who may review; nothing is worked out here.
 import type { Database } from '../../lib/database.types';
+import { clearPictures } from '../../lib/pictures';
 import { rankOrder, scaleOf } from '../../lib/rankedList';
 import type { TypedSupabaseClient } from '../../lib/supabase';
 import type { OwnerResult, OwnerReview, OwnerSource } from '../ownerTypes';
@@ -356,6 +357,7 @@ export function liveReviews({ client, signedInUser, changed, cafePage }: ReviewT
         ({ db }) => db.rpc('hide_review_author', { p_review_id: reviewId }),
         (me) => keep(me, reviewId),
       );
+      if (ok) clearPictures();
       return { ok };
     },
   };

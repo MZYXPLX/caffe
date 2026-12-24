@@ -123,7 +123,7 @@ export function withConnection(world: DataSource): DataSource {
     people: switched(world.people),
     verification: switched(world.verification, ['refresh', 'camera']),
     friends: switched(world.friends),
-    chats: switched(world.chats, ['listen', 'photoFile']),
+    chats: switched(world.chats, ['listen', 'photoFile', 'personPicture']),
     hangouts: switched(world.hangouts, ['refresh']),
     payments: switched(world.payments),
     watch(topics, onChange) {

@@ -1,31 +1,33 @@
 // The files the chats keep on the phone, and nothing else keeps: photos that were opened, and photos
-// that wait to be sent. Both folders go at sign-out (savedReads.ts), so nothing private stays. On web,
+// that wait to be sent. All of it goes at sign-out (savedReads.ts), so nothing private stays. On web,
 // a dev and staging preview only, nothing is kept.
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 const onPhone = Platform.OS !== 'web';
 
-/** What was opened. The phone may empty it when it needs room. */
+/** What was opened, a folder for each chat. The phone may empty it when it needs room. */
 const seen = () => new Directory(Paths.cache, 'chat-photos');
+const seenIn = (chatId: string) => new Directory(seen(), nameOf(chatId));
 /** What waits to be sent: it must still be there after the app was closed. */
 const waiting = () => new Directory(Paths.document, 'chat-waiting');
 
-/** A folder path in the bucket, as one file name. */
-const nameOf = (path: string) => path.replace(/[^A-Za-z0-9._-]/g, '_');
+/** An id as a name of a file or folder. */
+const nameOf = (id: string) => id.replace(/[^A-Za-z0-9._-]/g, '_');
 
 function ready(folder: Directory): Directory {
   if (!folder.exists) folder.create({ intermediates: true, idempotent: true });
   return folder;
 }
 
-/** The photo from the phone, or from the address `link` gives. Null when there is neither. */
+/** A message's photo from the phone, or from the address `link` gives. Null when there is neither. */
 export async function keptPhoto(
-  path: string,
+  chatId: string,
+  messageId: string,
   link: () => Promise<string | null>,
 ): Promise<string | null> {
   if (!onPhone) return link();
-  const file = new File(ready(seen()), nameOf(path));
+  const file = new File(ready(seenIn(chatId)), `${nameOf(messageId)}.jpg`);
   if (file.exists) return file.uri;
   const url = await link();
   if (!url) return null;
@@ -38,22 +40,41 @@ export async function keptPhoto(
   }
 }
 
-/** A photo sent from this phone, kept as if it was opened: the simulated server has no storage. */
-export async function keepSentPhoto(path: string, uri: string): Promise<void> {
+/** The photos sent from this phone in the simulated world: it has no storage to get them back from. */
+const sent = () => new Directory(Paths.cache, 'chat-sent');
+export async function keepSentPhoto(id: string, uri: string): Promise<void> {
   if (!onPhone) return;
-  const file = new File(ready(seen()), nameOf(path));
+  const file = new File(ready(sent()), nameOf(id));
   if (!file.exists) file.create();
   await file.write(await new File(uri).bytes());
 }
+export function sentPhoto(id: string): string | null {
+  if (!onPhone) return null;
+  const file = new File(sent(), nameOf(id));
+  return file.exists ? file.uri : null;
+}
 
-/** A photo that was deleted, hidden or removed: the copy on the phone goes too. */
-export function dropPhoto(path: string): void {
+/** A message whose photo was deleted, hidden or removed: the copy on the phone goes too. */
+export function dropPhoto(chatId: string, messageId: string): void {
   if (!onPhone) return;
   try {
-    const file = new File(seen(), nameOf(path));
+    const file = new File(seenIn(chatId), `${nameOf(messageId)}.jpg`);
     if (file.exists) file.delete();
   } catch {
     // It goes at sign-out.
+  }
+}
+
+/** The photos of every other chat go: one that closed, or that this person is no longer in. */
+export function keepPhotosOf(chatIds: string[]): void {
+  if (!onPhone) return;
+  const kept = new Set(chatIds.map(nameOf));
+  try {
+    const folder = seen();
+    if (!folder.exists) return;
+    for (const chat of folder.list()) if (!kept.has(chat.name)) chat.delete();
+  } catch {
+    // They go at the next look at the list, or at sign-out.
   }
 }
 
@@ -84,12 +105,12 @@ export function dropWaitingPhoto(uri: string): void {
 
 export function clearChatFiles(): void {
   if (!onPhone) return;
-  for (const folder of [seen, waiting]) {
+  for (const folder of [seen, sent, waiting]) {
     try {
       const now = folder();
       if (now.exists) now.delete();
     } catch {
-      // The other folder still goes.
+      // The other folders still go.
     }
   }
 }

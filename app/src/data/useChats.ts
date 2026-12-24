@@ -33,9 +33,24 @@ export const useWaiting = (): Waiting[] => useChatState((state) => state.waiting
 /** Without the muted ones. */
 export const useUnreadChats = (): number => useChatState((state) => state.list?.unread ?? 0);
 
-/** A photo as a file on this phone. `null`: it could not be had. */
+/** A message's photo as a file on this phone. `null`: it could not be had. */
 export function useChatPhoto(
-  of: 'chat' | 'person',
+  chatId: string,
+  messageId: string,
+  path: string | null,
+): { uri: string | null | undefined; again: () => void } {
+  return usePhoto(
+    useCallback((at) => chatEngine.photo(chatId, messageId, at), [chatId, messageId]),
+    path,
+  );
+}
+
+/** The address of somebody's picture. A chat names it by its path. */
+export const usePersonPicture = (path: string | null): string | null =>
+  usePhoto(chatEngine.personPicture, path).uri ?? null;
+
+function usePhoto(
+  read: (path: string) => Promise<string | null>,
   path: string | null,
 ): { uri: string | null | undefined; again: () => void } {
   const [got, setGot] = useState<{ path: string; uri: string | null } | null>(null);
@@ -43,14 +58,14 @@ export function useChatPhoto(
   useEffect(() => {
     if (!path) return;
     let on = true;
-    chatEngine.photo(of, path).then(
+    read(path).then(
       (uri) => on && setGot({ path, uri }),
       () => on && setGot({ path, uri: null }),
     );
     return () => {
       on = false;
     };
-  }, [of, path, turn]);
+  }, [read, path, turn]);
   return {
     uri: path && got?.path === path ? got.uri : path ? undefined : null,
     again: () => {
