@@ -184,10 +184,7 @@ function RunningFill({
   testID?: string;
 }) {
   const pixel = PixelRatio.get();
-  const left = useDerivedValue(
-    () => Math.round((progress.value - 1) * width * pixel) / pixel,
-    [progress, width, pixel],
-  );
+  const left = useDerivedValue(() => Math.round((progress.value - 1) * width * pixel) / pixel);
   const look = useAnimatedStyle(() => ({
     // Hidden until the track is measured, so it never shows full by mistake.
     opacity: width > 0 ? 1 : 0,

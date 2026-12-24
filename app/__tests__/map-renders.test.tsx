@@ -232,10 +232,11 @@ describe('a long map', () => {
   });
 
   it('keeps what stood there until a filter has closed the cafés up', async () => {
+    const view = await render(longMap(cafes(60)));
+    await goTo(40);
+    // Only from here: the map's own news of where it stands does not come on a clock that is still.
     jest.useFakeTimers();
     try {
-      const view = await render(longMap(cafes(60)));
-      await goTo(40);
       await view.rerender(longMap(cafes(60, (k) => k >= 36 && k < 48)));
       await act(async () => {});
       expect(there()).toEqual(from(35, 54));

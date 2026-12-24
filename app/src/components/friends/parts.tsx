@@ -30,6 +30,8 @@ export function PersonCircle({
           source={{ uri: photo }}
           onError={() => setFailed(photo)}
           resizeMode="cover"
+          // Android: a picture from a link is otherwise unpacked whole, 1080 wide.
+          resizeMethod="resize"
           style={StyleSheet.absoluteFill}
         />
       ) : (

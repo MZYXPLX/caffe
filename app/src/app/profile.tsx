@@ -243,7 +243,12 @@ function PhotoAndName({
       <View style={styles.person}>
         <View style={styles.photo} importantForAccessibility="no-hide-descendants">
           {photo ? (
-            <Image source={{ uri: photo }} style={styles.picture} testID="profile-photo" />
+            <Image
+              source={{ uri: photo }}
+              resizeMethod="resize"
+              style={styles.picture}
+              testID="profile-photo"
+            />
           ) : (
             <Text variant="code">{initials(name ?? '')}</Text>
           )}
