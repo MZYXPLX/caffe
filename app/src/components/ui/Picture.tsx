@@ -14,8 +14,12 @@ import {
 import { newPictureLink } from '../../data/pictureLinks';
 import { addressFailed, addressOf, staysOnPhone, storedFile } from '../../lib/pictures';
 
-/** Every small round one is unpacked at this size and drawn smaller, so one download does for all. */
-const FACE = 72;
+/**
+ * The round ones in lists are all unpacked at the first size and drawn smaller, so one download does
+ * for every list. Android's memory holds two screens' worth of pixels: about 160 of these on a small
+ * phone, and only 70 at the second size, which is for the two places that draw one larger.
+ */
+const FACES = [48, 72] as const;
 
 /** As wide as the phone, and no wider than we keep them. */
 function photoPixels(): { width: number; height: number } {
@@ -77,14 +81,16 @@ export function Picture({
     ...(accessibilityLabel ? { accessible: true, accessibilityLabel } : {}),
   };
   if (face === undefined) return <Image {...image} style={style ?? StyleSheet.absoluteFill} />;
+  const unpacked = face <= FACES[0] ? FACES[0] : FACES[1];
   return (
     <View style={[styles.face, { width: face, height: face, borderRadius: face / 2 }, style]}>
       <Image
         {...image}
         enforceEarlyResizing
-        // Android: half the memory for each, so about 140 faces stay on a small phone and not 70.
-        decodeFormat="rgb"
-        style={[styles.unpacked, { transform: [{ scale: face / FACE }] }]}
+        style={[
+          styles.unpacked,
+          { width: unpacked, height: unpacked, transform: [{ scale: face / unpacked }] },
+        ]}
       />
     </View>
   );
@@ -92,5 +98,5 @@ export function Picture({
 
 const styles = StyleSheet.create({
   face: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  unpacked: { width: FACE, height: FACE, flexShrink: 0 },
+  unpacked: { flexShrink: 0 },
 });
