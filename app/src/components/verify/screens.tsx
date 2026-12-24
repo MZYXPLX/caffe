@@ -193,6 +193,8 @@ export function StandingScreen({
   onChange: () => void;
   onLeave: () => void;
 }) {
+  /** A picture that cannot be had: the screen says the same without it. */
+  const [gone, setGone] = useState<string | null>(null);
   const { icon, title, body, testID } = toldOf(mine, new Date());
   const declined = mine.state === 'declined' && mine.canStart;
   const approved = mine.state === 'approved' && mine.canStart;
@@ -221,9 +223,10 @@ export function StandingScreen({
         </View>
       }
     >
-      {mine.picture ? (
+      {mine.picture && gone !== mine.picture ? (
         <Picture
           uri={mine.picture}
+          onGone={() => setGone(mine.picture)}
           accessibilityLabel="Your profile picture"
           style={styles.picture}
           testID="verify-picture"

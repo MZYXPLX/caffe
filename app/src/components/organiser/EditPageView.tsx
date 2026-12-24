@@ -59,6 +59,8 @@ export function EditPageView({
   const c = view.community;
   const tileSize = useTileSize();
   const [kind, setKind] = useState(c.kind);
+  /** The photos that cannot be had: their tiles stay, with an icon. */
+  const [gone, setGone] = useState<string[]>([]);
   const [about, setAbout] = useState(c.about || aboutDraft);
   const [whatsapp, setWhatsapp] = useState(c.whatsapp ?? '');
   const [photos, setPhotos] = useState<Photo[]>(() => c.photos.map((p) => ({ key: p.path, ...p })));
@@ -204,8 +206,12 @@ export function EditPageView({
               style={[styles.photo, tileSize]}
               testID={`edit-photo-${i}`}
             >
-              {p.uri ? (
-                <Picture uri={p.uri} style={styles.photoImage} />
+              {p.uri && !gone.includes(p.uri) ? (
+                <Picture
+                  uri={p.uri}
+                  onGone={() => setGone((before) => [...before, p.uri!])}
+                  style={styles.photoImage}
+                />
               ) : (
                 <Icon icon={ImageIcon} size="small" color="textMuted" />
               )}
