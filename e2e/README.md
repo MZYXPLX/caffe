@@ -124,7 +124,7 @@ gh workflow run speed.yml --ref <branch> -f app_run=<its id> -f only=map,pass   
 The run's page gets one table, `main` beside the branch. `measure.mjs` walks both versions twice, in turn, on the same machine; `device/measure.js` goes in front of the test bundle, never in the app, and counts. How to read it:
 
 - **Counts first:** components drawn, modules run, native views, and in the log frames and the names of what was drawn. They are the same on every machine.
-- **Milliseconds of processor** only say which of two versions does less, and only in one run: the machines differ by half. A cheap phone needs about four times as long.
+- **Milliseconds of processor** only say which of two versions does less, and only in one run: the machines differ by half. A cheap phone needs several times as long.
 - **"Drawing" is far too high**, as the processor stands in for the graphics card. Only a large difference means something.
 - **A list or a map is only as heavy as it is long.** The invented city has eleven cafés on its map. Try sixty before saying that a change to either helps or harms.
 
@@ -132,7 +132,7 @@ What it found in December 2026, so that nobody puts it back: an icon from `lucid
 
 **What only a real cheap phone can tell.** Five minutes by hand, on a phone with 3 GB of memory or less:
 
-1. Close the app fully, open it, and count until Home shows. Again straight after: the second time should be under three seconds.
+1. Close the app fully, open it, and count until Home shows. Again straight after. Write both down, and the model of the phone.
 2. On the map, swipe ten times fast. Every swipe moves one café, and streets and cafés move together.
 3. Open a café's sheet, flick it up to the full page and back down. It follows the finger.
 4. Open the pass and wait for two new codes. The pink bar runs evenly, and the new code comes without a jump.
