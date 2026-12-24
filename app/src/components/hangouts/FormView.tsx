@@ -1,8 +1,16 @@
 // Start a hangout (21.3) and Change a hangout (21.16): the same fields, and over them the step that
 // picks the place (21.4). What is typed stays here until it is posted, also when posting fails.
-import { ChevronRight, MapPin } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { Calendar, ChevronRight, Clock, Info, MapPin } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import {
+  BackHandler,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import {
   HANGOUT_LIMITS,
@@ -13,7 +21,9 @@ import {
   type PlaceDraft,
   type RankedCafes,
 } from '../../data';
-import { daysBetween, longDay } from '../../lib/dates';
+import { daysBetween, longDay, shortDay } from '../../lib/dates';
+import { namesText } from '../../lib/friends';
+import { toldText } from '../../lib/hangouts';
 import { borderWidth, buttonHeight, colors, radii, space } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { ErrorLine } from '../ErrorLine';
@@ -21,16 +31,15 @@ import {
   CafeChoice,
   Field,
   Input,
-  Notice,
   OrganiserScreen,
-  PickBox,
   Radio,
-  Segments,
+  styles as fieldStyles,
 } from '../organiser/parts';
 import { dayChoices, midnight, timeLabel } from '../organiser/when';
 import { RankedListOutline } from '../outlines/explore';
+import { RowsCard, StandsBox } from '../people/parts';
 import { ReadFailed } from '../states';
-import { Body, Button, Icon, PressableScale, Stepper, Text, useLargeText } from '../ui';
+import { Body, Button, Heading, Icon, PressableScale, Stepper, Text, useLargeText } from '../ui';
 
 /** The place on the form. `draft` null: where it is now, which is not sent again. */
 export type PlaceField = { draft: PlaceDraft | null; name: string; area: string };
@@ -52,6 +61,9 @@ export const NO_FIELDS: HangoutFields = {
   people: 4,
   womenOnly: false,
 };
+
+/** How many partner cafés show at first, the nearest ones (21.4). */
+const NEAR = 4;
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => i * 30);
 /** By the calendar, so that it stays the same time of day whatever the clocks do. */
@@ -79,6 +91,7 @@ export function HangoutFormView({
   cafes,
   women,
   going = 0,
+  names = [],
   now,
   sending,
   refused,
@@ -95,6 +108,8 @@ export function HangoutFormView({
   women: boolean;
   /** How many are going already: no fewer people than that, and who can ask is fixed. */
   going?: number;
+  /** Their first names. */
+  names?: string[];
   now: number;
   sending: boolean;
   /** Why the server said no, and its words. */
@@ -112,9 +127,12 @@ export function HangoutFormView({
   const large = useLargeText();
   const set = (some: Partial<HangoutFields>) => setFields((all) => ({ ...all, ...some }));
 
+  const barTitle = change ? 'Change hangout' : 'Start a hangout';
+
   if (placing) {
     return (
       <PlaceView
+        title={barTitle}
         cafes={cafes}
         start={fields.place}
         onBack={() => setPlacing(false)}
@@ -129,14 +147,22 @@ export function HangoutFormView({
   const { title, day, time, place, people, womenOnly } = fields;
   const startsAt = day === null || time === null ? null : momentOf(day, time);
   const past = startsAt !== null && startsAt <= now;
+  const fixed = going > 0;
+  const whoShows = women && !fixed;
   const said = (field: (typeof FIELD_OF)[HangoutRefusal]) =>
     refused && FIELD_OF[refused.reason] === field ? refused.text : null;
-  const elsewhere = refused && !FIELD_OF[refused.reason] ? refused.text : error;
+  // A no to something the form does not show stands over the button.
+  const about = refused && FIELD_OF[refused.reason];
+  const elsewhere = refused && (!about || (about === 'who' && !whoShows)) ? refused.text : error;
   const ready = title.trim() !== '' && startsAt !== null && !past && place !== null;
-  const dayName = (at: number) =>
-    ['Today', 'Tomorrow'][daysBetween(new Date(now), new Date(at))] ?? longDay(new Date(at));
+  const dayName = (at: number, say = longDay) =>
+    ['Today', 'Tomorrow'][daysBetween(new Date(now), new Date(at))] ?? say(new Date(at));
   const times = HALF_HOURS.filter((t) => day === null || momentOf(day, t) > now);
-  const fixed = going > 0;
+  const moved = [
+    day !== start.day ? 'day' : null,
+    time !== start.time ? 'time' : null,
+    place?.draft ? 'place' : null,
+  ].filter((one) => one !== null);
 
   return (
     <>
@@ -145,7 +171,7 @@ export function HangoutFormView({
         top={{
           onBack: onClose,
           close: true,
-          title: change ? 'Change your hangout' : 'Start a hangout',
+          title: barTitle,
         }}
         bottom={
           <>
@@ -192,34 +218,35 @@ export function HangoutFormView({
           />
         </Field>
 
-        <View style={styles.group}>
+        <Field
+          label="When"
+          help={`Up to ${HANGOUT_LIMITS.daysAhead} days ahead.`}
+          error={past ? TO_COME : said('when')}
+        >
           <View style={large ? styles.stacked : styles.when}>
-            <PickBox
-              large={large}
+            <WhenBox
+              icon={Calendar}
               label="Day"
-              value={day === null ? 'Pick a day' : dayName(day)}
+              value={day === null ? null : dayName(day, shortDay)}
               onPress={() => setPicking('day')}
+              style={large ? null : styles.day}
               testID="form-day"
             />
-            <PickBox
-              large={large}
+            <WhenBox
+              icon={Clock}
               label="Time"
-              value={time === null ? 'Pick a time' : timeLabel(momentOf(day ?? now, time))}
+              value={time === null ? null : timeLabel(momentOf(day ?? now, time))}
               // The times to come depend on the day.
               onPress={() => setPicking(day === null ? 'day' : 'time')}
+              style={large ? null : styles.time}
               testID="form-time"
             />
           </View>
-          {past || said('when') ? (
-            <Text variant="label" color="danger" accessibilityRole="alert" testID="form-past">
-              {TO_COME}
-            </Text>
-          ) : null}
-        </View>
+        </Field>
 
         <Field
           label="Where"
-          help="People see only the area until you say yes to them."
+          help={change ? undefined : 'Only people you accept see the exact place.'}
           error={said('place')}
         >
           <PressableScale
@@ -231,29 +258,23 @@ export function HangoutFormView({
             style={styles.place}
             testID="form-place"
           >
-            <Icon icon={MapPin} size="small" />
-            <View style={styles.flex}>
-              <Text>{place ? place.name : 'Pick the place'}</Text>
-              {place ? (
-                <Text variant="label" color="textMuted">
-                  {place.area}
-                </Text>
-              ) : null}
-            </View>
+            <Icon icon={MapPin} size="inline" color="textMuted" />
+            <Text style={styles.flex} color={place ? 'text' : 'textMuted'}>
+              {place ? `${place.name}, ${place.area}` : 'Pick the place'}
+            </Text>
             <Icon icon={ChevronRight} size="inline" color="textMuted" />
           </PressableScale>
         </Field>
 
         <Field
           label="How many people"
-          help={
-            going > HANGOUT_LIMITS.least
-              ? `Without you. ${going} are going already.`
-              : 'Without you.'
-          }
+          help={`${HANGOUT_LIMITS.least} to ${HANGOUT_LIMITS.most}, not counting you.${
+            going > HANGOUT_LIMITS.least ? ` ${going} are going already.` : ''
+          }`}
           error={said('people')}
         >
           <Stepper
+            plain
             value={people}
             onChange={(next) => set({ people: next })}
             min={Math.max(HANGOUT_LIMITS.least, going)}
@@ -265,41 +286,38 @@ export function HangoutFormView({
           />
         </Field>
 
-        {fixed && (women || womenOnly) ? (
-          <Field
-            label="Who can ask"
-            help="Someone is going, so this stays as it is."
-            error={said('who')}
-          >
-            <Text>{womenOnly ? 'Women only' : 'Everyone'}</Text>
+        {whoShows ? (
+          <Field label="Who can ask" error={said('who')}>
+            <RowsCard
+              style={styles.who}
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Who can ask"
+            >
+              <Choice
+                label="Everyone"
+                on={!womenOnly}
+                onPress={() => set({ womenOnly: false })}
+                testID="form-who-everyone"
+              />
+              <Choice
+                label="Women only"
+                note="Only verified women see it. You still accept each person."
+                on={womenOnly}
+                divider
+                onPress={() => set({ womenOnly: true })}
+                testID="form-who-women"
+              />
+            </RowsCard>
           </Field>
-        ) : women ? (
-          <View style={styles.group}>
-            <Segments
-              label="Who can ask"
-              options={[
-                { value: 'everyone', label: 'Everyone' },
-                { value: 'women', label: 'Women only' },
-              ]}
-              value={womenOnly ? 'women' : 'everyone'}
-              onChange={(who) => set({ womenOnly: who === 'women' })}
-              testID="form-who"
-            />
-            <Text variant="label" color={said('who') ? 'danger' : 'textMuted'}>
-              {said('who') ??
-                (womenOnly
-                  ? 'Only verified women see it and can ask.'
-                  : 'Everyone our team has checked.')}
-            </Text>
-          </View>
         ) : null}
 
-        {change ? (
-          <Notice icon={MapPin} testID="form-told">
-            {fixed
-              ? 'A new day, time or place is sent to everyone going. They keep their place and can leave.'
-              : 'Nobody is going yet, so nobody is told.'}
-          </Notice>
+        {change && fixed && moved.length > 0 ? (
+          <StandsBox
+            icon={Info}
+            title={toldText(names, going)}
+            text={`You changed the ${namesText(moved)}. They keep their place, and can leave.`}
+            testID="form-told"
+          />
         ) : null}
       </OrganiserScreen>
 
@@ -346,13 +364,48 @@ export function HangoutFormView({
   );
 }
 
+/** A box that opens the list of days or of times. */
+function WhenBox({
+  icon,
+  label,
+  value,
+  onPress,
+  style,
+  testID,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string | null;
+  onPress: () => void;
+  style: StyleProp<ViewStyle>;
+  testID: string;
+}) {
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : `${label}, not picked yet`}
+      accessibilityHint="Opens a list to pick from"
+      onPress={onPress}
+      style={[fieldStyles.pick, styles.whenBox, style]}
+      testID={testID}
+    >
+      <Icon icon={icon} size="inline" color="textMuted" />
+      <Text tabular style={styles.flex} color={value ? 'text' : 'textMuted'}>
+        {value ?? label}
+      </Text>
+    </PressableScale>
+  );
+}
+
 /** Pick the place (21.4): a partner café, the nearest first, or somewhere else with its area. */
 function PlaceView({
+  title,
   cafes,
   start,
   onBack,
   onUse,
 }: {
+  title: string;
   cafes: Loaded<RankedCafes | null>;
   start: PlaceField | null;
   onBack: () => void;
@@ -375,6 +428,9 @@ function PlaceView({
   const near = useMemo(() => nearestFirst(all ?? []), [all]);
   const areas = useMemo(() => [...new Set(near.map((c) => c.area))], [near]);
   const cafe = near.find((c) => c.id === cafeId);
+  // One that is further away and picked already is not hidden.
+  const [every, setEvery] = useState(false);
+  const shown = every || near.indexOf(cafe!) >= NEAR ? near : near.slice(0, NEAR);
   const written = name.trim();
   // A spot in the area: the server names the area again from it. It is no place anybody is sent to.
   const spot = near.find((c) => c.area === area);
@@ -401,7 +457,7 @@ function PlaceView({
     <>
       <OrganiserScreen
         testID="hangout-place-step"
-        top={{ onBack, title: 'Pick the place' }}
+        top={{ onBack, title }}
         bottom={
           <Button
             label="Use this place"
@@ -411,49 +467,24 @@ function PlaceView({
           />
         }
       >
-        <View style={styles.group}>
-          <Text variant="small" weight="semibold">
-            Somewhere else
+        <View style={styles.head}>
+          <Heading accessibilityRole="header">Where?</Heading>
+          <Text variant="small" color="textMuted">
+            A partner café, or anywhere else
           </Text>
-          <Input
-            value={name}
-            onChange={(next) => {
-              setName(next);
-              setCafeId('');
-            }}
-            label="Name of the place"
-            placeholder="A park, a home, another café"
-            max={HANGOUT_LIMITS.place}
-            testID="place-name"
-          />
-          {written ? (
-            <>
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel={area ? `Area, ${area}. Change it` : 'Pick the area'}
-                onPress={() => setAreasOpen(true)}
-                style={styles.place}
-                testID="place-area"
-              >
-                <Text style={styles.flex}>{area || 'Pick the area'}</Text>
-                <Icon icon={ChevronRight} size="inline" color="textMuted" />
-              </PressableScale>
-              <Text variant="label" color="textMuted">
-                Write it so that people find it: a street, a gate, a house number. Only people you
-                say yes to can read it.
-              </Text>
-            </>
-          ) : null}
         </View>
-        <View style={styles.group}>
-          <Text variant="small" weight="semibold">
-            Partner cafés
-          </Text>
+        <View style={styles.section}>
+          <Heading level="section">
+            {near.length > 0 && near[0]!.walkMinutes === null
+              ? 'Partner cafés'
+              : 'Partner cafés near you'}
+          </Heading>
           {cafes.status === 'loading' ? <RankedListOutline /> : null}
           {cafes.status === 'error' ? <ReadFailed plain needs="The list of cafés needs" /> : null}
           {near.length > 0 ? (
             <CafeChoice
-              cafes={near}
+              roomy
+              cafes={shown}
               label="Partner cafés"
               value={cafeId}
               onChange={(id) => {
@@ -462,6 +493,49 @@ function PlaceView({
               }}
             />
           ) : null}
+          {shown.length < near.length ? (
+            <Button
+              variant="secondary"
+              size="compact"
+              label={`Show all ${near.length} partner cafés`}
+              onPress={() => setEvery(true)}
+              testID="place-all"
+            />
+          ) : null}
+        </View>
+        <View style={styles.section}>
+          <Heading level="section">Somewhere else</Heading>
+          <Field label="Place name">
+            <Input
+              value={name}
+              onChange={(next) => {
+                setName(next);
+                setCafeId('');
+              }}
+              label="Place name"
+              placeholder="For example, Jilani Park, gate 2"
+              max={HANGOUT_LIMITS.place}
+              testID="place-name"
+            />
+          </Field>
+          <Field
+            label="Area"
+            help="Everyone sees the area. Only people you accept see the place name."
+          >
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={area ? `Area, ${area}. Change it` : 'Area, not picked yet'}
+              accessibilityHint="Opens a list to pick from"
+              onPress={() => setAreasOpen(true)}
+              style={styles.place}
+              testID="place-area"
+            >
+              <Text style={styles.flex} color={area ? 'text' : 'textMuted'}>
+                {area || 'For example, Gulberg III'}
+              </Text>
+              <Icon icon={ChevronRight} size="inline" color="textMuted" />
+            </PressableScale>
+          </Field>
         </View>
       </OrganiserScreen>
       <AskSheet
@@ -504,14 +578,16 @@ export const whenFields = (startsAt: string): Pick<HangoutFields, 'day' | 'time'
 
 function Choice({
   label,
+  note,
   on,
-  divider,
+  divider = false,
   onPress,
   testID,
 }: {
   label: string;
+  note?: string;
   on: boolean;
-  divider: boolean;
+  divider?: boolean;
   onPress: () => void;
   testID: string;
 }) {
@@ -519,14 +595,19 @@ function Choice({
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: on }}
-      accessibilityLabel={label}
+      accessibilityLabel={note ? `${label}. ${note}` : label}
       onPress={onPress}
       style={[styles.choice, divider ? styles.divider : null]}
       testID={testID}
     >
-      <Text tabular style={styles.flex}>
-        {label}
-      </Text>
+      <View style={styles.flex}>
+        <Text tabular>{label}</Text>
+        {note ? (
+          <Text variant="label" color="textMuted">
+            {note}
+          </Text>
+        ) : null}
+      </View>
       <Radio on={on} />
     </Pressable>
   );
@@ -534,9 +615,22 @@ function Choice({
 
 export const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  group: { gap: space[2] },
+  head: { gap: 6 },
+  section: { gap: space[3] },
   when: { flexDirection: 'row', gap: 10 },
-  stacked: { gap: space[4] },
+  stacked: { gap: 10 },
+  // Three parts of the row to two.
+  day: { flexGrow: 3, flexBasis: 0 },
+  time: { flexGrow: 2, flexBasis: 0 },
+  whenBox: {
+    paddingVertical: space[2],
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: 10,
+  },
+  who: { paddingVertical: 0 },
   place: {
     minHeight: buttonHeight.regular,
     paddingVertical: space[2],
@@ -551,7 +645,7 @@ export const styles = StyleSheet.create({
   },
   list: { alignSelf: 'stretch' },
   choice: {
-    minHeight: 52,
+    minHeight: 56,
     paddingVertical: space[2],
     flexDirection: 'row',
     alignItems: 'center',

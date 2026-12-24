@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
-import { colors, space, tapTarget } from '../../theme';
+import { colors, tapTarget } from '../../theme';
 import { PeopleScreen, PeopleTop } from '../people/parts';
 import { Heading } from '../ui';
 
@@ -71,7 +71,7 @@ export function useScreenReader(): boolean {
 
 const styles = StyleSheet.create({
   noTop: { height: tapTarget.regular },
-  bottom: { gap: 10, paddingTop: space[3] },
+  bottom: { gap: 10 },
   track: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: colors.line },
   fill: { height: 4, borderRadius: 2, backgroundColor: colors.text },
 });

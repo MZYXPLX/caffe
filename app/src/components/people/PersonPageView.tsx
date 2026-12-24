@@ -302,7 +302,7 @@ export const styles = StyleSheet.create({
     width: tapTarget.regular,
     height: tapTarget.regular,
     marginVertical: -space[2],
-    marginLeft: -6,
+    marginLeft: -2,
     alignItems: 'center',
     justifyContent: 'center',
   },

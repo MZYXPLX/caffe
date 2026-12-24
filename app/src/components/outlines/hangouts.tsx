@@ -1,24 +1,24 @@
+import { Calendar, Clock, MapPin, Users } from 'lucide-react-native';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { PERSON_REPORT_REASONS } from '../../data';
-import { buttonHeight, screenGutter, space } from '../../theme';
-import { SectionTitle, styles as info } from '../communities/parts';
+import { HANGOUT_REPORT_REASONS } from '../../data';
+import { screenGutter } from '../../theme';
 import { styles as form } from '../hangouts/FormView';
 import { CHIPS, styles as tab } from '../hangouts/HangoutsTabView';
 import { styles as page } from '../hangouts/HangoutView';
-import { styles as parts } from '../hangouts/parts';
+import { SectionHead, styles as parts } from '../hangouts/parts';
 import { styles as report } from '../hangouts/ReportView';
 import { styles as ask } from '../hangouts/RequestsView';
 import { Field, styles as fields } from '../organiser/parts';
 import { RowsCard } from '../people/parts';
 import { styles as reasons } from '../people/PersonReportView';
-import { FilterChip, Heading, Text, useLargeText } from '../ui';
+import { FilterChip, Heading, Icon, Text, useLargeText } from '../ui';
 import { InputPlace, OrganiserFrame, RadioPlace } from './forms';
 import { Block, ButtonPlace, IconPlace, Line, Outline, Round } from './parts';
 
 /** Somebody in a hangout: the picture, the first name, and since when they are here. */
-const PersonPlace = ({ divider = false }: { divider?: boolean }) => (
-  <View style={[parts.row, divider ? parts.divider : null]}>
+const PersonPlace = () => (
+  <View style={parts.row}>
     <View style={parts.person}>
       <Round size={40} />
       <View style={parts.words}>
@@ -29,58 +29,59 @@ const PersonPlace = ({ divider = false }: { divider?: boolean }) => (
   </View>
 );
 
-/** Hangouts (21.1), under the bar and its headline: one of yours, and the button. */
-export const HangoutsOutline = () => (
-  <Outline name="hangouts" style={{ gap: tab.body.gap }}>
-    <View>
-      <SectionTitle>Yours</SectionTitle>
-      <View style={tab.list}>
-        <View style={parts.hangout}>
-          <View style={parts.words}>
-            <Line width="58%" />
-            <Line variant="small" width="82%" />
-            <Line variant="small" width="44%" />
-            <Line variant="small" width="36%" />
-          </View>
-          <IconPlace />
-        </View>
-      </View>
-    </View>
-    <ButtonPlace words={124} />
-  </Outline>
-);
-
-/** The open ones under it, with the chips from edge to edge. */
-export function OpenHangoutsOutline() {
-  const large = useLargeText();
+/** The chips of the Hangouts tab (21.1), from edge to edge. */
+export function HangoutChipsOutline() {
   const { width: screen } = useWindowDimensions();
-  const gutter = { paddingHorizontal: screenGutter(screen) };
   return (
-    <Outline name="hangouts" quiet hold style={tab.open}>
-      <View style={gutter}>
-        <SectionTitle>Open hangouts</SectionTitle>
-      </View>
+    <Outline name="hangouts" quiet hold>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[tab.chips, gutter]}
+        contentContainerStyle={[tab.chips, { paddingHorizontal: screenGutter(screen) }]}
       >
         {CHIPS.map((label) => (
           <FilterChip key={label} label={label} selected={false} />
         ))}
       </ScrollView>
-      <View style={gutter}>
+    </Outline>
+  );
+}
+
+/** Hangouts (21.1), under the chips: one of yours, and the open ones. */
+export function HangoutsOutline() {
+  const large = useLargeText();
+  return (
+    <Outline name="hangouts" style={{ gap: tab.body.gap }}>
+      <View>
+        <SectionHead title="Yours" />
         <View style={tab.list}>
-          {(['62%', '74%', '54%'] as const).map((width, i) => (
-            <View key={width} style={[parts.hangout, i > 0 ? parts.divider : null]}>
-              <Round size={40} />
-              <View style={parts.words}>
-                <Line width={width} />
-                <Line variant="small" width="90%" />
-                <Line variant="small" width="48%" />
-                {large ? <Line variant="small" width={72} /> : null}
+          <View style={parts.yoursRow}>
+            <View style={parts.words}>
+              <Line width="58%" />
+              <Line variant="small" width="82%" />
+              {large ? <Line variant="small" width={40} /> : null}
+            </View>
+            {large ? null : <Line variant="small" width={40} />}
+          </View>
+        </View>
+      </View>
+      <View>
+        <SectionHead title="Open hangouts" right="Soonest first" />
+        <View style={tab.open}>
+          {(['62%', '74%', '54%'] as const).map((width) => (
+            <View key={width} style={parts.openCard}>
+              <View style={parts.openHead}>
+                <View style={parts.words}>
+                  <Line variant="section" width={width} />
+                </View>
+                <View style={parts.openArrow}>
+                  <IconPlace />
+                </View>
               </View>
-              {large ? null : <Line variant="small" width={72} />}
+              <Line variant="small" width="70%" />
+              <View style={parts.openFoot}>
+                <Line variant="small" width="62%" />
+              </View>
             </View>
           ))}
         </View>
@@ -89,79 +90,86 @@ export function OpenHangoutsOutline() {
   );
 }
 
-/** One hangout (21.6): what it is, when, the area, how many, and who started it. */
-export const HangoutOutline = () => (
-  <Outline name="the hangout" style={{ gap: space[5] }}>
-    <View style={page.head}>
-      <Line variant="headline" width="82%" />
-    </View>
-    <View style={page.card}>
-      <View style={info.infoRow}>
-        <IconPlace size="small" />
-        <Line width="64%" />
-      </View>
-      <View style={[info.infoRow, info.divider]}>
-        <IconPlace size="small" />
-        <Line width="42%" />
-      </View>
-      <View style={[info.infoRow, info.divider]}>
-        <IconPlace size="small" />
-        <Line width="70%" />
-      </View>
-    </View>
-    <View style={page.hidden}>
-      <IconPlace size="small" />
-      <View style={page.flex}>
-        <Line variant="small" width="92%" />
-      </View>
-    </View>
-    <View>
-      <SectionTitle>Started by</SectionTitle>
-      <RowsCard>
-        <PersonPlace />
-      </RowsCard>
-    </View>
+/** The button that stays over the list. */
+export const StartOutline = () => (
+  <Outline name="hangouts" quiet hold>
+    <ButtonPlace words={124} />
   </Outline>
 );
 
-/** What stays at the bottom of it: a line, and the one button. */
-export const HangoutFooterOutline = () => (
-  <Outline name="the hangout" quiet hold>
-    <View style={page.bottom}>
-      <Line variant="small" width="88%" />
-      <ButtonPlace words={92} />
-    </View>
-  </Outline>
-);
-
-/** Who asked to join (21.11): the hangout, and a card for each of them. */
-export function RequestsOutline() {
+/** One hangout (21.6): what it is, when, the area, how many, who started it and who is going. */
+export function HangoutOutline() {
   const large = useLargeText();
   return (
-    <Outline name="who asked to join" style={{ gap: space[5] }}>
-      <View style={ask.head}>
-        <Line width="56%" />
-        <Line variant="small" width={92} />
+    <Outline name="the hangout" style={{ gap: page.page.gap }}>
+      <View style={page.head}>
+        <Line variant="cafeName" width="82%" />
+        <Line variant="small" width="56%" />
       </View>
-      {[0, 1].map((i) => (
-        <RowsCard key={i}>
-          <PersonPlace />
-          <View style={large ? ask.stacked : ask.answers}>
-            <ButtonPlace
-              kind="secondary"
-              size="compact"
-              words={52}
-              style={large ? undefined : ask.half}
-            />
-            <ButtonPlace
-              kind="secondary"
-              size="compact"
-              words={52}
-              style={large ? undefined : ask.half}
-            />
+      <View style={page.card}>
+        {[Calendar, MapPin, Users].map((icon, i) => (
+          <View key={i} style={parts.fact}>
+            <View style={parts.factTile}>
+              <Icon icon={icon} size="detail" color="textMuted" />
+            </View>
+            <View style={[parts.factWords, i === 1 ? null : parts.factAlone]}>
+              <Line width={i === 1 ? '46%' : '64%'} />
+              {i === 1 ? <Line variant="label" width="92%" large={2} /> : null}
+            </View>
           </View>
-        </RowsCard>
+        ))}
+      </View>
+      {['Started by', 'Who is going'].map((title) => (
+        <View key={title}>
+          <SectionHead title={title} />
+          <View style={parts.people}>
+            <PersonPlace />
+          </View>
+        </View>
       ))}
+      {large ? <FootPlace /> : null}
+    </Outline>
+  );
+}
+
+const FootPlace = () => (
+  <View style={page.foot}>
+    <Line variant="small" lines={3} large={5} />
+    <ButtonPlace words={92} />
+  </View>
+);
+
+/** What stays at the bottom of it: a line, and the one button. With large text it is in the page. */
+export const HangoutFooterOutline = () =>
+  useLargeText() ? null : (
+    <Outline name="the hangout" quiet hold>
+      <FootPlace />
+    </Outline>
+  );
+
+/** Who asked to join (21.11): the hangout, how many places, and a card with each of them. */
+export function RequestsOutline() {
+  const large = useLargeText();
+  const half = large ? undefined : ask.half;
+  return (
+    <Outline name="who asked to join" style={{ gap: ask.page.gap }}>
+      <View style={ask.head}>
+        <Heading>Who wants to join</Heading>
+        <Line variant="small" width="74%" />
+      </View>
+      <Block height={56} />
+      <View style={ask.waiting}>
+        <SectionHead title="Waiting for you" />
+        {[0, 1].map((i) => (
+          <View key={i} style={ask.one}>
+            <PersonPlace />
+            <View style={large ? ask.stacked : ask.answers}>
+              <ButtonPlace kind="secondary" size="compact" words={52} style={half} />
+              <ButtonPlace kind="secondary" size="compact" words={52} style={half} />
+            </View>
+          </View>
+        ))}
+      </View>
     </Outline>
   );
 }
@@ -177,32 +185,33 @@ export function HangoutFormOutline({ change = false }: { change?: boolean }) {
       <Field label="What" help="Everyone can read this. Leave out where it is.">
         <InputPlace width={change ? '62%' : '46%'} />
       </Field>
-      <View style={form.group}>
+      <Field label="When" help="Up to 14 days ahead.">
         <View style={large ? form.stacked : form.when}>
-          {['Day', 'Time'].map((label) => (
-            <View key={label} style={[fields.field, large ? null : fields.pickField]}>
-              <Text variant="small" weight="semibold">
-                {label}
-              </Text>
-              <View style={fields.pick}>
-                <Line width={72} on="inner" />
-              </View>
+          {[Calendar, Clock].map((icon, i) => (
+            <View
+              key={i}
+              style={[fields.pick, form.whenBox, large ? null : i === 0 ? form.day : form.time]}
+            >
+              <Icon icon={icon} size="inline" color="textMuted" />
+              <Line width={i === 0 ? 72 : 40} on="inner" />
             </View>
           ))}
         </View>
-      </View>
-      <Field label="Where" help="People see only the area until you say yes to them.">
+      </Field>
+      <Field
+        label="Where"
+        help={change ? undefined : 'Only people you accept see the exact place.'}
+      >
         <View style={form.place}>
-          <IconPlace size="small" on="inner" />
+          <Icon icon={MapPin} size="inline" color="textMuted" />
           <View style={form.flex}>
-            <Line width="52%" on="inner" />
-            {change ? <Line variant="label" width="34%" on="inner" /> : null}
+            <Line width="62%" on="inner" />
           </View>
           <IconPlace on="inner" />
         </View>
       </Field>
-      <Field label="How many people" help="Without you.">
-        <Block height={buttonHeight.regular} />
+      <Field label="How many people" help="2 to 8, not counting you.">
+        <Block height={56} />
       </Field>
     </OrganiserFrame>
   );
@@ -210,29 +219,23 @@ export function HangoutFormOutline({ change = false }: { change?: boolean }) {
 
 /** Report a hangout, or somebody in it (21.19). */
 export const HangoutReportOutline = () => (
-  <Outline name="what you can report" style={{ gap: space[5] }}>
+  <Outline name="what you can report" style={{ gap: report.page.gap }}>
     <View style={report.head}>
       <Heading>What is wrong?</Heading>
-      <Line variant="small" width="46%" />
+      <Line variant="small" width="66%" />
     </View>
-    <View style={report.group}>
+    <View>
       <Text variant="small" weight="semibold">
         What are you reporting
       </Text>
-      <RowsCard>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={[report.row, i > 0 ? report.divider : null]}>
-            <View style={report.flex}>
-              <Line width={i ? 84 : 108} />
-            </View>
-            <RadioPlace />
-          </View>
-        ))}
-      </RowsCard>
-      <Line variant="label" lines={2} large={3} />
+      <View style={reasons.chips}>
+        <FilterChip label="The hangout" selected={false} />
+        <FilterChip label="A person" selected={false} />
+      </View>
+      <Line variant="label" lines={2} large={3} style={report.elsewhere} />
     </View>
     <RowsCard style={reasons.reasons}>
-      {PERSON_REPORT_REASONS.slice(1).map((reason, i) => (
+      {HANGOUT_REPORT_REASONS.map((reason, i) => (
         <View key={reason} style={[reasons.reason, i > 0 ? reasons.divider : null]}>
           <Text color="textMuted" style={reasons.flex}>
             {reason}

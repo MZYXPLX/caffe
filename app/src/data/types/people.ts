@@ -79,7 +79,16 @@ export const PERSON_REPORT_REASONS = [
   'Makes me feel unsafe',
   'Something else',
 ] as const;
-export type PersonReportReason = (typeof PERSON_REPORT_REASONS)[number];
+/** 21.19 shows these five, about a hangout or somebody met in one. */
+export const HANGOUT_REPORT_REASONS = [
+  'It is not a real plan to meet',
+  'Rude or hateful',
+  'Asks for money or sells something',
+  'Makes me feel unsafe',
+  'Something else',
+] as const;
+export type PersonReportReason =
+  (typeof PERSON_REPORT_REASONS)[number] | (typeof HANGOUT_REPORT_REASONS)[number];
 
 export const PAGE_LIMITS = { photos: 6, prompts: 3, answer: 80, reportNote: 300 } as const;
 
