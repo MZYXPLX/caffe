@@ -48,10 +48,13 @@ import {
   BAND,
   BAND_ABOVE,
   BAND_BELOW,
+  bandsOfMap,
   bandsOnScreen,
   cafeCell,
   INK,
+  streetBand,
   streetMap,
+  streetWindow,
 } from '../src/lib/map/streets';
 import { besideAcross, besideShift } from '../src/components/map/ScrollMap';
 import { colors, mixColor, STREET_INK } from '../src/theme';
@@ -464,6 +467,42 @@ describe('the scroll-up map', () => {
     expect(bandsOnScreen(-edge, 576)[1]).toBe(0);
     expect(bandsOnScreen(-edge - 1, 576)[1]).toBe(-1);
     expect(bandsOnScreen(576 + BAND / 2 + BAND_ABOVE, 576)[0]).toBe(0);
+  });
+
+  it('draws a band on its own as it is in the whole map', () => {
+    for (const [width, cafes, height] of [
+      [390, 11, 576],
+      [360, 40, 780],
+      [390, 0, 480],
+    ] as const) {
+      const whole = streetMap(width, cafes, height).bands;
+      const [near, far] = bandsOfMap(cafes, height);
+      expect(whole.map((band) => band.index)).toEqual(
+        Array.from({ length: far - near + 1 }, (_, k) => far - k),
+      );
+      for (const band of whole) {
+        expect(streetBand(width, cafes, height, band.index)).toEqual(band);
+      }
+      // The same object again, so its picture is not recorded twice.
+      expect(streetBand(width, cafes, height, near)).toBe(streetBand(width, cafes, height, near));
+    }
+  });
+
+  it('keeps every band the map can show between two places, and few of a long map', () => {
+    for (const height of [480, 640, 844, 1000]) {
+      for (const front of [height * 0.4, height - 256]) {
+        for (const from of [-1, 7, 21]) {
+          const [near, far] = streetWindow(from, from + 6, front, height, 40);
+          const [first, last] = bandsOfMap(40, height);
+          for (let pos = from; pos <= from + 6; pos += 0.25) {
+            const [a, b] = bandsOnScreen(front + pos * ROW, height);
+            expect(near).toBeLessThanOrEqual(Math.max(first, a));
+            expect(far).toBeGreaterThanOrEqual(Math.min(last, b));
+          }
+          expect(far - near + 1).toBeLessThanOrEqual(8);
+        }
+      }
+    }
   });
 
   it('has every band the screen can show, at every place, height and filter', () => {
