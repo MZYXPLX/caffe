@@ -48,7 +48,11 @@ const app = {
   steps: Steps,
 };
 
-const settle = () => act(async () => {});
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
+/** Long enough for a page to slide away, or back into its place. */
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(1500));
 async function swipe(page: string, translationX: number, velocityX = 0) {
   const pan = createGestureController(`swipe-back ${page}`);
   await act(async () => {

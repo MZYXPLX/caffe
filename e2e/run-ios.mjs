@@ -4,10 +4,14 @@
 //   node e2e/run-ios.mjs flows <App.app> [flow ...]    runs the flows on a simulator
 //        --part 2/4 runs every fourth flow from the second, for four Macs side by side
 //   node e2e/run-ios.mjs parts <App.app>               asks every native package whether it is there
+//   node e2e/run-ios.mjs pictures <App.app> [board ..] pictures of the preview page's boards, and of
+//        what the phone itself draws: keyboards, choosers, permission questions (native/looks.yaml)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { boardFile, boardLink, boards } from './boards.mjs';
 
 const E2E = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(path.dirname(E2E), 'app');
@@ -203,6 +207,47 @@ async function flows(app, files, before = true) {
   process.exit(before && passed === results.length ? 0 : 1);
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Pictures to look at: each board once it stands still, then the ones that need a tap. */
+async function pictures(app, wanted) {
+  const id = boot(app);
+  const out = path.join(OUT, 'pictures-ios');
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  simctl('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
+  const list = boards(wanted, !wanted.length);
+  for (const [index, label] of list.entries()) {
+    // A board opens over the last one. Now and then the app starts afresh, so they do not pile up.
+    const cold = index % 12 === 0;
+    if (cold && index) simctl('terminate', id, BUNDLE_ID);
+    simctl('openurl', id, `${SCHEME}:/${boardLink(label)}`);
+    await sleep(cold ? 9000 : 3000);
+    const file = path.join(out, `${boardFile(label)}.png`);
+    let before = null;
+    for (let look = 0; look < 5; look += 1) {
+      simctl('io', id, 'screenshot', file);
+      const now = fs.readFileSync(file);
+      if (before?.equals(now)) break;
+      before = now;
+      await sleep(1000);
+    }
+  }
+  console.log(`${list.length} boards.`);
+  const looks = await runFlow(id, path.join(E2E, 'native', 'looks.yaml'));
+  // Maestro puts them beside its own files, or where it was started.
+  const taken = path.join(OUT, 'maestro-ios', 'looks');
+  for (const [dir, deep] of [[taken, true], [E2E, false]]) {
+    for (const file of fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: deep }) : []) {
+      if (!/(^|[\\/])tap-[^\\/]*\.png$/.test(file)) continue;
+      fs.copyFileSync(path.join(dir, file), path.join(out, path.basename(file)));
+    }
+  }
+  console.log(looks.passed ? 'Every tap for the pictures worked.' : `The taps stopped at: ${looks.step}`);
+  simctl('delete', id);
+  process.exit(looks.passed ? 0 : 1);
+}
+
 const [command, given, ...rest] = process.argv.slice(2);
 const partAt = rest.indexOf('--part');
 const [part, parts] = partAt < 0 ? [1, 1] : rest[partAt + 1].split('/').map(Number);
@@ -232,6 +277,8 @@ if (command === 'bundle') {
   run('cp', ['-R', app, copy]);
   bundle(copy, path.join('testing', 'nativeParts.tsx'));
   await flows(copy, [path.join(E2E, 'native', 'parts.yaml')], returnAddress(app));
+} else if (command === 'pictures') {
+  await pictures(app, wanted);
 } else {
   fail(`Unknown command ${command}.`);
 }
