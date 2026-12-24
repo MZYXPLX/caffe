@@ -218,19 +218,23 @@ Everybody is asked at their next start of the app. `private.app_terms_acceptance
 An address and a password, for the hidden form in the app. Made by hand in the dashboard: Authentication, Users, Add user, "Auto confirm user". Use an address nobody has, such as `test-owner@example.test`. The passwords stay with the owner, never in this repo.
 
 - **On the test database** they may be owners, baristas, organisers and co-hosts, through a one-time link like anybody. Never on the team.
-- **In the review database** they are customers only, and the server refuses them every role.
+- **In the review database** they are customers, and the server refuses them every role. The one exception is written by `review/load.sql`: the first account runs an invented community.
 - **In production there are none.** Its Email provider is off, and a production build signs this form in to the review database only.
 
 ### The review database
 
 A second Supabase project with invented cafés and people only. **Never the sample data of the test database, which has real names (D105).**
 
-1. Make the project, link it, `npx supabase db push`.
-2. In the SQL editor, run `supabase/seed.sql`: three invented cafés, a community, an event, reviews and a season.
-3. Then: `insert into private.test_database default values;` and `update private.sign_in_settings set phone_codes = false, test_logins = 'customer';`. The seed switches phone codes on, so the order matters. The app then shows its "Sample data" mark.
-4. Email provider on, Phone provider off, the hook set, one test login. No team, no Google or Apple keys.
-5. Put its address and publishable key in the production build as `EXPO_PUBLIC_REVIEW_SUPABASE_URL` and `EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY`, and the address, password and the seven taps in the review notes of both stores.
-6. The event and the season move with the day the seed ran. Before each review, reset the project and run it again.
+1. Make the project, link it, `npx supabase db push`. Do not run `supabase/seed.sql`.
+2. Email provider on, Phone provider off, the hook set. No team, no Google or Apple keys.
+3. `insert into private.test_database default values;` in the SQL editor. The app then shows its "Sample data" mark.
+4. Under Authentication, Users, "Add user", make `reviewer@example.com` and `second@example.com`, confirmed. The owner keeps the passwords. Other addresses go in the two settings at the top of the file.
+5. Run all of [`review/load.sql`](review/load.sql) in the SQL editor. It fills the project, sets `phone_codes` false and `test_logins` `customer`, and lists the links of six printed cards, for the QR pictures in the review notes.
+6. Put the project's address and publishable key in the production build as `EXPO_PUBLIC_REVIEW_SUPABASE_URL` and `EXPO_PUBLIC_REVIEW_SUPABASE_ANON_KEY`, and the address, password and the seven taps in the review notes of both stores.
+
+**Run the file again** before each submission and every ten days while a review is open: it empties the project's tables and writes everything with fresh dates. Events run four weeks ahead, hangouts two (the server allows no more), the printed cards 60 days, and XP and challenges start again with each month. If a reviewer deleted an account, the file says which one to add again. It refuses a database that is not marked, holds the sample world, or has any other account.
+
+The first account is verified and runs one invented community; the file writes that one role and then closes the door again. The server refuses it every other role. The second account is not verified.
 
 ### Locally
 

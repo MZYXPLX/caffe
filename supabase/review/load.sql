@@ -31,6 +31,21 @@ returns uuid
 language sql
 as $$ select private.sample_uuid('review/' || p_key) $$;
 
+-- An invented account: nobody can sign in to it.
+create or replace function pg_temp.invented(p_id uuid)
+returns void
+language sql
+as $$
+  insert into auth.users (
+    instance_id, id, aud, role, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+    confirmation_token, recovery_token, email_change_token_new, email_change,
+    phone_change, phone_change_token, email_change_token_current, reauthentication_token)
+  values (
+    '00000000-0000-0000-0000-000000000000', p_id, 'authenticated', 'authenticated',
+    now() - interval '100 days', now(), '{"provider": "invented", "providers": []}', '{}',
+    '', '', '', '', '', '', '', '');
+$$;
+
 -- A Lahore time, so many days from today.
 create or replace function pg_temp.at_day(p_days integer, p_time time)
 returns timestamptz
@@ -187,22 +202,20 @@ begin
                from unnest(array['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) d),
             'live', r.building::public.cafe_building, r.paint::public.cafe_paint,
             'An invented café, here so that you can try the app.', now() - interval '120 days');
-    insert into public.cafe_staff (id, cafe_id, display_name, role, created_at)
-    values (pg_temp.id('owner/' || r.n), pg_temp.id('cafe/' || r.n), 'Kamran Ali', 'owner', now() - interval '120 days'),
-           (pg_temp.id('barista/' || r.n), pg_temp.id('cafe/' || r.n), 'Iqra Nasir', 'barista', now() - interval '120 days');
+    -- An owner always has an account. Each café's is one of its own, apart from the customers below.
+    perform pg_temp.invented(pg_temp.id('owner-account/' || r.n));
+    update public.users set display_name = 'Kamran Ali' where id = pg_temp.id('owner-account/' || r.n);
+    insert into public.cafe_staff (id, cafe_id, user_id, display_name, role, created_at)
+    values (pg_temp.id('owner/' || r.n), pg_temp.id('cafe/' || r.n), pg_temp.id('owner-account/' || r.n),
+            'Kamran Ali', 'owner', now() - interval '120 days'),
+           (pg_temp.id('barista/' || r.n), pg_temp.id('cafe/' || r.n), null,
+            'Iqra Nasir', 'barista', now() - interval '120 days');
   end loop;
 
   -- 4. People ---------------------------------------------------------------------------------------
   for i in 1 .. cardinality(c_names) loop
     v_id := pg_temp.id('person/' || i);
-    insert into auth.users (
-      instance_id, id, aud, role, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
-      confirmation_token, recovery_token, email_change_token_new, email_change,
-      phone_change, phone_change_token, email_change_token_current, reauthentication_token)
-    values (
-      '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
-      now() - interval '100 days', now(), '{"provider": "invented", "providers": []}', '{}',
-      '', '', '', '', '', '', '', '');
+    perform pg_temp.invented(v_id);
     v_person := v_person || v_id;
   end loop;
   insert into public.users (id) values (v_reviewer), (v_second) on conflict (id) do nothing;

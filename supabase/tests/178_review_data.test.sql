@@ -118,7 +118,8 @@ select is_empty($$
 
 select is((select test_logins from private.sign_in_settings), 'customer', 'the door is closed again');
 select is((select count(*) from public.admins) + (select count(*) from private.verification_reviewers)
-  + (select count(*) from public.cafe_staff where user_id is not null), 0::bigint,
+  + (select count(*) from public.cafe_staff f join auth.users a on a.id = f.user_id
+      where a.raw_app_meta_data ->> 'provider' <> 'invented'), 0::bigint,
   'no team, no reviewer of videos, no account linked to a café');
 select throws_ok(
   $$ update public.cafe_staff set user_id = pg_temp.me() where role = 'owner'
