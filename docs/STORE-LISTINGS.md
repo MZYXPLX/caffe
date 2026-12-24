@@ -181,7 +181,7 @@ The first version of Commotion.
 
 ### Apple's review rules against the app
 
-Read on 24 Dec 2026: the App Review Guidelines as last changed on 16 Oct 2026, and Apple's page on deleting an account. "Met" means it is in the app on `main` or in pull request 258. Nothing here was tried on a real iPhone: Google's and Apple's own sign-in sheets, pushes, the camera and the verification video need one, and an Apple account.
+Read on 24 Dec 2026: the App Review Guidelines as last changed on 16 Oct 2026, and Apple's page on deleting an account. "Met" means it is in the app on `main`. Nothing here was tried on a real iPhone: Google's and Apple's own sign-in sheets, pushes, the camera and the verification video need one, and an Apple account.
 
 | Rule | What Apple wants | Met | Still missing | Who |
 |---|---|---|---|---|
