@@ -113,6 +113,13 @@ function boot(app) {
     'spawn', id, 'defaults', 'write', 'com.apple.launchservices.schemeapproval',
     `com.apple.CoreSimulator.CoreSimulatorBridge-->${SCHEME}`, '-string', BUNDLE_ID,
   );
+  // A new iPhone's keyboard opens with a page about sliding over the letters, in place of its keys.
+  for (const domain of ['com.apple.keyboard.preferences', 'com.apple.Preferences']) {
+    simctl(
+      'spawn', id, 'defaults', 'write', domain,
+      'DidShowContinuousPathIntroduction', '-bool', 'true',
+    );
+  }
   simctl('install', id, app);
   return id;
 }

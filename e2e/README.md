@@ -99,7 +99,8 @@ For a flow to work on both phones:
 - `back` is Android only. Use `common/back.yaml` (`back.yaml` from inside `common/`), which swipes from the left edge on an iPhone.
 - Texts inside something you can tap are hidden on an iPhone when it has its own spoken label. Check the label there: `'4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'` takes either.
 - The keyboard covers the lower half of an iPhone's app, where Android makes the window smaller. A screen with something to write in stands in `AboveKeyboard` (`app/src/components/AboveKeyboard.tsx`), or its button cannot be tapped.
-- `hideKeyboard` fails on an iPhone's number keys. Use `common/hide-keyboard.yaml`.
+- `hideKeyboard` fails on an iPhone's number keys. Use `common/hide-keyboard.yaml` where the next thing can be reached with the keyboard open, which it then proves, and `common/keyboard-away.yaml` for something that stands under the keyboard.
+- An iPhone says in words which of several choices is chosen: `text: 'radio button, checked'` instead of `checked: true`.
 - An iPhone keeps its keychain when an app's data is cleared, so a fresh start needs `clearKeychain: true` beside `clearState: true` (`common/start.yaml` has both).
 
 ## Reading a failure

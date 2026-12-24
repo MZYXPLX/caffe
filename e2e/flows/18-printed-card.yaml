@@ -4,7 +4,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- assertVisible: '4 of 6'
+- assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
 - runFlow: common/counter-shift.yaml
 # The same scanner as for customers: the code says it is a card.
 - tapOn: {id: scanner-simulate}

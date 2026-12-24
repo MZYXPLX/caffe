@@ -145,7 +145,9 @@ function Ready({
   const messageList = useRef<MessageList['current']>(null!);
   const reduceMotion = useReduceMotion();
   /** One's own message is always seen: the list goes down to it, wherever it was. */
+  const newestAskedAt = useRef(0);
   const toNewest = () => {
+    newestAskedAt.current = Date.now();
     setTimeout(() => {
       void messageList.current?.scrollToEnd({ animated: !reduceMotion });
     }, ROW_DRAWN_MS);
@@ -405,7 +407,7 @@ function Ready({
           enableGestureHandlerRootView={false}
           renderInputToolbar={
             <View style={{ paddingHorizontal: gutter }}>
-              <HoldPlace list={messageList} onNewest={toNewest} />
+              <HoldPlace list={messageList} onNewest={toNewest} askedAt={newestAskedAt} />
               {notice ? <Notice text={notice} /> : null}
               {gate.error ? <Notice text={gate.error} /> : null}
               {!online ? (

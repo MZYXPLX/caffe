@@ -33,4 +33,4 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home}
     timeout: 15000
-- assertVisible: '5 of 6|Grove Coffee, .*, 5 of 6 punches, .*'
+- assertVisible: '5 of 6|(Grove Coffee, .*, )?5 of 6 punches, .*'
