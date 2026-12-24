@@ -54,8 +54,6 @@ export type CommunitiesTabViewProps = {
   onNotifications?: () => void;
   /** Nobody is signed in and the communities need it: the way to sign in. */
   onSignIn?: () => void;
-  /** False says nothing of the map, which does not show them yet. */
-  whole?: boolean;
 };
 
 /** The word fits beside three icons at 360 wide. The headline under it says it at full size. */
@@ -71,7 +69,6 @@ export function CommunitiesTabView({
   needs = null,
   onNotifications,
   onSignIn,
-  whole = true,
 }: CommunitiesTabViewProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -218,7 +215,7 @@ export function CommunitiesTabView({
             <View style={styles.note} testID="communities-none">
               <Body>
                 {tab.discover.length
-                  ? `You have not joined a community yet. Join one below and its events will show here${whole ? ' and on the map' : ''}.`
+                  ? 'You have not joined a community yet. Join one below and its events will show here.'
                   : 'There are no communities yet. New ones show here.'}
               </Body>
             </View>
@@ -330,7 +327,7 @@ function ManagedRow({
       style={[styles.weekRow, divider ? styles.divider : null]}
       testID={`managed-${row.community.id}`}
     >
-      <CommunityMark name={row.community.name} size="list" />
+      <CommunityMark id={row.community.id} name={row.community.name} size="list" />
       <View style={styles.words}>
         <Text weight="semibold">{row.community.name}</Text>
         <Text variant="small" color={needsYou(need) ? 'caution' : 'textMuted'} tabular>
@@ -375,7 +372,7 @@ function WeekRow({
       style={[styles.weekRow, divider ? styles.divider : null]}
       testID={`week-${event.id}`}
     >
-      <CommunityMark name={event.community.name} size="list" />
+      <CommunityMark id={event.community.id} name={event.community.name} size="list" />
       <View style={styles.words}>
         <Text weight="semibold">{event.community.name}</Text>
         <Text variant="small" color="textMuted" tabular>
@@ -402,7 +399,7 @@ function MineCard({ row, now, onPress }: { row: CommunityRow; now: Date; onPress
       style={[styles.mineCard, large ? styles.mineCardLarge : null]}
       testID={`mine-${row.community.id}`}
     >
-      <CommunityMark name={row.community.name} size="list" />
+      <CommunityMark id={row.community.id} name={row.community.name} size="list" />
       <View style={styles.mineWords}>
         <Heading level="section">{row.community.name}</Heading>
         <Text variant="label" color="textMuted" tabular>
@@ -425,7 +422,7 @@ function DiscoverRow({ row, onPress }: { row: CommunityRow; onPress: () => void 
       style={styles.discoverRow}
       testID={`discover-${row.community.id}`}
     >
-      <CommunityMark name={row.community.name} size="card" />
+      <CommunityMark id={row.community.id} name={row.community.name} size="card" />
       <View style={styles.words}>
         <Heading level="section">{row.community.name}</Heading>
         <Text variant="small">{meets}</Text>

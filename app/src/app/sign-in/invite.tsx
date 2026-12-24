@@ -82,7 +82,7 @@ function Invite({ code, onRetry }: { code: string; onRetry: () => void }) {
       <View style={styles.intro}>
         {/* The board puts the mark 92 from the top, a back button's height lower. */}
         <View style={styles.mark}>
-          <CommunityMark name={community.name} size="page" />
+          <CommunityMark id={community.id} name={community.name} size="page" />
         </View>
         <Heading>{`${community.name} invited you to Commotion`}</Heading>
         <Body color="textMuted">Sign in to join.</Body>

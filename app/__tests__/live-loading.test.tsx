@@ -46,7 +46,12 @@ const HOME_LOAD = [
 // at the same moment as the cafés.
 const EXPLORE_LOAD = ['cafe_scores', 'rpc/explore_cafes', 'rpc/my_challenge_cafes'];
 /** The next tab's data, read once Explore has settled (data/early.ts). */
-const NEXT_TAB = ['communities', 'rpc/community_events', 'rpc/my_community_request'];
+const NEXT_TAB = [
+  'communities',
+  'rpc/communities_meet_at',
+  'rpc/community_events',
+  'rpc/my_community_request',
+];
 const LOAD = [...HOME_LOAD, ...EXPLORE_LOAD];
 
 const CHALLENGE = {

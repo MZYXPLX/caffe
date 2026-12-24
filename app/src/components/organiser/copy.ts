@@ -7,6 +7,13 @@ import { dayMonth, daysBetween } from '../../lib/dates';
 import { timeRange } from '../communities/format';
 import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 
+/** A community's mark (13.2). */
+export const MARK_MIN_PX = 512;
+export const MARK_HELP =
+  'Square, at least 512 px, plain background. Until then people see your initials.';
+export const MARK_TOO_SMALL =
+  'This picture is too small for a mark. Pick one of at least 512 by 512 px.';
+
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** "Sat 14 Nov". */
@@ -115,6 +122,19 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
       return 'Say what you are in two or three words.';
     case 'photos':
       return 'Up to 6 photos.';
+    case 'changed':
+      return 'Another organiser changed the pictures while you were here. Close this page and open it again.';
+    case 'removed':
+    case 'picture':
+      return 'One of these pictures is no longer there. Close this page and open it again.';
+    case 'small':
+    case 'square':
+      return MARK_TOO_SMALL;
+    case 'too_big':
+    case 'not_a_picture':
+      return 'This picture could not be used. Pick another one.';
+    case 'day':
+      return 'That is enough new pictures for today. You can go on tomorrow.';
     case 'whatsapp':
       return 'This is not a WhatsApp group link. It starts with https://chat.whatsapp.com/';
     case 'verify':

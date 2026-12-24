@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { CommunitiesTabView } from '../../../components/communities/CommunitiesTabView';
 import { CommunityPageScreen } from '../../../components/communities/CommunityPageScreen';
 import { signInHref } from '../../../components/SignInGate';
-import { dataNow, useCommunitiesTab, useManagedNeeds, useWholeCommunities } from '../../../data';
+import { dataNow, useCommunitiesTab, useManagedNeeds } from '../../../data';
 import { startsAfresh } from '../../../lib/afresh';
 import { useAllCommunities } from '../../../lib/allCommunities';
 import { useAuthIfAny } from '../../../lib/auth';
@@ -14,7 +14,6 @@ import { useAuthIfAny } from '../../../lib/auth';
 function CommunitiesScreen() {
   const router = useRouter();
   const loaded = useCommunitiesTab();
-  const whole = useWholeCommunities();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const { all } = useLocalSearchParams<{ all?: string }>();
   const showAll = useAllCommunities() || all === '1';
@@ -35,7 +34,6 @@ function CommunitiesScreen() {
       onSubmit={() => router.push('/communities/submit' as Href)}
       onRequest={() => router.push('/communities/request' as Href)}
       needs={needs.status === 'ready' ? needs.data : null}
-      whole={whole}
       onNotifications={() => router.navigate('/notifications' as Href)}
       onSignIn={signedOut ? () => router.push(signInHref('/communities')) : undefined}
     />

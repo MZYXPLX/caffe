@@ -5,6 +5,7 @@ import { styles as approve } from '../organiser/ApproveView';
 import { styles as change } from '../organiser/ChangeEventView';
 import { ABOUT_MAX, styles as edit, useTileSize } from '../organiser/EditPageView';
 import { styles as manage } from '../organiser/ManageEventView';
+import { MARK_HELP } from '../organiser/copy';
 import { styles as events } from '../organiser/OrganiserEventsView';
 import { Field, styles as parts } from '../organiser/parts';
 import { styles as propose } from '../organiser/ProposeEventView';
@@ -52,7 +53,7 @@ const Places = ({ chip = false }: { chip?: boolean }) => (
 );
 
 /** One of your events (13.5): who is going, then what you can do with it. */
-export function ManageEventOutline({ whole }: { whole: boolean }) {
+export function ManageEventOutline() {
   return (
     <OrganiserFrame name="your event" bottom={<ButtonPlace kind="secondary" words={94} />}>
       <View style={manage.head}>
@@ -61,11 +62,11 @@ export function ManageEventOutline({ whole }: { whole: boolean }) {
       </View>
       <View style={manage.card}>
         <Places chip />
-        {whole ? <Line variant="small" width="76%" large={2} /> : null}
+        <Line variant="small" width="76%" large={2} />
       </View>
       <Line variant="small" width="58%" large={2} />
       <View style={manage.tools}>
-        {Array.from({ length: whole ? 4 : 3 }, (_, i) => (
+        {Array.from({ length: 4 }, (_, i) => (
           <View key={i} style={[manage.tool, i > 0 ? manage.divider : null]}>
             <IconPlace />
             <View style={manage.flex}>
@@ -206,27 +207,23 @@ export const ChangeEventOutline = () => (
   </OrganiserFrame>
 );
 
-/** Edit your community's page (13.2). `uploads` as on the page: its mark and photos. */
-export function EditPageOutline({ uploads }: { uploads: boolean }) {
+/** Edit your community's page (13.2). */
+export function EditPageOutline() {
   const tile = useTileSize();
   return (
     <OrganiserFrame name="your page">
-      {uploads ? (
-        <>
-          <View style={edit.markRow}>
-            <Mark size="page" />
-            <View style={edit.flex}>
-              <Text weight="semibold">Your mark</Text>
-              <View style={edit.link}>
-                <Line variant="small" width={96} />
-              </View>
-            </View>
+      <View style={edit.markRow}>
+        <Mark size="page" />
+        <View style={edit.flex}>
+          <Text weight="semibold">Your mark</Text>
+          <View style={edit.link}>
+            <Line variant="small" width={96} />
           </View>
-          <Text variant="label" color="textMuted" style={edit.tight}>
-            Square, at least 512 px, plain background. Until then people see your initials.
-          </Text>
-        </>
-      ) : null}
+        </View>
+      </View>
+      <Text variant="label" color="textMuted" style={edit.tight}>
+        {MARK_HELP}
+      </Text>
       <Field label="Name" help="To change the name, message the Commotion team.">
         <InputPlace />
       </Field>
@@ -236,13 +233,11 @@ export function EditPageOutline({ uploads }: { uploads: boolean }) {
       <Field label="About" right={`0 of ${ABOUT_MAX}`}>
         <InputPlace lines={5} width="86%" />
       </Field>
-      {uploads ? (
-        <View style={edit.photos}>
-          {[0, 1, 2, 3].map((i) => (
-            <View key={i} style={[edit.photo, tile]} />
-          ))}
-        </View>
-      ) : null}
+      <View style={edit.photos}>
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={[edit.photo, tile]} />
+        ))}
+      </View>
     </OrganiserFrame>
   );
 }

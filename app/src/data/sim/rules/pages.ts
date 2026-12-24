@@ -44,7 +44,7 @@ const joined = (world: World, id: string) =>
     .flatMap((m) => {
       const c = world.communities.communities.find((one) => one.id === m.communityId);
       return c
-        ? [{ id: c.id, name: c.name, kind: c.kind, shown: showsName(world.communities, id, c.id) }]
+        ? [{ id: c.id, name: c.name, kind: c.kind, shown: showsName(world.communities, id) }]
         : [];
     });
 

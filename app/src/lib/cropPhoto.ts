@@ -8,10 +8,15 @@ import { PHOTO_SHAPE, PHOTO_WIDTH, type Crop } from './photoCrop';
 
 const JPEG_QUALITY = 82;
 
-export async function cropPhoto(uri: string, crop: Crop, shape = PHOTO_SHAPE): Promise<ReadyPhoto> {
-  const photoHeight = Math.round(PHOTO_WIDTH / shape);
+export async function cropPhoto(
+  uri: string,
+  crop: Crop,
+  shape = PHOTO_SHAPE,
+  photoWidth = PHOTO_WIDTH,
+): Promise<ReadyPhoto> {
+  const photoHeight = Math.round(photoWidth / shape);
   const photo = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(uri));
-  const surface = Skia.Surface.Make(PHOTO_WIDTH, photoHeight);
+  const surface = Skia.Surface.Make(photoWidth, photoHeight);
   if (!photo || !surface) throw new Error('The photo could not be read');
   const [width, height] = [photo.width(), photo.height()];
   surface
@@ -19,7 +24,7 @@ export async function cropPhoto(uri: string, crop: Crop, shape = PHOTO_SHAPE): P
     .drawImageRectOptions(
       photo,
       Skia.XYWHRect(crop.left * width, crop.top * height, crop.width * width, crop.height * height),
-      Skia.XYWHRect(0, 0, PHOTO_WIDTH, photoHeight),
+      Skia.XYWHRect(0, 0, photoWidth, photoHeight),
       FilterMode.Linear,
       MipmapMode.Linear,
     );

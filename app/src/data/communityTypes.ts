@@ -6,6 +6,7 @@ import type {
   CommunityBoard,
   CommunityMark,
   CommunityPage,
+  CommunityPhoto,
   CommunityRequest,
   CommunityRequestInput,
   CommunitySettings,
@@ -73,18 +74,20 @@ export type PageInput = {
   kind?: string;
   about?: string;
   whatsapp?: string | null;
-  photos?: number;
-  /** A mark was picked. Real data has nowhere to keep one yet. */
-  mark?: boolean;
+  /**
+   * All of them in their order: one the page has by its `path`, one just picked with `path` null and
+   * the file to send. The simulated world needs no file.
+   */
+  photos?: { path: string | null; uri: string | null; bytes?: Uint8Array }[];
+  /** The paths the page had when it was opened, so that nobody else's change is undone. */
+  had?: string[];
+  /** The mark just picked, square; null takes the mark off. */
+  mark?: { uri: string; bytes?: Uint8Array } | null;
 };
 
 export type CommunitiesSource = {
-  /**
-   * Whether the whole of pages 12, 13 and 17 answers. False on the server for now: following,
-   * alerts, perks, invite links, pushes, photos and event check-in are not there, and the
-   * screens hide what leads to them.
-   */
-  whole: boolean;
+  /** The simulated world: an invented photo stands in for the phone's own picker. */
+  invented: boolean;
   /** Whether events have a waitlist, approval, their organiser's tools and the café's answer. */
   eventLife: boolean;
   // Customers
@@ -95,6 +98,8 @@ export type CommunitiesSource = {
   settings(communityId: string): Promise<CommunitySettings | null>;
   /** Null for what this person cannot see, as if there were none. */
   reportTarget(kind: 'community' | 'event', id: string): Promise<ReportTarget | null>;
+  /** Every community's own mark, by its id; null where nobody is signed in to see them. */
+  marks(): Promise<Record<string, CommunityPhoto> | null>;
   /** The community an invite link opens (6.8, 12.5); null for an unknown code. */
   invite(code: string): Promise<CommunityMark | null>;
   /** The community board (11.2) of a season, "2026-11", or of the running one. */
@@ -102,15 +107,17 @@ export type CommunitiesSource = {
   /** What a visit's scan at an event gave (9.4); null when it did not check in. */
   eventCheckIn(visitId: string): Promise<EventCheckIn | null>;
   join(communityId: string): Promise<CommunityResult>;
+  /** To hear of its events without being a member. A member is never a follower as well. */
   follow(communityId: string): Promise<CommunityResult>;
   /** Leave, or unfollow. Places at events stay until cancelled. */
   leave(communityId: string): Promise<CommunityResult>;
+  /** What this community may tell the person about. Refused as not_in for who is not in it. */
   setAlerts(
     communityId: string,
     alerts: { events?: boolean; announcements?: boolean },
   ): Promise<CommunityResult>;
-  /** Show my name (12.9): for one community, or on the server for every one. */
-  setShowName(communityId: string, show: boolean): Promise<CommunityResult>;
+  /** Show my name (12.9): one answer for every community, wherever it is changed. */
+  setShowName(show: boolean): Promise<CommunityResult>;
   /** The answer to 12.14; closing it is false. */
   answerNameAsk(show: boolean): Promise<CommunityResult>;
   /** Going, Join waitlist or Request to join, by the event. `held` at a paid event: now they pay. */
@@ -166,6 +173,10 @@ export type CommunitiesSource = {
     eventId: string | null,
   ): Promise<CommunityResult<{ id: string; members: number; followers: number }>>;
   deleteAnnouncement(id: string): Promise<CommunityResult>;
+  /**
+   * Refusals: changed (another organiser saved the pictures meanwhile), removed (the team took one
+   * off), small, too_big, not_a_picture and day beside those of its words.
+   */
   editPage(communityId: string, input: PageInput): Promise<CommunityResult>;
 
   // The host café (14.3, 17.1 to 17.4)
@@ -189,13 +200,14 @@ const refused = async () => ({ ok: false as const, reason: 'no_data' });
 
 /** Knows nothing: what a production build reads until the server source exists. */
 export const emptyCommunities: CommunitiesSource = {
-  whole: false,
+  invented: false,
   eventLife: false,
   tab: no,
   community: no,
   event: no,
   settings: no,
   reportTarget: no,
+  marks: async () => ({}),
   invite: no,
   board: no,
   eventCheckIn: no,

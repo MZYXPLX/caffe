@@ -11,7 +11,6 @@ import {
   communitiesData,
   useCommunitySettings,
   useCommunityPushes,
-  useWholeCommunities,
   type CommunityResult,
 } from '../../../data';
 import { useAuthIfAny } from '../../../lib/auth';
@@ -24,7 +23,6 @@ export default function CommunitySettingsScreen() {
   const [leaving, setLeaving] = useState(asked === '1');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const whole = useWholeCommunities();
   const pushes = useCommunityPushes();
   const signedOut = useAuthIfAny()?.status === 'signedOut';
   const settings = loaded.status === 'ready' ? loaded.data : null;
@@ -39,21 +37,18 @@ export default function CommunitySettingsScreen() {
     return (
       <PageMessage
         testID="community-settings"
-        outline={<CommunitySettingsOutline whole={whole} pushes={pushes} />}
+        outline={<CommunitySettingsOutline pushes={pushes} />}
         status={loaded.status}
         missing="You are not in this community."
         onBack={back}
         onSignIn={
-          !whole && signedOut && id
-            ? () => router.push(signInHref(`/communities/${id}/settings`))
-            : undefined
+          signedOut && id ? () => router.push(signInHref(`/communities/${id}/settings`)) : undefined
         }
       />
     );
   }
 
-  const say = (done: CommunityResult) =>
-    setError(done.ok || whole ? null : refusedText(done.reason));
+  const say = (done: CommunityResult) => setError(done.ok ? null : refusedText(done.reason));
 
   async function leave() {
     if (!id) return;
@@ -73,14 +68,13 @@ export default function CommunitySettingsScreen() {
       settings={settings}
       leaving={leaving}
       busy={busy}
-      whole={whole}
       pushes={pushes}
       error={error}
       onAskLeave={() => setLeaving(true)}
       onStay={() => setLeaving(false)}
       onBack={back}
-      onAlerts={(alerts) => void communitiesData().setAlerts(id, alerts)}
-      onShowName={(show) => void communitiesData().setShowName(id, show).then(say)}
+      onAlerts={(alerts) => void communitiesData().setAlerts(id, alerts).then(say)}
+      onShowName={(show) => void communitiesData().setShowName(show).then(say)}
       onLeave={() => void leave()}
     />
   );

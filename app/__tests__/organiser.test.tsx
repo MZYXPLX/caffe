@@ -145,7 +145,7 @@ describe('13.2 Edit the page', () => {
     await tap('edit-save');
     const c = part().communities.find((x) => x.id === 'margin-notes')!;
     expect(c.kind).toBe('Reading group');
-    expect(c.photos).toBe(4);
+    expect(c.photos).toHaveLength(4);
     expect(mockRouter.back).toHaveBeenCalled();
   });
 

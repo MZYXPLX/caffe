@@ -33,7 +33,7 @@ export function EventSection({
         testID="home-event"
       >
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <CommunityMark name={event.community} size="card" />
+          <CommunityMark id={event.communityId} name={event.community} size="card" />
         </View>
         <View style={styles.words}>
           <Text weight="semibold">{event.title}</Text>

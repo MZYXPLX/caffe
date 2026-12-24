@@ -17,7 +17,7 @@ import { ButtonPlace, IconPlace, Line, Mark, Outline, Page } from './parts';
 const usePad = () => ({ paddingHorizontal: screenGutter(useWindowDimensions().width) });
 
 /** Your settings in a community (12.12). The switches are named; what they are set to is not known. */
-export function CommunitySettingsOutline({ whole, pushes }: { whole: boolean; pushes: boolean }) {
+export function CommunitySettingsOutline({ pushes }: { pushes: boolean }) {
   const insets = useSafeAreaInsets();
   const pad = usePad();
   return (
@@ -28,18 +28,16 @@ export function CommunitySettingsOutline({ whole, pushes }: { whole: boolean; pu
             <Mark size="card" />
             <View style={settings.flex}>
               <Heading>Your settings</Heading>
-              {whole ? <Line variant="small" width="62%" /> : null}
             </View>
           </View>
-          {pushes ? (
-            <View style={settings.group}>
-              <Heading level="section">Alerts</Heading>
-              <View style={settings.card}>
-                <TogglePlace label="New events" help="When a café confirms one" divider />
-                <TogglePlace label="Announcements" help="When an organiser posts" />
-              </View>
+          <View style={settings.group}>
+            <Heading level="section">{pushes ? 'Alerts' : 'Notifications'}</Heading>
+            <View style={settings.card}>
+              <TogglePlace label="New events" help="When a café confirms one" divider />
+              <TogglePlace label="Announcements" help="When an organiser posts" />
             </View>
-          ) : null}
+            <Line variant="small" width="52%" />
+          </View>
           <View style={settings.group}>
             <Heading level="section">Your name</Heading>
             <View style={settings.card}>

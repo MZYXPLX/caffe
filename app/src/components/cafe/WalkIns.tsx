@@ -71,7 +71,7 @@ function WalkInCard({ event, onEvent }: { event: MapEvent; onEvent: () => void }
   return (
     <View style={styles.card} testID={`walk-in-${event.id}`}>
       <View style={styles.head}>
-        <CommunityMark name={event.community.name} size="list" />
+        <CommunityMark id={event.community.id} name={event.community.name} size="list" />
         <View style={styles.words}>
           <Text weight="semibold">{event.title ?? event.community.name}</Text>
           <Text variant="small" color="textMuted" tabular>

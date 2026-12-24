@@ -99,6 +99,8 @@ function words(): string[] {
   walk(screen.toJSON() as unknown as Node);
   return found;
 }
+/** What a community may tell a person: a switch for their notifications in the app, which are there. */
+const IN_THE_APP = ['New events'];
 const PROMISE =
   /\bpush(es)?\b|event alerts|alerts (on|off|stop)|hear (first|about|when)|new events/i;
 
@@ -154,7 +156,8 @@ describe.each([
     await open(label);
     if (testID) expect(screen.getByTestId(testID)).toBeOnTheScreen();
     expect(words().length).toBeGreaterThan(5);
-    expect(words().filter((line) => PROMISE.test(line))).toEqual([]);
+    const promised = words().filter((line) => PROMISE.test(line));
+    expect(promised.filter((line) => !IN_THE_APP.includes(line))).toEqual([]);
   });
 
   it('has no push switches on Profile', async () => {

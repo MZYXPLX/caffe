@@ -26,8 +26,7 @@ export function CommunitySettingsView({
   onAskLeave,
   onStay,
   busy = false,
-  whole = true,
-  pushes = whole,
+  pushes = true,
   error = null,
   ...act
 }: {
@@ -37,9 +36,7 @@ export function CommunitySettingsView({
   onAskLeave: () => void;
   onStay: () => void;
   busy?: boolean;
-  /** False: the name is one answer for every community. */
-  whole?: boolean;
-  /** False leaves out the alerts. */
+  /** False: what it may tell them shows in their notifications and nowhere else yet. */
   pushes?: boolean;
   /** Why the last change was refused. */
   error?: string | null;
@@ -71,20 +68,15 @@ export function CommunitySettingsView({
         </View>
         <View style={[styles.body, { paddingHorizontal: gutter }]}>
           <View style={styles.head}>
-            <CommunityMark name={community.name} size="card" />
+            <CommunityMark id={community.id} name={community.name} size="card" />
             <View style={styles.flex}>
               <Heading accessibilityRole="header">Your settings</Heading>
-              {whole ? (
-                <Text variant="small" color="textMuted">
-                  {`Only for ${community.name}`}
-                </Text>
-              ) : null}
             </View>
           </View>
 
-          {pushes ? (
+          {me.kind === 'none' ? null : (
             <View style={styles.group}>
-              <Heading level="section">Alerts</Heading>
+              <Heading level="section">{pushes ? 'Alerts' : 'Notifications'}</Heading>
               <View style={styles.card}>
                 <ToggleRow
                   label="New events"
@@ -102,8 +94,11 @@ export function CommunitySettingsView({
                   testID="alerts-announcements"
                 />
               </View>
+              <Text variant="small" color="textMuted">
+                {`Only for ${community.name}.`}
+              </Text>
             </View>
-          ) : null}
+          )}
 
           <View style={styles.group}>
             <Heading level="section">Your name</Heading>
@@ -117,9 +112,8 @@ export function CommunitySettingsView({
               />
             </View>
             <Text variant="small" color="textMuted">
-              {whole
-                ? 'Off: you still count as going, and nobody sees that it is you. The organisers see your name only when an event needs their approval.'
-                : 'Off: you still count as going, and nobody sees that it is you. This is one answer for every community.'}
+              Off: you still count as going, and nobody sees that it is you. The organisers see your
+              name only when an event needs their approval. This is one answer for every community.
             </Text>
           </View>
         </View>
