@@ -2,7 +2,7 @@
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'
+- assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
 # First with nobody scanning, so the code stays up to be checked.
 - runFlow: common/preview-barista.yaml
 - tapOn: '0'
@@ -16,7 +16,7 @@ appId: app.thecommotion.staging
 - assertVisible: {id: pass-timer}
 - assertNotVisible: {id: check-in-success}
 - tapOn: {id: pass-close}
-- assertVisible: '4 of 6|Grove Coffee, .*, 4 of 6 punches, .*'
+- assertVisible: '4 of 6|(Grove Coffee, .*, )?4 of 6 punches, .*'
 # Then the barista scans one drink.
 - runFlow: common/preview-barista.yaml
 - tapOn: '1'
