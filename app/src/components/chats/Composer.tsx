@@ -12,6 +12,7 @@ import { messageText } from '../../lib/chats';
 import { newRequestId } from '../../lib/friends';
 import { borderWidth, colors, radii, space, tapTarget, typeScale } from '../../theme';
 import { AskSheet } from '../communities/parts';
+import { cursor } from '../cursor';
 import { ErrorLine } from '../ErrorLine';
 import { Icon, Text } from '../ui';
 import { Choice } from './parts';
@@ -148,6 +149,7 @@ export function Composer({
           <Icon icon={ImagePlus} />
         </Pressable>
         <TextInput
+          {...cursor}
           ref={input}
           value={text}
           onChangeText={write}

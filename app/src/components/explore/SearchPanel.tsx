@@ -129,6 +129,7 @@ export function SearchResults({
     <ScrollView
       testID="search-results"
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       keyboardDismissMode="on-drag"
       contentContainerStyle={styles.results}
     >
@@ -269,6 +270,7 @@ function NoResults({ query, onClear }: { query: string; onClear: () => void }) {
     <ScrollView
       testID="search-empty"
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       contentContainerStyle={styles.empty}
     >
       <View style={styles.emptyIcon}>

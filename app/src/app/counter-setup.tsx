@@ -4,8 +4,9 @@
 import { useRouter, type Href } from 'expo-router';
 import { Smartphone } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { AboveKeyboard } from '../components/AboveKeyboard';
 import { CounterPage, IconTile } from '../components/counter/CounterPage';
 import { Body, Button, Heading, TextField } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -49,10 +50,7 @@ export default function CounterSetupScreen() {
     );
   }
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <AboveKeyboard style={styles.screen}>
       <CounterPage
         testID="counter-setup"
         title="Counter phone"
@@ -98,7 +96,7 @@ export default function CounterSetupScreen() {
           </Body>
         ) : null}
       </CounterPage>
-    </KeyboardAvoidingView>
+    </AboveKeyboard>
   );
 }
 

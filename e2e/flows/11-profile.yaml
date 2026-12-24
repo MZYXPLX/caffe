@@ -13,7 +13,7 @@ appId: app.thecommotion.staging
 - tapOn: {id: profile-name}
 - eraseText: 30
 - inputText: 'Ayesha Malik'
-- runFlow: common/hide-keyboard.yaml
+- runFlow: common/keyboard-away.yaml
 - scrollUntilVisible:
     element: {id: profile-save}
 - tapOn: {id: profile-save}
@@ -106,9 +106,9 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: profile}
     timeout: 15000
-- scrollUntilVisible:
-    element: {id: profile-delete}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: profile-delete}
 - tapOn: {id: profile-delete}
 - extendedWaitUntil:
     visible: {id: delete-account}
@@ -135,14 +135,24 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertNotVisible: {id: delete-account-confirm}
 # Sign out asks first (7.11): staying keeps her here.
-- scrollUntilVisible:
-    element: {id: sign-out}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: sign-out}
 - tapOn: {id: sign-out}
 - extendedWaitUntil:
     visible: {id: sign-out-sheet}
     timeout: 15000
 - assertVisible: 'Sign out\?'
+# Another page opens while the question is there: the sheet goes with its page, and comes back with it.
+- openLink: caffe://friends
+- extendedWaitUntil:
+    visible: {id: friends}
+    timeout: 15000
+- assertNotVisible: {id: sign-out-sheet}
+- runFlow: common/back.yaml
+- extendedWaitUntil:
+    visible: {id: sign-out-sheet}
+    timeout: 15000
 - tapOn: {id: sign-out-stay}
 - extendedWaitUntil:
     notVisible: {id: sign-out-sheet}

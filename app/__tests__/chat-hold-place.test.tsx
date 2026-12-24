@@ -9,6 +9,7 @@ type Handler = { onStart: (e: { height: number }) => void; onEnd: (e: { height: 
 
 const scrollTo = jest.fn();
 const onNewest = jest.fn();
+const askedAt = { current: 0 };
 const state = { scroll: 700, isWithinMaintainScrollAtEndThreshold: true };
 const list = {
   current: { getState: () => ({ ...state }), getNativeScrollRef: () => ({ scrollTo }) },
@@ -28,7 +29,8 @@ async function keyboard(height: number, to = state.scroll) {
 beforeEach(async () => {
   jest.clearAllMocks();
   Object.assign(state, { scroll: 700, isWithinMaintainScrollAtEndThreshold: true });
-  await render(<HoldPlace list={list} onNewest={onNewest} />);
+  askedAt.current = 0;
+  await render(<HoldPlace list={list} onNewest={onNewest} askedAt={askedAt} />);
 });
 
 it('leaves the list alone when the keyboard really opens and closes', async () => {
@@ -36,6 +38,13 @@ it('leaves the list alone when the keyboard really opens and closes', async () =
   await keyboard(0, 700);
   expect(scrollTo).not.toHaveBeenCalled();
   expect(onNewest).not.toHaveBeenCalled();
+});
+
+it('goes down again on an iPhone when the keyboard opens over a message just sent', async () => {
+  askedAt.current = Date.now();
+  await keyboard(300, 700);
+  expect(onNewest).toHaveBeenCalledTimes(1);
+  expect(scrollTo).not.toHaveBeenCalled();
 });
 
 it('puts the list back, and at the newest, when a sheet comes and goes', async () => {

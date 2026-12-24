@@ -4,10 +4,14 @@
 //   node e2e/run-ios.mjs flows <App.app> [flow ...]    runs the flows on a simulator
 //        --part 2/4 runs every fourth flow from the second, for four Macs side by side
 //   node e2e/run-ios.mjs parts <App.app>               asks every native package whether it is there
+//   node e2e/run-ios.mjs pictures <App.app> [board ..] pictures of the preview page's boards, and of
+//        what the phone itself draws: keyboards, choosers, permission questions (native/looks.yaml)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { boardFile, boardLink, boards } from './boards.mjs';
 
 const E2E = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(path.dirname(E2E), 'app');
@@ -41,6 +45,19 @@ const run = (file, args, options = {}) =>
     ...options,
   });
 const simctl = (...args) => run('xcrun', ['simctl', ...args]);
+
+/** Opens a link in the app. A Mac that is still busy starting the phone sometimes gives up on it. */
+function openLink(id, url) {
+  for (let left = 3; ; left -= 1) {
+    try {
+      simctl('openurl', id, url);
+      return;
+    } catch (error) {
+      if (left === 1) throw error;
+      console.log('The link did not open in time. Once more.');
+    }
+  }
+}
 
 /** This checkout's JavaScript, compiled as a release build does, in place of the app's own. */
 function bundle(app, entry = path.join('node_modules', 'expo-router', 'entry.js')) {
@@ -79,6 +96,20 @@ function bundle(app, entry = path.join('node_modules', 'expo-router', 'entry.js'
   run('codesign', ['--force', '--sign', '-', '--preserve-metadata=entitlements,identifier', app]);
 }
 
+/** Google hands its answer to an address made from the app's own client id. Is it in the build? */
+function returnAddress(app) {
+  const plist = JSON.parse(run('plutil', ['-convert', 'json', '-o', '-', path.join(app, 'Info.plist')]));
+  const config = JSON.parse(
+    fs.readFileSync(path.join(app, 'EXConstants.bundle', 'app.config'), 'utf8'),
+  );
+  const wanted = config.extra.google.iosClientId.split('.').reverse().join('.');
+  const schemes = plist.CFBundleURLTypes.flatMap((type) => type.CFBundleURLSchemes ?? []);
+  const there = schemes.includes(wanted);
+  console.log(`${there ? 'PASS' : 'FAIL'}  Google's way back into the app: ${wanted}`);
+  if (!there) console.log(`      The build answers to: ${schemes.join(', ')}`);
+  return there;
+}
+
 /** A fresh simulator with the app on it. Returns its id. */
 function boot(app) {
   const { runtimes } = JSON.parse(simctl('list', 'runtimes', '--json'));
@@ -95,6 +126,13 @@ function boot(app) {
     'spawn', id, 'defaults', 'write', 'com.apple.launchservices.schemeapproval',
     `com.apple.CoreSimulator.CoreSimulatorBridge-->${SCHEME}`, '-string', BUNDLE_ID,
   );
+  // A new iPhone's keyboard opens with a page about sliding over the letters, in place of its keys.
+  for (const domain of ['com.apple.keyboard.preferences', 'com.apple.Preferences']) {
+    simctl(
+      'spawn', id, 'defaults', 'write', domain,
+      'DidShowContinuousPathIntroduction', '-bool', 'true',
+    );
+  }
   simctl('install', id, app);
   return id;
 }
@@ -162,7 +200,7 @@ async function runFlow(id, file) {
   return { name, seconds, passed: false, step };
 }
 
-async function flows(app, files) {
+async function flows(app, files, before = true) {
   const id = boot(app);
   const results = [];
   for (const file of files) {
@@ -186,7 +224,48 @@ async function flows(app, files) {
       `### ${passed} of ${results.length} flows passed\n\n| | Flow | Time | Failed at |\n|---|---|---|---|\n${rows.join('\n')}\n`,
     );
   }
-  process.exit(passed === results.length ? 0 : 1);
+  process.exit(before && passed === results.length ? 0 : 1);
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Pictures to look at: each board once it stands still, then the ones that need a tap. */
+async function pictures(app, wanted) {
+  const id = boot(app);
+  const out = path.join(OUT, 'pictures-ios');
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  simctl('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
+  const list = boards(wanted, !wanted.length);
+  for (const [index, label] of list.entries()) {
+    // A board opens over the last one. Now and then the app starts afresh, so they do not pile up.
+    const cold = index % 12 === 0;
+    if (cold && index) simctl('terminate', id, BUNDLE_ID);
+    openLink(id, `${SCHEME}:/${boardLink(label)}`);
+    await sleep(cold ? 9000 : 3000);
+    const file = path.join(out, `${boardFile(label)}.png`);
+    let before = null;
+    for (let look = 0; look < 5; look += 1) {
+      simctl('io', id, 'screenshot', file);
+      const now = fs.readFileSync(file);
+      if (before?.equals(now)) break;
+      before = now;
+      await sleep(1000);
+    }
+  }
+  console.log(`${list.length} boards.`);
+  const looks = await runFlow(id, path.join(E2E, 'native', 'looks.yaml'));
+  // Maestro puts them beside its own files, or where it was started.
+  const taken = path.join(OUT, 'maestro-ios', 'looks');
+  for (const [dir, deep] of [[taken, true], [E2E, false]]) {
+    for (const file of fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: deep }) : []) {
+      if (!/(^|[\\/])tap-[^\\/]*\.png$/.test(file)) continue;
+      fs.copyFileSync(path.join(dir, file), path.join(out, path.basename(file)));
+    }
+  }
+  console.log(looks.passed ? 'Every tap for the pictures worked.' : `The taps stopped at: ${looks.step}`);
+  simctl('delete', id);
+  process.exit(looks.passed ? 0 : 1);
 }
 
 const [command, given, ...rest] = process.argv.slice(2);
@@ -217,7 +296,9 @@ if (command === 'bundle') {
   fs.mkdirSync(path.dirname(copy), { recursive: true });
   run('cp', ['-R', app, copy]);
   bundle(copy, path.join('testing', 'nativeParts.tsx'));
-  await flows(copy, [path.join(E2E, 'native', 'parts.yaml')]);
+  await flows(copy, [path.join(E2E, 'native', 'parts.yaml')], returnAddress(app));
+} else if (command === 'pictures') {
+  await pictures(app, wanted);
 } else {
   fail(`Unknown command ${command}.`);
 }

@@ -1,0 +1,17 @@
+# Puts the keyboard away, for what stands under it. An iPhone has no key for that: a person taps beside
+# the fields, and so does this, in the empty strip at the right edge.
+appId: app.thecommotion.staging
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: '98%,45%'
+      - waitForAnimationToEnd:
+          timeout: 3000

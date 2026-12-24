@@ -39,6 +39,7 @@ import { dayChoices, midnight, timeLabel } from '../organiser/when';
 import { RankedListOutline } from '../outlines/explore';
 import { RowsCard, StandsBox } from '../people/parts';
 import { ReadFailed } from '../states';
+import { useSwipeStep } from '../SwipeBack';
 import { Body, Button, Heading, Icon, PressableScale, Stepper, Text, useLargeText } from '../ui';
 
 /** The place on the form. `draft` null: where it is now, which is not sent again. */
@@ -423,6 +424,7 @@ function PlaceView({
     });
     return () => sub.remove();
   }, [onBack]);
+  useSwipeStep(onBack);
 
   const all = cafes.status === 'ready' ? cafes.data?.cafes : undefined;
   const near = useMemo(() => nearestFirst(all ?? []), [all]);
