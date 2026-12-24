@@ -12,11 +12,13 @@ import { useHangoutAct } from '../../../components/hangouts/useHangoutAct';
 import { useHidePerson } from '../../../components/hangouts/useHidePerson';
 import { PersonOutline } from '../../../components/outlines/people';
 import {
+  BottomBar,
   firstNameOf,
   MessageScreen,
   Middle,
   PeopleScreen,
   PeopleTop,
+  StandsBox,
   TopIcon,
 } from '../../../components/people/parts';
 import { PersonMenu, type MenuStep } from '../../../components/people/PersonMenu';
@@ -26,7 +28,7 @@ import {
   useTickLine,
 } from '../../../components/people/PersonPageView';
 import { ReadFailed } from '../../../components/states';
-import { Button, Icon, Text, useLargeText } from '../../../components/ui';
+import { Button, Text, useLargeText } from '../../../components/ui';
 import {
   hangoutsData,
   joinAskOf,
@@ -39,7 +41,6 @@ import {
 } from '../../../data';
 import { failedText } from '../../../lib/connection';
 import { NOT_WAITING } from '../../../lib/hangouts';
-import { colors, radii, space } from '../../../theme';
 
 const NOT_SAVED = 'Could not save. Try again.';
 
@@ -92,15 +93,12 @@ export default function PersonScreen() {
     return (
       <PeopleScreen top={top} testID="person-page">
         <PrivatePhoto name={page.name} initials={page.initials} />
-        <View style={styles.private} accessible testID="page-private">
-          <Icon icon={Lock} size="inline" />
-          <View style={styles.half}>
-            <Text weight="semibold">This page is private</Text>
-            <Text variant="small" color="textMuted">
-              {`${firstNameOf(page.name)} shows it only to people in the same hangout.`}
-            </Text>
-          </View>
-        </View>
+        <StandsBox
+          icon={Lock}
+          title="This page is private"
+          text={`${firstNameOf(page.name)} shows it only to people in the same hangout.`}
+          testID="page-private"
+        />
       </PeopleScreen>
     );
   }
@@ -212,9 +210,9 @@ function AskBar({
   const { act, busy, error, setError } = useHangoutAct();
   if (ask.state === 'gone') {
     return (
-      <View style={styles.bar} testID="ask-bar" accessibilityLiveRegion="polite">
+      <BottomBar testID="ask-bar">
         <Text>{`${name} is not waiting for an answer any more`}</Text>
-      </View>
+      </BottomBar>
     );
   }
   const answer = (accept: boolean) =>
@@ -228,12 +226,12 @@ function AskBar({
       },
     );
   return (
-    <View style={styles.bar} testID="ask-bar">
-      <Text variant="small" color="textMuted">
-        {ask.full
-          ? 'Your hangout is full. You can still answer no.'
-          : `${name} asks to join your hangout, and sees the place once you accept.`}
-      </Text>
+    <BottomBar testID="ask-bar">
+      {ask.full ? (
+        <Text variant="small" color="textMuted">
+          Your hangout is full. You can still answer no.
+        </Text>
+      ) : null}
       {error ? <ErrorLine text={error} testID="ask-error" /> : null}
       <View style={large ? styles.stacked : styles.answers}>
         <Button
@@ -253,20 +251,11 @@ function AskBar({
           testID="ask-decline"
         />
       </View>
-    </View>
+    </BottomBar>
   );
 }
 
 const styles = StyleSheet.create({
-  private: {
-    padding: space[4],
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: space[3],
-    borderRadius: radii.inner,
-    backgroundColor: colors.surfaceInner,
-  },
-  bar: { paddingTop: 14, gap: space[3] },
   answers: { flexDirection: 'row', gap: 10 },
   stacked: { gap: 10 },
   half: { flex: 1, minWidth: 0 },

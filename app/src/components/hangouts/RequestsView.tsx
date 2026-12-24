@@ -1,19 +1,22 @@
-// Who asked to join your hangout (21.11), when it is full (21.12), and who is going (21.13). In the
+// Who wants to join your hangout (21.11), when it is full (21.12), and who is going (21.13). In the
 // order they asked. Their page says more: the first name is all a row has.
+import { Info, MessageSquare } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import type { HangoutPerson, HangoutRequests, Loaded } from '../../data';
-import { colors, radii, space } from '../../theme';
-import { SectionTitle } from '../communities/parts';
+import { PUSHES_WORK } from '../../lib/firstVersion';
+import { borderWidth, colors, radii, space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
-import { PeopleScreen, PeopleTop, RowsCard } from '../people/parts';
+import { PlacesTaken } from '../organiser/parts';
+import { PeopleScreen, PeopleTop, StandsBox } from '../people/parts';
 import { SavedLine } from '../states';
-import { Body, Button, Text, useLargeText } from '../ui';
-import { PersonRow } from './parts';
+import { Button, Heading, Text, useLargeText } from '../ui';
+import { peopleText, PersonRow, RowAction, SectionHead, styles as parts } from './parts';
 
 export function RequestsView({
   loaded,
   requests,
+  when,
   busy,
   error,
   onBack,
@@ -25,6 +28,8 @@ export function RequestsView({
 }: {
   loaded: Loaded<unknown>;
   requests: HangoutRequests;
+  /** "Sun 1 Nov, 5 pm"; null while the hangout is read. */
+  when: string | null;
   busy: boolean;
   error: string | null;
   onBack: () => void;
@@ -39,89 +44,104 @@ export function RequestsView({
   const large = useLargeText();
   const { waiting, guests, people, going, full, status } = requests;
   const coming = status === 'coming';
+  const none = waiting.length === 0;
   // An answer needs the list as it is now.
   const old = loaded.status === 'ready' && loaded.asOf !== undefined;
   return (
     <PeopleScreen
       testID="hangout-requests-page"
-      gap={space[5]}
-      top={<PeopleTop title="Requests" onBack={onBack} />}
+      gap={styles.page.gap}
+      top={<PeopleTop title="Your hangout" onBack={onBack} />}
       bottom={error ? <ErrorLine text={error} testID="requests-error" /> : undefined}
     >
       <SavedLine loaded={loaded} what="requests" />
       <View style={styles.head}>
-        <Text weight="semibold">{requests.title}</Text>
-        <Text variant="small" color="textMuted" tabular testID="requests-count">
-          {`${going} of ${people} going`}
+        <Heading accessibilityRole="header">Who wants to join</Heading>
+        <Text variant="small" color="textMuted" tabular>
+          {[requests.title, when].filter(Boolean).join(' · ')}
         </Text>
       </View>
+      <View testID="requests-count">
+        <PlacesTaken going={going} capacity={people} />
+      </View>
 
-      {full && waiting.length > 0 ? (
-        <View style={styles.full} testID="requests-full">
-          <Text>Your hangout is full. You can still answer no, or make room for more people.</Text>
-          <Button
-            variant="secondary"
-            size="compact"
-            label="Change the number of people"
-            onPress={onChange}
-            testID="requests-change"
-          />
-        </View>
+      {full && !none ? (
+        <StandsBox
+          icon={Info}
+          title="Your hangout is full"
+          text="To accept someone else, raise the number of people or wait for a place to open."
+          testID="requests-full"
+        />
       ) : null}
 
-      {waiting.length > 0 ? (
-        waiting.map((person) => (
-          <RowsCard key={person.id}>
-            <PersonRow person={person} onPress={() => onPerson(person.id, true)} />
-            <View style={large ? styles.stacked : styles.answers}>
-              <Button
-                variant="secondary"
-                size="compact"
-                label="Accept"
-                accessibilityLabel={`Accept ${person.name}`}
-                accessibilityHint={full ? 'Your hangout is full' : undefined}
-                disabled={full || busy || old}
-                onPress={() => onAnswer(person.id, true)}
-                style={large ? undefined : styles.half}
-                testID={`accept-${person.id}`}
-              />
-              <Button
-                variant="secondary"
-                size="compact"
-                label="Decline"
-                accessibilityLabel={`Decline ${person.name}`}
-                disabled={busy || old}
-                onPress={() => onAnswer(person.id, false)}
-                style={large ? undefined : styles.half}
-                testID={`decline-${person.id}`}
-              />
-            </View>
-          </RowsCard>
-        ))
+      {none ? (
+        <View style={styles.none} testID="requests-none">
+          <Text weight="semibold">Nobody is waiting</Text>
+          <Text variant="small" color="textMuted">
+            {!coming
+              ? 'It has started. Requests that were still waiting have lapsed.'
+              : PUSHES_WORK
+                ? 'New requests show here, and you get a push for each one.'
+                : 'New requests show here.'}
+          </Text>
+        </View>
       ) : (
-        <Body color="textMuted" testID="requests-none">
-          {coming
-            ? 'Nobody is waiting for an answer.'
-            : 'It has started. Requests that were still waiting have lapsed.'}
-        </Body>
+        <View style={styles.waiting}>
+          <SectionHead title="Waiting for you" right={peopleText(waiting.length)} />
+          {waiting.map((person) => (
+            <View key={person.id} style={styles.one}>
+              <PersonRow person={person} onPress={() => onPerson(person.id, true)} />
+              <View style={large ? styles.stacked : styles.answers}>
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  label="Accept"
+                  accessibilityLabel={`Accept ${person.name}`}
+                  accessibilityHint={full ? 'Your hangout is full' : undefined}
+                  disabled={full || busy || old}
+                  onPress={() => onAnswer(person.id, true)}
+                  style={large ? undefined : styles.half}
+                  testID={`accept-${person.id}`}
+                />
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  label="Decline"
+                  accessibilityLabel={`Decline ${person.name}`}
+                  disabled={busy || old}
+                  onPress={() => onAnswer(person.id, false)}
+                  style={large ? undefined : styles.half}
+                  testID={`decline-${person.id}`}
+                />
+              </View>
+            </View>
+          ))}
+        </View>
       )}
+      {full && !none ? (
+        <Button
+          variant="secondary"
+          size="compact"
+          label="Change the number of people"
+          onPress={onChange}
+          testID="requests-change"
+        />
+      ) : null}
 
       {guests.length > 0 ? (
         <View testID="requests-guests">
-          <SectionTitle>Going</SectionTitle>
-          <RowsCard>
-            {guests.map((person, i) => (
+          <SectionHead title="Going" right={peopleText(guests.length)} />
+          <View style={parts.people}>
+            {guests.map((person) => (
               <PersonRow
                 key={person.id}
                 person={person}
-                divider={i > 0}
                 onPress={() => onPerson(person.id, false)}
                 right={
-                  status === 'coming' || status === 'on' ? (
-                    <Button
-                      variant="quiet"
+                  coming || status === 'on' ? (
+                    <RowAction
                       label="Remove"
-                      accessibilityLabel={`Remove ${person.name}`}
+                      spoken={`Remove ${person.name}`}
                       disabled={busy || old}
                       onPress={() => onRemove(person)}
                       testID={`remove-${person.id}`}
@@ -130,25 +150,51 @@ export function RequestsView({
                 }
               />
             ))}
-          </RowsCard>
+          </View>
         </View>
       ) : null}
-      {onChat && waiting.length === 0 ? (
-        <Button variant="secondary" label="Open chat" onPress={onChat} testID="requests-chat" />
+      {onChat && none ? (
+        <Button
+          variant="secondary"
+          size="compact"
+          icon={MessageSquare}
+          label="Open chat"
+          onPress={onChat}
+          testID="requests-chat"
+        />
       ) : null}
+      {none ? null : (
+        <Text variant="small" color="textMuted">
+          {`${PUSHES_WORK ? 'They get a push either way. ' : ''}Tap a person to open their page. Phone numbers are never shared.`}
+        </Text>
+      )}
     </PeopleScreen>
   );
 }
 
 export const styles = StyleSheet.create({
-  head: { gap: 2 },
-  full: {
+  page: { gap: 18 },
+  head: { gap: 6 },
+  none: {
     padding: space[4],
-    gap: space[3],
-    borderRadius: radii.inner,
-    backgroundColor: colors.surfaceInner,
+    gap: space[1],
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
   },
-  answers: { flexDirection: 'row', gap: 10, paddingBottom: space[3] },
-  stacked: { gap: 10, paddingBottom: space[3] },
+  waiting: {
+    paddingTop: space[4],
+    paddingHorizontal: space[4],
+    paddingBottom: 2,
+    borderRadius: radii.card,
+    backgroundColor: colors.surface,
+  },
+  one: {
+    paddingVertical: 14,
+    gap: space[3],
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
+  },
+  answers: { flexDirection: 'row', gap: 10 },
+  stacked: { gap: 10 },
   half: { flex: 1, minWidth: 0 },
 });

@@ -30,6 +30,15 @@ export const monthName = (date: Date) => MONTHS[date.getMonth()]!;
 /** "31 Oct". */
 export const dayMonth = (date: Date) => `${date.getDate()} ${monthName(date).slice(0, 3)}`;
 
+/** "June 2026", from "2026-06". */
+export function monthOf(month: string): string {
+  const [year, number] = month.split('-').map(Number);
+  return `${MONTHS[number! - 1]} ${year}`;
+}
+
+/** "Thu 29 Oct". */
+export const shortDay = (date: Date) => `${DAYS[date.getDay()]!.slice(0, 3)} ${dayMonth(date)}`;
+
 /** "Thursday 29 Oct". */
 export const longDay = (date: Date) => `${DAYS[date.getDay()]} ${dayMonth(date)}`;
 

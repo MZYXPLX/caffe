@@ -103,7 +103,9 @@ describe('the tab', () => {
   it('has yours first with who waits, then the open ones, and never a place', async () => {
     const view = await show('21.1 Hangouts tab');
     on(`hangout-${MINE}`);
-    expect(screen.getByLabelText(/^Coffee on Sunday.*2 waiting for an answer$/)).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(/^Coffee on Sunday.*You started it, 2 waiting$/),
+    ).toBeOnTheScreen();
     on(`hangout-${WALK}`);
     expect(written()).not.toMatch(/Grove Coffee|banyan/);
     await tap('chip-Women only');
@@ -147,8 +149,9 @@ describe('the tab', () => {
 describe('one hangout, from outside', () => {
   it('says the area, asks with one tap, and has the place only after a yes', async () => {
     await show('21.6 Hangout page');
-    on('hangout-area');
-    on('hangout-hidden');
+    expect(screen.getByTestId('hangout-area')).toHaveTextContent(
+      'Gulberg IIIYou see the exact place once Omar accepts you.',
+    );
     off('hangout-place');
     await tap('hangout-ask');
     on('hangout-is-sent');
@@ -196,10 +199,11 @@ describe('one hangout, from outside', () => {
 
   it('hides its buttons and the places left while there is no internet', async () => {
     await show('21.6 Hangout page');
+    expect(screen.getByText(/places left/)).toBeOnTheScreen();
     await act(async () => setConnection('offline'));
     await settle();
     off('hangout-ask');
-    expect(screen.queryByText(/going/)).toBeNull();
+    expect(screen.queryByText(/places left|\d going/)).toBeNull();
   });
 });
 
@@ -207,7 +211,12 @@ describe('going', () => {
   it('has the place, the way there and who else goes', async () => {
     await show('21.9 You are going, at a café');
     on('hangout-place');
-    expect(screen.getByText('Grove Coffee, Gulberg III')).toBeOnTheScreen();
+    expect(screen.getByTestId('hangout-place')).toHaveTextContent(
+      /^Grove Coffee.*Gulberg III\. A partner café\.$/,
+    );
+    // Who started it is the first of those who go, and the last is you.
+    expect(screen.getByText(/^Started it · /)).toBeOnTheScreen();
+    expect(screen.getByText('You')).toBeOnTheScreen();
     on('hangout-route');
     on(`person-${MAHAM_PAGE}`);
     await show('21.9 You are going, somewhere else');
@@ -283,7 +292,7 @@ describe('starting one', () => {
     await tap('place-area');
     await tap('area-0');
     await tap('place-use');
-    expect(screen.getByText('My roof, house 12')).toBeOnTheScreen();
+    expect(screen.getByText(/^My roof, house 12, ./)).toBeOnTheScreen();
     await tap('form-send');
     on('posted-hidden');
     expect(own()!.place).toMatchObject({ kind: 'elsewhere', name: 'My roof, house 12' });
@@ -337,19 +346,26 @@ describe('your own', () => {
 
   it('is changed, and only what changed is sent', async () => {
     await show('21.16 Change a hangout, two people going');
-    expect(screen.getByText(/sent to everyone going/)).toBeOnTheScreen();
     off('form-who-women');
     const before = hangout(MINE);
     await fireEvent.changeText(screen.getByTestId('form-title'), 'Tea on Sunday');
+    // Another title is told to nobody.
+    off('form-told');
     await tap('form-send');
     expect(hangout(MINE)).toEqual({ ...before, title: 'Tea on Sunday' });
   });
 
+  it('says who is told once the time is another one', async () => {
+    await show('21.16 Change a hangout, two people going');
+    await tap('form-time');
+    await tap('choice-0');
+    on('form-told');
+    expect(screen.getByText('Bilal and Maham are told')).toBeOnTheScreen();
+  });
+
   it('is cancelled after a question that says who is told', async () => {
     const view = await show('21.17 Cancel a hangout');
-    expect(
-      screen.getByText(/We tell everyone going and everyone waiting for an answer/),
-    ).toBeOnTheScreen();
+    expect(screen.getByText(/^Bilal is told, and so is the person waiting\./)).toBeOnTheScreen();
     await tap('cancel-hangout-yes');
     expect(hangout(MINE).cancelledAt).not.toBeNull();
     expect(view.getPathname()).toBe('/hangouts');
@@ -388,6 +404,16 @@ describe('a report', () => {
     await tap('hide-part-yes');
     expect(hangout(CHESS).guests).toEqual([MAHAM_PAGE]);
     expect(view.getPathname()).toBe('/hangouts');
+  });
+
+  it('is about somebody in it once one is picked', async () => {
+    await show('21.19 Report a hangout');
+    await tap('report-person');
+    expect(screen.getByTestId('report-send')).toBeDisabled();
+    await tap(`report-who-${MAHAM_PAGE}`);
+    expect(screen.getByText('Maham is not told who reported it.')).toBeOnTheScreen();
+    await tap('report-send');
+    on('person-report-sent');
   });
 });
 
