@@ -78,6 +78,7 @@ export function Stepper({
       {/* The number is also the adjustable control for screen readers: swipe up or down. */}
       <Text
         variant={size === 'large' ? 'headline' : 'stepper'}
+        weight={plain ? 'semibold' : undefined}
         tabular
         accessible
         accessibilityRole="adjustable"
