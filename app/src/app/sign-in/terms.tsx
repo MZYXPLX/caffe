@@ -1,9 +1,16 @@
 // The terms and 18 or over, asked on a screen of their own: when a new version came since the person
 // last accepted, and when the line under the sign-in buttons did not reach the server. One button.
 // Backing out signs out, and an account made just now goes again.
-import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import {
+  Redirect,
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+  type Href,
+} from 'expo-router';
+import { useCallback, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { ReadState } from '../../components/account/parts';
 import { ErrorLine } from '../../components/ErrorLine';
@@ -32,6 +39,14 @@ export default function SignInTermsScreen() {
 
   const mine = signUp.status === 'ready' ? signUp.data : null;
   const isNew = first === '1' || mine?.finished === false;
+
+  // Accepting or signing out leaves this page, nothing else: no Android back, no iPhone swipe.
+  useFocusEffect(
+    useCallback(() => {
+      const watch = BackHandler.addEventListener('hardwareBackPress', () => true);
+      return () => watch.remove();
+    }, []),
+  );
 
   async function accept() {
     if (!client || !mine) return;
@@ -82,6 +97,7 @@ export default function SignInTermsScreen() {
         </>
       }
     >
+      <Stack.Screen options={{ gestureEnabled: false }} />
       <View style={styles.top} />
       <View style={styles.intro}>
         <Heading accessibilityRole="header">

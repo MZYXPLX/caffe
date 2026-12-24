@@ -6,6 +6,7 @@ import * as Apple from 'expo-apple-authentication';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
+import { BackHandler } from 'react-native';
 import { GoogleOneTapSignIn } from 'react-native-nitro-google-signin';
 
 import SignInEmailScreen from '../src/app/sign-in/email';
@@ -50,12 +51,20 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 let mockParams: Record<string, string> = {};
+const mockScreenOptions = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useRootNavigationState: () => ({ routeNames: [] }),
   usePathname: () => '/sign-in',
   useLocalSearchParams: () => mockParams,
   Redirect: () => null,
+  Stack: {
+    Screen: ({ options }: { options: object }) => {
+      mockScreenOptions(options);
+      return null;
+    },
+  },
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -310,6 +319,17 @@ describe('the terms on their own screen', () => {
     await fireEvent.press(await screen.findByTestId('terms-accept'));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/profile'));
     expect(fake.rpc).toHaveBeenCalledWith('finish_sign_up', { p_version: TERMS, p_adult: true });
+  });
+
+  it('is not left by the back button or a swipe', async () => {
+    const watch = jest.spyOn(BackHandler, 'addEventListener');
+    await open(newPerson(null, { session: fakeSession('') }));
+    await screen.findByTestId('terms-accept');
+    expect(mockScreenOptions).toHaveBeenCalledWith({ gestureEnabled: false });
+    // True: the press is taken, and nothing happens.
+    expect(watch).toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
+    expect(watch.mock.calls.at(-1)![1]()).toBe(true);
+    watch.mockRestore();
   });
 
   it('takes an account made just now away again when the person backs out', async () => {

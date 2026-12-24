@@ -1,20 +1,19 @@
-// What comes before a first hangout, photo or message (D117): the terms with the 18 or over
-// confirmation, in the look of the step before a first review, and the photo nudge, asked once
+// What comes before a first hangout, photo or message (D117): the terms, where accepting
+// confirms 18 or over, in the look of the step before a first review, and the photo nudge, asked once
 // (7.28). `run` goes straight on when there is nothing left to ask. For hangouts: call
 // `run(start, { nudge: true })` and draw `sheets` on the screen.
-import { Check } from 'lucide-react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { peopleData, type MeetingAccess } from '../../data';
 import { failedText } from '../../lib/connection';
 import { keepPicked, pickPhoto } from '../../lib/pickPhoto';
-import { borderWidth, colors, space, tapTarget } from '../../theme';
+import { space } from '../../theme';
 import { AskSheet } from '../communities/parts';
 import { ErrorLine } from '../ErrorLine';
 import { LegalLine } from '../LegalLine';
-import { Body, Button, Icon, Text } from '../ui';
+import { Body, Button } from '../ui';
 
 const RULES = [
   'Be yourself: your own name and your own photos.',
@@ -36,7 +35,6 @@ export function MeetingTermsSheet({
   onAccept: () => void;
   onClose: () => void;
 }) {
-  const [adult, setAdult] = useState(false);
   return (
     <AskSheet
       visible={visible}
@@ -49,27 +47,12 @@ export function MeetingTermsSheet({
           <Body key={rule}>{rule}</Body>
         ))}
       </View>
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: adult }}
-        accessibilityLabel="I am 18 or over"
-        onPress={() => setAdult((now) => !now)}
-        style={styles.adult}
-        testID="meeting-terms-adult"
-      >
-        <View style={[styles.box, adult ? styles.boxOn : null]}>
-          {adult ? <Icon icon={Check} size="small" color="onNeon" /> : null}
-        </View>
-        <Text weight="semibold" style={styles.flex}>
-          I am 18 or over
-        </Text>
-      </Pressable>
       <LegalLine doing="accepting" />
       {error ? <ErrorLine text={error} testID="meeting-terms-error" /> : null}
       <View style={styles.stack}>
         <Button
           label={sending ? 'Saving' : 'Accept'}
-          disabled={!adult || sending}
+          disabled={sending}
           onPress={onAccept}
           testID="meeting-terms-accept"
         />
@@ -240,23 +223,6 @@ export function useMeetingGate(start: Step = null): {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, minWidth: 0 },
   stack: { gap: space[3] },
   answers: { gap: 10 },
-  adult: {
-    minHeight: tapTarget.regular,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-  },
-  box: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: borderWidth.strong,
-    borderColor: colors.textMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  boxOn: { borderColor: colors.text, backgroundColor: colors.text },
 });

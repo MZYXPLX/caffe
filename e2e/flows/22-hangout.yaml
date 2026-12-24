@@ -13,9 +13,8 @@ appId: app.thecommotion.staging
 - tapOn: {id: hangouts-start}
 # The rules come before a first hangout (D117).
 - extendedWaitUntil:
-    visible: {id: meeting-terms-adult}
+    visible: {id: meeting-terms-accept}
     timeout: 15000
-- tapOn: {id: meeting-terms-adult}
 - tapOn: {id: meeting-terms-accept}
 - extendedWaitUntil:
     visible: {id: form-title}

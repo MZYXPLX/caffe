@@ -115,7 +115,6 @@ describe('a chat', () => {
     await write('Hello Omar');
     expect(screen.getByTestId('meeting-terms')).toBeOnTheScreen();
     expect(omar().messages.at(-1)!.text).not.toBe('Hello Omar');
-    await tap('meeting-terms-adult');
     await tap('meeting-terms-accept');
     expect(omar().messages.some((m) => m.text === 'Hello Omar')).toBe(true);
   });
