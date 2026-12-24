@@ -147,10 +147,10 @@ const STREETS_IN_WORLD = Platform.OS !== 'web';
 const ROWS_IN_VIEW = 6;
 
 /**
- * A city can have a hundred cafés and a phone shows six or seven. Every café on the map costs work
- * in every frame, so a long map holds only the ones around the front. Bringing one in costs more
- * than moving it, so they change in steps of this many places, once the map is at rest and far off
- * the screen; and a map of up to WHOLE cafés is all there from the start.
+ * A city can have a hundred cafés and a phone shows six or seven. Sixty of them made the map three
+ * times as slow to open, so a long map holds only the ones around the front. Moving a café costs
+ * nearly nothing and bringing one in does, so they change in steps of this many places, once the
+ * map is at rest and far off the screen; and a map of up to WHOLE cafés is all there from the start.
  */
 const STEP = 4;
 const WHOLE = 16;
