@@ -3,7 +3,7 @@
   "attachments": {},
   "boards": {
     "AllScreens.dc.html": {
-      "h": 4298,
+      "h": 4315,
       "title": "1.3 Every screen state, with its number and status",
       "w": 1640,
       "x": 2720,
@@ -74,7 +74,7 @@
       "y": 4766
     },
     "BuildStatus.dc.html": {
-      "h": 1560,
+      "h": 1599,
       "title": "1.5 Where the build stands",
       "w": 1240,
       "x": 5840,
@@ -103,7 +103,7 @@
       "title": "14.8 Icon and colour",
       "w": 390,
       "x": 0,
-      "y": 4132
+      "y": 4250
     },
     "CafeLookSaved.dc.html": {
       "h": 1030,
@@ -112,7 +112,7 @@
       "title": "14.9 Icon and colour: saved",
       "w": 390,
       "x": 958,
-      "y": 4132
+      "y": 4250
     },
     "CafePage.dc.html": {
       "h": 2010,
@@ -389,7 +389,7 @@
       "title": "15.6 Tap your name",
       "w": 390,
       "x": 0,
-      "y": 3161
+      "y": 3551
     },
     "CounterNamesEmpty.dc.html": {
       "h": 844,
@@ -398,7 +398,7 @@
       "title": "15.8 No staff yet",
       "w": 390,
       "x": 1916,
-      "y": 3161
+      "y": 3551
     },
     "CounterNamesIdle.dc.html": {
       "h": 844,
@@ -407,7 +407,7 @@
       "title": "15.7 Locked after 10 minutes",
       "w": 390,
       "x": 958,
-      "y": 3161
+      "y": 3551
     },
     "CounterOff.dc.html": {
       "h": 844,
@@ -416,7 +416,7 @@
       "title": "15.2 Turn off counter mode",
       "w": 390,
       "x": 958,
-      "y": 993
+      "y": 1057
     },
     "CounterOffConfirm.dc.html": {
       "h": 844,
@@ -424,8 +424,8 @@
       "page": "counter",
       "title": "15.3 Turn off: confirm",
       "w": 390,
-      "x": 1916,
-      "y": 993
+      "x": 0,
+      "y": 5927
     },
     "CounterOffNotOwner.dc.html": {
       "h": 844,
@@ -433,8 +433,8 @@
       "page": "counter",
       "title": "15.4 Turn off: not an owner",
       "w": 390,
-      "x": 2874,
-      "y": 993
+      "x": 958,
+      "y": 5927
     },
     "CounterPin.dc.html": {
       "h": 844,
@@ -443,7 +443,7 @@
       "title": "15.9 Enter your PIN",
       "w": 390,
       "x": 2874,
-      "y": 3161
+      "y": 3551
     },
     "CounterPinStates.dc.html": {
       "h": 1052,
@@ -452,7 +452,7 @@
       "title": "15.11 PIN: every state",
       "w": 2190,
       "x": 958,
-      "y": 4165
+      "y": 4555
     },
     "CounterSetup.dc.html": {
       "h": 844,
@@ -461,7 +461,7 @@
       "title": "15.1 Set up this phone",
       "w": 390,
       "x": 0,
-      "y": 993
+      "y": 1057
     },
     "CounterShiftEnded.dc.html": {
       "h": 844,
@@ -470,7 +470,7 @@
       "title": "15.10 Shift ended",
       "w": 390,
       "x": 0,
-      "y": 4165
+      "y": 4555
     },
     "CounterTurnedOff.dc.html": {
       "h": 844,
@@ -478,8 +478,8 @@
       "page": "counter",
       "title": "15.5 Turned off from elsewhere",
       "w": 390,
-      "x": 0,
-      "y": 1997
+      "x": 1916,
+      "y": 1057
     },
     "DeleteAccount.dc.html": {
       "h": 844,
@@ -488,15 +488,15 @@
       "title": "7.5 Delete account: what goes",
       "w": 390,
       "x": 1916,
-      "y": 3617
+      "y": 3654
     },
     "DeleteAccountCode.dc.html": {
       "h": 844,
       "page": "home",
-      "title": "7.6 Delete account: confirm with a code",
+      "title": "7.6 Delete account: sign in again",
       "w": 390,
       "x": 2874,
-      "y": 3617
+      "y": 3654
     },
     "DeleteAccountDone.dc.html": {
       "h": 844,
@@ -504,7 +504,7 @@
       "title": "7.7 Delete account: done",
       "w": 390,
       "x": 0,
-      "y": 5735
+      "y": 5772
     },
     "DocAnnouncementPosted.dc.html": {
       "h": 539,
@@ -592,7 +592,7 @@
       "title": "Note for 14.8",
       "w": 380,
       "x": 438,
-      "y": 4132
+      "y": 4250
     },
     "DocCafeLookSaved.dc.html": {
       "h": 518,
@@ -600,7 +600,7 @@
       "title": "Note for 14.9",
       "w": 380,
       "x": 1396,
-      "y": 4132
+      "y": 4250
     },
     "DocCafePage.dc.html": {
       "h": 835,
@@ -667,7 +667,7 @@
       "y": 5434
     },
     "DocCardDetail.dc.html": {
-      "h": 721,
+      "h": 765,
       "page": "wallet",
       "title": "Note for 10.3",
       "w": 380,
@@ -848,7 +848,7 @@
       "title": "Note for 15.6",
       "w": 380,
       "x": 438,
-      "y": 3161
+      "y": 3551
     },
     "DocCounterNamesEmpty.dc.html": {
       "h": 475,
@@ -856,7 +856,7 @@
       "title": "Note for 15.8",
       "w": 380,
       "x": 2354,
-      "y": 3161
+      "y": 3551
     },
     "DocCounterNamesIdle.dc.html": {
       "h": 453,
@@ -864,31 +864,31 @@
       "title": "Note for 15.7",
       "w": 380,
       "x": 1396,
-      "y": 3161
+      "y": 3551
     },
     "DocCounterOff.dc.html": {
-      "h": 521,
+      "h": 660,
       "page": "counter",
       "title": "Note for 15.2",
       "w": 380,
       "x": 1396,
-      "y": 993
+      "y": 1057
     },
     "DocCounterOffConfirm.dc.html": {
-      "h": 543,
+      "h": 605,
       "page": "counter",
       "title": "Note for 15.3",
       "w": 380,
-      "x": 2354,
-      "y": 993
+      "x": 438,
+      "y": 5927
     },
     "DocCounterOffNotOwner.dc.html": {
-      "h": 470,
+      "h": 532,
       "page": "counter",
       "title": "Note for 15.4",
       "w": 380,
-      "x": 3312,
-      "y": 993
+      "x": 1396,
+      "y": 5927
     },
     "DocCounterPin.dc.html": {
       "h": 641,
@@ -896,7 +896,7 @@
       "title": "Note for 15.9",
       "w": 380,
       "x": 3312,
-      "y": 3161
+      "y": 3551
     },
     "DocCounterPinStates.dc.html": {
       "h": 480,
@@ -904,15 +904,15 @@
       "title": "Note for 15.11",
       "w": 380,
       "x": 3196,
-      "y": 4165
+      "y": 4555
     },
     "DocCounterSetup.dc.html": {
-      "h": 634,
+      "h": 962,
       "page": "counter",
       "title": "Note for 15.1",
       "w": 380,
       "x": 438,
-      "y": 993
+      "y": 1057
     },
     "DocCounterShiftEnded.dc.html": {
       "h": 362,
@@ -920,39 +920,39 @@
       "title": "Note for 15.10",
       "w": 380,
       "x": 438,
-      "y": 4165
+      "y": 4555
     },
     "DocCounterTurnedOff.dc.html": {
-      "h": 544,
+      "h": 661,
       "page": "counter",
       "title": "Note for 15.5",
       "w": 380,
-      "x": 438,
-      "y": 1997
+      "x": 2354,
+      "y": 1057
     },
     "DocDeleteAccount.dc.html": {
-      "h": 790,
+      "h": 929,
       "page": "home",
       "title": "Note for 7.5",
       "w": 380,
       "x": 2354,
-      "y": 3617
+      "y": 3654
     },
     "DocDeleteAccountCode.dc.html": {
-      "h": 623,
+      "h": 990,
       "page": "home",
       "title": "Note for 7.6",
       "w": 380,
       "x": 3312,
-      "y": 3617
+      "y": 3654
     },
     "DocDeleteAccountDone.dc.html": {
-      "h": 456,
+      "h": 573,
       "page": "home",
       "title": "Note for 7.7",
       "w": 380,
       "x": 438,
-      "y": 5735
+      "y": 5772
     },
     "DocEditCommunity.dc.html": {
       "h": 819,
@@ -1011,7 +1011,7 @@
       "y": 5723
     },
     "DocExploreList.dc.html": {
-      "h": 785,
+      "h": 829,
       "page": "cafe",
       "title": "Note for 8.7",
       "w": 380,
@@ -1227,12 +1227,12 @@
       "y": 12852
     },
     "DocHelpPage.dc.html": {
-      "h": 815,
+      "h": 837,
       "page": "home",
       "title": "Note for 7.10",
       "w": 380,
       "x": 438,
-      "y": 8603
+      "y": 8640
     },
     "DocHome.dc.html": {
       "h": 1230,
@@ -1240,7 +1240,7 @@
       "title": "Note for 7.1",
       "w": 380,
       "x": 438,
-      "y": 1797
+      "y": 1834
     },
     "DocHomeFirstDay.dc.html": {
       "h": 770,
@@ -1248,7 +1248,7 @@
       "title": "Note for 7.2",
       "w": 380,
       "x": 1396,
-      "y": 1797
+      "y": 1834
     },
     "DocIconMods.dc.html": {
       "h": 354,
@@ -1259,7 +1259,7 @@
       "y": 2049
     },
     "DocIconModsScene.dc.html": {
-      "h": 276,
+      "h": 302,
       "page": "icons",
       "title": "Note for 4.4",
       "w": 380,
@@ -1267,7 +1267,7 @@
       "y": 2049
     },
     "DocIconModsSceneUp.dc.html": {
-      "h": 276,
+      "h": 302,
       "page": "icons",
       "title": "Note for 4.5",
       "w": 380,
@@ -1299,7 +1299,7 @@
       "y": 7223
     },
     "DocLitBlock.dc.html": {
-      "h": 1224,
+      "h": 1250,
       "page": "map",
       "title": "Note for 5.1",
       "w": 380,
@@ -1307,71 +1307,71 @@
       "y": 1094
     },
     "DocLitBlockEvents.dc.html": {
-      "h": 820,
+      "h": 846,
       "page": "map",
       "title": "Note for 5.6",
       "w": 380,
       "x": 2354,
-      "y": 3118
+      "y": 3144
     },
     "DocLitBlockEventsNone.dc.html": {
-      "h": 613,
+      "h": 639,
       "page": "map",
       "title": "Note for 5.8",
       "w": 380,
       "x": 438,
-      "y": 4122
+      "y": 4150
     },
     "DocLitBlockEventsThree.dc.html": {
-      "h": 734,
+      "h": 760,
       "page": "map",
       "title": "Note for 5.7",
       "w": 380,
       "x": 3312,
-      "y": 3118
+      "y": 3144
     },
     "DocLitBlockLargeText.dc.html": {
-      "h": 709,
+      "h": 735,
       "page": "map",
       "title": "Note for 5.11",
       "w": 380,
       "x": 2294,
-      "y": 5286
+      "y": 5314
     },
     "DocLitBlockLocationOff.dc.html": {
-      "h": 759,
+      "h": 785,
       "page": "map",
       "title": "Note for 5.9",
       "w": 380,
       "x": 438,
-      "y": 5286
+      "y": 5314
     },
     "DocLitBlockMyCards.dc.html": {
-      "h": 730,
+      "h": 756,
       "page": "map",
       "title": "Note for 5.4",
       "w": 380,
       "x": 438,
-      "y": 3118
+      "y": 3144
     },
     "DocLitBlockNarrow.dc.html": {
-      "h": 610,
+      "h": 636,
       "page": "map",
       "title": "Note for 5.10",
       "w": 380,
       "x": 1366,
-      "y": 5286
+      "y": 5314
     },
     "DocLitBlockNothingOpen.dc.html": {
-      "h": 730,
+      "h": 756,
       "page": "map",
       "title": "Note for 5.5",
       "w": 380,
       "x": 1396,
-      "y": 3118
+      "y": 3144
     },
     "DocLitBlockSelected.dc.html": {
-      "h": 872,
+      "h": 898,
       "page": "map",
       "title": "Note for 5.2",
       "w": 380,
@@ -1379,7 +1379,7 @@
       "y": 1094
     },
     "DocLitBlockSheet.dc.html": {
-      "h": 888,
+      "h": 914,
       "page": "map",
       "title": "Note for 5.3",
       "w": 380,
@@ -1403,7 +1403,7 @@
       "y": 3311
     },
     "DocLoadingMap.dc.html": {
-      "h": 591,
+      "h": 617,
       "page": "states",
       "title": "Note for 18.8",
       "w": 380,
@@ -1411,20 +1411,20 @@
       "y": 3311
     },
     "DocManageCafe.dc.html": {
-      "h": 846,
+      "h": 951,
       "page": "owner",
       "title": "Note for 14.1",
       "w": 380,
       "x": 438,
-      "y": 946
+      "y": 983
     },
     "DocManageCafeFirstWeek.dc.html": {
-      "h": 586,
+      "h": 652,
       "page": "owner",
       "title": "Note for 14.2",
       "w": 380,
       "x": 1396,
-      "y": 946
+      "y": 983
     },
     "DocManageEvent.dc.html": {
       "h": 783,
@@ -1472,7 +1472,7 @@
       "title": "Note for 7.8",
       "w": 380,
       "x": 438,
-      "y": 6899
+      "y": 6936
     },
     "DocOfflineFull.dc.html": {
       "h": 583,
@@ -1512,7 +1512,7 @@
       "title": "Note for 14.3",
       "w": 380,
       "x": 2354,
-      "y": 946
+      "y": 983
     },
     "DocOwnerReviews.dc.html": {
       "h": 610,
@@ -1520,7 +1520,7 @@
       "title": "Note for 14.4",
       "w": 380,
       "x": 438,
-      "y": 2686
+      "y": 2804
     },
     "DocPastSeasons.dc.html": {
       "h": 695,
@@ -1536,7 +1536,7 @@
       "title": "Note for 7.17",
       "w": 380,
       "x": 2354,
-      "y": 13566
+      "y": 13603
     },
     "DocPersonPage.dc.html": {
       "h": 2020,
@@ -1544,7 +1544,7 @@
       "title": "Note for 7.12",
       "w": 380,
       "x": 438,
-      "y": 9767
+      "y": 9804
     },
     "DocPersonPageLargeText.dc.html": {
       "h": 597,
@@ -1552,7 +1552,7 @@
       "title": "Note for 7.32",
       "w": 380,
       "x": 1336,
-      "y": 23869
+      "y": 23906
     },
     "DocPersonPageLeft.dc.html": {
       "h": 500,
@@ -1560,7 +1560,7 @@
       "title": "Note for 7.19",
       "w": 380,
       "x": 1396,
-      "y": 17680
+      "y": 17717
     },
     "DocPersonPageLoading.dc.html": {
       "h": 522,
@@ -1568,7 +1568,7 @@
       "title": "Note for 7.29",
       "w": 380,
       "x": 438,
-      "y": 22705
+      "y": 22742
     },
     "DocPersonPageNarrow.dc.html": {
       "h": 370,
@@ -1576,7 +1576,7 @@
       "title": "Note for 7.31",
       "w": 380,
       "x": 408,
-      "y": 23869
+      "y": 23906
     },
     "DocPersonPageNoPhoto.dc.html": {
       "h": 629,
@@ -1584,7 +1584,7 @@
       "title": "Note for 7.14",
       "w": 380,
       "x": 2354,
-      "y": 9767
+      "y": 9804
     },
     "DocPersonPageOffline.dc.html": {
       "h": 568,
@@ -1592,7 +1592,7 @@
       "title": "Note for 7.30",
       "w": 380,
       "x": 1396,
-      "y": 22705
+      "y": 22742
     },
     "DocPersonPagePrivate.dc.html": {
       "h": 693,
@@ -1600,7 +1600,7 @@
       "title": "Note for 7.18",
       "w": 380,
       "x": 438,
-      "y": 17680
+      "y": 17717
     },
     "DocPersonPageRequest.dc.html": {
       "h": 978,
@@ -1608,7 +1608,7 @@
       "title": "Note for 7.15",
       "w": 380,
       "x": 438,
-      "y": 13566
+      "y": 13603
     },
     "DocPersonPageSparse.dc.html": {
       "h": 626,
@@ -1616,7 +1616,7 @@
       "title": "Note for 7.13",
       "w": 380,
       "x": 1396,
-      "y": 9767
+      "y": 9804
     },
     "DocPersonPageTick.dc.html": {
       "h": 722,
@@ -1624,7 +1624,7 @@
       "title": "Note for 7.16",
       "w": 380,
       "x": 1396,
-      "y": 13566
+      "y": 13603
     },
     "DocPersonReport.dc.html": {
       "h": 884,
@@ -1632,7 +1632,7 @@
       "title": "Note for 7.20",
       "w": 380,
       "x": 2354,
-      "y": 17680
+      "y": 17717
     },
     "DocPersonReportSent.dc.html": {
       "h": 575,
@@ -1640,15 +1640,15 @@
       "title": "Note for 7.21",
       "w": 380,
       "x": 3312,
-      "y": 17680
+      "y": 17717
     },
     "DocProfile.dc.html": {
-      "h": 1195,
+      "h": 1576,
       "page": "home",
       "title": "Note for 7.3",
       "w": 380,
       "x": 438,
-      "y": 3617
+      "y": 3654
     },
     "DocProfileAnswer.dc.html": {
       "h": 880,
@@ -1656,15 +1656,15 @@
       "title": "Note for 7.25",
       "w": 380,
       "x": 3312,
-      "y": 18943
+      "y": 18980
     },
     "DocProfileOwner.dc.html": {
-      "h": 663,
+      "h": 785,
       "page": "home",
       "title": "Note for 7.4",
       "w": 380,
       "x": 1396,
-      "y": 3617
+      "y": 3654
     },
     "DocProfilePage.dc.html": {
       "h": 756,
@@ -1672,7 +1672,7 @@
       "title": "Note for 7.22",
       "w": 380,
       "x": 438,
-      "y": 18943
+      "y": 18980
     },
     "DocProfilePageEdit.dc.html": {
       "h": 1342,
@@ -1680,7 +1680,7 @@
       "title": "Note for 7.23",
       "w": 380,
       "x": 1396,
-      "y": 18943
+      "y": 18980
     },
     "DocProfilePageEmpty.dc.html": {
       "h": 856,
@@ -1688,7 +1688,7 @@
       "title": "Note for 7.27",
       "w": 380,
       "x": 1396,
-      "y": 21190
+      "y": 21227
     },
     "DocProfilePhoto.dc.html": {
       "h": 975,
@@ -1696,7 +1696,7 @@
       "title": "Note for 7.26",
       "w": 380,
       "x": 438,
-      "y": 21190
+      "y": 21227
     },
     "DocProfilePhotoNudge.dc.html": {
       "h": 619,
@@ -1704,7 +1704,7 @@
       "title": "Note for 7.28",
       "w": 380,
       "x": 2354,
-      "y": 21190
+      "y": 21227
     },
     "DocProfilePrompt.dc.html": {
       "h": 619,
@@ -1712,7 +1712,7 @@
       "title": "Note for 7.24",
       "w": 380,
       "x": 2354,
-      "y": 18943
+      "y": 18980
     },
     "DocProposeEvent.dc.html": {
       "h": 769,
@@ -1768,7 +1768,7 @@
       "title": "Note for 14.6",
       "w": 380,
       "x": 2354,
-      "y": 2686
+      "y": 2804
     },
     "DocReportSent.dc.html": {
       "h": 434,
@@ -1776,7 +1776,7 @@
       "title": "Note for 14.7",
       "w": 380,
       "x": 3312,
-      "y": 2686
+      "y": 2804
     },
     "DocReportThanks.dc.html": {
       "h": 812,
@@ -1792,7 +1792,7 @@
       "title": "Note for 14.5",
       "w": 380,
       "x": 1396,
-      "y": 2686
+      "y": 2804
     },
     "DocReviews.dc.html": {
       "h": 767,
@@ -1835,7 +1835,7 @@
       "y": 3136
     },
     "DocSheetMap.dc.html": {
-      "h": 276,
+      "h": 302,
       "page": "parts",
       "title": "Note for 3.11",
       "w": 380,
@@ -1843,116 +1843,116 @@
       "y": 5204
     },
     "DocSignInCode.dc.html": {
-      "h": 765,
+      "h": 827,
       "page": "signin",
       "title": "Note for 6.4",
       "w": 380,
       "x": 3312,
-      "y": 956
+      "y": 6896
     },
     "DocSignInCodeReady.dc.html": {
-      "h": 552,
+      "h": 614,
       "page": "signin",
       "title": "Note for 6.5",
       "w": 380,
       "x": 438,
-      "y": 1960
+      "y": 7900
     },
     "DocSignInCodeTooSoon.dc.html": {
-      "h": 392,
+      "h": 454,
       "page": "signin",
       "title": "Note for 6.6",
       "w": 380,
       "x": 1396,
-      "y": 1960
+      "y": 7900
     },
     "DocSignInInvite.dc.html": {
-      "h": 748,
+      "h": 992,
       "page": "signin",
       "title": "Note for 6.8",
       "w": 380,
       "x": 438,
-      "y": 3124
+      "y": 4420
     },
     "DocSignInLanding.dc.html": {
-      "h": 758,
+      "h": 820,
       "page": "signin",
       "title": "Note for 6.1",
       "w": 380,
       "x": 438,
-      "y": 956
+      "y": 6896
     },
     "DocSignInName.dc.html": {
-      "h": 751,
+      "h": 795,
       "page": "signin",
       "title": "Note for 6.10",
       "w": 380,
-      "x": 1396,
-      "y": 4288
+      "x": 438,
+      "y": 5732
     },
     "DocSignInPhone.dc.html": {
-      "h": 775,
+      "h": 837,
       "page": "signin",
       "title": "Note for 6.2",
       "w": 380,
       "x": 1396,
-      "y": 956
+      "y": 6896
     },
     "DocSignInPhoneTooSoon.dc.html": {
-      "h": 556,
+      "h": 618,
       "page": "signin",
       "title": "Note for 6.3",
       "w": 380,
       "x": 2354,
-      "y": 956
+      "y": 6896
     },
     "DocSignInPlain.dc.html": {
-      "h": 866,
+      "h": 1826,
       "page": "signin",
       "title": "Note for 6.9",
       "w": 380,
-      "x": 438,
-      "y": 4288
+      "x": 1396,
+      "y": 1232
     },
     "DocSignInWelcome.dc.html": {
-      "h": 663,
+      "h": 725,
       "page": "signin",
       "title": "Note for 6.7",
       "w": 380,
       "x": 2354,
-      "y": 1960
+      "y": 7900
     },
     "DocSignOut.dc.html": {
-      "h": 630,
+      "h": 652,
       "page": "home",
       "title": "Note for 7.11",
       "w": 380,
       "x": 1396,
-      "y": 8603
+      "y": 8640
     },
     "DocStaffAddCustomer.dc.html": {
-      "h": 626,
+      "h": 706,
       "page": "scan",
       "title": "Note for 16.12",
       "w": 380,
       "x": 438,
-      "y": 7229
+      "y": 7238
     },
     "DocStaffAddResult.dc.html": {
-      "h": 482,
+      "h": 562,
       "page": "scan",
       "title": "Note for 16.13",
       "w": 380,
       "x": 1396,
-      "y": 7229
+      "y": 7238
     },
     "DocStaffAddResults.dc.html": {
-      "h": 389,
+      "h": 469,
       "page": "scan",
       "title": "Note for 16.14",
       "w": 380,
       "x": 2238,
-      "y": 8233
+      "y": 8242
     },
     "DocStaffEventRequest.dc.html": {
       "h": 651,
@@ -1992,15 +1992,15 @@
       "title": "Note for 16.8",
       "w": 380,
       "x": 2766,
-      "y": 3571
+      "y": 3580
     },
     "DocStaffRewardProblems.dc.html": {
-      "h": 522,
+      "h": 566,
       "page": "scan",
       "title": "Note for 16.6",
       "w": 380,
       "x": 1906,
-      "y": 2359
+      "y": 2368
     },
     "DocStaffScanProblem.dc.html": {
       "h": 489,
@@ -2008,7 +2008,7 @@
       "title": "Note for 16.5",
       "w": 380,
       "x": 438,
-      "y": 2359
+      "y": 2368
     },
     "DocStaffScanProblems.dc.html": {
       "h": 418,
@@ -2016,10 +2016,10 @@
       "title": "Note for 16.7",
       "w": 380,
       "x": 1808,
-      "y": 3571
+      "y": 3580
     },
     "DocStaffScanResult.dc.html": {
-      "h": 670,
+      "h": 714,
       "page": "scan",
       "title": "Note for 16.3",
       "w": 380,
@@ -2027,7 +2027,7 @@
       "y": 1104
     },
     "DocStaffScanReward.dc.html": {
-      "h": 597,
+      "h": 641,
       "page": "scan",
       "title": "Note for 16.4",
       "w": 380,
@@ -2035,7 +2035,7 @@
       "y": 1104
     },
     "DocStaffScanner.dc.html": {
-      "h": 879,
+      "h": 888,
       "page": "scan",
       "title": "Note for 16.1",
       "w": 380,
@@ -2043,7 +2043,7 @@
       "y": 1104
     },
     "DocStaffScannerCameraOff.dc.html": {
-      "h": 482,
+      "h": 530,
       "page": "scan",
       "title": "Note for 16.2",
       "w": 380,
@@ -2056,7 +2056,7 @@
       "title": "Note for 16.9",
       "w": 380,
       "x": 438,
-      "y": 5857
+      "y": 5866
     },
     "DocStaffUndoConfirm.dc.html": {
       "h": 470,
@@ -2064,7 +2064,7 @@
       "title": "Note for 16.10",
       "w": 380,
       "x": 1396,
-      "y": 5857
+      "y": 5866
     },
     "DocStaffUndoRefused.dc.html": {
       "h": 497,
@@ -2072,7 +2072,7 @@
       "title": "Note for 16.11",
       "w": 380,
       "x": 3294,
-      "y": 5857
+      "y": 5866
     },
     "DocSubmitCommunity.dc.html": {
       "h": 1125,
@@ -2123,7 +2123,7 @@
       "y": 6368
     },
     "DocTopBar.dc.html": {
-      "h": 1041,
+      "h": 1085,
       "page": "parts",
       "title": "Note for 3.13",
       "w": 380,
@@ -2451,7 +2451,7 @@
       "title": "7.10 Help",
       "w": 390,
       "x": 0,
-      "y": 8603
+      "y": 8640
     },
     "Home.dc.html": {
       "h": 1500,
@@ -2460,7 +2460,7 @@
       "title": "7.1 Home",
       "w": 390,
       "x": 0,
-      "y": 1797
+      "y": 1834
     },
     "HomeFirstDay.dc.html": {
       "h": 1256,
@@ -2469,7 +2469,7 @@
       "title": "7.2 Home: first day",
       "w": 390,
       "x": 958,
-      "y": 1797
+      "y": 1834
     },
     "IconMods.dc.html": {
       "h": 1110,
@@ -2520,7 +2520,7 @@
       "y": 0
     },
     "IntroCounter.dc.html": {
-      "h": 673,
+      "h": 737,
       "page": "counter",
       "title": "15 Counter phone: read this first",
       "w": 1240,
@@ -2536,7 +2536,7 @@
       "y": 0
     },
     "IntroHome.dc.html": {
-      "h": 1477,
+      "h": 1514,
       "page": "home",
       "title": "7 Home, profile and notifications: read this first",
       "w": 1240,
@@ -2592,7 +2592,7 @@
       "y": 0
     },
     "IntroOwner.dc.html": {
-      "h": 626,
+      "h": 663,
       "page": "owner",
       "title": "14 Café owner: read this first",
       "w": 1240,
@@ -2624,7 +2624,7 @@
       "y": 0
     },
     "IntroSignin.dc.html": {
-      "h": 636,
+      "h": 912,
       "page": "signin",
       "title": "6 Sign in: read this first",
       "w": 1240,
@@ -2656,7 +2656,7 @@
       "y": 0
     },
     "Journeys.dc.html": {
-      "h": 2462,
+      "h": 2510,
       "title": "1.2 The main journeys, screen by screen",
       "w": 1240,
       "x": 1360,
@@ -2701,7 +2701,7 @@
       "title": "5.6 Events on: one event in focus",
       "w": 390,
       "x": 1916,
-      "y": 3118
+      "y": 3144
     },
     "LitBlockEventsNone.dc.html": {
       "h": 844,
@@ -2709,7 +2709,7 @@
       "title": "5.8 Events on: nothing this week",
       "w": 390,
       "x": 0,
-      "y": 4122
+      "y": 4150
     },
     "LitBlockEventsThree.dc.html": {
       "h": 844,
@@ -2717,7 +2717,7 @@
       "title": "5.7 Events on: one café hosts several",
       "w": 390,
       "x": 2874,
-      "y": 3118
+      "y": 3144
     },
     "LitBlockLargeText.dc.html": {
       "h": 780,
@@ -2725,7 +2725,7 @@
       "title": "5.11 At 360 px with the largest text",
       "w": 360,
       "x": 1886,
-      "y": 5286
+      "y": 5314
     },
     "LitBlockLocationOff.dc.html": {
       "h": 844,
@@ -2733,7 +2733,7 @@
       "title": "5.9 Location off",
       "w": 390,
       "x": 0,
-      "y": 5286
+      "y": 5314
     },
     "LitBlockMyCards.dc.html": {
       "h": 844,
@@ -2741,7 +2741,7 @@
       "title": "5.4 My cards on",
       "w": 390,
       "x": 0,
-      "y": 3118
+      "y": 3144
     },
     "LitBlockNarrow.dc.html": {
       "h": 780,
@@ -2749,7 +2749,7 @@
       "title": "5.10 At 360 px wide",
       "w": 360,
       "x": 958,
-      "y": 5286
+      "y": 5314
     },
     "LitBlockNothingOpen.dc.html": {
       "h": 844,
@@ -2757,7 +2757,7 @@
       "title": "5.5 Open now on, nothing open",
       "w": 390,
       "x": 958,
-      "y": 3118
+      "y": 3144
     },
     "LitBlockSelected.dc.html": {
       "h": 844,
@@ -2800,20 +2800,20 @@
       "y": 3311
     },
     "ManageCafe.dc.html": {
-      "h": 1420,
+      "h": 1501,
       "page": "owner",
       "title": "14.1 Manage café",
       "w": 390,
       "x": 0,
-      "y": 946
+      "y": 983
     },
     "ManageCafeFirstWeek.dc.html": {
-      "h": 1091,
+      "h": 1172,
       "page": "owner",
       "title": "14.2 Manage café: first week",
       "w": 390,
       "x": 958,
-      "y": 946
+      "y": 983
     },
     "ManageEvent.dc.html": {
       "h": 844,
@@ -2829,7 +2829,7 @@
       "title": "5.13 Map layers, and room for cars and people",
       "w": 880,
       "x": 1020,
-      "y": 6739
+      "y": 6793
     },
     "MapRules.dc.html": {
       "h": 842,
@@ -2837,7 +2837,7 @@
       "title": "5.12 Map rules: order, focus, labels",
       "w": 880,
       "x": 0,
-      "y": 6739
+      "y": 6793
     },
     "MiniPunchRow.dc.html": {
       "h": 40,
@@ -2886,7 +2886,7 @@
       "title": "7.8 Notifications",
       "w": 390,
       "x": 0,
-      "y": 6899
+      "y": 6936
     },
     "OfflineFull.dc.html": {
       "h": 844,
@@ -2933,7 +2933,7 @@
       "title": "14.3 Event request",
       "w": 390,
       "x": 1916,
-      "y": 946
+      "y": 983
     },
     "OwnerReviews.dc.html": {
       "h": 1126,
@@ -2941,7 +2941,7 @@
       "title": "14.4 Your café's reviews",
       "w": 390,
       "x": 0,
-      "y": 2686
+      "y": 2804
     },
     "PastSeasons.dc.html": {
       "h": 844,
@@ -2958,7 +2958,7 @@
       "title": "7.17 Person page: menu",
       "w": 390,
       "x": 1916,
-      "y": 13566
+      "y": 13603
     },
     "PersonPage.dc.html": {
       "h": 3639,
@@ -2966,7 +2966,7 @@
       "title": "7.12 Person page",
       "w": 390,
       "x": 0,
-      "y": 9767
+      "y": 9804
     },
     "PersonPageLargeText.dc.html": {
       "h": 4327,
@@ -2974,7 +2974,7 @@
       "title": "7.32 Person page at 360 px with the largest text",
       "w": 360,
       "x": 928,
-      "y": 23869
+      "y": 23906
     },
     "PersonPageLeft.dc.html": {
       "h": 844,
@@ -2982,7 +2982,7 @@
       "title": "7.19 Person page: left Commotion",
       "w": 390,
       "x": 958,
-      "y": 17680
+      "y": 17717
     },
     "PersonPageLoading.dc.html": {
       "h": 844,
@@ -2990,7 +2990,7 @@
       "title": "7.29 Person page: loading",
       "w": 390,
       "x": 0,
-      "y": 22705
+      "y": 22742
     },
     "PersonPageNarrow.dc.html": {
       "h": 3474,
@@ -2998,7 +2998,7 @@
       "title": "7.31 Person page at 360 px wide",
       "w": 360,
       "x": 0,
-      "y": 23869
+      "y": 23906
     },
     "PersonPageNoPhoto.dc.html": {
       "h": 876,
@@ -3006,7 +3006,7 @@
       "title": "7.14 Person page: no photo",
       "w": 390,
       "x": 1916,
-      "y": 9767
+      "y": 9804
     },
     "PersonPageOffline.dc.html": {
       "h": 844,
@@ -3014,7 +3014,7 @@
       "title": "7.30 Person page: no internet",
       "w": 390,
       "x": 958,
-      "y": 22705
+      "y": 22742
     },
     "PersonPagePrivate.dc.html": {
       "h": 844,
@@ -3022,7 +3022,7 @@
       "title": "7.18 Person page: private",
       "w": 390,
       "x": 0,
-      "y": 17680
+      "y": 17717
     },
     "PersonPageRequest.dc.html": {
       "h": 3794,
@@ -3030,7 +3030,7 @@
       "title": "7.15 Person page: from Requests",
       "w": 390,
       "x": 0,
-      "y": 13566
+      "y": 13603
     },
     "PersonPageSparse.dc.html": {
       "h": 844,
@@ -3038,7 +3038,7 @@
       "title": "7.13 Person page: little added",
       "w": 390,
       "x": 958,
-      "y": 9767
+      "y": 9804
     },
     "PersonPageTick.dc.html": {
       "h": 1002,
@@ -3046,7 +3046,7 @@
       "title": "7.16 Person page: the tick, tapped",
       "w": 390,
       "x": 958,
-      "y": 13566
+      "y": 13603
     },
     "PersonReport.dc.html": {
       "h": 943,
@@ -3054,7 +3054,7 @@
       "title": "7.20 Report a person or a photo",
       "w": 390,
       "x": 1916,
-      "y": 17680
+      "y": 17717
     },
     "PersonReportSent.dc.html": {
       "h": 844,
@@ -3062,16 +3062,16 @@
       "title": "7.21 Report sent",
       "w": 390,
       "x": 2874,
-      "y": 17680
+      "y": 17717
     },
     "Profile.dc.html": {
-      "h": 1738,
+      "h": 1795,
       "is_interactive": true,
       "page": "home",
       "title": "7.3 Profile and settings",
       "w": 390,
       "x": 0,
-      "y": 3617
+      "y": 3654
     },
     "ProfileAnswer.dc.html": {
       "h": 844,
@@ -3079,16 +3079,16 @@
       "title": "7.25 Write your answer",
       "w": 390,
       "x": 2874,
-      "y": 18943
+      "y": 18980
     },
     "ProfileOwner.dc.html": {
-      "h": 1958,
+      "h": 1910,
       "is_interactive": true,
       "page": "home",
       "title": "7.4 Profile: café owner",
       "w": 390,
       "x": 958,
-      "y": 3617
+      "y": 3654
     },
     "ProfilePage.dc.html": {
       "h": 2087,
@@ -3096,7 +3096,7 @@
       "title": "7.22 Your page, as others see it",
       "w": 390,
       "x": 0,
-      "y": 18943
+      "y": 18980
     },
     "ProfilePageEdit.dc.html": {
       "h": 1378,
@@ -3104,7 +3104,7 @@
       "title": "7.23 Edit your page",
       "w": 390,
       "x": 958,
-      "y": 18943
+      "y": 18980
     },
     "ProfilePageEmpty.dc.html": {
       "h": 1025,
@@ -3112,7 +3112,7 @@
       "title": "7.27 Your page: nothing added yet",
       "w": 390,
       "x": 958,
-      "y": 21190
+      "y": 21227
     },
     "ProfilePhoto.dc.html": {
       "h": 844,
@@ -3120,7 +3120,7 @@
       "title": "7.26 Add a photo",
       "w": 390,
       "x": 0,
-      "y": 21190
+      "y": 21227
     },
     "ProfilePhotoNudge.dc.html": {
       "h": 844,
@@ -3128,7 +3128,7 @@
       "title": "7.28 Add a photo: asked once",
       "w": 390,
       "x": 1916,
-      "y": 21190
+      "y": 21227
     },
     "ProfilePrompt.dc.html": {
       "h": 844,
@@ -3136,7 +3136,7 @@
       "title": "7.24 Pick a prompt",
       "w": 390,
       "x": 1916,
-      "y": 18943
+      "y": 18980
     },
     "ProposeEvent.dc.html": {
       "h": 1840,
@@ -3161,7 +3161,7 @@
       "title": "7.9 Every push Commotion sends",
       "w": 1240,
       "x": 958,
-      "y": 6899
+      "y": 6936
     },
     "QR.dc.html": {
       "h": 240,
@@ -3203,7 +3203,7 @@
       "title": "14.6 Report a review",
       "w": 390,
       "x": 1916,
-      "y": 2686
+      "y": 2804
     },
     "ReportSent.dc.html": {
       "h": 844,
@@ -3211,7 +3211,7 @@
       "title": "14.7 Report sent",
       "w": 390,
       "x": 2874,
-      "y": 2686
+      "y": 2804
     },
     "ReportThanks.dc.html": {
       "h": 844,
@@ -3227,7 +3227,7 @@
       "title": "14.5 Reply to a review",
       "w": 390,
       "x": 958,
-      "y": 2686
+      "y": 2804
     },
     "Reviews.dc.html": {
       "h": 1450,
@@ -3288,7 +3288,7 @@
       "title": "6.4 Enter the code",
       "w": 390,
       "x": 2874,
-      "y": 956
+      "y": 6896
     },
     "SignInCodeReady.dc.html": {
       "h": 844,
@@ -3297,7 +3297,7 @@
       "title": "6.5 Enter the code: ask for a new one",
       "w": 390,
       "x": 0,
-      "y": 1960
+      "y": 7900
     },
     "SignInCodeTooSoon.dc.html": {
       "h": 844,
@@ -3306,7 +3306,7 @@
       "title": "6.6 Enter the code: asked too soon",
       "w": 390,
       "x": 958,
-      "y": 1960
+      "y": 7900
     },
     "SignInInvite.dc.html": {
       "h": 844,
@@ -3315,7 +3315,7 @@
       "title": "6.8 Invite link",
       "w": 390,
       "x": 0,
-      "y": 3124
+      "y": 4420
     },
     "SignInLanding.dc.html": {
       "h": 844,
@@ -3324,15 +3324,16 @@
       "title": "6.1 Landing from the café's link",
       "w": 390,
       "x": 0,
-      "y": 956
+      "y": 6896
     },
     "SignInName.dc.html": {
       "h": 844,
       "page": "signin",
       "title": "6.10 Your name",
       "w": 390,
-      "x": 958,
-      "y": 4288
+      "x": 0,
+      "y": 5732,
+      "is_interactive": true
     },
     "SignInPhone.dc.html": {
       "h": 844,
@@ -3341,7 +3342,7 @@
       "title": "6.2 Phone number",
       "w": 390,
       "x": 958,
-      "y": 956
+      "y": 6896
     },
     "SignInPhoneTooSoon.dc.html": {
       "h": 844,
@@ -3350,15 +3351,16 @@
       "title": "6.3 Phone number: asked too soon",
       "w": 390,
       "x": 1916,
-      "y": 956
+      "y": 6896
     },
     "SignInPlain.dc.html": {
       "h": 844,
       "page": "signin",
-      "title": "6.9 Phone number: from the map",
+      "title": "6.9 Sign in",
       "w": 390,
-      "x": 0,
-      "y": 4288
+      "x": 958,
+      "y": 1232,
+      "is_interactive": true
     },
     "SignInWelcome.dc.html": {
       "h": 844,
@@ -3367,7 +3369,7 @@
       "title": "6.7 Your card is ready",
       "w": 390,
       "x": 1916,
-      "y": 1960
+      "y": 7900
     },
     "SignOut.dc.html": {
       "h": 844,
@@ -3375,7 +3377,7 @@
       "title": "7.11 Sign out: are you sure",
       "w": 390,
       "x": 958,
-      "y": 8603
+      "y": 8640
     },
     "StaffAddCustomer.dc.html": {
       "h": 844,
@@ -3384,7 +3386,7 @@
       "title": "16.12 Add a customer",
       "w": 390,
       "x": 0,
-      "y": 7229
+      "y": 7238
     },
     "StaffAddResult.dc.html": {
       "h": 844,
@@ -3393,7 +3395,7 @@
       "title": "16.13 Customer added",
       "w": 390,
       "x": 958,
-      "y": 7229
+      "y": 7238
     },
     "StaffAddResults.dc.html": {
       "h": 1052,
@@ -3402,7 +3404,7 @@
       "title": "16.14 Add a customer: every result",
       "w": 2190,
       "x": 0,
-      "y": 8233
+      "y": 8242
     },
     "StaffEventRequest.dc.html": {
       "h": 844,
@@ -3447,7 +3449,7 @@
       "title": "16.8 Scanned twice",
       "w": 390,
       "x": 2328,
-      "y": 3571
+      "y": 3580
     },
     "StaffRewardProblems.dc.html": {
       "h": 1052,
@@ -3456,7 +3458,7 @@
       "title": "16.6 Reward problems",
       "w": 900,
       "x": 958,
-      "y": 2359
+      "y": 2368
     },
     "StaffScanProblem.dc.html": {
       "h": 844,
@@ -3465,7 +3467,7 @@
       "title": "16.5 A code that cannot be used",
       "w": 390,
       "x": 0,
-      "y": 2359
+      "y": 2368
     },
     "StaffScanProblems.dc.html": {
       "h": 1966,
@@ -3474,7 +3476,7 @@
       "title": "16.7 All seven scan problems",
       "w": 1760,
       "x": 0,
-      "y": 3571
+      "y": 3580
     },
     "StaffScanResult.dc.html": {
       "h": 844,
@@ -3519,7 +3521,7 @@
       "title": "16.9 Added, with undo",
       "w": 390,
       "x": 0,
-      "y": 5857
+      "y": 5866
     },
     "StaffUndoConfirm.dc.html": {
       "h": 844,
@@ -3528,7 +3530,7 @@
       "title": "16.10 Undo: confirm",
       "w": 390,
       "x": 958,
-      "y": 5857
+      "y": 5866
     },
     "StaffUndoRefused.dc.html": {
       "h": 1052,
@@ -3537,10 +3539,10 @@
       "title": "16.11 Undo refused",
       "w": 1330,
       "x": 1916,
-      "y": 5857
+      "y": 5866
     },
     "StartHere.dc.html": {
-      "h": 1819,
+      "h": 1841,
       "title": "1.1 How to read this sheet",
       "w": 1240,
       "x": 0,
@@ -3675,6 +3677,183 @@
       "w": 390,
       "x": 958,
       "y": 6756
+    },
+    "SignInSheet.dc.html": {
+      "page": "signin",
+      "h": 844,
+      "w": 390,
+      "x": 1916,
+      "y": 1232,
+      "title": "6.12 Google's or Apple's own sheet",
+      "is_interactive": true
+    },
+    "DocSignInSheet.dc.html": {
+      "page": "signin",
+      "h": 796,
+      "w": 380,
+      "x": 2354,
+      "y": 1232,
+      "title": "Note for 6.12"
+    },
+    "SignInWorking.dc.html": {
+      "page": "signin",
+      "h": 844,
+      "w": 390,
+      "x": 2874,
+      "y": 1232,
+      "title": "6.13 Sign in: working"
+    },
+    "DocSignInWorking.dc.html": {
+      "page": "signin",
+      "h": 629,
+      "w": 380,
+      "x": 3312,
+      "y": 1232,
+      "title": "Note for 6.13"
+    },
+    "SignInFailed.dc.html": {
+      "page": "signin",
+      "h": 844,
+      "w": 390,
+      "x": 3832,
+      "y": 1232,
+      "title": "6.14 Sign in: it failed",
+      "is_interactive": true
+    },
+    "DocSignInFailed.dc.html": {
+      "page": "signin",
+      "h": 639,
+      "w": 380,
+      "x": 4270,
+      "y": 1232,
+      "title": "Note for 6.14"
+    },
+    "SignInNarrow.dc.html": {
+      "page": "signin",
+      "h": 780,
+      "w": 360,
+      "x": 0,
+      "y": 3218,
+      "title": "6.15 Sign in at 360 px wide",
+      "is_interactive": true
+    },
+    "DocSignInNarrow.dc.html": {
+      "page": "signin",
+      "h": 443,
+      "w": 380,
+      "x": 408,
+      "y": 3218,
+      "title": "Note for 6.15"
+    },
+    "SignInLargeText.dc.html": {
+      "page": "signin",
+      "h": 882,
+      "w": 360,
+      "x": 958,
+      "y": 3218,
+      "title": "6.16 Sign in at 360 px with the largest text",
+      "is_interactive": true
+    },
+    "DocSignInLargeText.dc.html": {
+      "page": "signin",
+      "h": 670,
+      "w": 380,
+      "x": 1366,
+      "y": 3218,
+      "title": "Note for 6.16"
+    },
+    "SignInTerms.dc.html": {
+      "page": "signin",
+      "h": 844,
+      "w": 390,
+      "x": 958,
+      "y": 5732,
+      "title": "6.11 The terms",
+      "is_interactive": true
+    },
+    "DocSignInTerms.dc.html": {
+      "page": "signin",
+      "h": 822,
+      "w": 380,
+      "x": 1396,
+      "y": 5732,
+      "title": "Note for 6.11"
+    },
+    "OpeningScreen.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "signin",
+      "title": "6.17 Opening screen",
+      "w": 390,
+      "x": 0,
+      "y": 1232
+    },
+    "DocOpeningScreen.dc.html": {
+      "h": 927,
+      "page": "signin",
+      "title": "Note for 6.17",
+      "w": 380,
+      "x": 438,
+      "y": 1232
+    },
+    "TokenLogo.dc.html": {
+      "h": 1256,
+      "page": "look",
+      "title": "2.5 Logo",
+      "w": 1240,
+      "x": 1380,
+      "y": 2682
+    },
+    "DeleteAccountFailed.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "home",
+      "title": "7.33 Delete account: sign-in failed",
+      "w": 390,
+      "x": 958,
+      "y": 5772
+    },
+    "DocDeleteAccountFailed.dc.html": {
+      "h": 696,
+      "page": "home",
+      "title": "Note for 7.33",
+      "w": 380,
+      "x": 1396,
+      "y": 5772
+    },
+    "CounterCode.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "owner",
+      "title": "14.10 Counter phone",
+      "w": 390,
+      "x": 2874,
+      "y": 983
+    },
+    "DocCounterCode.dc.html": {
+      "h": 1114,
+      "page": "owner",
+      "title": "Note for 14.10",
+      "w": 380,
+      "x": 3312,
+      "y": 983
+    },
+    "CounterSetupStates.dc.html": {
+      "h": 1052,
+      "is_interactive": true,
+      "page": "counter",
+      "title": "15.12 Set up this phone: every problem",
+      "w": 1332,
+      "x": 0,
+      "y": 2179
+    },
+    "DocCounterSetupStates.dc.html": {
+      "h": 835,
+      "page": "counter",
+      "title": "Note for 15.12",
+      "w": 380,
+      "x": 1380,
+      "y": 2179
     }
   },
   "createdOnFiles": {
@@ -3700,9 +3879,9 @@
     "c-LitBlockLocationOff",
     "map-3",
     "signin-0",
+    "c-OpeningScreen",
     "signin-1",
     "signin-2",
-    "c-SignInName",
     "home-0",
     "home-1",
     "home-2",
@@ -3733,6 +3912,7 @@
     "c-CafeLook",
     "counter-0",
     "counter-1",
+    "counter-2",
     "scan-0",
     "scan-1",
     "scan-2",
@@ -3774,7 +3954,8 @@
     "q-ProfilePhoto",
     "q-ProfilePhotoNudge",
     "home-7",
-    "home-8"
+    "home-8",
+    "signin-3"
   ],
   "notes": {
     "c-CafeLook": {
@@ -3783,7 +3964,7 @@
       "text": "For the builder: Try it: the buildings and colours on this board work in the preview.",
       "w": 300,
       "x": 438,
-      "y": 4883
+      "y": 5001
     },
     "c-CheckInPass": {
       "fill": "blue",
@@ -3799,7 +3980,7 @@
       "text": "For the builder: the street is one drawing that moves with the cafés. Keep it in layers (ground, streets, buildings, cafés, labels) so cars and people can be added between streets and buildings later. See 5.13.",
       "w": 300,
       "x": 438,
-      "y": 2480
+      "y": 2506
     },
     "c-LitBlockLocationOff": {
       "fill": "blue",
@@ -3807,7 +3988,7 @@
       "text": "For the builder: Home neighbourhood is set in Profile. Without one, the order is Lahore's rank.",
       "w": 300,
       "x": 438,
-      "y": 6101
+      "y": 6155
     },
     "c-LitBlockSheet": {
       "fill": "blue",
@@ -3815,7 +3996,7 @@
       "text": "For the builder: All versions of this sheet (closing soon, closed, new, you are here) are on page 8.",
       "w": 300,
       "x": 2354,
-      "y": 2038
+      "y": 2064
     },
     "c-ReportContent": {
       "fill": "blue",
@@ -3824,14 +4005,6 @@
       "w": 300,
       "x": 438,
       "y": 9255
-    },
-    "c-SignInName": {
-      "fill": "blue",
-      "page": "signin",
-      "text": "For the builder: A barista adds people by number only, so the first scan may show a number with no name. 16.3 then shows \"New customer\" in its place.",
-      "w": 300,
-      "x": 1396,
-      "y": 5095
     },
     "c-UpdateNeeded": {
       "fill": "blue",
@@ -3956,7 +4129,7 @@
       "text": "Setting it up and turning it off",
       "w": 240,
       "x": 0,
-      "y": 753
+      "y": 817
     },
     "counter-1": {
       "kind": "title1",
@@ -3965,7 +4138,7 @@
       "text": "Starting and ending a shift",
       "w": 240,
       "x": 0,
-      "y": 2921
+      "y": 3311
     },
     "hangouts-0": {
       "kind": "title1",
@@ -4046,7 +4219,7 @@
       "text": "Home",
       "w": 240,
       "x": 0,
-      "y": 1557
+      "y": 1594
     },
     "home-1": {
       "kind": "title1",
@@ -4055,7 +4228,7 @@
       "text": "Profile",
       "w": 240,
       "x": 0,
-      "y": 3377
+      "y": 3414
     },
     "home-2": {
       "kind": "title1",
@@ -4064,7 +4237,7 @@
       "text": "Notifications",
       "w": 240,
       "x": 0,
-      "y": 6659
+      "y": 6696
     },
     "home-3": {
       "kind": "title1",
@@ -4073,7 +4246,7 @@
       "text": "Help and signing out",
       "w": 240,
       "x": 0,
-      "y": 8363
+      "y": 8400
     },
     "home-4": {
       "kind": "title1",
@@ -4082,7 +4255,7 @@
       "text": "The person page",
       "w": 240,
       "x": 0,
-      "y": 9527
+      "y": 9564
     },
     "home-5": {
       "kind": "title1",
@@ -4091,7 +4264,7 @@
       "text": "Private, left and reporting",
       "w": 240,
       "x": 0,
-      "y": 17440
+      "y": 17477
     },
     "home-6": {
       "kind": "title1",
@@ -4100,7 +4273,7 @@
       "text": "Your own page",
       "w": 240,
       "x": 0,
-      "y": 18703
+      "y": 18740
     },
     "home-7": {
       "kind": "title1",
@@ -4109,7 +4282,7 @@
       "text": "Person page: loading and no internet",
       "w": 240,
       "x": 0,
-      "y": 22465
+      "y": 22502
     },
     "home-8": {
       "kind": "title1",
@@ -4118,7 +4291,7 @@
       "text": "Person page: small phones and large text",
       "w": 240,
       "x": 0,
-      "y": 23629
+      "y": 23666
     },
     "icons-0": {
       "kind": "title1",
@@ -4163,7 +4336,7 @@
       "text": "Filters",
       "w": 240,
       "x": 0,
-      "y": 2878
+      "y": 2904
     },
     "map-2": {
       "kind": "title1",
@@ -4172,7 +4345,7 @@
       "text": "Location, small phones and large text",
       "w": 240,
       "x": 0,
-      "y": 5046
+      "y": 5074
     },
     "map-3": {
       "kind": "title1",
@@ -4181,7 +4354,7 @@
       "text": "How the map is built",
       "w": 240,
       "x": 0,
-      "y": 6499
+      "y": 6553
     },
     "motion-0": {
       "kind": "title1",
@@ -4244,7 +4417,7 @@
       "text": "The café today",
       "w": 240,
       "x": 0,
-      "y": 706
+      "y": 743
     },
     "owner-1": {
       "kind": "title1",
@@ -4253,7 +4426,7 @@
       "text": "Reviews",
       "w": 240,
       "x": 0,
-      "y": 2446
+      "y": 2564
     },
     "owner-2": {
       "kind": "title1",
@@ -4262,7 +4435,7 @@
       "text": "On the map",
       "w": 240,
       "x": 0,
-      "y": 3892
+      "y": 4010
     },
     "parts-0": {
       "kind": "title1",
@@ -4297,7 +4470,7 @@
       "text": "For the owner: 10.3 and 10.4 still draw the tab bar, and no tab is lit now. Take it off them too, like 10.1 and 10.2?",
       "w": 300,
       "x": 2354,
-      "y": 1593
+      "y": 1637
     },
     "q-Communities": {
       "fill": "orange",
@@ -4345,7 +4518,7 @@
       "text": "For the owner: should Home show your next hangout? I suggest one row, only when you have one. Not drawn yet.",
       "w": 300,
       "x": 438,
-      "y": 3083
+      "y": 3120
     },
     "q-PersonPage": {
       "fill": "orange",
@@ -4353,7 +4526,7 @@
       "text": "For the owner: three choices here are mine. A person can be tapped only in hangouts, there is no line for study or work, and Hangouts counts the ones they were going to. OK?",
       "w": 300,
       "x": 438,
-      "y": 11843
+      "y": 11880
     },
     "q-ProfilePageEdit": {
       "fill": "orange",
@@ -4361,7 +4534,7 @@
       "text": "For the owner: who can see your page is everyone, with a switch for only people in your hangouts. OK?",
       "w": 300,
       "x": 1396,
-      "y": 20341
+      "y": 20378
     },
     "q-ProfilePhoto": {
       "fill": "orange",
@@ -4369,7 +4542,7 @@
       "text": "For the owner: the first photo should show your face. The app says so and does not check. OK?",
       "w": 300,
       "x": 438,
-      "y": 22221
+      "y": 22258
     },
     "q-ProfilePhotoNudge": {
       "fill": "orange",
@@ -4377,7 +4550,7 @@
       "text": "For the owner: this nudge shows once, at the first hangout with no photo. OK?",
       "w": 300,
       "x": 2354,
-      "y": 21865
+      "y": 21902
     },
     "q-ProfilePrompt": {
       "fill": "orange",
@@ -4385,7 +4558,7 @@
       "text": "For the owner: up to three prompts of 80 characters, from this list of seven. OK?",
       "w": 300,
       "x": 2354,
-      "y": 19618
+      "y": 19655
     },
     "q-SubmitCommunitySent": {
       "fill": "orange",
@@ -4411,7 +4584,7 @@
       "text": "When a code cannot be used",
       "w": 240,
       "x": 0,
-      "y": 2119
+      "y": 2128
     },
     "scan-2": {
       "kind": "title1",
@@ -4420,16 +4593,16 @@
       "text": "Undo",
       "w": 240,
       "x": 0,
-      "y": 5617
+      "y": 5626
     },
     "scan-3": {
       "kind": "title1",
       "maxW": 2400,
       "page": "scan",
-      "text": "A new customer",
+      "text": "Switched off",
       "w": 240,
       "x": 0,
-      "y": 6989
+      "y": 6998
     },
     "season-0": {
       "kind": "title1",
@@ -4462,10 +4635,10 @@
       "kind": "title1",
       "maxW": 2400,
       "page": "signin",
-      "text": "From the counter",
+      "text": "Sign in",
       "w": 240,
       "x": 0,
-      "y": 716
+      "y": 992
     },
     "signin-1": {
       "kind": "title1",
@@ -4474,16 +4647,16 @@
       "text": "From a community",
       "w": 240,
       "x": 0,
-      "y": 2884
+      "y": 4180
     },
     "signin-2": {
       "kind": "title1",
       "maxW": 2400,
       "page": "signin",
-      "text": "Without a link, and your name",
+      "text": "Your name and the terms",
       "w": 240,
       "x": 0,
-      "y": 4048
+      "y": 5492
     },
     "staffevents-0": {
       "kind": "title1",
@@ -4547,6 +4720,32 @@
       "w": 240,
       "x": 0,
       "y": 2166
+    },
+    "signin-3": {
+      "kind": "title1",
+      "maxW": 2400,
+      "page": "signin",
+      "text": "Switched off",
+      "w": 240,
+      "x": 0,
+      "y": 6656
+    },
+    "c-OpeningScreen": {
+      "fill": "blue",
+      "page": "signin",
+      "text": "For the builder: the logo moves from the middle up to its place on sign-in when the app goes on to 6.9. It is the same size on both, so only its place changes: about 73 px up on a 390 by 844 screen. My suggestion: slow, 400 ms, in-out (19.1), and the title and buttons fade in after it. With reduced motion it cuts.\n\nNewer Android shows the icon alone first: its own opening screen only shows what fits in a circle of 192 dp, and the full logo does not. This screen follows it.",
+      "w": 300,
+      "x": 438,
+      "y": 2199
+    },
+    "counter-2": {
+      "kind": "title1",
+      "maxW": 2400,
+      "page": "counter",
+      "text": "Switched off",
+      "w": 240,
+      "x": 0,
+      "y": 5687
     }
   },
   "order": [
@@ -4560,6 +4759,7 @@
     "TokenType.dc.html",
     "TokenShape.dc.html",
     "TokenCopy.dc.html",
+    "TokenLogo.dc.html",
     "IntroParts.dc.html",
     "Components.dc.html",
     "TabBar.dc.html",
@@ -4594,6 +4794,8 @@
     "IconModsSceneUp.dc.html",
     "DocIconModsSceneUp.dc.html",
     "IntroSignin.dc.html",
+    "OpeningScreen.dc.html",
+    "DocOpeningScreen.dc.html",
     "SignInLanding.dc.html",
     "DocSignInLanding.dc.html",
     "SignInPhone.dc.html",
@@ -4614,6 +4816,18 @@
     "DocSignInPlain.dc.html",
     "SignInName.dc.html",
     "DocSignInName.dc.html",
+    "DocSignInTerms.dc.html",
+    "SignInTerms.dc.html",
+    "DocSignInLargeText.dc.html",
+    "SignInLargeText.dc.html",
+    "DocSignInNarrow.dc.html",
+    "SignInNarrow.dc.html",
+    "DocSignInFailed.dc.html",
+    "SignInFailed.dc.html",
+    "DocSignInWorking.dc.html",
+    "SignInWorking.dc.html",
+    "DocSignInSheet.dc.html",
+    "SignInSheet.dc.html",
     "IntroHome.dc.html",
     "Home.dc.html",
     "DocHome.dc.html",
@@ -4629,6 +4843,8 @@
     "DocDeleteAccountCode.dc.html",
     "DeleteAccountDone.dc.html",
     "DocDeleteAccountDone.dc.html",
+    "DeleteAccountFailed.dc.html",
+    "DocDeleteAccountFailed.dc.html",
     "Notifications.dc.html",
     "DocNotifications.dc.html",
     "PushList.dc.html",
@@ -4769,6 +4985,8 @@
     "DocCafeLook.dc.html",
     "CafeLookSaved.dc.html",
     "DocCafeLookSaved.dc.html",
+    "CounterCode.dc.html",
+    "DocCounterCode.dc.html",
     "IntroCounter.dc.html",
     "CounterSetup.dc.html",
     "DocCounterSetup.dc.html",
@@ -4780,6 +4998,8 @@
     "DocCounterOffNotOwner.dc.html",
     "CounterTurnedOff.dc.html",
     "DocCounterTurnedOff.dc.html",
+    "CounterSetupStates.dc.html",
+    "DocCounterSetupStates.dc.html",
     "CounterNames.dc.html",
     "DocCounterNames.dc.html",
     "CounterNamesIdle.dc.html",

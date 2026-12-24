@@ -252,7 +252,7 @@ body{margin:0;background:#090C10}
         <table class="mt" aria-label="XP">
           <thead><tr><th scope="col" style="width: 14%;">Interaction</th><th scope="col" style="width: 12%;">Trigger</th><th scope="col" style="width: 24%;">What moves, from and to</th><th scope="col" style="width: 13%;">Token</th><th scope="col" style="width: 14%;">If interrupted</th><th scope="col" style="width: 8%;">Haptic</th><th scope="col" style="width: 15%;">Reduced motion</th></tr></thead>
           <tbody>
-          <tr><th scope="row">XP count up</th><td>XP arrives after a visit, event or challenge</td><td>Lime number counts from the old total to the new one in tabular figures</td><td>slow, out</td><td>Leaving the screen jumps to the total</td><td>None</td><td>Shows the total</td></tr>
+          <tr><th scope="row">XP count up</th><td>XP arrives after a visit, event or challenge</td><td>Cyan number counts from the old total to the new one in tabular figures</td><td>slow, out</td><td>Leaving the screen jumps to the total</td><td>None</td><td>Shows the total</td></tr>
           <tr><th scope="row">Leaderboard row</th><td>Your rank changes</td><td>Your row slides to its new place, the rows between shift by one</td><td>standard, in-out</td><td>Scrolling stops it at its end place</td><td>None</td><td>Cut</td></tr>
           </tbody>
         </table>
@@ -278,8 +278,7 @@ body{margin:0;background:#090C10}
           <tr><th scope="row">Stepper</th><td>Tap minus or plus</td><td>Number leaves 8px up or down and the new one arrives from the other side</td><td>fast, out</td><td>Taps queue, each shown</td><td>Light per step</td><td>Cut</td></tr>
           <tr><th scope="row">People, Communities, Challenges</th><td>Tap a segment</td><td>Selected segment slides; content cross-fades</td><td>snap spring; fast</td><td>A second tap goes straight there</td><td>None</td><td>Cut, 120 ms fade</td></tr>
           <tr><th scope="row">Map and List</th><td>Tap a segment</td><td>Same as above</td><td>snap spring; fast</td><td>Same</td><td>None</td><td>Cut, 120 ms fade</td></tr>
-          <tr><th scope="row">Sign-in code boxes</th><td>Typing the code</td><td>Each digit fades in, the focus ring moves to the next box</td><td>fast, out</td><td>Not applicable</td><td>None</td><td>Cut</td></tr>
-          <tr><th scope="row">Error line</th><td>Wrong code or number</td><td>Edge turns danger and the error line fades in under the field. The boxes move 4px left and right twice</td><td>fast, out; standard (shake)</td><td>Typing again clears it</td><td>Warning</td><td>Line only, no shake</td></tr>
+          <tr><th scope="row">Error line</th><td>Wrong code</td><td>Edge turns danger and the error line fades in under the field. The boxes move 4px left and right twice</td><td>fast, out; standard (shake)</td><td>Typing again clears it</td><td>Warning</td><td>Line only, no shake</td></tr>
           </tbody>
         </table>
       </section>
@@ -315,7 +314,7 @@ body{margin:0;background:#090C10}
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-content: start;">
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Haptics</h3>
-        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li><span style="color: #F3F5F6;">Light</span>: the sheet opening to peek, a toggle, a stepper step, a banner arriving, pull to refresh reaching 64px.</li><li><span style="color: #F3F5F6;">Medium</span>: Undo in staff mode.</li><li><span style="color: #F3F5F6;">Success</span>: punch landed, reward ready, check-in success, reward redeemed, staff Confirm, a good scan.</li><li><span style="color: #F3F5F6;">Warning</span>: a refused scan, a wrong code, an expired pass.</li><li><span style="color: #F3F5F6;">None</span>: scrolling, scrolling the map, tab switches and ordinary taps.</li><li>Nothing when the phone's own haptics setting is off.</li></ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 21px; color: #8B96A0; display: flex; flex-direction: column; gap: 6px;"><li><span style="color: #F3F5F6;">Light</span>: the sheet opening to peek, a toggle, a stepper step, a banner arriving, pull to refresh reaching 64px.</li><li><span style="color: #F3F5F6;">Medium</span>: Undo in staff mode.</li><li><span style="color: #F3F5F6;">Success</span>: punch landed, reward ready, check-in success, reward redeemed, staff Confirm, a good scan.</li><li><span style="color: #F3F5F6;">Warning</span>: a refused scan, a wrong PIN or counter code, an expired pass.</li><li><span style="color: #F3F5F6;">None</span>: scrolling, scrolling the map, tab switches and ordinary taps.</li><li>Nothing when the phone's own haptics setting is off.</li></ul>
       </section>
       <section style="padding: 24px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 10px;">
         <h3 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Reduced motion</h3>

@@ -3,7 +3,8 @@
 Every board on the approved design sheet, by number, with its note. Written by `design/source/boards.mjs` from `design/source/sheetdata.json`: do not edit by hand.
 
 - **build**: approved and safe to build. **wait**: later work, not part of this build; do not build it. **guide**: rules, not a screen.
-- **proposed**: a board new on 19 or 20 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed on those days (tagged "Changed"). Both are in Phase 1 by D98, but no milestone covers them yet and the questions on board 1.4 are defaults: ask the owner before building on one.
+- **proposed**: a board new since 19 Dec 2026 (tagged "New screen" on the sheet). **changed**: an older board changed since then (tagged "Changed"). `docs/MILESTONES.md` says which job builds them. The questions on board 1.4 are defaults: ask the owner before building on one.
+- **off**: switched off (tagged "Switched off"). It is not in the app and no live screen leads to it. It keeps its number as a record: do not build it.
 - Layout, copy and colours are in `design/canvas/<File>.dc.html`; a picture is in `design/images/<File>.webp`.
 - "(Proposed)" lines are built as written and may change.
 - Old numbers are the ones used before 17 Dec 2026, in the session log and on `/preview`.
@@ -44,7 +45,7 @@ Who uses it: Anyone who designs or builds a screen.
 
 ### 2.1 Colour
 
-`TokenColour` · guide
+`TokenColour` · changed
 
 ### 2.2 Type
 
@@ -56,7 +57,11 @@ Who uses it: Anyone who designs or builds a screen.
 
 ### 2.4 Words and formats
 
-`TokenCopy` · guide
+`TokenCopy` · changed
+
+### 2.5 Logo
+
+`TokenLogo` · proposed
 
 ## 3 Shared parts
 
@@ -70,7 +75,7 @@ Who uses it: Builders. Each part is one component in the app.
 
 ### 3.1 Buttons, chips, fields, rows and cards
 
-`Components` · build
+`Components` · changed
 
 ### 3.2 Tab bar
 
@@ -133,7 +138,7 @@ Who uses it: Builders. Each part is one component in the app.
 
 `SheetMap` · changed
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 
 ### 3.12 Hangouts tab icon: speech bubbles picked
 
@@ -146,6 +151,7 @@ Who uses it: Builders. Each part is one component in the app.
 
 `TopBar` · proposed
 
+- What changed: Changed 24 December 2026: the Commotion mark takes the place of the folded map beside "Explore cafés".
 - On it:
   - Ticket: Lucide "ticket" style, 22 px in a 48 px tap target, in white like the bell
   - Reward ready: a small pink dot on the ticket
@@ -159,7 +165,7 @@ Who uses it: Builders. Each part is one component in the app.
   - Spoken label: "Wallet", or "Wallet, reward ready".
   - Pink already means cards and rewards, so the dot needs no new rule.
   - On the other boards the dot is drawn only on Home, 7.1. In the app it shows on every one of these screens while a reward is ready.
-  - (Proposed) At the largest text the title grows to 150% and the icon beside it goes, so the icons on the right keep their 48 px each.
+  - (Proposed) At the largest text the title grows to 150%. The mark beside it stays, and the icons on the right keep their 48 px each.
 - Odd cases:
   - A title still too long, such as on a small phone in another language later: it ends in three dots. The icons never shrink or hide.
 
@@ -196,13 +202,13 @@ Who uses it: The Commotion team picks a building and colour when a café is adde
 
 `IconModsScene` · changed
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 
 ### 4.5 On the map, further up
 
 `IconModsSceneUp` · changed
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 
 ## 5 Explore map
 
@@ -220,7 +226,7 @@ Who uses it: Customers.
 
 `LitBlock` · changed · old number L1
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: You open Explore with location on.
 - On it:
   - Top bar with the neighbourhood and how many cafés are near
@@ -248,7 +254,7 @@ Who uses it: Customers.
 
 `LitBlockSelected` · changed · old number L2
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: You scrolled up, or tapped a café further away.
 - On it:
   - Lantern at the front with a pink border on its card
@@ -267,7 +273,7 @@ Who uses it: Customers.
 
 `LitBlockSheet` · changed · old number L3
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: You tapped the café in focus or its card.
 - On it:
   - The sheet over about 40% of the screen
@@ -289,7 +295,7 @@ Who uses it: Customers.
 
 `LitBlockMyCards` · changed · old number L4
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: You turned on My cards.
 - On it:
   - Only cafés where you hold a punch card
@@ -306,7 +312,7 @@ Who uses it: Customers.
 
 `LitBlockNothingOpen` · changed · old number L5
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: Open now is on and every café nearby has closed.
 - On it:
   - The streets with no cafés lit
@@ -323,7 +329,7 @@ Who uses it: Customers.
 
 `LitBlockEvents` · changed · old number L6
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: You turned on Events.
 - On it:
   - Cafés that host an event in the next 7 days
@@ -342,7 +348,7 @@ Who uses it: Customers.
 
 `LitBlockEventsThree` · changed · old number New
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: The café in focus has two or more events this week.
 - On it:
   - Two marks over the café, then a +1 for the rest
@@ -359,7 +365,7 @@ Who uses it: Customers.
 
 `LitBlockEventsNone` · changed · old number New
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: Events is on and no café nearby hosts one in the next 7 days.
 - On it:
   - The streets with no cafés lit
@@ -374,7 +380,7 @@ Who uses it: Customers.
 
 `LitBlockLocationOff` · changed · old number L7
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: You said not now to location, or turned it off.
 - On it:
   - A line that says location is off, with Turn on
@@ -393,7 +399,7 @@ Who uses it: Customers.
 
 `LitBlockNarrow` · changed · old number L8
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: The phone is 360 px wide or narrower.
 - On it:
   - The same map with three columns of cafés in place of four
@@ -407,7 +413,7 @@ Who uses it: Customers.
 
 `LitBlockLargeText` · changed · old number L9
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: The phone's text size is at its largest.
 - On it:
   - Labels and card text grow with the setting
@@ -429,18 +435,212 @@ Who uses it: Customers.
 
 ## 6 Sign in
 
-Two ways in: from the counter with a first punch already waiting, or from a community's invite link.
+Two ways in: on your own, at the first thing that needs an account, or from a community's invite link.
 
 Who uses it: New customers, and anyone on a new phone.
 
-- A +92 mobile number and a 6-digit code. No passwords and no email.
-- Codes go by WhatsApp first, then SMS.
+- Sign in with Google or Apple. No phone number, no code and no password.
+- The whole app is for people who are 18 or over. Signing in is the consent: there is no tick box.
 - Nothing is asked for that is not needed. Location and notifications are asked for later, when they help (page 18).
+- Boards 6.1 to 6.7 are switched off since 23 Dec 2026. They keep their numbers and sit at the end of the page. A new customer at the counter scans the café's printed code, signs in, and the barista scans them as usual.
+
+### 6.17 Opening screen
+
+`OpeningScreen` · proposed
+
+- When: You opened the app. It is the first thing you see, before anything else.
+- On it:
+  - The night background
+  - The Commotion logo in the middle, from the file splash-icon.png, used as it is: the icon above the name
+  - Nothing else: no words, no spinner, no buttons
+- Taps:
+  - Nothing to tap: ~it goes on by itself: to 7.1 Home if you are signed in, 5.1 Map if you are not, or 6.9 Sign in when what you opened needs an account
+- Rules:
+  - The name is about two thirds of the screen wide. Go by the name, not by the edges of the picture, which has empty space around it.
+  - It stays only as long as the app needs to start. Nobody waits for the logo.
+  - On this sheet a tap goes on to 6.9. In the app there is nothing to tap.
+- Odd cases:
+  - Newer Android phones show the icon alone first, then this screen. See the blue note.
+  - 360 px wide: the logo gets smaller with the screen, the name stays at two thirds.
+- For the builder: the logo moves from the middle up to its place on sign-in when the app goes on to 6.9. It is the same size on both, so only its place changes: about 73 px up on a 390 by 844 screen. My suggestion: slow, 400 ms, in-out (19.1), and the title and buttons fade in after it. With reduced motion it cuts. Newer Android shows the icon alone first: its own opening screen only shows what fits in a circle of 192 dp, and the full logo does not. This screen follows it.
+
+### 6.9 Sign in
+
+`SignInPlain` · changed · old number New
+
+- What changed: Changed 23 December 2026: sign in with Google or Apple. No phone number and no code. Changed 24 December 2026: the centred logo, with the title just above the buttons.
+- When: You tapped something that needs an account, such as Check in or Join. It is the one screen for every way in except an invite link.
+- On it:
+  - Back arrow
+  - The Commotion logo, centred, from the file splash-icon.png, used as it is: the icon above the name. The name is two thirds of the screen wide, the same size as on 6.17
+  - A title that names what you tapped, centred, just above the buttons
+  - Continue with Apple, then Continue with Google: same size, each in its own company's style for a dark background
+  - One line, centred: 18 or over, the Terms and the Privacy policy
+- Taps:
+  - Continue with Apple, Continue with Google: 6.12 the company's own sheet, then 6.10 Your name if a name is needed, then on with what you tapped
+  - Terms, Privacy policy: opens the page
+  - Back: 5.1 Map: nearest café in focus, where you were
+- Rules:
+  - The logo gets smaller first, so the two buttons never leave the screen: 6.15 and 6.16.
+  - Coming from 6.17, the logo moves up from the middle to its place here.
+  - Both buttons show on iPhone and on Android.
+  - Signing in is the consent. There is no tick box.
+  - These two are the only buttons on the sheet that are not in our style. 6.8 and 7.6 use them too. This screen has no burgundy button.
+  - No phone field, no email, no password and no "Lost this number?".
+  - No café or community is named, because none sent you.
+  - After signing in you go on with what you tapped.
+  - Opened on your own, the app still starts on the map. Signing in is asked for at the first thing that needs it.
+  - After a first sign-in the app offers verification, with "Not now". Those screens are not on the sheet yet.
+- Odd cases:
+  - (Proposed) From Join the title is "Sign in to join". From Going it is "Sign in to say you are going".
+  - (Proposed) After a tap: 6.13 Sign in: working.
+  - (Proposed) You closed Google's or Apple's sheet: back on this screen, and nothing is said.
+  - (Proposed) No internet, or it failed: 6.14 Sign in: it failed.
+  - A newer version of the terms since you last accepted: 6.11 The terms.
+  - 360 px wide: 6.15. Largest text: 6.16.
+
+### 6.12 Google's or Apple's own sheet
+
+`SignInSheet` · proposed
+
+- What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
+- When: You tapped Continue with Apple or Continue with Google on 6.9 or 6.8.
+- On it:
+  - (Proposed) A plain placeholder where the company's sheet opens over the app
+  - The sign-in screen behind it, dimmed, with its buttons off
+- Taps:
+  - Signed in: 6.10 Your name if a name is needed, then on with what you tapped
+  - Closed it: 6.9 Sign in, and nothing is said
+- Rules:
+  - The sheet belongs to Google or Apple. The app does not draw it or change it, so the board does not copy it.
+  - The two buttons on the placeholder are only for tapping through the sheet. They are not in the app.
+
+### 6.13 Sign in: working
+
+`SignInWorking` · proposed
+
+- What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
+- When: You tapped one of the two buttons and the app is waiting for Google or Apple.
+- On it:
+  - (Proposed) Both buttons are off
+  - (Proposed) The one you tapped shows that it is working, in place of its logo
+  - The other one is dimmed
+- Rules:
+  - Nothing else on the screen changes. Back still works.
+  - The press shows within one frame, as everywhere (19.1).
+- Odd cases:
+  - (Proposed) It takes more than 20 seconds: it counts as failed, 6.14.
+
+### 6.14 Sign in: it failed
+
+`SignInFailed` · proposed
+
+- What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
+- When: There was no internet, or Google or Apple could not sign you in.
+- On it:
+  - (Proposed) One line under the buttons, in the error colour: "That did not work. Check your internet and try again."
+  - Both buttons are on again
+- Taps:
+  - Continue with Apple, Continue with Google: tries again: 6.13, then 6.12
+- Rules:
+  - The line goes when you tap a button again.
+  - Closing the company's sheet yourself is not a failure: nothing is said.
+
+### 6.15 Sign in at 360 px wide
+
+`SignInNarrow` · proposed
+
+- What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
+- When: The phone is 360 px wide.
+- On it:
+  - The 16 px gutter
+  - The logo a little smaller, so the name is still two thirds of the screen wide
+  - Everything else as on 6.9
+- Rules:
+  - The words on the two buttons stay on one line.
+
+### 6.16 Sign in at 360 px with the largest text
+
+`SignInLargeText` · proposed
+
+- What changed: Changed 24 December 2026: the centred logo, with the title just above the buttons.
+- When: The phone is 360 px wide and its text size is at its largest.
+- On it:
+  - Text at 200%
+  - The two buttons grow taller with their words
+  - The logo smaller than on 6.15, so that the words and both buttons fit
+  - No street drawing at the top, so that nothing sits behind the logo
+- Rules:
+  - The logo gives way first: it shrinks before anything leaves the screen.
+  - Lines wrap, nothing is cut off. The screen scrolls if it has to.
+  - (Proposed) The words on a button may wrap to two lines.
+
+### 6.8 Invite link
+
+`SignInInvite` · changed · old number C9a
+
+- What changed: Changed 23 December 2026: sign in with Google or Apple. No phone number and no code. Changed 24 December 2026: both buttons open 6.12, as on 6.9.
+- When: An organiser shared a link or a QR code and you opened it.
+- On it:
+  - The community's mark and name
+  - Continue with Apple and Continue with Google, as on 6.9
+  - The line under them, as on 6.9
+- Taps:
+  - Continue with Apple, Continue with Google: 6.12 the company's own sheet, then 6.10 Your name if a name is needed, then 12.5 Community page: from an invite
+  - Terms, Privacy policy: opens the page
+- Rules:
+  - The link still opens this community after a trip to the app store.
+  - You are a member as soon as you are signed in.
+- Odd cases:
+  - (Proposed) Already signed in: the link goes straight to the community page.
+  - (Proposed) The link was cancelled: it opens the community page with Join.
+  - Working and failed: as on 6.13 and 6.14.
+
+### 6.10 Your name
+
+`SignInName` · changed · old number New
+
+- What changed: Changed 23 December 2026: it shows only when Google or Apple gave no name.
+- When: You signed in and neither Google nor Apple gave a name. An Apple account can hide its email and gives the name only once.
+- On it:
+  - One field
+  - Who sees your name
+  - Where to change it
+- Taps:
+  - Continue: 12.5 Community page: from an invite, or on with what you tapped
+- Rules:
+  - Asked once. People who come back never see it.
+  - No photo, email or birthday is asked for.
+- Odd cases:
+  - (Proposed) Up to 40 characters, in any alphabet.
+  - (Proposed) Closed the app here: it asks again next time, before anything else.
+  - Empty: Continue is off.
+
+### 6.11 The terms
+
+`SignInTerms` · proposed
+
+- When: A newer version of the terms came since you last accepted.
+- On it:
+  - A title
+  - "Read them, then accept to go on. Commotion is for people who are 18 or over."
+  - Links to the Terms and the Privacy policy
+  - One button to accept
+- Taps:
+  - Accept and go on: on with what you were doing
+  - Terms, Privacy policy: opens the page
+  - Back: signs you out, to 6.9 Sign in
+- Rules:
+  - It shows before anything else, once for each new version.
+  - (Proposed) The layout is made from parts the sheet already has: the title and line of 6.9, one card with two rows, and the burgundy button.
+- Odd cases:
+  - (Proposed) No internet: the button stays, and a line says it could not be saved.
 
 ### 6.1 Landing from the café's link
 
-`SignInLanding` · build · old number 1a
+`SignInLanding` · off · old number 1a
 
+- What changed: Switched off, 23 Dec 2026. Sign-in is with Google or Apple (6.9). The phone code stays in the app, switched off, and no live screen leads here.
 - When: A barista added your number and you opened the link in the message.
 - On it:
   - Grove Coffee on its street
@@ -457,8 +657,9 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.2 Phone number
 
-`SignInPhone` · build · old number 1b
+`SignInPhone` · off · old number 1b
 
+- What changed: Switched off, 23 Dec 2026. Sign-in is with Google or Apple (6.9). The phone code stays in the app, switched off, and no live screen leads here.
 - When: You tapped Continue.
 - On it:
   - One field with +92 already there
@@ -476,8 +677,9 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.3 Phone number: asked too soon
 
-`SignInPhoneTooSoon` · build · old number 1b
+`SignInPhoneTooSoon` · off · old number 1b
 
+- What changed: Switched off, 23 Dec 2026. Sign-in is with Google or Apple (6.9). The phone code stays in the app, switched off, and no live screen leads here.
 - When: You asked for a code, went back and asked again at once.
 - On it:
   - Send code is off
@@ -489,8 +691,9 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.4 Enter the code
 
-`SignInCode` · build · old number 1c
+`SignInCode` · off · old number 1c
 
+- What changed: Switched off, 23 Dec 2026. Sign-in is with Google or Apple (6.9). The phone code stays in the app, switched off, and no live screen leads here.
 - When: The code is on its way.
 - On it:
   - Six boxes
@@ -508,8 +711,9 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.5 Enter the code: ask for a new one
 
-`SignInCodeReady` · build · old number 1c
+`SignInCodeReady` · off · old number 1c
 
+- What changed: Switched off, 23 Dec 2026. Sign-in is with Google or Apple (6.9). The phone code stays in the app, switched off, and no live screen leads here.
 - When: The countdown is over and no code was entered.
 - On it:
   - Send a new code is now on
@@ -522,8 +726,9 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.6 Enter the code: asked too soon
 
-`SignInCodeTooSoon` · build · old number 1c
+`SignInCodeTooSoon` · off · old number 1c
 
+- What changed: Switched off, 23 Dec 2026. Sign-in is with Google or Apple (6.9). The phone code stays in the app, switched off, and no live screen leads here.
 - When: You asked for several codes in a short time.
 - On it:
   - A line that says when you can ask again
@@ -532,8 +737,9 @@ Who uses it: New customers, and anyone on a new phone.
 
 ### 6.7 Your card is ready
 
-`SignInWelcome` · build · old number 1d
+`SignInWelcome` · off · old number 1d
 
+- What changed: Switched off, 23 Dec 2026. Sign-in is with Google or Apple (6.9). The phone code stays in the app, switched off, and no live screen leads here.
 - When: First sign-in with a number a barista added.
 - On it:
   - The punch card with its first punch
@@ -546,64 +752,6 @@ Who uses it: New customers, and anyone on a new phone.
   - Shown once. After that the app opens on Home.
 - Odd cases:
   - (Proposed) Two cafés added you before you signed in: both cards show, newest first.
-
-### 6.8 Invite link
-
-`SignInInvite` · build · old number C9a
-
-- When: An organiser shared a link or a QR code and you opened it.
-- On it:
-  - The community's mark and name
-  - One phone number field
-  - Send code
-- Taps:
-  - Send code: SignInCode, then CommunityPageWelcome
-- Rules:
-  - The link still opens this community after a trip to the app store.
-  - You are a member as soon as the code is right.
-- Odd cases:
-  - (Proposed) Already signed in: the link goes straight to the community page.
-  - (Proposed) The link was cancelled: it opens the community page with Join.
-
-### 6.9 Phone number: from the map
-
-`SignInPlain` · build · old number New
-
-- When: You opened the app on your own and tapped something that needs an account, such as Check in or Join.
-- On it:
-  - Why you are asked: the title names what you tapped
-  - One field with +92 already there
-  - Terms and privacy policy, because there was no landing screen
-- Taps:
-  - Send code: 6.4 Enter the code
-  - Lost this number?: 7.10 Help
-  - Back: LitBlock, where you were
-- Rules:
-  - No café or community is named, because none sent you.
-  - After signing in you go on with what you tapped.
-- Odd cases:
-  - (Proposed) From Join the title is "Sign in to join". From Going it is "Sign in to say you are going".
-  - A barista added this number before: your card is there after the code.
-
-### 6.10 Your name
-
-`SignInName` · build · old number New
-
-- When: The code was right and this number has no name yet.
-- On it:
-  - One field
-  - Who sees your name
-  - Where to change it
-- Taps:
-  - Continue: SignInWelcome, CommunityPageWelcome or what you were doing
-- Rules:
-  - Asked once. People who come back never see it.
-  - No photo, email or birthday is asked for.
-- Odd cases:
-  - (Proposed) Up to 40 characters, in any alphabet.
-  - (Proposed) Closed the app here: it asks again next time, before anything else.
-  - Empty: Continue is off.
-- For the builder: A barista adds people by number only, so the first scan may show a number with no name. 16.3 then shows "New customer" in its place.
 
 ## 7 Home, profile and notifications
 
@@ -637,7 +785,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Next event: 12.6 Event page
   - All cards: 10.1 All punch cards
   - A card: 10.3 One punch card
-  - 11.3 Challenges: 11.3 Challenges
+  - Challenges: 11.3 Challenges
   - Leaderboard: 11.1 Leaderboard: people
   - Bell: 7.8 Notifications
   - Your initials: 7.3 Profile and settings
@@ -656,7 +804,7 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 - What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
 - When: You have one card and no season rank yet.
 - On it:
-  - The café that added you
+  - The café of your first card
   - How far the first reward is
   - One easy challenge to start
   - What gets you on the leaderboard
@@ -674,15 +822,17 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 `Profile` · changed · old number 11
 
-- What changed: Changed 19 December 2026: a row for your page, 7.22.
+- What changed: Changed 19 December 2026: a row for your page, 7.22. Changed 23 December 2026: a row to add another sign-in. Changed 24 December 2026: no mobile number, a row to make this a café's counter phone, and what deleting does after 30 days.
 - When: You tapped your initials on Home.
 - On it:
-  - Name, photo, number, home neighbourhood
+  - Name, photo, home neighbourhood
   - Hide me from the leaderboard
   - Which notifications you get
   - Help
   - Export, terms, delete, sign out
   - Your page: what people see before they meet you
+  - Add another sign-in, under Your data
+  - Make this a café's counter phone, under For cafés
 - Taps:
   - Back: 7.1 Home
   - Help: 7.10 Help
@@ -690,8 +840,11 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Delete my data and account: 7.5 Delete account: what goes
   - Sign out: 7.11 Sign out: are you sure
   - Your page: 7.22 Your page, as others see it
+  - Add another sign-in: 6.12 Google's or Apple's own sheet, for the one you have not used
+  - Make this a café's counter phone: 15.1 Set up this phone
 - Rules:
-  - (Proposed) Your number cannot be changed here. The Commotion team does it, because it moves your cards.
+  - No phone number and no email show here. You sign in with Google or Apple.
+  - Add another sign-in: a person who signed in with Google can add Apple, and the other way round. Both then open the same account.
   - Hidden people keep earning XP and show as "A Commotion member".
   - No alert for cards nearby. The app uses your location only while it is open.
   - "Hide me from the leaderboard" also takes XP and rank off your page. It does not hide the page: that is set on 7.23.
@@ -700,25 +853,27 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.4 Profile: café owner
 
-`ProfileOwner` · build · old number 11b
+`ProfileOwner` · changed · old number 11b
 
-- When: Your number is the owner of a café.
+- What changed: Changed 25 December 2026: the counter phone is under Manage café, 14.1. It has no row of its own here.
+- When: Your account is linked as the owner of a café. You are signed in with your own Google or Apple account.
 - On it:
-  - Everything in 7.3 Profile and settings
+  - Everything in 7.3
   - Your café: Manage Grove Coffee
-  - Set up this phone as the counter
 - Taps:
   - Manage Grove Coffee: 14.1 Manage café
-  - Set up this phone as the counter: 15.1 Set up this phone
 - Rules:
-  - No PIN on your own phone: you are signed in with your own number.
+  - No PIN on your own phone: you are signed in with your own Google or Apple account.
+  - The Commotion team links your account with a one-time link.
 - Odd cases:
   - (Proposed) You own two cafés: one row for each.
+  - A café that is not open yet has only its counter phone to set up: the row says Counter phone for Grove Coffee and opens 14.10.
 
 ### 7.5 Delete account: what goes
 
-`DeleteAccount` · build · old number New
+`DeleteAccount` · changed · old number New
 
+- What changed: Changed 24 December 2026: no mobile number, and the account is hidden at once and erased after 30 days.
 - When: You tapped Delete my data and account.
 - On it:
   - A plain list of what you lose, with your real numbers
@@ -726,44 +881,69 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
   - Delete, off until the tick is on
   - Keep my account
 - Taps:
-  - Delete my account: 7.6 Delete account: confirm with a code
+  - Delete my account: 7.6 Delete account: sign in again
   - Keep my account: 7.3 Profile and settings
 - Rules:
   - Delete is outlined red, never filled, so it is never the loudest thing.
   - Your reviews are deleted too.
+  - Hidden at once, erased for good after 30 days. For those 30 days the Commotion team can bring the account back.
 - Odd cases:
   - (Proposed) You are the only owner of a café or the only organiser of a community: Delete is off, with a line to message the Commotion team first.
   - (Proposed) You are going to an event: your place goes to the waitlist.
 
-### 7.6 Delete account: confirm with a code
+### 7.6 Delete account: sign in again
 
-`DeleteAccountCode` · build · old number New
+`DeleteAccountCode` · changed · old number New
 
+- What changed: Changed 24 December 2026: you sign in with Google or Apple again. No code.
 - When: You ticked the box and tapped Delete.
 - On it:
-  - A 6-digit code sent to your number
-  - Delete and Keep
+  - One sentence that says what to do
+  - Continue with Google, or Continue with Apple: the one you sign in with
+  - Delete, off until you have signed in again
+  - Keep my account
 - Taps:
+  - Continue with Google: 6.12 Google's or Apple's own sheet, then back here with "Thanks, it is you." and Delete on
   - Delete my account: 7.7 Delete account: done
   - Keep my account: 7.3 Profile and settings
 - Rules:
-  - The code proves it is you, in case someone else has your phone open.
+  - Signing in again proves it is you, in case someone else has your phone open. It is asked every time, however recent the last one was.
+  - Only the sign-in you use is shown. With both on the account it is Apple, so that the link with Apple can end too.
+  - No phone number, no code and no countdown.
 - Odd cases:
-  - Wrong code: same as 6.4 Enter the code.
-  - No internet: nothing is deleted, and it says so.
+  - No internet, or it failed: 7.33 Delete account: sign-in failed.
+  - (Proposed) You closed Google's or Apple's sheet: back here, and nothing is said.
 
 ### 7.7 Delete account: done
 
-`DeleteAccountDone` · build · old number New
+`DeleteAccountDone` · changed · old number New
 
-- When: The code was right.
+- What changed: Changed 24 December 2026: hidden now, erased after 30 days. No phone number.
+- When: You signed in again on 7.6 and tapped Delete.
 - On it:
-  - What happened, in one line
+  - What happened, and what happens after 30 days
   - That you can come back, from zero
 - Taps:
-  - Close: 6.1 Landing from the café's link
+  - Close: 5.1 Map: nearest café in focus
 - Rules:
   - Signed out at once on every phone.
+  - For 30 days the Commotion team can bring the account back. After that it is gone for good.
+
+### 7.33 Delete account: sign-in failed
+
+`DeleteAccountFailed` · proposed
+
+- When: You tapped Continue on 7.6 and there was no internet, or Google or Apple could not sign you in.
+- On it:
+  - One line under the button, in the error colour: "That did not work. Nothing was deleted. Check your internet and try again."
+  - The button is on again, and Delete stays off
+- Taps:
+  - Continue with Google: tries again, as on 7.6
+  - Keep my account: 7.3 Profile and settings
+- Rules:
+  - Nothing is deleted until you have signed in again and tapped Delete.
+- Odd cases:
+  - (Proposed) You signed in with a different account: nothing is deleted, you are signed out, and a line says why.
 
 ### 7.8 Notifications
 
@@ -788,34 +968,36 @@ Who uses it: Every signed-in customer. Café owners see one more section in Prof
 
 ### 7.9 Every push Commotion sends
 
-`PushList` · guide
+`PushList` · changed
 
 ### 7.10 Help
 
-`HelpPage` · build · old number New
+`HelpPage` · changed · old number New
 
-- When: You tapped Help in Profile, or Lost this number? while signing in.
+- What changed: Changed 24 December 2026: the answers are about Google and Apple. No phone number and no code.
+- When: You tapped Help in Profile.
 - On it:
   - Four common questions, one open at a time
   - A way to message the Commotion team
 - Taps:
   - A question: opens, and closes the one before
   - Message the Commotion team: WhatsApp
-  - Back: Profile, or the sign-in screen
+  - Back: 7.3 Profile and settings
 - Rules:
   - Works signed out too.
-  - The team never asks for a sign-in code.
+  - The team never asks for a password.
   - Signing in on a new phone stops the code on the old one. One person answers on WhatsApp, 12 to 8 pm every day, within a day. No number yet: the button stays hidden in the real app until there is one.
 - Odd cases:
   - (Proposed) WhatsApp is not on the phone: it opens a text message instead.
 
 ### 7.11 Sign out: are you sure
 
-`SignOut` · build · old number New
+`SignOut` · changed · old number New
 
+- What changed: Changed 24 December 2026: your cards are kept with your account, not under a number.
 - When: You tapped Sign out.
 - On it:
-  - That your cards are kept, and under which number
+  - That your cards are kept with your account
   - Sign out and Stay
 - Taps:
   - Sign out: 5.1 Map: nearest café in focus
@@ -1357,7 +1539,7 @@ Who uses it: Customers.
 
 `ExploreList` · changed · old number 5a
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: You switched the map to List.
 - On it:
   - Cafés by rank in your neighbourhood
@@ -1618,8 +1800,9 @@ Who uses it: Customers.
 
 ### 10.3 One punch card
 
-`CardDetail` · build · old number 8b
+`CardDetail` · changed · old number 8b
 
+- What changed: Changed 24 December 2026: the first punch is an ordinary one, with the name of the barista who gave it.
 - When: You tapped a card.
 - On it:
   - The card at full size
@@ -1644,7 +1827,7 @@ Who uses it: Customers.
 - On it:
   - The full card with a pink edge
   - What you get, and what counts as a standard drink
-  - 10.5 Redeem
+  - Redeem
 - Taps:
   - Redeem standard drink: 10.5 Redeem
   - Back: 10.1 All punch cards
@@ -1765,7 +1948,7 @@ Who uses it: Customers.
 - Taps:
   - A month: 11.6 The season is over
   - Leaderboard: 11.1 Leaderboard: people
-  - 11.3 Challenges: 11.3 Challenges
+  - Challenges: 11.3 Challenges
 - Rules:
   - A season is one calendar month. XP starts again at 0.
 - Odd cases:
@@ -2195,7 +2378,7 @@ Who uses it: Customers. What organisers see is on page 13.
 
 What a community's organiser does: keep the page right, propose events, tell people things, and look after who comes.
 
-Who uses it: One to three organisers per community, approved by the Commotion team. They use their own phone and number.
+Who uses it: One to three organisers per community, approved by the Commotion team. They use their own phone, signed in with their own Google or Apple account. The team links them with a one-time link.
 
 - Organisers never mark who came. Only a barista's scan does.
 - They never see phone numbers or a member list.
@@ -2448,7 +2631,7 @@ Who uses it: One to three organisers per community, approved by the Commotion te
 
 The owner's own area, on their own phone: how the café is doing, requests to answer, reviews to reply to, and how it looks on the map.
 
-Who uses it: Café owners, signed in with their own number. Baristas never see this.
+Who uses it: Café owners, on their own phone, signed in with their own Google or Apple account. The team links them with a one-time link. Baristas never see this.
 
 - No PIN here. The PIN is only for the counter phone.
 - In Phase 1 the Commotion team changes hours, photos, staff and the punch card.
@@ -2456,18 +2639,20 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 
 ### 14.1 Manage café
 
-`ManageCafe` · build · old number New
+`ManageCafe` · changed · old number New
 
+- What changed: Changed 25 December 2026: a row for the counter phone, as in the app.
 - When: You tapped Manage Grove Coffee in Profile.
 - On it:
   - Last 7 days: visits, punches, rewards, new cards, each against the week before
   - Visits by day
   - What needs you, with a count
-  - Icon and colour, punch card, staff
+  - Icon and colour, counter phone, punch card, staff
 - Taps:
   - Events: 14.3 Event request
-  - 8.10 All reviews: 14.4 Your café's reviews
+  - Reviews: 14.4 Your café's reviews
   - Icon and colour: 14.8 Icon and colour
+  - Counter phone: 14.10 Counter phone
   - Message the Commotion team: WhatsApp
 - Rules:
   - (Proposed) Numbers are for the last 7 full days and update every hour.
@@ -2478,14 +2663,15 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 
 ### 14.2 Manage café: first week
 
-`ManageCafeFirstWeek` · build · old number New
+`ManageCafeFirstWeek` · changed · old number New
 
+- What changed: Changed 24 and 25 December 2026: the button opens 14.10, and the list has a row for the counter phone.
 - When: The café was just added and nobody has been scanned.
 - On it:
   - What will show here
   - Set up the counter phone
 - Taps:
-  - Set up the counter phone: 15.1 Set up this phone
+  - Set up the counter phone, or Counter phone in the list: 14.10 Counter phone
   - Icon and colour: 14.8 Icon and colour
 - Rules:
   - No zeros and no empty chart.
@@ -2511,6 +2697,30 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
   - Only the café sets an event perk. Commotion never does.
 - Odd cases:
   - No answer in 48 hours: it lapses and leaves the list.
+
+### 14.10 Counter phone
+
+`CounterCode` · proposed
+
+- When: You tapped Counter phone in Manage café (14.1), or Set up the counter phone in your first week (14.2). You are on your own phone.
+- On it:
+  - The code: 8 letters and numbers, and how long it still works
+  - Three steps for the other phone
+  - The counter phone you have now, with Turn off
+  - Make a new code
+- Taps:
+  - Make a new code: a new code, and the old one stops working
+  - Turn off: asks first, on this screen: "Turn off this counter phone?"
+  - Back: Manage café, 14.1 or 14.2
+- Rules:
+  - (Proposed) A code is made when you tap, never just by opening the screen. Before the first one there is one burgundy button, Make a code, and no code.
+  - It works once, for 10 minutes, and stops after five wrong tries.
+  - It is typed on the counter phone, not scanned.
+  - Only an owner of this café can see it. Nobody signs in on the counter phone.
+  - Turning off works from here because the counter phone may be lost. That phone then shows 15.5.
+- Odd cases:
+  - The code ran out while you looked at it: "This code has run out. Make a new one."
+  - (Proposed) The counter phone took the code: this screen says so, and the code goes.
 
 ### 14.4 Your café's reviews
 
@@ -2615,7 +2825,7 @@ Who uses it: Café owners, signed in with their own number. Baristas never see t
 
 ## 15 Counter phone
 
-One phone stays at the counter. The owner signs it in once. Baristas tap their name and enter a PIN.
+One phone stays at the counter. It is set up once, with a code the owner shows on their own phone. Baristas tap their name and enter a PIN.
 
 Who uses it: Baristas, and owners when they work the counter.
 
@@ -2623,77 +2833,82 @@ Who uses it: Baristas, and owners when they work the counter.
 - Every punch records who gave it.
 - It locks at the end of a shift and after 10 minutes without use.
 - Staff mode has a burgundy band, no tab bar and 56 px buttons, so it is never mistaken for the customer app.
+- Nobody signs in on the counter phone. An owner sets it up and turns it off from their own phone: 14.10.
+- Boards 15.3 and 15.4 are switched off since 24 Dec 2026. They keep their numbers and sit at the end of the page.
 
 ### 15.1 Set up this phone
 
-`CounterSetup` · build · old number 18
+`CounterSetup` · changed · old number 18
 
-- When: An owner tapped Set up this phone as the counter.
+- What changed: Changed 24 December 2026: the code from the owner's phone is typed here. Nobody signs in on this phone.
+- When: You tapped Make this a café's counter phone in Profile (7.3), on the phone that will stay at the counter.
 - On it:
-  - What will happen
-  - That you will be signed out here
+  - Where the code comes from
+  - One field for the code: 8 letters and numbers
+  - That you are signed out here, when you were signed in
+  - Set up this phone, off until the code is complete
 - Taps:
-  - Continue: 15.6 Tap your name
-  - Back: 7.4 Profile: café owner
+  - Set up this phone: 15.6 Tap your name
+  - Back: 7.3 Profile and settings
 - Rules:
+  - The owner shows the code on their own phone, 14.10. The owner never signs in here.
+  - The code is typed, not scanned.
+  - It works once, for 10 minutes, and stops after five wrong tries.
   - (Proposed) One counter phone per café at a time.
 - Odd cases:
-  - (Proposed) Another phone is already the counter: it asks if you want to move it here.
+  - Wrong code, too many tries, or out of date: 15.12.
+  - (Proposed) Another phone is already the counter: the owner turns it off on 14.10.
 
 ### 15.2 Turn off counter mode
 
-`CounterOff` · build · old number 20a
+`CounterOff` · changed · old number 20a
 
+- What changed: Changed 24 December 2026: it says where an owner turns it off. Nobody signs in here.
 - When: Someone tapped Turn off counter mode.
 - On it:
-  - That only an owner can do this
-  - Sign in as owner
+  - That only an owner can do this, and where: on their own phone
+  - Keep counter mode
 - Taps:
-  - Sign in as owner: 15.3 Turn off: confirm
-  - Back: 15.6 Tap your name
-- Rules:
-  - The owner signs in with their own number and a code.
-
-### 15.3 Turn off: confirm
-
-`CounterOffConfirm` · build · old number 20a
-
-- When: An owner of this café signed in.
-- On it:
-  - What stops working
-  - Turn off and Keep
-- Taps:
-  - Turn off counter mode: 6.2 Phone number
   - Keep counter mode: 15.6 Tap your name
-- Rules:
-  - The owner is signed out again either way.
-
-### 15.4 Turn off: not an owner
-
-`CounterOffNotOwner` · build · old number 20a
-
-- When: The number that signed in does not own this café.
-- On it:
-  - That this account cannot do it
-- Taps:
-  - Sign in as owner: try another number
   - Back: 15.6 Tap your name
 - Rules:
-  - It does not say who the owner is.
+  - Nobody signs in on this phone. The owner turns it off on 14.10, on their own phone.
+  - Once it is off, this phone shows 15.5 as soon as it is used again.
 
 ### 15.5 Turned off from elsewhere
 
-`CounterTurnedOff` · build · old number 20b
+`CounterTurnedOff` · changed · old number 20b
 
-- When: An owner or the Commotion team turned this counter off.
+- What changed: Changed 24 December 2026: the button goes to the map, and an owner sets it up again with a new code.
+- When: An owner turned this counter off on 14.10, or the Commotion team did.
 - On it:
   - What happened and who can set it up again
 - Taps:
-  - Sign in: 6.2 Phone number
+  - Go to the map: 5.1 Map: nearest café in focus
 - Rules:
   - Used when a counter phone is lost.
+  - It is an ordinary phone again, and nobody is signed in on it.
 - Odd cases:
   - Mid-scan: the last confirmed punch is kept, nothing else.
+
+### 15.12 Set up this phone: every problem
+
+`CounterSetupStates` · proposed
+
+- When: You tapped Set up this phone on 15.1 and the code did not work.
+- On it:
+  - Wrong code: what you typed stays, so you can fix one letter
+  - Too many wrong tries: the field is empty, because that code is dead
+  - Out of date: the field is empty, because the 10 minutes are over
+- Taps:
+  - Set up this phone: tries again, 15.6 Tap your name if the code is right
+  - Back: 7.3 Profile and settings
+- Rules:
+  - The fifth wrong try stops the code. The owner makes a new one on 14.10.
+  - The line goes when you type again.
+- Odd cases:
+  - A code that was replaced by a newer one counts as wrong.
+  - (Proposed) No internet: the code stays, and the line says to check the connection.
 
 ### 15.6 Tap your name
 
@@ -2774,6 +2989,35 @@ Who uses it: Baristas, and owners when they work the counter.
 - Odd cases:
   - Forgot it: the Commotion team sets a new one.
 
+### 15.3 Turn off: confirm
+
+`CounterOffConfirm` · off · old number 20a
+
+- What changed: Switched off, 24 Dec 2026. Nobody signs in on the counter phone. An owner turns it off on their own phone (14.10). No live screen leads here.
+- When: An owner of this café signed in.
+- On it:
+  - What stops working
+  - Turn off and Keep
+- Taps:
+  - Turn off counter mode: 6.9 Sign in
+  - Keep counter mode: 15.6 Tap your name
+- Rules:
+  - The owner is signed out again either way.
+
+### 15.4 Turn off: not an owner
+
+`CounterOffNotOwner` · off · old number 20a
+
+- What changed: Switched off, 24 Dec 2026. Nobody signs in on the counter phone. An owner turns it off on their own phone (14.10). No live screen leads here.
+- When: The account that signed in does not own this café.
+- On it:
+  - That this account cannot do it
+- Taps:
+  - Sign in as owner: try another account
+  - Back: 15.6 Tap your name
+- Rules:
+  - It does not say who the owner is.
+
 ## 16 Staff scan
 
 Scan, set the drinks, confirm. Two taps, under five seconds.
@@ -2784,34 +3028,36 @@ Who uses it: Baristas on shift.
 - Each code works once. Scanning it again adds nothing.
 - The last punch can be undone for 10 minutes.
 - Staff cannot earn punches or XP where they work.
+- Boards 16.12 to 16.14 are switched off since 24 Dec 2026. They keep their numbers. Someone new scans the café's printed code, signs in, and the barista scans them as usual.
 
 ### 16.1 Scanner
 
-`StaffScanner` · build · old number 12
+`StaffScanner` · changed · old number 12
 
+- What changed: Changed 24 December 2026: no "Add a new customer".
 - When: A shift is on.
 - On it:
   - Who is on shift
   - The camera
-  - Add a new customer
   - Undo last punch, with minutes left
   - End shift
 - Taps:
   - Scan a code: 16.3 Set the drinks
-  - Add a new customer: 16.12 Add a customer
   - Undo last punch: 16.9 Added, with undo
   - End shift: 15.10 Shift ended
 - Rules:
   - This is the screen staff mode always returns to.
   - A shift lasts 12 hours at most, then the phone locks to the names.
   - No settings icon. Nothing in staff mode needs one.
+  - Someone new scans the café's printed code, signs in on their own phone, and is scanned here as usual.
 - Odd cases:
   - Dark counter: the torch button is at the top of the camera.
 
 ### 16.2 Scanner: camera off
 
-`StaffScannerCameraOff` · build · old number 21a
+`StaffScannerCameraOff` · changed · old number 21a
 
+- What changed: Changed 24 December 2026: no "Add a new customer".
 - When: The phone does not let Commotion use the camera.
 - On it:
   - Why the camera is needed
@@ -2823,8 +3069,9 @@ Who uses it: Baristas on shift.
 
 ### 16.3 Set the drinks
 
-`StaffScanResult` · build · old number 13a
+`StaffScanResult` · changed · old number 13a
 
+- What changed: Changed 24 December 2026: no phone number under the customer's name.
 - When: A good code was scanned.
 - On it:
   - Who it is and their card
@@ -2841,8 +3088,9 @@ Who uses it: Baristas on shift.
 
 ### 16.4 Customer has a reward ready
 
-`StaffScanReward` · build · old number 13b
+`StaffScanReward` · changed · old number 13b
 
+- What changed: Changed 24 December 2026: no phone number under the customer's name.
 - When: The customer has a full card.
 - On it:
   - Reward ready in pink
@@ -2872,8 +3120,9 @@ Who uses it: Baristas on shift.
 
 ### 16.6 Reward problems
 
-`StaffRewardProblems` · build · old number 23
+`StaffRewardProblems` · changed · old number 23
 
+- What changed: Changed 24 December 2026: no phone number under the customer's name.
 - When: The reward was already used, or it ran out.
 - On it:
   - An amber line in place of Redeem, with the date
@@ -2951,8 +3200,9 @@ Who uses it: Baristas on shift.
 
 ### 16.12 Add a customer
 
-`StaffAddCustomer` · build · old number 14
+`StaffAddCustomer` · off · old number 14
 
+- What changed: Switched off, 24 Dec 2026. Nobody is added by phone number. Someone new scans the café's printed code, signs in (6.9) and is scanned as usual (16.1). No live screen leads here.
 - When: Someone without the app wants a card.
 - On it:
   - Their number, with +92 there
@@ -2969,8 +3219,9 @@ Who uses it: Baristas on shift.
 
 ### 16.13 Customer added
 
-`StaffAddResult` · build · old number 24
+`StaffAddResult` · off · old number 24
 
+- What changed: Switched off, 24 Dec 2026. Nobody is added by phone number. Someone new scans the café's printed code, signs in (6.9) and is scanned as usual (16.1). No live screen leads here.
 - When: The invite went out.
 - On it:
   - Their card and its punches
@@ -2982,8 +3233,9 @@ Who uses it: Baristas on shift.
 
 ### 16.14 Add a customer: every result
 
-`StaffAddResults` · build · old number 24
+`StaffAddResults` · off · old number 24
 
+- What changed: Switched off, 24 Dec 2026. Nobody is added by phone number. Someone new scans the café's printed code, signs in (6.9) and is scanned as usual (16.1). No live screen leads here.
 - When: Added, added but not sent, already on Commotion, belongs to staff, not a valid number.
 - On it:
   - What happened and what to say
@@ -3192,7 +3444,7 @@ Who uses it: Customers. The counter phone has its own, in 16.5 and 16.7.
 
 `LoadingMap` · changed · old number New
 
-- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13.
+- What changed: Changed 19 Dec: the wallet ticket is in the top bar, and Hangouts is in the tab bar. See 3.2 and 3.13. The list button moved out of the top bar: it sits on the map, top right, in line with the bell. Changed 24 December 2026: the Commotion mark takes the place of the cup in the top bar.
 - When: The map is waiting for cafés.
 - On it:
   - The streets, already drawn
@@ -3250,7 +3502,7 @@ Who uses it: Builders.
 
 ### 19.1 Principles, tokens and every interaction
 
-`Motion` · guide
+`Motion` · changed
 
 ## 20 People and cars
 
