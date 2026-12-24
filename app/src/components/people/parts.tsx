@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { OpenPage, PagePhoto, PagePrompt } from '../../data';
-import { monthName } from '../../lib/dates';
+import { monthOf } from '../../lib/dates';
 import { PHOTO_SHAPE } from '../../lib/photoCrop';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { BlockTop } from '../map/BlockTop';
@@ -114,10 +114,13 @@ export function PeopleScreen({
       >
         <BlockTop />
         {top}
-        <View style={[styles.body, pad, { gap }]}>{children}</View>
+        {/* As far under the top row as its parts are apart. */}
+        <View style={[styles.body, pad, { gap, paddingTop: gap }]}>{children}</View>
       </ScreenScroll>
       {bottom ? (
-        <View style={[pad, { paddingBottom: insets.bottom + space[4] }]}>{bottom}</View>
+        <View style={[styles.foot, pad, { paddingBottom: insets.bottom + space[4] }]}>
+          {bottom}
+        </View>
       ) : null}
     </View>
   );
@@ -187,12 +190,6 @@ export function PromptCard({ prompt }: { prompt: PagePrompt }) {
   );
 }
 
-/** "June 2026" from "2026-06". */
-const monthOf = (since: string): string => {
-  const [year, month] = since.split('-').map(Number);
-  return `${monthName(new Date(year!, month! - 1, 1))} ${year}`;
-};
-
 export function Facts({ page }: { page: OpenPage }) {
   const rows: [string, string][] = [
     ['On Commotion since', monthOf(page.since)],
@@ -243,6 +240,63 @@ export function Middle({
           {children}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** A bar over the page, from edge to edge, in the `bottom` of a `PeopleScreen` (7.15). */
+export function BottomBar({ children, testID }: { children: ReactNode; testID?: string }) {
+  const insets = useSafeAreaInsets();
+  const edge = screenGutter(useWindowDimensions().width);
+  return (
+    <View
+      style={[
+        styles.bottomBar,
+        {
+          marginTop: -space[3],
+          marginHorizontal: -edge,
+          marginBottom: -(insets.bottom + space[4]),
+          paddingHorizontal: edge,
+          paddingBottom: insets.bottom + space[6],
+        },
+      ]}
+      accessibilityLiveRegion="polite"
+      testID={testID}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** What stands, and what it means under it: a page that is private (7.18), a place hidden (21.5). */
+export function StandsBox({
+  icon,
+  title,
+  text,
+  testID,
+}: {
+  icon: LucideIcon;
+  title: string;
+  text: string;
+  testID?: string;
+}) {
+  return (
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLiveRegion="polite"
+      style={styles.stands}
+      testID={testID}
+    >
+      <Icon icon={icon} size="inline" />
+      <View style={styles.standsWords}>
+        <Text variant="small" weight="semibold">
+          {title}
+        </Text>
+        <Text variant="small" color="textMuted">
+          {text}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -304,6 +358,7 @@ export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { flexGrow: 1 },
   body: { flexGrow: 1 },
+  foot: { paddingTop: space[3] },
   top: {
     minHeight: tapTarget.regular,
     paddingHorizontal: space[2],
@@ -352,6 +407,23 @@ export const styles = StyleSheet.create({
     rowGap: 2,
   },
   divider: { borderTopWidth: borderWidth.hairline, borderTopColor: colors.line },
+  bottomBar: {
+    paddingTop: 14,
+    gap: space[3],
+    borderTopWidth: borderWidth.hairline,
+    borderTopColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  stands: {
+    paddingVertical: space[3],
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space[3],
+    borderRadius: radii.inner,
+    backgroundColor: colors.surfaceInner,
+  },
+  standsWords: { flex: 1, minWidth: 0, gap: 2 },
   message: { flexGrow: 1 },
   fill: { flexGrow: 1, justifyContent: 'center' },
   middle: { alignItems: 'center', gap: space[3], paddingVertical: space[6] },

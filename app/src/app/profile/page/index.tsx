@@ -2,7 +2,7 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
   ChevronRight,
-  ImagePlus,
+  Image as ImageIcon,
   MessageSquare,
   Users,
   type LucideIcon,
@@ -110,7 +110,7 @@ function ToAdd({
       ? []
       : [
           {
-            icon: ImagePlus,
+            icon: ImageIcon,
             label: 'Add a photo',
             note: 'So people can recognise you',
             go: onPhoto,
