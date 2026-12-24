@@ -3,13 +3,14 @@
 // phone and rebuilds its UI-thread handler, which it did mid-drag before), and bursts of focus
 // changes settle without a render loop.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Profiler } from 'react';
+import { createRef, Profiler } from 'react';
 import {
   createGestureController,
   getByGestureTestId,
 } from 'react-native-gesture-handler/jest-utils';
 
 import ExploreScreen from '../src/app/(tabs)/explore';
+import { ScrollMap, type MapRow, type ScrollMapHandle } from '../src/components/map/ScrollMap';
 import { drawnStyle } from '../testing/screenJson';
 import { openBoard } from '../testing/world';
 
@@ -160,5 +161,91 @@ describe('the map while it moves', () => {
     await fireEvent(card, 'layout', { nativeEvent: { layout: { height: 160 } } });
     await act(async () => {});
     expect(JSON.stringify(front())).toBe(tall);
+  });
+});
+
+describe('a long map', () => {
+  const cafes = (count: number, shown: (k: number) => boolean = () => true): MapRow[] =>
+    Array.from({ length: count }, (_, k) => ({
+      id: `${k}`,
+      label: `Café ${k}`,
+      focusLabel: `Café ${k}`,
+      look: { building: 'kiosk', paint: 'olive' },
+      tone: 'white',
+      closed: false,
+      rewardReady: false,
+      additions: [],
+      diamond: false,
+      spoken: `Café ${k}`,
+      marks: [],
+      more: 0,
+      shown: shown(k),
+    }));
+  const map = createRef<ScrollMapHandle>();
+  const nothing = () => {};
+  const longMap = (rows: MapRow[]) => (
+    <ScrollMap
+      ref={map}
+      rows={rows}
+      width={390}
+      height={560}
+      front={304}
+      startId={null}
+      reduceMotion
+      onFocus={nothing}
+      onOpen={nothing}
+      onMark={nothing}
+      onMore={nothing}
+    />
+  );
+  const there = () =>
+    screen
+      .getAllByTestId(/^row-/, { includeHiddenElements: true })
+      .map((row) => Number(String(row.props.testID).slice(4)))
+      .sort((a, b) => a - b);
+  const from = (first: number, last: number) =>
+    Array.from({ length: last - first + 1 }, (_, k) => first + k);
+  const goTo = async (place: number) => {
+    await act(async () => map.current!.goTo(place));
+    await act(async () => {});
+  };
+
+  it('is whole while it is short', async () => {
+    await render(longMap(cafes(16)));
+    expect(there()).toEqual(from(0, 15));
+  });
+
+  it('holds the cafés around the front, and brings the next ones as it moves on', async () => {
+    await render(longMap(cafes(60)));
+    expect(there()).toEqual(from(0, 14));
+    // Four swipes long the same cafés are there.
+    await drag(96);
+    await drag(96);
+    await drag(96);
+    expect(there()).toEqual(from(0, 14));
+    await drag(96);
+    expect(there()).toEqual(from(0, 18));
+    await goTo(40);
+    expect(there()).toEqual(from(35, 54));
+    await goTo(59);
+    expect(there()).toEqual(from(51, 59));
+  });
+
+  it('keeps what stood there until a filter has closed the cafés up', async () => {
+    const view = await render(longMap(cafes(60)));
+    await goTo(40);
+    // Only from here: the map's own news of where it stands does not come on a clock that is still.
+    jest.useFakeTimers();
+    try {
+      await view.rerender(longMap(cafes(60, (k) => k >= 36 && k < 48)));
+      await act(async () => {});
+      expect(there()).toEqual(from(35, 54));
+      await act(async () => {
+        jest.advanceTimersByTime(1600);
+      });
+      expect(there()).toEqual(from(36, 47));
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

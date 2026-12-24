@@ -1,0 +1,74 @@
+name: Load test
+
+# Started by hand only. A database of its own on this machine, filled with a good first year (supabase/README.md).
+on:
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: Which scenes, in this order
+        default: rush tonight races open chat jobs
+      small:
+        description: Give the database 2 processors and 1 GB, about what the smallest hosted project has
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  load:
+    name: Fill the database and play the scenes
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      SCENES: ${{ inputs.scenes }}
+      SQL: psql postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres -X -v ON_ERROR_STOP=1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.115.0
+      - name: k6 2.4.0
+        run: |
+          curl -fsSLo /tmp/k6.tar.gz https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz
+          echo '5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87  /tmp/k6.tar.gz' | sha256sum -c
+          sudo tar -xzf /tmp/k6.tar.gz -C /usr/local/bin --strip-components=1 k6-v2.4.0-linux-amd64/k6
+      - name: Local hook secret
+        run: |
+          cp supabase/.env.example supabase/.env
+          sed -i "s|^SEND_SMS_HOOK_SECRET=.*|SEND_SMS_HOOK_SECRET=v1,whsec_$(openssl rand -base64 32)|" supabase/.env
+      # Without the seed: the fill makes everybody.
+      - run: sed -i '/^\[db.seed\]/,/^enabled/s/^enabled = true/enabled = false/' supabase/config.toml
+      - run: supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime,postgres-meta,supavisor
+      # Every statement is counted, inside functions too. The local Realtime lets fewer in than a paid project.
+      - name: Settings of this machine
+        run: |
+          $SQL -c "alter system set pg_stat_statements.track = 'all'" -c 'select pg_reload_conf()' \
+            -c "select extname, extversion from pg_extension order by 1" \
+            -c 'select max_concurrent_users, max_events_per_second, max_joins_per_second, max_channels_per_client from _realtime.tenants' \
+            -c 'update _realtime.tenants set max_concurrent_users = 1000, max_events_per_second = 1000, max_joins_per_second = 500'
+      - name: Fill
+        run: $SQL -f supabase/load/fill.sql
+      - name: The numbers agree
+        run: $SQL -f supabase/load/agree.sql
+      - if: inputs.small
+        run: |
+          docker update --cpus 2 --memory 1g --memory-swap 2g supabase_db_caffe
+          docker inspect -f 'processors {{.HostConfig.NanoCpus}}e-9, memory {{.HostConfig.Memory}} bytes' supabase_db_caffe
+      - name: Scenes
+        run: bash supabase/load/run.sh $SCENES
+      - name: Plans of the slow statements
+        if: always()
+        run: mkdir -p load-out && $SQL -f supabase/load/plans.sql > load-out/plans.txt 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load
+          path: |
+            load-out
+            !load-out/*.csv
+            !load-out/world.json

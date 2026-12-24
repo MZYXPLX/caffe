@@ -128,6 +128,16 @@ Taken away: storage and media (the photo picker needs none), `RECORD_AUDIO` (the
 
 `app/plugins/without-gwp-asan.js` sets `android:gwpAsanMode="never"`. From Android 14 on, the phone switches the checker (GWP-ASan) on by itself in about 1 of 128 starts, and it can crash while Hermes compiles JavaScript: `SIGSEGV` on the main thread, `android_unsafe_frame_pointer_chase` at the top and `hoost_make_fcontext` at the bottom. It is a fault between the checker and Hermes ([meta/hermes 2225](https://github.com/meta/hermes/issues/2225)), not in our code, and no release of React Native has the fix on 24 Dec 2026. Every report of it is from an Intel or AMD processor, so from emulators such as ours; none is from a phone. Taking the plugin out needs a new build.
 
+## Phones with a 32-bit system
+
+Many cheap Android phones run a 32-bit system (`armeabi-v7a`). The store build holds everything they need, so the store does not have to leave them out. Read on 24 Dec 2026 from the packages themselves, in the versions we use:
+
+- **Ready-made parts that hold `armeabi-v7a`:** React Native 0.88.2, Hermes, Skia, ML Kit's face detection (16.1.7) and barcode scanning (17.3.0), CameraX's core, Fresco, Sentry's native part, fbjni, and the unpacker of preview updates (zstd).
+- **Compiled in our own build, for every kind of phone unless told otherwise:** the Nitro modules, the camera and its face check, Google sign-in, Reanimated and Worklets, Gesture Handler, Screens, the keyboard controller, safe areas and Expo's modules. None of them has code for 64-bit only.
+- **What decides it:** `ORG_GRADLE_PROJECT_reactNativeArchitectures` in `app/eas.json`. The production profile leaves it out, so the build has all four kinds, and the store sends each phone only its own. The development and preview profiles set `arm64-v8a`, so **a test app does not install on a 32-bit phone**. That is on purpose: it makes them smaller and quicker to build.
+- **Not proven:** nobody has opened the app on a 32-bit phone. Before launch, install the store's internal test version on one, and try the map, a scan and the verification video.
+- `adb shell getprop ro.product.cpu.abi` says which kind a phone is. So does the "Install" button of the test app, by failing.
+
 ## Permission sentences (iPhone)
 
 | Asked for | Sentence |

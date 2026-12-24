@@ -1,0 +1,5 @@
+# For measure.mjs, not a flow of its own: the counter phone, a barista's shift begun, at the scanner.
+appId: app.thecommotion.staging
+---
+- runFlow: ../flows/common/start.yaml
+- runFlow: ../flows/common/counter-shift.yaml

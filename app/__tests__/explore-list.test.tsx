@@ -384,6 +384,22 @@ const row = (id: string) => within(screen.getByTestId(`list-row-${id}`));
 const listed = () =>
   screen.queryAllByTestId(/^list-row-/).map((el) => String(el.props.testID).slice(9));
 
+/** Scrolls the list, its rows 130 high in a view of 500. */
+const scrollTo = (y: number) =>
+  fireEvent.scroll(screen.getByTestId('list-scroll'), {
+    nativeEvent: {
+      contentOffset: { x: 0, y },
+      contentSize: { width: 390, height: listed().length * 130 },
+      layoutMeasurement: { width: 390, height: 500 },
+    },
+  });
+async function scrollToEnd() {
+  for (let rows = 0; rows < listed().length;) {
+    rows = listed().length;
+    await scrollTo(rows * 130 - 500);
+  }
+}
+
 describe('5a the ranked list', () => {
   it('ranks Gulberg III from verified visitors’ reviews, with Change', async () => {
     await renderList();
@@ -504,7 +520,22 @@ describe('5a the ranked list', () => {
     expect(
       row('larkspur').getByText('Gulberg II · 24 min walk · Open until 10 pm'),
     ).toBeOnTheScreen();
+    await scrollToEnd();
     expect(row('tidewater').getByText(/^DHA Phase 5 · 1 hr 31 min walk/)).toBeOnTheScreen();
+  });
+
+  it('draws a dozen rows of a long list, and more as it scrolls', async () => {
+    await renderList({ scope: 'city' });
+    const all = boardRanked({ kind: 'city' })!.cafes.map((cafe) => cafe.id);
+    expect(all.length).toBeGreaterThan(12);
+    expect(listed()).toEqual(all.slice(0, 12));
+    // More than two screens from the end: nothing more yet.
+    await scrollTo(0);
+    expect(listed()).toHaveLength(12);
+    await scrollTo(300);
+    expect(listed()).toEqual(all.slice(0, 24));
+    await scrollToEnd();
+    expect(listed()).toEqual(all);
   });
 
   it('shows a café too new to rank as New, after the ranked ones', async () => {

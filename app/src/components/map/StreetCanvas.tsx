@@ -11,6 +11,7 @@ import {
   StrokeJoin,
   type SkPicture,
 } from '@shopify/react-native-skia';
+import { memo } from 'react';
 
 import { STREET_INK } from '../../theme';
 import type { StreetScene } from './streets/types';
@@ -62,8 +63,11 @@ export type StreetCanvasProps = {
   height: number;
 };
 
-/** Draws the scene to cover the box: scaled to its width, anchored at the top left. */
-export default function StreetCanvas({
+/**
+ * Draws the scene to cover the box: scaled to its width, anchored at the top left. Memoised: a
+ * canvas that renders again is drawn again by the phone, also when nothing in it has changed.
+ */
+export default memo(function StreetCanvas({
   scene,
   width: boxWidth,
   height: boxHeight,
@@ -80,4 +84,4 @@ export default function StreetCanvas({
       </Group>
     </Canvas>
   );
-}
+});

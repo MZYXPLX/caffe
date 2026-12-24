@@ -90,6 +90,7 @@ export function CommunityMark({
           source={picture}
           accessibilityIgnoresInvertColors
           resizeMode="cover"
+          resizeMethod="resize"
           style={StyleSheet.absoluteFill}
           testID="mark-picture"
         />

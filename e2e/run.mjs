@@ -2,6 +2,7 @@
 // preview build's APK, puts it on a headless emulator that has no network, and runs the flows.
 // e2e/README.md has the set-up. GitHub runs the same script in parts, with an app it built itself
 // (.github/workflows/android-flows.yml): --build <file>, --phone, --apk <file> and --install-only.
+// --build <file> --measure makes the app that measure.mjs reads.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -29,6 +30,8 @@ const JAR = path.join(JAVA_HOME, 'bin', `jar${EXE}`);
 const SCRCPY = path.join(HOME, 'scrcpy', 'scrcpy.exe');
 const KEYSTORE = path.join(HOME, 'e2e.keystore');
 const PRELUDE = path.join(E2E, 'device', 'prelude.js');
+// --measure: what counts the app's work, for measure.mjs. In front of the bundle, never in the app.
+const COUNTER = path.join(E2E, 'device', 'measure.js');
 
 // The preview build the flows run inside (docs/STATUS.md). Change both lines after a new build.
 const BUILD_ID = '449496d1-adbd-4798-9c9e-f642ca9b806c';
@@ -139,6 +142,10 @@ function checkBundle(bundle, sourceMap) {
   console.log(`Bundle ${hash}: ${sources.length} modules, ${ours} from app/src, all from this checkout.`);
 }
 
+/** What goes in front of the app's own JavaScript. */
+const prelude = () =>
+  [PRELUDE, ...(options.measure ? [COUNTER] : [])].map((file) => fs.readFileSync(file, 'utf8')).join('\n');
+
 /** What the app under test is made of, and a key that changes when any of it does. */
 function appVersion() {
   const commit = git('rev-parse', '--short', 'HEAD');
@@ -150,7 +157,7 @@ function appVersion() {
   for (const file of git('ls-files', '--others', '--exclude-standard', '--', 'app').split('\n')) {
     if (file) hash.update(file).update(fs.readFileSync(path.join(REPO, file)));
   }
-  hash.update(BUILD_ID).update(BASE_APK).update(fs.readFileSync(PRELUDE));
+  hash.update(BUILD_ID).update(BASE_APK).update(prelude());
   // How and from what it is built: this script, and where the packages are and which they are.
   hash.update(fs.readFileSync(fileURLToPath(import.meta.url))).update(fs.realpathSync.native(MODULES));
   const installed = path.join(MODULES, '.package-lock.json');
@@ -215,7 +222,7 @@ function buildApk(key) {
   const source = path.join(stage, 'test-bundle.js');
   fs.writeFileSync(
     source,
-    fs.readFileSync(PRELUDE, 'utf8') + fs.readFileSync(path.join(stage, 'bundle.js'), 'utf8'),
+    prelude() + fs.readFileSync(path.join(stage, 'bundle.js'), 'utf8'),
   );
   const hermes = path.join(WINDOWS ? 'win64-bin' : 'linux64-bin', `hermesc${EXE}`);
   run(path.join(MODULES, 'hermes-compiler', 'hermesc', hermes), [
@@ -484,6 +491,7 @@ const { values: options, positionals: wanted } = parseArgs({
     watch: { type: 'boolean', default: false },
     // The parts GitHub runs on different machines.
     build: { type: 'string' },
+    measure: { type: 'boolean', default: false },
     phone: { type: 'boolean', default: false },
     apk: { type: 'string' },
     'install-only': { type: 'boolean', default: false },

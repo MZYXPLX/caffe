@@ -13,6 +13,8 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import Animated, { FadeIn, LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -63,6 +65,11 @@ import {
 /** Above this text size, or on a short screen, the top scrolls with the list to leave it room. */
 const FIXED_TOP_MAX_FONT_SCALE = 1.3;
 const FIXED_TOP_MIN_HEIGHT = 640;
+/**
+ * A whole city can be a hundred cafés. The list opens with more rows than the tallest phone shows,
+ * and as many again come each time the end is less than two screens away.
+ */
+const ROWS_AT_ONCE = 12;
 
 type Params = {
   /** A neighbourhood to rank; the customer's own when absent. */
@@ -126,9 +133,25 @@ function CafeList({ params }: { params: Params }) {
   // 8.7, odd case: with some cafés ranked, the new ones go on under a line.
   const firstNew = shown.findIndex((cafe) => placeIn(cafe, scale) === null);
 
+  // Rows from `scrolledTo` on came by scrolling: they are simply there, where a filter's fade in.
+  const [drawn, setDrawn] = useState({ rows: ROWS_AT_ONCE, scrolledTo: ROWS_AT_ONCE });
+  const count = shown.length;
+  const onScroll = useCallback(
+    ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+      const left = contentSize.height - contentOffset.y - layoutMeasurement.height;
+      if (left > 2 * layoutMeasurement.height) return;
+      setDrawn((now) =>
+        now.rows >= count ? now : { rows: now.rows + ROWS_AT_ONCE, scrolledTo: now.rows },
+      );
+    },
+    [count],
+  );
+
   const changeFilters = useCallback(
     (next: Filters) => {
       haptics.light();
+      setDrawn(({ rows }) => ({ rows, scrolledTo: rows }));
       setFilters(next);
     },
     [setFilters],
@@ -160,6 +183,7 @@ function CafeList({ params }: { params: Params }) {
 
   function pick(area: string | null) {
     setScope(area === null ? { kind: 'city' } : { kind: 'area', area });
+    setDrawn({ rows: ROWS_AT_ONCE, scrolledTo: ROWS_AT_ONCE });
     leaveSearch();
   }
 
@@ -280,7 +304,7 @@ function CafeList({ params }: { params: Params }) {
       // A new list arrives as it is; only a filter moves rows.
       <LayoutAnimationConfig skipEntering key={`${list.area ?? ''} ${list.city}`}>
         <View testID="ranked-list" accessibilityRole="list" style={styles.rows}>
-          {shown.map((cafe, i) => (
+          {shown.slice(0, drawn.rows).map((cafe, i) => (
             <Fragment key={cafe.id}>
               {i > 0 && i === firstNew ? <NewLine /> : null}
               <RankedRow
@@ -288,6 +312,7 @@ function CafeList({ params }: { params: Params }) {
                 now={list.clock}
                 scale={scale}
                 reduceMotion={reduceMotion}
+                fadesIn={i < drawn.scrolledTo}
                 onOpen={openCafe}
               />
             </Fragment>
@@ -314,13 +339,20 @@ function CafeList({ params }: { params: Params }) {
             <ScrollView
               testID="list-scroll"
               style={styles.grow}
+              onScroll={onScroll}
+              scrollEventThrottle={100}
               contentContainerStyle={[styles.scroll, { paddingHorizontal: gutter }]}
             >
               {rows}
             </ScrollView>
           </>
         ) : (
-          <ScrollView testID="list-scroll" style={styles.grow}>
+          <ScrollView
+            testID="list-scroll"
+            style={styles.grow}
+            onScroll={onScroll}
+            scrollEventThrottle={100}
+          >
             {bar}
             <View style={[styles.scroll, { paddingHorizontal: gutter }]}>
               {top}

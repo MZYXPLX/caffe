@@ -137,6 +137,7 @@ export function ProofPicture({
         <Image
           source={{ uri }}
           resizeMode="cover"
+          resizeMethod="resize"
           style={styles.picture}
           onError={() => setFailed(uri)}
           accessible={false}
