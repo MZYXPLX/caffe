@@ -16,7 +16,7 @@ declare
   f record;
 begin
   for f in
-    select pg_get_functiondef(p.oid) as whole, p.prosrc as body
+    select pg_get_functiondef(p.oid) as whole, p.prosrc as body, p.proretset as many
       from pg_proc p join pg_language l on l.oid = p.prolang and l.lanname = 'sql'
      where p.pronamespace in ('private'::regnamespace, 'public'::regnamespace) and p.proname = any (array[
     'is_person', 'is_banned', 'is_suspended', 'may_have_verification', 'is_verified', 'is_verified_woman',
@@ -28,11 +28,14 @@ begin
     'last_payment', 'payment_short', 'place_text', 'names_place', 'area_tells', 'gives_away', 'shown_title',
     'shown_area', 'going_count', 'places_left', 'perk', 'chat_blocked', 'chat_is_open', 'chat_title',
     'chat_unread', 'chat_view', 'chat_message_view', 'shows_read', 'chat_sees', 'chat_photo_held',
-    'chat_photo_reported', 'board_place', 'challenge_card', 'card_state', 'is_brand_staff'])
+    'chat_photo_reported', 'board_place', 'challenge_card', 'card_state', 'is_brand_staff', 'challenge_steps',
+    'challenge_cafes_left', 'hangouts_with', 'chats_of', 'chat_visible', 'person_communities', 'push_phone',
+    'push_refusal', 'push_text', 'switch_on'])
   loop
     -- As in sql, a name that is a column and a parameter means the column.
     execute replace(replace(f.whole, E'\n LANGUAGE sql\n', E'\n LANGUAGE plpgsql\n'), f.body,
-      E'\n#variable_conflict use_column\nbegin\n  return (' || f.body || E');\nend;\n');
+      E'\n#variable_conflict use_column\nbegin\n  return '
+        || case when f.many then 'query' || f.body || ';' else '(' || f.body || ');' end || E'\nend;\n');
   end loop;
 end $$;
 

@@ -14,7 +14,9 @@ create temporary table per_row as select unnest(array[
     'last_payment', 'payment_short', 'place_text', 'names_place', 'area_tells', 'gives_away', 'shown_title',
     'shown_area', 'going_count', 'places_left', 'perk', 'chat_blocked', 'chat_is_open', 'chat_title',
     'chat_unread', 'chat_view', 'chat_message_view', 'shows_read', 'chat_sees', 'chat_photo_held',
-    'chat_photo_reported', 'board_place', 'challenge_card', 'card_state', 'is_brand_staff']) as name;
+    'chat_photo_reported', 'board_place', 'challenge_card', 'card_state', 'is_brand_staff', 'challenge_steps',
+    'challenge_cafes_left', 'hangouts_with', 'chats_of', 'chat_visible', 'person_communities', 'push_phone',
+    'push_refusal', 'push_text', 'switch_on']) as name;
 select is((
   select string_agg(p.name, ', ' order by p.name) from per_row p
    where not exists (select 1 from pg_proc f join pg_language l on l.oid = f.prolang
