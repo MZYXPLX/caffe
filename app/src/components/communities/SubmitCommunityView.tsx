@@ -15,6 +15,7 @@ import { space } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { Field, Input, OrganiserScreen } from '../organiser/parts';
 import { Button, FilterChip, Text } from '../ui';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 
 export const NAME_MAX = 60;
 export const ABOUT_MAX = 400;
@@ -45,6 +46,8 @@ function sendError(reason: string): string {
       return WORDS_REFUSED;
     case 'signed_out':
       return 'You are signed out. Sign in and try again.';
+    case 'day':
+      return ENOUGH_FOR_TODAY;
     default:
       return 'Could not send. Try again';
   }

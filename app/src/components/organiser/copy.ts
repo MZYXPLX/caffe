@@ -5,6 +5,7 @@ import { WORDS_REFUSED } from '../../lib/pageRefusal';
 import type { OrganiserEvent } from '../../data';
 import { dayMonth, daysBetween } from '../../lib/dates';
 import { timeRange } from '../communities/format';
+import { ENOUGH_FOR_TODAY } from '../../lib/dayLimit';
 
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -132,6 +133,8 @@ export function refusalText(reason: string, ctx: { cafe?: string; going?: number
       return 'Sign in again to do this.';
     case 'not_organiser':
       return 'Only the organisers can do this.';
+    case 'day':
+      return ENOUGH_FOR_TODAY;
     default:
       return failedText('That did not work. Check your connection and try again.');
   }

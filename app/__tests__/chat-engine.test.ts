@@ -264,6 +264,10 @@ describe('the server’s answers', () => {
       reason: 'too_much',
       until: '2026-12-23T11:00:00Z',
     });
+    // A day's worth: trying again cannot work, so it is its own reason.
+    expect(chatRefusalOf({ code: 'CF122', details: 'day', hint: '2026-12-23T11:00:00Z' })).toEqual({
+      reason: 'day',
+    });
     expect(chatRefusalOf({ code: 'CF070' })).toEqual({ reason: 'terms' });
     expect(chatRefusalOf({ code: '22023', details: 'photo' })).toEqual({ reason: 'photo' });
     expect(chatRefusalOf({ code: '08006' })).toBeNull();

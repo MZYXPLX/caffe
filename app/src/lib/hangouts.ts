@@ -3,6 +3,7 @@
 import type { Hangout, HangoutRefusal } from '../data/types/hangouts';
 import { clock, daysBetween, monthOf, shortDay } from './dates';
 import { namesText } from './friends';
+import { ENOUGH_FOR_TODAY } from './dayLimit';
 
 export const HANGOUTS_PATH = '/hangouts';
 export const START_PATH = '/hangouts/start';
@@ -95,7 +96,7 @@ const REFUSED: Record<HangoutRefusal, string> = {
   suspended: 'The Commotion team has stopped your hangouts.',
   words: 'A word in it is not allowed. Change it and try again.',
   contact: 'The title cannot have a phone number or a link in it.',
-  day: 'That is a lot for one day. Try again later.',
+  day: ENOUGH_FOR_TODAY,
   one_open: 'You have a hangout to come already. One at a time.',
   full: 'Every place is taken.',
   declined: 'You cannot ask again for this hangout.',
