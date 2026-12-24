@@ -328,7 +328,7 @@ describe('the terms on their own screen', () => {
     expect(mockScreenOptions).toHaveBeenCalledWith({ gestureEnabled: false });
     // True: the press is taken, and nothing happens.
     expect(watch).toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
-    expect(watch.mock.calls.at(-1)![1]()).toBe(true);
+    expect(watch.mock.calls.at(-1)![1](undefined as never)).toBe(true);
     watch.mockRestore();
   });
 
