@@ -26,6 +26,7 @@ import { seedCommunities } from './communities';
 import { seedNotifications, seedPeople } from './notifications';
 import { seedFriends } from './friends';
 import { seedPages } from './pages';
+import { seedPayments } from './payments';
 import { seedVerification } from './verification';
 import { seedSeason } from './season';
 
@@ -202,5 +203,6 @@ export function seedWorld(
     pages: seedPages(),
     verification: seedVerification(),
     friends: seedFriends(start),
+    payments: seedPayments(),
   };
 }

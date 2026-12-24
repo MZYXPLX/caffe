@@ -54,6 +54,7 @@ import {
   type WalletRows,
 } from './map';
 import { liveFriends } from './friends';
+import { livePayments } from './payments';
 import { livePeople } from './people';
 import { liveVerification } from './verification';
 import { liveReviews, withReviews } from './reviews';
@@ -564,6 +565,7 @@ export const liveSource: DataSource = {
   people: livePeople({ client, signedInUser, peopleChanged }),
   verification: liveVerification({ client, signedInUser, changed, verificationChanged }),
   friends: liveFriends({ client, signedInUser, peopleChanged, changed }),
+  payments: livePayments({ client, signedInUser, changed }),
   season: { ...leaderboard.season, ...challenges.season },
 
   ...liveReviews({ client, signedInUser, changed, cafePage: cafeReads.cafePage }),

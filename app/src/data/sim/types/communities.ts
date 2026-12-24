@@ -109,7 +109,8 @@ export type SimCommunityEvent = {
   others: { going: number; checkedIn: number; walkIns: number };
 };
 
-export type RsvpStatus = 'going' | 'waitlist' | 'pending' | 'declined' | 'cancelled';
+/** `held`: a place at an event with a price, while the person pays and the organisers look. */
+export type RsvpStatus = 'going' | 'held' | 'waitlist' | 'pending' | 'declined' | 'cancelled';
 
 export type SimRsvp = {
   eventId: string;

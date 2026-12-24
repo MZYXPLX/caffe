@@ -22,6 +22,7 @@ import type {
 } from './types';
 import { emptyAccount, type AccountSource } from './types/account';
 import { emptyFriends, type FriendsSource } from './types/friends';
+import { emptyPayments, type PaymentsSource } from './types/payments';
 import { emptyPeople, type PeopleSource } from './types/people';
 import { emptyRoleLinks, type RoleLinkSource } from './types/roleLinks';
 import { emptySeason } from './types/season';
@@ -139,6 +140,8 @@ export type DataSource = {
   verification: VerificationSource;
   /** Friends, and sharing punches with them (D128). */
   friends: FriendsSource;
+  /** Paid events: what a person pays the organisers, and what the organisers say of it (D127). */
+  payments: PaymentsSource;
 };
 
 /** Knows nothing. What a production build reads until the server source exists. */
@@ -174,4 +177,5 @@ export const emptySource: DataSource = {
   people: emptyPeople,
   verification: emptyVerification,
   friends: emptyFriends,
+  payments: emptyPayments,
 };

@@ -7,8 +7,15 @@ import { PageMessage } from '../../../components/communities/parts';
 import { refusalText } from '../../../components/organiser/copy';
 import { ProposeEventView } from '../../../components/organiser/ProposeEventView';
 import { NOT_ORGANISER, useOrganiserRoute } from '../../../components/organiser/useOrganiserRoute';
+import { keepPrice } from '../../../components/payments/keptPrice';
 import { ProposeEventOutline } from '../../../components/outlines/organiser';
-import { communitiesData, useCommunityPage, useCommunityPushes } from '../../../data';
+import {
+  communitiesData,
+  paymentsData,
+  useCommunityPage,
+  useCommunityPushes,
+  useMayCharge,
+} from '../../../data';
 import { needsVerification, useVerifyGate } from '../../../lib/verify/gate';
 
 export default function ProposeEventScreen() {
@@ -17,6 +24,7 @@ export default function ProposeEventScreen() {
     title?: string;
     description?: string;
     note?: string;
+    paid?: string;
   }>();
   const page = useCommunityPage(communityId);
   const [sending, setSending] = useState(false);
@@ -24,6 +32,7 @@ export default function ProposeEventScreen() {
   // The first version sends no pushes and has no invite links, whatever the source can do.
   const pushes = useCommunityPushes();
   const verify = useVerifyGate();
+  const may = useMayCharge();
 
   if (!view || page.status !== 'ready') {
     return (
@@ -47,13 +56,15 @@ export default function ProposeEventScreen() {
         description: params.description,
         note: params.note,
         from: view.events.find((e) => e.id === params.from) ?? null,
+        paid: params.paid === '1',
       }}
       sending={sending || verify.checking}
       error={error ?? verify.error}
       pushes={pushes}
+      mayCharge={may.status === 'ready' && may.data}
       onBack={() => back()}
       // Verified first, and then it goes out as it was written: the form stays open underneath.
-      onSend={(input, cafeName) => {
+      onSend={(input, cafeName, price) => {
         const send = async () => {
           setSending(true);
           setError(null);
@@ -61,6 +72,22 @@ export default function ProposeEventScreen() {
             const result = await communitiesData().propose(input);
             if (needsVerification(result)) return verify.open(() => void send());
             if (!result.ok) return setError(refusalText(result.reason, { cafe: cafeName }));
+            // The price goes on the event the café was just asked for. If that fails, the event stands
+            // and its price is asked for again on its own screen.
+            const [eventId] = result.eventIds;
+            const priced =
+              price && eventId
+                ? await paymentsData()
+                    .setPrice(eventId, price, input.repeat !== 'none')
+                    .catch(() => ({ ok: false as const, reason: 'not_saved' }))
+                : null;
+            if (price && eventId && priced && !priced.ok) {
+              keepPrice(eventId, price);
+              return swap('/organiser/[communityId]/event/[eventId]/price', {
+                eventId,
+                failed: priced.reason,
+              });
+            }
             swap('/organiser/[communityId]');
           } finally {
             setSending(false);

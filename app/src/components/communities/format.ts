@@ -90,6 +90,8 @@ export function weekStatus(event: EventCard): { text: string | null; caution: bo
       return { text: 'Waitlist', caution: true };
     case 'pending':
       return { text: 'Requested', caution: true };
+    case 'held':
+      return { text: 'Place held', caution: true };
     case 'going':
       if (event.verification) return { text: 'Going', caution: false };
       if (event.going === null) return { text: null, caution: false };
@@ -146,6 +148,14 @@ export function refusedText(reason: string): string {
       return 'You can walk in from 30 minutes before the start until the end.';
     case 'verify':
       return 'Verify it is you first.';
+    case 'too_many_held':
+      return 'You have three places to pay for. Pay for one or give it back first.';
+    case 'hold_limit':
+      return 'You took a place here three times without paying. You cannot take another one.';
+    case 'stopped':
+      return 'You cannot take places at paid events right now. Write to us.';
+    case 'paused':
+      return 'The organisers cannot take payments right now. Try again later.';
     case 'signed_out':
       return 'You are signed out. Sign in and try again.';
     default:
@@ -181,6 +191,8 @@ export function buttonLook(page: EventPage, whole = true, waitlist = whole): But
     };
   }
   if (page.button?.kind === 'walkedIn') return { kind: 'walkedIn', near: page.near };
+  if (page.button?.kind === 'pay') return { kind: 'pay', deadline: page.button.deadline };
+  if (page.button?.kind === 'paymentSent') return { kind: 'paymentSent' };
   if (page.phase === 'now') {
     if (page.checkedIn || !whole) return null;
     if (page.mine.status === 'going') return { kind: 'now', until: clock(new Date(page.endsAt)) };

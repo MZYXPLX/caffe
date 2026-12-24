@@ -42,18 +42,21 @@ import {
   rsvp,
   setAlerts,
   setNameShown,
+  rsvpOf,
   walkIn,
   welcomeShown,
   type Act,
 } from './rules/communities';
 import { requestFor, sendRequest, withdrawRequest } from './rules/communityRequests';
+import { settledWorld } from './paymentSource';
 import { attendRefusal, placeWarnings } from './rules/eventAccess';
+import { holdRefusal, withPayments } from './rules/payments';
 import { isVerified } from './rules/verification';
 import { actOnWorld, loadWorld } from './store';
 import type { World } from './types';
 
 async function view(): Promise<View> {
-  const world = await loadWorld();
+  const world = await settledWorld();
   return { world, now: worldNow(world), position: placeOf(world.place.location) };
 }
 
@@ -64,9 +67,10 @@ function act<T>(rule: (world: World, userId: string, now: number) => Act<T>) {
   return actOnWorld((world) => {
     const userId = world.auth.session?.userId;
     if (!userId) return { patch: null, result: signedOut };
-    const { part, inbox, result } = rule(world, userId, worldNow(world));
+    const now = worldNow(world);
+    const { part, inbox, result } = rule(world, userId, now);
     return {
-      patch: result.ok ? { communities: part, ...(inbox ? { inbox } : {}) } : null,
+      patch: result.ok ? withPayments(world, { communities: part, inbox }, now) : null,
       result,
     };
   });
@@ -87,9 +91,17 @@ const asVerified = <T>(rule: (world: World, userId: string, now: number) => Act<
 /** A place at an event: only for a person who may be there (./rules/eventAccess). */
 const atEvent = <T>(eventId: string, rule: (world: World, userId: string, now: number) => Act<T>) =>
   act<T>((world, userId, now) => {
-    const no = attendRefusal(world, eventOf(world.communities, eventId), userId);
+    const event = eventOf(world.communities, eventId);
+    const no = attendRefusal(world, event, userId) ?? holdRefusal(world, event, userId);
     return no ? refused(world, no) : rule(world, userId, now);
   });
+
+/** At an event with a price the place just taken is held (./rules/payments). */
+async function heldNow(eventId: string): Promise<boolean> {
+  const { auth, communities } = await loadWorld();
+  const me = auth.session?.userId;
+  return me !== undefined && rsvpOf(communities, eventId, me)?.status === 'held';
+}
 
 export const simCommunities: CommunitiesSource = {
   whole: true,
@@ -117,11 +129,16 @@ export const simCommunities: CommunitiesSource = {
     act((w, u) => ({ part: setNameShown(w.communities, u, id, show), result: { ok: true } })),
   answerNameAsk: (show) =>
     act((w, u) => ({ part: answerNameAsk(w.communities, u, show), result: { ok: true } })),
-  rsvp: (eventId) => atEvent(eventId, (w, u, now) => rsvp(w.communities, eventId, u, now)),
-  walkIn: (eventId) =>
-    atEvent(eventId, (w, u, now) =>
+  rsvp: async (eventId) => {
+    const done = await atEvent(eventId, (w, u, now) => rsvp(w.communities, eventId, u, now));
+    return done.ok && (await heldNow(eventId)) ? { ...done, status: 'held' } : done;
+  },
+  walkIn: async (eventId) => {
+    const done = await atEvent(eventId, (w, u, now) =>
       walkIn(w.communities, w.inbox, eventId, u, personName(w, u).split(' ')[0]!, now),
-    ),
+    );
+    return done.ok ? { ok: true, held: await heldNow(eventId) } : done;
+  },
   cancelRsvp: (eventId) => act((w, u, now) => cancelRsvp(w.communities, w.inbox, eventId, u, now)),
   report: (target, reason, note) =>
     act((w, u, now) => reportCommunity(w.communities, u, target, reason, note, now)),
@@ -182,16 +199,17 @@ export const simCommunities: CommunitiesSource = {
   // session is needed, the staff id says who.
   answerEvent: (eventId, answer, staffId) =>
     actOnWorld((world) => {
+      const now = worldNow(world);
       const { part, inbox, result } = answerEvent(
         world.communities,
         world.inbox,
         eventId,
         answer,
         staffId,
-        worldNow(world),
+        now,
       );
       return {
-        patch: result.ok ? { communities: part, ...(inbox ? { inbox } : {}) } : null,
+        patch: result.ok ? withPayments(world, { communities: part, inbox }, now) : null,
         result,
       };
     }),
