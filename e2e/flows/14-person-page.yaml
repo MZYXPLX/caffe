@@ -53,9 +53,9 @@ appId: app.thecommotion.staging
     timeout: 15000
 # Three answers: nothing more to add.
 - assertNotVisible: {id: prompt-add}
-- scrollUntilVisible:
-    element: {id: audience-hangouts}
-    centerElement: true
+- runFlow:
+    file: common/near-the-end.yaml
+    env: {ID: audience-hangouts}
 - tapOn: {id: audience-hangouts}
 # An iPhone says in words which one is chosen.
 - runFlow:
