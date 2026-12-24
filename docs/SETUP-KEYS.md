@@ -201,6 +201,7 @@ https://thecommotion.app
 ```
 caffe://**
 ```
+   This wildcard is for the test project only. On production the app's address is exactly `caffe://sign-in/return` ([PRODUCTION.md](PRODUCTION.md) step 6).
 7. Add this one the same way. It is for the admin when it runs on a computer:
 ```
 http://localhost:3000/auth/callback

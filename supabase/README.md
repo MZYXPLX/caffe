@@ -174,7 +174,7 @@ Click by click it is in `docs/SETUP-KEYS.md`; this is the list of what has to be
 | Sign In / Providers, "Allow new users to sign up" | on |
 | Auth Hooks, "Before User Created" | Postgres function, schema `private`, function `before_user_created` |
 | URL Configuration, Site URL | `https://thecommotion.app` |
-| URL Configuration, Redirect URLs | the app's scheme (`caffe://**` today), the deletion page's address, the admin's `/auth/callback` |
+| URL Configuration, Redirect URLs | the app's address (`caffe://**` on the test project only; on production exactly `caffe://sign-in/return`), the deletion page's address, the admin's `/auth/callback` |
 
 **Set the hook before the Email provider goes on.** The hook is what refuses a sign-up with an address, and whoever was banned. It does not run for an account added in the dashboard, which is how a test login is made.
 

@@ -36,7 +36,7 @@ So: **US$25 to US$35 for Supabase**, plus the admin's host. Sources, read 24 Dec
 
 | Who | Step | It worked when |
 |---|---|---|
-| PM, owner types the password | From the repository root, on `main`: `npx supabase link --project-ref <ref>` then `npx supabase db push`. Never `--include-seed` | `npx supabase migration list` shows every file on both sides |
+| PM, owner types the password | From the repository root, on `main`: `npx supabase link --project-ref <ref>` then `npx supabase db push`. Never `--include-seed` | `npx supabase db push --dry-run` answers that the remote database is up to date |
 | PM | Link back afterwards: `npx supabase link --project-ref <caffe-dev ref>`, so no later push goes to production by habit | `supabase/.temp/project-ref` holds the test id |
 
 The migrations make everything the database needs by themselves: the extensions (`postgis`, `pg_cron`, `pg_net`, `supabase_vault`), 17 cron jobs (in UTC), five private storage buckets (`person-photos`, `verification-videos`, `verification-pictures`, `chat-photos`, `payment-proofs`) with their policies, the Realtime policy for chat (messages are broadcast, so no table is added to a publication), and the Vault secret `banned_identity_key`.
@@ -100,7 +100,7 @@ Owner. Realtime, Settings, **Allow public access: off** ([SETUP-KEYS.md](SETUP-K
 
 ## 8. Check the server
 
-PM. Paste [supabase/checks/hosted.sql](../supabase/checks/hosted.sql) into the SQL editor and run it. It changes nothing. Before step 10 only "production: the team has a member" may be `false`. Row 1 must say production; an empty `ok` means "not checked" and is not expected on production except where the row says why. Then Advisors, Security and Performance: tables in `private` with row security and no policy are meant (closed), and so is leaked password protection off (there are no passwords). Keep the output's date and result in `docs/SESSIONS.md`.
+PM. First, linked to production and on `main`, `npx supabase db push --dry-run` must answer that the server is up to date (then link back). Then paste [supabase/checks/hosted.sql](../supabase/checks/hosted.sql) into the SQL editor and run it. It changes nothing. Before step 10 only "production: the team has a member" may be `false`. Row 1 must say production; an empty `ok` means "not checked"; on production only row 2 is empty (which migration is applied). Then Advisors, Security and Performance: tables in `private` with row security and no policy are meant (closed), and so is leaked password protection off (there are no passwords). Keep the output's date and result in `docs/SESSIONS.md`.
 
 What the file cannot see, and people forget: see "Only on the hosted side" below.
 

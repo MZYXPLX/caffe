@@ -11,14 +11,13 @@
 -- It cannot see what is set in the dashboard: sign-in providers, hooks, redirect addresses, Realtime
 -- public access, function secrets, deployed functions, plan and backups. docs/PRODUCTION.md lists them.
 --
--- Kept true by supabase/tests/177_hosted_checks.test.sql, which runs this very file. A new migration,
--- cron job, bucket, Vault secret or function open to signed-out people changes a list below.
+-- Kept true by supabase/tests/177_hosted_checks.test.sql, which runs this very file. A new cron job,
+-- bucket, Vault secret or function open to signed-out people changes a list below.
 -- Keep it one statement, with no psql commands.
 
 with
 expected as (
   select
-    '20270114110000' as newest_migration,
     -- What a signed-out person may read. They write nothing.
     array['brands', 'cafe_scores', 'cafes', 'seasons'] as anon_reads,
     -- Every function in public that a signed-out person may call: the public pages, and the counter
@@ -134,11 +133,10 @@ checks (n, name, ok, found) as (
     case when k.test then 'test database (marked)' else 'production (not marked as a test database)' end
     from kind k
 
-  union all select 2, 'migrations: the newest one is applied',
-    case when d.migration is not null then d.migration = e.newest_migration end,
+  union all select 2, 'migrations: the one applied last', null,
     case when d.migration is null then 'not here: no migration history'
-         else 'applied up to ' || d.migration || ', the repository ends at ' || e.newest_migration end
-    from data d, expected e
+         else 'applied up to ' || d.migration || '; compare with docs/PRODUCTION.md step 3' end
+    from data d
 
   union all select 3, 'tables: row level security on every one in public', count(*) = 0,
     coalesce('off on ' || string_agg(name, ', '), 'on everywhere')

@@ -21,8 +21,8 @@ select is((select count(*) from hosted_checks), 24::bigint, 'one row for each ch
 select is((select array_agg(name) from hosted_checks where name is null or found is null), null,
   'each says its name and what it found');
 
--- The lists in the file against this database: the newest migration, what a signed-out person may
--- read and call, the sign-in rules, the cron jobs.
+-- The lists in the file against this database: what a signed-out person may read and call, the
+-- sign-in rules, the cron jobs.
 select is((select string_agg(name || ': ' || found, ' | ') from hosted_checks
     where ok is false and name not like 'production:%' and name not like 'vault:%' and name not like 'words:%'),
   null, 'what the migrations build passes');
