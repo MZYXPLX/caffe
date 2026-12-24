@@ -3,7 +3,7 @@
 // share are kept here, so back from the page finds them as they were.
 import { Stack } from 'expo-router';
 
-import { trackScreen } from '../../../components/states';
+import { tabPage } from '../../../components/SwipeBack';
 
 import { ExploreStateProvider } from '../../../components/explore/selection';
 import { colors, duration } from '../../../theme';
@@ -15,7 +15,7 @@ export default function ExploreLayout() {
   return (
     <ExploreStateProvider>
       <Stack
-        screenLayout={trackScreen}
+        screenLayout={tabPage}
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
       >
         <Stack.Screen name="index" />

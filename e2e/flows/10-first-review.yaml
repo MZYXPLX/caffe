@@ -19,9 +19,21 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: cafe-page}
     timeout: 15000
-- scrollUntilVisible:
-    element: 'See all 203 reviews'
-    centerElement: true
+# The last thing on the page. An iPhone is tall enough to show the page's end with it below the middle,
+# so there it cannot come to the middle.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: 'See all 203 reviews'
+          centerElement: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: 'See all 203 reviews'
 - tapOn: 'See all 203 reviews'
 - extendedWaitUntil:
     visible: {id: reviews-screen}

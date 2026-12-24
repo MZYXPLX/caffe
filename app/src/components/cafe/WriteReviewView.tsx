@@ -17,6 +17,8 @@ import {
 import { dayMonth } from '../../lib/dates';
 import { haptics } from '../../lib/haptics';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget, typeScale } from '../../theme';
+import { AboveKeyboard } from '../AboveKeyboard';
+import { cursor } from '../cursor';
 import { BlockTop } from '../map/BlockTop';
 import { ScreenScroll } from '../ScreenScroll';
 import { Button, FilterChip, Heading, Icon, Text } from '../ui';
@@ -169,7 +171,7 @@ export function WriteReviewView({
   }
 
   return (
-    <View style={styles.screen} testID="write-review">
+    <AboveKeyboard style={styles.screen} testID="write-review">
       <ScreenScroll
         contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
         keyboardShouldPersistTaps="handled"
@@ -227,6 +229,7 @@ export function WriteReviewView({
           <View style={styles.group}>
             <Heading level="section">Your review</Heading>
             <TextInput
+              {...cursor}
               value={text}
               onChangeText={(t) => setText(t.slice(0, REVIEW_MAX_CHARS))}
               maxLength={REVIEW_MAX_CHARS}
@@ -289,7 +292,7 @@ export function WriteReviewView({
           </>
         )}
       </View>
-    </View>
+    </AboveKeyboard>
   );
 }
 

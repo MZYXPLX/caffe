@@ -179,6 +179,34 @@ The first version of Commotion.
 | Price | Free, no in-app purchases |
 | Devices | iPhone only (`supportsTablet: false`) |
 
+### Apple's review rules against the app
+
+Read on 24 Dec 2026: the App Review Guidelines as last changed on 16 Oct 2026, and Apple's page on deleting an account. "Met" means it is in the app on `main` or in pull request 258. Nothing here was tried on a real iPhone: Google's and Apple's own sign-in sheets, pushes, the camera and the verification video need one, and an Apple account.
+
+| Rule | What Apple wants | Met | Still missing | Who |
+|---|---|---|---|---|
+| 1.2 People's own content | A filter, a way to report with a timely answer, blocking, a published contact. No anonymous or random chat, no rating of people | Reports of a person, photo, hangout, message, review, community and event; blocking; a photo two people reported is hidden; answer times in the terms; people meet only after a check by hand | The word list is empty (T11) | Owner gives the words, or asks the PM for a draft |
+| | | | No published contact: Help is hidden and the email does not work yet | Owner: WhatsApp number and email |
+| 1.5 Contact | Easy to find in the app and behind the Support URL | | The same number and email; the support page live | Owner |
+| 2.1 A complete app and a login for the reviewer | A working account that reaches everything, servers on, a sample code if one is needed | The hidden test login, explained in section 4 | The review project itself: its data and both accounts, one already verified, are ready to load (`supabase/review/load.sql`); a video of a check-in | Owner says yes to the project; PM fills it |
+| 2.3.1 and 2.5.19 Nothing hidden or dormant | Every feature described to the reviewer, none asleep in the build | The test login is in the notes | Screens switched off in `firstVersion.ts` are still in the build: switch them on, or take them out of the build that is sent | App, before sending |
+| 2.5.14 Recording | Consent and a clear sign while recording | The person taps "Record", and a bar runs while it records; no sound; what it is for is said before | | |
+| 3.1.3(e) Things used outside the app | Not paid with in-app purchase | Paid events are places in a café, in person. Never sell an online event this way: that would need in-app purchase | The reviewer has to understand it: section 4 | |
+| 4.5.4 Pushes | Never required, no advertising without a yes, nothing private in them | The app works without them, with a switch per kind | Off until a push has arrived on a real iPhone (`PUSHES_WORK`) | Owner: Apple account; then App |
+| 4.8 Sign-in choices | Beside Google, one that asks for little and can hide the email | Sign in with Apple, first in the list, with Apple's own button | Its keys (T12) | Owner: Apple account |
+| 5.1.1(i) Privacy policy | In the app and in the store form | Under the sign-in buttons and on Profile | The page live and its gaps filled (T7, T15) | Owner, lawyer |
+| 5.1.1(ii) Permission sentences | Name every use | Camera, location (nearest cafés and check-in) and photos (profile, community, chat, proof of payment). None for the microphone, contacts, Face ID or tracking, which the app does not use | Apple's check of the first upload may still ask for a microphone sentence: the camera package names the microphone in its code, although the app records no sound. Add one only if it does | App, at the first upload |
+| 5.1.1(iii) Only what is needed | Ask when it is needed | Photos are picked in the phone's own window, without access to the library; location only while the app is open | | |
+| 5.1.1(v) No login where none is needed | Let people look around first | | Everything asks for a sign-in. The answer for a reviewer is in section 6 | Owner, if Apple objects |
+| 5.1.1(v) Deleting an account | In the app, all of it, saying how long it takes and when it is done | Profile, "Delete my account"; the last screen says it is gone at once and erased after 30 days | A sole owner or organiser is told to message the team, and there is no contact to message (T13) | Owner: number and email |
+| | | | Nothing tells the person when the 30 days are over | Owner decides: an email at the end, once email works |
+| 5.1.1(v) Apple's sign-in taken back | Ended with Apple when the account is deleted | The server does it (`supabase/functions/delete-account`), and the app says where to end it by hand when it could not | Its keys (T12) | Owner: Apple account |
+| 5.1.1(ix) Who sends the app | A company rather than a person, when an app needs sensitive personal information | | Commotion takes a video of a face and asks whether somebody is a woman. An individual account may be questioned | Owner and lawyer, before opening the Apple account (`docs/ACCOUNTS.md`) |
+| 5.1.2(i) Sharing with others | Say who gets what, and ask first | No advertising, no tracking, no AI company | The privacy page does not name ML Kit (T7) | Lawyer, PM |
+| 2.3 The app works as described | | | "Update" on an iPhone opens the App Store's front page: the app's own number there exists only once it is made in App Store Connect (`UpdateGate.tsx`) | App, once the owner has the account |
+| 5.1.5 Location | Explain it in the app | The app's own screen comes before the phone's question | | |
+| 2.3.6 Age rating | Honest answers | Section 3.3: 18 and over | | Owner fills it in |
+
 ## 3. Forms
 
 Sources are short names: **privacy** = `web/site/pages/privacy.html` on `origin/web-site`; **terms** = `terms.html` there; **child** = `child-safety.html` there; `docs/contracts/...` and code paths are on `main`.
@@ -356,7 +384,7 @@ Not decided here. Each needs the PM, the owner or the lawyer.
 |---|---|
 | T1 | Google's "delete some data without the account" question: confirm which in-app removals count, or answer No. |
 | T2 | "Shared: No" rests on Google's exemptions for service providers and for what the person chooses to show. Names are seen by baristas and hosts; confirm the sign-up wording is clear enough. |
-| T3 | A hangout's meeting point is typed and pinned by the person, not read from the phone. If the hangout screen offers "use where I am", declare precise location. The hangout screens are not built yet. |
+| T3 | A hangout's meeting point is typed and pinned by the person, not read from the phone. The hangout screens are on `main` and do not offer "use where I am": only `app/src/data/location.ts` reads the phone's place, for cafés. Declare precise location if that changes. |
 | T4 | "Are you a woman" is declared as other personal data, not as sensitive or gender identity data. Lawyer to confirm. |
 | T5 | Whether a friends list made inside the app counts as "Contacts". Declared, to be safe. |
 | T6 | Search text is not stored by any function. Confirm the database's request logs do not keep it. |
@@ -421,7 +449,7 @@ Use the review database or the seed's invented places (Grove Coffee, Juniper, Oa
 | Risk, most serious first | What the app does | What is missing |
 |---|---|---|
 | The submitted build does not match the listing (Apple 2.1, 2.3) | Features are built in separate jobs | A production build leaves out Help (no WhatsApp number yet) and the push switches and question (`firstVersion.ts`). It has following a community, its two notification switches (for the notices inside the app), and the photos and mark its organisers add. Submit only when the listing and the build agree |
-| Hidden or dormant features (Apple 2.3.1) | The test login is explained in the review notes | Screens switched off by `firstVersion.ts` are still inside the build |
+| Hidden or dormant features (Apple 2.3.1, 2.5.19) | The test login is explained in the review notes | Screens switched off by `firstVersion.ts` are still inside the build |
 | User content rules (Apple 1.2, Google UGC) | Terms, report, block, answer times, photo hiding | The word list is empty until the owner fills it (T11); no published contact |
 | Privacy policy easy to find in the app (Apple 5.1.1(i)) | Link under the sign-in buttons, and "Terms and privacy policy" on Profile | None known |
 | Pages and contact not live | Drafts exist | Domain pages, support email, legal name, child safety contact and authority |
@@ -445,7 +473,7 @@ Use the review database or the seed's invented places (Grove Coffee, Juniper, Oa
 6. Say yes to the pages on the domain, so they can go live.
 7. Give the words for the blocked word list, or ask the PM to draft it.
 8. Say yes to a review database (a second Supabase project; the PM gives any cost first), make its two accounts, make the six card links into QR pictures, and record a short video of a check-in at a café or a staged counter.
-9. Open the Play and Apple accounts, then paste sections 1 to 4. Line up 12 or more Android testers (20 to be safe).
+9. Ask the lawyer whether Apple needs a company account for an app that takes a video of a face (5.1.1(ix)) before opening it. Open the Play and Apple accounts, then paste sections 1 to 4. Line up 12 or more Android testers (20 to be safe).
 10. Approve the eight screenshots, the icon and the feature graphic.
 
 ## Help pages read (24 Dec 2026)

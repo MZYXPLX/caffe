@@ -57,9 +57,21 @@ appId: app.thecommotion.staging
     element: {id: audience-hangouts}
     centerElement: true
 - tapOn: {id: audience-hangouts}
-- extendedWaitUntil:
-    visible: {id: audience-hangouts, checked: true}
-    timeout: 15000
+# An iPhone says in words which one is chosen.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: {id: audience-hangouts, checked: true}
+          timeout: 15000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: {id: audience-hangouts, text: 'radio button, checked'}
+          timeout: 15000
 # Somebody else's page.
 - openLink: caffe://person/p%3Aomar-farooq
 - extendedWaitUntil:

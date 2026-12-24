@@ -6,6 +6,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo
 import { useCallback, useEffect } from 'react';
 import { BackHandler } from 'react-native';
 
+import { useSwipeBack } from '../../../components/SwipeBack';
 import { WalletList } from '../../../components/wallet/WalletList';
 import { dataNow, useWallet, type WalletCard } from '../../../data';
 import { startsAfresh } from '../../../lib/afresh';
@@ -45,7 +46,8 @@ function WalletScreen() {
 
   const under = from && TICKET_SCREENS.includes(from) ? from : '/';
   const back = useCallback(() => router.navigate(under as Href), [router, under]);
-  // The phone's own Back goes the same way as the arrow.
+  // The phone's own Back goes the same way as the arrow, and so does an iPhone's swipe.
+  useSwipeBack(back);
   useFocusEffect(
     useCallback(() => {
       if (under === '/') return;

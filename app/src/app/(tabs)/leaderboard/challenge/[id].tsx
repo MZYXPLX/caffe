@@ -6,6 +6,7 @@ import { FooterOutline } from '../../../../components/outlines/parts';
 import { ChallengeOutline } from '../../../../components/outlines/season';
 import { ChallengeView } from '../../../../components/season/ChallengeView';
 import { BackBar, SeasonPage, Waiting } from '../../../../components/season/parts';
+import { useSwipeBack } from '../../../../components/SwipeBack';
 import { Body, Button } from '../../../../components/ui';
 import { dataNow, useChallenge } from '../../../../data';
 
@@ -22,6 +23,7 @@ export default function ChallengeScreen() {
           pathname: '/leaderboard',
           params: { show: 'challenges' },
         } as unknown as Href);
+  useSwipeBack(back);
   // Explore brings the café to the front (N2's map, `focus`). A fresh `at` starts the map afresh,
   // so a second tap brings the café back even after the map was scrolled. A café too far for the
   // map opens its page instead.

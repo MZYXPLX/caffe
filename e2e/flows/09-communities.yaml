@@ -52,7 +52,8 @@ appId: app.thecommotion.staging
 - assertVisible: 'Explore'
 - assertVisible: 'Leaderboard'
 - assertVisible: 'Hangouts'
-- assertNotVisible: 'Wallet'
+# Not a tab: its icon in the top bar has the same name.
+- assertNotVisible: {text: 'Wallet.*', childOf: {id: tab-bar}}
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: home-ticket}

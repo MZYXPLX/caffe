@@ -11,6 +11,7 @@ import { FreshCommunityView } from './FreshCommunityView';
 import { PageMessage } from './parts';
 import { useFirstSteps } from './useFirstSteps';
 import { signInHref } from '../SignInGate';
+import { useSwipeBack } from '../SwipeBack';
 import { refusedText } from './format';
 import {
   communitiesData,
@@ -59,6 +60,7 @@ export function CommunityPageScreen({
     showAllCommunities();
     router.dismissTo('/communities' as Href);
   };
+  useSwipeBack(back);
   const steps = useFirstSteps(page);
 
   if (otherwise && loaded.status === 'error') return otherwise;
