@@ -77,6 +77,16 @@ Drawing a QR code needs nothing new: `src/components/ui/QrCode.tsx` does it. Sca
 - Wrap the app in `KeyboardProvider` from `react-native-keyboard-controller` where the chat needs it.
 - **Why not `react-native-gifted-chat`:** this one is its former maintainer's continuation, and its own example app runs on the same Expo and React Native versions as ours.
 
+## Pictures from a link
+
+Use `Picture` (`app/src/components/ui/Picture.tsx`) for every picture from our storage, never React Native's `Image`: that one goes by the address, so each new link downloads the file again, and it writes every picture to the phone.
+
+- **By file, not by link.** A file is its bucket and path. A replaced picture always gets a new path, so it shows at once. Never write a new picture over an old path.
+- **People and payment screenshots: only in memory.** Gone when the app closes, and emptied at sign-out, after a block and after hiding somebody (`clearPictures`). A community's photos and mark (`community-pictures`) also stay on the phone. A new bucket counts as people until it is added to `ON_PHONE` in `app/src/lib/pictures.ts`.
+- **Android's memory does not go by `cacheKey`.** In `expo-image` 58.0.19 the key only names the file on disk; memory goes by the address and the size a picture is unpacked at. So `lib/pictures.ts` keeps one address for each file while it works, and `Picture` unpacks at one size: small round ones at 72, the rest as wide as the phone. Look at this again after an update of the package.
+- **A link that has run out** does no harm while the picture is in memory. When it is not, `Picture` tries the newest link, then asks for one, and then shows what stands in its place.
+- **What older versions left** (Android: `image_cache` in the app's cache folder; iPhone: `fsCachedData` in the system's cache for the app) goes once, at the first start of this version (`app/src/lib/oldPictures.ts`).
+
 ## Crash reports
 
 Sentry (D21) is in the app and **switched off**. There is no account yet.
