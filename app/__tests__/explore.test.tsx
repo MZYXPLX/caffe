@@ -846,7 +846,6 @@ describe('5.11 the map with the largest text', () => {
           filters={{ openNow: false, myCards: false, events: false }}
           located
           onFilters={() => {}}
-          onList={() => {}}
           onLocate={() => {}}
           onNotifications={() => {}}
         />
