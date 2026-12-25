@@ -20,6 +20,7 @@ import type { CardReward, CardState, ScanOk } from '../../lib/staffVisits';
 import { colors, radii, space } from '../../theme';
 import { InitialsCircle } from '../counter/InitialsCircle';
 import { useCounterBack } from '../counter/useCounterBack';
+import { PHONE_CODES } from '../../lib/phoneCodes';
 import { ErrorLine } from '../ErrorLine';
 import { Body, Button, Card, Heading, Icon, PunchCups, Sparkle, Stepper, Text } from '../ui';
 import { FadeIn, NoteBox, StaffPage, type StaffScreen } from './StaffFrame';
@@ -202,7 +203,7 @@ export function ScanResult({
           <View style={styles.flex}>
             <Heading level="cafeName">{scan.customerName}</Heading>
             <Body small color="textMuted" tabular>
-              {customerLine(scan.phoneMasked, scan.memberSince)}
+              {customerLine(PHONE_CODES ? scan.phoneMasked : null, scan.memberSince)}
             </Body>
           </View>
         </View>

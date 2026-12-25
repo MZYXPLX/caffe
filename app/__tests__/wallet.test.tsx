@@ -585,7 +585,7 @@ describe('8b: a card', () => {
     expect(visits.map((visit) => visit.props.accessibilityLabel)).toEqual([
       '1 punch, 24 Oct, 8:40 am · by Bilal',
       '2 punches, 12 Oct, 8:05 am · by Hamza',
-      '1 punch · joined at the counter, 3 Sep, 4:30 pm',
+      '1 punch, 3 Sep, 4:30 pm · by Bilal',
     ]);
   });
 

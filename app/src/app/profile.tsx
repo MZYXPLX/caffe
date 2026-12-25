@@ -200,7 +200,6 @@ function ProfileEditor({
       </View>
       <SignIns />
       <YourCafeCard />
-      <CafesAndCommunities />
       <Privacy profile={profile} save={save} />
       {/* The push switches, once there are pushes to switch (D111). */}
       {PUSHES_WORK ? <Notifications {...account} /> : null}
@@ -504,10 +503,11 @@ function HelpAndData() {
           />
         </Group>
       ) : null}
+      <CafesAndCommunities />
       <View style={styles.field}>
         <Group
           title="Your data"
-          note="Deleting signs you out at once and takes away your punch cards, rewards and XP at every café. After 30 days your account is erased for good. You cannot undo it."
+          note="Deleting takes your account, punch cards, rewards and XP out of sight at once. After 30 days they are erased for good."
         >
           <LinkRow
             icon={Download}
@@ -577,8 +577,8 @@ function SignOut() {
         testID="sign-out-sheet"
       >
         <Body small>
-          Your punches, rewards and XP are kept in your account. You cannot check in until you sign
-          in again.
+          Your punches, rewards and XP are kept with your account. You cannot check in until you
+          sign in again.
         </Body>
         <View style={styles.answers}>
           <Button

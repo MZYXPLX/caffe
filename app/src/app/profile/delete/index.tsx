@@ -131,8 +131,8 @@ function WhatGoes() {
   return (
     <>
       <Body small>
-        You are signed out on every phone and out of sight at once. After 30 days your account is
-        erased for good. You cannot undo this.
+        Your account is hidden at once, and erased for good after 30 days. Until then the Commotion
+        team can bring it back.
       </Body>
       <Body small>
         Café totals still count your visits, without your name. If your account was banned, we keep

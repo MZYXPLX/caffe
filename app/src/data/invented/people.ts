@@ -220,14 +220,14 @@ const visit = (
   method: 'pass' | 'phone' = 'pass',
 ): PastVisit => ({ userId, cafeId, daysAgo, hour, minute, drinks, staffId, method });
 
-/** Oldest first. Each card starts with the visit at the counter that added the customer. */
+/** Oldest first. Grove starts with an ordinary scan (10.3); the other cards, with an add by number. */
 export const PAST_VISITS: readonly PastVisit[] = [
   // Lantern: filled across both cafés 85 days ago, so its reward expires in 5 days.
   visit('ayesha', lanternModelTown.id, 150, [17, 20], 1, null, 'phone'),
   visit('ayesha', lantern.id, 130, [9, 10], 3, 'mahnoor'),
   visit('ayesha', lanternModelTown.id, 110, [18, 45], 2, 'usman'),
   // Grove at 4 of 6, since 3 Sep when it is 15 Dec (board 8b).
-  visit('ayesha', groveCoffee.id, 103, [16, 30], 1, null, 'phone'),
+  visit('ayesha', groveCoffee.id, 103, [16, 30], 1, 'bilal'),
   visit('ayesha', lantern.id, 85, [18, 10], 2, 'mahnoor'),
   visit('ayesha', groveCoffee.id, 64, [8, 5], 2, 'hamza'),
   visit('ayesha', groveCoffee.id, 52, [8, 40], 1, 'bilal'),

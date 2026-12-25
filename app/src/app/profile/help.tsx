@@ -40,9 +40,9 @@ const QUESTIONS: { icon: LucideIcon; question: string; answer: string }[] = [
   },
   {
     icon: Pencil,
-    question: 'I cannot get into my Google or Apple account',
+    question: 'I want another way to sign in',
     answer:
-      'Get it back with Google or Apple first. If you added the other one in Profile, sign in with that. Otherwise message us.',
+      'In Profile, under Sign-in, tap Add another sign-in. Google and Apple then open the same account.',
   },
 ];
 

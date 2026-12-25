@@ -14,7 +14,7 @@ export default function DeleteAccountDoneScreen() {
   const { apple } = useLocalSearchParams<{ apple?: string }>();
   // The end of a hidden test login: the app goes back to production.
   const close = () =>
-    onReviewServer() ? void startAgainOn('production') : router.dismissTo('/' as Href);
+    onReviewServer() ? void startAgainOn('production') : router.dismissTo('/explore' as Href);
   return (
     <FormScreen
       testID="delete-account-done"
@@ -28,8 +28,8 @@ export default function DeleteAccountDoneScreen() {
           Your account is deleted
         </Heading>
         <Body color="textMuted" style={styles.centre}>
-          Your cards, XP and reviews are gone from the app, and nobody on Commotion can see your
-          details. After 30 days your account is erased for good. You can sign up again, from zero.
+          Your cards, XP, reviews and details are hidden now, and erased for good after 30 days. You
+          can sign up again at any time, from zero.
         </Body>
         {apple === 'left' ? (
           <Body color="textMuted" style={styles.centre} testID="delete-apple-left">
