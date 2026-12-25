@@ -16,6 +16,7 @@ This snapshot holds the changes of 19 and 20 Dec 2026, which are in Phase 1 by D
 | `source/sheetdata.json`, `source/boards.mjs` | The notes as data, and the script that writes `BOARDS.md` and the spec's Screens section. |
 | `logo/` | The logo: masters, print and social files, and the rules for using it (D137). |
 | `prompts/` | Requests sent to Claude Design for the approved sheet. Older ones, for the old canvas, are in `archive/prompts-old-canvas/`. |
+| `audit-2026-12-24.md` | A check of every board against the rules on 24 Dec 2026: 263 findings, most not fixed yet. A list of what to correct on the sheet, not a spec. |
 
 The boards need the Claude Design runtime to run, so they do not open in a plain browser; use the pictures. Boards that only explored other looks were left out.
 
