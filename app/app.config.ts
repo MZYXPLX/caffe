@@ -238,8 +238,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-splash-screen',
       {
         backgroundColor: BG,
+        // The centred logo of the opening screen (6.17), its name two thirds of the screen wide.
         image: './assets/splash-icon.png',
-        imageWidth: 200,
+        imageWidth: 349,
+        // Android 12 and later show a round piece of it, 192 across: the icon alone, from
+        // design/logo/mark-white.svg, as large as in the logo above.
+        android: {
+          image: './assets/splash-android.png',
+          imageWidth: 192,
+        },
       },
     ],
     // Location only while the app is open, to put the nearest cafés first and to offer Check in at
