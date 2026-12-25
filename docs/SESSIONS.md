@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 25 Dec 2026, PM 12 (the app matched to the owner's design changes)
+
+- **Built by two helpers, nothing merged:** [PR #277](https://github.com/MZYXPLX/caffe/pull/277) (deleting an account, Profile, Help, the counter phone) and [PR #278](https://github.com/MZYXPLX/caffe/pull/278) (the logo on Explore, sign-in and the opening screen), 25 of 25 flows each; [PR #279](https://github.com/MZYXPLX/caffe/pull/279) (the phone's own first picture) waits for the next build. About 405,000 helper tokens.
+- **On the owner's phone, on their word:** an update of the two joined with the notifications switch ([PR #280](https://github.com/MZYXPLX/caffe/pull/280), update group `e98bdde9`). In that joined version flows 08 and 09 stop at the question about notifications; the other 23 pass.
+- **Seen only on a computer and an emulator:** the real Google sheet, smoothness and the opening screen on a real phone are for the owner to judge.
+- **Next:** see `STATUS.md`, "Start here".
+
 ## 25 Dec 2026, PM 11 (the new test app, first real sign-in, tidying; handover)
 
 - **Tests on the audit version `24d02e98`:** 25 of 25 flows on Android, none at a second try; 25 of 25 on a simulated iPhone, over several runs because GitHub had few Macs free.
