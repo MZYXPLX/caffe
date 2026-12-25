@@ -189,6 +189,11 @@ appId: app.thecommotion.staging
       TEXT: 'Signed out'
 - tapOn: 'Signed out'
 - runFlow: common/back.yaml
+# Closing "Your account is deleted" left the app on the map (7.7), so back is the map.
+- extendedWaitUntil:
+    visible: {id: explore}
+    timeout: 15000
+- tapOn: 'Home'
 - extendedWaitUntil:
     visible: {id: home-signed-out}
     timeout: 15000
