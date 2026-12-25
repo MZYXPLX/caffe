@@ -1,5 +1,5 @@
 // Signing in with the two buttons, as 6.8 and 6.9 share it: one at a time, a plain line when it did
-// not work, then on to what is next.
+// not work, then on to what is next. Closing Google's or Apple's sheet is not a failure (6.14).
 import { useCallback, useRef, useState } from 'react';
 
 import { useAuth } from '../../lib/auth';
@@ -22,7 +22,7 @@ export function useProviderSignIn(trip: SignInTrip) {
       setError(null);
       const result = await signInWith(provider);
       if (result.ok) await goOn(trip, result);
-      else setError(result.message);
+      else if (result.reason !== 'cancelled') setError(result.message);
       running.current = false;
       setBusy(false);
     },

@@ -31,7 +31,7 @@ import { authCopy, sendCodeError, sendCodeWait, verifyCodeError } from './authEr
 import { getCounterConfig } from './counter';
 import { ensureDeviceRegistered, revokeThisDevice } from './device';
 import { secondsLeft } from './otp';
-import { signInWithProvider } from './providerSignIn';
+import { signInWithProvider, withServerWait } from './providerSignIn';
 import { syncPush } from './push';
 import { onReviewServer } from './reviewServer';
 import { forgetStoredSession, storedSession } from './savedSession';
@@ -217,10 +217,13 @@ function useServerAuth(client: TypedSupabaseClient | null): AuthContextValue {
       });
       if (!client) return fail('notSetUp');
       try {
-        await signInWithProvider(client, provider, async ({ name }) => {
+        const keepName = async ({ name }: { name?: string | null }) => {
           if (name) await keepAppleName(name);
+        };
+        return await withServerWait(async (answered) => {
+          await signInWithProvider(client, provider, keepName, answered);
+          return { ok: true, ...(await settleSignUp(client)) };
         });
-        return { ok: true, ...(await settleSignUp(client)) };
       } catch (error) {
         return fail(reasonOf(error));
       }

@@ -18,9 +18,15 @@ import { AuthProvider, useAuth } from '../src/lib/auth';
 import { getStoredDevice } from '../src/lib/device';
 import { confirmItIsThem, forgetFresh, freshFor } from '../src/lib/freshSignIn';
 import { proofProvider } from '../src/lib/signInMethods';
-import { linkProvider, RETURN_LINK, signInWithProvider } from '../src/lib/providerSignIn';
+import {
+  linkProvider,
+  RETURN_LINK,
+  SERVER_WAIT_MS,
+  signInWithProvider,
+  withServerWait,
+} from '../src/lib/providerSignIn';
 import { forgetReviewServer, onReviewServer, reviewConfig } from '../src/lib/reviewServer';
-import { BANNED_TEXT, reasonOf } from '../src/lib/signInProblem';
+import { BANNED_TEXT, FAILED_TEXT, reasonOf } from '../src/lib/signInProblem';
 import { asideClient } from '../src/lib/supabase';
 import { reloadApp } from '../src/lib/updates';
 import { fakeSession, fakeSupabase, TEST_USER_ID, type FakeOptions } from '../testing/fakeSupabase';
@@ -166,6 +172,42 @@ describe('the sheets', () => {
   });
 });
 
+describe('how long the server may take (6.13)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('counts from the company’s answer, and never while its sheet is open', async () => {
+    let answered: () => void = () => {};
+    const ended = jest.fn();
+    withServerWait((tell) => {
+      answered = tell;
+      return new Promise(() => {});
+    }).catch((error: unknown) => ended(reasonOf(error)));
+    await jest.advanceTimersByTimeAsync(10 * SERVER_WAIT_MS);
+    expect(ended).not.toHaveBeenCalled();
+    answered();
+    await jest.advanceTimersByTimeAsync(SERVER_WAIT_MS - 1);
+    expect(ended).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(ended).toHaveBeenCalledWith('network');
+  });
+
+  it('is told by the sheet and by the browser, before the server is asked', async () => {
+    const { client, auth } = fakeSupabase();
+    const answered = jest.fn(() => expect(auth.signInWithIdToken).not.toHaveBeenCalled());
+    await signInWithProvider(client, 'google', undefined, answered);
+    expect(answered).toHaveBeenCalledTimes(1);
+
+    sheets.HAS_APPLE_SHEET = false;
+    jest
+      .mocked(WebBrowser.openAuthSessionAsync)
+      .mockResolvedValueOnce({ type: 'success', url: `${RETURN_LINK}?code=abc` });
+    const back = jest.fn(() => expect(auth.exchangeCodeForSession).not.toHaveBeenCalled());
+    await signInWithProvider(client, 'apple', undefined, back);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Apple on Android, in the browser', () => {
   beforeEach(() => {
     sheets.HAS_APPLE_SHEET = false;
@@ -272,9 +314,50 @@ describe('the sign-in screen', () => {
     expect(screen.getByText(BANNED_TEXT)).toBeOnTheScreen();
     google.mockResolvedValueOnce({ type: 'cancelled', data: null } as never);
     await pick('google');
-    expect(screen.getByText('Sign-in was cancelled. Nothing has changed.')).toBeOnTheScreen();
+    // Closing the sheet is not a failure (6.14): the line before it is gone, and nothing is said.
+    expect(screen.queryByTestId('sign-in-error')).toBeNull();
     expect(screen.getByTestId('continue-google')).toBeEnabled();
     expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('while it works, the one that was tapped shows it and the other is dimmed (6.13)', async () => {
+    let answer: (given: unknown) => void = () => {};
+    google.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)) as never);
+    await open(newPerson('Example Person'));
+    const buttons = async () => [
+      await screen.findByTestId('continue-apple'),
+      screen.getByTestId('continue-google'),
+    ];
+    for (const button of await buttons()) expect(button).toBeEnabled();
+    expect(screen.queryByTestId('continue-google-working')).toBeNull();
+
+    await pick('google');
+    expect(screen.getByTestId('continue-google-working')).toBeOnTheScreen();
+    expect(screen.queryByTestId('continue-apple-working')).toBeNull();
+    expect(screen.getByTestId('continue-google')).toBeDisabled();
+    expect(screen.getByTestId('continue-google')).toBeBusy();
+    await fireEvent.press(screen.getByTestId('continue-apple'));
+    expect(Apple.signInAsync).not.toHaveBeenCalled();
+    // Back still works.
+    await fireEvent.press(screen.getByLabelText('Back'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+
+    await act(async () => answer({ type: 'cancelled', data: null }));
+    expect(screen.queryByTestId('continue-google-working')).toBeNull();
+    for (const button of await buttons()) expect(button).toBeEnabled();
+  });
+
+  it('says that it failed under the buttons, until one is tapped again (6.14)', async () => {
+    const error = { name: 'AuthRetryableFetchError', status: 0 };
+    await open(fakeSupabase({ providerSignIn: { error } }));
+    await pick('google');
+    expect(screen.getByTestId('sign-in-error')).toHaveTextContent(FAILED_TEXT);
+    const drawn = JSON.stringify(screen.toJSON());
+    expect(drawn.indexOf('sign-in-error')).toBeGreaterThan(drawn.indexOf('continue-google'));
+    expect(drawn.indexOf('sign-in-error')).toBeLessThan(drawn.indexOf('legal-terms'));
+    google.mockReturnValueOnce(new Promise(() => {}) as never);
+    await pick('google');
+    expect(screen.queryByTestId('sign-in-error')).toBeNull();
   });
 
   it('asks for the terms on their own screen when accepting them did not get through', async () => {
