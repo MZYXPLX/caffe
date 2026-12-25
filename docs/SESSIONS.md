@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 25 Dec 2026, PM 11 (the new test app, first real sign-in, tidying; handover)
+
+- **Tests on the audit version `24d02e98`:** 25 of 25 flows on Android, none at a second try; 25 of 25 on a simulated iPhone, over several runs because GitHub had few Macs free.
+- **The new test app** (EAS build `6bde56e1`) is on the owner's phone. The first real Google sign-in worked, and the server's sign-up check ran with it. The owner did Firebase and Supabase C1 to C7; their account is the owner of one sample café and a reviewer.
+- **Notifications** are on in that app by an update from [PR #275](https://github.com/MZYXPLX/caffe/pull/275), not merged. No real one has been sent yet.
+- **Tidied, on the owner's word:** 65 stale branches on GitHub, 221 on the laptop and 137 helpers' folders deleted, after looking at what each held. [PR #274](https://github.com/MZYXPLX/caffe/pull/274) merged (records only).
+- **Next:** see `STATUS.md`, "Start here".
+
 ## 24 Dec 2026, PM 11 (day: speed, load, iPhone and pictures; ready for the owner's audit)
 
 - **Merged:** the iPhone's back swipe, keyboard and sheets (#258, #267), production plan and check (#262), limits in plain words (#263), the reviewers' set (#265), the load test and its corrections (#266), speed on a cheap phone (#261), `expo-image` (#268), people's pictures in memory only (#269), the chat that stays at the newest message (#270).

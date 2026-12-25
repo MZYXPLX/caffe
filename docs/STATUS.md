@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 24 Dec 2026
+Last updated: 25 Dec 2026
 
 Keep this page short and true. Only the PM edits it. Earlier versions: `archive/status-2026-12-24.md`, `archive/status-2026-12-23.md` and `archive/status-2026-12-17.md`.
 
@@ -19,7 +19,18 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**PM 11, since 23 Dec 2026 (evening).** The direction is D119 to D134; the fourteen jobs are at the top of `MILESTONES.md`.
+**Handover from PM 11 to the next PM, 25 Dec 2026, morning.** The direction is D119 to D134; the fourteen jobs are at the top of `MILESTONES.md`. The code of jobs 1 to 13 and most of 14 is on `main`. No helper is running.
+
+**In one line:** the owner has the new test app, Google sign-in works for real, and the first real notification is the very next step.
+
+**Start here**
+1. **The first real notification.** The update of [PR #275](https://github.com/MZYXPLX/caffe/pull/275) is on the preview channel and switches notifications on in the Android test app only. The owner opens the app, taps **Restart** when it says an update is ready, then taps **Turn on in phone settings** under Notifications on Profile, and allows them. When `public.devices.push_token` of the one Google account is filled, send one with `private.tell(user, 'community', title, line, null, 'first_push:1')` and look at `private.push_outbox` (`docs/contracts/pushes.md`, `supabase/README.md`, "Pushes"). It arrived: note it, run the flows on that branch, then ask the owner whether Android gets it in every build now. It did not: read `status` and `error` in the outbox before changing anything.
+2. **The audit.** The owner runs it themselves, on version `24d02e98`. Until they say it is finished, merge nothing that changes the app, the server or the tests. [PR #274](https://github.com/MZYXPLX/caffe/pull/274) (records) was merged on their word, and this page. Findings become fix jobs, three or four helpers at a time, on Opus or Sonnet.
+3. **What the owner says about the new app** after trying it becomes fix jobs too.
+
+**What the owner did on 24 and 25 Dec:** Google Cloud (parts A and E1), Firebase (B), and Supabase C1 to C7. Checked from here: both Vault secrets are there and right, the sign-up check runs (seen at the first real sign-in), public Realtime channels are refused, only `thecommotion.app` may ask for a deletion, 310 refused words are in (English; the Urdu list comes later). C4 cannot be seen from here. C8 waits for a running admin.
+
+**Their account on `caffe-dev`** (the only Google account there) is the owner of one sample café and a verification reviewer (`scope` all). Staff earn no punches at their own café, so a scan there needs another account as the customer. Reviewing needs the admin, which has never run anywhere but a computer.
 
 **On `main`**
 - The whole server of jobs 1 to 8 and 10 to 13 ([PR #227](https://github.com/MZYXPLX/caffe/pull/227), paid events [PR #234](https://github.com/MZYXPLX/caffe/pull/234)), a deleted account out of everyone's sight at once ([PR #246](https://github.com/MZYXPLX/caffe/pull/246)), and the word filter on everything people write in public ([PR #248](https://github.com/MZYXPLX/caffe/pull/248)).
@@ -35,32 +46,36 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 - **Load test** ([PR #266](https://github.com/MZYXPLX/caffe/pull/266), `supabase/load/`, started by hand in `load.yml`): 60 counters scanning, an event of 40, 300 people opening the app within a minute, chat, and the close of a season. It found slow plans, corrected by `20270116100000_load_fixes.sql`: opening Home went from 1.5 s (slowest 10 s) to 15 ms (slowest 36 ms) at the server, errors from 18 to 0, and every punch, XP and place added up. Measured on GitHub's machines, not on a hosted project.
 - **Speed on a cheap phone** ([PR #261](https://github.com/MZYXPLX/caffe/pull/261), `speed.yml` repeats the measuring): half the modules before the first screen, no missed frames on the pass, the map with 61 cafés opens in 0.6 s instead of 1.4 s. Measured on a slow emulator, not on a real phone; eight checks by hand are in `e2e/README.md`, "Speed".
 - **Pictures of people** are downloaded once while the app is open and are only in memory; what older versions left on the phone is emptied once ([PR #268](https://github.com/MZYXPLX/caffe/pull/268), [PR #269](https://github.com/MZYXPLX/caffe/pull/269)).
-- **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. 24 of the 25 flows passed on one version; in `22-hangout` the check looked for the wrong words, was corrected and has not passed there yet. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
+- **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270116100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. No push is sent until the two secrets of `SETUP-KEYS.md` C1 are in the Vault. The word filter refuses nothing until the owner's list is in (C7).
+**The test database, `caffe-dev`,** has every migration up to `20270116100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** has the old test app (old id) with the preview of `f2bf6c5`. It gets no more updates from `main`: sign-in changed the native code. **The next one is a new app,** installed once; the old one is then deleted.
-
-**The new test app waits only for `google-services.json`.** The owner does Firebase on the morning of 24 Dec and said to hold the build until then. Everything else it needs is on `main`: every native part, both Android signing keys (in the owner's Expo account), the Google client ids, the logo. The first steps were tried on `main` and work. Steps: `docs/PREVIEWS.md`.
+**The owner's phone** has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
 **Open work**
 
 | Work | Job | Where it stands |
 |---|---|---|
-| iPhone: people's pictures on it, and flow 22 | 4 | Being run on branch `iphone-run-b`; results only, no code waits |
-| Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213); not live, not printed. The owner reads them, then a lawyer |
+| Notifications on in the Android test app | 5 | [PR #275](https://github.com/MZYXPLX/caffe/pull/275), draft; waits for the first real one, then its flows |
+| iPhone test scripts: more time for Maestro's helper, and the end of flow 14 | 4 | [PR #272](https://github.com/MZYXPLX/caffe/pull/272), ready; merge it after the audit |
+| The design sheet's copy of 25 Dec, with rule changes | design | [PR #273](https://github.com/MZYXPLX/caffe/pull/273), from the owner's design session; they look first. Its text lists six decisions to record and three places where the app does not match: the logo in the Explore top bar, the logo on sign-in, and the size of the name on the opening screen (this one needs a new build) |
+| Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213), clashes with `main`; not live, not printed. The owner reads them, then a lawyer |
 
-**Never checked anywhere:** a real Google or Apple sign-in; a push; a real iPhone; two real phones scanning each other or chatting; a printed card read by a camera; a real photo sent through any of the three photo functions; the admin pages in a browser; any screen of 23 and 24 Dec on a real phone.
+**iPhone:** all 25 flows have passed on a simulated iPhone on the app of `24d02e98` (14 with the corrected script of [PR #272](https://github.com/MZYXPLX/caffe/pull/272)). On Android all 25 passed on that version, none at a second try.
+
+**Never checked anywhere:** a real Apple sign-in; a push; a real iPhone; two real phones scanning each other or chatting; a printed card read by a camera; a real photo sent through any of the three photo functions; the admin pages in a browser; people's pictures from the internet on an iPhone. The owner has only just begun with the screens of 23 and 24 Dec on a real phone.
+
+**Links wait for the domain.** `thecommotion.app` is not bought yet, and the name can be read in this repository. Until it is the owner's: send no invite, one-time role link or card link, and print no QR code, because whoever buys it would receive the codes in them.
 
 **Rules in force:** four failures of one test or flow, then stop and note it (D106); two jobs in a row that fail their checks, then stop and report (D134). Nothing heavy beside the emulator. Real café and community names only in the test database, never in this repository (D105). The owner is still asked first about production, anything public or paid, and accounts only they have (D116). The new build with sign-in and the iPhone build have their word (D120, D132). Never ask for a secret in chat.
 
 ## Next
 
-1. The owner runs an audit of the code in a session of their own (their word, 24 Dec 2026). Nothing is merged while it runs. Its findings then become fix jobs.
-2. The new test app, once `google-services.json` is in; the owner tries sign-in first. Then their account becomes the owner of one sample café and a reviewer, so that they can see those sides.
-3. Preview updates again from `main`, with a short list of what to try.
-4. Notifications: the two Vault secrets, one real push, then `PUSHES_WORK` on. The store listings' pictures.
+1. The first real notification, the owner's audit and their words about the new app: see "Start here" above.
+2. Run the admin for the owner, on a computer first, so that they can join the team (C8) and approve a verification.
+3. With a second phone: a scan at the counter, friends, a shared punch, a chat.
+4. Preview updates again from `main`, with a short list of what to try. The store listings' pictures.
 5. Production needs the owner's word: about US$25 to US$35 a month for Supabase, and a host for the admin website (for example US$20 a month at Vercel).
 6. Open questions for the owner: may events be held outside a café's opening hours (D73 is a default; rule in `app/src/lib/eventHours.ts`); the gaps in the website pages; the store category; whether evidence in a child safety report is kept longer than the 30 days (the page promises it, the code does not do it; for the lawyer).
 
@@ -75,7 +90,8 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 - **Tests time out on the owner's computer** when several test runs go at once (the gallery and other heavy screens pass 5 seconds). Trust CI, or run the failing file again with `--testTimeout=60000`.
 - **Not checked in the design:** screens other than the map at 360px and at the largest text, and how fast the new map runs on a real phone. Workers check the first two as they build; the last needs the owner's phone.
 - **The design sheet's Motion page** still shows the old follow-the-finger map rule. D95 and `CLAUDE.md` are right.
-- **The design sheet and the repo copy match** since 21 Dec 2026: version `1797729891-ea6c` (cyan is back; the pictures in `design/images/` were not redrawn, so boards with XP colour and board 11.1 show the older look), which says Commotion and has a build status board, 1.5. The sheet still draws phone numbers, codes and SMS (6.1 to 6.10, 7.6, 15.x, 16.12), which D120 replaces, and has no boards for verification, friends, chat between friends, paid events or one-time cards.
+- **The design sheet is newer than the repo's copy** until [PR #273](https://github.com/MZYXPLX/caffe/pull/273) is merged. The copy on `main` still draws phone numbers, codes and SMS, which D120 replaces. Neither has boards for verification, friends, chat between friends, paid events or one-time cards. `design/audit-2026-12-24.md` lists 263 findings about the sheet, most not fixed.
+- **Old branches and folders are gone** since 25 Dec (the owner's word). On the owner's laptop, `.git/deleted-branches-25-dec.txt` has every name and commit, and `.git/old-folders-25-dec/` the few unsaved leftovers.
 
 **Carried over, still true**
 - **A scanned code lasts 30 to 60 seconds** (one window either side). A barista who takes longer sees "That code is out of date" and scans again. Watch in S5 and the pilot (M6).
@@ -99,7 +115,8 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Blocked on the owner
 
-- **What the app needs from the owner, with dates:** `ACCOUNTS.md`, section 4.
+- **What the app needs from the owner, with dates:** `ACCOUNTS.md`, section 4. Most urgent: buying `thecommotion.app`, the Apple developer account (US$99 a year) and the Google Play account with its testers.
+- Reading the website drafts ([PR #213](https://github.com/MZYXPLX/caffe/pull/213)), and the Urdu list of refused words.
 - **The 18 questions on board 1.4** and the store-rule questions are settled as defaults (D115, D117), except the store category; the owner can change any.
 - A WhatsApp number for help (7.10) before production.
 - A lawyer on the name (`docs/BRAND-NAME.md`), the verification videos and payments between users.
