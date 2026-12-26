@@ -20,6 +20,7 @@ import {
 } from '../../data';
 import { useAuth } from '../../lib/auth';
 import { dayMonth } from '../../lib/dates';
+import { PUNCHES_OR_XP } from '../../lib/xpWords';
 import { space } from '../../theme';
 
 const TITLES: Record<LinkRole, (place: string) => string> = {
@@ -30,10 +31,8 @@ const TITLES: Record<LinkRole, (place: string) => string> = {
   team: () => 'Join the Commotion team',
 };
 const DOES: Record<LinkRole, string> = {
-  owner:
-    'You see the café\u2019s numbers, answer its event requests and reviews, and set up its counter phone. You no longer earn punches or XP there, and cannot review it.',
-  barista:
-    'You are on the staff list. You no longer earn punches or XP there, and cannot review it.',
+  owner: `You see the café\u2019s numbers, answer its event requests and reviews, and set up its counter phone. You no longer earn ${PUNCHES_OR_XP} there, and cannot review it.`,
+  barista: `You are on the staff list. You no longer earn ${PUNCHES_OR_XP} there, and cannot review it.`,
   organiser: 'You edit the community\u2019s page, propose events and post announcements.',
   'co-host': 'You help run the community: its page, its events and its announcements.',
   team: 'You can open the team\u2019s admin pages with this account.',

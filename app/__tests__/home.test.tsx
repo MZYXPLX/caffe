@@ -12,6 +12,8 @@ import { checkServer } from '../src/lib/supabase';
 import { borderWidth, colors, home } from '../src/theme';
 import { openBoard } from '../testing/world';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: jest.fn() }));
 jest.mock('../src/lib/supabase', () => ({ checkServer: jest.fn() }));
 // Home alone has no sign-in around it; a case sets this to be signed out.

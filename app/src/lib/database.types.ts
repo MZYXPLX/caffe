@@ -2559,11 +2559,6 @@ export type Database = {
         Returns: Json
       }
       staff_cafe_ids: { Args: never; Returns: string[] }
-      staff_card: {
-        Args: { p_code: string; p_shift_token: string }
-        Returns: Json
-      }
-      staff_cards: { Args: { p_shift_token: string }; Returns: Json }
       staff_pin_status: {
         Args: { p_cafe_id: string }
         Returns: {
@@ -2591,14 +2586,6 @@ export type Database = {
       }
       staff_scan: {
         Args: { p_payload: string; p_shift_token: string }
-        Returns: Json
-      }
-      staff_switch_off_card: {
-        Args: { p_card_id: string; p_shift_token: string }
-        Returns: Json
-      }
-      staff_switch_on_card: {
-        Args: { p_code: string; p_drinks: number; p_shift_token: string }
         Returns: Json
       }
       staff_undo_visit: {
@@ -2684,7 +2671,6 @@ export type Database = {
         Returns: undefined
       }
       team_bans: { Args: never; Returns: Json }
-      team_card_batches: { Args: { p_cafe_id: string }; Returns: Json }
       team_challenges: { Args: never; Returns: Json }
       team_clear_page_prompt: {
         Args: {
@@ -2735,10 +2721,6 @@ export type Database = {
       team_lift_suspension: {
         Args: { p_person_id: string }
         Returns: undefined
-      }
-      team_make_cards: {
-        Args: { p_cafe_id: string; p_count: number }
-        Returns: Json
       }
       team_make_role_link: {
         Args: {
@@ -2795,7 +2777,6 @@ export type Database = {
         Args: { p_person_id: string; p_reason: string; p_report_ids?: string[] }
         Returns: undefined
       }
-      team_withdraw_cards: { Args: { p_batch_id: string }; Returns: Json }
       team_withdraw_role_link: {
         Args: { p_link_id: string }
         Returns: undefined
@@ -2806,7 +2787,6 @@ export type Database = {
       }
       unblock_person: { Args: { p_person_id: string }; Returns: undefined }
       unhide_person: { Args: { p_person_id: string }; Returns: undefined }
-      use_card: { Args: { p_code: string }; Returns: Json }
       use_counter_code: { Args: { p_code: string }; Returns: Json }
       use_role_link: { Args: { p_code: string }; Returns: Json }
       verification_files_checked: {

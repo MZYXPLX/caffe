@@ -12,6 +12,9 @@ import { forgetAllCommunities } from '../src/lib/allCommunities';
 import { eventItem, lockedItem } from '../testing/eventItems';
 import { wholeEvent } from '../testing/wholeEvent';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const ME = id(1);
 const OTHER = id(2);

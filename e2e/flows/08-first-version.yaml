@@ -19,14 +19,15 @@ appId: app.thecommotion.staging
 - extendedWaitUntil:
     visible: {id: home-check-in}
     timeout: 15000
-# Five tabs, the ticket and the bell. The wallet is no tab.
+# Four tabs, the ticket and the bell. The wallet is no tab, and the Leaderboard is hidden
+# (LEADERBOARD_SHOWN in app/src/lib/firstVersion.ts).
 - assertVisible: {id: home-ticket}
 - assertVisible: {id: tab-bar}
 - assertVisible: 'Home'
 - assertVisible: 'Explore'
 - assertVisible: 'Communities'
 - assertVisible: 'Hangouts'
-- assertVisible: 'Leaderboard'
+- assertNotVisible: 'Leaderboard'
 - assertNotVisible: 'Wallet'
 - assertVisible: 'Notifications.*'
 # Each tab opens, with the ticket and the bell in its bar.
@@ -49,12 +50,6 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertVisible: {id: top-ticket}
 - assertVisible: 'Notifications'
-- tapOn: 'Leaderboard'
-- extendedWaitUntil:
-    visible: {id: leaderboard}
-    timeout: 15000
-- assertVisible: {id: top-ticket}
-- assertVisible: 'Notifications'
 # The ticket opens the wallet, and Back returns to the tab it was on.
 - tapOn: {id: top-ticket}
 - extendedWaitUntil:
@@ -62,7 +57,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: leaderboard}
+    visible: {id: hangouts-start}
     timeout: 15000
 # The bell opens the list (D111), and an entry in it opens what it is about.
 - tapOn: 'Notifications'
@@ -88,7 +83,7 @@ appId: app.thecommotion.staging
     timeout: 15000
 - runFlow: common/back.yaml
 - extendedWaitUntil:
-    visible: {id: leaderboard}
+    visible: {id: hangouts-start}
     timeout: 15000
 # Their links open them too.
 - openLink: caffe://explore
@@ -112,14 +107,16 @@ appId: app.thecommotion.staging
     visible: {id: profile}
     timeout: 15000
 - assertNotVisible: 'Manage.*'
-# Profile has her page, her name, the two privacy switches, friends and the people she blocked, her
-# data, Delete account and Sign out. No push switches and no Help. Delete account opens; flow 11 goes
+# Profile has her page, her name, the switch for showing it, friends and the people she blocked, her
+# data, Delete account and Sign out. No push switches, no Help, and nothing to hide from. Delete account opens; flow 11 goes
 # through it.
 - assertVisible: {id: profile-page}
 - scrollUntilVisible:
     element: {id: profile-name}
 - scrollUntilVisible:
-    element: {id: toggle-hide-boards}
+    element: {id: toggle-show-name}
+    centerElement: true
+- assertNotVisible: {id: toggle-hide-boards}
 - scrollUntilVisible:
     element: {id: profile-blocked}
     centerElement: true
@@ -149,7 +146,14 @@ appId: app.thecommotion.staging
 - assertNotVisible: 'Manage.*'
 - assertNotVisible: 'Notifications.*'
 - assertNotVisible: {id: profile-help}
-# A link to a hidden screen lands on Home: the question about notifications (18.3) and Help.
+# A link to a hidden screen lands on Home: the Leaderboard and what is in it, the question about
+# notifications (18.3) and Help.
+- runFlow:
+    file: common/hidden-link.yaml
+    env: {LINK: caffe://leaderboard}
+- runFlow:
+    file: common/hidden-link.yaml
+    env: {LINK: caffe://leaderboard/result/2026-11}
 - runFlow:
     file: common/hidden-link.yaml
     env: {LINK: caffe://ask-notifications}
@@ -191,7 +195,7 @@ appId: app.thecommotion.staging
     visible: {id: home-check-in}
     timeout: 15000
 - assertVisible: {id: tab-bar}
-# Switched off, the whole app is back.
+# Switched off, the whole app is back, still without the Leaderboard.
 - runFlow: common/preview.yaml
 - runFlow:
     file: common/preview-find.yaml
@@ -208,8 +212,11 @@ appId: app.thecommotion.staging
 - assertVisible: 'Explore'
 - assertVisible: 'Communities'
 - assertVisible: 'Hangouts'
-- assertVisible: 'Leaderboard'
+- assertNotVisible: 'Leaderboard'
 - assertNotVisible: 'Wallet'
+- runFlow:
+    file: common/hidden-link.yaml
+    env: {LINK: caffe://leaderboard}
 - openLink: caffe://profile/help
 - extendedWaitUntil:
     visible: {id: help}

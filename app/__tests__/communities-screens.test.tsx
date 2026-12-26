@@ -315,10 +315,11 @@ describe('12.12 on now', () => {
 });
 
 describe('12.13 over', () => {
-  it('how many came and your XP', async () => {
+  it('how many came, and that you were there', async () => {
     await show('12.13 Event page: over', EventScreen);
     expect(screen.getByText('This event is over')).toBeOnTheScreen();
-    expect(screen.getByText('+30 XP')).toBeOnTheScreen();
+    expect(screen.getByText('You were there.')).toBeOnTheScreen();
+    expect(screen.queryByText(/XP/)).toBeNull();
     expect(screen.getByText('15 people came')).toBeOnTheScreen();
     expect(screen.queryByTestId('who-is-going')).toBeNull();
     await press('See what is next');

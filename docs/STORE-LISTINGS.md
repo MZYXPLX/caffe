@@ -26,9 +26,9 @@ Café punch cards, café rankings and community events in Lahore. For ages 18+.
 
 ### Full description
 
-Delete the paragraph for any feature that is not in the submitted build: meeting people ("Hangouts"), friends and chat, paid events, one-time cards, verification, notifications (not named here, because pushes are switched off).
+Delete the paragraph for any feature that is not in the submitted build: meeting people ("Hangouts"), friends and chat, paid events, verification, notifications (not named here, because pushes are switched off).
 
-Length: 1635 of 4000 characters.
+Length: 1502 of 4000 characters.
 
 ```
 Commotion is an app about café culture in Lahore, for people aged 18 and over.
@@ -41,9 +41,6 @@ A night map of cafés drawn street by street, with the nearest first. See openin
 
 Reviews and rankings
 Review a café only after a visit in the last 30 days. Cafés are ranked by neighbourhood and city, and a rank cannot be bought.
-
-Leaderboard
-Earn XP from coffees at partner cafés, events and challenges. Seasons run monthly. You can hide from the public boards.
 
 Communities and events
 Join book circles, run crews, game nights and other groups, and go to their events at partner cafés. Some events are for women only. Some have a price, which you pay straight to the organiser. Commotion does not take or hold the money.
@@ -79,10 +76,10 @@ Sign in with Google or Apple. You can delete your account in the app.
 
 ### What is new in the first version
 
-Length: 167 of 500 characters.
+Length: 144 of 500 characters.
 
 ```
-The first version of Commotion: punch cards at partner cafés in Lahore, a map and rankings of cafés, reviews, a monthly leaderboard, and communities with their events.
+The first version of Commotion: punch cards at partner cafés in Lahore, a map and rankings of cafés, reviews, and communities with their events.
 ```
 
 ## 2. App Store
@@ -115,7 +112,7 @@ Punch cards at partner cafés in Lahore, café rankings, and communities that me
 
 Same rule as Google: delete what is not in the build. It names no other platform.
 
-Length: 1635 of 4000 characters.
+Length: 1502 of 4000 characters.
 
 ```
 Commotion is an app about café culture in Lahore, for people aged 18 and over.
@@ -128,9 +125,6 @@ A night map of cafés drawn street by street, with the nearest first. See openin
 
 Reviews and rankings
 Review a café only after a visit in the last 30 days. Cafés are ranked by neighbourhood and city, and a rank cannot be bought.
-
-Leaderboard
-Earn XP from coffees at partner cafés, events and challenges. Seasons run monthly. You can hide from the public boards.
 
 Communities and events
 Join book circles, run crews, game nights and other groups, and go to their events at partner cafés. Some events are for women only. Some have a price, which you pay straight to the organiser. Commotion does not take or hold the money.
@@ -390,7 +384,7 @@ Not decided here. Each needs the PM, the owner or the lawyer.
 | T6 | Search text is not stored by any function. Confirm the database's request logs do not keep it. |
 | T7 | ML Kit sends device, app, performance and per-installation data to Google. The privacy page names Google only for sign-in, pushes and the stores, and says "no tracking by other companies": add a line about ML Kit. Check the iPhone build too, and Firebase's disclosure once the push file is in. |
 | T8 | A hangout shows accepted people a chosen place. Judged not to be sharing the person's location. |
-| T9 | Whether the leaderboard and person pages make Apple or Google see "social media". Judged no: there is no feed. |
+| T9 | Whether person pages make Apple or Google see "social media". Judged no: there is no feed. |
 | T10 | Closed on 24 Dec 2026: a community and an event can be reported in a production build too. |
 | T11 | The blocked word list holds only the placeholder `blockedwordexample` until the owner fills it (part C7 of `docs/SETUP-KEYS.md`). Every text strangers read is checked against it; photos are not. Privacy says "a filter checks messages". |
 | T12 | `docs/contracts/sign-in.md` says Apple's keys are not there yet, so Apple access is not revoked on deletion. |
@@ -401,22 +395,22 @@ Not decided here. Each needs the PM, the owner or the lawyer.
 
 ## 4. Notes for the reviewers
 
-Paste into Apple's "Notes" (limit 4000 bytes) and Google's "App access", and attach the pictures of the six printed cards. Fill the gaps in the console, never in this file. The review database must be filled first (`supabase/README.md`, "The review database").
+Paste into Apple's "Notes" (limit 4000 bytes) and Google's "App access". Fill the gaps in the console, never in this file. The review database must be filled first (`supabase/README.md`, "The review database").
 
 ```
-Commotion: café culture in Lahore, Pakistan, for people 18 and over. Punch cards, café reviews, a monthly leaderboard, communities and events.
+Commotion: café culture in Lahore, Pakistan, for people 18 and over. Punch cards, café reviews and rankings, communities and events.
 SIGN IN: tap the name "Commotion" on the sign-in screen seven times, then use the address and password given in the console. You are then on a separate review database: invented cafés and people only, marked "Sample data". Sign out returns to the live service. This account is verified; a second one, also in the console, is not.
 TRY, IN THIS ORDER
 1. Home and Explore: the map, the list, a café page, its ranking and reviews.
-2. Wallet (ticket icon): cards in progress and one reward ready. "Scan a printed card", then scan an attached picture: a punch arrives. In a café a barista does this; these pictures work once each, for the review.
+2. Wallet (ticket icon): cards in progress and one reward ready. "Check in" on a café shows the code a barista scans to add punches; the video below shows a scan.
 3. Communities: join Dog Ear Readers, go to an event tonight. You run Tuesday Boards: answer the request on Strategy night. Leave a community from its page.
 4. Friends and chat: Sana has written to you. Hangouts: ask to join one, answer the two requests on your own, open the group chat of the one you are in.
-5. Review a café you visited. Leaderboard: your XP, rank and challenges.
+5. Review a café you visited.
 REPORT, BLOCK, DELETE: Report is on a review, a community, an event, a hangout and a message (in the chat). Tap a name in a hangout to report or block that person. Blocked people and Delete my account are in Profile, also https://thecommotion.app/delete-account/ . Please try deletion with the second account, so the first stays usable.
 CHECK-IN AT THE COUNTER needs a barista in a café in Lahore. A video: given in the console.
 VERIFICATION: before an event or hangout our team compares a profile picture with a short live video, then deletes the video. The second account shows these screens.
 PAYMENTS: some events have a price, for a place at a real event in a café. The person pays the organiser directly, outside the app, and uploads a screenshot. Commotion holds no money and sells no digital goods.
-CAMERA: scanning codes and printed cards, photos, the verification video (no sound). LOCATION, only while the app is open: nearest cafés first, and check-in at the café; it stays on the phone. Notifications are optional.
+CAMERA: scanning codes, photos, the verification video (no sound). LOCATION, only while the app is open: nearest cafés first, and check-in at the café; it stays on the phone. Notifications are optional.
 CONTACT: given in the console
 ```
 
@@ -434,8 +428,7 @@ Use the review database or the seed's invented places (Grove Coffee, Juniper, Oa
 | 4 | Café page | Hours, your card and the way there |
 | 5 | Communities tab | Find a group that meets over coffee |
 | 6 | Event page | Go to events at partner cafés |
-| 7 | Leaderboard, People | A new season every month |
-| 8 | Reward ready, or Hangouts once built | A full card, a reward (or: Meet over coffee) |
+| 7 | Reward ready, or Hangouts once built | A full card, a reward (or: Meet over coffee) |
 
 | Store | What to make | Size |
 |---|---|---|
@@ -453,7 +446,7 @@ Use the review database or the seed's invented places (Grove Coffee, Juniper, Oa
 | User content rules (Apple 1.2, Google UGC) | Terms, report, block, answer times, photo hiding | The word list is empty until the owner fills it (T11); no published contact |
 | Privacy policy easy to find in the app (Apple 5.1.1(i)) | Link under the sign-in buttons, and "Terms and privacy policy" on Profile | None known |
 | Pages and contact not live | Drafts exist | Domain pages, support email, legal name, child safety contact and authority |
-| Reviewer cannot try the app (Apple 2.1, Google app access) | Hidden test login on a review database, filled by `supabase/review/load.sql`, with printed cards for punches | The review project does not exist yet; no video of check-in yet |
+| Reviewer cannot try the app (Apple 2.1, Google app access) | Hidden test login on a review database, filled by `supabase/review/load.sql`, with punch cards under way and a reward ready | The review project does not exist yet; no video of check-in yet |
 | Account deletion (Apple 5.1.1(v), Google) | In the app and on the web | Apple keys (T12), the web page live, the sole owner or organiser case (T13) |
 | Sign-in needed before anything shows (Apple 5.1.1(v)) | Cards, events and reviews need an account | A reviewer may ask for the map without signing in. The answer: the app is built around the person's card |
 | Read as a dating or meet-strangers app (Apple 1.2, 4.3) | No swiping, no rating of people, no paying to meet, verification by hand | Keep dating words out of every text and picture |
@@ -472,9 +465,9 @@ Use the review database or the seed's invented places (Grove Coffee, Juniper, Oa
 5. Ask the lawyer: who child abuse material is reported to, the privacy and terms gaps, T4, payments between people, the name.
 6. Say yes to the pages on the domain, so they can go live.
 7. Give the words for the blocked word list, or ask the PM to draft it.
-8. Say yes to a review database (a second Supabase project; the PM gives any cost first), make its two accounts, make the six card links into QR pictures, and record a short video of a check-in at a café or a staged counter.
+8. Say yes to a review database (a second Supabase project; the PM gives any cost first), make its two accounts, and record a short video of a check-in at a café or a staged counter.
 9. Ask the lawyer whether Apple needs a company account for an app that takes a video of a face (5.1.1(ix)) before opening it. Open the Play and Apple accounts, then paste sections 1 to 4. Line up 12 or more Android testers (20 to be safe).
-10. Approve the eight screenshots, the icon and the feature graphic.
+10. Approve the seven screenshots, the icon and the feature graphic.
 
 ## Help pages read (24 Dec 2026)
 

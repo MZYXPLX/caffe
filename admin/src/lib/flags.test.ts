@@ -16,11 +16,6 @@ describe('flagText', () => {
       'Bilal recorded visits for Sara on 5 days in one week, 7 drinks in all.',
     ],
     [
-      'card_customer',
-      { cards: 3, days: 7, drinks: 6 },
-      'Sara used 3 one-time cards that Bilal switched on, within 7 days, 6 drinks in all.',
-    ],
-    [
       'late_scans',
       { people: 5, minutes: 10 },
       'Bilal checked in 5 people in the last 10 minutes of the event.',

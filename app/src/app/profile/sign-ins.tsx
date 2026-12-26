@@ -14,6 +14,7 @@ import { Body, Heading } from '../../components/ui';
 import { accountData, useSignIns } from '../../data';
 import { missingProviders } from '../../lib/signInMethods';
 import { problemText, providerName, type Provider } from '../../lib/signInProblem';
+import { AND_REWARDS } from '../../lib/xpWords';
 
 export default function SignInsScreen() {
   const router = useRouter();
@@ -59,7 +60,7 @@ function Methods() {
     <>
       <Body color="textMuted">
         {missing.length > 0
-          ? 'Connect the other one too. Then either of them opens this account, with the same cards, rewards and XP.'
+          ? `Connect the other one too. Then either of them opens this account, with the same cards${AND_REWARDS}.`
           : 'Both are connected. Either of them opens this account.'}
       </Body>
       {methods.length > 0 ? (

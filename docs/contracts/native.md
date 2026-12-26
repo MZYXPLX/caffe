@@ -28,19 +28,18 @@ Drawing a QR code needs nothing new: `src/components/ui/QrCode.tsx` does it. Sca
 ## Ids and links
 
 - App ids on both platforms: `app.thecommotion` (prod), `app.thecommotion.staging`, `app.thecommotion.dev`. The app's own link scheme is still `caffe://`.
-- Web links on `https://thecommotion.app` that open the app. These five and no others; a new path needs a new build:
+- Web links on `https://thecommotion.app` that open the app. These four and no others; a new path needs a new build:
 
   | Path | What it is |
   |---|---|
-  | `/c/<code>` | a one-time card |
   | `/f/<code>` | a friend code |
   | `/i/<code>` | a community's invite |
   | `/l/<code>` | a one-time team link |
   | `/go/...` | spare, for later kinds |
 
-- `/get` and every other path stay with the website. The build only claims the paths: each one needs its route in `src/app/`, made by the job that owns it. On this branch `src/app/c/[code].tsx` still opens a community; the sign-in job moves it to `/i/`.
+- `/get` and every other path stay with the website. The build only claims the paths: each one needs its route in `src/app/`, made by the job that owns it. Builds made before 26 Dec 2026 also claim `/c/`, once for one-time cards; such a link opens Home.
 - They work once the site serves two files over HTTPS, with no redirect:
-  - `/.well-known/apple-app-site-association` (JSON, no file ending): `{"applinks":{"details":[{"appIDs":["<team id>.app.thecommotion","<team id>.app.thecommotion.staging"],"components":[{"/":"/c/*"},{"/":"/f/*"},{"/":"/i/*"},{"/":"/l/*"},{"/":"/go/*"}]}]}}`
+  - `/.well-known/apple-app-site-association` (JSON, no file ending): `{"applinks":{"details":[{"appIDs":["<team id>.app.thecommotion","<team id>.app.thecommotion.staging"],"components":[{"/":"/f/*"},{"/":"/i/*"},{"/":"/l/*"},{"/":"/go/*"}]}]}}`
   - `/.well-known/assetlinks.json`: one entry for each Android id, with the SHA-256 of its signing certificate (`docs/PREVIEWS.md` shows where to read it; it is printed beside the SHA-1).
 
 ## Sign-in

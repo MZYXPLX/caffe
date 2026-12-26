@@ -14,7 +14,7 @@ import { SignInGate } from '../../../components/SignInGate';
 import { Body, Button, Card, EmptyState, Heading, Icon, Text } from '../../../components/ui';
 import { useAccountLosses, type AccountLosses } from '../../../data';
 import { useAuth } from '../../../lib/auth';
-import { useFirstVersion } from '../../../lib/firstVersion';
+import { LEADERBOARD_SHOWN, useFirstVersion } from '../../../lib/firstVersion';
 import { PHONE_CODES } from '../../../lib/phoneCodes';
 import { colors, space } from '../../../theme';
 
@@ -32,7 +32,9 @@ export function lossLines(losses: AccountLosses): string[] {
     rewards.count > 0
       ? `${some(rewards.count, 'reward', 'rewards')} ready${rewards.cafe ? ` at ${rewards.cafe}` : ''}`
       : null,
-    xp > 0 ? `${xp.toLocaleString('en-GB')} XP${ranked ? ' and your season rank' : ''}` : null,
+    LEADERBOARD_SHOWN && xp > 0
+      ? `${xp.toLocaleString('en-GB')} XP${ranked ? ' and your season rank' : ''}`
+      : null,
     reviews > 0
       ? `Your ${reviews === 1 ? 'review' : 'reviews'}${communities > 0 ? `, and ${place}` : ''}`
       : communities > 0

@@ -62,8 +62,6 @@ export type CheckInVisit = {
   cafe: Cafe;
   /** The first name of the barista who confirmed it. */
   confirmedBy: string;
-  /** The punches came from a printed card, with nobody scanning this phone. */
-  printed?: true;
   /** When the barista confirmed it (ISO). */
   at: string;
   /** Punches the visit added, one per drink. Past a full card they go on a new card. */
@@ -129,8 +127,6 @@ export type CardVisit = {
   by: string | null;
   /** The visit at the counter that started the card. */
   joined: boolean;
-  /** It came from a printed card. */
-  printed?: true;
   /** Where it was: for a chain, one of its cafés. */
   cafe: Cafe;
   /** Taken back at the counter: it stays in the list, crossed through, with the reason. */

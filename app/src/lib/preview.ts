@@ -88,8 +88,6 @@ export type StaffPreview = {
   /** A number typed into Add a customer, and the request id to send it with. */
   add?: string;
   send?: string;
-  /** Opens the list of printed cards. */
-  cards?: boolean;
   /** An event request to open, for an owner on shift (17.1). */
   request?: string;
   /** Opens it at the reasons for declining. */

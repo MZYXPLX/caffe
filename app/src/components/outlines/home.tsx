@@ -1,5 +1,6 @@
 import { useWindowDimensions, View, type ViewStyle } from 'react-native';
 
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { colors, home, screenGutter, space } from '../../theme';
 import { cafeOnStreetHeight, streetIconAt, styles as street } from '../home/CafeOnStreet';
 import { styles as cards } from '../home/CardsSection';
@@ -35,11 +36,10 @@ const RowWords = ({ style }: { style: ViewStyle }) => (
 
 /**
  * Under the bar (7.1), for somebody who comes back: the greeting, the nearest café on its street, a
- * reward that is ready, the next event, their cards and a challenge.
+ * reward that is ready, the next event and their cards, with a challenge once those show.
  */
 export function HomeOutline() {
   const { width, fontScale } = useWindowDimensions();
-  const large = useLargeText();
   const wide = width - 2 * screenGutter(width);
   const tile = Math.round(home.cardTileWidth * Math.min(home.maxTileScale, Math.max(1, fontScale)));
   return (
@@ -104,25 +104,32 @@ export function HomeOutline() {
           ))}
         </View>
       </View>
-      <View style={section.section}>
-        <View style={section.header}>
-          <Line variant="section" width={108} />
-          <View style={section.link}>
-            <Line variant="small" width={36} />
-          </View>
-        </View>
-        <View style={[section.card, challenge.card]}>
-          <View style={[challenge.top, large ? challenge.stacked : null]}>
-            <Line width="100%" lines={2} large={3} style={large ? null : challenge.title} />
-            <ChipPlace xp words={44} />
-          </View>
-          <View style={challenge.track} />
-          <View style={challenge.foot}>
-            <Line variant="small" width={76} />
-            <Line variant="small" width={80} />
-          </View>
+      {LEADERBOARD_SHOWN ? <ChallengePlace /> : null}
+    </Outline>
+  );
+}
+
+function ChallengePlace() {
+  const large = useLargeText();
+  return (
+    <View style={section.section}>
+      <View style={section.header}>
+        <Line variant="section" width={108} />
+        <View style={section.link}>
+          <Line variant="small" width={36} />
         </View>
       </View>
-    </Outline>
+      <View style={[section.card, challenge.card]}>
+        <View style={[challenge.top, large ? challenge.stacked : null]}>
+          <Line width="100%" lines={2} large={3} style={large ? null : challenge.title} />
+          <ChipPlace xp words={44} />
+        </View>
+        <View style={challenge.track} />
+        <View style={challenge.foot}>
+          <Line variant="small" width={76} />
+          <Line variant="small" width={80} />
+        </View>
+      </View>
+    </View>
   );
 }

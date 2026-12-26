@@ -154,7 +154,7 @@ describe('the token', () => {
     expect(tokens()).toHaveLength(2);
   });
 
-  it('comes with Android’s groups, the five the server knows', async () => {
+  it('comes with Android’s groups: those the server knows, without the leaderboard’s', async () => {
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     await syncPush(client);
     expect(phone.setNotificationChannelAsync.mock.calls.map(([id]) => id).sort()).toEqual([
@@ -162,7 +162,6 @@ describe('the token', () => {
       'events',
       'messages',
       'work',
-      'xp',
     ]);
     os.restore();
   });

@@ -142,8 +142,8 @@ What it found in December 2026, so that nobody puts it back: an icon from `lucid
 3. Open a café's sheet, flick it up to the full page and back down. It follows the finger.
 4. Open the pass and wait for two new codes. The pink bar runs evenly, and the new code comes without a jump.
 5. Have the counter phone scan that pass in a dim corner. From holding it up to the punch: under five seconds.
-6. Fling the ranked list of the whole city, the leaderboard and a long chat to the end. No empty rows, no stutter.
-7. Go round the five tabs for a minute, open the camera app, come back. The app is where it was and did not start again.
+6. Fling the ranked list of the whole city and a long chat to the end. No empty rows, no stutter.
+7. Go round the four tabs for a minute, open the camera app, come back. The app is where it was and did not start again.
 8. After ten minutes of this, feel the back of the phone. Warm is fine, hot is not.
 
 ## Adding or changing a flow

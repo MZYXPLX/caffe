@@ -1,24 +1,7 @@
 // The loyalty part: visits, cards, rewards, the XP ledger, flags and invites (pages 9 and 10).
 import type { Json, JsonObject } from './world';
 
-export type VisitMethod = 'pass' | 'phone' | 'card';
-
-/** What happened to a printed one-time card, by its code. One nobody touched has no entry. */
-export type PrintedCardLog = {
-  drinks?: number;
-  /** The barista who switched it on last. */
-  staffId?: string;
-  switchedOnAt?: string;
-  /** The end of its one day, fixed the first time it is switched on. */
-  worksUntil?: string;
-  off?: boolean;
-  withdrawn?: boolean;
-  usedAt?: string;
-  userId?: string;
-  visitId?: string;
-  /** The punches on that person's card right after, for the same answer again. */
-  punchesAfter?: number;
-};
+export type VisitMethod = 'pass' | 'phone';
 
 export type SimVisit = {
   id: string;
@@ -143,9 +126,5 @@ export type LoyaltyPart = {
   seasonVisits?: SeasonVisit[];
   /** The challenges running, by id (launch day); absent for every one. */
   challenges?: string[];
-  /** Printed one-time cards that were switched on, used or withdrawn, by code. */
-  printed?: Record<string, PrintedCardLog>;
-  /** Refused tries of a printed card in the last hour. */
-  cardTries?: { userId: string; at: number }[];
   seq: number;
 };

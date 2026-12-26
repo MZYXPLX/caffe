@@ -136,7 +136,6 @@ select is(pg_temp.ask(q), '42501', q) from (values
   (format('select public.make_counter_code(%L)', current_setting('t.cafe'))),
   (format('select public.owner_cafe(%L)', current_setting('t.cafe'))),
   (format('select public.owner_answer_event(%L, true)', current_setting('t.event'))),
-  (format('select public.team_make_cards(%L, 1)', current_setting('t.cafe'))),
   ('select public.team_flags()'),
   ('select public.verification_queue()')
 ) c(q);
@@ -144,11 +143,13 @@ select is(pg_temp.ask(q), '42501', q) from (values
 -- What the reviewer does, and a second run putting it back ----------------------------------------
 
 select set_config('t.counts', pg_temp.counts()::text, true);
-select is(pg_temp.ask(format('select public.use_card(%L) ->> ''visit_id'' is not null',
-  md5('commotion review card 1'))), 'true', 'a printed card gives a punch without a barista');
-select is((select count(*) from public.rewards where user_id = pg_temp.me() and redeemed_at is null), 2::bigint,
-  'and fills the card');
-
+select set_config('t.hangout', (select h.id::text from private.hangouts h
+  where h.starter_id <> pg_temp.me()
+    and not exists (select 1 from private.hangout_people p where p.hangout_id = h.id and p.user_id = pg_temp.me())), true);
+select pg_temp.ask(format('select public.ask_hangout(%L)', current_setting('t.hangout')));
+select is((select state::text from private.hangout_people
+  where hangout_id = current_setting('t.hangout')::uuid and user_id = pg_temp.me()), 'asked',
+  'the reviewer can ask to join a hangout');
 select lives_ok('select pg_temp.load_review()', 'the file runs again');
 select is(pg_temp.counts(), current_setting('t.counts')::jsonb, 'with the same counts');
 

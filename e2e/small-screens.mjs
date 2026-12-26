@@ -17,7 +17,7 @@ const ADB =
 const SERIAL = 'emulator-5580';
 const SCHEME = 'caffe';
 const WIDTH_DP = 360;
-/** Pages of one screen. A long list (the leaderboard) says nothing new after these. */
+/** Pages of one screen. A long list (all of Lahore) says nothing new after these. */
 const MAX_PAGES = 7;
 
 const args = process.argv.slice(2);

@@ -1,5 +1,5 @@
-// The five customer tabs, and the wallet's pages, which are reached by the ticket in the top bars and
-// have no tab. Home is the first screen of the app, and opens without sign-in (D45).
+// The customer tabs, and the wallet's pages, which are reached by the ticket in the top bars and have
+// no tab. The Leaderboard is in no tab bar while it is hidden, and its address goes to Home. Home is the first screen of the app, and opens without sign-in (D45).
 import { Tabs } from 'expo-router/js-tabs';
 
 import { AppTabBar } from '../../components/AppTabBar';

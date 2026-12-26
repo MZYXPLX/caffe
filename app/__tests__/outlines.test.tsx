@@ -14,6 +14,8 @@ import { OUTLINE_PAIRS } from '../src/data/sim/boards/outlines';
 import { AuthProvider } from '../src/lib/auth';
 import { outlineShown } from '../src/lib/outlineVoice';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -68,8 +70,6 @@ describe('every page', () => {
       'app/sign-in/landing.tsx',
       'app/sign-in/name.tsx',
       'app/sign-in/welcome.tsx',
-      // "Checking your card".
-      'components/checkIn/PrintedCardView.tsx',
       // The camera starts; "Checking the code".
       'components/friends/FriendCamera.tsx',
       // Signing in with Google or Apple is under way (6.13).

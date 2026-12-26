@@ -1,13 +1,14 @@
 // The web links that open the app, opened while signed out: each is kept through signing in and
-// carried on afterwards, and one that has run out by then says so. A one-time card (/c/) and later
-// kinds (/go/) have screens of their own jobs; a plain one stands in here. So does one for the check of
-// a new person (/verify), which offers itself and is never opened by sign-in.
+// carried on afterwards, and one that has run out by then says so. Later kinds (/go/)
+// have screens of their own jobs; a plain one stands in here. So does one for the check of a new person
+// (/verify), which offers itself and is never opened by sign-in.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Stack, useLocalSearchParams, usePathname, type Href } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
+import NotFoundScreen from '../src/app/+not-found';
 import FriendLink from '../src/app/f/[code]';
 import InviteLink from '../src/app/i/[code]';
 import RoleLink from '../src/app/l/[code]';
@@ -60,6 +61,7 @@ function Paths() {
 }
 
 const app = {
+  '+not-found': NotFoundScreen,
   _layout: () => (
     <AuthProvider>
       <Stack screenOptions={{ headerShown: false }} />
@@ -69,7 +71,6 @@ const app = {
   index: () => <Text>Home screen</Text>,
   communities: () => <Text>All communities</Text>,
   'communities/[id]': () => <Text>Community screen</Text>,
-  'c/[code]': StandIn,
   'f/[code]': FriendLink,
   'go/event/[code]': StandIn,
   'i/[code]': InviteLink,
@@ -100,7 +101,6 @@ beforeEach(async () => {
 });
 
 describe.each([
-  ['a one-time card', '/c/CARD2345', 'Opened CARD2345'],
   ['a friend\u2019s code', `/f/${FRIEND_CODE}`, 'Add Maham as a friend?'],
   ['a later kind of link', '/go/event/EVNT2345', 'Opened EVNT2345'],
   ['a team link', `/l/${SIM_LINKS.organiser}`, 'Become a co-host of Margin Notes'],
@@ -138,6 +138,12 @@ describe.each([
     expect(await screen.findByText(words)).toBeOnTheScreen();
     expect(screen.queryByText('Verify it is you')).toBeNull();
   });
+});
+
+it('an old link to a one-time card opens Home, with no error', async () => {
+  const view = await open('/c/CARD2345');
+  await waitFor(() => expect(view.getPathname()).toBe('/'));
+  expect(await screen.findByText('Home screen')).toBeOnTheScreen();
 });
 
 it('a new person comes to Home only after giving a name', async () => {

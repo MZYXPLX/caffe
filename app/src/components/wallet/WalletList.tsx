@@ -1,6 +1,5 @@
 // Wallet, all punch cards (canvas 8a): the cards in the board's order, each with its cups and what
 // it gives, and a line that points to the leaderboard for the XP the same visits earned.
-import { ScanLine } from 'lucide-react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +14,6 @@ import { CafeIcon } from '../ui/CafeIcon';
 import {
   Arrive,
   Body,
-  Button,
   Heading,
   Label,
   MiniPunchRow,
@@ -40,7 +38,6 @@ export function WalletList({
   onOpen,
   onLeaderboard,
   onFindCafe,
-  onScanCard,
   onBack,
 }: {
   loaded: Loaded<Wallet | null>;
@@ -51,8 +48,6 @@ export function WalletList({
   onLeaderboard?: () => void;
   /** No cards yet (board 10.2): to the map, nearest café in focus. */
   onFindCafe?: () => void;
-  /** To the scanner for a printed one-time card. */
-  onScanCard?: () => void;
   /** It opens as a page from the ticket (10.1). */
   onBack: () => void;
 }) {
@@ -101,16 +96,6 @@ export function WalletList({
           ))}
         </View>
       )}
-
-      {onScanCard && loaded.status === 'ready' ? (
-        <Button
-          testID="wallet-scan-card"
-          variant="secondary"
-          icon={ScanLine}
-          label="Scan a printed card"
-          onPress={onScanCard}
-        />
-      ) : null}
 
       {cards.length && onLeaderboard ? <XpLine onPress={onLeaderboard} /> : null}
       {offline && loaded.status === 'ready' && cards.length ? <MyCodeButton primary /> : null}

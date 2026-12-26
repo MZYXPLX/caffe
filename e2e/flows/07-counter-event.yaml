@@ -1,92 +1,52 @@
-# Juniper's counter with Margin Notes on tonight (boards 17.2 to 17.4): check in with a drink, undo,
-# check in without a drink. The preview board opens Juniper's counter at 9.40 pm with its barista on
-# shift and Ayesha's code scanned: 9 of the 14 going are in, with 2 walk-ins. Then its owner on shift
-# accepts an event with a perk (board 17.1).
+# Juniper's counter with Margin Notes on tonight: a scan is the ordinary one, with nothing of the event. The
+# preview board opens the counter at 9.40 pm with its barista on shift and the code of Ayesha, who is
+# going, scanned: add a punch, undo it, scan again. Then its owner on shift accepts an event with a perk
+# (board 17.1).
 appId: app.thecommotion.staging
 ---
 - runFlow: common/start.yaml
-- openLink: caffe://preview?board=17.2
+- openLink: caffe://preview?board=16.3&n=2
 - extendedWaitUntil:
-    visible: {id: event-scan}
+    visible: {id: scan-result}
     timeout: 30000
-# (a) Ayesha is going: the drink checks her in, and the event doubles the punch.
-- assertVisible: '.*9 of 14 going checked in · 2 walk-ins'
-- copyTextFrom: {id: event-customer-line}
+# (a) Ayesha is going, and the barista sees a customer and a card, as at any other time.
+- assertVisible: 'Ayesha Rana'
+- assertNotVisible: '.*Margin Notes.*'
+- assertNotVisible: '.*[Cc]heck(ed)? in .*'
+- copyTextFrom: {id: scan-card-line}
 - evalScript: ${output.line = maestro.copiedText}
 - evalScript: ${output.card = output.line.match(/Juniper card ([0-9]+) of ([0-9]+)/)}
-- assertVisible: 'Going · Juniper card .*'
 - evalScript: ${output.before = Number(output.card[1])}
 - evalScript: ${output.slots = output.card[2]}
-- evalScript: ${output.after = output.before + 2}
-- tapOn: {id: event-add, text: 'Check in, add 2 punches'}
+- evalScript: ${output.after = output.before + 1}
+- tapOn: {id: scan-add, text: 'Add 1 punch'}
 - extendedWaitUntil:
     visible: {id: punches-added}
     timeout: 15000
-- assertVisible: '2 punches added for Ayesha Rana'
-- assertVisible: ${'Added.* 2 punches, card now ' + output.after + ' of ' + output.slots}
-- assertVisible: 'Event.* Checked in to Margin Notes, \+30 XP'
-# (b) Undo takes back the punches and the check-in.
+- assertVisible: '1 punch added for Ayesha Rana'
+- assertVisible: ${'Added.* 1 punch, card now ' + output.after + ' of ' + output.slots}
+- assertNotVisible: '.*Margin Notes.*'
+# (b) Undo takes back the punch.
 - tapOn: {id: added-undo}
 - extendedWaitUntil:
     visible: {id: undo-confirm}
     timeout: 15000
+- assertNotVisible: '.*Margin Notes.*'
 - tapOn: {id: undo-yes}
 - extendedWaitUntil:
     visible: {id: scanner-notice}
     timeout: 15000
-- assertVisible: ${'Undone\. Ayesha.* card is back to ' + output.before + ' of ' + output.slots + ' and the check-in to Margin Notes is removed\.'}
-# Scanned again, she is going and not in, the count is back and so is the card.
+- assertVisible: ${'Undone\. Ayesha.* card is back to ' + output.before + ' of ' + output.slots + '\.'}
+# (c) Scanned again with her next code, the card is back where it was.
 - runFlow:
     file: common/scan-next-code.yaml
     env:
       NAME: 'Ayesha Rana.*'
-- assertVisible: '.*9 of 14 going checked in · 2 walk-ins'
 - assertVisible: ${output.line}
 - tapOn: {id: scan-close}
-# (c) A walk-in checked in without a drink: the event is what allows it, and no punch is given.
 - extendedWaitUntil:
     visible: {id: scanner-simulate}
     timeout: 15000
-- tapOn: {id: scanner-simulate}
-- extendedWaitUntil:
-    visible: {id: simulated-scan}
-    timeout: 15000
-- tapOn: 'Hira.*'
-- extendedWaitUntil:
-    visible: {id: event-scan}
-    timeout: 15000
-- assertVisible: 'Walk-in · [0-9]+ places? left'
-- scrollUntilVisible:
-    element: {id: event-check-in-only}
-- tapOn: {id: event-check-in-only, text: 'Check in without a drink'}
-- extendedWaitUntil:
-    visible: {id: scanner-notice}
-    timeout: 15000
-- assertVisible: 'Hira.* is checked in to Margin Notes\.'
-# The check-in's own screen, from the scanner: no punches, and the event on its row.
-- tapOn: {id: scanner-undo}
-- extendedWaitUntil:
-    visible: {id: punches-added}
-    timeout: 15000
-- assertVisible: 'Hira.* is checked in'
-- assertVisible: 'Added.* No punches, card at 0 of [0-9]+'
-- assertVisible: 'Event.* Checked in to Margin Notes, \+30 XP'
-- assertVisible: 'Undo check-in'
-- tapOn: {id: added-next}
-# Scanned again: in already, so there is no second check-in and no visit without a drink.
-- runFlow:
-    file: common/scan-next-code.yaml
-    env:
-      NAME: 'Hira.*'
-- assertVisible: '.*9 of 14 going checked in · 3 walk-ins'
-- assertVisible: 'Checked in · Juniper card 0 of [0-9]+'
-# The bottom of the screen: a normal visit, with Cancel where the check-in without a drink was.
-- scrollUntilVisible:
-    element: {id: scan-cancel}
-- assertVisible: {id: event-add, text: 'Add 1 punch'}
-- assertNotVisible: {id: event-check-in-only}
-# The summary box is read out as one: on an iPhone its three lines are one text, this one first.
-- assertVisible: 'A normal visit\. Hira is checked in to the event already\.(\W.*)?'
 # (d) The owner on shift: a community's request, the perk picked, and accepted.
 - openLink: caffe://preview?board=17.1
 - extendedWaitUntil:

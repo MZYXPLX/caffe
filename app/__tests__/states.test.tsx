@@ -31,6 +31,8 @@ import { NOT_SENT } from '../src/lib/connection';
 import { CounterProvider } from '../src/lib/counterMode';
 import { isOlder } from '../src/lib/updateNeeded';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 // The version comes from the installed app.
 jest.mock('expo-constants', () => {

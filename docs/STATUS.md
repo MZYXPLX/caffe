@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 25 Dec 2026
+Last updated: 26 Dec 2026
 
 Keep this page short and true. Only the PM edits it. Earlier versions: `archive/status-2026-12-24.md`, `archive/status-2026-12-23.md` and `archive/status-2026-12-17.md`.
 
@@ -19,14 +19,17 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**Handover from PM 11 to the next PM, 25 Dec 2026, morning.** The direction is D119 to D134; the fourteen jobs are at the top of `MILESTONES.md`. The code of jobs 1 to 13 and most of 14 is on `main`. No helper is running.
+**26 Dec 2026, PM 12.** The owner changed what the launch holds (D144 to D150, `LAUNCH-CHANGES.md`). The hold on merging is lifted. They audit once, when all of it is on their phone, before Google's 14-day test.
 
-**In one line:** the owner's design changes of 25 Dec are built, not merged, and on their phone as a preview update since 25 Dec, 15:37, with notifications switched on; the owner turns notifications on when they are ready, and their audit is still open.
+**In one line:** the design changes of 25 Dec are merged, and the removals (one-time cards, the barista's event screens, the Leaderboard and XP) are on the owner's phone since 26 Dec (update group `ff19df82`); tickets, the host's scan, every café on the map and friends at a café are not started.
 
 **Start here**
-1. **The first real notification.** The switch of [PR #275](https://github.com/MZYXPLX/caffe/pull/275) is in the update on the preview channel ([PR #280](https://github.com/MZYXPLX/caffe/pull/280)) and turns notifications on in the Android test app only. The owner said on 25 Dec they will do their part later. The owner opens the app, taps **Restart** when it says an update is ready, then taps **Turn on in phone settings** under Notifications on Profile, and allows them. When `public.devices.push_token` of the one Google account is filled, send one with `private.tell(user, 'community', title, line, null, 'first_push:1')` and look at `private.push_outbox` (`docs/contracts/pushes.md`, `supabase/README.md`, "Pushes"). It arrived: note it, run the flows on that branch, then ask the owner whether Android gets it in every build now. It did not: read `status` and `error` in the outbox before changing anything.
-2. **The audit.** The owner runs it themselves, on version `24d02e98`. Until they say it is finished, merge nothing that changes the app, the server or the tests. [PR #274](https://github.com/MZYXPLX/caffe/pull/274) (records) was merged on their word, and this page. Findings become fix jobs, three or four helpers at a time, on Opus or Sonnet. The preview channel no longer holds that version: it has the design match on top (update group `e98bdde9`). To put the audited app back on the phone, republish group `49131079` (`docs/PREVIEWS.md`, "Undo a bad update").
-3. **What the owner says about the new app** after trying it becomes fix jobs too.
+1. **Seven questions wait for the owner** (top of `LAUNCH-CHANGES.md`). Ask before building the part each one belongs to.
+2. **The order (D144):** the removals; then opening on Explore, "Show my card", "Start a hangout" and the line above the map; then tickets, the host's scan, events at any café and the community ranking; then every café on the map; then check in and friends at a café.
+3. **Until tickets exist** nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
+   With the next build, take `/c/` out of `LINK_PATHS` in `app/app.config.ts` and join [PR #279](https://github.com/MZYXPLX/caffe/pull/279); changing it sooner would stop preview updates from reaching the installed app.
+4. **The app crashes while sending the verification video** on the owner's phone. Noted on 26 Dec, not looked into: the owner said not to start on it yet. Their account is approved by hand on the test database.
+5. **The first real notification.** [PR #275](https://github.com/MZYXPLX/caffe/pull/275) turns notifications on in the Android test app only. Flows 08 and 09 must expect the notifications question before it is merged. The owner turns them on when they are ready.
 
 **What the owner did on 24 and 25 Dec:** Google Cloud (parts A and E1), Firebase (B), and Supabase C1 to C7. Checked from here: both Vault secrets are there and right, the sign-up check runs (seen at the first real sign-in), public Realtime channels are refused, only `thecommotion.app` may ask for a deletion, 310 refused words are in (English; the Urdu list comes later). C4 cannot be seen from here. C8 waits for a running admin.
 
@@ -49,7 +52,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 - **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270116100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
+**The test database, `caffe-dev`,** has every migration up to `20270117110000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
 
 **The owner's phone** has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
@@ -58,11 +61,8 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | Work | Job | Where it stands |
 |---|---|---|
 | Notifications on in the Android test app | 5 | [PR #275](https://github.com/MZYXPLX/caffe/pull/275), draft; waits for the first real one. With the switch on, 23 of 25 flows pass: 08 and 09 stop at the question about notifications, which they were written not to expect, and need changing before a merge |
-| The design changes of 25 Dec: deleting an account, Profile, Help, the counter phone | design | [PR #277](https://github.com/MZYXPLX/caffe/pull/277), 25 of 25 flows; merge after the audit |
-| The design changes of 25 Dec: the logo on Explore, on sign-in and on the opening screen | design | [PR #278](https://github.com/MZYXPLX/caffe/pull/278), 25 of 25 flows; merge after the audit |
 | The phone's own first picture (6.17) | design | [PR #279](https://github.com/MZYXPLX/caffe/pull/279), draft; changes the native part, so it goes in with the next build |
 | The three joined for the phone | design | [PR #280](https://github.com/MZYXPLX/caffe/pull/280), draft, never merged; close it when 275, 277 and 278 are in |
-| iPhone test scripts: more time for Maestro's helper, and the end of flow 14 | 4 | [PR #272](https://github.com/MZYXPLX/caffe/pull/272), ready; merge it after the audit |
 | The design sheet's copy of 25 Dec, with rule changes | design | [PR #273](https://github.com/MZYXPLX/caffe/pull/273), from the owner's design session; the same as the live sheet, file by file. They look first. Its text lists six decisions to record. The three places where the app did not match are built in [PR #278](https://github.com/MZYXPLX/caffe/pull/278) and [PR #279](https://github.com/MZYXPLX/caffe/pull/279) |
 | Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213), clashes with `main`; not live, not printed. The owner reads them, then a lawyer |
 
@@ -94,7 +94,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 - **Tests time out on the owner's computer** when several test runs go at once (the gallery and other heavy screens pass 5 seconds). Trust CI, or run the failing file again with `--testTimeout=60000`.
 - **Not checked in the design:** screens other than the map at 360px and at the largest text, and how fast the new map runs on a real phone. Workers check the first two as they build; the last needs the owner's phone.
 - **The design sheet's Motion page** still shows the old follow-the-finger map rule. D95 and `CLAUDE.md` are right.
-- **The design sheet is newer than the repo's copy** until [PR #273](https://github.com/MZYXPLX/caffe/pull/273) is merged. The copy on `main` still draws phone numbers, codes and SMS, which D120 replaces. Neither has boards for verification, friends, chat between friends, paid events or one-time cards. `design/audit-2026-12-24.md` lists 263 findings about the sheet, most not fixed.
+- **The repo's copy of the design sheet** is of 25 Dec 2026 ([PR #273](https://github.com/MZYXPLX/caffe/pull/273)). It does not have boards for verification, friends, chat between friends, paid events or one-time cards. `design/audit-2026-12-24.md` lists 263 findings about the sheet, most not fixed.
 - **Old branches and folders are gone** since 25 Dec (the owner's word). On the owner's laptop, `.git/deleted-branches-25-dec.txt` has every name and commit, and `.git/old-folders-25-dec/` the few unsaved leftovers.
 
 **Carried over, still true**

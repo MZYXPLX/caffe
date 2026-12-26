@@ -1,6 +1,7 @@
 // The outline of every screen that waits for data, beside the same screen loaded, so the two can be
 // compared (18.7). A pair is one board of its own page: as it is, and on a first open that takes three
 // seconds, where what loads lands in its outline.
+import { LEADERBOARD_SHOWN } from '../../../lib/firstVersion';
 import { chatEngine } from '../../chats/held';
 import { setConnection } from '../connection';
 import { board, fresh, none, type Board, type BoardSection } from './kit';
@@ -9,6 +10,20 @@ import { board, fresh, none, type Board, type BoardSection } from './kit';
 export type OutlinePair = { name: string; says: string; of: string };
 
 const pair = (name: string, says: string, of: string): OutlinePair => ({ name, says, of });
+
+/** Their boards are there with the leaderboard only (boards/index.ts). */
+const LEADERBOARD_PAIRS: Record<string, OutlinePair[]> = {
+  '(tabs)/leaderboard/index': [
+    pair('Leaderboard, people', 'the leaderboard', '11.1 Leaderboard, people'),
+    pair('Leaderboard, communities', 'the community board', '11.2 Leaderboard, communities'),
+    pair('Challenges', 'your challenges', '11.3 Challenges'),
+  ],
+  '(tabs)/leaderboard/challenge/[id]': [
+    pair('One challenge', 'the challenge', '11.4 One challenge'),
+  ],
+  '(tabs)/leaderboard/seasons': [pair('Past seasons', 'your past seasons', '11.5 Past seasons')],
+  'leaderboard/result/[id]': [pair('Season result', 'your season', '11.6 The season is over')],
+};
 
 export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   '(tabs)/index': [pair('Home', 'Home', '7.1 Home, not near a café')],
@@ -88,16 +103,7 @@ export const OUTLINE_PAIRS: Record<string, OutlinePair[]> = {
   ],
   'owner/[cafeId]/look': [pair('Icon and colour', "the café's look", '14.8 Icon and colour')],
   '(tabs)/hangouts': [pair('Hangouts tab', 'hangouts', '21.1 Hangouts tab, none of your own')],
-  '(tabs)/leaderboard/index': [
-    pair('Leaderboard, people', 'the leaderboard', '11.1 Leaderboard, people'),
-    pair('Leaderboard, communities', 'the community board', '11.2 Leaderboard, communities'),
-    pair('Challenges', 'your challenges', '11.3 Challenges'),
-  ],
-  '(tabs)/leaderboard/challenge/[id]': [
-    pair('One challenge', 'the challenge', '11.4 One challenge'),
-  ],
-  '(tabs)/leaderboard/seasons': [pair('Past seasons', 'your past seasons', '11.5 Past seasons')],
-  'leaderboard/result/[id]': [pair('Season result', 'your season', '11.6 The season is over')],
+  ...(LEADERBOARD_SHOWN ? LEADERBOARD_PAIRS : {}),
   profile: [pair('Profile', 'your profile', '7.3 Profile and settings')],
   notifications: [pair('Notifications', 'your notifications', '7.8 Notifications')],
   'profile/blocked': [pair('People you blocked', 'who you blocked', '7.17 People you blocked')],

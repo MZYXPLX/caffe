@@ -60,6 +60,9 @@ import { besideAcross, besideShift } from '../src/components/map/ScrollMap';
 import { colors, mixColor, STREET_INK } from '../src/theme';
 import { boardExplore } from '../testing/world';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 const data = boardExplore();
 const off = boardExplore('locationOff');
 const night = boardExplore('nothingOpen');
