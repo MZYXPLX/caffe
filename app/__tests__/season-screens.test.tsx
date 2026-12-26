@@ -156,7 +156,7 @@ describe('11.6 the season is over', () => {
   });
 
   test('never opens over a web link being opened, of any kind', () => {
-    for (const path of ['/c/CARD2345', '/f/FRND2345', '/i/margin-notes', '/l/K7P4-8QMX-2RTN']) {
+    for (const path of ['/f/FRND2345', '/i/margin-notes', '/l/K7P4-8QMX-2RTN']) {
       expect(resultMayOpenOver(path)).toBe(false);
     }
     expect(resultMayOpenOver('/go/event/EVNT2345')).toBe(false);

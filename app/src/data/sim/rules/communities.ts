@@ -1246,7 +1246,7 @@ export function reportCommunity(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Being there: the barista's scan (17.2 to 17.4, 9.4)
+// Being there: the scan at the host café (9.4)
 
 /** The event on at a café for scanning: the one that started first, if two overlap. */
 export function eventOnAt(
@@ -1275,10 +1275,6 @@ export type EventScan = {
   /** XP the event would pay: 30, or 0 with why. */
   xp: number;
   noXp: SimAttendance['noXp'];
-  going: number;
-  checkedIn: number;
-  walkIns: number;
-  placesLeft: number;
 };
 
 /** Events today that paid XP to this person. */
@@ -1317,7 +1313,6 @@ export function eventScanOf(
       : eventXpToday(part, userId, now) >= EVENT_XP_PER_DAY
         ? 'daily_limit'
         : null;
-  const listed = part.attendance.filter((a) => a.eventId === event.id && !a.walkIn).length;
   return {
     event,
     kind,
@@ -1325,10 +1320,6 @@ export function eventScanOf(
     perk: checksIn ? event.perk : 'none',
     xp: checksIn && !noXp ? EVENT_XP : 0,
     noXp: checksIn ? noXp : null,
-    going: goingCount(part, event),
-    checkedIn: listed + event.others.checkedIn,
-    walkIns: walkInCount(part, event),
-    placesLeft: placesLeft(part, event),
   };
 }
 

@@ -64,7 +64,6 @@ function walletCardOf(view: View, brand: BrandTerms, card: SimCard): KnownCard |
       by: staffName(v.staffId),
       // Only a customer added by number at the counter; any other first punch is an ordinary one.
       joined: v.method === 'phone',
-      ...(v.method === 'card' ? { printed: true as const } : {}),
       cafe: asCafe(cafeById(v.cafeId) ?? nearest),
       ...(v.undoneAt
         ? { undone: { reason: `Taken back by ${staffName(v.undoneStaffId) ?? 'the barista'}` } }
@@ -143,17 +142,11 @@ export function checkInPassOf(
 }
 
 /** A visit just recorded from the pass, as the success screen shows it (canvas 7b). */
-export function checkInVisitOf(
-  world: World,
-  visit: SimVisit,
-  now: number,
-  /** The punches on the card right after it; without it, those on the card now. */
-  punchesAfter?: number,
-): CheckInVisit | null {
+export function checkInVisitOf(world: World, visit: SimVisit, now: number): CheckInVisit | null {
   const brand = brandById(visit.brandId);
   const cafe = cafeById(visit.cafeId);
   if (!brand || !cafe) return null;
-  const after = punchesAfter ?? cardOf(world.loyalty, visit.userId, brand.id)?.punches ?? 0;
+  const after = cardOf(world.loyalty, visit.userId, brand.id)?.punches ?? 0;
   const added = world.loyalty.xp
     .filter((row) => row.visitId === visit.id && row.source !== 'undo')
     .reduce((sum, row) => sum + row.delta, 0);
@@ -166,7 +159,6 @@ export function checkInVisitOf(
     visitId: visit.id,
     cafe: asCafe(cafe),
     confirmedBy: staffName(visit.staffId) ?? 'the barista',
-    ...(visit.method === 'card' ? { printed: true as const } : {}),
     at: visit.at,
     punches: visit.drinks,
     card: { slots: brand.slots, punchesBefore: after - visit.punchesNet },

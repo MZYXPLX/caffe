@@ -28,10 +28,8 @@ expected as (
       'counter_event_request', 'counter_event_requests', 'counter_lock', 'counter_shift',
       'counter_staff', 'counter_unlock', 'event_page', 'explore_cafes', 'is_admin', 'is_owner_at',
       'is_staff_at', 'is_test_database', 'ranked_cafes', 'search_cafes', 'sign_in_options',
-      'staff_cafe_ids', 'staff_card', 'staff_cards', 'staff_record_visit', 'staff_record_visit',
-      'staff_redeem_reward',
-      'staff_scan', 'staff_switch_off_card', 'staff_switch_on_card', 'staff_undo_visit',
-      'use_counter_code'
+      'staff_cafe_ids', 'staff_record_visit', 'staff_record_visit', 'staff_redeem_reward',
+      'staff_scan', 'staff_undo_visit', 'use_counter_code'
     ] as anon_calls,
     array[
       'commotion-chat-clean', 'commotion-community-pictures', 'commotion-daily-cafe-scores', 'commotion-daily-close-seasons',

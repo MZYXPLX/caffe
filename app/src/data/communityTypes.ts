@@ -16,7 +16,6 @@ import type {
   EventPerk,
   LockedEvent,
   EventRequest,
-  EventScanView,
   JoinRequest,
   ManagedNeed,
   OrganiserView,
@@ -179,7 +178,7 @@ export type CommunitiesSource = {
    */
   editPage(communityId: string, input: PageInput): Promise<CommunityResult>;
 
-  // The host café (14.3, 17.1 to 17.4)
+  // The host café (14.3, 17.1)
   // `shiftToken` is the owner's shift on the counter phone; without it, the owner signed in on
   // their own phone.
   requests(cafeId: string, shiftToken?: string): Promise<EventRequest[] | null>;
@@ -191,8 +190,6 @@ export type CommunitiesSource = {
     staffId: string,
     shiftToken?: string,
   ): Promise<CommunityResult<{ already: { by: string; at: string } | null }>>;
-  /** What a scan of this person at the café means during an event; null when none is on. */
-  eventScan(cafeId: string, userId: string): Promise<EventScanView | null>;
 };
 
 const no = async () => null;
@@ -240,7 +237,6 @@ export const emptyCommunities: CommunitiesSource = {
   requests: no,
   request: no,
   answerEvent: refused,
-  eventScan: no,
 };
 
 /** The one thing a Managed by you row says (12.15), or null when nobody waits. Soonest first. */

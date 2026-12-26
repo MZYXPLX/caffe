@@ -10,7 +10,6 @@ import { useSwipeBack } from '../../../components/SwipeBack';
 import { WalletList } from '../../../components/wallet/WalletList';
 import { dataNow, useWallet, type WalletCard } from '../../../data';
 import { startsAfresh } from '../../../lib/afresh';
-import { SCAN_CARD } from '../../../lib/printedCard';
 import { setRewardReady } from '../../../lib/rewardDot';
 import { cardHref, rewardHref, sortCards, withReadyRewards } from '../../../lib/wallet';
 
@@ -74,7 +73,6 @@ function WalletScreen() {
       onOpen={open}
       onLeaderboard={() => router.navigate('/leaderboard' as Href)}
       onFindCafe={() => router.navigate('/explore' as Href)}
-      onScanCard={() => router.push(SCAN_CARD as Href)}
       onBack={back}
     />
   );

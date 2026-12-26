@@ -65,9 +65,6 @@ export const HIDDEN_SCREENS: Record<string, string> = {
 const ROOT_SCREENS = [
   '(tabs)',
   'check-in',
-  // A printed one-time card: its link, and the app's own scanner for it.
-  'c/[code]',
-  'scan-card',
   'ask-location',
   'redeem',
   'profile',
