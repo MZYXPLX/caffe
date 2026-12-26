@@ -54,13 +54,17 @@ export function TurnedOff({ cafeName }: { cafeName: string }) {
       testID="counter-revoked"
       top={space[14]}
       footer={
-        <Button testID="counter-revoked-continue" label="Go to Home" onPress={() => void leave()} />
+        <Button
+          testID="counter-revoked-continue"
+          label="Go to the map"
+          onPress={() => void leave('/explore')}
+        />
       }
     >
       <IconTile icon={Power} tone="textMuted" />
       <Heading>This phone is no longer the counter</Heading>
       <Body color="textMuted">
-        {`The counter phone for ${cafeName} was turned off by an owner or the Commotion team. To use it as the counter again, an owner makes a new code in Manage café.`}
+        {`The counter phone for ${cafeName} was turned off by an owner or the Commotion team. To use it as the counter again, an owner makes a new code on their own phone.`}
       </Body>
     </CounterPage>
   );

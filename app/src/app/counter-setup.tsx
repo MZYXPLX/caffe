@@ -34,6 +34,8 @@ export default function CounterSetupScreen() {
     if (!result.ok) {
       setWorking(false);
       setError(setUpProblemText[result.problem]);
+      // A dead code leaves the field: a wrong one stays, so one letter can be fixed.
+      if (result.problem === 'tooMany' || result.problem === 'expired') setCode('');
     }
   }
 

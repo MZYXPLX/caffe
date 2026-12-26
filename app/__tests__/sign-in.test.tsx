@@ -540,7 +540,7 @@ describe('profile', () => {
     await fireEvent.press(await screen.findByTestId('sign-out'));
     // The check of 7.11 comes first: nothing has happened yet.
     expect(fake.auth.signOut).not.toHaveBeenCalled();
-    expect(screen.getByText(/kept in your account/)).toBeOnTheScreen();
+    expect(screen.getByText(/kept with your account/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('sign-out-confirm'));
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/'));
     expect(fake.rpc).toHaveBeenCalledWith('revoke_device', expect.anything());

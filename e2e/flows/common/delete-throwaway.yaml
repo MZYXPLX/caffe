@@ -56,5 +56,5 @@ appId: app.thecommotion.staging
     element: {id: delete-close}
 - tapOn: {id: delete-close}
 - extendedWaitUntil:
-    visible: {id: home-signed-out}
+    visible: {id: explore}
     timeout: 15000
