@@ -30,6 +30,16 @@ The design sheet is the app's default spec for screens, flows, copy and behaviou
 
 Online copies exist but are not needed: the build spec is a private claude.ai artifact on the owner's account, and the design sheet is at https://claude.ai/artifact/PpXCR7DbrSm1WXsY5hvLEY (version `1798143293-275a` on 25 Dec 2026, which is also the copy in `design/`; it holds the changes since 19 Dec 2026, see `design/README.md` and D98). The old canvas, "Caffe app design", is retired: its last snapshot is in `archive/canvas-2026-12-15/`. A promo video project lives only on the owner's machine and is not part of this repo.
 
+## Launch changes of 26 Dec 2026 (D144 to D150)
+
+The owner changed what the launch holds. Where this section and a rule below disagree, this section wins; each rule is rewritten when its part is built. Details for the builders: `docs/LAUNCH-CHANGES.md`.
+
+- **The test for every feature:** it makes it easier for people to meet, or gives them a reason to come to a café.
+- **Out for good:** one-time cards (D145).
+- **Hidden at launch, code kept (D146):** the Leaderboard tab with the ranking of people, challenges and season results, and every mention of XP, seasons and challenges, also in notices and on the map (no cyan rings). Four tabs: Home, Explore, Communities, Hangouts. The server keeps counting. Café rankings stay. Everything below about XP, seasons, challenges and the leaderboard describes the kept code.
+- **Baristas do not handle event guests (D148):** the counter phone has no event check-in, walk-ins or full events. The host scans people's tickets, at any café. Not built yet.
+- **Decided, not built yet:** opening on Explore, every café on the map and the line above it (D147), the community ranking in the Communities tab (D149), "Check in" as its own button and friends at a café (D150).
+
 ## The product
 
 Commotion is a mobile app for café culture in Lahore, Pakistan. It is English only, for people of 18 or over, on Android and iPhone from the same code, launched together (D120, D133). Phase 1 has six features.
@@ -66,7 +76,7 @@ Punches and XP come from the same visit but are separate currencies. Never merge
 - **Baristas:** use staff mode on the café's shared counter phone (D44).
   - The counter phone is set up once for the café, with a code the owner shows on their own phone: Profile, Manage café, then Counter phone (D120). The code is typed, not scanned: 8 letters and numbers, good once, for 10 minutes, and dead after five wrong tries. At the start of a shift a barista taps their name and enters their 4-digit PIN; the phone locks back to the name list at the end of the shift or after idle time. Every punch records the barista who gave it.
   - Scan the customer's code, set the number of drinks and confirm. That is two taps.
-  - Redeem rewards, and switch on one-time cards for bills paid at the table (D131).
+  - Redeem rewards.
   - Undo the last punch within 10 minutes.
   - A barista's PIN unlocks counter jobs only, never owner actions.
 - **Café owners:** one role, `owner`, with the same counter jobs plus owner actions: accept or decline event requests, set event perks, reply to and report reviews, and see the café's numbers.
@@ -83,7 +93,6 @@ Everyone signs in with Google or Apple. One line under the buttons says 18 or ov
 **At the café (D131):**
 1. A printed QR code on the tables and the counter opens the right store.
 2. The customer signs in, and the barista scans them as usual, often when they pay on leaving.
-3. When the bill is paid at the table, staff switch on a one-time card and the customer scans it that day.
 
 Adding a customer by phone number is switched off.
 
@@ -96,7 +105,7 @@ Adding a customer by phone number is switched off.
 
 ### Check-in
 - The pass is a TOTP-style code from a per-device secret, with a 30-second window, and works offline.
-- Staff scan the customer; customers never scan the café. The one exception is a one-time card.
+- Staff scan the customer; customers never scan the café.
 - Each code window is accepted once. A repeat scan returns the first result.
 - Max drinks per scan: 20 (per-café setting), so one scan covers a group order. A full card turns into a reward and the rest of the drinks go on a new card.
 - Group orders: the barista either scans the payer for all the drinks, or scans each friend who has the app for their own drinks. The payer can share the punches with friends afterwards.
@@ -114,10 +123,6 @@ Adding a customer by phone number is switched off.
 - After an order, the payer can share its punches with chosen friends, within 24 hours of the punch and once only. Punches on the new card go first. Punches in a full card can be shared until the reward is collected, with a warning that the reward goes away.
 - Only the punch moves; XP and the visit stay with the payer. Every share is recorded.
 - A barista's undo still works and takes a shared punch back from the friend. Staff cannot receive shared punches from their own café.
-
-### One-time cards (D131)
-- Staff switch a printed card on with the number of drinks. The customer scans it once, that day only. The app records who switched it on.
-- The same limits and flags as a scan. It never counts as attending an event.
 
 ### XP
 - 10 XP per drink.
@@ -226,7 +231,7 @@ Adding a customer by phone number is switched off.
 - Help is answered on WhatsApp, 12 to 8 pm every day, within a day. Until there is a real number the button is hidden in production, and launch needs one. The support email, hello@thecommotion.app, shows nowhere until the owner says it works (D132).
 
 ### Server-side only
-Every change to punches, rewards, XP or attendance, including shared punches and one-time cards, runs in one database transaction on the server. So do verification decisions and paid places. The app never writes these tables directly.
+Every change to punches, rewards, XP or attendance, including shared punches, runs in one database transaction on the server. So do verification decisions and paid places. The app never writes these tables directly.
 
 ## Architecture
 
@@ -260,7 +265,7 @@ Tables from D120 to D131 are the plan; `docs/contracts/` has the exact ones once
 - `communities`, `community_roles`, `community_members`, `invites`, `announcements`
 - `events` (price, refund rule, women only, walk-ins), `event_rsvps`, `event_payments`, `event_attendance`, `community_season_totals`
 - `verifications` and its counts; private storage for the videos, emptied after each decision
-- `friendships`, `punch_shares`, `one_time_cards`
+- `friendships`, `punch_shares`
 - `hangouts` and their requests; `chats`, `chat_members`, `chat_messages`
 
 ## Design rules
@@ -370,7 +375,7 @@ Sixteen milestones, about 25 weeks for one developer: setup, design system in co
 
 **Screens first (D51).** After the loyalty backend, every remaining screen is built in the real app with invented data (S0 to S5 in `docs/MILESTONES.md`) and checked by the owner on their phone through preview updates (D52), before its server work and before costly integrations (WhatsApp and SMS for real numbers, push, invite links, monitoring). Screens read data through the app's data layer, so connecting them later swaps the source, not the screen. Invented data appears only in dev and staging builds, never in production. Server work already built stays connected.
 
-**Build order since 23 Dec 2026 (D119).** Fourteen jobs, in `docs/MILESTONES.md`: speed; sign-in and iPhone; notifications; verification; events; friends, shared punches and chat; hangouts; one-time cards. Verification, friends, chat, paid events and one-time cards are not on the design sheet: build them from existing parts and rules, and show the owner each new screen in a preview.
+**Build order since 23 Dec 2026 (D119).** Fourteen jobs, in `docs/MILESTONES.md`: speed; sign-in and iPhone; notifications; verification; events; friends, shared punches and chat; hangouts; one-time cards (dropped, D145). Verification, friends, chat and paid events are not on the design sheet: build them from existing parts and rules, and show the owner each new screen in a preview.
 
 **Phase 1 is complete** four weeks after launch, when all five of these hold:
 - crash-free sessions above 99.5%;
