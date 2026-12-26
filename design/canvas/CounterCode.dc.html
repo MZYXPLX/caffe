@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Counter phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#090C10}button,input,textarea{font:inherit;color:inherit}input:focus,textarea:focus{outline:2px solid #F3F5F6;outline-offset:1px}</style>
+</helmet>
+<div style="isolation: isolate; position: relative; width: 390px; height: 844px; overflow: hidden; background: #090C10; color: #F3F5F6; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; box-sizing: border-box; padding: 44px 20px 32px; display: flex; flex-direction: column; gap: 20px;">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; z-index: -1;"><dc-import name="BlockTop" hint-size="390px,220px"></dc-import></div>
+<header style="height: 48px; margin: 0 -12px; display: flex; align-items: center; justify-content: space-between;"><a href="ManageCafe.dc.html" aria-label="Back" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="m15 18-6-6 6-6"></path></svg></a><span style="flex: 1; font-size: 16px; line-height: 24px; font-weight: 600;">Manage café</span></header>
+<div style="display: flex; flex-direction: column; gap: 8px;"><h1 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px;">Counter phone</h1><p style="margin: 0; font-size: 16px; line-height: 24px; color: #8B96A0;">The phone baristas use at Grove Coffee. Nobody signs in on it: you make a code here, and type it there.</p></div>
+<section aria-label="The code" style="padding: 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 14px; line-height: 20px; color: #8B96A0;">Type this on the counter phone</span><span style="font-family: Lora, Georgia, serif; font-weight: 500; font-size: 34px; line-height: 40px; font-variant-numeric: tabular-nums;">K7P4-8QMX</span><span role="timer" style="font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums;">Works for 9:42</span></section>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px;"><li style="display: flex; gap: 10px; font-size: 16px; line-height: 24px;"><span style="font-weight: 600; font-variant-numeric: tabular-nums;">1.</span><span>Open Commotion on the phone at your counter.</span></li><li style="display: flex; gap: 10px; font-size: 16px; line-height: 24px;"><span style="font-weight: 600; font-variant-numeric: tabular-nums;">2.</span><span>Tap Profile, then Make this a café's counter phone.</span></li><li style="display: flex; gap: 10px; font-size: 16px; line-height: 24px;"><span style="font-weight: 600; font-variant-numeric: tabular-nums;">3.</span><span>Type the code there.</span></li></ol>
+<sc-if value="{{on}}" hint-placeholder-val="{{true}}"><section style="display: flex; flex-direction: column; gap: 12px;"><h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Counter phones now</h2><div style="padding: 8px 8px 8px 16px; background: #161C22; border: 1px solid #384048; border-radius: 24px; display: flex; align-items: center; gap: 12px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F3F5F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0;"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"></path></svg><span style="flex: 1; font-size: 16px; line-height: 24px;">Set up on 3 Sep</span><button type="button" onClick="{{ask}}" aria-label="Turn off the counter phone set up on 3 Sep" style="min-height: 48px; padding: 0 16px; border: 1px solid #384048; border-radius: 16px; background: transparent; font-size: 16px; line-height: 24px; font-weight: 600; cursor: pointer;">Turn off</button></div></section></sc-if>
+<div style="flex: 1;"></div>
+<button type="button" style="min-height: 56px; flex-shrink: 0; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; border-radius: 16px; font-size: 16px; line-height: 24px; font-weight: 600; text-decoration: none; background: transparent; border: 1px solid #384048; color: #F3F5F6; cursor: pointer;">Make a new code</button>
+<sc-if value="{{asking}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(9, 12, 16, 0.72);"></div><div role="dialog" aria-label="Turn off this counter phone?" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 12px 20px 32px; border-radius: 24px 24px 0 0; background: #161C22; display: flex; flex-direction: column; gap: 16px;"><span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: #384048;"></span><h2 style="margin: 0; font-family: Lora, Georgia, serif; font-weight: 500; font-size: 20px; line-height: 26px;">Turn off this counter phone?</h2><p style="margin: 0; font-size: 14px; line-height: 20px; color: #8B96A0;">Baristas cannot unlock it any more, and it goes back to being an ordinary phone. You can set it up again with a new code.</p><div style="display: flex; flex-direction: column; gap: 10px;"><button type="button" onClick="{{off}}" style="min-height: 56px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; border-radius: 16px; font-size: 16px; line-height: 24px; font-weight: 600; text-decoration: none; background: transparent; border: 1px solid #FF8F8F; color: #FF8F8F; cursor: pointer;">Turn off</button><button type="button" onClick="{{keep}}" style="min-height: 48px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; border-radius: 16px; font-size: 16px; line-height: 24px; font-weight: 600; text-decoration: none; background: transparent; border: 1px solid #384048; color: #F3F5F6; cursor: pointer;">Keep it on</button></div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { on: true, asking: false }; }
+  renderVals() {
+    return {
+      on: this.state.on, asking: this.state.asking,
+      ask: () => this.setState({ asking: true }),
+      keep: () => this.setState({ asking: false }),
+      off: () => this.setState({ asking: false, on: false })
+    };
+  }
+}
+</script>
+</body>
+</html>
