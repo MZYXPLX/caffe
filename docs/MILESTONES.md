@@ -48,7 +48,7 @@ A day is one working day of a helper, with tests and a preview. The days are the
   *Exit: two friends chat with text and photos on both platforms; block, report and removing a friend close it as they should.*
 - [ ] **Job 12 Hangouts** (2) (D130): the server and screens of J6 and J7. The person page is built (PR #205, #206); all of it is on `main` since 24 Dec 2026 (PR #252, #257).
   *Exit: two verified test people arrange a hangout end to end (request, accept, the place shown only after acceptance, chat), and a report and a block work.*
-- [ ] **Job 13 One-time cards** (1) (D131).
+- **Job 13 One-time cards:** dropped on 26 Dec 2026 (D145).
   *Exit: a card switched on by a barista gives its punches once, that day only.*
 - [ ] **Job 14 Before launch** (2): a last security review, speed on a cheap phone, production, the store listings.
   *Exit: M13 and M14 below.*
