@@ -17,14 +17,15 @@ import { PHONE_CODES } from './phoneCodes';
 export const ASK_LOCATION_ON_HOME: boolean = false;
 
 /**
- * Whether pushes reach a phone (D111). False, in every build: the push switches on Profile and the
+ * Whether pushes reach a phone (D111). True only in the Android test app, to try the first real ones
+ * (the owner, 25 Dec 2026). False in every other build: the push switches on Profile and the
  * alerts of a community are left out, with every sentence that promises a push, and the question about
  * notifications (18.3) never opens, so the phone is never asked. The list in the app (7.8) fills all
  * the same. True brings all of it back as it was built, gives the server this phone's token
- * (lib/push.ts) and lets a push open its screen. It becomes true once a real push has arrived on an
- * Android phone and an iPhone. Typed as a boolean, so both ways are checked.
+ * (lib/push.ts) and lets a push open its screen. It becomes true everywhere once a real push has
+ * arrived on an Android phone and an iPhone.
  */
-export const PUSHES_WORK: boolean = false;
+export const PUSHES_WORK: boolean = getAppEnv() === 'staging' && Platform.OS === 'android';
 
 /** Signing in with a number and a code, and what only leads there: out of reach while it is off. */
 const PHONE_SCREENS = [
