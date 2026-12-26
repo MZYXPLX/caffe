@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import {
   borderWidth,
   colors,
@@ -25,12 +26,19 @@ import { Text } from './Text';
 
 export type TabKey = 'home' | 'explore' | 'communities' | 'hangouts' | 'leaderboard';
 
-export const TABS: readonly { key: TabKey; label: string; icon: LucideIcon }[] = [
+type TabLook = { key: TabKey; label: string; icon: LucideIcon };
+const LEADERBOARD: TabLook = {
+  key: 'leaderboard',
+  label: 'Leaderboard',
+  icon: LeaderboardTabIcon,
+};
+
+export const TABS: readonly TabLook[] = [
   { key: 'home', label: 'Home', icon: HomeTabIcon },
   { key: 'explore', label: 'Explore', icon: ExploreTabIcon },
   { key: 'communities', label: 'Communities', icon: CommunitiesTabIcon },
   { key: 'hangouts', label: 'Hangouts', icon: HangoutsTabIcon },
-  { key: 'leaderboard', label: 'Leaderboard', icon: LeaderboardTabIcon },
+  ...(LEADERBOARD_SHOWN ? [LEADERBOARD] : []),
 ];
 
 export type TabBarProps = {
@@ -42,8 +50,8 @@ export type TabBarProps = {
 };
 
 /**
- * The customer tab bar: Home, Explore, Communities, Hangouts, Leaderboard. The active tab is not
- * filled: its icon and label are text white, the label at 600. Inactive tabs are
+ * The customer tab bar: Home, Explore, Communities, Hangouts, and Leaderboard once it shows. The
+ * active tab is not filled: its icon and label are text white, the label at 600. Inactive tabs are
  * text-muted. Staff mode has no tab bar; it shows `StaffBand` instead.
  */
 export function TabBar({ active, onSelect, inline = false, testID }: TabBarProps) {

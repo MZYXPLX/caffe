@@ -14,6 +14,8 @@ import { OUTLINE_PAIRS } from '../src/data/sim/boards/outlines';
 import { AuthProvider } from '../src/lib/auth';
 import { outlineShown } from '../src/lib/outlineVoice';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),

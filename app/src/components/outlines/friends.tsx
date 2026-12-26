@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { styles as list } from '../../app/friends';
+import { STAYS_WITH_YOU } from '../../lib/xpWords';
 import { space } from '../../theme';
 import { QR_SIZE } from '../checkIn/PassCode';
 import { styles as result } from '../friends/AddResult';
@@ -104,11 +105,7 @@ export const ShareOutline = () => (
       <Line variant="cafeName" lines={2} />
       <Line variant="small" lines={2} large={3} />
     </View>
-    <NoticeBox
-      icon={Check}
-      strong="Only punches move."
-      text="The XP from this order stays with you."
-    />
+    <NoticeBox icon={Check} strong="Only punches move." text={STAYS_WITH_YOU} />
     <View style={share.group}>
       <View style={share.head}>
         <Heading level="section">Who gets them</Heading>

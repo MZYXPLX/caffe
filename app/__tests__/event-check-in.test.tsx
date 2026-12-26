@@ -25,6 +25,9 @@ import {
 import { eventsAt } from '../src/lib/map/cafes';
 import { BOARD_START, openBoard } from '../testing/world';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 const mockRouter = {
   back: jest.fn(),
   dismissTo: jest.fn(),

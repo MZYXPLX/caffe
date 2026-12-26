@@ -9,6 +9,7 @@ import type { CheckInPass } from '../../data';
 import { useBrightScreen } from '../../lib/brightness';
 import { CODE_WINDOW_SECONDS, msLeftInWindow, windowFractionLeft } from '../../lib/checkIn';
 import { useNoInternet } from '../../lib/connection';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { easing, timeTo } from '../../lib/motion';
 import { useSecondsLeft, type PassWindow } from '../../lib/usePassWindow';
 import { borderWidth, colors, radii, space, tapTarget } from '../../theme';
@@ -156,10 +157,12 @@ function PassTimer({ clock, progress }: { clock: PassWindow; progress: SharedVal
   );
 }
 
-/** The customer, their card here, and what each drink adds: punches and XP said apart. */
+/** The customer, their card here, and what each drink adds: punches, and XP said apart. */
 function WhatItAdds({ pass }: { pass: CheckInPass }) {
   const { cafe, card, customerName, xpPerDrink } = pass;
   if (!cafe) return null;
+  const each = `Each drink adds 1 punch to your ${cafe.shortName} card`;
+  const first = `Your first drink starts a ${cafe.shortName} card`;
   const xp = `${xpPerDrink} XP to your season on the leaderboard`;
   return (
     <View style={styles.adds} testID="pass-adds">
@@ -174,9 +177,11 @@ function WhatItAdds({ pass }: { pass: CheckInPass }) {
         </Text>
       </View>
       <Text variant="label" color="textMuted">
-        {card
-          ? `Each drink adds 1 punch to your ${cafe.shortName} card and ${xp}.`
-          : `Your first drink starts a ${cafe.shortName} card and adds ${xp}.`}
+        {LEADERBOARD_SHOWN
+          ? card
+            ? `${each} and ${xp}.`
+            : `${first} and adds ${xp}.`
+          : `${card ? each : first}.`}
       </Text>
     </View>
   );

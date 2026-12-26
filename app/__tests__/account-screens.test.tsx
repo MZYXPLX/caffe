@@ -92,11 +92,14 @@ afterEach(() => {
 describe('Profile (7.3, 7.4)', () => {
   it('changes a notification switch at once', async () => {
     await open('7.3 Profile and settings', '/profile');
-    expect(screen.getByTestId('toggle-season')).not.toBeChecked();
     expect(screen.getByTestId('toggle-punches')).toBeChecked();
-    await press('toggle-season');
-    expect(screen.getByTestId('toggle-season')).toBeChecked();
-    expect(world().person.people.ayesha?.switches.season).toBe(true);
+    expect(screen.getByTestId('toggle-events')).toBeChecked();
+    await press('toggle-events');
+    expect(screen.getByTestId('toggle-events')).not.toBeChecked();
+    expect(world().person.people.ayesha?.switches.events).toBe(false);
+    // The leaderboard is hidden (lib/leaderboardShown), and so are the switches about it.
+    expect(screen.queryByTestId('toggle-season')).toBeNull();
+    expect(screen.queryByTestId('toggle-challenges')).toBeNull();
     expect(screen.queryByTestId('phone-settings')).toBeNull();
   });
 
@@ -208,7 +211,7 @@ describe('Profile (7.3, 7.4)', () => {
     expect(screen.getByTestId('notices-unavailable')).toBeOnTheScreen();
     expect(screen.queryByTestId('toggle-punches')).toBeNull();
     expect(screen.queryByTestId('profile-area')).toBeNull();
-    expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
+    expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
     await press('profile-export');
     expect(screen.getByTestId('data-note')).toHaveTextContent(/cannot be exported/);
   });
@@ -219,7 +222,7 @@ describe('Delete account (7.5 to 7.7)', () => {
     const view = await open('7.5 Delete account, what goes', '/profile/delete');
     expect(screen.getByText(/punch cards, with \d+ punch/)).toBeOnTheScreen();
     expect(screen.getByText(/ready at Lantern/)).toBeOnTheScreen();
-    expect(screen.getByText('890 XP and your season rank')).toBeOnTheScreen();
+    expect(screen.queryByText(/XP/)).toBeNull();
     expect(screen.getByTestId('delete-next')).toBeDisabled();
     await press('delete-understood');
     await press('delete-next');

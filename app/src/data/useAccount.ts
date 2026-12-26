@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { dataSource } from './active';
 import type { Topic } from './source';
 import type { AccountLosses, AccountSettings, AccountSource } from './types/account';
+import { LEADERBOARD_SHOWN } from '../lib/firstVersion';
 import type { SignInMethods } from '../lib/signInMethods';
 import type { Notice } from './types/notifications';
 import { useData, type Loaded } from './useData';
@@ -21,7 +22,10 @@ function useRetryable<T>(read: () => Promise<T>, topics: readonly Topic[]): Retr
   return { loaded: useData(load, topics), retry };
 }
 
-const readNotices = () => accountData().notices();
+/** Finished challenges and seasons are in no list while the leaderboard is hidden. */
+const inList = ({ kind }: Notice) =>
+  LEADERBOARD_SHOWN || (kind !== 'challenge' && kind !== 'season');
+const readNotices = async () => (await accountData().notices())?.filter(inList) ?? null;
 const readSettings = () => accountData().settings();
 const readLosses = () => accountData().losses();
 const readSignIns = () => accountData().signIns();

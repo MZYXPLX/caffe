@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useAuth } from '../../lib/auth';
+import { AND_REWARDS } from '../../lib/xpWords';
 import { FormScreen } from '../FormScreen';
 import { signInHref } from '../SignInGate';
 import { Body, Button, Heading } from '../ui';
@@ -49,8 +50,7 @@ export function AnotherPhoneView({ next, onClose }: AnotherPhoneViewProps) {
     >
       <Heading accessibilityRole="header">Your account is now used on another phone</Heading>
       <Body color="textMuted">
-        Your code works on one phone at a time. To use it here, sign in again. The code on the other
-        phone then stops working. Your cards, rewards and XP stay as they are.
+        {`Your code works on one phone at a time. To use it here, sign in again. The code on the other phone then stops working. Your cards${AND_REWARDS} stay as they are.`}
       </Body>
     </FormScreen>
   );

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CommunitySettings } from '../../data';
+import { AND_REWARDS } from '../../lib/xpWords';
 import { borderWidth, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ErrorLine } from '../ErrorLine';
 import { BlockTop } from '../map/BlockTop';
@@ -148,7 +149,7 @@ export function CommunitySettingsView({
         testID="leave-sheet"
       >
         <Body small>
-          {`${pushes ? 'Alerts stop and you' : 'You'} no longer count as a member. You keep your punches, rewards and XP. You can join again at any time.`}
+          {`${pushes ? 'Alerts stop and you' : 'You'} no longer count as a member. You keep your punches${AND_REWARDS}. You can join again at any time.`}
         </Body>
         {still ? (
           <View style={styles.still} testID="still-going">

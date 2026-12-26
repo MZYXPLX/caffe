@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { FormScreen } from '../../../components/FormScreen';
 import { Body, Button, Heading, Icon } from '../../../components/ui';
+import { LEADERBOARD_SHOWN } from '../../../lib/firstVersion';
 import { onReviewServer } from '../../../lib/reviewServer';
 import { startAgainOn } from '../../../lib/testLogin';
 import { borderWidth, colors, radii, space } from '../../../theme';
@@ -28,8 +29,7 @@ export default function DeleteAccountDoneScreen() {
           Your account is deleted
         </Heading>
         <Body color="textMuted" style={styles.centre}>
-          Your cards, XP, reviews and details are hidden now, and erased for good after 30 days. You
-          can sign up again at any time, from zero.
+          {`Your cards, ${LEADERBOARD_SHOWN ? 'XP, ' : ''}reviews and details are hidden now, and erased for good after 30 days. You can sign up again at any time, from zero.`}
         </Body>
         {apple === 'left' ? (
           <Body color="textMuted" style={styles.centre} testID="delete-apple-left">

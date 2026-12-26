@@ -154,7 +154,7 @@ const WORLDS: [name: string, options: LaunchOptions, located: boolean][] = [
 
 /** Every screen a customer reaches from the four tabs, and what shows it has drawn. */
 const CUSTOMER: [name: string, Screen: Screen, params: Record<string, string>, testID: string][] = [
-  ['Home', HomeScreen, {}, 'home-season'],
+  ['Home', HomeScreen, {}, 'home'],
   ['the map', ExploreScreen, {}, 'map-card'],
   ['the list', CafeListScreen, {}, 'ranked-list'],
   ['the city list', CafeListScreen, { scope: 'city' }, 'ranked-list'],

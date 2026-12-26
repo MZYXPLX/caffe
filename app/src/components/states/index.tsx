@@ -13,6 +13,7 @@ import { useNoInternet, useOnline } from '../../lib/connection';
 import { clock, dayMonth, daysBetween } from '../../lib/dates';
 import { OnScreen, type ScreenFocus } from '../../lib/onScreen';
 import { loadFailed } from '../../lib/outlineVoice';
+import { AND_REWARDS } from '../../lib/xpWords';
 import { borderWidth, colors, radii, screenGutter, space } from '../../theme';
 import { Body, Button, Heading, Icon, Text } from '../ui';
 
@@ -192,7 +193,7 @@ export function ReadFailed({
   const offersCode = code && !signedOut;
   const body = offline
     ? `${needs} the internet${plain ? '' : ' the first time'}.${offersCode ? ' Your check-in code works without it.' : ''}`
-    : 'The problem is on our side. Your punches, rewards and XP are safe.';
+    : `The problem is on our side. Your punches${AND_REWARDS} are safe.`;
   return (
     <View testID={offline ? 'offline-full' : 'load-error'} style={styles.failed}>
       <View style={[styles.words, plain ? styles.middle : null]} accessibilityLiveRegion="polite">

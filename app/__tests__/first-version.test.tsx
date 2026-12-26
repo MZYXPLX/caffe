@@ -10,8 +10,8 @@ import { join } from 'path';
 import { Text } from 'react-native';
 
 import TabsLayout from '../src/app/(tabs)/_layout';
+import Hangouts from '../src/app/(tabs)/hangouts';
 import Home from '../src/app/(tabs)/index';
-import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
 import Card from '../src/app/(tabs)/wallet/[cafe]';
 import { gateRootScreen } from '../src/components/FirstVersionGate';
@@ -71,7 +71,7 @@ const stubApp = { ...stubs, ...layouts };
 const realApp = {
   ...stubApp,
   '(tabs)/index': Home,
-  '(tabs)/leaderboard/index': Leaderboard,
+  '(tabs)/hangouts': Hangouts,
   '(tabs)/wallet/index': Wallet,
   '(tabs)/wallet/[cafe]/index': Card,
 };
@@ -85,9 +85,6 @@ const OPEN = [
   '(tabs)/explore/reviews/[id]',
   '(tabs)/hangouts',
   '(tabs)/index',
-  '(tabs)/leaderboard/challenge/[id]',
-  '(tabs)/leaderboard/index',
-  '(tabs)/leaderboard/seasons',
   '(tabs)/wallet/index',
   '(tabs)/wallet/[cafe]/index',
   '(tabs)/wallet/[cafe]/reward',
@@ -118,7 +115,6 @@ const OPEN = [
   'i/[code]',
   'l/[code]',
   'l/index',
-  'leaderboard/result/[id]',
   'notifications',
   // The organiser's area: every screen of it, each of which refuses anyone without the role.
   ...ROUTES.filter((route) => route.startsWith('organiser/')),
@@ -156,14 +152,14 @@ const OPEN = [
 ];
 const HIDDEN = ROUTES.filter((route) => !OPEN.includes(route));
 
-/** Where each of them lands. */
+/** Where each of them lands. Home for what is hidden with the leaderboard: an old push may still name it. */
 const LANDS: Record<NoticeTarget['screen'], string> = {
   card: '(tabs)/wallet/[cafe]/index',
   reward: '(tabs)/wallet/[cafe]/reward',
   reviews: '(tabs)/explore/reviews/[id]',
-  leaderboard: '(tabs)/leaderboard/index',
-  challenges: '(tabs)/leaderboard/index',
-  season: 'leaderboard/result/[id]',
+  leaderboard: '(tabs)/index',
+  challenges: '(tabs)/index',
+  season: '(tabs)/index',
   event: 'communities/event/[id]',
   community: '(tabs)/communities/[id]/index',
   communityRequest: 'communities/request',
@@ -250,7 +246,12 @@ describe('routes', () => {
     expect(OPEN.filter((route) => !ROUTES.includes(route))).toEqual([]);
     // These and no others, so a screen is never left out by mistake.
     expect([...HIDDEN].sort()).toEqual([
+      // The leaderboard is hidden (lib/leaderboardShown).
+      '(tabs)/leaderboard/challenge/[id]',
+      '(tabs)/leaderboard/index',
+      '(tabs)/leaderboard/seasons',
       'ask-notifications',
+      'leaderboard/result/[id]',
       'not-built',
       // Phone codes are switched off (lib/phoneCodes).
       'profile/delete/code',
@@ -263,7 +264,9 @@ describe('routes', () => {
   });
 
   it('says why for each one it leaves out', () => {
-    for (const route of [...HIDDEN, 'preview', 'gallery']) {
+    // A tab's pages go with the tab.
+    const named = HIDDEN.map((route) => route.replace(/^\(tabs\)\/(\w+)\/.+/, '$1'));
+    for (const route of [...named, 'preview', 'gallery']) {
       expect([route, HIDDEN_SCREENS[route]]).toEqual([route, expect.stringMatching(/\w+ .+\.$/)]);
     }
     const open = OPEN.filter((route) => !['preview', 'gallery'].includes(route));
@@ -289,9 +292,18 @@ describe('routes', () => {
     expect(screen.getByText('Screen profile/help')).toBeOnTheScreen();
   });
 
-  it('keeps the phone number screens shut in the whole app too', async () => {
+  it('keeps the phone number screens and the leaderboard shut in the whole app too', async () => {
     setFirstVersion(false);
-    for (const url of ['/sign-in/phone', '/sign-in/code', '/profile/delete/code']) {
+    for (const url of [
+      '/sign-in/phone',
+      '/sign-in/code',
+      '/profile/delete/code',
+      '/leaderboard',
+      '/leaderboard?show=challenges',
+      '/leaderboard/seasons',
+      '/leaderboard/challenge/x1',
+      '/leaderboard/result/2026-11',
+    ]) {
       const view = await renderRouter(stubApp, { initialUrl: url });
       await waitFor(() => expect(view.getPathname()).toBe('/'));
       await screen.unmount();
@@ -301,9 +313,11 @@ describe('routes', () => {
   it.each(Object.values(NOTICES))('opens what a notification is about: $screen', async (target) => {
     const href = noticeHref(target)!;
     const view = await renderRouter(stubApp, { initialUrl: href });
-    expect(view.getPathname()).toBe(href.split('?')[0]);
+    const lands = LANDS[target.screen];
+    const path = lands === '(tabs)/index' ? '/' : href.split('?')[0];
+    await waitFor(() => expect(view.getPathname()).toBe(path));
     // The screen itself: an address nothing answers to keeps its path as well.
-    expect(screen.getByText(`Screen ${LANDS[target.screen]}`)).toBeOnTheScreen();
+    expect(screen.getByText(`Screen ${lands}`)).toBeOnTheScreen();
   });
 
   it('knows every kind of notification the server sends, and every screen it names', () => {
@@ -315,20 +329,20 @@ describe('routes', () => {
 describe('tabs', () => {
   const tabs = () => screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
 
-  const FIVE = ['Home', 'Explore', 'Communities', 'Hangouts', 'Leaderboard'];
+  const FOUR = ['Home', 'Explore', 'Communities', 'Hangouts'];
 
-  it('has the same five with the switch on and off, and no bar on the wallet', async () => {
+  it('has the same four with the switch on and off, and no bar on the wallet', async () => {
     const view = await renderRouter(stubApp, { initialUrl: '/' });
     for (const on of [true, false]) {
       await act(async () => {
         setFirstVersion(on);
         router.navigate('/');
       });
-      expect(tabs()).toEqual(FIVE);
-      for (const name of FIVE.slice(1)) {
+      expect(tabs()).toEqual(FOUR);
+      for (const name of FOUR.slice(1)) {
         await fireEvent.press(screen.getByRole('tab', { name }));
         expect(view.getPathname()).toBe(`/${name.toLowerCase()}`);
-        expect(tabs()).toEqual(FIVE);
+        expect(tabs()).toEqual(FOUR);
       }
       await act(async () => router.navigate('/wallet'));
       expect(screen.queryByTestId('tab-bar')).toBeNull();
@@ -337,7 +351,7 @@ describe('tabs', () => {
 });
 
 describe('Home', () => {
-  it('shows its challenge, event and season, with the ticket, its dot and the bell', async () => {
+  it('shows the check-in and her cards, with the ticket, its dot and the bell', async () => {
     await openBoard('7.1 Home, a returning customer');
     const view = await renderRouter(realApp, { initialUrl: '/' });
     const ticket = await screen.findByRole('button', { name: 'Wallet, reward ready' });
@@ -345,12 +359,12 @@ describe('Home', () => {
     expect(screen.getByTestId('check-in')).toBeOnTheScreen();
     expect(screen.getAllByTestId('home-card').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /^Notifications/ })).toBeOnTheScreen();
-    expect(screen.getByTestId('home-season')).toBeOnTheScreen();
-    expect(screen.getByTestId('home-challenge')).toBeOnTheScreen();
+    expect(screen.queryByTestId('home-season')).toBeNull();
+    expect(screen.queryByTestId('home-challenge')).toBeNull();
     await fireEvent.press(ticket);
     expect(view.getPathname()).toBe('/wallet');
     expect(await screen.findAllByTestId('wallet-card')).not.toHaveLength(0);
-    expect(screen.getByTestId('wallet-leaderboard')).toBeOnTheScreen();
+    expect(screen.queryByTestId('wallet-leaderboard')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Notifications' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(view.getPathname()).toBe('/');
@@ -358,12 +372,12 @@ describe('Home', () => {
 
   it('opens the wallet from another tab, and Back goes there again', async () => {
     await openBoard('7.1 Home, a returning customer');
-    const view = await renderRouter(realApp, { initialUrl: '/leaderboard' });
+    const view = await renderRouter(realApp, { initialUrl: '/hangouts' });
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeOnTheScreen();
     await fireEvent.press(await screen.findByTestId('top-ticket'));
     expect(view.getPathname()).toBe('/wallet');
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    expect(view.getPathname()).toBe('/leaderboard');
+    expect(view.getPathname()).toBe('/hangouts');
     // The wallet has read the reward by now.
     expect(await screen.findByTestId('top-ticket-dot')).toBeOnTheScreen();
   });

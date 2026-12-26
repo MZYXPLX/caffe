@@ -475,18 +475,13 @@ describe('8a: Wallet', () => {
     });
   });
 
-  it('keeps XP off the cards: cyan only on the way to the leaderboard', async () => {
+  // The line under the cards that leads to the leaderboard is in leaderboard-kept.test.
+  it('has nothing about XP, on the cards or under them, and no cyan', async () => {
     await show(WalletScreen);
-    for (const card of screen.getAllByTestId('wallet-card')) {
-      expect(within(card).queryByText(/XP/)).toBeNull();
-    }
-    // One cyan mark on the page: the XP line's diamond.
-    expect(JSON.stringify(screen.toJSON()).split(colors.cyan)).toHaveLength(2);
-    expect(
-      within(screen.getByTestId('wallet-leaderboard')).getByText(/XP from these visits/),
-    ).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('wallet-leaderboard'));
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/leaderboard');
+    expect(screen.getAllByTestId('wallet-card').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/XP/)).toBeNull();
+    expect(screen.queryByTestId('wallet-leaderboard')).toBeNull();
+    expect(JSON.stringify(screen.toJSON())).not.toContain(colors.cyan);
   });
 
   it('opens a card with a reward at its reward, and the others at the card', async () => {

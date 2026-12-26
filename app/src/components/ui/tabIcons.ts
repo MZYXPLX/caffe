@@ -1,4 +1,4 @@
-// The five tab icons, drawn from the paths on the canvas TabBar board so they match it exactly.
+// The tab icons, drawn from the paths on the canvas TabBar board so they match it exactly.
 // Lucide style: 24 grid, outline, 1.5 stroke (applied by `Icon`).
 import { createLucideIcon } from 'lucide-react-native';
 
