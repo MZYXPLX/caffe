@@ -67,6 +67,8 @@ insert into public.community_roles (community_id, user_id, role, display_name) v
 insert into public.events (id, community_id, cafe_id, title, starts_at, ends_at, capacity, status, audience, approval, walk_ins) values
   (pg_temp.id('e1', 1), pg_temp.id('a1', 1), pg_temp.id('c1', 1), 'On now', now() - interval '1 hour', now() + interval '2 hours',
    40, 'confirmed', 'open', false, true);
+-- By itself first: the season is made when it is first asked for, and a statement does not see its own row.
+select private.season_for('Quietpur', now());
 insert into public.challenges (id, season_id, kind, params, title, short_title, xp, starts_at, ends_at)
 select pg_temp.id('ca', 1), s.id, 'new_cafes', '{"goal": 1}', 'Visit one new café', 'One new café', 80, s.starts_at, s.ends_at
   from public.seasons s where s.id = private.season_for('Quietpur', now());
