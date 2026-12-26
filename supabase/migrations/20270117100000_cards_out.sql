@@ -37,8 +37,8 @@ drop table private.card_batches;
 drop index public.flags_card_customer_open_idx;
 alter table public.flags
   drop constraint flags_kind_check,
-  add constraint flags_kind_check check (kind in ('large_order', 'review_burst', 'same_customer', 'late_scans',
-    'organiser_staff', 'share_kept', 'share_ring', 'share_receiver'));
+  add constraint flags_kind_check check (kind in ('large_order', 'late_scans', 'organiser_staff', 'review_burst',
+    'same_customer', 'share_kept', 'share_receiver', 'share_ring'));
 
 alter table public.visits
   drop constraint visits_method_check,
