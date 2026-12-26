@@ -302,7 +302,7 @@ async function visit(apk) {
   let tabs;
   await part('', async () => {
     tabs = {};
-    for (const name of ['Home', 'Explore', 'Communities', 'Hangouts', 'Leaderboard'])
+    for (const name of ['Home', 'Explore', 'Communities', 'Hangouts'])
       tabs[name] = await find(new RegExp(`^${name}(,.*)?$`));
   });
   await part('the map', async () => {
@@ -333,7 +333,6 @@ async function visit(apk) {
     };
     for (const [name, link] of [
       ['Café list', 'caffe://explore/list'],
-      ['Leaderboard', 'caffe://leaderboard'],
       ['Notifications', 'caffe://notifications'],
       ['Chats', 'caffe://chats'],
       ['One chat', 'caffe://chats/chat-omar'],
@@ -348,7 +347,7 @@ async function visit(apk) {
     await start();
     results.memory = [memory()];
     for (let trip = 1; trip <= Number(options.trips); trip += 1) {
-      for (const name of ['Explore', 'Communities', 'Hangouts', 'Leaderboard', 'Home']) {
+      for (const name of ['Explore', 'Communities', 'Hangouts', 'Home']) {
         tap(tabs[name]);
         await sleep(900);
         if (name === 'Explore') shell('input swipe 360 420 360 700 200');

@@ -2,6 +2,7 @@
 // the world, sets what the board draws (who is on the phone, where they stand, the time, the
 // counter), and opens the screen. Screens read the world as for live play: a board is never faked
 // on screen. Each page group has its own file, so workers on different pages never share one.
+import { LEADERBOARD_SHOWN } from '../../../lib/firstVersion';
 import { CAFE_SECTIONS } from './cafe';
 import { CHECK_IN_WALLET_SECTIONS } from './checkInWallet';
 import { COMMUNITIES_SECTIONS } from './communities';
@@ -34,7 +35,7 @@ const SHEET_SECTIONS: BoardSection[] = [
   ...FRIENDS_SECTIONS,
   ...CHATS_SECTIONS,
   ...HANGOUTS_SECTIONS,
-  ...SEASON_SECTIONS,
+  ...(LEADERBOARD_SHOWN ? SEASON_SECTIONS : []),
   ...COMMUNITIES_SECTIONS,
   ...ORGANISER_OWNER_SECTIONS,
   ...OWNER_SECTIONS,

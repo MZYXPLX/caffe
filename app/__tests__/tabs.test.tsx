@@ -1,4 +1,4 @@
-// S1 step 2: the five tabs, in the real router. Home is where the app opens. Step 4: a café's
+// S1 step 2: the tabs, in the real router. Home is where the app opens. Step 4: a café's
 // full page opens inside the Explore tab, over the map.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
@@ -10,7 +10,6 @@ import Explore from '../src/app/(tabs)/explore';
 import ExploreLayout from '../src/app/(tabs)/explore/_layout';
 import CafePage from '../src/app/(tabs)/explore/cafe/[id]';
 import Hangouts from '../src/app/(tabs)/hangouts';
-import Leaderboard from '../src/app/(tabs)/leaderboard';
 import Wallet from '../src/app/(tabs)/wallet';
 import { colors } from '../src/theme';
 import { openBoard } from '../testing/world';
@@ -29,14 +28,13 @@ const app = {
   '(tabs)/communities': Communities,
   '(tabs)/hangouts': Hangouts,
   '(tabs)/wallet': Wallet,
-  '(tabs)/leaderboard': Leaderboard,
 };
 
 const tab = (name: string) => screen.getByRole('tab', { name });
-const titles = ['Explore', 'Communities', 'Hangouts', 'Leaderboard'];
+const titles = ['Explore', 'Communities', 'Hangouts'];
 
 describe('tab bar', () => {
-  it('opens on Home, with the five tabs in order', async () => {
+  it('opens on Home, with the four tabs in order', async () => {
     const view = await renderRouter(app, { initialUrl: '/' });
     expect(view.getPathname()).toBe('/');
     expect(screen.getByText('Home screen')).toBeOnTheScreen();

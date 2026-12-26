@@ -291,7 +291,7 @@ describe('sharing punches', () => {
     expect(warning).toBeGreaterThan(card!);
     expect(button).toBeGreaterThan(warning!);
     expect(screen.getByText('Share 2 punches and lose the reward')).toBeOnTheScreen();
-    expect(screen.getByTestId('share-xp')).toHaveTextContent(/XP from this order stays with you/);
+    expect(screen.getByTestId('share-xp')).toHaveTextContent(/The visit stays with you/);
 
     await tap('share-confirm');
     expect(screen.getByText('2 punches shared')).toBeOnTheScreen();

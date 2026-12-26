@@ -3,6 +3,7 @@
 // numbers. And who lets the phone show them: Hira is on her first day and has not been asked.
 import { AYESHA, CHALLENGES, HINA } from '../../invented';
 import { monthName } from '../../../lib/dates';
+import { LEADERBOARD_SHOWN } from '../../../lib/firstVersion';
 import { sendPush } from '../rules/inbox';
 import { FIRST_PERSON } from '../rules/person';
 import type { InboxPart, LoyaltyPart, PersonPart, SeasonPart } from '../types';
@@ -12,6 +13,7 @@ export function seedNotifications(
   loyalty: LoyaltyPart,
   season: SeasonPart,
 ): InboxPart {
+  if (!LEADERBOARD_SHOWN) return before;
   let inbox = before;
   const add = (
     kind: 'challenge' | 'season',

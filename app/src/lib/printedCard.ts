@@ -3,6 +3,7 @@
 // here: only the server knows.
 import type { PrintedCardRefusal } from '../data/types';
 import { clock } from './dates';
+import { PUNCHES_OR_XP } from './xpWords';
 
 /** The same pattern as the server's: the whole link, or the code alone, in capitals or not. */
 const CARD = /^(?:https?:\/\/(?:www\.)?thecommotion\.app\/c\/)?([0-9a-f]{32})\/?(?:[?#].*)?$/i;
@@ -57,7 +58,7 @@ export function cardProblem(refusal: PrintedCardRefusal): CardProblem {
     case 'staff_here':
       return {
         title: 'You work here',
-        body: `Staff cannot earn punches or XP at their own café. This card still works for a customer of ${refusal.cafeName}.`,
+        body: `Staff cannot earn ${PUNCHES_OR_XP} at their own café. This card still works for a customer of ${refusal.cafeName}.`,
       };
     case 'not_a_card':
       return {

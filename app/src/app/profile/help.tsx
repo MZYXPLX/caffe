@@ -18,14 +18,14 @@ import { useTeamMessage } from '../../components/account/parts';
 import { FormScreen } from '../../components/FormScreen';
 import { Body, Button, Card, Heading, Icon, PressableScale, Text } from '../../components/ui';
 import { useAuthIfAny } from '../../lib/auth';
+import { AND_REWARDS } from '../../lib/xpWords';
 import { borderWidth, colors, space } from '../../theme';
 
 const QUESTIONS: { icon: LucideIcon; question: string; answer: string }[] = [
   {
     icon: Smartphone,
     question: 'I have a new phone',
-    answer:
-      'Sign in there with the same Google or Apple account. Your cards, rewards and XP come with you, and the code on your old phone stops working.',
+    answer: `Sign in there with the same Google or Apple account. Your cards${AND_REWARDS} come with you, and the code on your old phone stops working.`,
   },
   {
     icon: Coffee,

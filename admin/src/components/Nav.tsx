@@ -3,6 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+/**
+ * The app shows no challenges for now (LEADERBOARD_SHOWN in app/src/lib/firstVersion.ts), so there is no
+ * way to them here either. Their pages stay at /challenges, and true brings the link back.
+ */
+const CHALLENGES_SHOWN: boolean = false;
+
 const LINKS = [
   { href: '/brands', label: 'Brands' },
   { href: '/cafes', label: 'Cafés' },
@@ -13,7 +19,7 @@ const LINKS = [
   { href: '/people-reports', label: 'People reports' },
   { href: '/reports', label: 'Review reports' },
   { href: '/flags', label: 'Flags' },
-  { href: '/challenges', label: 'Challenges' },
+  ...(CHALLENGES_SHOWN ? [{ href: '/challenges', label: 'Challenges' }] : []),
   { href: '/team', label: 'Team' },
 ];
 

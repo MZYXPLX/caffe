@@ -40,8 +40,6 @@ const app = {
   '(tabs)/explore': () => <Text>Explore screen</Text>,
   '(tabs)/communities': () => <Text>Communities screen</Text>,
   '(tabs)/hangouts': () => <Text>Hangouts screen</Text>,
-  '(tabs)/leaderboard/_layout': () => <Stack screenOptions={{ headerShown: false }} />,
-  '(tabs)/leaderboard/index': () => <Text>Leaderboard screen</Text>,
   '(tabs)/wallet/_layout': WalletLayout,
   '(tabs)/wallet/index': Wallet,
   '(tabs)/wallet/[cafe]/index': Card,
@@ -65,12 +63,12 @@ async function swipe(page: string, translationX: number, velocityX = 0) {
 }
 
 it('leaves Wallet for the screen its ticket was on, after a long swipe or a flick', async () => {
-  const view = await renderRouter(app, { initialUrl: '/wallet?from=/leaderboard' });
+  const view = await renderRouter(app, { initialUrl: '/wallet?from=/hangouts' });
   await settle();
   await swipe('index', 60);
   expect(view.getPathname()).toBe('/wallet');
   await swipe('index', 400);
-  expect(view.getPathname()).toBe('/leaderboard');
+  expect(view.getPathname()).toBe('/hangouts');
 });
 
 it('leaves a card opened from Home for Home', async () => {

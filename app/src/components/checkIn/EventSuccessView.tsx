@@ -17,6 +17,7 @@ import {
   type EventXpSplit,
 } from '../../lib/checkIn';
 import { clock } from '../../lib/dates';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { colors, radii, space, typeScale } from '../../theme';
 import { Body, Button, CommunityMark, CountUp, Heading, Text } from '../ui';
 import {
@@ -124,16 +125,19 @@ export function EventSuccessView({
 
         {land.rewards > 0 ? <RewardReady visit={visit} land={land} motion={motion} /> : null}
 
-        <EventXp
-          visit={visit}
-          check={check}
-          start={motion.landed}
-          reduceMotion={motion.reduceMotion}
-        />
-
-        <Text variant="label" color="textMuted">
-          {`Counts toward ${community} on the community board.`}
-        </Text>
+        {LEADERBOARD_SHOWN ? (
+          <>
+            <EventXp
+              visit={visit}
+              check={check}
+              start={motion.landed}
+              reduceMotion={motion.reduceMotion}
+            />
+            <Text variant="label" color="textMuted">
+              {`Counts toward ${community} on the community board.`}
+            </Text>
+          </>
+        ) : null}
 
         {onShare ? (
           <Button

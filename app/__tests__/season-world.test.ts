@@ -28,6 +28,9 @@ import { seasonKey, windowOf } from '../src/data/sim/time';
 import type { LoyaltyPart, World } from '../src/data/sim/types';
 import { BOARD_START } from '../testing/world';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 const START = BOARD_START;
 const seeded = seedWorld(START, 0);
 const people: People = { accounts: seeded.auth.accounts, devices: seeded.auth.devices };

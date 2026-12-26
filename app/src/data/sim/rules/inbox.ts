@@ -3,6 +3,7 @@
 // before a reward expires), and notes from the simulated barista, who has no screens of their own.
 // Pure: each takes the inbox and returns it with the new item.
 import { CITY_CAFES } from '../../invented';
+import { LEADERBOARD_SHOWN } from '../../../lib/firstVersion';
 import { expiryNotice, EXPIRY_NOTICE_DAYS, rewardName } from '../../../lib/wallet';
 import { DAY_MS } from '../time';
 import type {
@@ -53,7 +54,9 @@ export type PushInput = {
   list?: SimPush['list'];
 };
 
+/** Nothing about a challenge or a season while the leaderboard is hidden, as on the server. */
 export function sendPush(inbox: InboxPart, push: PushInput, now: number, bannered = false) {
+  if (!LEADERBOARD_SHOWN && (push.kind === 'challenge' || push.kind === 'season')) return inbox;
   const [id, next] = nextId(inbox, 'p');
   const made: SimPush = {
     ...push,
@@ -160,6 +163,14 @@ export function redeemedPush(
   );
 }
 
+/** What an undo took, in the server's words (private.undone_words). */
+const undoneWords = (drinks: number) => {
+  const punches = `${drinks} ${punchWord(drinks)}`;
+  if (LEADERBOARD_SHOWN) return `${punches} and the XP from that visit were taken off.`;
+  if (drinks === 0) return 'No punches came with that visit, so none were taken off.';
+  return `${punches} from that visit ${drinks === 1 ? 'was' : 'were'} taken off.`;
+};
+
 /** The push when a barista undoes a visit. */
 export function undonePush(
   inbox: InboxPart,
@@ -172,7 +183,7 @@ export function undonePush(
       userId: visit.userId,
       kind: 'undone',
       title: `Visit undone at ${cafeName(visit.cafeId)}`,
-      body: `${visit.drinks} ${punchWord(visit.drinks)} and the XP from that visit were taken off.`,
+      body: undoneWords(visit.drinks),
       link: cardLink(visit.cafeId),
     },
     now,

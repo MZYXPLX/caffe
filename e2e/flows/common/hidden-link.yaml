@@ -1,4 +1,4 @@
-# In the first version, a link (LINK) to a screen it leaves out shows Home instead.
+# A link (LINK) to a screen that is left out shows Home instead.
 appId: app.thecommotion.staging
 ---
 - openLink: ${LINK}

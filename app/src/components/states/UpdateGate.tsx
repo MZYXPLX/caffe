@@ -10,6 +10,7 @@ import { getAppEnv } from '../../lib/appEnv';
 import { useNoInternet } from '../../lib/connection';
 import { useCounter } from '../../lib/counterMode';
 import { useUpdateNeeded } from '../../lib/updateNeeded';
+import { AND_REWARDS } from '../../lib/xpWords';
 import { borderWidth, colors, radii, space } from '../../theme';
 import { PreviewLink } from '../EnvStatus';
 import { FormScreen } from '../FormScreen';
@@ -48,7 +49,7 @@ export function UpdateNeeded({ onPreview }: { onPreview?: () => void }) {
           Update Commotion to carry on
         </Heading>
         <Body color="textMuted" style={styles.centred}>
-          This version no longer works with the counter. Your punches, rewards and XP are safe.
+          {`This version no longer works with the counter. Your punches${AND_REWARDS} are safe.`}
         </Body>
       </View>
     </FormScreen>

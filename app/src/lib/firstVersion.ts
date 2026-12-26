@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { getAppEnv } from './appEnv';
+import { LEADERBOARD_SHOWN } from './leaderboardShown';
 import { PHONE_CODES } from './phoneCodes';
 
 /**
@@ -26,6 +27,11 @@ export const ASK_LOCATION_ON_HOME: boolean = false;
  */
 export const PUSHES_WORK: boolean = false;
 
+/** The Leaderboard, challenges, season results and XP: hidden in every build (leaderboardShown.ts). */
+export { LEADERBOARD_SHOWN };
+/** The tab, with every page in it, and the result of a season. */
+const LEADERBOARD_SCREENS = ['leaderboard', 'leaderboard/result/[id]'];
+
 /** Signing in with a number and a code, and what only leads there: out of reach while it is off. */
 const PHONE_SCREENS = [
   'sign-in/phone',
@@ -34,8 +40,10 @@ const PHONE_SCREENS = [
   'sign-in/welcome',
   'profile/delete/code',
 ];
+/** Out of reach in every build, whatever the preview page says. */
 export const switchedOff = (route: string): boolean =>
-  !PHONE_CODES && PHONE_SCREENS.includes(route);
+  (!PHONE_CODES && PHONE_SCREENS.includes(route)) ||
+  (!LEADERBOARD_SHOWN && LEADERBOARD_SCREENS.includes(route));
 
 /**
  * What no link, typed route or tap opens in the first version, and why. Everything else is open. Parts
@@ -50,6 +58,14 @@ export const HIDDEN_SCREENS: Record<string, string> = {
         PHONE_SCREENS.map((route) => [
           route,
           'Signing in with a phone number is switched off (D120).',
+        ]),
+      )),
+  ...(LEADERBOARD_SHOWN
+    ? {}
+    : Object.fromEntries(
+        LEADERBOARD_SCREENS.map((route) => [
+          route,
+          'The leaderboard waits until after the launch (LEADERBOARD_SHOWN).',
         ]),
       )),
   'not-built': 'It stands for a screen that is not there yet.',
@@ -123,7 +139,7 @@ const ROOT_SCREENS = [
   'communities/request',
   'write-review/[id]',
   'report-review/[id]',
-  'leaderboard/result/[id]',
+  ...(LEADERBOARD_SHOWN ? ['leaderboard/result/[id]'] : []),
   'owner/[cafeId]/index',
   'owner/[cafeId]/look',
   'owner/[cafeId]/counter',
@@ -137,7 +153,14 @@ const ROOT_SCREENS = [
 /** Dev and staging: the way to switch it off again. */
 const PREVIEW_SCREENS = ['preview', 'gallery'];
 /** The wallet is not a tab, but its pages live in the tab group. */
-const TAB_GROUP_SCREENS = ['index', 'explore', 'communities', 'hangouts', 'leaderboard', 'wallet'];
+const TAB_GROUP_SCREENS = [
+  'index',
+  'explore',
+  'communities',
+  'hangouts',
+  ...(LEADERBOARD_SHOWN ? ['leaderboard'] : []),
+  'wallet',
+];
 
 /** Whether the first version opens this screen of the root stack or the tab group. */
 export function inFirstVersion(group: 'root' | 'tabs', route: string): boolean {

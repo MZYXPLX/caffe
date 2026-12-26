@@ -3,6 +3,7 @@
 // simulated loyalty server. What the customer would be sent follows: pushes, and a WhatsApp invite
 // with its link. A refusal leaves a note from the counter on the banner. While the counter phone
 // is played, the owner is the barista (counterPhone.ts) and this one stays out of the way.
+import { PUNCHES_OR_XP } from '../../lib/xpWords';
 import { counterStaffAt } from '../invented';
 import { createAccount } from './rules/auth';
 import {
@@ -76,7 +77,7 @@ export function refusalText(result: JsonObject): string {
     case 'undone':
       return 'That visit was undone. Waiting for the next code.';
     case 'staff_here':
-      return 'Staff cannot earn punches or XP at their own café.';
+      return `Staff cannot earn ${PUNCHES_OR_XP} at their own café.`;
     case 'too_many_drinks':
       return `At most ${String(result.max_drinks)} drinks in one scan.`;
     case 'not_found':

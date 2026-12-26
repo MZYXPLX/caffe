@@ -461,7 +461,7 @@ describe('profile', () => {
       expect(await screen.findByTestId('sign-out')).toBeOnTheScreen();
       expect(screen.getByTestId('profile-name')).toBeOnTheScreen();
       expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
-      expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
+      expect(screen.queryByTestId('toggle-hide-boards')).toBeNull();
       // The neighbourhood comes with the settings, which this stand-in does not answer.
       for (const id of ['page', 'friends', 'blocked', 'export', 'terms', 'delete']) {
         expect(screen.getByTestId(`profile-${id}`)).toBeOnTheScreen();
@@ -503,7 +503,7 @@ describe('profile', () => {
     expect(screen.getByTestId('name-input').props.value).toBe('Ayesha Rana');
   });
 
-  it('saves the name and both switches to users', async () => {
+  it('saves the name and the switch for showing it to users', async () => {
     const fake = fakeSupabase({ session: fakeSession() });
     await render(
       <AuthProvider client={fake.client}>
@@ -519,13 +519,8 @@ describe('profile', () => {
     expect(await screen.findByTestId('profile-saved')).toBeOnTheScreen();
     // A switch changes at once (7.3), with no Save.
     await fireEvent.press(screen.getByTestId('toggle-show-name'));
-    await fireEvent.press(screen.getByTestId('toggle-hide-boards'));
     await waitFor(() =>
-      expect(fake.updates).toEqual([
-        { display_name: 'Ayesha Rana' },
-        { show_name: true },
-        { hidden_from_boards: true },
-      ]),
+      expect(fake.updates).toEqual([{ display_name: 'Ayesha Rana' }, { show_name: true }]),
     );
   });
 

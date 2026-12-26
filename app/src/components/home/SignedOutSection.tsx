@@ -2,6 +2,7 @@
 // was the profile button at the top left. Signing in from here asks with the plain screen (6.9).
 import { StyleSheet, View } from 'react-native';
 
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { colors, radii, space } from '../../theme';
 import { Body, Button, Heading } from '../ui';
 
@@ -17,7 +18,9 @@ export function SignedOutSection({
       <View style={styles.words}>
         <Heading level="section">Your punch cards live here</Heading>
         <Body color="textMuted">
-          Sign in to see your cards, rewards, events and your place on the leaderboard.
+          {LEADERBOARD_SHOWN
+            ? 'Sign in to see your cards, rewards, events and your place on the leaderboard.'
+            : 'Sign in to see your cards, your rewards and the events you are going to.'}
         </Body>
       </View>
       <View style={styles.actions}>

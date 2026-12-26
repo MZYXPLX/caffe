@@ -37,7 +37,7 @@ appId: app.thecommotion.staging
 - assertNotVisible: {id: ask-notifications}
 - runFlow: common/community-cancel.yaml
 - runFlow: common/community-leave.yaml
-# The first version: Communities is the third of five tabs, and the same path works.
+# The first version: Communities is the third of four tabs, and the same path works.
 - runFlow: common/preview.yaml
 - runFlow:
     file: common/preview-find.yaml
@@ -50,8 +50,8 @@ appId: app.thecommotion.staging
     timeout: 15000
 - assertVisible: {id: tab-bar}
 - assertVisible: 'Explore'
-- assertVisible: 'Leaderboard'
 - assertVisible: 'Hangouts'
+- assertNotVisible: 'Leaderboard'
 # Not a tab: its icon in the top bar has the same name.
 - assertNotVisible: {text: 'Wallet.*', childOf: {id: tab-bar}}
 - tapOn: 'Home'

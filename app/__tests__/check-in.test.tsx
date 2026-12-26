@@ -24,6 +24,9 @@ import { previewExpired } from '../src/lib/preview';
 import { drawnStyle } from '../testing/screenJson';
 import { openBoard, punchesOf } from '../testing/world';
 
+// The Leaderboard is hidden (lib/leaderboardShown): its kept code is checked as it shows.
+jest.mock('../src/lib/leaderboardShown', () => ({ LEADERBOARD_SHOWN: true }));
+
 // Reanimated runs its JavaScript version under Jest: the fake timers step the animations.
 const mockRouter = {
   back: jest.fn(),

@@ -497,7 +497,7 @@ describe('the preview page', () => {
     await act(async () => void (await counterAddCustomer('grove-coffee', '+923211234567', 1)));
     expect(currentWorld()!.inbox.messages).toHaveLength(2);
     await fireEvent.press(screen.getByRole('button', { name: 'Undo the last visit' }));
-    expect(await screen.findByText('Undone: 1 punch and 50 XP taken off.')).toBeOnTheScreen();
+    expect(await screen.findByText('Undone: 1 punch taken off.')).toBeOnTheScreen();
   });
 
   it('signs out, and keeps a code listed after its banner has gone', async () => {

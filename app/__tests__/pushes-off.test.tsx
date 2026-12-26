@@ -29,6 +29,7 @@ import { AuthProvider } from '../src/lib/auth';
 import { PUSHES_WORK, setFirstVersion } from '../src/lib/firstVersion';
 import { refreshBadge, stopPushes, syncPush } from '../src/lib/push';
 import type { TypedSupabaseClient } from '../src/lib/supabase';
+import { wordsOnScreen as words } from '../testing/words';
 import { openBoard } from '../testing/world';
 
 jest.mock('../src/lib/appEnv', () => ({ getAppEnv: () => 'dev' }));
@@ -77,28 +78,6 @@ async function open(label: string) {
   return view;
 }
 
-type Node = { props?: Record<string, unknown>; children?: unknown[] | null } | string | null;
-
-/** Every line on the screen, seen, spoken or waiting in an empty field. */
-function words(): string[] {
-  const found: string[] = [];
-  const walk = (node: Node | Node[]) => {
-    if (Array.isArray(node)) return node.forEach(walk);
-    if (node === null) return;
-    if (typeof node === 'string') return void found.push(node);
-    for (const prop of ['accessibilityLabel', 'accessibilityHint', 'placeholder']) {
-      const said = node.props?.[prop];
-      if (typeof said === 'string') found.push(said);
-    }
-    const children = (node.children ?? []) as Node[];
-    // One text in pieces reads as one line.
-    if (children.length && children.every((c) => typeof c === 'string')) {
-      found.push(children.join(''));
-    } else children.forEach(walk);
-  };
-  walk(screen.toJSON() as unknown as Node);
-  return found;
-}
 /** What a community may tell a person: a switch for their notifications in the app, which are there. */
 const IN_THE_APP = ['New events'];
 const PROMISE =
@@ -162,7 +141,7 @@ describe.each([
 
   it('has no push switches on Profile', async () => {
     await open('7.3 Profile and settings');
-    expect(screen.getByTestId('toggle-hide-boards')).toBeOnTheScreen();
+    expect(screen.getByTestId('toggle-show-name')).toBeOnTheScreen();
     expect(screen.queryByText('Notifications')).toBeNull();
     for (const id of ['toggle-punches', 'toggle-events', 'phone-settings', 'notices-unavailable']) {
       expect(screen.queryByTestId(id)).toBeNull();
@@ -183,6 +162,7 @@ describe.each([
 
   it('still fills the list of notifications', async () => {
     await open('7.8 Notifications');
-    expect(screen.getAllByTestId(/^notice-/).length).toBeGreaterThan(1);
+    // Without the ones about challenges and seasons (lib/leaderboardShown).
+    expect(screen.getAllByTestId(/^notice-/).length).toBeGreaterThan(0);
   });
 });

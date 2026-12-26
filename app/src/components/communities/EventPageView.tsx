@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { EventPage } from '../../data';
 import { clock } from '../../lib/dates';
+import { LEADERBOARD_SHOWN } from '../../lib/firstVersion';
 import { borderWidth, circle, colors, radii, screenGutter, space, tapTarget } from '../../theme';
 import { ScreenScroll } from '../ScreenScroll';
 import { EventButton } from '../ui/EventButton';
@@ -288,7 +289,7 @@ function Action({
         <View style={styles.missed} testID="missed">
           <Text weight="semibold">We did not see you at the counter</Text>
           <Text variant="small" color="textMuted">
-            {"Being there counts from the barista's scan. Nobody loses XP for not coming."}
+            {`Being there counts from the barista's scan. ${LEADERBOARD_SHOWN ? 'Nobody loses XP for not coming.' : 'You lose nothing by not coming.'}`}
             {help ? ' If you were there, tell us.' : null}
           </Text>
           {help ? (
