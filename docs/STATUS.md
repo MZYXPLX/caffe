@@ -27,6 +27,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 1. **Seven questions wait for the owner** (top of `LAUNCH-CHANGES.md`). Ask before building the part each one belongs to.
 2. **The order (D144):** the removals; then opening on Explore, "Show my card", "Start a hangout" and the line above the map; then tickets, the host's scan, events at any café and the community ranking; then every café on the map; then check in and friends at a café.
 3. **Until tickets exist** nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
+   With the next build, take `/c/` out of `LINK_PATHS` in `app/app.config.ts` and join [PR #279](https://github.com/MZYXPLX/caffe/pull/279); changing it sooner would stop preview updates from reaching the installed app.
 4. **The app crashes while sending the verification video** on the owner's phone. Noted on 26 Dec, not looked into: the owner said not to start on it yet. Their account is approved by hand on the test database.
 5. **The first real notification.** [PR #275](https://github.com/MZYXPLX/caffe/pull/275) turns notifications on in the Android test app only. Flows 08 and 09 must expect the notifications question before it is merged. The owner turns them on when they are ready.
 
