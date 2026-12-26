@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CafeSheet, type CafeSheetHandle } from '../../../components/cafe/CafeSheet';
-import { ExploreTop } from '../../../components/explore/ExploreTop';
+import { ExploreTop, ListButton } from '../../../components/explore/ExploreTop';
 import { LocationOffBanner } from '../../../components/explore/LocationOffBanner';
 import { CafeSheetOutline } from '../../../components/outlines/cafe';
 import {
@@ -323,7 +323,6 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         filters={filters}
         located={data ? data.position !== null : true}
         onFilters={changeFilters}
-        onList={openList}
         onLocate={() => (data?.position ? map.current?.goTo(0) : turnOn())}
         onNotifications={() => router.navigate('/notifications' as Href)}
       />
@@ -393,6 +392,23 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
           />
         ) : null}
 
+        {/* The map above the sheet: a tap steps back to the map. */}
+        {data && picked && view ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back to the map"
+            onPress={() => sheetRef.current?.dismiss()}
+            style={[styles.above, { height: Math.max(0, view.height - covered) }]}
+          />
+        ) : null}
+
+        {/* Over the map and under the card, whose words it never covers. */}
+        <ListButton
+          events={filters.events}
+          bannerEnd={bannerUp ? bannerEnd : 0}
+          onPress={openList}
+        />
+
         {card && view ? (
           <MapCard
             content={card}
@@ -419,33 +435,24 @@ function ExploreMap({ state, focus: asked }: { state: ExplorePreview; focus?: st
         ) : null}
 
         {data && picked && view ? (
-          <>
-            {/* The map above the sheet: a tap steps back to the map. */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back to the map"
-              onPress={() => sheetRef.current?.dismiss()}
-              style={[styles.above, { height: Math.max(0, view.height - covered) }]}
-            />
-            <CafeSheet
-              // A new café rises in afresh.
-              key={picked.id}
-              ref={sheetRef}
-              cafe={picked}
-              now={data.clock}
-              position={data.position}
-              events={eventsAt(data, picked.id)}
-              peekHeight={sheetPeek}
-              maxHeight={sheetMax}
-              mapHeight={view.height}
-              rise={selection?.rise ?? 'peek'}
-              reduceMotion={reduceMotion}
-              onOpen={openPage}
-              onClose={() => select(null)}
-              onAction={act}
-              onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
-            />
-          </>
+          <CafeSheet
+            // A new café rises in afresh.
+            key={picked.id}
+            ref={sheetRef}
+            cafe={picked}
+            now={data.clock}
+            position={data.position}
+            events={eventsAt(data, picked.id)}
+            peekHeight={sheetPeek}
+            maxHeight={sheetMax}
+            mapHeight={view.height}
+            rise={selection?.rise ?? 'peek'}
+            reduceMotion={reduceMotion}
+            onOpen={openPage}
+            onClose={() => select(null)}
+            onAction={act}
+            onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
+          />
         ) : null}
       </View>
     </View>

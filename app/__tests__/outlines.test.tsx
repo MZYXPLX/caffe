@@ -72,6 +72,8 @@ describe('every page', () => {
       'components/checkIn/PrintedCardView.tsx',
       // The camera starts; "Checking the code".
       'components/friends/FriendCamera.tsx',
+      // Signing in with Google or Apple is under way (6.13).
+      'components/signIn/ProviderButtons.tsx',
       'components/staff/Scanner.tsx',
       'components/staff/ShiftScreens.tsx',
     ]);

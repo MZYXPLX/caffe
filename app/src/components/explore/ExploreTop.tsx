@@ -1,11 +1,12 @@
-// The top of Explore (canvas 3a to 3f): the bar with the list and notifications buttons, the line
-// saying where you are, then the filters and the locate button. No headline, so the map gets the
-// room. At 360px wide it is the same, with the chips scrolling sideways if large text needs it.
-import { Bell, Coffee, List, LocateFixed, LocateOff } from 'lucide-react-native';
+// The top of Explore (canvas 3a to 3f): the bar with the ticket and the bell (3.13), the line saying
+// where you are, then the filters and the locate button. No headline, so the map gets the room. The
+// list button is not in the bar: it sits on the map, top right (5.1).
+import { Bell, List, LocateFixed, LocateOff } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Filters } from '../../lib/map/cafes';
-import { colors, explore, radii, space, tapTarget } from '../../theme';
+import { borderWidth, colors, explore, logo, radii, space, tapTarget } from '../../theme';
+import { LogoMark } from '../brand/LogoMark';
 import { FilterChip, Icon, Text } from '../ui';
 import { WalletTicket } from '../WalletTicket';
 
@@ -15,7 +16,6 @@ export function ExploreTop({
   filters,
   located,
   onFilters,
-  onList,
   onLocate,
   onNotifications,
 }: {
@@ -25,7 +25,6 @@ export function ExploreTop({
   filters: Filters;
   located: boolean;
   onFilters: (filters: Filters) => void;
-  onList: () => void;
   onLocate: () => void;
   /** The bell. Left out: no bell. */
   onNotifications?: () => void;
@@ -42,18 +41,18 @@ export function ExploreTop({
     <View style={styles.top}>
       <View style={[styles.bar, { paddingLeft: gutter }]}>
         <View style={styles.title}>
-          <Icon icon={Coffee} />
-          <Text variant="topBar" weight="regular" maxFontSizeMultiplier={explore.maxLabelScale}>
+          <LogoMark />
+          <Text
+            variant="topBar"
+            weight="regular"
+            numberOfLines={1}
+            maxFontSizeMultiplier={explore.maxLabelScale}
+            style={styles.titleText}
+          >
             Explore cafés
           </Text>
         </View>
         <View style={styles.buttons}>
-          <IconButton
-            label={filters.events ? 'Show events as a list' : 'Show as a ranked list'}
-            onPress={onList}
-          >
-            <Icon icon={List} />
-          </IconButton>
           <WalletTicket />
           {onNotifications ? (
             <IconButton label="Notifications" onPress={onNotifications}>
@@ -88,6 +87,32 @@ export function ExploreTop({
           <Icon icon={located ? LocateFixed : LocateOff} color={located ? 'text' : 'textMuted'} />
         </IconButton>
       </View>
+    </View>
+  );
+}
+
+/** Over the map, top right, in line with the bell: under "Location is off" while that shows. */
+export function ListButton({
+  events,
+  bannerEnd,
+  onPress,
+}: {
+  /** The Events filter is on: the list is of events. */
+  events: boolean;
+  /** How far down the map "Location is off" reaches. 0: it does not show. */
+  bannerEnd: number;
+  onPress: () => void;
+}) {
+  return (
+    <View style={[styles.list, { top: bannerEnd + explore.listTop }]}>
+      <IconButton
+        label={events ? 'Show events as a list' : 'Show as a ranked list'}
+        onPress={onPress}
+      >
+        <View style={styles.tile}>
+          <Icon icon={List} size="inline" />
+        </View>
+      </IconButton>
     </View>
   );
 }
@@ -128,7 +153,10 @@ const styles = StyleSheet.create({
   title: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: logo.markGap,
+    flexShrink: 1,
+  },
+  titleText: {
     flexShrink: 1,
   },
   buttons: {
@@ -152,6 +180,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.button,
+  },
+  list: {
+    position: 'absolute',
+    right: space[2],
+  },
+  tile: {
+    width: explore.listTile,
+    height: explore.listTile,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.iconTile,
+    borderWidth: borderWidth.hairline,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
   },
   pressed: {
     backgroundColor: colors.surfaceInner,

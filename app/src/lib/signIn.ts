@@ -13,9 +13,7 @@ const TITLES: Record<SignInWhy, string> = {
   plain: 'Sign in',
 };
 
-const BODY_PLAIN =
-  'Your punches, rewards and XP are kept in your account. Use the same one on every phone.';
-/** The same, for signing in with a phone code (phoneCodes.ts). */
+/** Under the title when signing in with a phone code (phoneCodes.ts). */
 export const PHONE_BODY =
   'Your punches and rewards are kept under your mobile number. We will send a 6-digit code by WhatsApp or SMS.';
 
@@ -44,9 +42,9 @@ export function whyOf(why: string | undefined, next: string | undefined): SignIn
   return 'plain';
 }
 
-/** The title and the line under it on 6.9, where no café or community sent the person. */
-export function plainCopy(why: SignInWhy): { title: string; body: string } {
-  return { title: TITLES[why], body: BODY_PLAIN };
+/** The title on 6.9, where no café or community sent the person. */
+export function plainCopy(why: SignInWhy): { title: string } {
+  return { title: TITLES[why] };
 }
 
 /** The 6.2 line for a counter invite: it names the café that added the number. */
