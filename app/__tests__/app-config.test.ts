@@ -141,7 +141,7 @@ describe('the app config', () => {
     const [filter] = config.android?.intentFilters ?? [];
     expect(filter).toMatchObject({ autoVerify: true });
     expect(filter?.data).toEqual(
-      ['/f/', '/i/', '/l/', '/go/'].map((pathPrefix) => ({
+      ['/c/', '/f/', '/i/', '/l/', '/go/'].map((pathPrefix) => ({
         scheme: 'https',
         host: 'thecommotion.app',
         pathPrefix,
