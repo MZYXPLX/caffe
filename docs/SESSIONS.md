@@ -2,6 +2,13 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 26 Dec 2026, PM 12 (the owner's launch changes; the removals)
+
+- **The hold on merging is lifted.** Merged on the owner's word: [PR #272](https://github.com/MZYXPLX/caffe/pull/272), [#273](https://github.com/MZYXPLX/caffe/pull/273), [#277](https://github.com/MZYXPLX/caffe/pull/277) and [#278](https://github.com/MZYXPLX/caffe/pull/278).
+- **The launch changes** are recorded as D144 to D150. What the code says about each is in `LAUNCH-CHANGES.md`, with seven questions the owner has not answered.
+- **The removals, asked for first:** one-time cards and the barista's event screens out, the Leaderboard and XP hidden ([PR #284](https://github.com/MZYXPLX/caffe/pull/284), which joins #282 and #283). All flows pass. On the test database, and on the owner's phone as update group `ff19df82`, with the notifications switch of [PR #275](https://github.com/MZYXPLX/caffe/pull/275) on.
+- **Next:** see `STATUS.md`, "Start here".
+
 ## 25 Dec 2026, PM 12 (the app matched to the owner's design changes)
 
 - **Built by two helpers, nothing merged:** [PR #277](https://github.com/MZYXPLX/caffe/pull/277) (deleting an account, Profile, Help, the counter phone) and [PR #278](https://github.com/MZYXPLX/caffe/pull/278) (the logo on Explore, sign-in and the opening screen), 25 of 25 flows each; [PR #279](https://github.com/MZYXPLX/caffe/pull/279) (the phone's own first picture) waits for the next build. About 405,000 helper tokens.

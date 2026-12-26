@@ -21,7 +21,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 **26 Dec 2026, PM 12.** The owner changed what the launch holds (D144 to D150, `LAUNCH-CHANGES.md`). The hold on merging is lifted. They audit once, when all of it is on their phone, before Google's 14-day test.
 
-**In one line:** the design changes of 25 Dec are merged, and the removals (one-time cards, the barista's event screens, the Leaderboard and XP) are built and go to the owner's phone first; tickets, the host's scan, every café on the map and friends at a café are not started.
+**In one line:** the design changes of 25 Dec are merged, and the removals (one-time cards, the barista's event screens, the Leaderboard and XP) are on the owner's phone since 26 Dec (update group `ff19df82`); tickets, the host's scan, every café on the map and friends at a café are not started.
 
 **Start here**
 1. **Seven questions wait for the owner** (top of `LAUNCH-CHANGES.md`). Ask before building the part each one belongs to.
@@ -52,7 +52,7 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 - **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270116100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
+**The test database, `caffe-dev`,** has every migration up to `20270117110000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
 
 **The owner's phone** has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
