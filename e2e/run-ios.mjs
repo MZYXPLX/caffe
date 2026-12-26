@@ -28,7 +28,8 @@ const env = {
   ...process.env,
   MAESTRO_CLI_NO_ANALYTICS: '1',
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true',
-  MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000',
+  // A busy Mac needed more than three minutes for this three times on 24 Dec 2026, and nothing ran.
+  MAESTRO_DRIVER_STARTUP_TIMEOUT: '420000',
 };
 
 function fail(message) {
