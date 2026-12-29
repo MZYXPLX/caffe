@@ -497,7 +497,9 @@ describe('8.7 the café list, nearest first', () => {
     jest.spyOn(source.dataSource(), 'explore').mockResolvedValue({ ...some, cafes: many });
     await render(<CafeListScreen />);
     await act(async () => {});
-    expect(screen.getByTestId('list-line')).toHaveTextContent('Gulberg III · 3000 cafés nearby');
+    expect(screen.getByTestId('list-line')).toHaveTextContent(
+      /^Gulberg III · 3,?000 cafés nearby$/,
+    );
     expect(rows()).toEqual(many.slice(0, 12).map((c) => c.id));
     expect((await scrollThrough()).length).toBeGreaterThan(12);
     expect(rows().length).toBeLessThan(200);
@@ -716,9 +718,9 @@ describe('search', () => {
 
   it('says how many more there are than it shows', () => {
     const found = boardSearch('lantern');
-    const items = foundItems({ ...found, namedTotal: 312 }, [], false);
+    const items = foundItems({ ...found, namedTotal: 1312 }, [], false);
     expect(items.at(-1)).toMatchObject({
-      text: 'These are the first 2 of 312 cafés. Type more of the name to find yours.',
+      text: 'These are the first 2 of 1,312 cafés. Type more of the name to find yours.',
     });
     expect(foundItems(found, [], false).at(-1)).toMatchObject({ kind: 'cafe' });
   });

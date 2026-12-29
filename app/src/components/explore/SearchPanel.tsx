@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, type ComponentRef } from 'reac
 import { FlatList, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { CafeSearch, MapCafe } from '../../data';
-import { cafesWord } from '../../lib/map/cafes';
+import { countWords } from '../../lib/rankedList';
 import { matchParts } from '../../lib/search';
 import { borderWidth, colors, duration, radii, space, tapTarget, typeScale } from '../../theme';
 import { Body, Icon, Label, PressableScale, Text } from '../ui';
@@ -150,7 +150,7 @@ export function foundItems(
       items.push({
         kind: 'more',
         key: 'more',
-        text: `These are the first ${search.named.length} of ${search.namedTotal} cafés. Type more of the name to find yours.`,
+        text: `These are the first ${search.named.length} of ${countWords(search.namedTotal)}. Type more of the name to find yours.`,
       });
   }
   if (tell) items.push({ kind: 'tell', key: 'tell' });
@@ -260,7 +260,7 @@ function AreaRow({
   first: boolean;
   onPress: () => void;
 }) {
-  const count = `${cafes} ${cafesWord(cafes)}`;
+  const count = countWords(cafes);
   return (
     <PressableScale
       testID={`search-area-${name}`}

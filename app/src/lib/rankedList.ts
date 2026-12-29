@@ -7,6 +7,9 @@ import { isRanked } from './cafe';
 import type { ListOrder } from './cafeList';
 import { cafesWord, rewardReady, statusText, subLine, type Filters } from './map/cafes';
 
+/** "1 café", "1,204 cafés": a city has more than a thousand. */
+export const countWords = (n: number) => `${n.toLocaleString('en-GB')} ${cafesWord(n)}`;
+
 /** Cafés are ranked in their neighbourhood and across the whole city. */
 export type RankScale = 'area' | 'city';
 
@@ -129,7 +132,7 @@ export function listLine(
   return [
     where,
     [
-      `${shown} ${cafesWord(shown)}`,
+      countWords(shown),
       filters.openNow ? 'open now' : null,
       filters.events ? 'with events this week' : filters.myCards ? 'with your card' : null,
     ]
