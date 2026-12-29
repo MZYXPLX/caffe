@@ -19,22 +19,23 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**Handover from PM 13 to the next PM, 29 Dec 2026,** because its steps had grown to about 246,000 tokens each. Piece 1 is merged and on the owner's phone; only the owner's test of it is left. No helper is running and nothing is half built. **Piece 2 has been sent by Brainstorm, its server part first, and has not started:** see "Start here".
+**PM 14, 29 Dec 2026: piece 2, cafés with or without a punch card.** Its server part is merged, on the test database and in a preview. Its screens are being built.
 
-| Piece 1 | Where it stands |
+| Piece 2 | Where it stands |
 |---|---|
-| The verification video | Fixed, [PR #288](https://github.com/MZYXPLX/caffe/pull/288). The cause was the player that showed the video back, not the filming; proven on an emulator with the real camera code, not yet on a real phone. `AUDIT-FINDINGS.md` 1 |
-| Counter mode | Built, [PR #287](https://github.com/MZYXPLX/caffe/pull/287), D156, with a warning for an owner without a PIN ([PR #290](https://github.com/MZYXPLX/caffe/pull/290)). Migrations `20270118100000` and `20270118110000` are on the test database |
-| The cut-off button, flows 08 and 09 | Fixed, [PR #275](https://github.com/MZYXPLX/caffe/pull/275), which also turns notifications on in the Android test app |
-| The first real notification | Sent on 29 Dec at 1:28 pm (UTC); Firebase accepted it. Whether the phone showed it, only the owner can say |
+| A café's own switch for its punch card, general hours, the map for thousands of cafés | Merged, [PR #293](https://github.com/MZYXPLX/caffe/pull/293), D158 |
+| Asking for a punch card, giving a café its card, the notification, the admin's café pages | Merged, [PR #295](https://github.com/MZYXPLX/caffe/pull/295), D159 |
+| Search, areas in groups, the list's order, visits in the last 30 days, missing cafés | Merged, [PR #296](https://github.com/MZYXPLX/caffe/pull/296), D160 |
+| The map test that failed now and then | A real fault: after a filter the map could have no café in front for under a second. Fixed, [PR #294](https://github.com/MZYXPLX/caffe/pull/294) |
+| The new admin pages in a real browser | A helper, branch `admin-tour`, on GitHub's machines |
+| The base for the screens: opening on Explore, a sample café without a card (Fernhouse) | A helper, branch `p2-base`, into `piece-2-screens` |
+| Explore map (page 5), café sheet and page with "Show my card" (8, 9.1, 9.2), list and search (8.7 to 8.9, 8.18 to 8.21) | Next, three helpers side by side, each into `piece-2-screens`; that branch goes to `main` once, after its flows |
 
-**On the owner's phone:** update group `c02d29df`, from `main`. No new build was needed.
+**The boards** are on the owner's computer, in `C:/Claude Shenanigans/commotion-launch-designs` (`INDEX.md` first). They are approved, but private until the owner says the official sheet may be saved: do not copy boards or pictures into this repository. Where a board and `LAUNCH-FLOWS.md` disagree on behaviour, the flows win; on looks, the board wins.
 
-**Left for piece 1, the owner on their phone:** a new verification video (Profile, the row about their check, a new picture and video), sent without the app closing; and whether the notification came. If the video fails, the next opening of "Verify it's you" offers "Copy the report".
+**How the pieces come.** The owner's brainstorm session, called "Brainstorm", sends one piece at a time (D151). Since 29 Dec it no longer waits for the owner between two pieces: "Keep development going Until project is complete and ready for my final reveiw". After a piece is merged and in a preview, report to it and wait for the next. **Only the owner can say yes** to production, spending, store uploads, a native build, anything public, and deleting real data. For every other question take the simplest sensible answer, build it, and add it to the list below.
 
-**The owner has no PIN on the test database,** so they should not make their own phone the counter yet: it could only be turned off in Manage café on another phone, or by the PM. Manage café now says so above the code ([PR #290](https://github.com/MZYXPLX/caffe/pull/290)). A PIN is set with `set_staff_pin` (`supabase/README.md`); the owner types it themselves, never in chat.
-
-**How the pieces come.** The owner's brainstorm session, called "Brainstorm", sends one piece at a time on the owner's word (D151). Report to it when a piece is merged and on the phone, then wait for the next. It cannot say yes for the owner: production, spending, stores, anything public, and changes to `CLAUDE.md` need the owner's own word in the PM's chat.
+**`CLAUDE.md` and `spec/index.html`:** Brainstorm brings both in line with the launch plan, in a pull request of its own. Leave them alone until it is merged; until then `LAUNCH-FLOWS.md` wins.
 
 | Piece | What, in short | The PM's time |
 |---|---|---|
@@ -48,33 +49,41 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 | 6 | Punch card screens, notifications and staff in the new look | 2 to 3 |
 | 7 | Everything together, Android and iPhone, the store build | 3 to 4 |
 
-Working time with checks, not counting the owner's answers and tests, usage limits or the design. Piece 2 waits for the design session's pull request with the new boards; piece 1 does not.
+### For the owner's final review
 
-**Start here: piece 2, the server and data part.** Read `LAUNCH-FLOWS.md` ("Two kinds of café", flows 1, 2, 4, 5 and 24), `LAUNCH-DECISIONS-2026-12-26.md` and `LAUNCH-CHANGES.md` 3. The plan, sent to Brainstorm; no answer to it yet:
+On their own phone:
+- A new verification video (Profile, the row about their check) is sent without the app closing. If it fails, the next opening of "Verify it's you" offers "Copy the report", and it is fixed then.
+- Whether the first notification came (29 Dec, 1:28 pm UTC, 6:28 pm in Lahore).
+- What needs two real phones: a scan, friends, a shared punch, a chat; later a check-in seen by a friend, a hangout that starts now, a ticket at the door.
 
-| Order | Helper's job | Model |
-|---|---|---|
-| 1, alone | A café's own switch "has a punch card", with the day it got one. `status = 'live'` means it today in 28 functions on the test database (23 were counted on 26 Dec). With it: a café without a brand in `names_place` (else a title gives its place away), hangouts there (`hangout_where` refuses them), general hours with "Not confirmed" in one place, more than 1,000 cafés in `explore_cafes` | Opus |
-| 2, side by side | "Ask for a punch card here", the moment a café joins (count from zero, old totals kept as numbers), its notification, and the admin pages for it (flow 24) | Opus |
-| 2, side by side | Search for cafés and areas, the list by nearest or top rated, the table that groups areas, visits in the last 30 days (from 10), the missing café | Opus |
-| 2, side by side | The cause of the map test that failed once, see Known issues | Sonnet |
+Choices made while building, which they can change:
+- "Top rated" and "Popular" need 10 cafés in the area, with a card or without. "Popular" counts the last 30 days, like the visits on the café's page.
+- Search shows at most 50 cafés by name, best first. An area always shows every café.
+- A person can name 20 missing cafés a day.
+- The notification "Juniper now has a punch card" sits under the "Reward ready" switch.
+- An event's area shows only where two or more cafés have a punch card, until events can be at any café (5a).
+- Ranks stay per exact neighbourhood (Gulberg III); the groups (Gulberg) are for search and "near you".
+- **Double punch at an event:** the first 3 drinks of each guest (piece 5b).
 
-**The screens of piece 2 wait** for Design's pull request with pages 5 and 8. Brainstorm checks it and writes; the PM merges it. If the server part is done first, stop and tell Brainstorm.
+### For the one native build, near the end
 
-**Does not fit yet, told to Brainstorm:**
-- "Check in" comes in piece 3a and "Start a hangout" in piece 4. Until then a café without a card has only Route and Plan a hangout, shows no visits, and nobody can review it.
-- "Top rated" and "popular" need 10 or more *partner* cafés in the neighbourhood today. Default: 10 or more cafés of either kind.
-- Cafés of one brand share a card. Default: the switch is for each café, so one branch can join before another.
-- "Is this your café?" needs only the WhatsApp number, so nothing on the server.
-- Tell Brainstorm before starting the next native build.
+Any of these sooner stops preview updates from reaching the installed app, so they go in together, with the owner's word:
+- [PR #279](https://github.com/MZYXPLX/caffe/pull/279), the phone's own first picture;
+- `/c/` out of `LINK_PATHS` in `app/app.config.ts`, with its test;
+- the submit settings in `app/eas.json` and the `version` described in `STORE-RELEASE.md`;
+- `expo-video`, to play the verification video on Android again (D157).
 
-**For the next build that changes the native part** (piece 7, unless one is needed sooner; any of these sooner stops preview updates from reaching the installed app): [PR #279](https://github.com/MZYXPLX/caffe/pull/279), `/c/` out of `LINK_PATHS` in `app/app.config.ts` (with its test), the submit settings in `app/eas.json` and `version` described in [PR #285](https://github.com/MZYXPLX/caffe/pull/285), and `expo-video`, to play the verification video on Android again (D157).
+### Still true from piece 1
 
-**Noted in piece 1, not done:** a first "Going" that asks "Show your name?" skips the notifications question, which then comes at the next Going, though board 12.14 says it waits for the next punch (piece 6). No flow uses the real camera, so nothing would catch a new fault in it; a lasting check needs the saved test phone made again with a front camera (piece 7). `CLAUDE.md` and the spec do not name D156 yet.
+Everything of piece 1 is merged and on the owner's phone ([PR #275](https://github.com/MZYXPLX/caffe/pull/275), [PR #287](https://github.com/MZYXPLX/caffe/pull/287), [PR #288](https://github.com/MZYXPLX/caffe/pull/288), [PR #290](https://github.com/MZYXPLX/caffe/pull/290)); only the owner's test is left.
 
-**Until tickets exist** (5b) nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
+- **The owner has no PIN on the test database,** so they should not make their own phone the counter yet: it could only be turned off in Manage café on another phone, or by the PM. A PIN is set with `set_staff_pin` (`supabase/README.md`); the owner types it themselves, never in chat.
+- A first "Going" that asks "Show your name?" skips the notifications question, which then comes at the next Going, though board 12.14 says it waits for the next punch (piece 6).
+- No flow uses the real camera, so nothing would catch a new fault in it; a lasting check needs the saved test phone made again with a front camera (piece 7).
 
-**Rules not rewritten yet.** The list is in `LAUNCH-FLOWS.md`, "Rules that change". `CLAUDE.md` and the spec say that the launch changes win, and each rule is rewritten in both when its piece is built. `CLAUDE.md` does not name `LAUNCH-FLOWS.md` yet.
+**Until later pieces:** nobody can review a café without a card and it shows no visits, because both need check-ins (3a; they are added in the view `private.cafe_visits`, and the same check-in calls `private.add_cafe_visit`). Until tickets exist (5b) nobody can be marked as attending an event, the double punch does not apply, and the community ranking is not shown.
+
+**Small things left by the server part:** groups of areas are corrected by SQL (`supabase/README.md`), without a page; `cafe_month_check_ins` is still counted but no longer read; the app reads café scores as rows, so 1,000 reviewed cafés is the limit there.
 
 **What the owner did on 24 and 25 Dec:** Google Cloud (parts A and E1), Firebase (B), and Supabase C1 to C7. Checked from here: both Vault secrets are there and right, the sign-up check runs (seen at the first real sign-in), public Realtime channels are refused, only `thecommotion.app` may ask for a deletion, 310 refused words are in (English; the Urdu list comes later). C4 cannot be seen from here. C8 waits for a running admin.
 
@@ -97,16 +106,15 @@ Working time with checks, not counting the owner's answers and tests, usage limi
 - **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270118110000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
+**The test database, `caffe-dev`,** has every migration up to `20270121140000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
 
-**The owner's phone** has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
+**The owner's phone** can take update group `25817f7f` from `main` (29 Dec). It has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
 **Open work**
 
 | Work | Job | Where it stands |
 |---|---|---|
 | The phone's own first picture (6.17) | design | [PR #279](https://github.com/MZYXPLX/caffe/pull/279), draft; changes the native part, so it goes in with the next build (**piece 7**, unless one is needed sooner) |
-| Store release guide | 14 | [PR #285](https://github.com/MZYXPLX/caffe/pull/285), by hadihssn. Read by PM 12: right as far as our own pages go. It adds a row to `CLAUDE.md`, so the owner says when it goes in |
 | Website drafts, printed QR card and counter sign | 9 | [PR #213](https://github.com/MZYXPLX/caffe/pull/213), clashes with `main`; not live, not printed. The owner reads them, then a lawyer. **Piece 7:** take out one-time cards and XP, and say what check in shares |
 
 **iPhone:** all 25 flows have passed on a simulated iPhone on the app of `24d02e98` (14 with the corrected script of [PR #272](https://github.com/MZYXPLX/caffe/pull/272)). On Android all 25 passed on that version, none at a second try.
@@ -130,7 +138,6 @@ Working time with checks, not counting the owner's answers and tests, usage limi
 
 - **Rare crash at start on the Android 14 emulator:** Android's memory checker fell over while the JavaScript engine runs on a stack of its own. Switched off in the app ([PR #251](https://github.com/MZYXPLX/caffe/pull/251)): 0 of 40 starts crashed against 4 of 40 before. The old test app still has it.
 
-- **A map test that fails now and then:** `explore.test.tsx`, "Events on, floats the community over the hut", failed once on GitHub on 29 Dec 2026 and passed on the second run, in a change that does not touch the map. Seen in the log: line 325, `focused()` finds no selected café (0 instead of 1), although the line with the number of cafés was already right. Suspicion, not proven: after a filter there is a moment with no café in focus, which a slow machine catches. Find the cause in piece 2; do not only run it again.
 - **Chat, two rare leftovers** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): when the way to the newest message falls together with the keyboard opening, the list dips for a moment before it returns; and somebody who scrolls up after that and then closes the keyboard is moved too far, once.
 - **Pictures on a small Android phone:** about 160 faces fit in memory. Large page photos push out faces that are not on screen, and those download again.
 
