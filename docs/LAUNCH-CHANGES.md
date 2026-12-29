@@ -2,15 +2,7 @@
 
 Notes for whoever builds the owner's launch changes of 26 Dec 2026 (D144 to D150). Found by reading `183819de` with two helpers on 26 Dec 2026; nothing was run.
 
-**Asked, not answered yet.** The PM's suggestions; ask before building the part.
-
-1. Paid tickets: a proof the host has not answered gives the place 1 hour before the start. The ticket then appears, and the host sees "Payment not confirmed".
-2. A community with one organiser: their own visit counts only if a co-host scans them.
-3. "Allow friends to see you're here" is not offered at a café where the person is going to a hidden event or hangout around that time.
-4. Every café on the map: nearest first, a search in the list, how a café without a card looks, and whether it can have reviews and a rank.
-5. An event at a café without a card: the host ticks "I've arranged this with the café", and the page says the host arranged it.
-6. The line above the map opens one new list of events and hangouts, with areas only. "Near you" means the same neighbourhood.
-7. Someone only a host has scanned gets the white tick, not the right to review.
+**Answered on 29 Dec 2026** (D151 to D155). What to build is in [LAUNCH-FLOWS.md](LAUNCH-FLOWS.md), with the seven questions of 26 Dec and the PM's later ones settled. This page stays as the notes on the code. Where the two differ, the flows win. One answer is still open: how many drinks get double punches at an event (piece 5b).
 
 Migrations are named by their number. App paths start at `app/src/`.
 

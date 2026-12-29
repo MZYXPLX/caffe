@@ -2,6 +2,14 @@
 
 One entry per working session, newest first. Keep each entry to a few lines: what changed, what was decided, what is next. Use the same shape every time.
 
+## 29 Dec 2026, PM 12 (the launch flows read; handover)
+
+- **Merged after the entry below:** [PR #284](https://github.com/MZYXPLX/caffe/pull/284), the removals.
+- **The owner approved the launch screens** and has the rest built one piece at a time (D151). PM 12 read every flow against the code; the clashes are settled in `LAUNCH-FLOWS.md` and D152 to D155. One is open with the owner: how many drinks get double punches.
+- **Into the repo:** the flows, the decisions behind them, the owner's findings and the final polish list. [PR #280](https://github.com/MZYXPLX/caffe/pull/280) is closed; a newer update replaced it.
+- **Handed over** because this session's steps had grown to about 312,000 tokens each.
+- **Next:** piece 1. See `STATUS.md`, "Current task".
+
 ## 26 Dec 2026, PM 12 (the owner's launch changes; the removals)
 
 - **The hold on merging is lifted.** Merged on the owner's word: [PR #272](https://github.com/MZYXPLX/caffe/pull/272), [#273](https://github.com/MZYXPLX/caffe/pull/273), [#277](https://github.com/MZYXPLX/caffe/pull/277) and [#278](https://github.com/MZYXPLX/caffe/pull/278).
