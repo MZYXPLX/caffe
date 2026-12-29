@@ -5,7 +5,7 @@
 import { useCallback, useState } from 'react';
 import { AccessibilityInfo, Linking } from 'react-native';
 
-import { walkText } from './map/cafes';
+import { isFar, walkText } from './map/cafes';
 
 /** Where a café is, as the map has it. */
 export type CafePlace = { lat: number; lon: number; name?: string };
@@ -44,7 +44,7 @@ export const cardRouteLabel = (shortName: string) => `Route to ${shortName} in G
  * A no-break space keeps "4 min" together when the button wraps on a narrow phone.
  */
 export const routeLabel = (walkMinutes: number | null) =>
-  walkMinutes === null || walkMinutes >= 60 ? 'Route' : `Route · ${walkMinutes}\u00A0min`;
+  walkMinutes === null || isFar(walkMinutes) ? 'Route' : `Route · ${walkMinutes}\u00A0min`;
 
 /** What a screen reader says for Route: "Route to Grove Coffee, 4 min walk. Opens Google Maps". */
 export function routeSpokenLabel(name: string, walkMinutes: number | null): string {

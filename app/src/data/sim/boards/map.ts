@@ -35,6 +35,9 @@ export const MAP_SECTIONS: BoardSection[] = [
       board('5.1 Explore, every café of the city', wholeCity, () => explore()),
       board('5.1 Explore, every café, Open now on', wholeCity, () => explore('openNow')),
       board('5.2 Explore, further up the street', wholeCity, () => explore('focus', 'larkspur')),
+      board('5.2 Explore, a café over an hour away', wholeCity, () =>
+        explore('focus', 'tidewater'),
+      ),
       board(
         '5.2 Explore, Lantern in focus',
         () => setLocation(SPOT),
@@ -44,6 +47,9 @@ export const MAP_SECTIONS: BoardSection[] = [
         '5.3 Explore, café sheet at peek',
         () => setLocation(SPOT),
         () => explore('selected'),
+      ),
+      board('5.3 Explore, the sheet of a café over an hour away', wholeCity, () =>
+        explore('selected', 'tidewater'),
       ),
       board(
         '5.5 Explore, nothing open nearby',
