@@ -254,7 +254,7 @@ begin
   if cardinality(v_ids) not between 1 and 100 then
     perform private.refuse_event('22023', 'cafes', 'choose 1 to 100 cafés');
   end if;
-  if v_new <> case when p_brand_id is null then 3 else 0 end then
+  if v_new <> (case when p_brand_id is null then 3 else 0 end) then
     perform private.refuse_event('22023', 'brand', 'choose a brand, or give the name, slots and reward of a new one');
   end if;
 
