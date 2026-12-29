@@ -163,6 +163,8 @@ export function cityAt(moment: Moment): InventedCity {
     all.map((cafe) => {
       const title = moment.challenges.get(cafe.id);
       const punches = moment.punches.get(cafe.id) ?? null;
+      const activity = activityOf(cafe, all, moment);
+      const visits = activity.checkIns30Days ?? 0;
       return {
         ...cafe,
         ...(!only && moment.newCafes.includes(cafe.id) ? NEW_CAFE : null),
@@ -172,7 +174,9 @@ export function cityAt(moment: Moment): InventedCity {
         challenge: title !== undefined,
         ...(title !== undefined ? { challengeTitle: title } : null),
         walkMinutes: position ? walkMinutesTo(position, cafe) : null,
-        activity: activityOf(cafe, all, moment),
+        activity,
+        // Said from 10 on, as the server does.
+        visits30Days: visits >= 10 ? visits : null,
       };
     }),
   );

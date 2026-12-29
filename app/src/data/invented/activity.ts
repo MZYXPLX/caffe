@@ -1,10 +1,10 @@
 // How busy each invented café is, and how long it has been a partner, for the additions on the
 // map (boards 4.3 to 4.5): busy is 10 or more check-ins in the last hour, popular the top 3 of the
-// neighbourhood by check-ins this month, new the first 30 days. All invented.
+// neighbourhood by visits in the last 30 days, new the first 30 days. All invented.
 import type { CafeActivity, MapCafe } from '../types';
 
-/** Check-ins in the last hour while open, and this month: Grove has a queue at 5 pm (4.4). */
-const CHECK_INS: Record<string, readonly [lastHour: number, thisMonth: number]> = {
+/** Check-ins in the last hour while open, and in the last 30 days: Grove has a queue at 5 pm (4.4). */
+const CHECK_INS: Record<string, readonly [lastHour: number, days30: number]> = {
   'grove-coffee': [12, 340],
   juniper: [4, 260],
   lantern: [6, 310],
@@ -27,10 +27,10 @@ export function activityOf(
   moment: { newCafes: readonly string[]; only?: unknown },
 ): CafeActivity {
   // On launch day nobody has queued anywhere yet.
-  const [lastHour, thisMonth] = (moment.only ? null : CHECK_INS[cafe.id]) ?? [0, 0];
+  const [lastHour, days30] = (moment.only ? null : CHECK_INS[cafe.id]) ?? [0, 0];
   return {
     checkInsLastHour: lastHour,
-    checkInsThisMonth: thisMonth,
+    checkIns30Days: days30,
     daysSinceJoined: moment.newCafes.includes(cafe.id) ? JUST_JOINED : LONG_AGO,
     cafesInArea: city.filter((other) => other.area === cafe.area).length,
   };

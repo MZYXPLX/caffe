@@ -195,7 +195,7 @@ select results_eq(
 select results_eq(
   $$select name, popular_place from one where popular_place is not null order by area, popular_place$$,
   $$values ('Grove Café', 1), ('Place 02', 2), ('Place 03', 3), ('Place 04', 4), ('Place 05', 5), ('Place 21', 1)$$,
-  'places by check-ins this month: not last month''s, not a draft café''s');
+  'places by visits: none from before the café had its card, and not a draft café''s');
 select is((select string_agg(name, ', ' order by name) from one where is_popular),
   'Grove Café, Place 02, Place 03', 'popular is the top three, and only in an area with 10 cafés');
 select results_eq('select distinct area, cafes_in_area from one order by area',
@@ -238,10 +238,10 @@ create temp table found as
 
 select is((select r - 'query' from found where q = ''),
   '{"city": {"name": "Testpur", "cafes": 19}, "in_area": null, "named": [],
-    "neighbourhoods": [{"name": "Canal View III", "cafes": 10}, {"name": "Old Café Road", "cafes": 9}]}'::jsonb,
+    "neighbourhoods": [{"name": "Canal View III", "cafes": 10}, {"name": "Old Café Road", "cafes": 9}], "groups": [], "named_total": 0}'::jsonb,
   'an empty search lists the city and every neighbourhood, the most cafés first');
 select is((select r - 'in_area' from found where q = 'canal 3'),
-  '{"query": "canal 3", "city": null, "named": [], "neighbourhoods": [{"name": "Canal View III", "cafes": 10}]}'::jsonb,
+  '{"query": "canal 3", "city": null, "named": [], "neighbourhoods": [{"name": "Canal View III", "cafes": 10}], "groups": [], "named_total": 0}'::jsonb,
   'an area by its words, with III as 3');
 select is((select format('%s %s', r #>> '{in_area,area}', jsonb_array_length(r #> '{in_area,cafes}'))
              from found where q = 'canal 3'), 'Canal View III 10', 'with every café in it');
@@ -255,7 +255,7 @@ select is((select pg_temp.names(r -> 'named') from found where q = 'place 2'),
   'every word has to match, and a paused café is not found');
 select is((select r -> 'city' from found where q = 'testp'), '{"name": "Testpur", "cafes": 19}'::jsonb, 'the city by name');
 select is((select r - 'query' from found where q = 'anal'),
-  '{"city": null, "in_area": null, "named": [], "neighbourhoods": []}'::jsonb, 'the middle of a word finds nothing');
+  '{"city": null, "in_area": null, "named": [], "neighbourhoods": [], "groups": [], "named_total": 0}'::jsonb, 'the middle of a word finds nothing');
 select is((select r -> 'neighbourhoods' from found where q = '%'),
   (select r -> 'neighbourhoods' from found where q = ''), 'a search without letters or figures is an empty one');
 

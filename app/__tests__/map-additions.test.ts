@@ -27,7 +27,7 @@ function cafe(id: string, over: Partial<MapCafe> = {}): MapCafe {
     rating: 4,
     reviews: 20,
     rank: { area: 'Gulberg', inArea: 8, inCity: 30 },
-    activity: { checkInsLastHour: 0, checkInsThisMonth: 10, daysSinceJoined: 400, cafesInArea: 10 },
+    activity: { checkInsLastHour: 0, checkIns30Days: 10, daysSinceJoined: 400, cafesInArea: 10 },
     ...over,
   };
 }
@@ -46,7 +46,7 @@ describe('the additions on a café', () => {
       rank: { area: 'Gulberg', inArea: 1, inCity: 1 },
       activity: {
         checkInsLastHour: 15,
-        checkInsThisMonth: 999,
+        checkIns30Days: 999,
         daysSinceJoined: 2,
         cafesInArea: 12,
       },
@@ -97,7 +97,7 @@ describe('the additions on a café', () => {
 
   it('is popular in the top 3 of the neighbourhood by check-ins this month', () => {
     const busyMonth = (id: string, n: number) =>
-      cafe(id, { activity: { ...cafe(id).activity!, checkInsThisMonth: n } });
+      cafe(id, { activity: { ...cafe(id).activity!, checkIns30Days: n } });
     const area = [busyMonth('a', 500), busyMonth('b', 400), busyMonth('c', 300), ...quiet(7)];
     const fourth = busyMonth('d', 200);
     expect(cafeAdditions(area[2]!, ctx([...area, fourth]))).toEqual(['popular']);
@@ -110,7 +110,7 @@ describe('the additions on a café', () => {
   it('turns the string of lights off at a closed café, keeping its star (4.2, 8.3)', () => {
     const lit = cafe('a', {
       rank: { area: 'Gulberg', inArea: 1, inCity: 1 },
-      activity: { ...cafe('a').activity!, checkInsThisMonth: 900 },
+      activity: { ...cafe('a').activity!, checkIns30Days: 900 },
     });
     const area = [lit, ...quiet(9)];
     expect(cafeAdditions(lit, ctx(area))).toEqual(['top', 'popular']);

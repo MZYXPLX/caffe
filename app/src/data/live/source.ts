@@ -33,7 +33,7 @@ import { liveRoleLinks } from './roleLinks';
 import { homeChallengeOf, liveChallenges, withChallenges } from './challenges';
 import { liveChats } from './chats';
 import { liveCommunities } from './communities';
-import { nextEventAt } from './eventLife';
+import { nextEventAt, refusal } from './eventLife';
 import { liveExplore } from './explore';
 import { cardIn, liveSaved, savedFor } from './keptCopies';
 import { homeSeasonOf, liveLeaderboard } from './leaderboard';
@@ -513,6 +513,15 @@ const chats = liveChats({ client, configured, signedInUser });
 export const liveSource: DataSource = {
   ...emptySource,
   ...withChallenges(rankedReads, challenges.counting),
+  async tellMissingCafe(name, area) {
+    const db = client();
+    if (!db) return { ok: false, reason: 'not_saved' };
+    const { error } = await db.rpc('tell_missing_cafe', {
+      p_name: name,
+      ...(area?.trim() ? { p_area: area } : {}),
+    });
+    return error ? refusal(error) : { ok: true };
+  },
   account: liveAccount({ client, signedInUser, noticesChanged, changed }),
   roleLinks: liveRoleLinks({ client, changed }),
   communities: liveCommunities({ client, signedInUser, rows, position, changed }),

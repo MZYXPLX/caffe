@@ -77,6 +77,7 @@ const row = (over: Partial<ExploreRow> = {}): ExploreRow => ({
   events: [],
   has_card: true,
   hours_confirmed: true,
+  visits_30_days: null,
   ...over,
 });
 const far = (over: Partial<ExploreRow> = {}) =>
@@ -235,6 +236,17 @@ describe('the map', () => {
     expect(eventHours(events[0]!)).toBe('10:30 pm to 1 am');
   });
 
+  it('says a café’s visits in the last 30 days, or nothing where the server does not', async () => {
+    answer('explore_map', [row({ visits_30_days: 42 }), far()]);
+    const { cafes } = (await liveSource.explore())!;
+    expect(cafes.map((c) => c.visits30Days)).toEqual([42, null]);
+    answer('cafe_page', {
+      cafe: row({ visits_30_days: 42 }),
+      details: { description: null, address: null, phone: null, reward_text: null },
+    });
+    expect((await liveSource.cafePage(NEAR))!.cafe.visits30Days).toBe(42);
+  });
+
   it('is empty with no cafés, and fails when the server does', async () => {
     answer('explore_map', []);
     expect(await liveSource.explore()).toBeNull();
@@ -305,27 +317,74 @@ describe('search', () => {
     answer('search_cafes', {
       query: 'gulb',
       city: null,
+      groups: [{ name: 'Gulberg', cafes: 2, areas: ['Gulberg III', 'Gulberg II'] }],
       neighbourhoods: [{ name: 'Gulberg III', cafes: 1 }],
-      in_area: { area: 'Gulberg III', cafes: [row({ punches: 0, reward_ready: true })] },
+      in_area: {
+        area: 'Gulberg',
+        areas: ['Gulberg III', 'Gulberg II'],
+        total: 2,
+        cafes: [row({ punches: 0, reward_ready: true })],
+      },
       named: [far()],
+      named_total: 51,
     });
     const found = (await liveSource.searchCafes('gulb'))!;
     expect(mockRpc).toHaveBeenCalledWith('search_cafes', { p_query: 'gulb' });
     expect(found).toMatchObject({
       query: 'gulb',
+      groups: [{ name: 'Gulberg', cafes: 2, areas: ['Gulberg III', 'Gulberg II'] }],
       neighbourhoods: [{ name: 'Gulberg III', cafes: 1 }],
-      inArea: { area: 'Gulberg III', cafes: [{ id: NEAR, rewardReady: true }] },
+      inArea: {
+        area: 'Gulberg',
+        areas: ['Gulberg III', 'Gulberg II'],
+        total: 2,
+        cafes: [{ id: NEAR, rewardReady: true }],
+      },
       named: [{ id: FAR }],
+      namedTotal: 51,
       clock: 18 * 60,
     });
   });
 
   it('finds nothing, and fails when the server does', async () => {
-    const none = { query: 'zz', city: null, neighbourhoods: [], in_area: null, named: [] };
+    const none = {
+      query: 'zz',
+      city: null,
+      groups: [],
+      neighbourhoods: [],
+      in_area: null,
+      named: [],
+      named_total: 0,
+    };
     answer('search_cafes', none);
     expect(foundNothing((await liveSource.searchCafes('zz'))!)).toBe(true);
     answers.search_cafes = { data: null, error: new Error('down') };
     await expect(liveSource.searchCafes('zz')).rejects.toThrow('down');
+  });
+});
+
+describe('a café that is missing', () => {
+  it('goes to the server, with the neighbourhood only when there is one', async () => {
+    answer('tell_missing_cafe', null);
+    expect(await liveSource.tellMissingCafe('Fernhouse', ' ')).toEqual({ ok: true });
+    expect(mockRpc).toHaveBeenLastCalledWith('tell_missing_cafe', { p_name: 'Fernhouse' });
+    expect(await liveSource.tellMissingCafe('Fernhouse', 'Gulberg')).toEqual({ ok: true });
+    expect(mockRpc).toHaveBeenLastCalledWith('tell_missing_cafe', {
+      p_name: 'Fernhouse',
+      p_area: 'Gulberg',
+    });
+  });
+
+  it.each([
+    [{ code: '22023', details: 'name' }, 'name'],
+    [{ code: '22023', details: 'area' }, 'area'],
+    [{ code: 'CF073', details: 'words' }, 'words'],
+    [{ code: 'CF122', details: 'day' }, 'day'],
+    [{ code: '42501', details: null }, 'signed_out'],
+    [{ code: '', details: 'TypeError: Network request failed' }, 'not_saved'],
+  ])('says why it was not sent: %o', async (error, reason) => {
+    answers.tell_missing_cafe = { data: null, error };
+    expect(await liveSource.tellMissingCafe('Fernhouse')).toEqual({ ok: false, reason });
   });
 });
 

@@ -180,6 +180,7 @@ select results_eq(
   $$ select t.tgrelid::regclass::text, split_part(encode(t.tgargs, 'escape'), '\000', 1) || ' ' || split_part(encode(t.tgargs, 'escape'), '\000', 2)
        from pg_catalog.pg_trigger t where t.tgname = 'limit_per_day' order by 1 $$,
   $$ values ('community_followers', 'follows_day 60'), ('event_requests', 'event_requests_day 60'), ('hidden_people', 'hides_day 100'), ('private.community_requests', 'community_requests_day 5'),
+       ('private.missing_cafe_asks', 'missing_cafes_day 20'),
        ('private.people_reports', 'reports_day 50'), ('private.person_blocks', 'blocks_day 100'), ('review_reports', 'review_reports_day 50') $$,
   'every kind, and how many');
 select ok(pg_get_functiondef('public.start_payment_proof(uuid)'::regprocedure) like '%''proofs_day'', 30%', 'and pictures of a payment');

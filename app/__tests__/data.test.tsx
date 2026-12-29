@@ -52,6 +52,7 @@ describe('the simulated world', () => {
       expect(await source.rankedCafes({ kind: 'nearby' })).toBeNull();
       expect(await source.rankedCafes({ kind: 'city' })).toBeNull();
       expect(await source.searchCafes('Gulb')).toBeNull();
+      expect(await source.tellMissingCafe('Fernhouse')).toMatchObject({ ok: false });
       expect(await source.cafePage('grove-coffee')).toBeNull();
       expect(await source.checkInPass('grove-coffee')).toBeNull();
       expect(await source.wallet()).toBeNull();
@@ -66,6 +67,12 @@ describe('the simulated world', () => {
     expect(list?.cafes[0]?.name).toBe('Oakline');
     const found = await dataSource().searchCafes('Gulb');
     expect(found?.neighbourhoods.map((hood) => hood.name)).toEqual(['Gulberg III', 'Gulberg II']);
+    expect(await dataSource().tellMissingCafe('Fernhouse', 'Gulberg')).toEqual({ ok: true });
+    expect(await dataSource().tellMissingCafe(' ?! ')).toEqual({ ok: false, reason: 'name' });
+    expect(await dataSource().tellMissingCafe('Fernhouse', 'a'.repeat(61))).toEqual({
+      ok: false,
+      reason: 'area',
+    });
   });
 
   it('reaches screens as nothing in production', async () => {

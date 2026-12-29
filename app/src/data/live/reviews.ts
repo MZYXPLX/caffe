@@ -467,9 +467,14 @@ export function withReviews<T extends CafeReads>(
           ...found,
           inArea: found.inArea && {
             ...found.inArea,
-            cafes: rankOrder(found.inArea.cafes.map(score), 'area'),
+            // In a group each neighbourhood has its own first place, so the city's decide.
+            cafes: rankOrder(
+              found.inArea.cafes.map(score),
+              found.inArea.areas.length > 1 ? 'city' : 'area',
+            ),
           },
-          named: rankOrder(found.named.map(score), 'city'),
+          // As the server gives them: the best matches first, and the best ranked among equals.
+          named: found.named.map(score),
         }
       );
     },

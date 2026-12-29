@@ -47,6 +47,11 @@ export type MapCafe = Cafe &
     challengeTitle?: string;
     /** The walk from where the customer is; null with location off. */
     walkMinutes: number | null;
+    /**
+     * Visits in the last 30 days, for everybody to see; null below 10, which the server does not say.
+     * Left out by data written by hand: not known.
+     */
+    visits30Days?: number | null;
     /** Average stars from reviews, 1 to 5; null with no reviews. */
     rating: number | null;
     /** Reviews from verified visits. A café is ranked from 5 (see lib/cafe). */
@@ -57,11 +62,11 @@ export type MapCafe = Cafe &
     activity?: CafeActivity;
   };
 
-/** What the map's additions read: check-ins, days since it has a card, cafés around it. */
+/** What the map's additions read: visits as in `visits30Days`, days since it has a card, cafés around it. */
 export type CafeActivity = {
   checkInsLastHour: number;
-  /** The simulated world's count, which ranks a café among its neighbours. */
-  checkInsThisMonth?: number;
+  /** The simulated world's visits in 30 days, which rank a café among its neighbours. */
+  checkIns30Days?: number;
   /** The server's answer in place of that count: in the top 3 of an area with 10 or more cafés. */
   popular?: boolean;
   /** Since the café has its punch card; null without one, which is never "new". */
@@ -87,8 +92,11 @@ export type Explore = {
   events: MapEvent[];
 };
 
-/** A neighbourhood with partner cafés, and how many it has (canvas 5b: "Gulberg III, 12 cafés"). */
+/** A neighbourhood with cafés, and how many it has (canvas 5b: "Gulberg III, 12 cafés"). */
 export type Neighbourhood = { name: string; cafes: number };
+
+/** Two or more neighbourhoods under one name: Gulberg holds Gulberg II and Gulberg III. */
+export type AreaGroup = Neighbourhood & { areas: string[] };
 
 /** Which cafés a ranked list holds: the customer's own neighbourhood, one named, or the city. */
 export type ListScope = { kind: 'nearby' } | { kind: 'area'; area: string } | { kind: 'city' };
@@ -112,20 +120,37 @@ export type RankedCafes = {
   cafes: MapCafe[];
 };
 
-/** What a search for cafés or neighbourhoods finds (canvas 5b, and 5c when it finds nothing). */
+/**
+ * What a search for cafés or neighbourhoods finds (canvas 5b, and 5c when it finds nothing). The best
+ * matches come first: the name itself, names that start with it, the rest.
+ */
 export type CafeSearch = {
   query: string;
   /** The whole city, when the search is empty or names it: "All of Lahore". */
   city: Neighbourhood | null;
-  /** Neighbourhoods whose names match, the most cafés first; every one when the search is empty. */
+  /** Groups of neighbourhoods whose names match; every one when the search is empty. */
+  groups: AreaGroup[];
+  /** Neighbourhoods whose names match, or their group's; every one when the search is empty. */
   neighbourhoods: Neighbourhood[];
-  /** Every café in the first neighbourhood found, best ranked first; null when none was found. */
-  inArea: { area: string; cafes: MapCafe[] } | null;
-  /** Cafés whose names match, best ranked in the city first, leaving out those in `inArea`. */
+  /**
+   * The group or neighbourhood found best, by `area` its name and `areas` the neighbourhoods in it; null
+   * when none was found. `total` is how many cafés it has and `cafes` the first 100, best ranked first. For
+   * all of them: `cafeList(explore, order, inArea.areas)` (lib/cafeList), from what the map has read.
+   */
+  inArea: { area: string; areas: string[]; total: number; cafes: MapCafe[] } | null;
+  /** Up to 50 cafés whose names match, leaving out those in the neighbourhoods of `inArea`. */
   named: MapCafe[];
+  /** How many match. More than `named` holds: typing more letters narrows it. */
+  namedTotal: number;
   /** Minutes after midnight, now. */
   clock: number;
 };
+
+/**
+ * The answer to "Can't find your café? Tell us". Not sent: 'name' or 'area' has the wrong length, 'words' has a
+ * word that is not allowed, 'day' was the twentieth in a day, 'signed_out', or 'not_saved' for anything else.
+ */
+export type MissingCafeResult = { ok: true } | { ok: false; reason: string };
 
 /** What the full café page adds to the map's facts (canvas 4e). */
 export type CafeDetails = {

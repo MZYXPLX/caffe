@@ -746,15 +746,15 @@ Without a card:
 
 ## Explore and the café page (C2)
 
-Migrations `20261222200000_explore.sql` and `20270119110000_explore_every_cafe.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live.
+Migrations `20261222200000_explore.sql`, `20270119110000_explore_every_cafe.sql`, `20270121110000_cafe_visits.sql` and `20270121120000_find_cafes.sql`. Every café has a `building` and a `paint` (types `cafe_building` and `cafe_paint`, with the app's own names); without one given it is a brick corner shop. `look_changed_at` is stamped when either changes, `live_at` when the café first goes live.
 
 Four functions, open to signed-out people too, who get no card, no reward and no events:
 
 | Function | Returns |
 |---|---|
-| `explore_cafes(p_city, p_area)` | One row per live café. `p_city` is Lahore unless given; without `p_area`, the whole city. The month's check-ins come from `private.cafe_month_check_ins`, kept by a trigger on `visits` in the transaction of the scan or undo. A café and month can have several rows, to be summed, so that two scans at one café never wait for each other. |
+| `explore_cafes(p_city, p_area, p_ids)` | One row per live café. `p_city` is Lahore unless given; without `p_area`, the whole city. With `p_ids`, only those cafés, with the places they have on the whole map: that is how `search_cafes` and `cafe_page` read a few of thousands. |
 | `explore_map(p_city, p_area)` | The rows of `explore_cafes` as one json list, by name and then id. **The app reads this one:** the API cuts rows off at 1,000 (`max_rows` in `config.toml`), and one value is never cut. `explore_cafes` stays for apps installed before. |
-| `search_cafes(p_query, p_city)` | `query`, `city`, `neighbourhoods`, `in_area`, `named`. The cafés inside are rows of `explore_cafes`. |
+| `search_cafes(p_query, p_city)` | `query`, `city`, `groups`, `neighbourhoods`, `in_area`, `named`, `named_total`: see Search below. The cafés inside are rows of `explore_cafes`. |
 | `cafe_page(p_cafe_id)` | `cafe` (its row of `explore_cafes`) and `details` (`description`, `address`, `phone`, `photos`, `reward_text`); null when the café is not live. |
 
 They count over everyone's visits and return numbers, never who. Undone visits do not count.
@@ -762,8 +762,9 @@ They count over everyone's visits and return numbers, never who. Undone visits d
 - **Punch card here:** `has_card`. Without it `slots`, `punches` and `days_since_joined` are null, `reward_ready` and `is_new` are false, and `reward_text` on the page is null. `brand_id` and `brand_name` are null for a café without a brand.
 - **Hours:** `hours` are always there to show. `hours_confirmed` is false when the café's own are not known, which means that no day has a time; `hours` are then the general ones. Say "Not confirmed" beside them, and never "closing soon".
 - **Your card:** `punches` is null while the person holds none. A full card empties into a reward, so "reward ready" is `reward_ready`, never `punches` against `slots`.
-- **Busy:** `check_ins_last_hour`; the app decides from 10.
-- **Popular:** `popular_place` is the place in the area by check-ins this calendar month, and `is_popular` applies the rule: top 3, in an area with 10 or more live cafés, with a card or without.
+- **Visits:** `visits_30_days`, for everybody and signed out too. Null below 10: the number itself is never sent. What a visit is stands in one place, the view `private.cafe_visits` (`cafe_id`, `at`): at a café with a card, an order where the barista gave punches, one visit whatever its number of drinks, not undone and not from before `card_since`. The window is 30 days to the moment. A café without a card has none until check-ins exist: **add those to the view, with `union all`, and everything below follows.** The index `visits_counted_idx` holds all the view reads.
+- **Busy:** `check_ins_last_hour`, from the same visits; the app decides from 10.
+- **Popular:** `popular_place` is the place in the area by visits in the last 30 days, and `is_popular` applies the rule: top 3, in an area with 10 or more live cafés, with a card or without.
 - **New:** `is_new` for the first 30 days from `card_since`.
 - **Events:** confirmed, not over, starting within 7 Lahore days counting today. `day` 0 is today, also for one that began last night and is still on.
 - **Rating and rank:** `rating`, `rank_in_area` and `rank_in_city` are null and `reviews` is 0 until C3 fills them.
@@ -777,6 +778,42 @@ select public.team_set_general_hours((select jsonb_object_agg(d, '[["18:00", "03
 ```
 
 Events do not use them: an event is checked against the café's own hours, and unknown ones stand in nobody's way.
+
+`private.cafe_month_check_ins` still counts the visits of every calendar month, by a trigger on `visits`. The map no longer reads it.
+
+### Groups of neighbourhoods
+
+Migration `20270121100000_area_groups.sql`, test 205. Gulberg II and Gulberg III are in Gulberg, DHA Phase 5 is in DHA.
+
+- **Ask `private.area_group(p_area, p_city)`.** Two neighbourhoods are near each other when it gives the same for both. Ranks and "popular" do not use it: they stay by the exact neighbourhood.
+- A group is the name without its number, phase, block or sector (`private.area_group_name`), so a new neighbourhood needs no work. The table `private.area_groups` holds only what the team said instead.
+- For the team: `team_area_groups(p_city)` lists every neighbourhood with `area`, `group`, `cafes` and `corrected`; `team_set_area_group(p_area, p_group, p_city)` sets one, and an empty group goes back to the name. There is no page for it yet. As `postgres` in the SQL editor:
+
+```
+select set_config('request.jwt.claims', '{"role": "service_role"}', true);
+select public.team_set_area_group('Cavalry Ground', 'Cantt');
+```
+
+### Search
+
+Migration `20270121120000_find_cafes.sql`, test 207. It chooses the cafés by name first and only then reads those in full.
+
+- **What fits:** every word typed starts a word of the name, whatever the case or accents. Gulberg III is also Gulberg 3, and Fernhouse is also Fern House. `private.search_match` gives 0 for the name itself, 1 for a name that starts with it, 2 for the rest, and lists go in that order. After that a place goes by its number of cafés and a café by its rank in the city, then by name.
+- `groups` are `{name, cafes, areas}`, of two or more neighbourhoods. `neighbourhoods` are single ones, `{name, cafes}`, found by their own name or their group's.
+- `in_area` is the best place found: `{area, areas, total, cafes}`. "Gulberg" gives the group, "Gulberg III" only that. `total` is how many cafés it has, `cafes` the first 100. **The rest are in `explore_map`, where `area` is one of `areas`:** the phone has that already, so no part can be missed or come twice.
+- `named` holds up to 50 cafés outside those neighbourhoods, and `named_total` how many match.
+
+### A missing café
+
+Migration `20270121130000_missing_cafes.sql`, test 208.
+
+| Function | Who | Returns |
+|---|---|---|
+| `tell_missing_cafe(p_name, p_area)` | signed in, verified or not | nothing. `22023 name` (1 to 80 characters), `22023 area` (up to 60, may be left out), `CF073 words`, `CF122 day` after 20 in a day |
+| `team_missing_cafes()` | admins | `open` (up to 200, the most asked first), `open_total`, `answered` (the last 50). Never who asked |
+| `team_answer_missing_cafe(p_key, p_answer, p_cafe_id)` | admins | nothing. `added`, with a café to point to if there is one, or `not_a_cafe`; `open` takes an answer back |
+
+A name is known by `private.cafe_key`, without spaces, signs, capitals and accents, so "Fern House" and "fernhouse " are one and each person counts once. The rows are in `private.missing_cafe_asks` and go with the account; answers are in `private.missing_cafe_answers`. After "added" a name comes back when somebody names it again, and `people` then counts those who did since. After "not a café" it does not.
 
 ## The oldest app version accepted (18.10)
 
