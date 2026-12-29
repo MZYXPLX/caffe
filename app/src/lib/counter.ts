@@ -85,6 +85,23 @@ export const counterCopy = {
   },
 };
 
+/** What the PIN pad says in place of the above when the PIN is to turn counter mode off (15.2). */
+export const turnOffCopy = {
+  ownersOnly:
+    'Only an owner\u2019s PIN turns counter mode off. A barista\u2019s PIN does not work here.',
+  otherWay: 'An owner can also turn it off on their own phone, in Manage café.',
+  wrongPin: (attemptsLeft: number) =>
+    `${counterCopy.wrongPin(attemptsLeft)} Only an owner\u2019s PIN works here.`,
+  noPin: (name: string) =>
+    `No PIN is set for ${name} yet. Turn counter mode off on an owner\u2019s own phone, in Manage café, or ask the Commotion team.`,
+  noOwner: (cafeName: string) =>
+    `${cafeName} has no owner on its staff list. Ask the Commotion team to turn counter mode off.`,
+  notOwner: 'That person is no longer an owner. Only an owner can turn counter mode off.',
+  network:
+    'Could not reach Commotion, so this phone is still the counter. Check the connection and try again.',
+  other: 'Something went wrong, so this phone is still the counter. Try again.',
+};
+
 // Stored set-up --------------------------------------------------------------------
 
 export async function getCounterConfig(): Promise<CounterConfig | null> {
@@ -231,12 +248,30 @@ export type Shift = {
   role?: StaffRole;
 };
 
-export type UnlockResult =
-  | { status: 'ok'; shift: Shift }
+/** A PIN that was not taken, whatever it was for. The server counts wrong ones together. */
+export type PinProblem =
   | { status: 'wrongPin'; attemptsLeft: number }
   | { status: 'locked'; lockedUntil: string }
   | { status: 'noPin' }
   | { status: 'error'; kind: CounterErrorKind };
+
+export type UnlockResult = { status: 'ok'; shift: Shift } | PinProblem;
+
+type PinRow =
+  { status?: string; attempts_left?: number | null; locked_until?: string | null } | undefined;
+
+function pinProblem(row: PinRow): PinProblem {
+  switch (row?.status) {
+    case 'wrong_pin':
+      return { status: 'wrongPin', attemptsLeft: row.attempts_left ?? 0 };
+    case 'locked':
+      return { status: 'locked', lockedUntil: row.locked_until ?? new Date().toISOString() };
+    case 'no_pin':
+      return { status: 'noPin' };
+    default:
+      return { status: 'error', kind: 'other' };
+  }
+}
 
 /** Checks a staff member's PIN on the server and, when it is right, opens their shift. */
 export async function unlockCounter(
@@ -253,29 +288,19 @@ export async function unlockCounter(
     });
     if (error) return { status: 'error', kind: counterErrorKind(error) };
     const row = data?.[0];
-    switch (row?.status) {
-      case 'ok':
-        return row.shift_token && row.expires_at
-          ? {
-              status: 'ok',
-              shift: {
-                token: row.shift_token,
-                expiresAt: row.expires_at,
-                staffId: member.id,
-                displayName: member.displayName,
-                role: member.role,
-              },
-            }
-          : { status: 'error', kind: 'other' };
-      case 'wrong_pin':
-        return { status: 'wrongPin', attemptsLeft: row.attempts_left ?? 0 };
-      case 'locked':
-        return { status: 'locked', lockedUntil: row.locked_until ?? new Date().toISOString() };
-      case 'no_pin':
-        return { status: 'noPin' };
-      default:
-        return { status: 'error', kind: 'other' };
-    }
+    if (row?.status !== 'ok') return pinProblem(row);
+    return row.shift_token && row.expires_at
+      ? {
+          status: 'ok',
+          shift: {
+            token: row.shift_token,
+            expiresAt: row.expires_at,
+            staffId: member.id,
+            displayName: member.displayName,
+            role: member.role,
+          },
+        }
+      : { status: 'error', kind: 'other' };
   } catch {
     return { status: 'error', kind: 'network' };
   }
@@ -287,5 +312,34 @@ export async function lockCounter(source: CounterSource, token: string): Promise
     await source.rpc('counter_lock', { p_shift_token: token });
   } catch {
     // The token expires by itself within 12 hours.
+  }
+}
+
+/** notOwner: a barista, or somebody who was an owner until just now. Their PIN is never tried. */
+export type TurnOffResult = { status: 'ok' } | { status: 'notOwner' } | PinProblem;
+
+/**
+ * Turns counter mode off with an owner's PIN, on the counter phone itself (15.2). Once it answers
+ * ok the server knows this phone no longer. The phone keeps its set-up until then: the caller
+ * clears it, and only on ok.
+ */
+export async function turnOffCounter(
+  source: CounterSource,
+  secret: string,
+  staffId: string,
+  pin: string,
+): Promise<TurnOffResult> {
+  try {
+    const { data, error } = await source.rpc('counter_turn_off', {
+      p_counter_secret: secret,
+      p_staff_id: staffId,
+      p_pin: pin,
+    });
+    if (error) return { status: 'error', kind: counterErrorKind(error) };
+    const row = data?.[0];
+    if (row?.status === 'ok') return { status: 'ok' };
+    return row?.status === 'not_owner' ? { status: 'notOwner' } : pinProblem(row);
+  } catch {
+    return { status: 'error', kind: 'network' };
   }
 }

@@ -148,14 +148,17 @@ export function revokeCounterDevice(
       'only an owner or the Commotion team can turn off a counter phone',
     );
   }
-  return {
-    ...counter,
-    devices: counter.devices.map((d) =>
-      d === device ? { ...d, revokedAt: d.revokedAt ?? iso(now) } : d,
-    ),
-    shifts: counter.shifts.filter((s) => s.counterDeviceId !== deviceId),
-  };
+  return deviceOff(counter, deviceId, now);
 }
+
+/** The phone is no longer the café's counter, and whoever was on shift on it is not any more. */
+const deviceOff = (counter: CounterPart, deviceId: string, now: number): CounterPart => ({
+  ...counter,
+  devices: counter.devices.map((d) =>
+    d.id === deviceId ? { ...d, revokedAt: d.revokedAt ?? iso(now) } : d,
+  ),
+  shifts: counter.shifts.filter((s) => s.counterDeviceId !== deviceId),
+});
 
 /** private.counter_device_for. */
 function deviceFor(counter: CounterPart, secret: string): SimCounterDevice {
@@ -253,6 +256,38 @@ export function counterUnlock(
   return {
     counter: withMember({ failures, lockedUntil: null }),
     row: row('wrong_pin', { attempts_left: MAX_PIN_FAILURES - failures }),
+  };
+}
+
+/** One row of counter_turn_off. */
+export type TurnOffRow = {
+  status: UnlockRow['status'] | 'not_owner';
+  locked_until: string | null;
+  attempts_left: number | null;
+};
+
+/**
+ * counter_turn_off: an owner's PIN, on the counter phone itself. It goes through counter_unlock, so
+ * wrong ones count with those at the start of a shift. Nobody else's PIN is even tried.
+ */
+export function counterTurnOff(
+  counter: CounterPart,
+  secret: string,
+  staffId: string,
+  pin: string,
+  now: number,
+): { counter: CounterPart; row: TurnOffRow } {
+  const device = deviceFor(counter, secret);
+  const member = staffAt(counter, device.cafeId).find((s) => s.id === staffId);
+  if (!member) throw new CounterError('CF002', "not on this café's staff");
+  if (member.role !== 'owner') {
+    return { counter, row: { status: 'not_owner', locked_until: null, attempts_left: null } };
+  }
+  const tried = counterUnlock(counter, secret, staffId, pin, now);
+  const { status, locked_until, attempts_left } = tried.row;
+  return {
+    counter: status === 'ok' ? deviceOff(tried.counter, device.id, now) : tried.counter,
+    row: { status, locked_until, attempts_left },
   };
 }
 

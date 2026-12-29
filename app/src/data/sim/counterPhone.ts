@@ -27,6 +27,7 @@ import {
   CounterError,
   counterLock,
   counterStaff,
+  counterTurnOff,
   counterUnlock,
   liveShift,
   spendCounterCode,
@@ -80,6 +81,12 @@ const FUNCTIONS: Functions = {
     const { counter, row } = counterUnlock(world.counter, secret, staffId, pin, now);
     // The generated types say no column is ever null; the function's own rows have them.
     return { patch: { counter }, result: [row] as FunctionReturns<'counter_unlock'> };
+  },
+
+  counter_turn_off: (world, args, now) => {
+    const { p_counter_secret: secret, p_staff_id: staffId, p_pin: pin } = args;
+    const { counter, row } = counterTurnOff(world.counter, secret, staffId, pin, now);
+    return { patch: { counter }, result: [row] as FunctionReturns<'counter_turn_off'> };
   },
 
   counter_lock: (world, args) => {

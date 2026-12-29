@@ -10,9 +10,9 @@ export const SHIFT_MS = 12 * 60 * 60 * 1000;
 
 /**
  * Why the phone is back on the name list: the shift ended, nobody used the phone, or the person
- * tapped is no longer on the staff.
+ * tapped is no longer on the staff, or no longer the owner that turning counter mode off takes.
  */
-export type ShiftNotice = 'ended' | 'idle' | 'notStaff';
+export type ShiftNotice = 'ended' | 'idle' | 'notStaff' | 'notOwner';
 
 export type CounterShift = {
   /** The open shift, or null while the phone is locked. */
@@ -27,6 +27,8 @@ export type CounterShift = {
   setNotice(notice: ShiftNotice | null): void;
   /** Every touch on the counter: the 10 minutes without use start again. */
   poke(): void;
+  /** The phone is no longer a counter: nothing of its shifts stays in memory. */
+  forget(): void;
 };
 
 /** What the counter phone holds in memory, for the counter it was when it held it. */
@@ -102,6 +104,7 @@ export function useCounterShift(
     (notice: ShiftNotice | null) => change(() => ({ notice })),
     [change],
   );
+  const forget = useCallback(() => setHeld(null), []);
 
   return useMemo(
     () => ({
@@ -113,7 +116,8 @@ export function useCounterShift(
       endShift: lock,
       setNotice,
       poke,
+      forget,
     }),
-    [mine, setLastVisit, openShift, lock, setNotice, poke],
+    [mine, setLastVisit, openShift, lock, setNotice, poke, forget],
   );
 }

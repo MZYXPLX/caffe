@@ -1,12 +1,15 @@
 // Set up this phone, every problem (15.12): a wrong code stays in the field, a dead one leaves it.
-import { fireEvent, render, screen } from '@testing-library/react-native';
+// And what somebody who is signed in here is asked before the code goes anywhere.
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 
 import CounterSetupScreen from '../src/app/counter-setup';
 import { setUpProblemText, type SetUpProblem } from '../src/lib/counter';
 
 const mockSetUp = jest.fn();
 jest.mock('../src/lib/counterMode', () => ({ useCounter: () => ({ setUp: mockSetUp }) }));
-jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: 'signedOut' }) }));
+let mockStatus = 'signedOut';
+jest.mock('../src/lib/auth', () => ({ useAuth: () => ({ status: mockStatus }) }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
 }));
@@ -14,6 +17,16 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+
+beforeEach(() => {
+  mockStatus = 'signedOut';
+  mockSetUp.mockReset();
+});
+
+const typeCode = async () => {
+  await fireEvent.changeText(screen.getByTestId('counter-setup-code'), 'K7P48QMX');
+  await fireEvent.press(screen.getByTestId('counter-setup-button'));
+};
 
 it.each<[SetUpProblem, string]>([
   ['wrong', 'K7P4-8QMX'],
@@ -23,8 +36,48 @@ it.each<[SetUpProblem, string]>([
 ])('after %s the field reads "%s"', async (problem, left) => {
   mockSetUp.mockResolvedValue({ ok: false, problem });
   await render(<CounterSetupScreen />);
-  await fireEvent.changeText(screen.getByTestId('counter-setup-code'), 'K7P48QMX');
-  await fireEvent.press(screen.getByTestId('counter-setup-button'));
+  await typeCode();
   expect(await screen.findByText(setUpProblemText[problem])).toBeOnTheScreen();
   expect(screen.getByTestId('counter-setup-code').props.value).toBe(left);
+});
+
+it('asks whoever is signed in first, and going back leaves the code unused', async () => {
+  mockStatus = 'signedIn';
+  const listen = jest.spyOn(BackHandler, 'addEventListener');
+  await render(<CounterSetupScreen />);
+  await typeCode();
+  expect(screen.getByText('This phone will show only the counter')).toBeOnTheScreen();
+  expect(screen.getByText(/^You will be signed out on it/)).toBeOnTheScreen();
+  expect(screen.getByText(/an owner of the café types their PIN on this phone/)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByTestId('counter-setup-no'));
+  expect(screen.getByTestId('counter-setup-code').props.value).toBe('K7P4-8QMX');
+  // Android Back goes to the code as well, not off the page.
+  await fireEvent.press(screen.getByTestId('counter-setup-button'));
+  const [, goBack] = listen.mock.calls.filter(([event]) => event === 'hardwareBackPress').at(-1)!;
+  await act(async () => {
+    expect((goBack as () => boolean)()).toBe(true);
+  });
+  expect(screen.getByTestId('counter-setup-code')).toBeOnTheScreen();
+  expect(mockSetUp).not.toHaveBeenCalled();
+  listen.mockRestore();
+});
+
+it('sends the code once they agree, and is back at it when it is refused', async () => {
+  mockStatus = 'signedIn';
+  mockSetUp.mockResolvedValue({ ok: false, problem: 'wrong' });
+  await render(<CounterSetupScreen />);
+  await typeCode();
+  await fireEvent.press(screen.getByTestId('counter-setup-yes'));
+  expect(mockSetUp).toHaveBeenCalledWith('K7P48QMX');
+  expect(await screen.findByText(setUpProblemText.wrong)).toBeOnTheScreen();
+  expect(screen.queryByTestId('counter-setup-warning')).toBeNull();
+});
+
+it('waits until it knows whether somebody is signed in', async () => {
+  mockStatus = 'loading';
+  await render(<CounterSetupScreen />);
+  await typeCode();
+  expect(screen.getByTestId('counter-setup-button')).toBeDisabled();
+  expect(mockSetUp).not.toHaveBeenCalled();
 });
