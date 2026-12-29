@@ -1,0 +1,7 @@
+# Ask for notifications (18.3) is not due here. It would open a moment after the tap, so wait for the
+# screen to be still first.
+appId: app.thecommotion.staging
+---
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible: {id: ask-notifications}
