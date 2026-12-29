@@ -189,7 +189,7 @@ appId: app.thecommotion.staging
     visible: {id: counter-code}
     timeout: 15000
 # Hina has a PIN, so nothing warns her about using it on this phone.
-- assertNotVisible: {id: counter-no-owner-pin}
+- assertNotVisible: {id: counter-my-pin-missing}
 - scrollUntilVisible:
     element: 'Works for [0-9]+:[0-9]+'
 # (g) What customers see: Ayesha reads the café's reply, and the event with its perk.

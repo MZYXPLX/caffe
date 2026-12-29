@@ -243,7 +243,7 @@ export const COUNTER_STAFF_SECTIONS: BoardSection[] = [
         () => playAsCustomer(HINA.id),
         () => ({ pathname: '/owner/[cafeId]/counter', params: { cafeId: GROVE } }),
       ),
-      board('15.1 Counter phone, no owner has a PIN', hinaWithoutPin, () => ({
+      board('15.1 Counter phone, the owner has no PIN', hinaWithoutPin, () => ({
         pathname: '/owner/[cafeId]/counter',
         params: { cafeId: GROVE },
       })),

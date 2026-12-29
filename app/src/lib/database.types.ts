@@ -2236,6 +2236,7 @@ export type Database = {
       my_friend_code: { Args: never; Returns: Json }
       my_friends: { Args: never; Returns: Json }
       my_hangouts: { Args: never; Returns: Json }
+      my_owner_pin_is_set: { Args: { p_cafe_id: string }; Returns: boolean }
       my_page: { Args: never; Returns: Json }
       my_past_seasons: { Args: { p_city: string }; Returns: Json }
       my_payment: { Args: { p_event_id: string }; Returns: Json }
@@ -2274,7 +2275,6 @@ export type Database = {
       owner_event_request: { Args: { p_event_id: string }; Returns: Json }
       owner_event_requests: { Args: { p_cafe_id: string }; Returns: Json }
       owner_event_run: { Args: { p_event_id: string }; Returns: string[] }
-      owner_has_pin: { Args: { p_cafe_id: string }; Returns: boolean }
       owner_look: { Args: { p_cafe_id: string }; Returns: Json }
       owner_reply_review: {
         Args: { p_review_id: string; p_text: string }

@@ -485,7 +485,7 @@ describe('both sides on one phone', () => {
     mockPathname = '/counter-setup';
     await loadWorld();
     await playAsCustomer('hina');
-    expect(await ownerData().counter(GROVE)).toMatchObject({ phones: [], ownerHasPin: true });
+    expect(await ownerData().counter(GROVE)).toMatchObject({ phones: [], myPinIsSet: true });
     const made = await ownerData().makeCounterCode(GROVE);
     if (!made.ok) throw new Error(made.reason);
     expect(made.code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
@@ -614,7 +614,7 @@ describe('the boards on the preview page', () => {
   const EXPECTED: Record<string, string | RegExp> = {
     '15.1 Counter set-up, type the code': 'Make this the counter phone',
     '15.1 Counter phone, the owner makes a code': 'Make a code',
-    '15.1 Counter phone, no owner has a PIN': 'No owner has a PIN yet',
+    '15.1 Counter phone, the owner has no PIN': 'You have no PIN yet',
     '15.6 Counter, tap your name': 'Bilal Ahmed',
     '15.7 Counter, locked after 10 minutes': 'Locked after 10 minutes without use.',
     '15.8 Counter, no staff yet':

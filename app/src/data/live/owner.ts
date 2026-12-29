@@ -212,7 +212,7 @@ export function liveOwner({
       const db = client();
       const me = db && (await signedInUser(db));
       if (!db || !me || !UUID.test(cafeId)) return null;
-      const [mine, phones, ownerHasPin] = await Promise.all([
+      const [mine, phones, myPinIsSet] = await Promise.all([
         // Not owner_cafe: a café sets its counter up before it is open to customers.
         db
           .from('cafe_staff')
@@ -229,7 +229,7 @@ export function liveOwner({
           .is('revoked_at', null)
           .order('created_at', { ascending: false }),
         // Not worth losing the page for.
-        db.rpc('owner_has_pin', { p_cafe_id: cafeId }).then(
+        db.rpc('my_owner_pin_is_set', { p_cafe_id: cafeId }).then(
           ({ data, error }) => (error || typeof data !== 'boolean' ? null : data),
           () => null,
         ),
@@ -245,7 +245,7 @@ export function liveOwner({
           since: p.created_at,
           lastUsedAt: p.last_used_at,
         })),
-        ownerHasPin,
+        myPinIsSet,
       };
     },
 
