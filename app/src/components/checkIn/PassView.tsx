@@ -318,8 +318,12 @@ function TimerFill({ progress, width }: { progress: SharedValue<number>; width: 
   return <Animated.View testID="pass-timer-fill" style={[styles.fill, look]} />;
 }
 
-/** The card here and how far its reward is; at a café they have no card at yet, what starts one. */
+/**
+ * The card here and how far its reward is; at a café they have no card at yet, what starts one. With
+ * large text both in one line, as on the sheet (8.27).
+ */
 function Reward({ pass: { cafe, card } }: { pass: CheckInPass }) {
+  const large = useLargeText();
   if (!cafe) return null;
   if (!card) {
     return (
@@ -340,11 +344,13 @@ function Reward({ pass: { cafe, card } }: { pass: CheckInPass }) {
       <PunchCups have={punches} total={slots} tile={48} />
       <View style={styles.rewardRow}>
         <Text weight="semibold" color="pink" tabular style={styles.shrink}>
-          {line}
+          {large && punches < slots ? `${slots - punches} more, ${punches} of ${slots}` : line}
         </Text>
-        <Text variant="small" weight="semibold" color="pink" tabular>
-          {`${punches} of ${slots}`}
-        </Text>
+        {large ? null : (
+          <Text variant="small" weight="semibold" color="pink" tabular>
+            {`${punches} of ${slots}`}
+          </Text>
+        )}
       </View>
     </View>
   );

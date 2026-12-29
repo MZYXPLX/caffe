@@ -3,75 +3,61 @@
 // emulator already up (`node e2e/run.mjs 01 --keep`). Opens every board of the preview page at 360
 // wide, scrolls it to its end and lists what looks wrong. It only points at places: look at the
 // pictures in e2e/.out/small/<font>/ before calling something broken. README.md has more.
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { boardFile, boardLink, boards } from "./boards.mjs";
+import { boardFile, boardLink, boards } from './boards.mjs';
 
 const E2E = path.dirname(fileURLToPath(import.meta.url));
 const ADB =
-  process.platform === "win32"
-    ? path.join(
-        process.env.E2E_ANDROID ?? "C:\\Android",
-        "Sdk",
-        "platform-tools",
-        "adb.exe",
-      )
-    : path.join(process.env.ANDROID_HOME ?? "", "platform-tools", "adb");
-const SERIAL = "emulator-5580";
-const SCHEME = "caffe";
+  process.platform === 'win32'
+    ? path.join(process.env.E2E_ANDROID ?? 'C:\\Android', 'Sdk', 'platform-tools', 'adb.exe')
+    : path.join(process.env.ANDROID_HOME ?? '', 'platform-tools', 'adb');
+const SERIAL = 'emulator-5580';
+const SCHEME = 'caffe';
 const WIDTH_DP = 360;
 /** Pages of one screen. A long list (all of Lahore) says nothing new after these. */
 const MAX_PAGES = 7;
 
 const args = process.argv.slice(2);
-const fontAt = args.indexOf("--font");
+const fontAt = args.indexOf('--font');
 const font = fontAt < 0 ? 2 : Number(args[fontAt + 1]);
-const sizeAt = args.indexOf("--size");
+const sizeAt = args.indexOf('--size');
 /** Another phone, in dp, and after a slash one for large text. Left out: this one, 360 wide. */
-const sizes = sizeAt < 0 ? [`${WIDTH_DP}`] : args[sizeAt + 1].split("/");
-const [wide, high] = sizes
-  .at(font > 1 ? -1 : 0)
-  .split("x")
-  .map(Number);
+const sizes = sizeAt < 0 ? [`${WIDTH_DP}`] : args[sizeAt + 1].split('/');
+const [wide, high] = sizes.at(font > 1 ? -1 : 0).split('x').map(Number);
 const wanted = args.filter(
-  (arg, i) =>
-    !arg.startsWith("--") &&
-    ![fontAt, sizeAt].some((at) => at >= 0 && i === at + 1),
+  (arg, i) => !arg.startsWith('--') && ![fontAt, sizeAt].some((at) => at >= 0 && i === at + 1),
 );
 /** Only the first board of each number: most of the others differ by a line. */
-const one = args.includes("--one");
-const OUT = path.join(E2E, ".out", "small", String(font));
+const one = args.includes('--one');
+const OUT = path.join(E2E, '.out', 'small', String(font));
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const adb = (...rest) =>
-  execFileSync(ADB, ["-s", SERIAL, ...rest], {
-    env: { ...process.env, MSYS_NO_PATHCONV: "1" },
+  execFileSync(ADB, ['-s', SERIAL, ...rest], {
+    env: { ...process.env, MSYS_NO_PATHCONV: '1' },
     maxBuffer: 64 * 1024 * 1024,
     timeout: 60_000,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
-const shell = (command) => adb("shell", command).toString().trim();
+const shell = (command) => adb('shell', command).toString().trim();
 /** The app's id, which run.mjs left on the phone when it put the app there. */
-const PACKAGE = shell("cat /data/local/tmp/e2e-app-id");
+const PACKAGE = shell('cat /data/local/tmp/e2e-app-id');
 
 /** What is on screen, as a flat list of nodes that know their parent. Null while it still moves. */
 function read() {
-  let xml = "";
-  for (
-    let attempt = 0;
-    attempt < 2 && !xml.includes("<hierarchy");
-    attempt += 1
-  ) {
+  let xml = '';
+  for (let attempt = 0; attempt < 2 && !xml.includes('<hierarchy'); attempt += 1) {
     try {
-      xml = adb("exec-out", "uiautomator", "dump", "/dev/tty").toString("utf8");
+      xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty').toString('utf8');
     } catch {
-      xml = "";
+      xml = '';
     }
   }
-  if (!xml.includes("<hierarchy")) return null;
+  if (!xml.includes('<hierarchy')) return null;
   const nodes = [];
   const open = [];
   for (const [tag, close] of xml.matchAll(/<(\/?)node\b(?:[^>"]|"[^"]*")*>/g)) {
@@ -79,65 +65,47 @@ function read() {
       open.pop();
       continue;
     }
-    const at = (name) =>
-      tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] ?? "";
-    const [x1, y1, x2, y2] = at("bounds").match(/-?\d+/g).map(Number);
+    const at = (name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] ?? '';
+    const [x1, y1, x2, y2] = at('bounds').match(/-?\d+/g).map(Number);
     const node = {
       parent: open.at(-1) ?? null,
-      text: at("text"),
-      name: at("text") || at("content-desc") || at("resource-id"),
-      kind: at("class").split(".").pop(),
-      clickable: at("clickable") === "true",
-      scrollable: at("scrollable") === "true",
-      package: at("package"),
-      x1,
-      y1,
-      x2,
-      y2,
+      text: at('text'),
+      name: at('text') || at('content-desc') || at('resource-id'),
+      kind: at('class').split('.').pop(),
+      clickable: at('clickable') === 'true',
+      scrollable: at('scrollable') === 'true',
+      package: at('package'),
+      x1, y1, x2, y2,
     };
     nodes.push(node);
-    if (!tag.endsWith("/>")) open.push(node);
+    if (!tag.endsWith('/>')) open.push(node);
   }
   return nodes.filter((node) => node.package === PACKAGE);
 }
 
-const above = (node) =>
-  node.parent ? [node.parent, ...above(node.parent)] : [];
+const above = (node) => (node.parent ? [node.parent, ...above(node.parent)] : []);
 
 /** What looks wrong on one page of a screen. `last`: nothing more scrolls in. */
 function check(nodes, { dp, width, height, staff, last }) {
   const found = [];
-  const say = (what, node, more = "") =>
-    found.push(`${what}: "${node.name.slice(0, 60)}"${more ? ` ${more}` : ""}`);
-  const size = (node) =>
-    `${Math.round((node.x2 - node.x1) / dp)}x${Math.round((node.y2 - node.y1) / dp)}`;
-  const texts = nodes.filter(
-    (node) => node.text && node.x2 > node.x1 && node.y2 > node.y1,
-  );
+  const say = (what, node, more = '') =>
+    found.push(`${what}: "${node.name.slice(0, 60)}"${more ? ` ${more}` : ''}`);
+  const size = (node) => `${Math.round((node.x2 - node.x1) / dp)}x${Math.round((node.y2 - node.y1) / dp)}`;
+  const texts = nodes.filter((node) => node.text && node.x2 > node.x1 && node.y2 > node.y1);
 
   for (const node of texts) {
-    const sideways = above(node).some(
-      (up) => up.kind === "HorizontalScrollView",
-    );
+    const sideways = above(node).some((up) => up.kind === 'HorizontalScrollView');
     // A line as wide as the screen has its margin inside.
     const whole = node.x1 <= 0 && node.x2 >= width;
-    if (!sideways && !whole && (node.x1 <= 2 * dp || node.x2 >= width - 2 * dp))
-      say("at the side edge", node, size(node));
-    const scroller = above(node).find(
-      (up) => up.scrollable || up.kind === "ScrollView",
-    );
+    if (!sideways && !whole && (node.x1 <= 2 * dp || node.x2 >= width - 2 * dp)) say('at the side edge', node, size(node));
+    const scroller = above(node).find((up) => up.scrollable || up.kind === 'ScrollView');
     const clipped =
-      (node.y2 - node.y1) / dp < 13 ||
-      (node.y2 >= height - dp && !(scroller && !last));
-    const passing =
-      scroller && (node.y1 <= scroller.y1 || (!last && node.y2 >= scroller.y2));
-    if (clipped && !passing) say("cut off", node, size(node));
-    const longest = Math.max(
-      ...node.text.split(/[\s-]+/).map((word) => word.length),
-    );
+      (node.y2 - node.y1) / dp < 13 || (node.y2 >= height - dp && !(scroller && !last));
+    const passing = scroller && (node.y1 <= scroller.y1 || (!last && node.y2 >= scroller.y2));
+    if (clipped && !passing) say('cut off', node, size(node));
+    const longest = Math.max(...node.text.split(/[\s-]+/).map((word) => word.length));
     const lines = (node.y2 - node.y1) / dp / (18 * font);
-    if (lines >= 1.8 && longest * 6 * font > (node.x2 - node.x1) / dp)
-      say("squeezed", node, size(node));
+    if (lines >= 1.8 && longest * 6 * font > (node.x2 - node.x1) / dp) say('squeezed', node, size(node));
   }
 
   for (let i = 0; i < texts.length; i += 1) {
@@ -145,13 +113,8 @@ function check(nodes, { dp, width, height, staff, last }) {
       const [a, b] = [texts[i], texts[j]];
       const wide = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
       const tall = Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1);
-      if (
-        wide > 3 * dp &&
-        tall > 7 * dp &&
-        !above(b).includes(a) &&
-        !above(a).includes(b)
-      ) {
-        say("overlaps", a, `with "${b.name.slice(0, 40)}"`);
+      if (wide > 3 * dp && tall > 7 * dp && !above(b).includes(a) && !above(a).includes(b)) {
+        say('overlaps', a, `with "${b.name.slice(0, 40)}"`);
       }
     }
   }
@@ -160,14 +123,10 @@ function check(nodes, { dp, width, height, staff, last }) {
   const least = staff ? 56 : 48;
   for (const node of nodes) {
     if (!node.clickable) continue;
-    const scroller = above(node).find(
-      (up) => up.scrollable || up.kind === "ScrollView",
-    );
-    if (scroller && (node.y1 <= scroller.y1 || node.y2 >= scroller.y2))
-      continue;
+    const scroller = above(node).find((up) => up.scrollable || up.kind === 'ScrollView');
+    if (scroller && (node.y1 <= scroller.y1 || node.y2 >= scroller.y2)) continue;
     const [w, h] = [(node.x2 - node.x1) / dp, (node.y2 - node.y1) / dp];
-    if (w > 0 && h > 0 && (w < least - 0.6 || h < least - 0.6))
-      say(`tap target under ${least}`, node, size(node));
+    if (w > 0 && h > 0 && (w < least - 0.6 || h < least - 0.6)) say(`tap target under ${least}`, node, size(node));
   }
   return [...new Set(found)];
 }
@@ -175,28 +134,20 @@ function check(nodes, { dp, width, height, staff, last }) {
 /** Turns on what a production build shows. The phone keeps it for every board after. */
 async function firstVersion(width, height) {
   shell(`am force-stop ${PACKAGE}`);
-  shell(
-    `am start -W -a android.intent.action.VIEW -d "${SCHEME}://preview" ${PACKAGE}`,
-  );
+  shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}://preview" ${PACKAGE}`);
   let there = false;
   for (let look = 0; look < 30; look += 1) {
     await sleep(1000);
     const nodes = read() ?? [];
-    const chip = nodes.find(
-      (node) => node.clickable && node.name === "First version",
-    );
+    const chip = nodes.find((node) => node.clickable && node.name === 'First version');
     if (chip) {
-      shell(
-        `input tap ${(chip.x1 + chip.x2) >> 1} ${(chip.y1 + chip.y2) >> 1}`,
-      );
+      shell(`input tap ${(chip.x1 + chip.x2) >> 1} ${(chip.y1 + chip.y2) >> 1}`);
       await sleep(1500);
       return;
     }
-    there ||= nodes.some((node) => node.text === "Preview");
+    there ||= nodes.some((node) => node.text === 'Preview');
     if (there) {
-      shell(
-        `input swipe ${width / 2} ${height * 0.7} ${width / 2} ${height * 0.35} 400`,
-      );
+      shell(`input swipe ${width / 2} ${height * 0.7} ${width / 2} ${height * 0.35} 400`);
     }
   }
   throw new Error('The preview page has no "First version" chip.');
@@ -204,18 +155,15 @@ async function firstVersion(width, height) {
 
 async function main() {
   const before = {
-    font: shell("settings get system font_scale"),
-    density: shell("wm density"),
-    size: shell("wm size"),
+    font: shell('settings get system font_scale'),
+    density: shell('wm density'),
+    size: shell('wm size'),
   };
   fs.mkdirSync(OUT, { recursive: true });
   const report = {};
   try {
     if (high) shell(`wm size ${wide * 2}x${high * 2}`);
-    const [width, height] = shell("wm size")
-      .match(/(\d+)x(\d+)\s*$/)
-      .slice(1)
-      .map(Number);
+    const [width, height] = shell('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
     shell(`wm density ${Math.round((width / wide) * 160)}`);
     shell(`settings put system font_scale ${font}`);
     const dp = width / wide;
@@ -231,107 +179,70 @@ async function main() {
       const cold = afresh || index % 12 === 0;
       afresh = false;
       if (cold) shell(`am force-stop ${PACKAGE}`);
-      shell(
-        `am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${link}" ${PACKAGE}`,
-      );
+      shell(`am start -W -a android.intent.action.VIEW -d "${SCHEME}:/${link}" ${PACKAGE}`);
       await sleep(cold ? 3000 : 1500);
-      // What shows while it loads is gone before the first look.
+      // What shows while it loads is gone before the first look at the words.
       if (/loading|in grey/i.test(label)) {
-        fs.writeFileSync(
-          path.join(OUT, `${file}~first.png`),
-          adb("exec-out", "screencap", "-p"),
-        );
+        for (const nth of [1, 2, 3, 4, 5]) {
+          fs.writeFileSync(path.join(OUT, `${file}~first${nth}.png`), adb('exec-out', 'screencap', '-p'));
+          await sleep(500);
+        }
       }
       // The board has opened once the preview page is gone and two looks agree. A page with next to
       // no words is still loading: it gets longer.
       let nodes = null;
-      let mark = "";
+      let mark = '';
       const started = Date.now();
       while (Date.now() - started < 40_000) {
         nodes = read();
-        const next = JSON.stringify(
-          nodes?.map((n) => [n.name, n.x1, n.y1, n.x2, n.y2]) ?? null,
-        );
+        const next = JSON.stringify(nodes?.map((n) => [n.name, n.x1, n.y1, n.x2, n.y2]) ?? null);
         const words = nodes?.filter((n) => n.text).length ?? 0;
-        const there =
-          words > 0 &&
-          !nodes.some(
-            (n) =>
-              /^There is no board/.test(n.text) ||
-              (n.name === "Preview" && n.y1 < height / 6),
-          );
+        const there = words > 0 && !nodes.some((n) => /^There is no board/.test(n.text) || (n.name === 'Preview' && n.y1 < height / 6));
         // Some boards are only there in one of the two versions.
         if (nodes?.some((n) => /^There is no board/.test(n.text))) {
           afresh = true;
           break;
         }
-        if (
-          there &&
-          next === mark &&
-          (words > 6 || Date.now() - started > 9000)
-        )
-          break;
+        if (there && next === mark && (words > 6 || Date.now() - started > 9000)) break;
         // Something on it never rests, such as the pass timer: only its picture can be looked at.
         if (nodes === null && Date.now() - started > 15_000) break;
         mark = next;
         await sleep(300);
       }
       if (afresh) {
-        console.log(
-          `${index + 1}/${list.length} ${label}: not a board of this version`,
-        );
+        console.log(`${index + 1}/${list.length} ${label}: not a board of this version`);
         continue;
       }
       const flags = new Set();
-      const staff = Boolean(nodes?.some((n) => n.text === "Staff mode"));
+      const staff = Boolean(nodes?.some((n) => n.text === 'Staff mode'));
       let pages = 0;
       for (; pages < MAX_PAGES; pages += 1) {
-        fs.writeFileSync(
-          path.join(OUT, `${file}~${pages}.png`),
-          adb("exec-out", "screencap", "-p"),
-        );
+        fs.writeFileSync(path.join(OUT, `${file}~${pages}.png`), adb('exec-out', 'screencap', '-p'));
         const seen = nodes;
-        const key = (page) =>
-          JSON.stringify(page?.map((n) => [n.name, n.x1, n.y1]) ?? null);
+        const key = (page) => JSON.stringify(page?.map((n) => [n.name, n.x1, n.y1]) ?? null);
         // A tall pinned button or a sheet may lie under the first swipe: the second starts higher.
         for (const from of [0.64, 0.46]) {
-          shell(
-            `input swipe ${width / 2} ${Math.round(height * from)} ${width / 2} ${Math.round(height * (from - 0.44))} 300`,
-          );
+          shell(`input swipe ${width / 2} ${Math.round(height * from)} ${width / 2} ${Math.round(height * (from - 0.44))} 300`);
           await sleep(400);
           nodes = read();
           if (key(nodes) !== key(seen)) break;
         }
         const last = key(nodes) === key(seen);
-        for (const flag of check(seen ?? [], {
-          dp,
-          width,
-          height,
-          staff,
-          last,
-        }))
-          flags.add(flag);
+        for (const flag of check(seen ?? [], { dp, width, height, staff, last })) flags.add(flag);
         if (last) break;
       }
-      if (!nodes) flags.add("could not be read");
+      if (!nodes) flags.add('could not be read');
       report[label] = [...flags];
       const at = Math.round((Date.now() - startedAt) / 1000);
-      console.log(
-        `${index + 1}/${list.length} ${label} (${pages + 1}, ${at} s)${flags.size ? `\n   ${[...flags].join("\n   ")}` : ""}`,
-      );
-      fs.writeFileSync(
-        path.join(OUT, "report.json"),
-        JSON.stringify(report, null, 1),
-      );
+      console.log(`${index + 1}/${list.length} ${label} (${pages + 1}, ${at} s)${flags.size ? `\n   ${[...flags].join('\n   ')}` : ''}`);
+      fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
     }
   } finally {
-    shell(
-      `settings put system font_scale ${/^[\d.]+$/.test(before.font) ? before.font : "1.0"}`,
-    );
+    shell(`settings put system font_scale ${/^[\d.]+$/.test(before.font) ? before.font : '1.0'}`);
     const size = before.size.match(/Override size: (\S+)/)?.[1];
-    if (high) shell(size ? `wm size ${size}` : "wm size reset");
+    if (high) shell(size ? `wm size ${size}` : 'wm size reset');
     const density = before.density.match(/Override density: (\d+)/)?.[1];
-    shell(density ? `wm density ${density}` : "wm density reset");
+    shell(density ? `wm density ${density}` : 'wm density reset');
   }
 }
 

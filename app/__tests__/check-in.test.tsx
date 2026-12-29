@@ -37,6 +37,11 @@ const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 let mockParams: Record<string, string> = {};
+let mockWindow = { width: 390, height: 844, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockWindow,
+}));
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -73,6 +78,7 @@ const OPENED_AT = T0 + 12_000;
 const hidden = { includeHiddenElements: true };
 
 beforeEach(() => {
+  mockWindow = { width: 390, height: 844, scale: 2, fontScale: 1 };
   jest.useFakeTimers({ now: OPENED_AT });
   jest.clearAllMocks();
   jest.mocked(getAppEnv).mockReturnValue('staging');
@@ -186,6 +192,13 @@ describe('9.1: Show my card', () => {
     expect(screen.getByText('4 of 6')).toHaveStyle({ color: '#FF7ABF' });
     // Nobody reads "check in" on it.
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/"[^"]*[Cc]heck(ed)? in[^"]*"/);
+  });
+
+  it('says how far the reward is in one line with the largest text', async () => {
+    mockWindow = { ...mockWindow, width: 360, height: 780, fontScale: 2 };
+    await open();
+    expect(screen.getByText('2 more, 4 of 6')).toHaveStyle({ color: '#FF7ABF' });
+    expect(screen.queryByText('4 of 6')).toBeNull();
   });
 
   it('runs the pink bar down linearly on the UI thread, from where the window is', async () => {
