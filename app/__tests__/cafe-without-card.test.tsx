@@ -75,10 +75,10 @@ describe('what the app reads', () => {
     expect(cafe).toMatchObject({ opens: at(12), closes: at(24), hoursConfirmed: false });
     expect(hoursStatus(cafe, at(11, 59))).toBe('closed');
     expect(hoursStatus(cafe, at(23, 45))).toBe('open');
-    expect(hoursLine(cafe, at(23, 45))).toBe('Open until midnight');
+    expect(hoursLine(cafe, at(23, 45))).toBe('Open until 12 am');
     expect(hoursStatus({ ...cafe, hoursConfirmed: true }, at(23, 45))).toBe('closingSoon');
     expect(weekOf(row.hours, NOW)).toEqual([
-      { days: 'Every day', hours: '12 pm to midnight', today: true },
+      { days: 'Every day', hours: '12 pm to 12 am', today: true },
     ]);
   });
 
@@ -174,7 +174,7 @@ describe('the screens there are', () => {
         onEvent={none}
       />,
     );
-    expect(screen.getByText('12 pm to midnight')).toBeOnTheScreen();
+    expect(screen.getByText('12 pm to 12 am')).toBeOnTheScreen();
     expect(screen.queryByText(/punch|null/)).toBeNull();
   });
 });

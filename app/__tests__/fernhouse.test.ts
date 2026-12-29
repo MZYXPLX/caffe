@@ -43,14 +43,14 @@ it('is on the map like any other, near but not the nearest', async () => {
 it('has the general hours, which nobody confirmed, so it is never closing soon', async () => {
   const cafe = await fernhouse();
   expect(cafe).toMatchObject({ opens: 12 * 60, closes: 24 * 60, hoursConfirmed: false });
-  expect(hoursLine(cafe, 17 * 60)).toBe('Open until midnight');
+  expect(hoursLine(cafe, 17 * 60)).toBe('Open until 12 am');
   expect(hoursStatus(cafe, 23 * 60 + 50)).toBe('open');
 });
 
 it('has a page with a few reviews and no card on it', async () => {
   const { details } = (await simSource.cafePage(ID))!;
   expect(details.rewardText).toBeNull();
-  expect(details.week).toEqual([{ days: 'Every day', hours: '12 pm to midnight', today: true }]);
+  expect(details.week).toEqual([{ days: 'Every day', hours: '12 pm to 12 am', today: true }]);
   expect(details.reviews).toHaveLength(2);
   const all = (await simSource.reviews.cafeReviews(ID, 'recent'))!;
   expect(all.reviews.map((review) => review.reply)).toEqual([null, null, null]);

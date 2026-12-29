@@ -191,7 +191,7 @@ describe('open, closing soon and closed', () => {
     expect(hoursLine(late, at(23))).toBe('Open until 4 am');
     expect(hoursLine(late, at(3, 40))).toBe('Closing at 4 am, in 20 min');
     expect(hoursLine(late, at(5))).toBe('Closed now · opens 4 pm');
-    expect(hoursLine(cafe({ closes: at(24) }), at(23, 45))).toBe('Closing at midnight, in 15 min');
+    expect(hoursLine(cafe({ closes: at(24) }), at(23, 45))).toBe('Closing at 12 am, in 15 min');
   });
 });
 

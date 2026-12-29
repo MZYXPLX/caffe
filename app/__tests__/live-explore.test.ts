@@ -460,7 +460,7 @@ describe('opening hours', () => {
     // Thursday closes at 1:30 am on Friday; the night before Thursday it was closed.
     [24, '01:00', false, 'Closed now · opens 9 am'],
     [24, '23:00', true, 'Open until 1:30 am'],
-    [25, '15:00', true, 'Open until midnight'],
+    [25, '15:00', true, 'Open until 12 am'],
   ])('on the %i at %s', (day, time, open, line) => {
     expect(says(day, time)).toEqual([open, line]);
   });
@@ -471,7 +471,7 @@ describe('opening hours', () => {
       { days: 'Tuesday', hours: '8 am to 12 pm, 2 pm to 8 pm', today: false },
       { days: 'Wednesday', hours: 'Closed', today: false },
       { days: 'Thursday', hours: '9 am to 1:30 am', today: false },
-      { days: 'Friday', hours: '12 am to midnight', today: false },
+      { days: 'Friday', hours: '12 am to 12 am', today: false },
       { days: 'Saturday and Sunday', hours: 'Closed', today: true },
     ]);
   });

@@ -24,9 +24,8 @@ export function isOpen(cafe: Pick<MapCafe, 'opens' | 'closes'>, now: number): bo
   return now >= cafe.opens && now < cafe.closes;
 }
 
-/** "7:30 am", "6 pm", "midnight". */
+/** "7:30 am", "6 pm", "12 am". */
 export function timeOfDay(minutes: number): string {
-  if (minutes === DAY) return 'midnight';
   return clock(new Date(2000, 0, 1, 0, minutes));
 }
 
@@ -252,7 +251,7 @@ export function eventHours({ starts, ends }: Pick<MapEvent, 'starts' | 'ends'>):
   const from = timeOfDay(starts);
   const to = timeOfDay(ends);
   const half = (text: string) => text.split(' ')[1];
-  return half(from) === half(to) && to !== 'midnight'
+  return half(from) === half(to)
     ? `${from.split(' ')[0]} to ${to}`
     : `${from} to ${to}`;
 }

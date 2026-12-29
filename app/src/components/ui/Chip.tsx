@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { borderWidth, colors, radii, space, tapTarget, type ColorToken } from '../../theme';
+import { borderWidth, colors, explore, radii, space, tapTarget, type ColorToken } from '../../theme';
 import { focusRingStyle, useFocusRing } from './focus';
 import { Text } from './Text';
 
@@ -11,7 +11,7 @@ export type FilterChipProps = {
   /** neutral: Explore filters. white: review tags, which describe cafés. */
   tone?: 'neutral' | 'white';
   disabled?: boolean;
-  /** Narrower, for a row that must fit beside icons (canvas Explore filters). */
+  /** Narrower, and its words stop at 150%, for a row beside icons (the filters on Explore, 5.11). */
   compact?: boolean;
   /** Off, an outline on bg instead of a filled box (board 8.11 tags). */
   outlined?: boolean;
@@ -67,6 +67,7 @@ export function FilterChip({
           variant="label"
           weight={selected ? 'semibold' : 'regular'}
           color={selected ? 'onNeon' : disabled ? 'textMuted' : 'text'}
+          maxFontSizeMultiplier={compact ? explore.maxLabelScale : undefined}
         >
           {label}
         </Text>

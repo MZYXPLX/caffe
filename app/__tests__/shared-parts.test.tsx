@@ -71,36 +71,36 @@ describe('Rules box and rating row', () => {
   });
 
   it('says New until a café has 5 reviews, then its score and rank', async () => {
-    expect(ratingWords({ reviews: 3 })).toBe('New, not ranked yet · 3 reviews');
-    expect(ratingWords({ reviews: 4, rating: 4.9 })).toBe('New, not ranked yet · 4 reviews');
+    expect(ratingWords({ reviews: 3 })).toBe('New · not ranked yet');
+    expect(ratingWords({ reviews: 4, rating: 4.9 })).toBe('New · not ranked yet');
     expect(ratingWords({ rating: 4.6, reviews: 128, rank: { place: 2, area: 'Gulberg' } })).toBe(
-      '4.6 (128) · #2 in Gulberg',
+      '4.6 · #2 in Gulberg · 128 reviews',
     );
     await render(<RatingRow rating={4.6} reviews={128} />);
-    expect(flat(screen.getByText('4.6 (128)').props.style).color).toBe(colors.white);
+    expect(flat(screen.getByText('4.6 · 128 reviews').props.style).color).toBe(colors.white);
   });
 });
 
-describe('Café list card', () => {
-  it('says the rank, rating and card in one spoken label', async () => {
+describe('Café row', () => {
+  it('says the rating, rank and card in one spoken label', async () => {
     await render(
       <CafeListCard
         cafe={GROVE}
         rank={2}
         rating={4.6}
         reviews={128}
-        meta="4 min walk · Open until 6 pm"
+        meta="4 min · Open until 6 pm"
         punches={{ kind: 'card', punched: 4, slots: 6 }}
       />,
     );
     expect(
       screen.getByRole('button', {
-        name: 'Number 2, Grove Coffee, 4.6 (128), 4 min walk · Open until 6 pm, Your card 4 of 6',
+        name: 'Grove Coffee, rated 4.6, number 2, 4 min · Open until 6 pm, Your card 4 of 6',
       }),
     ).toBeOnTheScreen();
   });
 
-  it('fills the chip pink when a reward is ready, and shows New for a new café', async () => {
+  it('is a row without a box or a chip, and shows New for a new café', async () => {
     await render(
       <>
         <CafeListCard
@@ -113,8 +113,11 @@ describe('Café list card', () => {
         <CafeListCard cafe={GROVE} reviews={3} meta="6 min walk" />
       </>,
     );
-    expect(flat(screen.getByText('Reward ready').props.style).color).toBe(colors.onNeon);
-    expect(screen.getByText('New, not ranked yet')).toBeOnTheScreen();
+    const reward = screen.getByRole('button', { name: /Reward ready$/ });
+    expect(flat(reward.props.style)).not.toHaveProperty('borderWidth');
+    expect(screen.queryByText('Reward ready')).toBeNull();
+    expect(screen.getByText('4.4')).toBeOnTheScreen();
+    expect(screen.getByText('New')).toBeOnTheScreen();
   });
 });
 
@@ -137,7 +140,7 @@ describe('Reviews', () => {
   it('says why reviewing is locked', async () => {
     await render(<LockedReview cafeName="Grove" />);
     expect(
-      screen.getByText('Check in at Grove to review it. Only verified visits count.'),
+      screen.getByText('Get a punch at Grove first.'),
     ).toBeOnTheScreen();
   });
 });

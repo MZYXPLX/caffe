@@ -77,7 +77,7 @@ export function RulesAndRatings() {
     <Section title="Card rules box and rating row">
       <Group>
         <StateLabel>Rules, with your card</StateLabel>
-        <RulesBox rule="6 punches = 1 standard drink" progress="Your card 4 of 6" />
+        <RulesBox rule="6 punches = 1 free drink" progress="Your card 4 of 6" />
         <StateLabel>Rules, no card yet</StateLabel>
         <RulesBox rule="8 punches = 1 free drink" />
         <StateLabel>Rated and ranked</StateLabel>
@@ -91,7 +91,7 @@ export function RulesAndRatings() {
 
 export function CafeListCards() {
   return (
-    <Section title="Café list card">
+    <Section title="Café row">
       <Group>
         <StateLabel>Default, your card</StateLabel>
         <CafeListCard
@@ -99,7 +99,7 @@ export function CafeListCards() {
           rank={2}
           rating={4.6}
           reviews={128}
-          meta="4 min walk · Open until 6 pm"
+          meta="4 min · Open until 6 pm"
           punches={{ kind: 'card', punched: 4, slots: 6 }}
         />
         <StateLabel>Reward ready</StateLabel>
@@ -108,7 +108,7 @@ export function CafeListCards() {
           rank={3}
           rating={4.4}
           reviews={75}
-          meta="9 min walk · Open until 11 pm"
+          meta="9 min · Open until 11 pm"
           punches={{ kind: 'reward' }}
         />
         <StateLabel>Closed</StateLabel>
@@ -117,16 +117,14 @@ export function CafeListCards() {
           rank={4}
           rating={4.3}
           reviews={96}
-          meta="Closed · opens 9 am"
-          punches={{ kind: 'offer', slots: 8 }}
+          meta="10 min · Closed · opens 9 am"
           closed
         />
-        <StateLabel>New café</StateLabel>
+        <StateLabel>New, without a punch card</StateLabel>
         <CafeListCard
           cafe={SALTBOX}
           reviews={3}
-          meta="6 min walk · Open until 10 pm"
-          punches={{ kind: 'offer', slots: 6 }}
+          meta="5 min · Open until 12 am · Not confirmed"
         />
       </Group>
     </Section>
