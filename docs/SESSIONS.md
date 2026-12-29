@@ -6,8 +6,9 @@ One entry per working session, newest first. Keep each entry to a few lines: wha
 
 - **Merged:** the verification video ([PR #288](https://github.com/MZYXPLX/caffe/pull/288)), the way out of counter mode ([PR #287](https://github.com/MZYXPLX/caffe/pull/287)), the cut-off button with flows 08 and 09 and notifications in the Android test app ([PR #275](https://github.com/MZYXPLX/caffe/pull/275)).
 - **The video's cause was not the first suspect.** Skia's video player is left out of an app made for Android 7 and up, and asking for it closed the app after every filming. Found by running the real camera code on GitHub's emulator; no flow uses it.
-- **Test database:** `20270118100000_counter_off.sql`. The first real notification was sent and Firebase accepted it.
-- **On the owner's phone:** update group `dd8d678e`. No new build. About 680,000 helper tokens (video 322,000, counter 252,000, notifications 106,000).
+- **Test database:** `20270118100000_counter_off.sql` and `20270118110000_owner_pin_known.sql`. The first real notification was sent and Firebase accepted it.
+- **Found at the end:** the owner has no PIN, so the way out would have refused them. Manage café now says "You have no PIN yet" above the code ([PR #290](https://github.com/MZYXPLX/caffe/pull/290)).
+- **On the owner's phone:** update group `@@GROUP@@`. No new build. About 740,000 helper tokens (video 322,000, counter 314,000, notifications 106,000).
 - **Left:** the owner's test of the video, and their word on whether the notification came. Then piece 2, when it is sent.
 
 ## 29 Dec 2026, PM 12 (the launch flows read; handover)

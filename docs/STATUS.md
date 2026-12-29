@@ -19,20 +19,20 @@ One PM session, with three or four helpers inside it at a time, each in its own 
 
 ## Current task
 
-**PM 13, since 29 Dec 2026. Piece 1 is merged and on the owner's phone; the owner's test and one small gap are left.**
+**PM 13, since 29 Dec 2026. Piece 1 is merged and on the owner's phone; only the owner's test of it is left.** No helper is running and nothing is half built.
 
 | Piece 1 | Where it stands |
 |---|---|
 | The verification video | Fixed, [PR #288](https://github.com/MZYXPLX/caffe/pull/288). The cause was the player that showed the video back, not the filming; proven on an emulator with the real camera code, not yet on a real phone. `AUDIT-FINDINGS.md` 1 |
-| Counter mode | Built, [PR #287](https://github.com/MZYXPLX/caffe/pull/287), D156. Migration `20270118100000_counter_off.sql` is on the test database |
+| Counter mode | Built, [PR #287](https://github.com/MZYXPLX/caffe/pull/287), D156, with a warning for an owner without a PIN ([PR #290](https://github.com/MZYXPLX/caffe/pull/290)). Migrations `20270118100000` and `20270118110000` are on the test database |
 | The cut-off button, flows 08 and 09 | Fixed, [PR #275](https://github.com/MZYXPLX/caffe/pull/275), which also turns notifications on in the Android test app |
 | The first real notification | Sent on 29 Dec at 1:28 pm (UTC); Firebase accepted it. Whether the phone showed it, only the owner can say |
 
-**On the owner's phone:** update group `dd8d678e`, from `main`. No new build was needed.
+**On the owner's phone:** update group `@@GROUP@@`, from `main`. No new build was needed.
 
 **Left for piece 1, the owner on their phone:** a new verification video (Profile, the row about their check, a new picture and video), sent without the app closing; and whether the notification came. If the video fails, the next opening of "Verify it's you" offers "Copy the report".
 
-**One gap in counter mode, being built** (branch `counter-pin-first`): the owner has no PIN on the test database, so on their one phone the counter could still not be turned off there. Manage café will say so before the code is used. Until a PIN is set (`set_staff_pin`, `supabase/README.md`), they should not make their own phone the counter.
+**The owner has no PIN on the test database,** so they should not make their own phone the counter yet: it could only be turned off in Manage café on another phone, or by the PM. Manage café now says so above the code ([PR #290](https://github.com/MZYXPLX/caffe/pull/290)). A PIN is set with `set_staff_pin` (`supabase/README.md`); the owner types it themselves, never in chat.
 
 **How the pieces come.** The owner's brainstorm session, called "Brainstorm", sends one piece at a time on the owner's word (D151). Report to it when a piece is merged and on the phone, then wait for the next. It cannot say yes for the owner: production, spending, stores, anything public, and changes to `CLAUDE.md` need the owner's own word in the PM's chat.
 
@@ -81,7 +81,7 @@ Working time with checks, not counting the owner's answers and tests, usage limi
 - **iPhone** ([PR #258](https://github.com/MZYXPLX/caffe/pull/258), [PR #267](https://github.com/MZYXPLX/caffe/pull/267)): it builds, starts and goes back by a swipe on a simulated iPhone, and the keyboard, sheets and lists of times stay clear of the island and the home bar. All 25 flows have passed there since 24 Dec, see below. Apple's review rules are compared with the app in `STORE-LISTINGS.md`.
 - **Chat stays at the newest message** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): closing the keyboard could leave the list one keyboard too high. The cause is proved by tests that run the library's own code, and flow 17 passed 3 of 3. Not tried on an iPhone.
 
-**The test database, `caffe-dev`,** has every migration up to `20270118100000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
+**The test database, `caffe-dev`,** has every migration up to `20270118110000` and the functions `delete-account`, `send-pushes`, `chat-photo`, `payment-proof` and `community-photo`. 106 of its invented people are verified. The two Vault secrets and the owner's word list are in since 25 Dec.
 
 **The owner's phone** has the new test app since 25 Dec: EAS build `6bde56e1`, made from `24d02e98`, runtime `b0dd1ba5`. `google-services.json` is on EAS for the preview and production environments, and a copy for the fingerprint must lie in `app/` before `npm run publish:preview` (git ignores it; `docs/PREVIEWS.md`). The app starts on invented people: **Preview** at the very bottom of Home, then **Real data**.
 
@@ -114,6 +114,7 @@ Working time with checks, not counting the owner's answers and tests, usage limi
 
 - **Rare crash at start on the Android 14 emulator:** Android's memory checker fell over while the JavaScript engine runs on a stack of its own. Switched off in the app ([PR #251](https://github.com/MZYXPLX/caffe/pull/251)): 0 of 40 starts crashed against 4 of 40 before. The old test app still has it.
 
+- **A map test that fails now and then:** `explore.test.tsx`, "Events on, floats the community over the hut", failed once on GitHub on 29 Dec 2026 and passed on the second run, in a change that does not touch the map. Cause not looked for.
 - **Chat, two rare leftovers** ([PR #270](https://github.com/MZYXPLX/caffe/pull/270)): when the way to the newest message falls together with the keyboard opening, the list dips for a moment before it returns; and somebody who scrolls up after that and then closes the keyboard is moved too far, once.
 - **Pictures on a small Android phone:** about 160 faces fit in memory. Large page photos push out faces that are not on screen, and those download again.
 
